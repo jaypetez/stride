@@ -95,8 +95,11 @@ class CoachViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             // A check-in answered or cleared elsewhere, with this screen still open below: drop what it shows.
-            factsSource.holds().catch { StrideLog.w(TAG, "the check-in could not be followed", it) }.collect {
-                if (safetyStop() != state.value.safetyStop) {
+            var seen: ChatHold? = null
+            factsSource.holds().catch { StrideLog.w(TAG, "the check-in could not be followed", it) }.collect { hold ->
+                val changed = seen != null && seen != hold
+                seen = hold
+                if (changed || safetyStop() != state.value.safetyStop) {
                     askJob?.cancel()
                     state.update { it.copy(asking = false, answer = null) }
                     loadFacts()
@@ -224,14 +227,14 @@ class CoachViewModel @Inject constructor(
         }
     }
 
-    /** Read apart from the facts: a failure there is logged and never hides the coach. */
+    /** A failure to read the check-in counts as a check-in that cannot be read: it may have been a warning sign. */
     private suspend fun safetyStop(): SafetyStop? = try {
         factsSource.safetyStop()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         StrideLog.w(TAG, "the safety check could not be read", e)
-        null
+        UNREADABLE_STOP
     }
 
     private fun ask() {

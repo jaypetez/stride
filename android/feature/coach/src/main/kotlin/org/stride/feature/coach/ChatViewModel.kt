@@ -27,10 +27,10 @@ import kotlinx.serialization.json.JsonElement
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatScreen
@@ -47,6 +47,7 @@ import org.stride.core.shared.coach.matchQuestion
 import org.stride.core.shared.coach.screenChatText
 import org.stride.core.shared.coach.suggestQuestions
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.today.CheckInHold
 import org.stride.core.ui.UiText
 
 /** Where the chat was opened from ([org.stride.core.navigation.CoachRoute]). */
@@ -105,8 +106,12 @@ data class ChatUiState(
     /** The one-tap explanations are on and the chat is not: they open first, as before. */
     val explainOnly: Boolean = false,
     val hasKey: Boolean = false,
-    /** The check-in in force: a warning sign or an illness. The coach answers nothing until it is over. */
-    val hold: IllnessKind = IllnessKind.NONE,
+    /** What the check-in leaves of the chat; [ChatHold.closed] answers nothing. */
+    val hold: ChatHold = ChatHold.NONE,
+    /** The check-in's own words for [hold]: until when. Null without one. */
+    val checkIn: CheckInHold? = null,
+    /** The last check-in was a moment ago, so "that was a mistake" is possible. Later only Today ends a stop. */
+    val canTakeBack: Boolean = false,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
@@ -123,7 +128,7 @@ data class ChatUiState(
 ) {
     val busy: Boolean get() = pending != null && pending.error == null
 
-    val halted: Boolean get() = hold != IllnessKind.NONE
+    val halted: Boolean get() = hold.closed
 
     /** A question would be answered now. */
     val canAsk: Boolean get() = !loading && !busy && !halted && (demo || enabled)
@@ -144,8 +149,8 @@ sealed interface ChatEvent {
 
     data object DismissError : ChatEvent
 
-    /** "I'm fine": the check-in is cleared and the chat opens again. */
-    data object ClearHalt : ChatEvent
+    /** "That was a mistake", moments after a check-in. It never ends an older one. */
+    data object TakeBack : ChatEvent
 
     data class OpenProposal(val proposal: PlanProposal) : ChatEvent
 
@@ -200,17 +205,34 @@ class ChatViewModel @Inject constructor(
     /** Whose chat the screen shows; null until it is read. */
     private var shown: ChatSpace? = null
 
-    private class Loaded(val demo: Boolean, val explain: Boolean, val hasKey: Boolean, val hold: IllnessKind, val stored: ChatStored)
+    /** The chat whose own stop was already given to the check-in, once. */
+    private var handedOver: ChatSpace? = null
+
+    /** The chat whose check-in was last seen stopped. */
+    private var stoppedIn: ChatSpace? = null
+
+    private class Loaded(
+        val demo: Boolean,
+        val explain: Boolean,
+        val hasKey: Boolean,
+        val stored: ChatStored,
+        val checkIn: CheckInHoldState,
+        /** [checkIn] is of the same side, demo or real, as the settings. */
+        val sameSide: Boolean
+    )
 
     init {
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
-                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.hold) { settings, hasKey, stored, _ ->
-                    // Read again: a new demo changes the answer without one being given.
-                    val hold = holdOf(stored.of(stored.space(settings.demoMode)), checkIn.current())
-                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, hold, stored)
+                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.hold) { settings, hasKey, stored, followed ->
+                    // Read again: the four do not change in the same moment. The way back ends when either says so.
+                    val now = checkIn.current().let { it.copy(canTakeBack = it.canTakeBack && followed.canTakeBack) }
+                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, stored, now, checkIn.demo == settings.demoMode)
                 }
-            }.collect(::show)
+            }.collect { loaded ->
+                show(loaded)
+                loaded?.let { quietly("a kept stop") { settle(it) } }
+            }
         }
     }
 
@@ -224,6 +246,8 @@ class ChatViewModel @Inject constructor(
         val space = stored.space(loaded.demo)
         if (shown != null && shown != space) startOver()
         shown = space
+        val hold = holdOf(stored.of(space), loaded.checkIn)
+        val held = state.value.hold != hold
         state.update {
             it.copy(
                 loading = false,
@@ -232,12 +256,39 @@ class ChatViewModel @Inject constructor(
                 enabled = enabled,
                 explainOnly = loaded.explain && loaded.hasKey && !enabled && !loaded.demo,
                 hasKey = loaded.hasKey,
-                hold = loaded.hold,
+                hold = hold,
+                checkIn = loaded.checkIn.hold,
+                // Not for a stop only the chat kept: the last check-in is then another one.
+                canTakeBack = loaded.checkIn.canTakeBack && loaded.checkIn.chatHold() == hold,
                 style = if (loaded.demo) AnswerStyle.NORMAL else stored.style,
                 spentNanoUsd = if (loaded.demo) 0 else stored.spentNanoUsd,
                 questions = if (loaded.demo) 0 else stored.questions,
                 turns = stored.of(space).turns
             )
+        }
+        if (held) suggest(state.value.entry)
+    }
+
+    /**
+     * A stop only the chat kept, because the check-in could not take it. Only the check-in can end a stop, so it is given
+     * to it again, once; and when a stop it did hold ends there, the chat's own ends too.
+     */
+    private suspend fun settle(loaded: Loaded) {
+        if (!loaded.sameSide) return
+        val space = loaded.stored.space(loaded.demo)
+        val marked = loaded.stored.of(space).haltedOn != null
+        val hold = loaded.checkIn.chatHold()
+        val ended = stoppedIn == space && !hold.closed
+        if (hold == ChatHold.STOPPED) stoppedIn = space else if (!hold.closed) stoppedIn = null
+        when {
+            !marked -> Unit
+            ended -> store.setHaltedOn(null, space)
+            handedOver != space -> {
+                handedOver = space
+                viewModelScope.launch {
+                    if (quietly("check-in") { checkIn.report(CheckInSymptom.CARDIAC) } != null) store.setHaltedOn(null, space)
+                }
+            }
         }
     }
 
@@ -256,6 +307,10 @@ class ChatViewModel @Inject constructor(
 
     fun setEntry(entry: ChatEntry) {
         state.update { it.copy(entry = entry) }
+        suggest(entry)
+    }
+
+    private fun suggest(entry: ChatEntry) {
         viewModelScope.launch {
             val situation = quietly("situation") { source.situation() } ?: ChatSituation()
             val suggestions = suggestQuestions(situation.copy(canPropose = planPreview != null, entry = entry.question))
@@ -277,10 +332,9 @@ class ChatViewModel @Inject constructor(
 
             ChatEvent.DismissError -> state.update { it.copy(pending = null, input = it.input.ifEmpty { it.pending?.question.orEmpty() }) }
 
-            ChatEvent.ClearHalt -> viewModelScope.launch {
-                val space = space()
-                if (sameSide(space)) quietly("check-in") { checkIn.report(CheckInSymptom.NONE) }
-                store.setHaltedOn(null, space)
+            ChatEvent.TakeBack -> viewModelScope.launch {
+                // The check-in decides whether it still can; what the chat kept follows it (settle).
+                if (sameSide(space())) quietly("check-in") { checkIn.takeBack() }
             }
 
             is ChatEvent.OpenProposal -> open(event.proposal)
@@ -396,25 +450,29 @@ class ChatViewModel @Inject constructor(
             fail(UiText(R.string.chat_error_unexpected))
             return
         }
-        if (holdOf(stored.of(space), checkIn.current()) != IllnessKind.NONE) {
+        val hold = holdOf(stored.of(space), checkIn.current())
+        if (hold.closed) {
             state.update { it.copy(pending = null) }
             return
         }
         if (demo) {
-            demoAnswer(question, preset, space)
+            demoAnswer(question, preset, space, hold)
             return
         }
         val key = secrets.anthropicKey()
-        if (!stored.consent || key == null) fail(UiText(R.string.coach_error_key_missing)) else coachAnswer(question, key, stored)
+        if (!stored.consent || key == null) fail(UiText(R.string.coach_error_key_missing)) else coachAnswer(question, key, stored, hold)
     }
 
     /** The check-in's own hold; a warning sign typed here also counts when the check-in could not take it. */
-    private fun holdOf(kept: ChatConversation, checkedIn: IllnessKind): IllnessKind =
-        if (kept.haltedOn == today()) IllnessKind.CARDIAC else checkedIn
+    private fun holdOf(kept: ChatConversation, checkedIn: CheckInHoldState): ChatHold =
+        checkedIn.chatHold().let { if (kept.haltedOn != null && !it.closed) ChatHold.STOPPED else it }
 
     /** A red flag, an illness or pain: fixed words, the existing check-in, and nothing sent. */
     private suspend fun stop(question: String, screen: ChatScreen, space: ChatSpace) {
-        if (screen.result == ChatScreening.HALT) store.setHaltedOn(today(), space)
+        if (screen.result == ChatScreening.HALT) {
+            if (sameSide(space)) handedOver = space
+            store.setHaltedOn(today(), space)
+        }
         // The halt above stands when the check-in fails or is the other side's; once it has the answer, only it decides.
         val reasons = screen.symptom?.takeIf { sameSide(space) }?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }
         if (reasons != null && sameSide(space)) store.setHaltedOn(null, space)
@@ -425,7 +483,7 @@ class ChatViewModel @Inject constructor(
     /** Whether the check-in is [space]'s own: a demo's stop never reaches the real one, nor the other way round. */
     private fun sameSide(space: ChatSpace) = checkIn.demo == (space is ChatSpace.Demo)
 
-    private suspend fun demoAnswer(question: String, preset: CoachQuestion?, space: ChatSpace) {
+    private suspend fun demoAnswer(question: String, preset: CoachQuestion?, space: ChatSpace, hold: ChatHold) {
         val entry = state.value.entry
         val matched = preset ?: matchQuestion(question) ?: entry.question
         val facts = matched?.let { it.calls.ifEmpty { entry.calls } }.orEmpty().mapNotNull { source.run(it) }
@@ -433,10 +491,11 @@ class ChatViewModel @Inject constructor(
             ChatTurn(
                 day = today(),
                 question = question,
-                answer = if (matched == null) answers.demoUnmatched() else answers.scripted(matched, facts),
+                answer = if (matched == null) answers.demoUnmatched() else answers.scripted(matched, facts, hold),
                 kind = ReplyKind.DEMO,
                 facts = facts,
-                proposal = if (matched == CoachQuestion.MOVE_LONG_RUN) demoProposal(facts) else null
+                proposal = if (matched == CoachQuestion.MOVE_LONG_RUN) demoProposal(facts) else null,
+                hold = hold
             ),
             space
         )
@@ -451,20 +510,23 @@ class ChatViewModel @Inject constructor(
         return proposal.takeIf { source.proposalProblem(it) == null }
     }
 
-    private suspend fun coachAnswer(question: String, key: String, stored: ChatStored) {
+    private suspend fun coachAnswer(question: String, key: String, stored: ChatStored, hold: ChatHold) {
         val day = today()
         val ask = ChatAsk(
             apiKey = key,
             question = question,
             today = day,
             style = stored.style,
-            history = history(stored.real.turns, day),
+            history = history(stored.real.turns, day, hold),
             context = state.value.entry.calls.mapNotNull { source.run(it) },
-            canPropose = planPreview != null
+            canPropose = planPreview != null,
+            limit = hold.limit
         )
+
+        suspend fun asBefore() = !checkIn.demo && checkIn.current().chatHold() == hold
         var counted = false
         // A check-in made or a demo opened meanwhile ends the answer; what was already billed is still counted.
-        val answering = engine.ask(ask).takeWhile { it is ChatProgress.Spent || (!checkIn.demo && checkIn.current() == IllnessKind.NONE) }
+        val answering = engine.ask(ask).takeWhile { it is ChatProgress.Spent || asBefore() }
         answering.collect { progress ->
             when (progress) {
                 ChatProgress.Reading -> pending { it.copy(reading = true, text = "") }
@@ -479,13 +541,16 @@ class ChatViewModel @Inject constructor(
 
                 is ChatProgress.Failed -> fail(failure(progress))
 
-                is ChatProgress.Answered -> finish(turn(question, day, progress), ChatSpace.Real)
+                is ChatProgress.Answered -> finish(turn(question, day, progress, hold), ChatSpace.Real)
             }
         }
-        if (checkIn.demo || checkIn.current() != IllnessKind.NONE) state.update { it.copy(pending = null) }
+        if (!asBefore()) {
+            // The question goes back to the input: it can be asked again under the new hold.
+            state.update { if (it.busy) it.copy(pending = null, input = it.input.ifEmpty { question }) else it }
+        }
     }
 
-    private fun turn(question: String, day: String, answered: ChatProgress.Answered): ChatTurn {
+    private fun turn(question: String, day: String, answered: ChatProgress.Answered, hold: ChatHold): ChatTurn {
         val rejected = answered.reply.rejected
         return ChatTurn(
             day = day,
@@ -494,7 +559,8 @@ class ChatViewModel @Inject constructor(
             kind = if (rejected) ReplyKind.FACTS else ReplyKind.COACH,
             removed = if (rejected) 0 else answered.reply.removed.size,
             facts = answered.facts,
-            proposal = answered.proposal
+            proposal = answered.proposal,
+            hold = hold
         )
     }
 
@@ -555,9 +621,12 @@ class ChatViewModel @Inject constructor(
             CoachToolCall.RecentActivities(1)
         )
 
-        /** Today's answered questions only: older numbers are out of date, and a safety question is never sent. */
-        internal fun history(turns: List<ChatTurn>, day: String): List<ChatExchange> =
-            turns.filter { it.day == day && (it.kind == ReplyKind.COACH || it.kind == ReplyKind.FACTS) }
+        /**
+         * Today's answered questions only: older numbers are out of date, a safety question is never sent, and an answer from
+         * before a check-in may offer what its [hold] forbids.
+         */
+        internal fun history(turns: List<ChatTurn>, day: String, hold: ChatHold = ChatHold.NONE): List<ChatExchange> =
+            turns.filter { it.day == day && it.hold == hold && (it.kind == ReplyKind.COACH || it.kind == ReplyKind.FACTS) }
                 .takeLast(MAX_HISTORY)
                 .map { ChatExchange(it.question, it.answer, it.facts) }
     }

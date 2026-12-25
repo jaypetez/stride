@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -49,14 +51,16 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanEditRoute
+import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
@@ -99,7 +103,8 @@ fun CoachFlow(
             onBack = { navigator.goBack() },
             onOpenSettings = { chosen = CoachPage.SETTINGS },
             onOpenExplain = { chosen = CoachPage.EXPLAIN },
-            modifier = modifier
+            modifier = modifier,
+            onOpenToday = { navigator.navigate(TodayRoute) }
         )
     }
 }
@@ -111,7 +116,8 @@ fun ChatScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenExplain: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenToday: () -> Unit = {}
 ) {
     val open = state.demo || state.enabled
     Scaffold(
@@ -141,7 +147,7 @@ fun ChatScreen(
 
             state.loading -> LoadingState(content)
 
-            open -> Conversation(state, onEvent, content)
+            open -> Conversation(state, onEvent, onOpenToday, content)
 
             else -> ChatOptIn(state, onEvent, onOpenExplain, content)
         }
@@ -149,7 +155,7 @@ fun ChatScreen(
 }
 
 @Composable
-private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
+private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenToday: () -> Unit, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
     val pending = state.pending
     // Bring the newest question to the top, with its answer below it. The introduction is item 0.
@@ -157,7 +163,27 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
         val newest = state.turns.size + if (pending != null) 1 else 0
         if (newest > 0) list.animateScrollToItem(newest)
     }
-    Column(modifier.formInsets()) {
+    BoxWithConstraints(modifier.formInsets()) {
+        val roomy = maxHeight >= ROOMY
+        ConversationColumn(state, onEvent, onOpenToday, list, roomy)
+    }
+}
+
+/** What leaves room for the hold's whole message above the conversation; a lying phone with its keyboard open does not. */
+private val ROOMY = 400.dp
+
+@Composable
+private fun ConversationColumn(
+    state: ChatUiState,
+    onEvent: (ChatEvent) -> Unit,
+    onOpenToday: () -> Unit,
+    list: LazyListState,
+    roomy: Boolean
+) {
+    val pending = state.pending
+    Column(Modifier.fillMaxSize()) {
+        // First, and always in view.
+        if (state.hold == ChatHold.EASY || state.hold == ChatHold.REST) HoldBanner(state, roomy, onEvent)
         LazyColumn(
             state = list,
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("coach.conversation"),
@@ -166,8 +192,8 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
         ) {
             item(key = "intro") { Intro(state.demo) }
             items(state.turns, key = { it.id }) { turn ->
-                // No plan change is offered while a check-in holds, earlier suggestions included.
-                Turn(if (state.halted) turn.copy(proposal = null) else turn, onEvent)
+                // A change suggested before a check-in may add what its hold took out.
+                Turn(if (state.hold == turn.hold) turn else turn.copy(proposal = null), onEvent)
             }
             if (pending != null && !state.halted) item(key = "pending") { Pending(pending, onEvent) }
             if (state.proposalGone) {
@@ -176,7 +202,7 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
             if (pending == null && !state.halted) item(key = "suggestions") { Suggestions(state, onEvent) }
         }
         if (state.halted) {
-            HaltCard(cardiac = state.hold == IllnessKind.CARDIAC, onEvent, Modifier.padding(16.dp))
+            HaltCard(state, onEvent, onOpenToday, Modifier.padding(16.dp))
         } else {
             Composer(state, onEvent)
         }
@@ -252,20 +278,63 @@ private fun Composer(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
 }
 
 @Composable
-private fun HaltCard(cardiac: Boolean, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
+private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) -> Unit) {
+    val rest = state.hold == ChatHold.REST
+    val restUntil = state.checkIn?.restUntil
+    val until = state.checkIn?.until
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag("coach.hold")
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(if (rest) CoreUiR.string.checkin_hold_rest else CoreUiR.string.checkin_hold_easy),
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (roomy) {
+                val ends = when {
+                    rest && restUntil != null -> stringResource(CoreUiR.string.checkin_hold_what_rest, Format.day(restUntil))
+                    until != null -> stringResource(CoreUiR.string.checkin_hold_ends_date, Format.day(until))
+                    else -> null
+                }
+                ends?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Text(stringResource(R.string.chat_hold_ask), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (state.canTakeBack) TakeBack(onEvent)
+        }
+    }
+}
+
+@Composable
+private fun TakeBack(onEvent: (ChatEvent) -> Unit) = StrideTextButton(
+    text = stringResource(R.string.chat_take_back),
+    onClick = { onEvent(ChatEvent.TakeBack) },
+    modifier = Modifier.testTag("coach.takeBack")
+)
+
+/** In place of the input while nothing is answered. A stop ends on Today, never here. */
+@Composable
+private fun HaltCard(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenToday: () -> Unit, modifier: Modifier = Modifier) {
+    val unreadable = state.hold == ChatHold.UNREADABLE
     StrideCard(
         modifier = modifier.testTag("coach.halted"),
-        title = stringResource(if (cardiac) R.string.chat_halted_title else R.string.chat_ill_title)
+        title = stringResource(if (unreadable) CoreUiR.string.checkin_hold_unreadable_title else R.string.chat_halted_title)
     ) {
         Text(
-            stringResource(if (cardiac) R.string.chat_halted_message else R.string.chat_ill_message),
+            stringResource(if (unreadable) CoreUiR.string.checkin_hold_unreadable else R.string.chat_halted_message),
             style = MaterialTheme.typography.bodyMedium
         )
-        StrideTextButton(
-            text = stringResource(if (cardiac) R.string.chat_halted_clear else R.string.chat_ill_clear),
-            onClick = { onEvent(ChatEvent.ClearHalt) },
-            modifier = Modifier.testTag("coach.halted.clear")
-        )
+        if (state.canTakeBack) {
+            TakeBack(onEvent)
+        } else {
+            if (!unreadable) Text(stringResource(R.string.chat_halted_ends), style = MaterialTheme.typography.bodyMedium)
+            StrideOutlinedButton(
+                text = stringResource(R.string.chat_open_today),
+                onClick = onOpenToday,
+                modifier = Modifier.testTag("coach.openToday")
+            )
+        }
     }
 }
 

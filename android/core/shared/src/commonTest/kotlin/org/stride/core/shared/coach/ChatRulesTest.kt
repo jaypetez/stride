@@ -101,6 +101,15 @@ class ChatRulesTest {
     }
 
     @Test
+    fun aHoldIsNeverAskedHowToDoMore() {
+        val plan = ChatSituation(hasRuns = true, hasPlan = true, longRunSoon = true, canPropose = true, held = true)
+        val asked = suggestQuestions(plan)
+        assertEquals(CoachQuestion.TAKE_IT_EASY, asked.first())
+        assertEquals(SUGGESTION_COUNT, asked.size)
+        assertTrue(asked.none { it in setOf(CoachQuestion.LONG_RUN, CoachQuestion.MOVE_LONG_RUN, CoachQuestion.PACES) }, "$asked")
+    }
+
+    @Test
     fun typedQuestionsFindTheirAnswer() {
         assertEquals(CoachQuestion.PACES, matchQuestion("What pace should easy runs be?"))
         assertEquals(CoachQuestion.LONG_RUN, matchQuestion("tips for my LONG RUN?"))
@@ -131,5 +140,11 @@ class ChatRulesTest {
         val turn = chatUserTurn(" How am I doing? ", PLAN_TODAY, AnswerStyle.BRIEF, listOf(ChatFacts("get_today", PLAN_TODAY, "km")))
         assertTrue(turn.startsWith("CONTEXT (data from Stride):\nToday is Thursday 2026-12-10.\n{\"tool\":\"get_today\""))
         assertTrue(turn.endsWith("QUESTION:\nHow am I doing?"))
+        assertTrue("TRAINING LIMIT" !in turn)
+        TrainingLimit.entries.forEach { limit ->
+            val held = chatUserTurn("How am I doing?", PLAN_TODAY, AnswerStyle.BRIEF, emptyList(), limit)
+            assertTrue(held.indexOf(limit.instruction) in held.indexOf("Today is")..held.indexOf("QUESTION:"))
+            assertTrue(!Regex("(?i)\\b(ill|illness|fever|cold|symptoms?)\\b").containsMatchIn(limit.instruction), "never why")
+        }
     }
 }

@@ -191,7 +191,7 @@ private fun CoachSafetyStop(stop: SafetyStop, onEvent: (CoachEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StrideCard(
             modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG),
-            title = stringResource(if (stop.cardiac) CoreUiR.string.checkin_stop_title else R.string.chat_ill_title)
+            title = stringResource(if (stop.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title)
         ) {
             Text(stop.message, style = MaterialTheme.typography.bodyLarge)
         }

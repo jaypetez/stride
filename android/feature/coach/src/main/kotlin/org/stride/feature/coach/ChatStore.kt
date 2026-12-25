@@ -50,7 +50,9 @@ data class ChatTurn(
     val removed: Int = 0,
     /** The facts behind the answer; for [ReplyKind.COACH] and [ReplyKind.FACTS], what was sent to Anthropic. */
     val facts: List<ChatFacts> = emptyList(),
-    val proposal: PlanProposal? = null
+    val proposal: PlanProposal? = null,
+    /** The hold it was answered under, said above it. */
+    val hold: ChatHold = ChatHold.NONE
 )
 
 /** Whose chat it is: the runner's own, or that of one demo. Neither ever reads or changes the other's. */
@@ -64,7 +66,7 @@ sealed interface ChatSpace {
 /** What one [ChatSpace] keeps. */
 data class ChatConversation(
     val turns: List<ChatTurn> = emptyList(),
-    /** The day a red flag stopped this chat before the check-in had it; closed that day until the runner clears it. */
+    /** The day a red flag stopped this chat before the check-in had it; closed until the check-in has it and decides. */
     val haltedOn: String? = null
 )
 

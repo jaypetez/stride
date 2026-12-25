@@ -21,7 +21,6 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
 import org.stride.core.shared.coach.MetricChangeFacts
@@ -194,7 +193,7 @@ class CoachViewModelTest {
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
         var stop: SafetyStop? = null
-        val holds = MutableSharedFlow<IllnessKind>()
+        val holds = MutableSharedFlow<ChatHold>()
         val vm = env.vm(object : Facts() {
             override suspend fun safetyStop() = stop
 
@@ -220,14 +219,56 @@ class CoachViewModelTest {
 
         // Cleared, then set again on another screen while this one stays open.
         stop = null
-        holds.emit(IllnessKind.NONE)
+        holds.emit(ChatHold.NONE)
         advanceUntilIdle()
         assertNotNull(vm.uiState.value.facts)
-        stop = SafetyStop("You are ill.", cardiac = false)
-        holds.emit(IllnessKind.SYSTEMIC)
+        stop = UNREADABLE_STOP
+        holds.emit(ChatHold.UNREADABLE)
         advanceUntilIdle()
         assertNull(vm.uiState.value.facts)
         assertEquals(stop, vm.uiState.value.safetyStop)
+    }
+
+    /** A head cold or a fever's days are still explained, with the facts read again for each phase. */
+    @Test
+    fun aHoldThatLeavesDaysReadsTheFactsAgain() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        var read = 0
+        val holds = MutableSharedFlow<ChatHold>()
+        val vm = env.vm(object : Facts() {
+            override suspend fun trend() = super.trend().also { read++ }
+
+            override fun holds() = holds
+        })
+        vm.setSubject(activityId = null)
+        vm.uiState.first { it.enabled && it.facts != null }
+        assertEquals(1, read)
+        for ((n, hold) in listOf(ChatHold.NONE, ChatHold.REST, ChatHold.EASY, ChatHold.NONE).withIndex()) {
+            holds.emit(hold)
+            advanceUntilIdle()
+            assertEquals(n + 1, read, "$hold")
+            assertNotNull(vm.uiState.value.facts)
+            assertNull(vm.uiState.value.safetyStop)
+        }
+    }
+
+    @Test
+    fun aCheckInThatCannotBeReadCountsAsAStop() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm(object : Facts() {
+            override suspend fun safetyStop(): SafetyStop? = error("no store")
+        })
+        vm.setSubject(activityId = null)
+        advanceUntilIdle()
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertEquals(UNREADABLE_STOP, vm.uiState.value.safetyStop)
+        assertNull(vm.uiState.value.facts)
+        assertTrue(env.llm.calls.isEmpty())
     }
 
     @Test

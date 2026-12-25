@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -26,6 +27,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.InMemoryCheckInStore
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
@@ -36,8 +38,8 @@ import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
@@ -160,29 +162,115 @@ class CoachAgreementTest {
         assertNotEquals(normal, check())
     }
 
+    private val healthWords = Regex("(?i)\\b(ill|illness|sick|fever|symptoms?|cold|chest|neck|clinician|pain|faint\\w*)\\b")
+
+    /** Everything either path could send now. */
+    private suspend fun App.sent(): String {
+        val simple = CoachTool.entries.mapNotNull { chat.run(CoachToolCall.Simple(it))?.toJson() }
+        val more = listOf(CoachToolCall.PlanWeek(null), CoachToolCall.RecentActivities(3)).mapNotNull { chat.run(it)?.toJson() }
+        return (simple + more + listOfNotNull(explain.trend()?.toJson(), explain.plan()?.toJson())).joinToString("\n")
+    }
+
+    /** Every phase of a check-in, with and without a plan: what is explained, what may be proposed and what is sent. */
     @Test
-    fun noTrainingAndNoPlanChangeWhileACheckInHolds() = runTest(main.testDispatcher) {
+    fun eachPhaseHoldsOnBothPaths() = runTest(main.testDispatcher) {
         val app = demo()
         val checkIn = PlanCoachCheckIn(app.adaptation, app.fx.holder)
-        app.fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
-        val skip = PlanProposal(PlanProposalKind.SKIP_SESSION, "2026-11-14")
-        for (planned in listOf(false, true)) {
-            if (planned) app.createPlan()
-            assertNull(app.explain.safetyStop())
-            for (symptom in CheckInSymptom.entries.filter { it != CheckInSymptom.NONE }) {
-                checkIn.report(symptom)
-                val case = "$symptom, plan $planned"
-                assertEquals(IllnessKind.valueOf(symptom.name), checkIn.hold.first(), case)
-                val stop = assertNotNull(app.explain.safetyStop(), case)
-                assertEquals(symptom == CheckInSymptom.CARDIAC, stop.cardiac, case)
-                assertTrue(stop.message.isNotBlank(), case)
-                assertEquals(RepositoryChatFactsSource.HELD, app.chat.proposalProblem(skip), case)
-            }
-            checkIn.report(CheckInSymptom.NONE)
-            assertEquals(IllnessKind.NONE, checkIn.current())
-            assertNull(app.explain.safetyStop())
+        fun at(day: String) {
+            app.fx.clock.instant = Instant.parse("${day}T07:00:00Z")
         }
-        assertNotEquals(RepositoryChatFactsSource.HELD, app.chat.proposalProblem(skip))
+
+        suspend fun phase(hold: ChatHold, case: String) {
+            assertEquals(hold, checkIn.current().chatHold(), case)
+            assertEquals(hold, checkIn.hold.first().chatHold(), case)
+            assertEquals(hold.closed, app.explain.safetyStop() != null, case)
+            assertEquals(hold == ChatHold.NONE, app.facts(CoachTool.NEXT_WORKOUT_INPUTS).readiness != null, case)
+            assertEquals(hold == ChatHold.NONE, app.explain.trend()?.readiness != null, case)
+            val sent = app.sent()
+            assertFalse(healthWords.containsMatchIn(sent), "$case: ${healthWords.find(sent)?.value}")
+        }
+        val skip = PlanProposal(PlanProposalKind.SKIP_SESSION, "2026-11-17")
+        for (planned in listOf(false, true)) {
+            at("2026-11-10")
+            if (planned) app.createPlan()
+            phase(ChatHold.NONE, "well, plan $planned")
+
+            checkIn.report(CheckInSymptom.ABOVE_NECK)
+            phase(ChatHold.EASY, "a head cold, plan $planned")
+            at("2026-11-11")
+            phase(ChatHold.NONE, "the day after it")
+
+            checkIn.report(CheckInSymptom.SYSTEMIC)
+            phase(ChatHold.REST, "a fever, plan $planned")
+            checkIn.report(CheckInSymptom.NONE)
+            phase(ChatHold.REST, "feeling fine does not shorten it")
+            at("2026-11-13")
+            phase(ChatHold.EASY, "after a fever's rest days, plan $planned")
+
+            checkIn.report(CheckInSymptom.CARDIAC)
+            phase(ChatHold.STOPPED, "a warning sign, plan $planned")
+            assertTrue(assertNotNull(app.explain.safetyStop()).message.isNotBlank())
+            assertEquals(COACH_PAUSED, app.chat.proposalProblem(skip))
+            at("2026-11-24")
+            checkIn.report(CheckInSymptom.NONE)
+            phase(ChatHold.STOPPED, "days later, feeling fine")
+            assertTrue(app.adaptation.confirmClearedByClinician())
+            phase(ChatHold.NONE, "cleared on Today")
+
+            app.checkIns.write(KeptCheckIn.Unreadable, demo = app.fx.holder.isDemo)
+            app.adaptation.todayView()
+            phase(ChatHold.UNREADABLE, "unreadable, plan $planned")
+            assertEquals(UNREADABLE_STOP, app.explain.safetyStop())
+            assertEquals(COACH_PAUSED, app.chat.proposalProblem(skip))
+            app.checkIns.write(KeptCheckIn.None, demo = app.fx.holder.isDemo)
+            app.adaptation.todayView()
+        }
+    }
+
+    @Test
+    fun noProposalAddsTrainingToAHeldDay() = runTest(main.testDispatcher) {
+        val app = demo()
+        val checkIn = PlanCoachCheckIn(app.adaptation, app.fx.holder)
+        val plan = app.createPlan()
+        app.fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
+        fun move(from: String, to: String) = PlanProposal(PlanProposalKind.MOVE_SESSION, from, to)
+        for (symptom in listOf(CheckInSymptom.ABOVE_NECK, CheckInSymptom.SYSTEMIC)) {
+            checkIn.report(symptom)
+            val until = assertNotNull(checkIn.current().hold?.until)
+            val from = plan.weeks.flatMap { it.days }.first { d ->
+                (d.date ?: "") > until && d.sessions.any { it.type != WorkoutType.REST }
+            }.date!!
+            val next = LocalDate.parse(from).plusDays(1).toString()
+            assertEquals(COACH_HELD_MOVE, app.chat.proposalProblem(move(from, until)), "$symptom, onto a held day")
+            assertEquals(COACH_HELD_MOVE, app.chat.proposalProblem(move("2026-11-10", next)), "$symptom, out of one")
+            assertNull(app.chat.proposalProblem(move(from, next)), "$symptom, after the hold")
+            assertNull(app.chat.proposalProblem(PlanProposal(PlanProposalKind.SKIP_SESSION, from)), "less is always possible")
+            assertNull(app.chat.proposalProblem(PlanProposal(PlanProposalKind.BLOCK_DAY, until)))
+        }
+    }
+
+    /** "That was a mistake" for ten minutes, by the phone's clock; the screen hears of its end without a new answer. */
+    @Test
+    fun theWayBackLastsTenMinutes() = runTest(main.testDispatcher) {
+        val app = demo()
+        val checkIn = PlanCoachCheckIn(app.adaptation, app.fx.holder)
+        val start = app.fx.clock.instant
+        checkIn.report(CheckInSymptom.CARDIAC)
+        app.fx.clock.instant = start.plusSeconds(599)
+        assertTrue(checkIn.current().canTakeBack)
+        assertTrue(checkIn.takeBack())
+        assertEquals(ChatHold.NONE, checkIn.current().chatHold())
+
+        app.fx.clock.instant = start
+        checkIn.report(CheckInSymptom.CARDIAC)
+        val asked = testScheduler.currentTime
+        assertTrue(checkIn.hold.first { !it.canTakeBack }.stopped)
+        assertEquals(600_000, testScheduler.currentTime - asked)
+        app.fx.clock.instant = start.plusSeconds(600)
+        assertFalse(checkIn.current().canTakeBack)
+        assertFalse(checkIn.takeBack())
+        checkIn.report(CheckInSymptom.NONE)
+        assertEquals(ChatHold.STOPPED, checkIn.current().chatHold(), "only clearance on Today ends it now")
     }
 
     /** The app's own demo switch: each demo starts without a check-in or a conversation, and the runner's own stay. */
@@ -198,26 +286,26 @@ class CoachAgreementTest {
         suspend fun stop() {
             checkIn.report(CheckInSymptom.CARDIAC)
             chat.stored.first().let { chat.add(turn, it.space(checkIn.demo)) }
-            assertEquals(IllnessKind.CARDIAC, checkIn.hold.first())
+            assertEquals(ChatHold.STOPPED, checkIn.current().chatHold())
         }
 
         demo.enter()
         stop()
         demo.exit()
-        assertEquals(IllnessKind.NONE, checkIn.hold.first(), "a demo's stop is not the runner's")
+        assertEquals(ChatHold.NONE, checkIn.current().chatHold(), "a demo's stop is not the runner's")
         assertTrue(chat.stored.first().real.turns.isEmpty())
 
         stop()
         repeat(2) {
             demo.enter()
             assertTrue(checkIn.demo)
-            assertEquals(IllnessKind.NONE, checkIn.hold.first(), "each demo starts without one")
+            assertEquals(ChatHold.NONE, checkIn.current().chatHold(), "each demo starts without one")
             assertTrue(chat.stored.first().demo.turns.isEmpty())
             stop()
         }
-        checkIn.report(CheckInSymptom.NONE)
+        assertTrue(checkIn.takeBack(), "in the demo only")
         demo.exit()
-        assertEquals(IllnessKind.CARDIAC, checkIn.hold.first(), "the runner's own still holds")
+        assertEquals(ChatHold.STOPPED, checkIn.current().chatHold(), "the runner's own still holds")
         assertEquals(1, chat.stored.first().real.turns.size)
     }
 

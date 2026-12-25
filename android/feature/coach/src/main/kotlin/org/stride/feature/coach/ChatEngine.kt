@@ -21,6 +21,7 @@ import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.chatUserTurn
 import org.stride.core.shared.coach.checkChatReply
 import org.stride.core.shared.coach.finishedSentences
@@ -41,7 +42,9 @@ data class ChatAsk(
     /** Facts sent with the question: the screen the chat was opened from. */
     val context: List<ChatFacts> = emptyList(),
     /** Whether a plan editor can preview a change; without one the tool is not offered. */
-    val canPropose: Boolean = false
+    val canPropose: Boolean = false,
+    /** What a check-in's hold leaves of training; null without one. */
+    val limit: TrainingLimit? = null
 )
 
 sealed interface ChatProgress {
@@ -170,7 +173,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
 
         internal fun openingMessages(ask: ChatAsk): List<JsonObject> = ask.history.flatMap {
             listOf(message("user", JsonPrimitive(it.question)), message("assistant", JsonPrimitive(it.answer)))
-        } + message("user", JsonPrimitive(chatUserTurn(ask.question, ask.today, ask.style, ask.context)))
+        } + message("user", JsonPrimitive(chatUserTurn(ask.question, ask.today, ask.style, ask.context, ask.limit)))
 
         internal fun chatRequest(messages: List<JsonObject>, canPropose: Boolean, lastRound: Boolean): JsonObject = buildJsonObject {
             put("model", OkHttpAnthropicClient.DEFAULT_MODEL)

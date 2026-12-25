@@ -9,6 +9,7 @@ import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.planInHold
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
@@ -16,8 +17,8 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.coach.ActivityFacts
 import org.stride.core.shared.coach.ChatFacts
@@ -25,6 +26,7 @@ import org.stride.core.shared.coach.ChatSituation
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.PlanProposalKind
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.currentVdotFacts
@@ -92,17 +94,20 @@ class RepositoryChatFactsSource @Inject constructor(
             }
 
             is CoachToolCall.PlanWeek -> withPlan(base) { plan ->
-                val week = planWeekFacts(plan, today, units, call.week) ?: return@withPlan base.copy(note = "The plan has no such week.")
+                val shown = todayAsShown()
+                // Days a check-in still holds are eased here too, or the coach would name a hard session for tomorrow.
+                val week = planWeekFacts(shown.planInHold(plan), today, units, call.week)
+                    ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // The saved week does not know what the rules changed today.
-                val now = if (week.days.any { it.date == today }) todayFacts(plan, adaptation.shownToday(), today, units) else null
+                val now = if (week.days.any { it.date == today }) todayFacts(plan, shown, today, units) else null
                 base.copy(planWeek = week, today = now?.takeIf { it.halted || it.plannedBefore != null })
             }
 
             is CoachToolCall.Day -> {
                 val plan = plans.plan.first()
                 base.copy(
-                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(it, call.date, units) },
-                    today = plan?.takeIf { call.date == today }?.let { todayFacts(it, adaptation.shownToday(), today, units) },
+                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(todayAsShown().planInHold(it), call.date, units) },
+                    today = plan?.takeIf { call.date == today }?.let { todayFacts(it, todayAsShown(), today, units) },
                     activities = recent(units).filter { it.first == call.date }.map { it.second },
                     note = if (plan == null) NO_PLAN else null
                 )
@@ -135,28 +140,36 @@ class RepositoryChatFactsSource @Inject constructor(
         }
 
         CoachTool.PACE_ZONES -> insights.fitness().let {
-            base.copy(hrZones = hrZoneFacts(it.hrZones), paceZones = paceZoneFacts(it.paceZones, units))
+            val held = hold() != ChatHold.NONE
+            base.copy(
+                hrZones = hrZoneFacts(it.hrZones),
+                paceZones = if (held) null else paceZoneFacts(it.paceZones, units),
+                note = COACH_HELD_PACES.takeIf { held }
+            )
         }
 
         CoachTool.NEXT_WORKOUT_INPUTS -> {
             val now = insights.today()
+            // Under a check-in readiness says what was reported, and that stays on the phone.
+            val held = hold() != ChatHold.NONE
             base.copy(
                 fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
-                readiness = readiness.shown(now, adaptation.shownToday())
+                readiness = if (held) null else readiness.shown(now, todayAsShown()),
+                note = COACH_EASED.takeIf { held }
             )
         }
 
         CoachTool.PLAN_CONTEXT -> withPlan(base) { plan ->
             val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
             // Today's sessions come from get_today: the saved plan's may have been changed since.
-            base.copy(goal = goalFacts(plan, today, units), plan = facts?.copy(today = emptyList()))
+            base.copy(goal = goalFacts(plan, today, units), plan = facts?.copy(today = emptyList(), paces = facts.paces?.allowedBy(hold())))
         }
 
         CoachTool.RACES -> base.copy(races = raceFacts(races.observeRaces().first(), units))
 
         CoachTool.TRAINING_PACES -> trainingPaces(base, units)
 
-        CoachTool.TODAY -> withPlan(base) { plan -> base.copy(today = todayFacts(plan, adaptation.shownToday(), today, units)) }
+        CoachTool.TODAY -> withPlan(base) { plan -> base.copy(today = todayFacts(plan, todayAsShown(), today, units)) }
 
         CoachTool.PERSONAL_RECORDS -> base.copy(records = recordFacts(races.observePersonalRecords().first()))
 
@@ -172,14 +185,19 @@ class RepositoryChatFactsSource @Inject constructor(
     private suspend fun trainingPaces(base: ChatFacts, units: UnitSystem): ChatFacts {
         val vdot =
             currentVdotFacts(insights.currentVdot()) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
-        return base.copy(vdot = vdot, paces = paceFactsAt(vdot.value, units))
+        val hold = hold()
+        return base.copy(
+            vdot = vdot,
+            paces = paceFactsAt(vdot.value, units).allowedBy(hold),
+            note = COACH_HELD_PACES.takeIf { hold != ChatHold.NONE }
+        )
     }
 
     override suspend fun situation(): ChatSituation {
         val today = clock.today().toString()
         val plan = plans.plan.first()
         val days = recent(UnitSystem.METRIC).map { it.first }
-        val ahead = plan?.let { daysAhead(it, today) }.orEmpty()
+        val ahead = plan?.let { daysAhead(todayAsShown().planInHold(it), today) }.orEmpty()
         val ranToday = today in days
         return ChatSituation(
             hasRuns = days.isNotEmpty(),
@@ -187,12 +205,32 @@ class RepositoryChatFactsSource @Inject constructor(
             ranToday = ranToday,
             longRunSoon = ahead.take(2).drop(if (ranToday) 1 else 0).any { LONG in it.second },
             daysToRace = plan?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
-            lowReadiness = readiness.screen(insights.today(), adaptation.shownToday()).verdict == ReadinessVerdict.EASE
+            lowReadiness = readiness.screen(insights.today(), adaptation.shownToday()).verdict == ReadinessVerdict.EASE,
+            held = hold() != ChatHold.NONE
         )
     }
 
-    override suspend fun proposalProblem(proposal: PlanProposal): String? =
-        if (adaptation.illnessToday() != IllnessKind.NONE) HELD else proposalProblem(proposal, plans.plan.first(), clock.today().toString())
+    /** Under a hold no session moves onto, from or within its days: the runner's eased week would get training added. */
+    override suspend fun proposalProblem(proposal: PlanProposal): String? {
+        val held = adaptation.holdToday()
+        val until = held.hold?.until
+        val moves = proposal.kind == PlanProposalKind.MOVE_SESSION
+        return when {
+            held.stopped -> COACH_PAUSED
+
+            until != null && moves && listOfNotNull(proposal.date, proposal.toDate).any { it <= until } -> COACH_HELD_MOVE
+
+            else -> {
+                val shown = plans.plan.first()?.let { todayAsShown().planInHold(it) }
+                proposalProblem(proposal, shown, clock.today().toString())
+            }
+        }
+    }
+
+    private suspend fun hold(): ChatHold = adaptation.holdToday().chatHold()
+
+    /** Today as the Today screen shows it, the last check-in included. What was reported is left out. */
+    private suspend fun todayAsShown(): TodayAdaptation? = adaptation.shownToday()?.withoutHealthAnswer()
 
     /** Every stored activity with its local day, newest first. */
     private suspend fun recent(units: UnitSystem): List<Pair<String, ActivityFacts>> =
@@ -214,9 +252,6 @@ class RepositoryChatFactsSource @Inject constructor(
         /** Sent as [ChatFacts.note]; the scripted answers look for the missing facts instead. */
         const val NO_PLAN = "No plan is saved."
         const val NO_RUNS = "There are no activities yet."
-
-        /** Told to the model when a check-in came in while it was answering. */
-        const val HELD = "The runner is ill or had a warning sign: no training and no plan changes until they feel well."
         private const val LONG = "long"
         private const val TAG = "CoachChat"
 

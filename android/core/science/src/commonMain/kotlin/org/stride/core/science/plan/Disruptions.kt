@@ -382,7 +382,7 @@ private fun boundedSession(
 }
 
 /** E running instead of [s], at most [maxMin] minutes and [fraction] of its load. */
-internal fun easyInstead(
+fun easyInstead(
     s: WorkoutSuggestion,
     rationale: String,
     maxMin: Double = Double.POSITIVE_INFINITY,
@@ -1583,7 +1583,10 @@ data class TodayAdaptationInput(
      * detected break with the same first and last day is reported in [TodayAdaptation.gap] but not applied again, so
      * the saved plan is never reduced twice. Empty (the default) is the TS behaviour.
      */
-    val settledGaps: List<TrainingGap> = emptyList()
+    val settledGaps: List<TrainingGap> = emptyList(),
+    /** A kept check-in's spell (core:shared `checkInHold`): the illness days count from these dates, not from `asOf`. */
+    val sickSince: String? = null,
+    val symptomFreeSince: String? = null
 )
 
 /** Today's planned session after the disruption rules. Mirrors disruptions.ts#TodayAdaptation. */
@@ -1648,7 +1651,16 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
             changes[c.date] = if (prev != null) c.copy(before = prev.before) else c
         }
     }
-    val ill = adaptForIllness(plan, input.progress, IllnessOptions(input.gap.base.copy(asOf = asOf), note = input.note))
+    val ill = adaptForIllness(
+        plan,
+        input.progress,
+        IllnessOptions(
+            input.gap.base.copy(asOf = asOf),
+            note = input.note,
+            sickSince = input.sickSince,
+            symptomFreeSince = input.symptomFreeSince
+        )
+    )
     if (ill.result.halted) {
         return TodayAdaptation(
             date = asOf,

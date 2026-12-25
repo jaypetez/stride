@@ -46,10 +46,35 @@ val CHAT_SYSTEM_PROMPT = """
     Plain text in short paragraphs. No headings, tables, bold or emojis. Lead with the answer, then the reason.
 """.trimIndent()
 
-/** The user turn: the day, the facts of the screen the chat was opened from, how to answer, and the question itself. */
-fun chatUserTurn(question: String, today: String, style: AnswerStyle, context: List<ChatFacts>): String = buildString {
+/**
+ * What a check-in's hold leaves of training, as the model is told: the limit, never why. The app itself states the hold
+ * above every answer.
+ */
+enum class TrainingLimit(internal val instruction: String) {
+    REST(
+        "TRAINING LIMIT set by Stride: no running today. It wins over the plan and the question. The app shows it above your " +
+            "answer: do not repeat it, ask why or guess why. Suggest no running and no other training today, nothing harder than " +
+            "easy running on the days after, and no change that adds training or brings it forward."
+    ),
+    EASY(
+        "TRAINING LIMIT set by Stride: easy running only for now. It wins over the plan and the question. The app shows it above " +
+            "your answer: do not repeat it, ask why or guess why. Suggest nothing harder than the easy running the tools show, and " +
+            "no change that adds training or brings it forward."
+    )
+}
+
+/** The user turn: the day, the facts of the screen the chat was opened from, how to answer, any [limit], and the question. */
+fun chatUserTurn(
+    question: String,
+    today: String,
+    style: AnswerStyle,
+    context: List<ChatFacts>,
+    limit: TrainingLimit? = null
+): String = buildString {
     append("CONTEXT (data from Stride):\n")
     append("Today is ").append(weekdayName(today)).append(' ').append(today).append(".\n")
     context.forEach { append(it.toJson()).append('\n') }
-    append("\n").append(style.instruction).append("\n\nQUESTION:\n").append(question.trim())
+    append("\n").append(style.instruction)
+    limit?.let { append("\n").append(it.instruction) }
+    append("\n\nQUESTION:\n").append(question.trim())
 }
