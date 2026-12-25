@@ -73,8 +73,12 @@ class StrideNavigationState internal constructor(
         }
     }
 
-    /** Opens [target]: its tab's stack becomes the target's root and path, and the tab is selected. */
+    /**
+     * Opens [target]: its tab's stack becomes the target's root and path, and the tab is selected. A
+     * [NavigationTarget.fresh] one takes every tab back to its root first.
+     */
     fun open(target: NavigationTarget) {
+        if (target.fresh) resetTo(target.destination.key)
         val stack = stacks.getValue(target.destination)
         val wanted = listOf(target.root) + target.path
         if (stack.toList() != wanted) {

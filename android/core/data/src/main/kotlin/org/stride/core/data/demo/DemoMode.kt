@@ -143,7 +143,7 @@ class DemoMode @Inject constructor(
             db.wellnessDao().upsert(data.wellness.map { it.toEntity() })
         }
         recomputer.recompute(changedActivityIds = null, fromDate = null)
-        val target = DemoTarget(db, today, scenario?.id)
+        val target = DemoTarget(db, today, scenario?.id, scenario?.plan())
         rows.forEach { it.load(target) }
         scenario?.afterLoad()
     }
