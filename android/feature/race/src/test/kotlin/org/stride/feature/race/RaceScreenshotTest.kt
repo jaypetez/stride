@@ -5,10 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -104,8 +105,8 @@ class RaceScreenshotTest {
     @Test
     fun pageNoPrediction() {
         val hub = season(tmp.root) {
-            marathon()
             forgetRuns()
+            marathon()
             hub()
         }
         assertNull(assertIs<RaceHub.Ahead>(hub).cockpit.prediction)
@@ -297,8 +298,10 @@ class RaceScreenshotTest {
                 }
                 mainClock.advanceTimeBy(1_000)
                 onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-                mainClock.advanceTimeBy(1_000)
-                val window = onAllNodes(isRoot()).onLast()
+                mainClock.autoAdvance = true
+                // Fails when no dialog opened, rather than capturing the page behind it.
+                val window = onNode(isRoot() and hasAnyDescendant(isDialog()))
+                window.assertExists()
                 window.checkAccessibility()
                 window.captureRoboImage(variantPath("src/test/screenshots/race_$name", variant, if (dark) "dark" else "light"))
             }
