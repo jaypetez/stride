@@ -1443,6 +1443,8 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
     val work = LinkedHashMap<String, List<WorkoutSuggestion>>()
     for (d in week.days) work[planDayDate(plan, week, d)] = d.sessions.toList()
     val deferrals = HashMap<String, Int>()
+    // Minutes of the easy run a deferred Q replaced: a deload never makes that day longer than its own.
+    val easyMinutes = HashMap<String, Double>()
     val dayReasons = LinkedHashMap<String, String>()
     val reasons = mutableListOf<String>()
     var deferred: ReadinessDeferral? = null
@@ -1496,6 +1498,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             val why = "Low readiness on $day: ${q.title} moved to $to (deferral $n of $READINESS_MAX_DEFERRALS)."
             work[to] = listOf(q.copy(date = to, rationale = "Deferred from $day: low readiness. ${q.rationale}"))
             deferrals[to] = n
+            easyMinutes[to] = minutesOf(easy)
             val swapped = boundedSession(
                 easy,
                 WorkoutType.EASY,
@@ -1538,7 +1541,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             if (date < asOf) continue
             work[date] = ss.map {
                 if (it.type == WorkoutType.LONG || isPlannedQuality(it)) {
-                    easyInstead(it, why, Double.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+                    easyInstead(it, why, easyMinutes[date] ?: Double.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
                 } else {
                     scaledSession(it, READINESS_DELOAD_FACTOR, why)
                 }

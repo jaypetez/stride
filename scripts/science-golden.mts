@@ -3011,6 +3011,28 @@ function readinessV2File(now: string): GoldenFile {
       { asOf, days: days(bad(7, { hrvMs: 40, sleepHours: 5 })), loads: loads() },
     ],
   );
+  const steady = { asOf, days: days(), loads: loads() };
+  const form = (
+    name: string,
+    tsb: number,
+    acwrFlag: 'ok' | 'high' | 'very_high',
+  ): [string, ReadinessV2Input] => [name, { ...steady, form: { tsb, acwrFlag } }];
+  inputs.push(
+    form('deep fatigue and a high load ratio, resting HR normal -> ease, as v1', -30.1, 'high'),
+    form('accumulated fatigue and a very high load ratio -> ease, as v1', -20.1, 'very_high'),
+    form('form at -30 with a high load ratio -> v1 is moderate, ready', -30, 'high'),
+    form('form at -20 with a very high load ratio -> v1 is moderate, ready', -20, 'very_high'),
+    form('deep fatigue alone is not enough', -45, 'ok'),
+    form('a very high load ratio alone is not enough', 5, 'very_high'),
+    [
+      'poor form and load ratio with low HRV -> ease; the HRV sentence follows',
+      { ...steady, days: days(bad(7, { hrvMs: 44 })), form: { tsb: -35, acwrFlag: 'high' } },
+    ],
+    [
+      'poor form and load ratio without a resting HR to judge -> as v1, not enough',
+      { asOf, days: [], loads: loads(), form: { tsb: -35, acwrFlag: 'very_high' } },
+    ],
+  );
   for (const [name, input] of inputs) {
     run(cases, name, 'readinessV2', { ...input }, (i) => readinessV2(i as ReadinessV2Input));
   }
@@ -3075,7 +3097,7 @@ function readinessV2File(now: string): GoldenFile {
     notes: [
       'Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).',
       'Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.',
-      'Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease, as readiness v1), one other strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
+      'Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease), poor form with a high load ratio by the points of readiness v1 (ease; needs a judged resting HR), one other strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
     ],
     cases,
   };

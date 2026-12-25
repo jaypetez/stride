@@ -1648,6 +1648,8 @@ export function applyReadinessToPlan(
   const work = new Map<string, WorkoutSuggestion[]>();
   for (const d of week.days) work.set(planDayDate(plan, week, d), [...d.sessions]);
   const deferrals = new Map<string, number>();
+  // Minutes of the easy run a deferred Q replaced: a deload never makes that day longer than its own.
+  const easyMinutes = new Map<string, number>();
   const dayReasons = new Map<string, string>();
   const reasons: string[] = [];
   let deferred: ReadinessAdaptation['deferred'] = null;
@@ -1701,6 +1703,7 @@ export function applyReadinessToPlan(
         { ...q, date: to, rationale: `Deferred from ${d}: low readiness. ${q.rationale}` },
       ]);
       deferrals.set(to, n);
+      easyMinutes.set(to, minutesOf(easy));
       {
         const swapped = boundedSession(
           easy,
@@ -1752,7 +1755,7 @@ export function applyReadinessToPlan(
         date,
         ss.map((s) =>
           s.type === 'long' || isQualitySession(s)
-            ? easyInstead(s, why, Number.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+            ? easyInstead(s, why, easyMinutes.get(date), READINESS_DELOAD_FACTOR)
             : scaledSession(s, READINESS_DELOAD_FACTOR, why),
         ),
       );

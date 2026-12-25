@@ -644,15 +644,17 @@ The first rule that fits decides:
    ease.
 3. Two or more signals are outside your normal range: ease.
 4. Your resting HR alone is clearly raised: ease.
-5. One other signal is outside: keep the session, and ease off if it feels hard.
-6. Nothing is outside, with at least two signals known and one of them about
+5. Your form (TSB) is poor and your load ratio (ACWR) is high at the same time:
+   ease. Either one alone is not enough.
+6. One other signal is outside: keep the session, and ease off if it feels hard.
+7. Nothing is outside, with at least two signals known and one of them about
    your body: train as planned.
-7. Otherwise Stride says it does not know, and the plan stays as it is.
+8. Otherwise Stride says it does not know, and the plan stays as it is.
 
 "Ease" can move a hard session by a day or two, shorten it or swap it for easy
 running. Without a plan, the suggested run is at most 40 minutes easy, or 30
-minutes of recovery running when your resting HR is raised. Readiness never
-adds training, and a good day never unlocks a harder session.
+minutes of recovery running when rule 4 or 5 holds. Readiness never adds
+training, and a good day never unlocks a harder session.
 
 **Why one odd signal does not cancel a session.** Single readings are noisy: a
 late meal, alcohol, a warm room or a loose watch can move HRV or sleep for a
@@ -667,16 +669,22 @@ illness, and running easy for a day costs little if it was only noise. The
 earlier readiness score already stopped hard sessions for it. This rule keeps
 the same limits (see [Body](#body)), so it is never less careful about a raised
 resting HR: the latest reading or the 7-day mean is more than 5 bpm or 2 SD
-above your 30-day baseline, whichever is lower. A high training load alone only
-informs here. The earlier score could also turn low from form (TSB) and ACWR
-together.
+above your 30-day baseline, whichever is lower.
+
+**Why poor form with a high load ratio is enough.** The earlier score also
+turned low from these two together, and this rule keeps its limits: TSB below
+-30 with a high or very high ACWR, or TSB below -20 with a very high ACWR. As
+before, it needs a resting HR Stride can judge, and it counts for today only.
+Together with rule 4, today is never judged less carefully than it was by the
+earlier score. A high load or a poor form alone still only informs.
 
 Resting HR and HRV are related, so when both are out they are not two fully
 separate proofs; Stride eases then, which is the careful side.
 
 **Why load counts once.** Form (TSB) and the load ratio (ACWR) are computed
 from the same daily loads. Using both would count one hard week twice, so only
-the last 7 days against your own usual week is used.
+the last 7 days against your own usual week is one of the five signals. Rule 5
+is the one place the two are read together, and only to ease.
 
 **Worked example.** Your resting HR is 60 bpm against a normal 47-53. That alone
 moves or eases today's intervals. If instead only your 7-day HRV is below your
@@ -698,8 +706,8 @@ between studies. HRV: weak to moderate; guided plans match fixed plans or beat
 them slightly, with fewer hard sessions. Resting HR: moderate as a trend, weak
 as one reading. Sleep: moderate that losing sleep hurts endurance, weak that it
 causes injuries. The load comparison, every margin, "two signals", easing on
-resting HR alone and the order of the rules are engineering defaults: no study
-has tested this set of rules.
+resting HR alone, easing on form with load ratio and the order of the rules are
+engineering defaults: no study has tested this set of rules.
 
 **Limits.** A personal range describes what is usual, not what is good. If you
 have slept 5 hours a night for a month, 5 hours looks normal here. This is
@@ -1023,7 +1031,7 @@ that its value matches the code.
 | `SELF_REPORT_MIN_MARGIN` | 2 points | readiness-v2.ts | The self-report range is never narrower than this |
 | `SELF_REPORT_CLEAR_TOTAL` | 9 of 12 | readiness-v2.ts | A total this bad eases today on its own |
 | `READINESS_EASE_SIGNALS` | 2 signals | readiness-v2.ts | This many signals outside their range ease today; a raised resting HR eases alone |
-| `READINESS_RECOVERY_MAX_MIN` | 30 min | readiness-workout.ts | The longest suggested run with a raised resting HR |
+| `READINESS_RECOVERY_MAX_MIN` | 30 min | readiness-workout.ts | The longest suggested run with a raised resting HR, or with poor form and load ratio |
 | `READINESS_MIN_JUDGED` | 2 signals | readiness-v2.ts | Signals needed before Stride says "ready" |
 | `RUN_SPIKE_MIN_RUNS` | 3 runs | run-spike.ts | Runs needed in the 30 days before to compare with |
 | `RECOVERY_BLOCK_FACTOR` | 2 | coach/recovery.ts | After a goal race, the block lasts this many times the easy days, in whole weeks |

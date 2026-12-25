@@ -13,6 +13,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PmcPoint
+import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.RhrFlag
@@ -22,6 +23,8 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.LoadDay
+import org.stride.core.science.wellness.ReadinessForm
+import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.RecoveryDay
@@ -31,8 +34,8 @@ import org.stride.core.science.wellness.readinessV2
 import org.stride.core.science.wellness.restingHrTrend
 
 /**
- * Readiness v2 is never less careful than v1 about a raised resting HR: over v1's input range, where v1 eases, v2 eases at
- * least as much. Mirrors packages/core/test/readiness-v2.guardrail.test.ts.
+ * Readiness v2 is never less careful than v1: over v1's input range, where v1 eases, v2 eases at least as much.
+ * Mirrors packages/core/test/readiness-v2.guardrail.test.ts.
  */
 class ReadinessNeverLessCarefulTest {
     private val asOf = "2026-12-10"
@@ -84,44 +87,54 @@ class ReadinessNeverLessCarefulTest {
         assertTrue((now.targetDistanceM ?: 0.0) <= (old.targetDistanceM ?: 0.0) * 1.01, at)
     }
 
-    /** Every form and workload v1 reads, for one resting-HR history; returns how many low v1 days it met. */
-    private fun check(days: List<RecoveryDay>, at: String): Int {
+    /** Every form and workload v1 reads, for one resting-HR history; returns the low v1 days: raised resting HR, load alone. */
+    private fun check(days: List<RecoveryDay>, at: String): Pair<Int, Int> {
         val trend = restingHrTrend(days.map { WellnessDay(it.date, it.restingHr!!) }, asOf)
-        val v2s = inputs(days).map(::readinessV2)
-        var low = 0
-        for (tsb in listOf(null, 15.0, -9.9, -10.1, -20.1, -24.0, -25.1, -30.1, -45.0)) {
+        val known = inputs(days)
+        var raised = 0
+        var byLoad = 0
+        for (tsb in listOf(null, 15.0, -9.9, -10.1, -20.0, -20.1, -24.0, -25.1, -30.0, -30.1, -45.0)) {
             for (flag in AcwrFlag.entries) {
                 val v1 = readiness(trend, tsb, flag)
                 if (v1.level != ReadinessLevel.LOW) continue
-                low++
-                if (trend.flag == RhrFlag.ELEVATED) {
+                if (trend.flag == RhrFlag.ELEVATED) raised++ else byLoad++
+                for (input in known) {
+                    val v2 = readinessV2(input.copy(form = ReadinessForm(tsb, flag)))
                     // The low level is what the plan rules read to move or ease a session.
-                    for (v2 in v2s) assertEquals(ReadinessVerdict.EASE to ReadinessLevel.LOW, v2.verdict to v2.level, at)
-                }
-                // The suggested workout, load alone included: v1's own path against v2's.
-                for (recent in listOf(null, run(1, 8.0, 1200.0), run(4, 18.0, 0.0))) {
-                    val plain = context(tsb, flag, recent)
-                    val old = enforceNextWorkoutReadiness(proposeNextWorkout(plain.copy(readiness = v1), profile), v1)
-                    val suggested = proposeNextWorkout(plain, profile)
-                    for (v2 in v2s) assertNoHarder(easeWorkout(suggested, v2), old, "$at tsb $tsb $flag ${v2.rule}")
+                    assertEquals(ReadinessVerdict.EASE to ReadinessLevel.LOW, v2.verdict to v2.level, "$at tsb $tsb $flag")
+                    checkSuggestions(v1, v2, tsb, flag, "$at tsb $tsb $flag ${v2.rule}")
                 }
             }
         }
-        return low
+        return raised to byLoad
+    }
+
+    /** The suggested workout: v1's own path against v2's. */
+    private fun checkSuggestions(v1: Readiness, v2: ReadinessV2, tsb: Double?, flag: AcwrFlag, at: String) {
+        for (recent in listOf(null, run(1, 8.0, 1200.0), run(4, 18.0, 0.0))) {
+            val old = enforceNextWorkoutReadiness(proposeNextWorkout(context(tsb, flag, recent).copy(readiness = v1), profile), v1)
+            // The app's v2 suggestion takes its load ratio from runs alone: worst case, that one is low.
+            for (running in listOf(flag, AcwrFlag.LOW)) {
+                assertNoHarder(easeWorkout(proposeNextWorkout(context(tsb, running, recent), profile), v2), old, at)
+            }
+        }
     }
 
     @Test
     fun whereV1EasesV2EasesAtLeastAsMuch() {
-        var low = 0
-        for (spread in listOf(0.0, 1.0, 2.0, 4.0)) {
-            for (latest in listOf(-6.0, 0.0, 2.0, 3.0, 3.1, 4.0, 5.0, 5.1, 8.0, 15.0, 30.0)) {
-                for (week in listOf(-3.0, 0.0, 3.0, 3.5, 6.0)) {
-                    for (gap in listOf(0, 1, 3, 6, 7)) {
-                        low += check(heart(spread, latest, week, gap), "spread $spread latest $latest week $week gap $gap")
+        var raised = 0
+        var byLoad = 0
+        for (spread in listOf(0.0, 1.0, 4.0)) {
+            for (latest in listOf(-6.0, 0.0, 3.0, 3.1, 5.0, 5.1, 15.0)) {
+                for (week in listOf(0.0, 3.5, 6.0)) {
+                    for (gap in listOf(0, 1, 6, 7)) {
+                        val (r, l) = check(heart(spread, latest, week, gap), "spread $spread latest $latest week $week gap $gap")
+                        raised += r
+                        byLoad += l
                     }
                 }
             }
         }
-        assertTrue(low > 1000, "the grid reaches the low v1 days, got $low")
+        assertTrue(raised > 1000 && byLoad > 100, "the grid reaches both kinds of low v1 day, got $raised and $byLoad")
     }
 }
