@@ -360,6 +360,9 @@ class TodayViewModelTest {
             val page = SessionScreens.build(
                 date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, now.hold.hold?.until
             )
+            val until = now.hold.hold?.until ?: ""
+            val held = assertNotNull(todayContent(now)).week.days.filter { it.date in date..until }
+            assertTrue(held.none { it.isHard }, "$why: the week shows no hard day while the check-in holds, $held")
             when (since) {
                 1L -> {
                     assertEquals(TodayAnswerKind.REST, now.answer.kind, why)
