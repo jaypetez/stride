@@ -14,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -263,6 +264,8 @@ class CoachAgreementTest {
 
         app.fx.clock.instant = start
         checkIn.report(CheckInSymptom.CARDIAC)
+        // The report read files, so this may run on their thread, with virtual time racing ahead. A delay ends on the scheduler's own.
+        delay(1)
         val asked = testScheduler.currentTime
         assertTrue(checkIn.hold.first { !it.canTakeBack }.stopped)
         assertEquals(600_000, testScheduler.currentTime - asked)
