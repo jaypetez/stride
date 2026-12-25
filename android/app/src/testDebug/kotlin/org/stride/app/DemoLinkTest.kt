@@ -52,8 +52,10 @@ class DemoLinkTest {
         ActivityScenario.launch<MainActivity>(link()).use {
             waitFor("Exit demo")
             compose.onNodeWithContentDescription("You tab").performClick()
+            waitFor("Data and privacy")
+            compose.onNodeWithTag("you.data").performScrollTo().performClick()
             waitFor("Delete all data")
-            compose.onNodeWithText("Delete all data").performScrollTo().performClick()
+            compose.onNodeWithTag("you.delete").performScrollTo().performClick()
             waitFor("You are in demo mode")
             compose.onNodeWithText("Delete all data?").assertDoesNotExist()
             assertFailsWith<DemoLockedException> { runBlocking { secrets.clearGarminKey() } }
@@ -89,7 +91,7 @@ class DemoLinkTest {
             waitFor("Exit demo")
             compose.onNodeWithContentDescription("You tab").performClick()
             waitFor("Demo and debug")
-            compose.onNodeWithTag("you.demo-and-debug").performClick()
+            compose.onNodeWithTag("you.demo-and-debug").performScrollTo().performClick()
             waitFor("Exit to my own data")
             compose.onNodeWithTag("debug.demo.exit").performClick()
             // The app was never set up, so leaving the demo shows the welcome screen again.
