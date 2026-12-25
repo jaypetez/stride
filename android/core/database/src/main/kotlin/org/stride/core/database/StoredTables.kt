@@ -18,7 +18,8 @@ object StoredTables {
         "daily_load",
         "sync_state",
         "race_result",
-        "best_effort"
+        "best_effort",
+        "strength_recorded"
     )
 
     /**
@@ -35,7 +36,9 @@ object StoredTables {
         "fuel_product",
         "fuel_log",
         "fuel_settings",
-        "race_checklist"
+        "race_checklist",
+        "strength_preferences",
+        "strength_log"
     )
 
     /** Sessions matched to runs (synced) and sessions the user marked (typed), in one table. */

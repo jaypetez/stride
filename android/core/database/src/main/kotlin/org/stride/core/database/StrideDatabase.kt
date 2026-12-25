@@ -16,6 +16,7 @@ import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.RunFeelDao
 import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.StreamDao
+import org.stride.core.database.dao.StrengthDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
 import org.stride.core.database.entity.ActivityEntity
@@ -37,6 +38,9 @@ import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
+import org.stride.core.database.entity.StrengthLogEntity
+import org.stride.core.database.entity.StrengthPreferencesEntity
+import org.stride.core.database.entity.StrengthRecordedEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.entity.TimeTrialEntity
 
@@ -62,9 +66,12 @@ import org.stride.core.database.entity.TimeTrialEntity
         SelfReportEntity::class,
         TimeTrialEntity::class,
         RaceConditionsEntity::class,
-        RunFeelEntity::class
+        RunFeelEntity::class,
+        StrengthPreferencesEntity::class,
+        StrengthLogEntity::class,
+        StrengthRecordedEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -95,6 +102,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun raceInputDao(): RaceInputDao
 
     abstract fun runFeelDao(): RunFeelDao
+
+    abstract fun strengthDao(): StrengthDao
 
     companion object {
         const val NAME = "stride.db"
