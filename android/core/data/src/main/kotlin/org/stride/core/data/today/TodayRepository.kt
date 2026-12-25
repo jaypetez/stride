@@ -1,6 +1,5 @@
 package org.stride.core.data.today
 
-import org.stride.core.data.plan.planInHold
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -25,6 +24,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.plan.planInHold
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.WellnessRepository

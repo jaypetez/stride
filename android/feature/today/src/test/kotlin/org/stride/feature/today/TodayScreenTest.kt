@@ -1,8 +1,5 @@
 package org.stride.feature.today
 
-import org.stride.core.data.plan.CheckInHoldState
-import org.stride.core.science.wellness.ReadinessSignalStatus
-import org.stride.core.science.wellness.ReadinessSignalId
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,8 +20,11 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.wellness.ReadinessSignalId
+import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags

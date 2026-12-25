@@ -360,15 +360,10 @@ private fun nextWeek(all: List<PlannedSession>, week: Week): ReviewNextWeek? {
 
 private fun headline(week: Week, runs: Int, kept: ReviewKept, unmatched: Boolean): String = when {
     unmatched -> "This week is not lined up with your plan yet."
-
     kept.of == 0 && runs > 0 -> "${count(runs, "run", "runs")} ${if (week.inProgress) "so far this week" else "this week"}."
-
     kept.of == 0 -> if (week.inProgress) "Your week is just starting." else "A week without running. Rest counts too."
-
     kept.done == kept.of -> if (week.inProgress) "Everything planned so far is done." else "You did the whole week as planned."
-
     kept.done == 0 -> "No runs from the plan ${if (week.inProgress) "so far this week" else "this week"}."
-
     else -> "You did ${kept.done} of the ${count(kept.of, "run", "runs")} the plan asked for${if (week.inProgress) " so far" else ""}."
 }
 

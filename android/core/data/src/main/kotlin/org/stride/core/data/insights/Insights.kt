@@ -1,6 +1,5 @@
 package org.stride.core.data.insights
 
-import org.stride.core.shared.today.suggestionInHold
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -97,6 +96,7 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.suggestionInHold
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)

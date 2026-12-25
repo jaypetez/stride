@@ -19,9 +19,9 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.heldPlan
-import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInEnd
 import org.stride.core.shared.today.CheckInHold

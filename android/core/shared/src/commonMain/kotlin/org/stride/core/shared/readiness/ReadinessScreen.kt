@@ -1,7 +1,5 @@
 package org.stride.core.shared.readiness
 
-import org.stride.core.science.wellness.ReadinessV2
-import org.stride.core.science.wellness.ReadinessRule
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -15,9 +13,11 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
+import org.stride.core.science.wellness.ReadinessRule
 import org.stride.core.science.wellness.ReadinessSignal
 import org.stride.core.science.wellness.ReadinessSignalId
 import org.stride.core.science.wellness.ReadinessSignalStatus
+import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport

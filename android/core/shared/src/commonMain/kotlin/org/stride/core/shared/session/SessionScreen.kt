@@ -168,9 +168,7 @@ object SessionScreens {
             val actions = when {
                 planned == null -> emptyList()
                 asSaved && heldDay == null -> detail.actions
-
                 asSaved -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP)
-
                 else -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP, SessionAction.SHORTEN)
             }
             return SessionScreenState.Session(
