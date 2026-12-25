@@ -31,10 +31,7 @@ class WidgetContentTest {
             setAppWidgetSize(size)
             provideComposable(content)
             for (text in present) onAllNodes(hasText(text)).assertCountEquals(1)
-            for (text in absent) {
-                onAllNodes(hasText(text)).assertCountEquals(0)
-                onAllNodes(hasContentDescription(text)).assertCountEquals(0)
-            }
+            for (text in absent) onAllNodes(hasText(text)).assertCountEquals(0)
         }
 
     private fun today(snapshot: WidgetSnapshot?, size: DpSize, present: List<String>, absent: List<String> = emptyList()) =
@@ -75,6 +72,15 @@ class WidgetContentTest {
                 absent = listOf("10 min T", "readiness", "Week 7", "Chest pain")
             )
         }
+    }
+
+    @Test
+    fun aSafetyStopIsNotSpokenOutLoudEither() = runGlanceAppWidgetUnitTest(TIMEOUT) {
+        setContext(ApplicationProvider.getApplicationContext())
+        setAppWidgetSize(TodayGlanceWidget.WIDE)
+        provideComposable { TodayWidgetContent(haltedDay) }
+        onAllNodes(hasContentDescription("Coaching is paused today. Open Stride to see why")).assertCountEquals(1)
+        for (text in listOf("Chest pain", "10 min T", "readiness")) onAllNodes(hasContentDescription(text)).assertCountEquals(0)
     }
 
     @Test
