@@ -57,6 +57,18 @@ class DailyRefreshTest {
         job.cancel()
     }
 
+    /** The phone lands across the date line: the same moment, another day. */
+    @Test
+    fun tickerFollowsThePhonesTimeZone() = runTest {
+        val clock = FakeStrideClock(Instant.parse("2027-01-23T19:00:00Z"), ZoneId.of("Pacific/Auckland"))
+        val seen = mutableListOf<LocalDate>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { clock.dates().collect { seen += it } }
+        clock.zoneId = ZoneId.of("America/Los_Angeles")
+        testScheduler.advanceTimeBy(DATE_POLL_MS + 1)
+        assertEquals(listOf(LocalDate.parse("2027-01-24"), LocalDate.parse("2027-01-23")), seen)
+        job.cancel()
+    }
+
     @Test
     fun restoringStaleDemoRegeneratesItAnchoredToToday() = runTest(UnconfinedTestDispatcher()) {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)

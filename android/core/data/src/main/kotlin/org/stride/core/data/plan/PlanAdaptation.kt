@@ -476,7 +476,7 @@ class PlanAdaptation @Inject constructor(
 
     /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). */
     private suspend fun view(stored: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation =
-        PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.now().toString(), spell.hold)
+        PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
             .inHold(spell.hold, inputs.progress)
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
             .let { if (sorelyLow(it, inputs)) it.easedOnLowReadiness(stored.plan, inputs.progress) else it }
@@ -510,7 +510,7 @@ class PlanAdaptation @Inject constructor(
             runningLoads = runningLoadRows(db.sportLoads(clock.zone()), today),
             vdotInputs = db.vdotUserInputs()
         )
-        return PlanAdapt.inputs(plan, sources, today, clock.now().toString())
+        return PlanAdapt.inputs(plan, sources, today, clock.nowLocalIso())
     }
 
     companion object {
