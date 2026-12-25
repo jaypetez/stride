@@ -7,6 +7,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
+import org.stride.core.science.plan.ILLNESS_SYSTEMIC_EASY_MAX_MIN
 import org.stride.core.science.plan.danielsWeekTotals
 import org.stride.core.science.plan.easyInstead
 import org.stride.core.science.plan.isPlannedQuality
@@ -16,13 +17,18 @@ import org.stride.core.science.util.DateKeys
 
 private const val SECONDS_PER_MINUTE = 60
 
+/** The longest easy run on a day this illness leaves for easy running, in minutes. */
+val IllnessKind.easyMaxMin: Int
+    get() = (if (this == IllnessKind.ABOVE_NECK) ILLNESS_ABOVE_NECK_MAX_MIN else ILLNESS_SYSTEMIC_EASY_MAX_MIN).toInt()
+
 /**
  * True when [next], suggested from the training data alone, keeps to the rules `adaptForIllness` gives the plan for
  * this illness: nothing after a cardiac stop, no running below the neck, and only easy running up to
- * [ILLNESS_ABOVE_NECK_MAX_MIN] min above it. A rest day is fine for any other illness. The one copy both apps use
+ * [easyMaxMin] min above it. A rest day is fine for any other illness. The one copy both apps use
  * (#1126, #1129).
  *
- * [phase] is where a kept answer's hold stands today (#1134): after a fever's rest days come easy days, as in the plan.
+ * [phase] is where a kept answer's hold stands today (#1134): after a fever's rest days come easy days, as in the plan,
+ * with the same kind of limit.
  */
 fun IllnessKind.allows(next: WorkoutSuggestion, phase: CheckInPhase? = null): Boolean = when (this) {
     IllnessKind.NONE -> true
@@ -31,17 +37,14 @@ fun IllnessKind.allows(next: WorkoutSuggestion, phase: CheckInPhase? = null): Bo
 
     IllnessKind.SYSTEMIC ->
         next.type == WorkoutType.REST ||
-            (phase == CheckInPhase.EASY && (next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY))
+            (phase == CheckInPhase.EASY && easyWithin(next, easyMaxMin))
 
-    IllnessKind.ABOVE_NECK -> when (next.type) {
-        WorkoutType.REST -> true
-
-        WorkoutType.EASY, WorkoutType.RECOVERY ->
-            next.targetDurationSec?.let { it <= ILLNESS_ABOVE_NECK_MAX_MIN * SECONDS_PER_MINUTE } == true
-
-        else -> false
-    }
+    IllnessKind.ABOVE_NECK -> next.type == WorkoutType.REST || easyWithin(next, easyMaxMin)
 }
+
+private fun easyWithin(next: WorkoutSuggestion, maxMin: Int): Boolean =
+    (next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY) &&
+        next.targetDurationSec?.let { it <= maxMin * SECONDS_PER_MINUTE } == true
 
 /** Why a suggestion was eased. It may reach a home screen, so it names no symptom. Mirrors check-in-hold.ts#EASY_FOR_NOW. */
 const val EASY_FOR_NOW = "Easy running only for now."
@@ -58,10 +61,8 @@ fun IllnessKind.suggestionInHold(next: WorkoutSuggestion, phase: CheckInPhase? =
 
         !easyDay -> null
 
-        else -> {
-            val maxMin = if (this == IllnessKind.ABOVE_NECK) ILLNESS_ABOVE_NECK_MAX_MIN else Double.POSITIVE_INFINITY
-            easyInstead(next, EASY_FOR_NOW, maxMin).takeIf { it.type == WorkoutType.EASY || it.type == WorkoutType.REST }
-        }
+        else -> easyInstead(next, EASY_FOR_NOW, easyMaxMin.toDouble())
+            .takeIf { it.type == WorkoutType.EASY || it.type == WorkoutType.REST }
     }
 }
 

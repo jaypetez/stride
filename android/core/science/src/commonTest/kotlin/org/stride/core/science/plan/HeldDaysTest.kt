@@ -117,7 +117,7 @@ class HeldDaysTest {
                 totals.heldDays++
                 assertFalse(hard(sessions) && (ill || !hard(before[date])), "$date $label")
                 val rest = (ill && date <= restUntil) || own.any { it.kind == PlanHoldKind.REST }
-                sessions.forEach { checkHeld(it, rest, ill && c.ill == Ill.COLD, "$date $label") }
+                sessions.forEach { checkHeld(it, rest, ill, "$date $label") }
             }
             if (hard(sessions) && !hard(before[date])) totals.moved++
             checkNotStacked(date, before, days, label)
@@ -125,9 +125,10 @@ class HeldDaysTest {
         assertTrue(neverAddsLoad(plan, out, lived.progress, c.asOf), label)
     }
 
-    private fun checkHeld(s: WorkoutSuggestion, rest: Boolean, cold: Boolean, label: String) {
+    private fun checkHeld(s: WorkoutSuggestion, rest: Boolean, ill: Boolean, label: String) {
         if (rest) assertFalse(isAdaptableRun(s), "rests $label")
-        if (cold && isAdaptableRun(s)) assertTrue((s.targetDurationSec ?: 0.0) <= ILLNESS_ABOVE_NECK_MAX_MIN * 60, label)
+        // A head cold and the easy days after a fever have the same limit.
+        if (ill && isAdaptableRun(s)) assertTrue((s.targetDurationSec ?: 0.0) <= ILLNESS_SYSTEMIC_EASY_MAX_MIN * 60, label)
         for (heat in HOT) {
             val hot = applyHeatToWorkout(s, heat)
             assertFalse(isPlannedQuality(hot) && !isPlannedQuality(s), "heat $label")
@@ -296,6 +297,44 @@ class HeldDaysTest {
         assertEquals(listOf("2026-03-12"), hardDays(HeldDays("2026-03-11", "2026-03-11")))
         assertEquals(emptyList(), hardDays(HeldDays("2026-03-11", "2026-03-12")))
     }
+
+    /** The long run as the first easy day after a fever, the last one, and the day after the hold, on every weekday. */
+    @Test
+    fun aLongRunAfterAFeverIsAShortEasyRunOnTheEasyDays() {
+        for (i in 0 until 7) {
+            val week = "EEEEEEE".replaceRange(i, i + 1, "L")
+            val plan = disruptionHandPlan(listOf(week, week, week, "REEEERX"))
+            val long = DateKeys.addDays(D_START, 7 + i)
+            for (offset in 2..4) {
+                val answeredOn = DateKeys.addDays(long, -offset)
+                for (k in 0..offset) {
+                    val asOf = DateKeys.addDays(answeredOn, k)
+                    checkLongRun(plan, long, held = offset < 4, Case(Ill.FEVER, answeredOn, answeredOn, asOf, 0, emptySet()))
+                }
+            }
+        }
+    }
+
+    private fun checkLongRun(plan: TrainingPlan, long: String, held: Boolean, c: Case) {
+        val max = ILLNESS_SYSTEMIC_EASY_MAX_MIN * 60
+        val lived = disruptionLived(plan, 40.0, c.asOf, 0)
+        val out = assertNotNull(today(plan, lived, c).plan)
+        val before = byDate(plan)
+        val days = byDate(out)
+        val run = days.getValue(long).single()
+        val seconds = run.targetDurationSec ?: 0.0
+        if (held) {
+            assertEquals(WorkoutType.EASY, run.type, "$c")
+            assertTrue(seconds <= max && seconds > max - 60, "$c: $seconds s")
+        } else if (c.asOf == long) {
+            assertEquals(before[long], days[long], "$c")
+        }
+        // Nothing gets longer: the minutes taken off are not made up on another day.
+        for ((date, sessions) in days) assertTrue(runSeconds(sessions) <= runSeconds(before[date]) + 1e-6, "$date $c")
+        assertTrue(neverAddsLoad(plan, out, lived.progress, c.asOf), "$c")
+    }
+
+    private fun runSeconds(ss: List<WorkoutSuggestion>?) = ss.orEmpty().filter(::isAdaptableRun).sumOf { it.targetDurationSec ?: 0.0 }
 
     @Test
     fun aCardiacStopHasNoPlanWhateverTheReadiness() {

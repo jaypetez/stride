@@ -111,6 +111,9 @@ const val ILLNESS_ABOVE_NECK_CLEAR_DAYS = 1
 /** Clinical rule of thumb: no running until symptom-free this many days. */
 const val ILLNESS_SYSTEMIC_CLEAR_DAYS = 2
 
+/** Engineering default (cautious, not a clinical rule): each run on the easy days after a systemic illness, at most. */
+const val ILLNESS_SYSTEMIC_EASY_MAX_MIN = 45.0
+
 /** Clinical rule of thumb: at least this many easy days after a systemic illness before any quality. */
 const val ILLNESS_MIN_EASY_DAYS = 2
 
@@ -1355,8 +1358,9 @@ private const val DEFAULT_STOP_MESSAGE =
 /**
  * Adapt the plan for a self-reported illness (PLAN-033). The safety layer screens first: a cardiac red flag halts with
  * the safety message and no plan. Systemic: no running until [ILLNESS_SYSTEMIC_CLEAR_DAYS] days symptom-free, then
- * easy days equal to the sick days (at least [ILLNESS_MIN_EASY_DAYS]). Above the neck: E only, at most
- * [ILLNESS_ABOVE_NECK_MAX_MIN] min, until symptom-free for 24 h. Mirrors disruptions.ts#adaptForIllness.
+ * easy days equal to the sick days (at least [ILLNESS_MIN_EASY_DAYS]), each run at most [ILLNESS_SYSTEMIC_EASY_MAX_MIN] min.
+ * Above the neck: E only, at most [ILLNESS_ABOVE_NECK_MAX_MIN] min, until symptom-free for 24 h. Mirrors
+ * disruptions.ts#adaptForIllness.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod") // mirrors the TS function
 fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOptions): IllnessAdaptation {
@@ -1391,7 +1395,7 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
     var restUntil: String? = null
     val easyFrom: String
     val easyUntil: String
-    var maxMin = Double.POSITIVE_INFINITY
+    var maxMin = ILLNESS_SYSTEMIC_EASY_MAX_MIN
     if (kind == IllnessKind.ABOVE_NECK) {
         easyFrom = asOf
         easyUntil = if (free != null) {
@@ -1414,7 +1418,8 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
         easyFrom = runFrom
         easyUntil = DateKeys.addDays(runFrom, easyDays - 1)
         reasons += "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free " +
-            "for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then $easyDays easy days before any quality. $NECK_CHECK_NOTE"
+            "for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then $easyDays easy days of at most " +
+            "${jsString(ILLNESS_SYSTEMIC_EASY_MAX_MIN)} min before any quality. $NECK_CHECK_NOTE"
     }
     if (free == null) {
         reasons += "Check in again when you are symptom-free; until then the next $ILLNESS_RECHECK_DAYS days follow these rules."
@@ -1429,7 +1434,7 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
             val why = if (kind == IllnessKind.ABOVE_NECK) {
                 "Head cold: easy only, at most ${jsString(ILLNESS_ABOVE_NECK_MAX_MIN)} min."
             } else {
-                "Easy days after illness before any quality."
+                "Easy days after illness, at most ${jsString(ILLNESS_SYSTEMIC_EASY_MAX_MIN)} min, before any quality."
             }
             edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, maxMin) }, why)
             dayReasons[date] = why

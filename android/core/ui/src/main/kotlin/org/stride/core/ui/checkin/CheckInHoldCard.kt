@@ -25,6 +25,7 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.easyMaxMin
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
 import org.stride.core.ui.TestTags
@@ -171,8 +172,11 @@ private fun what(hold: CheckInHold): String {
     val restUntil = hold.restUntil
     return when {
         hold.phase == CheckInPhase.STOPPED -> stringResource(R.string.checkin_hold_what_stopped)
-        hold.phase == CheckInPhase.REST && restUntil != null -> stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil))
-        else -> stringResource(R.string.checkin_hold_what_easy)
+
+        hold.phase == CheckInPhase.REST && restUntil != null ->
+            stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil), hold.symptom.easyMaxMin)
+
+        else -> stringResource(R.string.checkin_hold_what_easy, hold.symptom.easyMaxMin)
     }
 }
 

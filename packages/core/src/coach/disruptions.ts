@@ -112,6 +112,8 @@ export const ILLNESS_ABOVE_NECK_MAX_MIN = 45;
 export const ILLNESS_ABOVE_NECK_CLEAR_DAYS = 1;
 /** Clinical rule of thumb (engineering default: the cautious end of 24-48 h): no running until symptom-free this many days. */
 export const ILLNESS_SYSTEMIC_CLEAR_DAYS = 2;
+/** Engineering default (cautious, not a clinical rule): each run on the easy days after a systemic illness is at most this many minutes. */
+export const ILLNESS_SYSTEMIC_EASY_MAX_MIN = 45;
 /** Clinical rule of thumb (engineering default): at least this many easy days after a systemic illness before any quality. */
 export const ILLNESS_MIN_EASY_DAYS = 2;
 /** Engineering default: without a symptom-free date, the illness rules cover this many days from today; check in again. */
@@ -1493,7 +1495,8 @@ export const NECK_CHECK_NOTE =
  *   breathlessness): halt with the safety message; no plan (`plan: null`).
  * - **Systemic** (fever, chest, body aches, GI): no running until
  *   {@link ILLNESS_SYSTEMIC_CLEAR_DAYS} days symptom-free, then easy days equal
- *   to the sick days (at least {@link ILLNESS_MIN_EASY_DAYS}) before any quality.
+ *   to the sick days (at least {@link ILLNESS_MIN_EASY_DAYS}) before any quality,
+ *   each run at most {@link ILLNESS_SYSTEMIC_EASY_MAX_MIN} min.
  * - **Above the neck, no fever:** E only, at most
  *   {@link ILLNESS_ABOVE_NECK_MAX_MIN} min, until symptom-free for 24 h.
  *
@@ -1536,7 +1539,7 @@ export function adaptForIllness(
   let restUntil: string | null = null; // last rest day
   let easyFrom: string;
   let easyUntil: string; // last easy-only day
-  let maxMin = Number.POSITIVE_INFINITY;
+  let maxMin = ILLNESS_SYSTEMIC_EASY_MAX_MIN;
   if (kind === 'above_neck') {
     easyFrom = asOf;
     easyUntil = free
@@ -1559,7 +1562,7 @@ export function adaptForIllness(
     easyFrom = runFrom;
     easyUntil = addDays(runFrom, easyDays - 1);
     reasons.push(
-      `Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${easyDays} easy days before any quality. ${NECK_CHECK_NOTE}`,
+      `Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${easyDays} easy days of at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min before any quality. ${NECK_CHECK_NOTE}`,
     );
   }
   if (!free) {
@@ -1577,7 +1580,7 @@ export function adaptForIllness(
       const why =
         kind === 'above_neck'
           ? `Head cold: easy only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min.`
-          : 'Easy days after illness before any quality.';
+          : `Easy days after illness, at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min, before any quality.`;
       edits.set(date, {
         sessions: day.sessions.map((s) => easyInstead(s, why, maxMin)),
         reason: why,
