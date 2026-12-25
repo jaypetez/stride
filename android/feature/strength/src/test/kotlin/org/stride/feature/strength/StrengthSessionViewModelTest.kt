@@ -19,6 +19,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.strength.StrengthFeel
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.science.strength.StrengthDropReason
+import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.strength.StrengthStepKind
 import org.stride.core.testing.MainDispatcherRule
 
@@ -52,7 +54,9 @@ class StrengthSessionViewModelTest {
     }
 
     /** Room writes on its own threads, outside virtual time. */
-    private suspend fun StrengthSessionViewModel.awaitClosed() = uiState.first { it.stage == SessionStage.CLOSED }
+    private suspend fun StrengthSessionViewModel.awaitStage(stage: SessionStage) = uiState.first { it.stage == stage }
+
+    private suspend fun StrengthSessionViewModel.awaitClosed() = awaitStage(SessionStage.CLOSED)
 
     private suspend fun logs() = fx.holder.db.strengthDao().allLogs()
 
@@ -149,10 +153,35 @@ class StrengthSessionViewModelTest {
         assertNull(vm.now.feel)
         vm.stop(hurts = true)
         vm.save()
-        vm.awaitClosed()
+        vm.awaitStage(SessionStage.REPORTED)
         val log = logs().single()
         assertEquals("hurt", log.feel)
         assertFalse(log.completed)
+    }
+
+    @Test
+    fun aMistakenPainReportCanBeUndoneAtOnce() = runTest {
+        val vm = viewModel()
+        val repository = fx.strength()
+        repository.updatePreferences { it.copy(sessionsPerWeek = 2) }
+        // Monday 2 November: a scheduled day.
+        fx.clock.instant = fx.clock.instant.plusSeconds(86_400)
+        vm.start()
+        vm.stop(hurts = true)
+        vm.save()
+        vm.awaitStage(SessionStage.REPORTED)
+        assertEquals(StrengthDropReason.PAIN, repository.observeToday().first()?.day?.dropReason)
+
+        vm.undoReport()
+        vm.awaitStage(SessionStage.FEEL)
+        assertNull(vm.now.feel)
+        assertTrue(logs().isEmpty())
+        assertEquals(StrengthStatus.PLANNED, repository.observeToday().first()?.day?.status, "the pause is gone")
+
+        vm.setFeel(StrengthFeel.HARD)
+        vm.save()
+        vm.awaitClosed()
+        assertEquals("hard", logs().single().feel)
     }
 
     @Test

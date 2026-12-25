@@ -6,19 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,19 +24,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stride.core.data.strength.StrengthFeel
@@ -54,6 +46,7 @@ import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.theme.HeroTone
@@ -77,7 +70,8 @@ class StrengthSessionActions(
     val onFeel: (StrengthFeel) -> Unit = {},
     val onSave: () -> Unit = {},
     val onKeepGoing: () -> Unit = {},
-    val onDiscard: () -> Unit = {}
+    val onDiscard: () -> Unit = {},
+    val onUndoReport: () -> Unit = {}
 )
 
 @Composable
@@ -108,7 +102,8 @@ fun StrengthSessionFlow(sessionId: String, modifier: Modifier = Modifier) {
             onFeel = viewModel::setFeel,
             onSave = viewModel::save,
             onKeepGoing = viewModel::keepGoing,
-            onDiscard = viewModel::discard
+            onDiscard = viewModel::discard,
+            onUndoReport = viewModel::undoReport
         ),
         onBack = { navigator.goBack() },
         modifier = modifier
@@ -151,7 +146,7 @@ fun StrengthSessionScreen(
             StrideTopAppBar(
                 title = session?.name ?: stringResource(R.string.strength_title),
                 onBack = when (state.stage) {
-                    SessionStage.PREVIEW, SessionStage.CLOSED -> onBack
+                    SessionStage.PREVIEW, SessionStage.REPORTED, SessionStage.CLOSED -> onBack
                     SessionStage.ACTIVE -> actions.onStop
                     SessionStage.FEEL -> if (state.finished) null else actions.onKeepGoing
                 }
@@ -170,6 +165,8 @@ fun StrengthSessionScreen(
             active && step != null -> Page(padding) { ActiveStep(session, state, step, actions) }
 
             state.stage == SessionStage.PREVIEW -> Page(padding) { Preview(session, actions.onStart) }
+
+            state.stage == SessionStage.REPORTED -> Page(padding) { Reported(state, actions, onDone = onBack) }
 
             else -> Page(padding) { After(state, actions) }
         }
@@ -354,9 +351,7 @@ private fun After(state: StrengthSessionUiState, actions: StrengthSessionActions
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-    Column(modifier = Modifier.selectableGroup()) {
-        StrengthFeel.entries.forEach { feel -> FeelRow(feel, selected = state.feel == feel, onSelect = { actions.onFeel(feel) }) }
-    }
+    FeelChoices(selected = state.feel, onSelect = actions.onFeel)
     if (state.feel == StrengthFeel.HURT) {
         Text(
             text = stringResource(R.string.strength_feel_hurt_text),
@@ -364,14 +359,7 @@ private fun After(state: StrengthSessionUiState, actions: StrengthSessionActions
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
-    if (state.saveFailed) {
-        Text(
-            text = stringResource(R.string.strength_save_failed),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-        )
-    }
+    if (state.saveFailed) SaveFailed()
     StrideButton(
         text = stringResource(R.string.strength_save),
         onClick = actions.onSave,
@@ -385,25 +373,34 @@ private fun After(state: StrengthSessionUiState, actions: StrengthSessionActions
 }
 
 @Composable
-private fun FeelRow(feel: StrengthFeel, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .heightIn(min = 56.dp)
-            .testTag("strength.feel.${feel.wire}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StrideTheme.spacing.md)
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text = stringResource(feel.labelRes), style = MaterialTheme.typography.titleMedium)
-    }
+private fun Reported(state: StrengthSessionUiState, actions: StrengthSessionActions, onDone: () -> Unit) {
+    Text(
+        text = stringResource(R.string.strength_reported_title),
+        style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        }
+    )
+    Text(text = stringResource(R.string.strength_reported_text), style = MaterialTheme.typography.bodyLarge)
+    if (state.saveFailed) SaveFailed()
+    StrideButton(
+        text = stringResource(R.string.strength_reported_done),
+        onClick = onDone,
+        modifier = Modifier.fillMaxWidth().testTag("strength.reported.done")
+    )
+    StrideOutlinedButton(
+        text = stringResource(R.string.strength_reported_undo),
+        onClick = actions.onUndoReport,
+        modifier = Modifier.fillMaxWidth().testTag("strength.reported.undo"),
+        enabled = !state.saving
+    )
 }
 
-private val StrengthFeel.labelRes: Int
-    get() = when (this) {
-        StrengthFeel.EASY -> R.string.strength_feel_easy
-        StrengthFeel.RIGHT -> R.string.strength_feel_right
-        StrengthFeel.HARD -> R.string.strength_feel_hard
-        StrengthFeel.HURT -> R.string.strength_feel_hurt
-    }
+@Composable
+private fun SaveFailed() = Text(
+    text = stringResource(R.string.strength_save_failed),
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.error,
+    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+)

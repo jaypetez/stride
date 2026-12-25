@@ -32,6 +32,12 @@ interface StrengthDao {
     @Insert
     suspend fun insertLog(log: StrengthLogEntity): Long
 
+    @Query("UPDATE strength_log SET feel = :feel WHERE id = :id")
+    suspend fun updateFeel(id: Long, feel: String?)
+
+    @Query("DELETE FROM strength_log WHERE id = :id")
+    suspend fun deleteLog(id: Long)
+
     @Insert
     suspend fun insertLogs(logs: List<StrengthLogEntity>)
 

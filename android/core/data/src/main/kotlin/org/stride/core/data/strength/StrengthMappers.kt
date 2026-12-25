@@ -32,6 +32,8 @@ internal fun StrengthPreferences.toEntity() = StrengthPreferencesEntity(
     startedOn = startedOn
 )
 
+internal fun StrengthLogEntity.toEntry() = StrengthLogEntry(id, date, sessionId, durationSec, completed, StrengthFeel.of(feel))
+
 /** The strength part of an export; null when strength was never set up or used. */
 internal suspend fun exportStrength(db: StrideDatabase): ExportedStrength? {
     val preferences = db.strengthDao().preferences()?.toPreferences()

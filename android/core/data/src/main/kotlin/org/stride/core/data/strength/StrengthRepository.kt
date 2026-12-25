@@ -53,8 +53,24 @@ enum class StrengthFeel(val wire: String) {
     }
 }
 
+/** One followed session as logged. */
+data class StrengthLogEntry(
+    val id: Long,
+    val date: String,
+    val sessionId: String,
+    val durationSec: Int,
+    val completed: Boolean,
+    val feel: StrengthFeel?
+)
+
 /** What the strength overview shows. */
-data class StrengthState(val today: LocalDate, val preferences: StrengthPreferences, val outlook: StrengthOutlook) {
+data class StrengthState(
+    val today: LocalDate,
+    val preferences: StrengthPreferences,
+    val outlook: StrengthOutlook,
+    /** The last two weeks' sessions, newest first: every entry that can still affect the schedule. */
+    val log: List<StrengthLogEntry> = emptyList()
+) {
     val isOn: Boolean get() = preferences.sessionsPerWeek > 0 && preferences.startedOn != null
 }
 
@@ -83,8 +99,8 @@ class StrengthRepository @Inject constructor(
 ) {
     private val saving = Mutex()
 
-    fun observe(): Flow<StrengthState> = inputs().map { input ->
-        StrengthState(LocalDate.parse(input.asOf), input.preferences, strengthOutlook(input))
+    fun observe(): Flow<StrengthState> = inputs().map { (input, log) ->
+        StrengthState(LocalDate.parse(input.asOf), input.preferences, strengthOutlook(input), log)
     }.distinctUntilChanged().flowOn(dispatcher)
 
     /** Today's session, done, planned or dropped; null when none is scheduled today or strength is off. */
@@ -95,7 +111,7 @@ class StrengthRepository @Inject constructor(
 
     /** The strength week holding [date], for the plan's week view. */
     fun observeWeek(date: LocalDate): Flow<StrengthWeek> =
-        inputs().map { strengthWeek(it, date.toString()) }.distinctUntilChanged().flowOn(dispatcher)
+        inputs().map { (input, _) -> strengthWeek(input, date.toString()) }.distinctUntilChanged().flowOn(dispatcher)
 
     /**
      * Changes the stored preferences, one change at a time. Turning strength on starts it today, with the easier first
@@ -122,8 +138,14 @@ class StrengthRepository @Inject constructor(
             )
         )
 
-    private fun inputs(): Flow<StrengthInput> = combine(holder.current, clock.dates()) { db, today -> db to today }
-        .flatMapLatest { (db, today) ->
+    /** Corrects how a logged session felt. The schedule, and a pause for pain, follow from what the log then says. */
+    suspend fun setFeel(logId: Long, feel: StrengthFeel?) = holder.db.strengthDao().updateFeel(logId, feel?.wire)
+
+    /** Takes a logged session back: its day is open again, and a pause it caused ends. */
+    suspend fun deleteLog(logId: Long) = holder.db.strengthDao().deleteLog(logId)
+
+    private fun inputs(): Flow<Pair<StrengthInput, List<StrengthLogEntry>>> =
+        combine(holder.current, clock.dates()) { db, today -> db to today }.flatMapLatest { (db, today) ->
             val races = prefs.settings.map { listOfNotNull(it.profile.raceGoal?.date) }.distinctUntilChanged()
             combine(stored(db, today), plans.plan, adaptation.state, lowReadiness(), races) { stored, plan, adapted, low, raceDates ->
                 val view = adapted?.today
@@ -137,11 +159,16 @@ class StrengthRepository @Inject constructor(
                     ill = view != null && view.illness != IllnessKind.NONE,
                     halted = view?.halted == true,
                     painOn = stored.painOn
-                )
+                ) to stored.log
             }
         }
 
-    private class Stored(val preferences: StrengthPreferences, val doneDates: List<String>, val painOn: String?)
+    private class Stored(
+        val preferences: StrengthPreferences,
+        val doneDates: List<String>,
+        val painOn: String?,
+        val log: List<StrengthLogEntry>
+    )
 
     private fun stored(db: StrideDatabase, today: LocalDate): Flow<Stored> {
         val from = today.minusDays(LOOKBACK_DAYS).toString()
@@ -157,7 +184,8 @@ class StrengthRepository @Inject constructor(
             Stored(
                 preferences = preferences?.toPreferences() ?: StrengthPreferences(),
                 doneDates = (followed + recorded.map { it.date } + synced).distinct().sorted(),
-                painOn = logs.filter { it.feel == StrengthFeel.HURT.wire }.maxOfOrNull { it.date }
+                painOn = logs.filter { it.feel == StrengthFeel.HURT.wire }.maxOfOrNull { it.date },
+                log = logs.map { it.toEntry() }
             )
         }
     }

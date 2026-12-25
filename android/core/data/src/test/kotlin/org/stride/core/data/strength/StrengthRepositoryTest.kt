@@ -136,6 +136,40 @@ class StrengthRepositoryTest {
         assertTrue(state.outlook.week.days.all { it.status == StrengthStatus.DROPPED && it.dropReason == StrengthDropReason.PAIN })
     }
 
+    private suspend fun StrengthRepository.isPaused(): Boolean =
+        observe().first().outlook.week.days.any { it.dropReason == StrengthDropReason.PAIN }
+
+    @Test
+    fun correctingOrDeletingAPainReportEndsThePause() = test { env, repository ->
+        repository.updatePreferences { twice }
+        env.onMonday()
+        val sessionId = assertNotNull(repository.observeToday().first()).session.id
+        val id = repository.log(sessionId, 1100, completed = true, feel = StrengthFeel.HURT)
+        assertTrue(repository.isPaused())
+
+        repository.setFeel(id, StrengthFeel.HARD)
+        assertFalse(repository.isPaused())
+        val entry = repository.observe().first().log.single()
+        assertEquals(StrengthFeel.HARD, entry.feel)
+        assertEquals(StrengthStatus.DONE, repository.observeToday().first()?.day?.status, "the session itself still counts")
+
+        repository.setFeel(id, StrengthFeel.HURT)
+        assertTrue(repository.isPaused())
+        repository.deleteLog(id)
+        assertFalse(repository.isPaused())
+        assertEquals(StrengthStatus.PLANNED, repository.observeToday().first()?.day?.status, "deleted, so the day is open again")
+    }
+
+    @Test
+    fun correctingOneReportKeepsThePauseOfAnother() = test { env, repository ->
+        repository.updatePreferences { twice }
+        env.onMonday()
+        repository.log("mobility.hips", 60, completed = false, feel = StrengthFeel.HURT)
+        val mistaken = repository.log("mobility.full", 60, completed = false, feel = StrengthFeel.HURT)
+        repository.deleteLog(mistaken)
+        assertTrue(repository.isPaused())
+    }
+
     @Test
     fun demoModeHasAnEstablishedRoutine() = test { env, repository ->
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)

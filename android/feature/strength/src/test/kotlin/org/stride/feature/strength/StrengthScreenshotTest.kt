@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.strength.StrengthFeel
+import org.stride.core.data.strength.StrengthLogEntry
 import org.stride.core.data.strength.StrengthState
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.strength.StrengthEquipment
@@ -37,14 +38,21 @@ class StrengthScreenshotTest {
         }
     }
 
-    private fun overview(name: String, input: StrengthInput, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
-        val strength = StrengthState(LocalDate.parse(input.asOf), input.preferences, strengthOutlook(input))
+    private fun overview(
+        name: String,
+        input: StrengthInput,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT,
+        log: List<StrengthLogEntry> = emptyList(),
+        openLog: Long? = null
+    ) {
+        val strength = StrengthState(LocalDate.parse(input.asOf), input.preferences, strengthOutlook(input), log)
         snap(name, variant) {
             StrengthOverviewScreen(
                 state = StrengthOverviewUiState(isLoading = false, strength = strength),
                 actions = StrengthOverviewActions(),
                 onOpenSession = {},
-                onBack = {}
+                onBack = {},
+                initialOpenLog = openLog
             )
         }
     }
@@ -81,8 +89,26 @@ class StrengthScreenshotTest {
     @Test
     fun overviewOff() = overview("overview_off", StrengthInput(asOf = "2026-11-05", preferences = StrengthPreferences()))
 
+    private val pain = thursday.copy(asOf = "2026-11-09", doneDates = emptyList(), painOn = "2026-11-09")
+    private val painLog = listOf(
+        StrengthLogEntry(2, "2026-11-09", "strength.build.light.20.b", 240, completed = false, feel = StrengthFeel.HURT),
+        StrengthLogEntry(1, "2026-11-05", "strength.build.light.20.a", 1140, completed = true, feel = StrengthFeel.RIGHT)
+    )
+
+    /** The pause can be put right: the report is open in the log. */
     @Test
-    fun overviewPain() = overview("overview_pain", thursday.copy(asOf = "2026-11-09", doneDates = emptyList(), painOn = "2026-11-09"))
+    @Config(qualifiers = TALL)
+    fun overviewPain() = overview("overview_pain", pain, log = painLog, openLog = 2)
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun overviewPainFont200() = overview("overview_pain", pain, ScreenshotVariant.FONT_200, painLog, openLog = 2)
+
+    @Test
+    fun reported() = session("session_reported", state = afterHurt().copy(stage = SessionStage.REPORTED))
+
+    @Test
+    fun reportedFont200() = session("session_reported", ScreenshotVariant.FONT_200, afterHurt().copy(stage = SessionStage.REPORTED))
 
     @Test
     @Config(qualifiers = TALL)

@@ -18,6 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -29,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
 import java.time.LocalDate
+import org.stride.core.data.strength.StrengthFeel
 import org.stride.core.data.strength.StrengthState
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroButton
@@ -68,6 +72,8 @@ class StrengthOverviewActions(
     val onMinutes: (Int) -> Unit = {},
     val onEquipment: (StrengthEquipment) -> Unit = {},
     val onDayAllowed: (Int, Boolean) -> Unit = { _, _ -> },
+    val onFeel: (Long, StrengthFeel) -> Unit = { _, _ -> },
+    val onDeleteLog: (Long) -> Unit = {},
     val onRetry: () -> Unit = {}
 )
 
@@ -83,6 +89,8 @@ fun StrengthOverviewFlow(modifier: Modifier = Modifier, viewModel: StrengthOverv
             onMinutes = viewModel::setMinutes,
             onEquipment = viewModel::setEquipment,
             onDayAllowed = viewModel::setDayAllowed,
+            onFeel = viewModel::setFeel,
+            onDeleteLog = viewModel::deleteLog,
             onRetry = viewModel::retry
         ),
         onOpenSession = { navigator.navigate(StrengthRoute(it)) },
@@ -99,9 +107,11 @@ fun StrengthOverviewScreen(
     actions: StrengthOverviewActions,
     onOpenSession: (String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialOpenLog: Long? = null
 ) {
     val scroll = rememberStrideTopBarScroll()
+    var openLog by rememberSaveable { mutableStateOf(initialOpenLog) }
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
@@ -133,10 +143,16 @@ fun StrengthOverviewScreen(
                     .padding(bottom = StrideTheme.spacing.section),
                 verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)
             ) {
-                Hero(strength, actions.onTurnOn, onOpenSession)
+                Hero(strength, actions.onTurnOn, onOpenSession, onOpenLog = { openLog = it })
                 if (strength.isOn) {
                     SectionHeader(stringResource(R.string.strength_week))
                     WeekCard(strength.outlook.week, saidAbove = strength.outlook.today?.dropReason, onOpenSession)
+                }
+                if (strength.log.isNotEmpty()) {
+                    SectionHeader(stringResource(R.string.strength_log))
+                    LogCard(strength.log, openLog, onOpen = { openLog = it }, actions)
+                }
+                if (strength.isOn) {
                     SectionHeader(stringResource(R.string.strength_preferences))
                     PreferencesCard(strength.preferences, actions)
                 }
@@ -153,7 +169,9 @@ fun StrengthOverviewScreen(
 }
 
 @Composable
-private fun Hero(strength: StrengthState, onTurnOn: () -> Unit, onOpenSession: (String) -> Unit) {
+private fun Hero(strength: StrengthState, onTurnOn: () -> Unit, onOpenSession: (String) -> Unit, onOpenLog: (Long) -> Unit) {
+    // The report behind a pause, so a mistake can be put right from here.
+    val hurt = strength.log.firstOrNull { it.feel == StrengthFeel.HURT }
     val today = strength.outlook.today
     val next = strength.outlook.next
     val hero = Modifier.testTag("strength.hero")
@@ -173,7 +191,19 @@ private fun Hero(strength: StrengthState, onTurnOn: () -> Unit, onOpenSession: (
             tone = HeroTone.Caution,
             tag = stringResource(R.string.strength_tag_today),
             title = stringResource(R.string.strength_dropped_title),
-            supporting = today.dropReason?.let { stringResource(it.textRes) }
+            supporting = today.dropReason?.let { stringResource(it.textRes) },
+            actions = if (today.dropReason == StrengthDropReason.PAIN && hurt != null) {
+                {
+                    HeroButton(
+                        text = stringResource(R.string.strength_dropped_change),
+                        onClick = { onOpenLog(hurt.id) },
+                        modifier = Modifier.testTag("strength.changeReport"),
+                        quiet = true
+                    )
+                }
+            } else {
+                null
+            }
         )
 
         today?.status == StrengthStatus.DONE -> StrideHero(

@@ -38,6 +38,9 @@ enum class SessionStage {
     /** How it felt, then save. */
     FEEL,
 
+    /** Pain is logged and strength is paused; it can be taken back here. */
+    REPORTED,
+
     /** Logged or thrown away: the screen closes. */
     CLOSED
 }
@@ -90,6 +93,9 @@ class StrengthSessionViewModel @AssistedInject constructor(
     val uiState: StateFlow<StrengthSessionUiState> = state.asStateFlow()
 
     private var timer: Job? = null
+
+    /** The entry [undoReport] takes back. */
+    private var loggedId: Long? = null
 
     init {
         val index = saved.get<Int>(KEY_INDEX)
@@ -158,25 +164,49 @@ class StrengthSessionViewModel @AssistedInject constructor(
 
     fun setFeel(feel: StrengthFeel) = state.update { it.copy(feel = feel) }
 
-    /** Logs the session, then closes. */
+    /** Logs the session, then closes; after a pain report it first shows what follows, with an undo. */
     fun save() {
         val now = state.value
         val session = now.session ?: return
         if (now.stage != SessionStage.FEEL || now.saving) return
+        write {
+            loggedId = repository.log(
+                sessionId = session.id,
+                durationSec = elapsedSec(session),
+                completed = StrengthRepository.countsAsDone(now.done.size, now.totalSets),
+                feel = now.feel
+            )
+            if (now.feel == StrengthFeel.HURT) {
+                saved.remove<Int>(KEY_INDEX)
+                state.update { it.copy(stage = SessionStage.REPORTED, saving = false) }
+            } else {
+                close()
+            }
+        }
+    }
+
+    /** "Something hurt" was a mistake: takes the entry back and asks again how it felt. */
+    fun undoReport() {
+        val now = state.value
+        val id = loggedId ?: return
+        if (now.stage != SessionStage.REPORTED || now.saving) return
+        write {
+            repository.deleteLog(id)
+            loggedId = null
+            saved[KEY_INDEX] = now.index
+            state.update { it.copy(stage = SessionStage.FEEL, feel = null, saving = false) }
+        }
+    }
+
+    private fun write(block: suspend () -> Unit) {
         state.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch {
             try {
-                repository.log(
-                    sessionId = session.id,
-                    durationSec = elapsedSec(session),
-                    completed = StrengthRepository.countsAsDone(now.done.size, now.totalSets),
-                    feel = now.feel
-                )
-                close()
+                block()
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                StrideLog.w(TAG, "the strength session could not be saved", e)
+                StrideLog.w(TAG, "the strength log could not be changed", e)
                 state.update { it.copy(saving = false, saveFailed = true) }
             }
         }

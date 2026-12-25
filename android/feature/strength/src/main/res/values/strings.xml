@@ -42,6 +42,19 @@
     <string name="strength_note_race">No strength in race week or the week after.</string>
     <string name="strength_note_no_room">Your runs leave room for fewer sessions this week.</string>
 
+    <!-- Log -->
+    <string name="strength_log">Done lately</string>
+    <string name="strength_log_line">%1$s · %2$s</string>
+    <string name="strength_log_short">stopped early</string>
+    <string name="strength_log_no_feel">No answer</string>
+    <string name="strength_log_change">Change</string>
+    <string name="strength_log_close">Close</string>
+    <string name="strength_log_hurt">This keeps strength off for a week from that day. Choose another answer if it was a mistake.</string>
+    <string name="strength_log_delete">Delete</string>
+    <string name="strength_log_delete_ask">Delete this session? It will no longer count.</string>
+    <string name="strength_log_keep">Keep it</string>
+    <string name="strength_dropped_change">Nothing hurt? Change it</string>
+
     <!-- Preferences -->
     <string name="strength_preferences">Your sessions</string>
     <string name="strength_sessions">Sessions a week</string>
@@ -118,8 +131,12 @@
     <string name="strength_feel_hard">Hard</string>
     <string name="strength_feel_hurt">Something hurt</string>
     <string name="strength_feel_hurt_text">Strength will be left out for a week. If the pain is sharp or does not ease in a few days, see a doctor or physio.</string>
+    <string name="strength_reported_title">Strength is off for a week</string>
+    <string name="strength_reported_text">If the pain is sharp or does not ease in a few days, see a doctor or physio. You can change this later under Strength, Done lately.</string>
+    <string name="strength_reported_done">OK</string>
+    <string name="strength_reported_undo">Undo, nothing hurt</string>
     <string name="strength_save">Save</string>
-    <string name="strength_save_failed">Stride could not save the session. Try again.</string>
+    <string name="strength_save_failed">Stride could not save this. Try again.</string>
     <string name="strength_keep_going">Keep going</string>
     <string name="strength_discard">Leave without saving</string>
 </resources>

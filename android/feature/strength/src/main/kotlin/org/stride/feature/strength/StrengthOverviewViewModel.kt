@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
+import org.stride.core.data.strength.StrengthFeel
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.strength.StrengthState
 import org.stride.core.science.strength.StrengthEquipment
@@ -47,6 +48,10 @@ class StrengthOverviewViewModel @Inject constructor(private val repository: Stre
     fun setDayAllowed(day: Int, allowed: Boolean) = update {
         repository.updatePreferences { it.copy(avoidDays = if (allowed) it.avoidDays - day else (it.avoidDays + day).distinct()) }
     }
+
+    fun setFeel(logId: Long, feel: StrengthFeel) = update { repository.setFeel(logId, feel) }
+
+    fun deleteLog(logId: Long) = update { repository.deleteLog(logId) }
 
     fun retry() = retryable.retry()
 

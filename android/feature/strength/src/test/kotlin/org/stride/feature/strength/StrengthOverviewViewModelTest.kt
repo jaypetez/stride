@@ -13,8 +13,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.strength.StrengthFeel
 import org.stride.core.data.strength.StrengthState
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.science.strength.StrengthDropReason
 import org.stride.core.science.strength.StrengthEquipment
 import org.stride.core.testing.MainDispatcherRule
 
@@ -55,6 +57,27 @@ class StrengthOverviewViewModelTest {
 
             viewModel.setSessions(0)
             assertTrue(awaitStrength { !it.isOn }.outlook.week.days.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aLoggedPainReportCanBeCorrectedOrDeletedLater() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val repository = fx.strength()
+        repository.updatePreferences { it.copy(sessionsPerWeek = 2) }
+        fx.clock.instant = fx.clock.instant.plusSeconds(86_400)
+        val id = repository.log("mobility.hips", 60, completed = false, feel = StrengthFeel.HURT)
+        val viewModel = StrengthOverviewViewModel(repository)
+        fun paused(state: StrengthState) = state.outlook.week.days.any { it.dropReason == StrengthDropReason.PAIN }
+        viewModel.uiState.test {
+            assertEquals(id, awaitStrength(::paused).log.single().id)
+            viewModel.setFeel(id, StrengthFeel.EASY)
+            assertEquals(StrengthFeel.EASY, awaitStrength { !paused(it) }.log.single().feel)
+            viewModel.setFeel(id, StrengthFeel.HURT)
+            awaitStrength(::paused)
+            viewModel.deleteLog(id)
+            assertTrue(awaitStrength { !paused(it) }.log.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }
