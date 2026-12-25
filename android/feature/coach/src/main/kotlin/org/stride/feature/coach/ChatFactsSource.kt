@@ -151,7 +151,11 @@ class RepositoryChatFactsSource @Inject constructor(
             base.copy(
                 fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
                 readiness = now.readiness?.takeIf { !held }?.let(::readinessFacts),
-                note = if (held) COACH_EASED else if (now.readiness == null) "No resting heart rate yet, so there is no readiness score." else null
+                note = when {
+                    held -> COACH_EASED
+                    now.readiness == null -> "No resting heart rate yet, so there is no readiness score."
+                    else -> null
+                }
             )
         }
 

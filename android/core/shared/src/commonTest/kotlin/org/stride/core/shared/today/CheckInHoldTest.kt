@@ -41,7 +41,8 @@ class CheckInHoldTest {
 
         "suggestionInHold" -> {
             val next = json.decodeFromJsonElement(WorkoutSuggestion.serializer(), input.getValue("next"))
-            val hold = input.getValue("hold").takeUnless { it is JsonNull }?.let { json.decodeFromJsonElement(CheckInHold.serializer(), it) }
+            val hold = input.getValue("hold").takeUnless { it is JsonNull }
+                ?.let { json.decodeFromJsonElement(CheckInHold.serializer(), it) }
             (hold?.symptom ?: IllnessKind.NONE).suggestionInHold(next, hold?.phase)
                 ?.let { json.encodeToJsonElement(WorkoutSuggestion.serializer(), it) }
         }
@@ -54,7 +55,8 @@ class CheckInHoldTest {
         val cases = json.parseToJsonElement(readGoldenText("check-in-hold.json")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.size > 200, "${cases.size} cases")
         val failures = cases.map { it.jsonObject }.flatMap { c ->
-            goldenDiff(c.getValue("output"), run(c.text("fn"), c.getValue("input").jsonObject), tolerance = TS_TOLERANCE).map { "${c.text("name")}: $it" }
+            val actual = run(c.text("fn"), c.getValue("input").jsonObject)
+            goldenDiff(c.getValue("output"), actual, tolerance = TS_TOLERANCE).map { "${c.text("name")}: $it" }
         }
         assertEquals(emptyList(), failures)
     }
