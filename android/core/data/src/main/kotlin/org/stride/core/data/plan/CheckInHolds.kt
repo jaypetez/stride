@@ -15,12 +15,17 @@ import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.CheckInEnd
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.checkInHold
+import org.stride.core.shared.today.planInHold
 import org.stride.core.shared.today.recordCheckIn
 
 /** What the kept check-in means today (#1134, #1135): what is paused, since when and how it ends. */
@@ -41,13 +46,42 @@ data class CheckInHoldState(
     val illness: IllnessKind get() = if (unreadable) IllnessKind.CARDIAC else hold?.symptom ?: IllnessKind.NONE
 }
 
+/** The hold to show for: an answer that cannot be read stops training as a cardiac one does; null without one. */
+private fun CheckInHoldState.inForce(today: String): CheckInHold? = if (unreadable) {
+    CheckInHold(IllnessKind.CARDIAC, today, today, CheckInPhase.STOPPED, restUntil = null, until = null, CheckInEnd.CLINICIAN_CLEARANCE)
+} else {
+    hold
+}
+
 /**
- * [saved] as today's check-in leaves it: the days it still holds rested or eased, as Today shows them; [saved] itself
- * without one. For showing only: marks and edits belong to the saved plan. A stop has no eased plan, so it also gives
- * [saved] and the screen says that training is paused.
+ * [saved] as the check-in leaves it on [today], for every surface that shows the plan: the held days rested or eased, a
+ * race on them without targets. It starts from today's adapted plan (the receiver) and falls back to [saved] when that is
+ * missing, failed or for another plan or day; [state]'s hold is applied either way, so a held day never shows its saved
+ * hard session. [progress] keeps what the runner has already run. For showing only: marks and edits belong to [saved].
  */
-fun TodayAdaptation?.planInHold(saved: TrainingPlan): TrainingPlan =
-    this?.takeIf { it.illness != IllnessKind.NONE }?.plan?.copy(replanReason = saved.replanReason) ?: saved
+fun TodayAdaptation?.planInHold(
+    saved: TrainingPlan,
+    state: CheckInHoldState,
+    today: String,
+    progress: PlanProgress? = null
+): TrainingPlan {
+    val adapted = this?.takeIf { it.illness != IllnessKind.NONE && it.date == today }?.plan?.takeIf { it.id == saved.id }
+    return planInHold(adapted?.copy(replanReason = saved.replanReason) ?: saved, state.inForce(today), today, ranKeys(saved, progress))
+}
+
+/** This view with the hold applied to its plan and its sessions: no rule after the illness rule can put a hard day back. */
+internal fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAdaptation {
+    val plan = plan ?: return this
+    if (hold == null) return this
+    val held = planInHold(plan, hold, date, ranKeys(plan, progress))
+    val day = held.weeks.firstNotNullOfOrNull { w -> w.days.lastOrNull { planDayDate(held, w, it) == date } }
+    return copy(plan = held, today = today?.let { day?.sessions ?: it })
+}
+
+/** The sessions of [plan] that were run, by key. */
+private fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+    .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
+    .mapTo(mutableSetOf()) { it.key }
 
 /**
  * The kept answer and what may end it. The rule is core:shared's [checkInHold]; callers take turns

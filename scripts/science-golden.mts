@@ -21,6 +21,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   checkInHold,
+  planInHold,
   recordCheckIn,
   suggestionInHold,
 } from '../packages/core/src/coach/check-in-hold.ts';
@@ -9903,12 +9904,60 @@ function checkInHoldFile(): GoldenFile {
       }
     }
   }
+  // A week by itself, with hard days and a race, under each hold: what a surface shows without today's adapted plan.
+  const monday = '2026-12-21';
+  const dated = (s: WorkoutSuggestion, i: number) => ({ ...s, date: addDays(monday, i) });
+  const kinds = [1, 4, 3, 0, 2, 7, 6].map((k) => suggestions[k]);
+  const plan: TrainingPlan = {
+    id: 'held-week',
+    goal: { distance: '10k', date: addDays(monday, 6) },
+    startDate: monday,
+    createdAt: `${monday}T00:00:00Z`,
+    weeks: [
+      {
+        weekNumber: 1,
+        phase: 'peak',
+        focus: 'Race week',
+        targetTss: 400,
+        targetDistanceKm: 70,
+        days: kinds.map((s, i) => ({
+          day: i + 1,
+          date: addDays(monday, i),
+          sessions: [dated(s, i)],
+        })),
+      },
+    ],
+  };
+  const held = (
+    symptom: (typeof symptoms)[number],
+    answered: number,
+    later = 0,
+    ran: string[] = [],
+  ) => {
+    const answeredOn = addDays(monday, answered);
+    const today = addDays(answeredOn, later);
+    const hold = checkInHold({ symptom, answeredOn, since: answeredOn }, today);
+    run(
+      cases,
+      `${symptom} on day ${answered + 1}, seen ${later} days on${ran.length ? ', already run' : ''}`,
+      'planInHold',
+      { plan, hold, today, ran },
+      (i) => planInHold(i.plan, i.hold, i.today, i.ran),
+    );
+  };
+  for (const symptom of symptoms) for (const answered of [0, 6]) held(symptom, answered);
+  // The race on a fever's last easy day, its first one and a rest day; the clock set back; a day already run; no hold.
+  for (const answered of [3, 4, 5]) held('systemic', answered);
+  held('systemic', 1, 2);
+  held('systemic', 1, -1);
+  held('systemic', 0, 0, [`${monday}.0`]);
+  held('systemic', 0, 4);
   const src = 'packages/core/src/coach/check-in-hold.ts';
   return {
     file: 'check-in-hold.json',
     description:
       'How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.',
-    functions: { checkInHold: src, recordCheckIn: src, suggestionInHold: src },
+    functions: { checkInHold: src, planInHold: src, recordCheckIn: src, suggestionInHold: src },
     cases,
   };
 }
