@@ -10,12 +10,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import org.stride.core.designsystem.component.HeroTone
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.component.StrideHero
 
 /**
- * Today's check-in named a heart warning sign: this takes the place of every target, split and serving. There is no way
- * past it here; the check-in on Today decides.
+ * The check-in named a heart warning sign (or cannot be read): this takes the place of every target, split and serving.
+ * There is no way past it here; it ends where the check-in does.
  */
 @Composable
 internal fun HealthStop(modifier: Modifier = Modifier) {

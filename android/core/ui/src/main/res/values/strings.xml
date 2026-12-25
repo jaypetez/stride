@@ -87,7 +87,32 @@
     <string name="checkin_submit">Check in</string>
     <string name="checkin_close">Close</string>
     <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
-    <string name="checkin_not_saved">Your answer is not saved. Check in again when your symptoms change.</string>
+    <string name="checkin_saved">Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.</string>
+    <!-- #1134, #1135: a check-in that still holds: what is paused, why, since when and how it ends -->
+    <string name="checkin_hold_stopped">Training is paused</string>
+    <string name="checkin_hold_rest">No running for now</string>
+    <string name="checkin_hold_easy">Easy running only</string>
+    <string name="checkin_hold_what_stopped">Stride suggests no training, and your plan waits.</string>
+    <string name="checkin_hold_what_rest">Rest until the end of %1$s. Then only easy running for a while.</string>
+    <string name="checkin_hold_what_easy">Hard sessions wait until this ends.</string>
+    <!-- 1: what was reported, 2: a day -->
+    <string name="checkin_hold_why">You reported %1$s. This counts from %2$s.</string>
+    <string name="checkin_hold_cardiac">chest pain, dizziness, fainting or a racing heart</string>
+    <string name="checkin_hold_systemic">a fever, chest cold, body aches or stomach trouble</string>
+    <string name="checkin_hold_above_neck">a head cold</string>
+    <string name="checkin_hold_ends_cleared">This does not end by itself. It ends when you confirm that a clinician has cleared you to train.</string>
+    <string name="checkin_hold_ends_date">This ends after %1$s. If you are still ill, check in again.</string>
+    <string name="checkin_hold_unreadable_title">Please check in again</string>
+    <string name="checkin_hold_unreadable">Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again.</string>
+    <string name="checkin_cleared">A clinician has cleared me</string>
+    <string name="checkin_cleared_title">Has a clinician cleared you?</string>
+    <string name="checkin_cleared_text">Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan.</string>
+    <string name="checkin_cleared_confirm">Yes, I am cleared to train</string>
+    <string name="checkin_take_back">I tapped this by mistake</string>
+    <string name="checkin_delete">Delete my answer</string>
+    <string name="checkin_delete_title">Delete your answer?</string>
+    <string name="checkin_delete_text">Stride forgets that you were ill and goes back to your plan today, without the recovery days.</string>
+    <string name="checkin_delete_confirm">Delete</string>
     <string name="checkin_stop_title">Stop and see a clinician</string>
     <string name="checkin_result_title">What changed and why</string>
     <string name="checkin_today">Today: %1$s</string>

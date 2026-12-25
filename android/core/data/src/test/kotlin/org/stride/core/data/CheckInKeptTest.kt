@@ -1,5 +1,6 @@
 package org.stride.core.data
 
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,8 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
-import org.stride.core.data.plan.DayCheckIn
-import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.sync.RoomMorningReportSource
@@ -79,8 +78,11 @@ class CheckInKeptTest {
         assertTrue("rest day" in report.body, report.body)
         report.namesNoSymptom()
 
-        env.adaptation.checkIn(CheckInSymptom.NONE)
-        assertTrue(env.report().planSession, "feeling fine again")
+        env.clock.instant = env.clock.instant.plus(Duration.ofDays(1))
+        env.adaptation.adaptIfNewDay()
+        val next = env.report()
+        assertFalse(next.planSession, "nor the day after")
+        next.namesNoSymptom()
     }
 
     @Test
@@ -94,6 +96,12 @@ class CheckInKeptTest {
         assertEquals(GENERIC_TITLE, report.title)
         assertTrue(report.body.endsWith("Coaching is paused today. Open Stride to see why."), report.body)
         report.namesNoSymptom()
+
+        env.clock.instant = env.clock.instant.plus(Duration.ofDays(9))
+        env.adaptation.adaptIfNewDay()
+        val later = env.report()
+        assertTrue(later.halted, "until a clinician has cleared the runner")
+        later.namesNoSymptom()
     }
 
     @Test
@@ -103,16 +111,6 @@ class CheckInKeptTest {
         assertFalse("Today:" in env.report().body)
         env.adaptation.checkIn(CheckInSymptom.CARDIAC)
         assertTrue(env.report().halted)
-    }
-
-    @Test
-    fun demoModeKeepsItsOwnAnswer() = test {
-        val store = InMemoryCheckInStore()
-        store.write(DayCheckIn("2026-11-01", CheckInSymptom.CARDIAC), demo = true)
-        assertNull(store.read(demo = false))
-        assertEquals(CheckInSymptom.CARDIAC, store.read(demo = true)?.symptom)
-        store.clear()
-        assertNull(store.read(demo = true))
     }
 
     private companion object {

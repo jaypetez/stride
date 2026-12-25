@@ -49,6 +49,12 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | `checkin.submit` | Check in |
 | `checkin.stop` | The safety message. With it, no option and no submit may be on screen |
 | `checkin.close` | Close, on the safety message |
+| `checkin.hold` | The card for a check-in that still holds (Today) |
+| `checkin.hold.cleared` | "A clinician has cleared me", only on a cardiac stop. It asks first |
+| `checkin.hold.takeback` | "I tapped this by mistake", only for ten minutes after the answer |
+| `checkin.hold.delete` | Delete the saved answer, never on a cardiac stop. It asks first |
+| `checkin.hold.confirm` | The confirm button of either question |
+| `checkin.hold.again` | Check in, when the saved answer could not be read |
 
 ## Plan
 

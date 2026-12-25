@@ -130,9 +130,12 @@ class ChatDemoTest {
         checkIn.report(CheckInSymptom.CARDIAC)
         assertTrue(today().halted)
         assertTrue(today().sessions.isEmpty())
+        assertEquals(listOf(COACH_PAUSED), today().adaptations, "why stays on the phone")
         assertTrue(checkIn.haltedToday.first(), "reading the facts must not lift the halt")
 
         checkIn.report(CheckInSymptom.NONE)
+        assertTrue(checkIn.haltedToday.first(), "feeling fine is not clearance")
+        checkIn.takeBack()
         assertFalse(checkIn.haltedToday.first())
         assertFalse(today().halted)
     }

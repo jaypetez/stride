@@ -23,7 +23,6 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.observeIllness
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
@@ -74,7 +73,7 @@ sealed interface RaceHub {
         val target: RaceTarget?,
         /** Race week's planned sessions by date, in plain words. */
         val sessions: Map<String, List<SessionModel>>,
-        /** Today's check-in named a heart warning sign: no target, split or serving is shown, only the stop. */
+        /** The check-in stops training (`PlanAdaptation.illness`): no target, split or serving is shown, only the stop. */
         val halted: Boolean
     ) : RaceHub {
         val pacing: RaceDayModel? get() = (outcome as? RaceDayOutcome.Ready)?.model
@@ -143,7 +142,7 @@ class RaceHubRepository @Inject constructor(
         val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
         val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
-        val now = combine(progress.progress, units, adaptation.observeIllness(holder, clock)) { done, imperial, illness ->
+        val now = combine(progress.progress, units, adaptation.illness) { done, imperial, illness ->
             Triple(done, imperial, illness)
         }
         return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), (done, imperial, illness) ->
@@ -184,7 +183,7 @@ class RaceHubRepository @Inject constructor(
                     db.wellnessDao().observeLatest(),
                     db.metricsDao().observeLatestDailyLoad(),
                     db.selfReportDao().observeLatest(),
-                    adaptation.observeIllness(holder, clock)
+                    adaptation.illness
                 ) { _, _, _, illness -> illness }.mapLatest { illness ->
                     val runs = db.activityDao().allChronological().map { it.toModel() }.filter { it.sport.isRun }.map { a ->
                         RecoveryRun(a.localDate(clock.zone()), (a.movingTimeSec ?: a.durationSec) / SECONDS_PER_MINUTE)

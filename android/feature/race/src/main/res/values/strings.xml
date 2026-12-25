@@ -11,8 +11,8 @@
     <string name="race_verbatim">%1$s</string>
     <string name="race_none_yet">None yet</string>
     <string name="race_not_medical">General information, not medical advice. Stop and get help if you feel unwell.</string>
-    <string name="race_stop_title">Stop. Do not run today.</string>
-    <string name="race_stop_message">You told Stride about a warning sign, such as chest pain, dizziness or trouble breathing. If you have it now, call your local emergency number. See a doctor before you run again.</string>
+    <string name="race_stop_title">Training is paused. Do not run for now.</string>
+    <string name="race_stop_message">Your health check-in paused your training. If you have chest pain, feel faint or cannot breathe well now, call your local emergency number. See a doctor before you run again.</string>
     <string name="race_stop_kept">Everything you set up for your race is kept.</string>
     <string name="race_none_title">No race yet</string>
     <string name="race_none_message">Make a plan for a race and this page shows how you are getting on, what is left to do, and how to pace and fuel the day.</string>

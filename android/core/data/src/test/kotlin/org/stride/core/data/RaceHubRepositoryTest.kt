@@ -190,7 +190,9 @@ class RaceHubRepositoryTest {
         assertNull(stopped.week.fuel)
         assertEquals(FuelVisibility.STOP, stopped.fuel.model.visibility)
         s.env.adaptation.checkIn(CheckInSymptom.NONE)
-        assertNotNull(s.ahead().pacing, "a corrected answer brings them back")
+        assertTrue(s.ahead().halted, "a milder answer does not lift it")
+        s.env.adaptation.confirmClearedByClinician()
+        assertNotNull(s.ahead().pacing, "cleared, they are back")
     }
 
     @Test

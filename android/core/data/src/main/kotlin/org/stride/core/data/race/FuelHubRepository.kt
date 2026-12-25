@@ -19,7 +19,6 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.observeIllness
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.DatabaseHolder
@@ -79,7 +78,7 @@ class FuelHubRepository @Inject constructor(
         }
         val plan = combine(plans.plan, target) { saved, seconds -> saved to seconds }
         val flagged = prefs.settings.map { it.parqFlagged }.distinctUntilChanged()
-        val health = combine(flagged, adaptation.observeIllness(holder, clock)) { flag, illness -> flag to illness }
+        val health = combine(flagged, adaptation.illness) { flag, illness -> flag to illness }
         return combine(clock.dates(), entered, plan, health, recentRuns()) { today, typed, (saved, seconds), (flag, illness), runs ->
             val (products, log, goal) = typed
             val inputs = FuelInputs(

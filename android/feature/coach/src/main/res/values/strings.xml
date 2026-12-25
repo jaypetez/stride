@@ -116,6 +116,7 @@
 
     <string name="chat_halted_title">Coaching is paused today</string>
     <string name="chat_halted_message">You described a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
+    <string name="chat_halted_ends">Open Today to see since when, and how to end the pause.</string>
     <string name="chat_halted_clear">That was a mistake, I feel well</string>
     <string name="chat_safety_halt">Your question was not sent to anyone. If this is an emergency, call your local emergency number.</string>
     <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor.</string>

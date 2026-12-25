@@ -63,7 +63,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Your answer is saved on this phone only", substring = true).assertIsDisplayed()
     }
 
     @Test
