@@ -16,6 +16,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.Serializable
 import org.stride.core.common.ApplicationScope
+import org.stride.core.data.demo.DemoRows
 import org.stride.core.data.demo.DemoScenarios
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.datastore.PrefsOverlay
@@ -41,6 +42,10 @@ abstract class DebugModule {
     @Binds
     @IntoSet
     abstract fun linkInterceptor(impl: DemoSwitch): LinkInterceptor
+
+    @Binds
+    @IntoSet
+    abstract fun scenarioRaceRows(impl: ScenarioRaceRows): DemoRows
 
     companion object {
         @Provides

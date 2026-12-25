@@ -96,6 +96,7 @@ dependencies {
     implementation(project(":feature:plan"))
     implementation(project(":feature:strength"))
     implementation(project(":feature:widget"))
+    implementation(project(":feature:race"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

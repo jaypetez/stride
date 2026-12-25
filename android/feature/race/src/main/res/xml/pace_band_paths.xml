@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the pace band folder in the cache dir is shareable. -->
+<paths>
+    <cache-path name="pacebands" path="pacebands/" />
+</paths>

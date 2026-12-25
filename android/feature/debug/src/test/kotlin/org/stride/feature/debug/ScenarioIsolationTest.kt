@@ -36,6 +36,9 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoGuard
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.demo.DemoRows
+import org.stride.core.data.demo.FuelDemoRows
+import org.stride.core.data.demo.RunFeelDemoRows
+import org.stride.core.data.demo.SelfReportDemoRows
 import org.stride.core.data.healthconnect.HealthConnectScheduling
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
@@ -44,12 +47,14 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.strength.StrengthDemoRows
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.database.StoredTables
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.DemoLockedException
@@ -159,8 +164,9 @@ class ScenarioIsolationTest {
             assertTrue(target.db === holder.db && target.db.activityDao().count() > 0, "rows come after the activities")
             rowsSeen += target.scenario
         }
+        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows())
         val demo =
-            DemoMode(context, holder, prefs, clock, recomputer, Dispatchers.IO, setOf(rows), Optional.of(scenarios))
+            DemoMode(context, holder, prefs, clock, recomputer, Dispatchers.IO, setOf(rows) + realRows, Optional.of(scenarios))
         val switch = DemoSwitch(demo, scenarios, overlay, scope)
         val secretsFile = File(tmp.root, "secrets.preferences_pb")
         val secrets = SecretStore(store(secretsFile), PlainCipher, demoLock = DemoGuard(holder, prefs))
@@ -293,6 +299,41 @@ class ScenarioIsolationTest {
                 val view = assertNotNull(env.adaptation.state.first()?.today, "the check-in is already in")
                 assertTrue(view.changes.isNotEmpty() || view.reasons.isNotEmpty())
             }
+        }
+        env.demo.exit()
+    }
+
+    /** No page is empty in the loaded demo: everything a runner can type in is there, and the same on every load. */
+    @Test
+    fun theLoadedDemoFillsEveryTableTheRunnerTypesIn() = runBlocking {
+        // A race verdict and a marked session are answers to a question the demo leaves open.
+        val open = setOf("race_override", "plan_progress_override")
+
+        fun contents(): Map<String, List<List<String?>>> = (StoredTables.TYPED - open).associateWith { table ->
+            env.holder.db.query("SELECT * FROM `$table`", null).use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) }
+            }
+        }
+        env.enter(DemoScenario.LOADED)
+        val first = contents()
+        first.forEach { (table, rows) -> assertTrue(rows.isNotEmpty(), "$table is empty") }
+        env.enter(DemoScenario.LOADED)
+        assertEquals(first, contents())
+        env.enter(DemoScenario.NEW_USER)
+        contents().forEach { (table, rows) -> assertTrue(rows.isEmpty(), "a new runner has typed nothing into $table") }
+        env.demo.exit()
+    }
+
+    /** The race page of every race scenario finds its race: the rows are for the plan's own race day. */
+    @Test
+    fun theRacePlanIsForTheRaceOfTheSavedPlan() = runBlocking {
+        for (scenario in listOf(DemoScenario.LOADED, DemoScenario.RACE_WEEK, DemoScenario.RACE_DAY, DemoScenario.PLAN_FINISHED)) {
+            env.enter(scenario)
+            val date = assertNotNull(env.plans.current()?.plan?.goal?.date, scenario.id)
+            val stored = env.holder.db.racePlanDao().all().single()
+            assertEquals(date, stored.raceDate, scenario.id)
+            assertTrue(stored.splitsReady, scenario.id)
+            assertTrue(env.holder.db.fuelDao().allChecklists().all { it.raceDate == date }, scenario.id)
         }
         env.demo.exit()
     }

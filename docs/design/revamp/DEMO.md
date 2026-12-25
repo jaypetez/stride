@@ -18,7 +18,7 @@ The debug app can fill itself with a made-up marathon runner's data: about 18 mo
 | `new-user` | Three weeks of data, no plan |
 | `plan-finished` | Marathon five days ago |
 
-Data is the same for the same day and scenario, and is made again when the day changes. A scenario stays on across restarts. In a Maestro flow, wait for "Delete plan" on the Plan tab: the plan is saved last. For `new-user`, which has no plan, wait for the data you need.
+Data is the same for the same day and scenario, and is made again when the day changes. A scenario stays on across restarts. In a Maestro flow, wait for `plan.week.12` on the Plan tab: the plan is saved last. For `new-user`, which has no plan, wait for the data you need.
 
 ## What is kept apart
 

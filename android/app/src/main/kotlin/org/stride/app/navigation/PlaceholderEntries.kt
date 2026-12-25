@@ -12,10 +12,7 @@ import androidx.navigation3.runtime.NavKey
 import org.stride.app.R
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.StrideTopAppBar
-import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
-import org.stride.core.navigation.RaceDayRoute
-import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 
@@ -27,12 +24,6 @@ import org.stride.core.navigation.SessionRoute
 @StringRes
 private fun placeholderTitle(key: NavKey): Int = when (key) {
     is SessionRoute -> R.string.placeholder_session
-
-    RaceRoute -> R.string.placeholder_race
-
-    RaceDayRoute -> R.string.placeholder_race_day
-
-    FuelRoute -> R.string.placeholder_fuel
 
     ReadinessRoute -> R.string.placeholder_readiness
 

@@ -39,10 +39,7 @@ import org.stride.core.designsystem.theme.LocalStrideAnimatedScope
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
-import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.PlanRoute
-import org.stride.core.navigation.RaceDayRoute
-import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.SettingsRoute
@@ -105,9 +102,6 @@ class ShellRoutesTest {
         show()
         val pages: List<Pair<NavKey, String>> = listOf(
             SessionRoute("2026-12-17") to "Session",
-            RaceRoute to "Race",
-            RaceDayRoute to "Race day",
-            FuelRoute to "Fuel",
             ReadinessRoute to "Readiness"
         )
         for ((route, title) in pages) {

@@ -29,9 +29,6 @@
     <string name="shortcut_race_long">Your race</string>
     <!-- Pages the revamp links to before they exist (PlaceholderEntries.kt); delete with their placeholder. -->
     <string name="placeholder_session">Session</string>
-    <string name="placeholder_race">Race</string>
-    <string name="placeholder_race_day">Race day</string>
-    <string name="placeholder_fuel">Fuel</string>
     <string name="placeholder_readiness">Readiness</string>
     <string name="placeholder_other">Stride</string>
     <string name="placeholder_title">Not ready yet</string>

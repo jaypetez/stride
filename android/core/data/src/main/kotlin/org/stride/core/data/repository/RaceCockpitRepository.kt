@@ -96,13 +96,14 @@ class RaceCockpitRepository @Inject constructor(
 
     /**
      * Race-day splits for the saved plan's race. [targetSec] null paces for the goal time, else the prediction. Null
-     * without a race plan, or when there is no time to pace for.
+     * without a race plan, or when there is no time to pace for. [imperial] null follows the app's units.
      */
     suspend fun raceDay(
         targetSec: Double? = null,
         strategy: PacingStrategy = PacingStrategy.EVEN,
         profile: List<ElevationPoint>? = null,
-        conditions: ExpectedConditions? = null
+        conditions: ExpectedConditions? = null,
+        imperial: Boolean? = null
     ): RaceDayOutcome? = withContext(dispatcher) {
         val db = holder.db
         val stored = plans.current() ?: return@withContext null
@@ -116,7 +117,7 @@ class RaceCockpitRepository @Inject constructor(
             RaceDayRequest(
                 goal = goal,
                 targetSec = target,
-                imperial = imperial(),
+                imperial = imperial ?: imperial(),
                 strategy = strategy,
                 profile = profile,
                 conditions = conditions,

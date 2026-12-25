@@ -38,7 +38,8 @@ object StoredTables {
         "fuel_settings",
         "race_checklist",
         "strength_preferences",
-        "strength_log"
+        "strength_log",
+        "race_plan"
     )
 
     /** Sessions matched to runs (synced) and sessions the user marked (typed), in one table. */
