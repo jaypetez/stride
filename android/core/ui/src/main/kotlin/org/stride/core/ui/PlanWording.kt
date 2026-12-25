@@ -1,6 +1,4 @@
-package org.stride.feature.plan
-
-import org.stride.core.ui.Format
+package org.stride.core.ui
 
 private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 private val CITATION = Regex("""\s*\((?:[^()]*, )?DRF4[^()]*\)""")
@@ -9,9 +7,9 @@ private val SENTENCE_VDOT = Regex("""(^|[.:] )VDOT\b""")
 
 /**
  * The adaptation loop's reasons are stored sentences written for the coach's log: dates as `2026-11-14`, book
- * references and "VDOT". This says the same with the app's own words and leaves every number alone.
+ * references and "VDOT". This says the same with the app's own words, for every screen that shows a reason, and leaves every number alone.
  */
-internal fun plainWords(reason: String): String = reason
+fun plainWords(reason: String): String = reason
     .replace(CITATION, "")
     .replace(DEFERRAL, "")
     .replace(ISO_DATE) { m -> runCatching { Format.day(m.value) }.getOrDefault(m.value) }

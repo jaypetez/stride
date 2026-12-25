@@ -134,7 +134,7 @@ class TodayViewModelTest {
         }
     }
 
-    /** A red flag in the note stops everything, with a plan and without one, until the athlete checks in again. */
+    /** A red flag in the note stops everything, with a plan and without one, until a clinician has cleared the athlete. */
     @Test
     fun aRedFlagInThePainNoteHaltsWithAndWithoutAPlan() = runTest {
         for ((i, withPlan) in listOf(true, false).withIndex()) {
@@ -153,6 +153,8 @@ class TodayViewModelTest {
                 if (withPlan) {
                     assertTrue(assertNotNull(fx.adaptation.state.first()?.today).halted, "the plan, the widget and the coach stop too")
                     vm.checkIn(CheckInSymptom.NONE)
+                    assertTrue(fx.adaptation.holdToday().stopped, "feeling fine is not clearance")
+                    assertTrue(fx.adaptation.confirmClearedByClinician())
                     awaitUntil { it.content?.answer?.session != null }
                 }
                 cancelAndIgnoreRemainingEvents()

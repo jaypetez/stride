@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -31,9 +32,11 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.shared.review.ReviewNextRow
+import org.stride.core.shared.review.ReviewPlanChange
 import org.stride.core.shared.review.ReviewSessionRow
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.Format
 
 /** The week review: moving between weeks, opening what it names, and the picture that is shared. */
 @RunWith(RobolectricTestRunner::class)
@@ -175,5 +178,31 @@ class WeekReviewTest {
         assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
         assertEquals(0, send.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         assertNull(send.getStringExtra(Intent.EXTRA_TEXT), "nothing but the picture")
+    }
+
+    /** The plan's stored reasons carry ISO dates and book references; this card says them as the plan's page does. */
+    @Test
+    fun whatChangedInThePlanIsSaidInPlainWords() {
+        val stored = "Low readiness on 2026-10-22: moved (deferral 1 of 2)."
+        compose.setContent {
+            StrideTheme {
+                WeekReviewScreen(
+                    state = WeekReviewUiState(
+                        isLoading = false,
+                        monday = LocalDate.parse("2026-10-19"),
+                        thisMonday = LocalDate.parse("2026-10-26"),
+                        review = review.copy(planChanges = listOf(ReviewPlanChange("2026-10-22", stored)))
+                    ),
+                    onBack = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onShare = {},
+                    onOpenRun = {},
+                    onOpenSession = {}
+                )
+            }
+        }
+        compose.onNodeWithText("Low readiness on ${Format.day("2026-10-22")}: moved.").assertExists()
+        compose.onNodeWithText(stored).assertDoesNotExist()
     }
 }

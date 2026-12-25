@@ -61,6 +61,7 @@ import org.stride.core.shared.review.ReviewTile
 import org.stride.core.shared.review.ReviewVitalRow
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.ui.Format
+import org.stride.core.ui.plainWords
 
 internal const val WEEK_TAG = "week.screen"
 internal const val WEEK_PREVIOUS_TAG = "week.previous"
@@ -338,7 +339,7 @@ private fun PlanChanges(review: WeekReviewModel) {
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(text = c.text, style = MaterialTheme.typography.bodyMedium)
+                Text(text = plainWords(c.text), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

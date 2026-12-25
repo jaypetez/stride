@@ -127,7 +127,7 @@ class RunFeelDemoRows @Inject constructor() : DemoRows {
         planned?.title == run.name && planned.type in LOWEST_EFFORT -> planned.type
         "intervals" in run.name -> WorkoutType.INTERVAL
         run.name.startsWith("Tempo") -> WorkoutType.TEMPO
-        run.durationSec >= LONG_RUN_MIN * SEC_PER_MIN -> WorkoutType.LONG
+        run.name.startsWith("Long") || run.durationSec >= LONG_RUN_MIN * SEC_PER_MIN -> WorkoutType.LONG
         else -> WorkoutType.EASY
     }
 

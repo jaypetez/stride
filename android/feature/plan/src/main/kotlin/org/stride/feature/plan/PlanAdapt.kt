@@ -49,6 +49,7 @@ import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.TestTags
+import org.stride.core.ui.plainWords
 import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
 
 /*

@@ -364,8 +364,14 @@ class ScenarioIsolationTest {
     @Test
     fun theDemosEffortFitsTheKindOfSession() = runBlocking {
         val expected = mapOf(
-            WorkoutType.EASY to 2..4, WorkoutType.RECOVERY to 2..4, WorkoutType.LONG to 4..6, WorkoutType.TEMPO to 6..8,
-            WorkoutType.THRESHOLD to 6..8, WorkoutType.INTERVAL to 7..9, WorkoutType.REPETITION to 7..9, WorkoutType.RACE to 8..10
+            WorkoutType.EASY to 2..4,
+            WorkoutType.RECOVERY to 2..4,
+            WorkoutType.LONG to 4..6,
+            WorkoutType.TEMPO to 6..8,
+            WorkoutType.THRESHOLD to 6..8,
+            WorkoutType.INTERVAL to 7..9,
+            WorkoutType.REPETITION to 7..9,
+            WorkoutType.RACE to 8..10
         )
         // null is "Try demo".
         for (scenario in DemoScenario.entries + null) {
@@ -380,12 +386,18 @@ class ScenarioIsolationTest {
                 val run = runs.getValue(feel.activityId)
                 val type = when {
                     run.isRaceFlagged -> WorkoutType.RACE
+
                     // The first day back after being ill is an easy run, whatever the plan had.
                     run.name.startsWith("Easy run, back") -> WorkoutType.EASY
+
                     planned[run.localDate] != null -> planned.getValue(run.localDate).session.type
+
                     "×" in run.name -> WorkoutType.INTERVAL
+
                     "Tempo" in run.name -> WorkoutType.TEMPO
+
                     "Long" in run.name -> WorkoutType.LONG
+
                     else -> WorkoutType.EASY
                 }
                 expected[type]?.let { assertTrue(feel.effort in it, "$name, ${run.localDate} ${run.name}: ${feel.effort} for $type") }

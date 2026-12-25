@@ -106,13 +106,15 @@ class DayCheckInTest {
     }
 
     @Test
-    fun anIllnessAndPainHoldAndFeelingFineLiftsTheIllness() = runTest(UnconfinedTestDispatcher()) {
+    fun anIllnessAndPainHoldAndFeelingFineDoesNotLiftTheFever() = runTest(UnconfinedTestDispatcher()) {
         val env = env("ill")
         assertFalse(Screens(env).today.checkIn(CheckInSymptom.SYSTEMIC).halted)
         val ill = Screens(env).settled()
         assertEquals(TodayAnswerKind.REST, ill.answer.kind)
         assertNull(ill.data.nextWorkout)
         Screens(env).today.checkIn(CheckInSymptom.NONE)
+        assertEquals(TodayAnswerKind.REST, Screens(env).settled().answer.kind, "feeling fine does not end its recovery days")
+        assertTrue(Screens(env).adaptation.deleteCheckIn())
         assertEquals(IllnessKind.NONE, Screens(env).adaptation.illnessToday())
 
         val report = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, note = "sore since Tuesday")
