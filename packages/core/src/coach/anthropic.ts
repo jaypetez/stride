@@ -129,6 +129,13 @@ function parseLabels(text: string): string[] {
  */
 export const PROSE_MAX_TOKENS = 4096;
 
+/**
+ * Output cap for the plan proposal: one entry per training day, about 110 of
+ * them (some 5000 tokens) for a 24-week marathon plan, on top of the thinking.
+ * A cut-off answer is not valid JSON, so the whole proposal would be lost.
+ */
+export const PROPOSAL_MAX_TOKENS = 16_000;
+
 /** How long one kind of call may take, in milliseconds. */
 export interface LlmCallLimit {
   /**
@@ -146,7 +153,7 @@ export interface LlmCallLimit {
 export interface LlmLimits {
   /** Streamed prose: analyze, next and the plan summary (at most {@link PROSE_MAX_TOKENS}). */
   prose: LlmCallLimit;
-  /** The plan proposal and the tool runner: unstreamed, up to 4096 tokens with thinking on. */
+  /** The plan proposal (at most {@link PROPOSAL_MAX_TOKENS}) and the tool runner: unstreamed, with thinking on. */
   proposal: LlmCallLimit;
   /** The short Haiku note check (256 tokens). */
   classify: LlmCallLimit;
