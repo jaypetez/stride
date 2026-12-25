@@ -43,6 +43,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DayReadiness
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.PlanAdapt
@@ -110,6 +111,7 @@ class FeverDaysTest {
         assertEquals(since == LAST_REST, "rest day" in report.body, "$since: ${report.body}")
         assertEquals(since in EASY_DAYS, "Easy run" in report.body && hard !in report.body, "$since: ${report.body}")
         assertEquals(since == AFTER, hard in report.body, "$since: ${report.body}")
+        if (since < AFTER) assertEquals(GENERIC_TITLE, report.title, "$since days on: no readiness during a hold")
         assertFalse(SYMPTOMS.containsMatchIn(report.title + report.body), report.body)
     }
 
