@@ -19,8 +19,9 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotSource
 
 /**
- * Held days stay held (packages/core/test/held-days.guardrail.test.ts). An illness check-in rests or eases days, and so
- * do the holds a plan carries (pain, time off); no later rule may put work back on them. A sweep over fevers and head
+ * Held days stay held (#1142, packages/core/test/held-days.guardrail.test.ts). An illness check-in rests or eases days,
+ * and so do a return from a break and the holds a plan carries (pain, time off); no later rule may put work back on them.
+ * A sweep over fevers and head
  * colds, breaks, low readiness on every earlier day of the week, pain holds, re-plans and heat: a held day has no hard
  * session and a rest day no run, a hard session never lands next to another one, and no week gets heavier.
  */
@@ -184,6 +185,81 @@ class HeldDaysTest {
     @Test
     fun norAfterARePlan() {
         sweepAll(Variant.REPLANNED)
+    }
+
+    /** How a break meets the readiness rule: new, on a plan that a pain check-in holds too, or in the saved plan already. */
+    private enum class Break { NEW, WITH_A_SAVED_HOLD, SETTLED }
+
+    /** One day of week 2 after a break; [low] are the days with low readiness. */
+    private class BreakDay(val plan: TrainingPlan, val asOf: String, val missed: Int, val kind: Break, val low: Set<String>) {
+        val label = "$kind $asOf missed=$missed low=$low"
+    }
+
+    private fun breakDays(kind: Break): Sequence<BreakDay> = sequence {
+        for (week in WEEKS) {
+            val hand = disruptionHandPlan(List(5) { week } + "REEEERX")
+            val plan = if (kind == Break.WITH_A_SAVED_HOLD) saved(hand, Variant.PAIN_MILD) else hand
+            for (a in 7 until 14) {
+                val asOf = DateKeys.addDays(D_START, a)
+                for (missed in 3..14) {
+                    for (back in listOf(listOf(1), listOf(0, 1), listOf(1, 2), (0..6).toList())) {
+                        val low = back.filter { it <= a % 7 }.map { DateKeys.addDays(asOf, -it) }.toSet()
+                        yield(BreakDay(plan, asOf, missed, kind, low))
+                    }
+                }
+            }
+        }
+    }
+
+    /** The days the break holds, and those of them with a hard session that the break step alone did not leave there. */
+    private fun landed(d: BreakDay): Pair<Int, List<String>> {
+        val lived = disruptionLived(d.plan, 40.0, d.asOf, d.missed)
+        val options = GapOptions(DisruptionOptions(d.asOf, lived.runs), AthleteProfile(), GapCurrentVdot(50.0, VdotSource.RACE))
+        val gap = detectGap(lived.progress, lived.dailyLoads, d.asOf)
+        val eased = assertNotNull(adaptForGap(d.plan, lived.progress, gap, options).result.plan, d.label)
+        val settled = d.kind == Break.SETTLED
+        val out = adaptPlanForToday(
+            TodayAdaptationInput(
+                plan = if (settled) eased else d.plan,
+                progress = lived.progress,
+                gap = options,
+                dailyLoads = lived.dailyLoads,
+                readiness = low(d.low),
+                settledGaps = if (settled) listOf(gap) else emptyList()
+            )
+        )
+        val adapted = assertNotNull(out.plan, d.label)
+        assertTrue(neverAddsLoad(d.plan, adapted, lived.progress, d.asOf), d.label)
+        val held = assertNotNull(heldAfterGap(out.gap), d.label)
+        val afterBreak = byDate(eased)
+        val days = byDate(adapted).filterKeys { it >= maxOf(d.asOf, held.from) && it <= held.to }
+        return days.size to days.filter { (date, ss) -> hard(ss) && !hard(afterBreak[date]) }.keys.map { "$it ${d.label}" }
+    }
+
+    private fun checkBreaks(kind: Break) {
+        val days = breakDays(kind).map(::landed).toList()
+        assertEquals(emptyList(), days.flatMap { it.second })
+        assertTrue(days.sumOf { it.first } > 500, "${days.sumOf { it.first }} held days")
+    }
+
+    @Test
+    fun norOnTheEasyDaysOfAReturnFromABreak() = checkBreaks(Break.NEW)
+
+    @Test
+    fun norOnThemWithASavedHoldToo() = checkBreaks(Break.WITH_A_SAVED_HOLD)
+
+    @Test
+    fun norWhenTheSavedPlanAlreadyHoldsTheReturn() = checkBreaks(Break.SETTLED)
+
+    @Test
+    fun eachKindOfBreakHoldsItsEasyDays() {
+        fun held(days: Int, band: GapBand) =
+            heldAfterGap(TrainingGap(days, band, "2026-03-01", "2026-03-10", ongoing = true, missedKeys = emptyList()))
+        assertNull(held(0, GapBand.NONE))
+        assertNull(held(2, GapBand.CARRY_ON))
+        assertEquals(HeldDays("2026-03-11", "2026-03-12"), held(4, GapBand.RESUME))
+        val end = DateKeys.addDays("2026-03-10", gapReturnDays(9))
+        assertEquals(HeldDays("2026-03-11", end), held(9, GapBand.RETURN_SHORT))
     }
 
     @Test

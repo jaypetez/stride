@@ -1379,7 +1379,7 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
   return at?.day.sessions.some(isQualitySession) ?? false;
 }
 
-/** A run of days that must stay as easy as they are (an illness or a plan hold), first and last day included. */
+/** A run of days that must stay as easy as they are (an illness, a return from a break or a plan hold), first and last day included. */
 export interface HeldDays {
   from: string;
   to: string;
@@ -1387,11 +1387,18 @@ export interface HeldDays {
 
 /**
  * True when no step may add work to `date` or move a session onto it: it lies in
- * one of `held` (the days an illness check-in rests or eases) or in one of the
- * plan's own holds (time off, pain).
+ * one of `held` (the days an illness check-in rests or eases, or the easy days
+ * after a break) or in one of the plan's own holds (time off, pain).
  */
 function isHeld(plan: TrainingPlan, held: readonly HeldDays[] | undefined, date: string): boolean {
   return [...(plan.holds ?? []), ...(held ?? [])].some((h) => date >= h.from && date <= h.to);
+}
+
+/** The easy-only days after a break of 3 days or more; null when the break holds none. */
+export function heldAfterGap(gap: TrainingGap): HeldDays | null {
+  if (gap.lastDay === null || gap.band === 'none' || gap.band === 'carry_on') return null;
+  const easyDays = gap.band === 'resume' ? GAP_RESUME_EASY_DAYS : gapReturnDays(gap.days);
+  return { from: addDays(gap.lastDay, 1), to: addDays(gap.lastDay, easyDays) };
 }
 
 /** A day that can take a moved Q: editable, one E/recovery run, not the long run. */
@@ -1926,7 +1933,7 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     ...input,
     asOf,
     ...(cp?.action === 'deload' ? { deload: cp.reason } : {}),
-    ...(ill.held ? { held: [ill.held] } : {}),
+    held: [ill.held, heldAfterGap(gap)].filter((h) => h !== null),
   });
   merge(r);
   plan = r.plan as TrainingPlan;

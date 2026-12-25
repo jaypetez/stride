@@ -1279,10 +1279,19 @@ data class HeldDays(val from: String, val to: String)
 
 /**
  * True when no step may add work to [date] or move a session onto it: it lies in one of [held] (the days an illness
- * check-in rests or eases) or in one of the plan's own holds (time off, pain). Mirrors disruptions.ts#isHeld.
+ * check-in rests or eases, or the easy days after a break) or in one of the plan's own holds (time off, pain). Mirrors
+ * disruptions.ts#isHeld.
  */
 private fun isHeld(plan: TrainingPlan, held: List<HeldDays>, date: String): Boolean =
     plan.holds.orEmpty().any { date >= it.from && date <= it.to } || held.any { date >= it.from && date <= it.to }
+
+/** The easy-only days after a break of 3 days or more, or null. Mirrors disruptions.ts#heldAfterGap. */
+fun heldAfterGap(gap: TrainingGap): HeldDays? {
+    val lastDay = gap.lastDay
+    if (lastDay == null || gap.band == GapBand.NONE || gap.band == GapBand.CARRY_ON) return null
+    val easyDays = if (gap.band == GapBand.RESUME) GAP_RESUME_EASY_DAYS else gapReturnDays(gap.days)
+    return HeldDays(DateKeys.addDays(lastDay, 1), DateKeys.addDays(lastDay, easyDays))
+}
 
 /** A day that can take a moved Q: one E/recovery run. */
 private fun easySlot(sessions: List<WorkoutSuggestion>): Boolean =
@@ -1716,7 +1725,7 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
             input.gap.base.copy(asOf = asOf),
             input.readiness,
             deload = if (cp?.action == CheckpointAction.DELOAD) cp.reason else null,
-            held = listOfNotNull(ill.held)
+            held = listOfNotNull(ill.held, heldAfterGap(gap))
         )
     )
     merge(r.result)
