@@ -138,7 +138,7 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
             else -> NextRunHero(model.nextRun, model.products.isEmpty())
         }
         if (!model.seeProfessional) {
-            hub.draft?.let { LogCard(it, actions.onLog) }
+            hub.draft?.let { draft -> LogCard(draft, actions.onLog, onAmount = { entry = draft.toEntry(StomachComfort.GOOD) }) }
             Progression(hub)
             model.race?.let { RaceCard(it, model.raceSchedule, actions.onRate) }
             ProductsCard(model.products, onOpen = { product = ProductEdit(it) })
@@ -261,20 +261,21 @@ private fun Intakes(intakes: List<FuelIntake>) {
     }
 }
 
-/** Tap one opens the three answers, tap two saves the planned amount. */
+/** Tap one opens the three answers, tap two saves the planned amount. With nothing planned, it asks for the amount. */
 @Composable
-private fun LogCard(draft: FuelLogDraft, onLog: (StomachComfort) -> Unit) {
+private fun LogCard(draft: FuelLogDraft, onLog: (StomachComfort) -> Unit, onAmount: () -> Unit) {
+    val planned = draft.plannedG > 0
     var asking by rememberSaveable(draft.run.activityId) { mutableStateOf(false) }
     val haptics = rememberStrideHaptics()
     StrideCard(
         title = stringResource(R.string.fuel_log_title, Format.day(draft.run.date)),
-        subtitle = stringResource(R.string.fuel_log_amount, Format.number(draft.plannedG, 0))
+        subtitle = if (planned) stringResource(R.string.fuel_log_amount, Format.number(draft.plannedG, 0)) else null
     ) {
         if (!asking) {
-            BodyText(stringResource(R.string.fuel_log_help))
+            BodyText(stringResource(if (planned) R.string.fuel_log_help else R.string.fuel_log_help_unplanned))
             StrideButton(
                 text = stringResource(R.string.fuel_log_action),
-                onClick = { asking = true },
+                onClick = { if (planned) asking = true else onAmount() },
                 modifier = Modifier.testTag(RaceTags.FUEL_LOG)
             )
         } else {

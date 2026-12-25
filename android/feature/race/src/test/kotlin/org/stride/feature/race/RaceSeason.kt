@@ -41,6 +41,13 @@ internal class RaceSeason(val data: DemoDataFixture) {
         data.fuel.saveLog(FuelLogEntry(day, day, 120.0, grams, grams, StomachComfort.GOOD))
     }
 
+    /** A plan without a single run behind it: nothing to predict from. */
+    suspend fun forgetRuns() {
+        val dao = data.holder.db.activityDao()
+        dao.allChronological().forEach { dao.delete(it.id) }
+        data.recomputer.recompute(null, null)
+    }
+
     suspend fun hub(): RaceHub = data.raceHub.observe().first()
 
     companion object {

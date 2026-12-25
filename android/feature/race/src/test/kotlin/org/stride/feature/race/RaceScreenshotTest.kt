@@ -1,9 +1,22 @@
 package org.stride.feature.race
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
@@ -21,6 +34,7 @@ import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
+import org.stride.core.testing.checkAccessibility
 import org.stride.core.testing.variantPath
 
 private const val TALL = "en-rGB-w411dp-h2700dp-hdpi"
@@ -86,17 +100,16 @@ class RaceScreenshotTest {
         }
     )
 
-    /** Too few runs to predict from: the cockpit without a prediction. */
+    /** No runs to predict from. */
     @Test
     fun pageNoPrediction() {
-        val hub = assertIs<RaceHub.Ahead>(midway())
-        val goal = hub.cockpit.goal.copy(
-            rating = null,
-            ratingText = "Not rated yet",
-            summary = "There is not enough to go on yet to rate your goal.",
-            gapText = null
-        )
-        race("page_no_prediction", hub.copy(cockpit = hub.cockpit.copy(prediction = null, goal = goal)))
+        val hub = season(tmp.root) {
+            marathon()
+            forgetRuns()
+            hub()
+        }
+        assertNull(assertIs<RaceHub.Ahead>(hub).cockpit.prediction)
+        race("page_no_prediction", hub)
     }
 
     @Test
@@ -269,4 +282,57 @@ class RaceScreenshotTest {
     }
 
     private suspend fun UserPreferences.flagHealth() = completeOnboarding(AthleteProfile(), parqFlagged = true)
+
+    /** Opens the dialog behind [tag] and captures its own window, dark and light. */
+    @OptIn(ExperimentalTestApi::class)
+    private fun dialog(name: String, tag: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) {
+        for (dark in listOf(false, true)) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent {
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
+                        StrideTheme(darkTheme = dark) { content() }
+                    }
+                }
+                mainClock.advanceTimeBy(1_000)
+                onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                mainClock.advanceTimeBy(1_000)
+                val window = onAllNodes(isRoot()).onLast()
+                window.checkAccessibility()
+                window.captureRoboImage(variantPath("src/test/screenshots/race_$name", variant, if (dark) "dark" else "light"))
+            }
+        }
+    }
+
+    private fun practisedHub() = season(tmp.root) {
+        practised()
+        data.fuelHub.observe().first()
+    }
+
+    private fun fuelDialog(name: String, tag: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+        val hub = practisedHub()
+        dialog(name, tag, variant) { FuelScreen(FuelUiState(isLoading = false, hub = hub), FuelActions(), onBack = {}) }
+    }
+
+    @Test
+    fun fuelEntryDialog() = fuelDialog("dialog_fuel_entry", "fuel.log.manual")
+
+    @Test
+    fun fuelEntryDialogFont200() = fuelDialog("dialog_fuel_entry", "fuel.log.manual", ScreenshotVariant.FONT_200)
+
+    @Test
+    fun productDialog() = fuelDialog("dialog_product", RaceTags.FUEL_ADD_PRODUCT)
+
+    @Test
+    fun checklistItemDialog() {
+        val state = week()
+        dialog("dialog_item", RaceTags.DAY_ADD) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    }
+
+    @Test
+    fun startTimeDialog() {
+        val state = week()
+        dialog("dialog_start_time", RaceTags.DAY_START_TIME) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    }
 }

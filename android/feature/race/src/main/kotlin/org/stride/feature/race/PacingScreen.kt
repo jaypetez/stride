@@ -64,6 +64,7 @@ import org.stride.core.shared.race.HeatView
 import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceDaySplit
+import org.stride.core.shared.race.RaceSplits
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 
@@ -151,8 +152,8 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
     TargetHero(hub, model, actions)
     (hub.outcome as? RaceDayOutcome.Invalid)?.let { BodyText(it.message, muted = false) }
     if (model == null) return
-    // Too hot is already the hero's whole message.
-    val cautions = model.notes.filter { it.id != GENERAL_NOTE && it.id != "too_hot" }
+    // Too hot is already the hero's whole message, and leaves no target to warn about.
+    val cautions = if (model.byEffort) emptyList() else model.notes.filter { it.id != GENERAL_NOTE }
     if (cautions.isNotEmpty()) {
         StrideCard {
             StatusPill(text = stringResource(R.string.pacing_heads_up), color = StrideTone.Caution.markColor())
@@ -174,8 +175,10 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
     }
     CourseCard(hub, model, state, actions)
     WeatherCard(hub.inputs.conditions, model.heat, actions.onConditions)
-    if (!model.byEffort) SplitsCard(hub, model, actions)
-    BandCard(model, actions)
+    if (!model.byEffort) {
+        SplitsCard(hub, model, actions)
+        BandCard(model, actions)
+    }
     model.form?.let { form ->
         StrideCard(title = stringResource(R.string.pacing_form_title), subtitle = stringResource(R.string.pacing_form_estimate)) {
             Text(
@@ -361,7 +364,7 @@ private fun SplitsCard(hub: RaceHub.Ahead, model: RaceDayModel, actions: PacingA
     var all by rememberSaveable { mutableStateOf(false) }
     val miles = hub.inputs.mileSplits ?: (LocalUnitSystem.current == UnitSystem.IMPERIAL)
     val many = model.splits.size > BRIEF_FROM
-    val shown = if (all || !many) model.splits else model.splits.filter { it.index % BRIEF_EVERY == 0 || it === model.splits.last() }
+    val shown = if (all || !many) model.splits else RaceSplits.stretches(model.splits, BRIEF_EVERY, imperial = miles)
     StrideCard(title = stringResource(R.string.pacing_splits)) {
         SegmentedSwitch(
             options = listOf(false, true),

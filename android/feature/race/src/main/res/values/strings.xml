@@ -216,7 +216,7 @@
     <string name="fuel_carbs_spoken">%1$s grams of carbohydrate</string>
     <string name="fuel_run_title">%1$s, a run of %2$s</string>
     <string name="fuel_no_products">Add what you use below and Stride shows when to take it.</string>
-    <string name="fuel_target_near">The target is %1$d g. This is as close as whole servings get.</string>
+    <string name="fuel_target_near">The target is %1$d g. Whole servings stay a little under it.</string>
     <string name="fuel_lane_spoken">%1$d servings spread over the run</string>
     <string name="fuel_change_start">A gentle first try</string>
     <string name="fuel_change_up">A little more than last time</string>
@@ -233,6 +233,7 @@
     <string name="fuel_log_title">Your run on %1$s</string>
     <string name="fuel_log_amount">%1$s g planned</string>
     <string name="fuel_log_help">Did you take what was planned? You can change the amount afterwards.</string>
+    <string name="fuel_log_help_unplanned">Note what you took and how your stomach was.</string>
     <string name="fuel_log_action">Log my fuel</string>
     <string name="fuel_log_question">How was your stomach?</string>
     <string name="fuel_logged">Logged %1$s g</string>

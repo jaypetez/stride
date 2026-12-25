@@ -47,6 +47,19 @@ class RaceClockTest {
     }
 
     @Test
+    fun stretchesPaceTheWholeStretch() {
+        val hilly = List(43) { i -> ElevationPoint(i * 42_195.0 / 42, if (i % 2 == 0) 0.0 else 20.0) }
+        val request = RaceDayRequest(plan.goal, 12_600.0, profile = hilly, imperial = false)
+        val splits = assertIs<RaceDayOutcome.Ready>(RaceDays.build(request)).model.splits
+        val rows = RaceSplits.stretches(splits, 5, imperial = false)
+        assertEquals(listOf("5", "10", "15", "20", "25", "30", "35", "40", "42.2"), rows.map { it.label })
+        assertEquals(splits.sumOf { it.timeSec }, rows.sumOf { it.timeSec }, 1e-6)
+        assertEquals(splits.last().cumulativeText, rows.last().cumulativeText)
+        assertEquals(RaceText.pace(splits.take(5).sumOf { it.timeSec } / 5, false), rows.first().paceText)
+        assertTrue(rows.all { it.gradeText == null })
+    }
+
+    @Test
     fun withoutSplitsOrFuelItOnlyCounts() {
         val clock = RaceClocks.at(START, START + 60, null, null)
         assertEquals("1:00", clock.elapsedText)
