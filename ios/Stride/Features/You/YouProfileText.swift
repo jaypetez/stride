@@ -8,7 +8,11 @@ enum YouProfileText {
     static let birthYear = String(localized: "Birth year")
     static let sex = String(localized: "Sex")
     static let heartRate = String(localized: "Heart rate (optional)")
-    static let heartRateHint = String(localized: "Leave blank and Stride estimates these from your runs.")
+    static let heartRateHint = String(
+        localized: """
+            Leave blank and Stride estimates max and threshold HR from your workouts. \
+            For resting HR it uses 60.
+            """)
     static let maxHr = String(localized: "Max HR (bpm)")
     static let restingHr = String(localized: "Resting HR (bpm)")
     static let thresholdHr = String(localized: "Threshold HR (bpm)")

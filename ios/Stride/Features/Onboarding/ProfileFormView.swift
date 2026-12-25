@@ -15,7 +15,7 @@ struct ProfileFormView: View {
             sexChoice
             unitsChoice
             SectionLabel(title: String(localized: "Heart rate (optional)"))
-            Text("Leave blank and Stride estimates these from your runs.")
+            Text(YouProfileText.heartRateHint)
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
             field(String(localized: "Max HR (bpm)"), field: .maxHr)
