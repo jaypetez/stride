@@ -33,6 +33,7 @@ import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
@@ -321,7 +322,7 @@ object PlanAdapt {
     }
 
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
-    private fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
+    internal fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
         val seedDay = DateKeys.addDays(replanWeekStart(plan, today), -1)
         val seed = inputs.rampLoads.lastOrNull { it.date <= seedDay }
         return AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
@@ -454,16 +455,43 @@ object PlanAdapt {
      * The new revision with a guardrail context it passes: the saved one (it keeps the plan's CTL seed), else the
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
+     *
+     * A plan with the athlete's own races, days off or pain rest may also keep findings about running already done.
      */
     private fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
+        val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
+        return when {
+            ctx != null -> AdaptPlan(plan, ctx)
+            plan.tuneUps == null && plan.holds == null -> null
+            else -> editedRevision(stored, plan, inputs, today, before = null)
+        }
+    }
+
+    /**
+     * The new revision after the athlete's own edit. Less running in a week can leave a run already done over its
+     * share of it, which no edit can change: the context records those findings ([acceptedFindings]), and the ones
+     * [before] (the plan it was edited from; null after a rebuild) already had. Null when a day ahead breaks a limit.
+     */
+    internal fun editedRevision(
+        stored: AdaptPlan,
+        plan: TrainingPlan,
+        inputs: AdaptInputs,
+        today: String,
+        before: TrainingPlan?
+    ): AdaptPlan? = contexts(stored, inputs, today)
+        .map { it.copy(accepted = null) }
+        .mapNotNull { ctx -> acceptedFindings(plan, inputs.progress, today, ctx, before)?.let { ctx.copy(accepted = it.ifEmpty { null }) } }
+        .minByOrNull { it.accepted?.size ?: 0 }
+        ?.let { AdaptPlan(plan, it) }
+
+    /** The guardrail contexts a revision may pass: the saved one, then the real runs before today. */
+    private fun contexts(stored: AdaptPlan, inputs: AdaptInputs, today: String): List<PlanGuardrailContext> {
         val real = inputs.runs
             .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < today }
             // Rounded half up, as Android's Math.round.
             .map { RecentRun(DateKeys.toDateKey(it.date), floor(it.distanceM + HALF)) }
             .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
-        val candidates = listOf(stored.context, PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
-        val ctx = candidates.firstOrNull { validatePlan(plan, it).valid } ?: return null
-        return AdaptPlan(plan, ctx)
+        return listOf(stored.context, PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
     }
 
     private const val HALF = 0.5

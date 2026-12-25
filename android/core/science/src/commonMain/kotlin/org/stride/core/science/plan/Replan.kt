@@ -271,6 +271,7 @@ private class Attempt(
  * Two attempts, in order: rebuild from the current week, else rebuild from the next week and keep the current
  * week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
  */
+@Suppress("ThrowsCount") // one per error code, as in the TS function
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
     val weeks = plan.weeks.sortedBy { it.weekNumber }
@@ -291,10 +292,20 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
             chosen.errors
         )
     }
+    // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
+    val kept = keepOnReplan(plan, chosen.plan, progress, asOf, opts)
+    if (kept != null && !kept.validation.valid) {
+        val errors = kept.validation.violations.filter { it.severity == ERROR }
+        throw ReplanException(
+            ReplanErrorCode.GUARDRAIL_FAILED,
+            "The re-planned weeks do not pass the guardrails:\n" + errors.joinToString("\n") { "${it.rule}: ${it.message}" },
+            errors
+        )
+    }
     return ReplanResult(
-        plan = chosen.plan,
+        plan = kept?.plan ?: chosen.plan,
         progress = replanProgress(chosen.plan, progress, chosen.regenerated),
-        validation = chosen.validation.copy(repaired = chosen.repairs.isNotEmpty()),
+        validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
         replannedFrom = chosen.plan.replannedFrom ?: asOf,
         fromWeek = chosen.fromWeek,

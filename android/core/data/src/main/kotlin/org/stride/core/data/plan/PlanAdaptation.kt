@@ -273,7 +273,7 @@ class PlanAdaptation @Inject constructor(
     private class TodayView(val planId: String, val revision: Int, val view: TodayAdaptation)
 
     /** Everything the loop reads from Room, as of today. */
-    private suspend fun inputs(plan: TrainingPlan): AdaptInputs {
+    internal suspend fun inputs(plan: TrainingPlan): AdaptInputs {
         val db = holder.db
         val today = clock.today().toString()
         val activities = db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }
@@ -301,7 +301,7 @@ class PlanAdaptation @Inject constructor(
     }
 }
 
-private fun StoredPlan.toAdapt() = AdaptPlan(plan, context, adaptation)
+internal fun StoredPlan.toAdapt() = AdaptPlan(plan, context, adaptation)
 
 /** The note the check-in passes to the safety layer for [symptom] (PLAN-064; core:shared). Never shown to the athlete. */
 internal fun checkInNote(symptom: CheckInSymptom): String? = org.stride.core.shared.plan.checkInNote(symptom)

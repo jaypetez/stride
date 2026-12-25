@@ -14,7 +14,10 @@ import * as longRuns from '../packages/core/src/coach/long-runs.ts';
 import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import { PACES_DOCS_URL, VDOT_DOCS_URL } from '../packages/core/src/coach/paces.ts';
+import * as pain from '../packages/core/src/coach/pain';
+import * as planEdit from '../packages/core/src/coach/plan-edit';
 import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
+import * as planKeep from '../packages/core/src/coach/plan-keep';
 import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
@@ -229,6 +232,26 @@ const VALUES: Record<string, string> = {
   VDOT_MIN_DURATION_SEC: `${num(resolver.VDOT_MIN_DURATION_SEC)} s`,
   VDOT_MAX_DURATION_SEC: `${num(resolver.VDOT_MAX_DURATION_SEC)} s`,
   VDOT_FRESH_MAX_DAYS: `${resolver.VDOT_FRESH_MAX_DAYS} days`,
+  PAIN_STOP_DAYS: `${pain.PAIN_STOP_DAYS} days`,
+  PAIN_DEFER_DAYS: `${pain.PAIN_DEFER_DAYS} days`,
+  PAIN_EASE_DAYS: `${pain.PAIN_EASE_DAYS} days`,
+  PAIN_EASE_SHARE: `${Math.round(pain.PAIN_EASE_SHARE * 100)}%`,
+  PAIN_RETURN_STAGES: pain.PAIN_RETURN_STAGES.map(
+    (s) => `${s.days} days at ${Math.round(s.share * 100)}%`,
+  ).join(', '),
+  PAIN_STOP_EASY_DAYS: `${pain.PAIN_STOP_EASY_DAYS} days`,
+  PAIN_MILD_REFER_DAYS: `${pain.PAIN_MILD_REFER_DAYS} days`,
+  PAIN_MODERATE_REFER_DAYS: `${pain.PAIN_MODERATE_REFER_DAYS} days`,
+  TUNE_UP_LONG_SHARE: `${Math.round(planKeep.TUNE_UP_LONG_SHARE * 100)}%`,
+  TUNE_UP_WEEK_MARGIN: `${Math.round(planKeep.TUNE_UP_WEEK_MARGIN * 100)}%`,
+  SHORTEN_MIN_WARMUP_MIN: `${planEdit.SHORTEN_MIN_WARMUP_MIN} min`,
+  SHORTEN_MIN_COOLDOWN_MIN: `${planEdit.SHORTEN_MIN_COOLDOWN_MIN} min`,
+  TIME_OFF_MAX_DAYS: `${planEdit.TIME_OFF_MAX_DAYS} days`,
+  TIME_OFF_LIGHT_DAYS: `${planEdit.TIME_OFF_LIGHT_DAYS} days`,
+  TUNE_UP_MIN_DAYS_BEFORE_GOAL: `${planEdit.TUNE_UP_MIN_DAYS_BEFORE_GOAL} days`,
+  TUNE_UP_MIN_DISTANCE_M: `${num(planEdit.TUNE_UP_MIN_DISTANCE_M)} m`,
+  TUNE_UP_FREE_DISTANCE_M: `${num(planEdit.TUNE_UP_FREE_DISTANCE_M)} m`,
+  GOAL_DATE_SEARCH_WEEKS: `${planEdit.GOAL_DATE_SEARCH_WEEKS} weeks`,
   VDOT_STALE_MAX_DAYS: `${resolver.VDOT_STALE_MAX_DAYS} days`,
   VDOT_MARATHON_SOURCE_MIN_M: `${num(resolver.VDOT_MARATHON_SOURCE_MIN_M)} m`,
   VDOT_HISTORY_MAX_WEEKS: `${vdotHistory.VDOT_HISTORY_MAX_WEEKS} weeks`,

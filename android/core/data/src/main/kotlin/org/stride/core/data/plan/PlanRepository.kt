@@ -35,8 +35,10 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.MarathonPlanInfo
@@ -98,6 +100,10 @@ sealed interface SavedPlan {
     data class Unreadable(val reason: UnreadablePlanReason) : SavedPlan
 }
 
+/** A deleted plan kept for [PlanRepository.restoreDeleted]: all that was stored, with its sessions' progress. */
+@Serializable
+data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
+
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
     /** The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). */
@@ -128,9 +134,12 @@ class PlanRepository @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The plan made or changed in demo mode, valid only while [db] is the open (demo) database (#911). */
-    private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?)
+    private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?, val deleted: DeletedPlan? = null)
 
     private val demoPlan = MutableStateFlow<DemoPlan?>(null)
+
+    /** One write at a time, so [update] never replaces a plan saved after its check. */
+    private val writes = Mutex()
 
     /** One stored text and what it read as. */
     private class Read(val raw: String, val plan: SavedPlan)
@@ -289,10 +298,23 @@ class PlanRepository @Inject constructor(
                 marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
             )
         )
+        recordGoal(now.plan, prev.plan)
         UndoResult.Restored(prev.plan, undone)
     }
 
-    suspend fun save(stored: StoredPlan) {
+    /**
+     * Replaces [from], the plan a longer job read before it worked out [next], unless it was changed or deleted
+     * meanwhile; false then, with nothing written. With [revision], [from] is kept for one undo as in [saveRevision].
+     */
+    suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
+        if (current() != from) return@withLock false
+        write(if (revision) next.copy(previous = PreviousPlan(from.plan, from.context)) else next)
+        true
+    }
+
+    suspend fun save(stored: StoredPlan) = writes.withLock { write(stored) }
+
+    private suspend fun write(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
         val db = holder.db
         if (holder.isDemo) {
@@ -301,13 +323,18 @@ class PlanRepository @Inject constructor(
             dataStore.edit {
                 it.keepUnreadable()
                 it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored)
+                it.remove(DELETED)
             }
         }
         // PLAN-062: progress is keyed by plan id, so a new plan drops the old plan's progress and overrides.
         db.planProgressDao().clearExcept(stored.plan.id)
     }
 
-    suspend fun delete() {
+    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. */
+    suspend fun delete() = writes.withLock { erase() }
+
+    /** [delete] without the lock, for callers that hold it. */
+    private suspend fun erase() {
         val db = holder.db
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, null)
@@ -315,15 +342,75 @@ class PlanRepository @Inject constructor(
             dataStore.edit {
                 it.keepUnreadable()
                 it.remove(PLAN)
+                it.remove(DELETED)
             }
         }
         db.planProgressDao().clearAll()
     }
 
-    /** "Delete all data": the plan and any kept copy of an unreadable one. */
-    suspend fun wipe() {
-        delete()
+    /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
+    suspend fun wipe() = writes.withLock {
+        erase()
         dataStore.edit { it.clear() }
+    }
+
+    /** The plan [deleteForUndo] deleted, until another plan is saved or [delete] is called; null otherwise. */
+    val deleted: Flow<DeletedPlan?> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        if (holder.isDemo) {
+            demo?.takeIf { it.db === db }?.deleted
+        } else {
+            p[DELETED]?.takeIf { p[PLAN] == null }
+                ?.let { raw -> runCatching { json.decodeFromString(DeletedPlan.serializer(), raw) }.getOrNull() }
+        }
+    }
+
+    /** Deletes the plan but keeps it, with its progress, for [restoreDeleted]. False without a plan. */
+    suspend fun deleteForUndo(): Boolean = writes.withLock {
+        val stored = current() ?: return@withLock false
+        val db = holder.db
+        val dao = db.planProgressDao()
+        val id = stored.plan.id
+        val copy = DeletedPlan(
+            stored,
+            PlanProgress(id, "", dao.entries(id).map { it.toModel() }, dao.overrides(id).map { it.toModel() })
+        )
+        if (holder.isDemo) {
+            demoPlan.value = DemoPlan(db, null, copy)
+        } else {
+            dataStore.edit {
+                it[DELETED] = json.encodeToString(DeletedPlan.serializer(), copy)
+                it.remove(PLAN)
+            }
+        }
+        dao.clearAll()
+        true
+    }
+
+    /** Brings back the plan [deleteForUndo] deleted, exactly as it was; null when there is none or a plan was made since. */
+    suspend fun restoreDeleted(): TrainingPlan? = writes.withLock {
+        val copy = deleted.first()
+        if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
+        val plan = copy.stored.plan
+        write(copy.stored)
+        holder.db.planProgressDao().replace(
+            plan.id,
+            copy.progress.entries.map { it.toEntity(plan.id) },
+            copy.progress.overrides.map { it.toEntity(plan.id) }
+        )
+        plan
+    }
+
+    /**
+     * Records the race of [after] on the profile when it differs from [before]'s, as [create] does for a new plan. A
+     * demo plan never sets the real profile's race goal (#911).
+     */
+    internal suspend fun recordGoal(before: TrainingPlan, after: TrainingPlan) {
+        val goal = after.goal
+        val date = goal.date.takeIf { after.kind != PlanKind.BUILD }
+        val same = before.goal.copy(name = goal.name, preferences = goal.preferences) == goal
+        if (same || date == null || holder.isDemo) return
+        val profile = prefs.current().profile
+        prefs.updateProfile(profile.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(goal), date, goal.goalTimeSec)))
     }
 
     companion object {
@@ -339,5 +426,8 @@ class PlanRepository @Inject constructor(
 
         /** What replaces a damaged store file: [text] is whatever could still be read from it. */
         internal fun damagedStore(text: String): Preferences = mutablePreferencesOf(DAMAGED to true, UNREADABLE to text)
+
+        /** The last deleted plan, kept until another is saved. */
+        private val DELETED = stringPreferencesKey("plan_deleted")
     }
 }
