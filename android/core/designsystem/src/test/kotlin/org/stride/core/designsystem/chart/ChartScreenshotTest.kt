@@ -23,6 +23,8 @@ class ChartScreenshotTest {
 
     @Test fun zones() = snap("zones") { ChartShowcase.Zones() }
 
+    @Test fun scrub() = snap("scrub") { ChartShowcase.Scrub() }
+
     private fun snap(name: String, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"

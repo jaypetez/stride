@@ -1,13 +1,22 @@
 package org.stride.core.designsystem.chart
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -139,5 +148,34 @@ class ChartSemanticsTest {
         compose.onNodeWithContentDescription("Season strip. Week 1 of 2. Phase II, weeks 1 to 2.").assertExists()
         compose.onNodeWithContentDescription("Intensity vs caps. T: 4.6 of 5 km, near cap.").assertExists()
         compose.onNodeWithContentDescription("Training paces. E: 5:34–6:14 /km.").assertExists()
+    }
+
+    /** Dragging hands every picked sample to the owner; tapping the picked one lets it go. */
+    @Test
+    fun scrubbingMovesTheHoistedSelection() {
+        val picked = mutableListOf<Int?>()
+        compose.setContent {
+            var selected by remember { mutableStateOf<Int?>(null) }
+            StrideTheme(reduceMotion = true) {
+                LineChart(
+                    series = listOf(LineSeries("Pace", List(11) { 300.0 + it }, Color.Red)),
+                    contentDescription = "Pace",
+                    showLegend = false,
+                    selectedIndex = selected,
+                    onSelectedIndexChange = {
+                        picked += it
+                        selected = it
+                    }
+                )
+            }
+        }
+        val chart = compose.onNodeWithContentDescription("Pace", substring = true)
+        chart.performTouchInput { swipeRight(startX = width * 0.4f, endX = width - 1f) }
+        compose.runOnIdle {
+            assertEquals(10, picked.last())
+            assertEquals(picked.filterNotNull().sorted().distinct(), picked.toList<Int?>())
+        }
+        chart.performTouchInput { click(Offset(width - 1f, height / 2f)) }
+        compose.runOnIdle { assertEquals(null, picked.last()) }
     }
 }
