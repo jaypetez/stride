@@ -119,7 +119,7 @@ private class ChatStream(private val emit: (ChatLlmEvent) -> Unit) {
                 when {
                     key != PARTIAL_JSON -> key to JsonPrimitive(value.toString())
                     value.isBlank() -> null
-                    else -> "input" to Json.parseToJsonElement(value.toString())
+                    else -> TOOL_INPUT to Json.parseToJsonElement(value.toString())
                 }
             }
             return JsonObject(start + streamed)
@@ -192,6 +192,7 @@ private class ChatStream(private val emit: (ChatLlmEvent) -> Unit) {
 
     private companion object {
         const val PARTIAL_JSON = "partial_json"
+        const val TOOL_INPUT = "input"
     }
 }
 
