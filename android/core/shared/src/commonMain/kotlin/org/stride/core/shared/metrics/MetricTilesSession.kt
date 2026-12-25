@@ -51,7 +51,9 @@ data class MetricTilesRequest(
      */
     val intensity: List<ActivityIntensity> = emptyList(),
     /** The athlete's typed-in time trials and race conditions (the VDOT resolver and history). */
-    val vdotInputs: VdotUserInputs = VdotUserInputs()
+    val vdotInputs: VdotUserInputs = VdotUserInputs(),
+    /** The weekly-volume tile counts runs only, as the week review and the plan do; false keeps every sport's distance. */
+    val runsOnlyVolume: Boolean = false
 )
 
 /** One run's stored intensity split: the `activity_metrics` easy / moderate / hard seconds (NAV-005). */
@@ -79,6 +81,12 @@ fun metricDailyLoads(activities: List<Activity>, series: List<DailyLoadPoint>, z
             )
         }
 }
+
+/** The distance run on each local day with a run, oldest first. */
+fun metricRunDays(activities: List<Activity>, zone: TimeZone): List<MetricRunDay> = activities.filter { it.sport.isRun }
+    .groupBy { it.localDate(zone) }
+    .map { (date, runs) -> MetricRunDay(date, runs.sumOf { it.distanceM }) }
+    .sortedBy { it.date }
 
 /**
  * The engine's wellness days from the stored rows: HRV is last night's RMSSD, sleep is in hours. A row without a
@@ -151,7 +159,7 @@ class MetricTilesSession(private val request: MetricTilesRequest, private val pl
             predictions = sources.predictions,
             goalDistanceM = sources.goal?.distanceM ?: 0.0,
             intensity = metricIntensityDays(splits)
-        )
+        ).copy(runDays = if (request.runsOnlyVolume) metricRunDays(activities, zone) else null)
     }
 
     /** Every tile as of today. */

@@ -134,15 +134,16 @@ class CoachViewModel @Inject constructor(
 
     /**
      * Called with the route's activity or metric: the coach then explains that activity, or that Progress metric
-     * (NAV-022), by default. An id the engine does not know falls back to the fitness trend.
+     * (NAV-022), by default; from the Plan tab, today in the plan. An id the engine does not know falls back to the fitness trend.
      */
-    fun setSubject(activityId: Long?, metricId: String? = null) {
+    fun setSubject(activityId: Long?, metricId: String? = null, plan: Boolean = false) {
         val metric = metricId?.let(MetricId::of)
         val current = state.value
         if (current.activityId == activityId && current.metric == metric && current.facts != null) return
         val subject = when {
             metric != null -> CoachSubject.METRIC
             activityId != null -> CoachSubject.ACTIVITY
+            plan -> CoachSubject.PLAN
             else -> CoachSubject.TREND
         }
         state.update { it.copy(activityId = activityId, metric = metric, subject = subject, answer = null) }

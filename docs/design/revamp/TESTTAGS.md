@@ -19,6 +19,7 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 |---|---|
 | `nav.today`, `nav.plan`, `nav.progress`, `nav.you` | The tabs. Tapping the shown one goes back to its first page or, there already, to the top |
 | `demo.banner` | The demo-mode banner |
+| `demo.locked`, `demo.locked.exit` | The dialog that refuses to delete the runner's own data in a demo, and its way out |
 
 ## Onboarding
 
@@ -112,6 +113,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 |---|---|
 | `plan.screen` | The page, with or without a plan |
 | `plan.segment.week`, `.season`, `.paces` | The view switch |
+| `plan.coach` | Ask the coach about the week; not there after a safety stop |
 | `plan.edit`, `plan.more` | Change the plan; the menu with `plan.calendar` and `plan.delete` |
 | `plan.delete`, `plan.delete.confirm` | Delete the plan: in the menu, then in the dialog |
 | `plan.message` | The snackbar |
@@ -156,12 +158,14 @@ Changing the plan (`PlanEditRoute`):
 
 | Tag | Where |
 |---|---|
+| `metric.coach` | Ask the coach, on a metric's page |
 | `progress.segment.overview`, `.runs`, `.records` | The view switch; `selected` is set |
 | `progress.overview`, `progress.runs`, `progress.records` | Each view's scrolling content |
 | `progress.tile.<metric>` | A metric tile, by its wire name (`weeklyVolume`) |
 | `metric.<metric>` | A metric's page, once it has loaded |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
+| `run.fuel`, `run.fuel.log`, `run.fuel.amount`, `run.fuel.comfort.<good\|mild\|bad>`, `run.fuel.open` | Fuel on a long run: the card, the first tap, the amount, the answer that saves, and the Fuel page |
 
 ## You
 
@@ -191,3 +195,12 @@ Changing the plan (`PlanEditRoute`):
 ## Scroll to top
 
 Not a tag, but the same kind of contract: a tab's root screen puts `ScrollToTopOnReselect(listState)` (`org.stride.core.ui`, for a `LazyListState` or a `ScrollState`) next to its scroll state, so a second tap on the shown tab returns to the top.
+
+## Coach
+
+| Tag | Where |
+|---|---|
+| `coach.suggestion.<question>` | A suggested question, for example `coach.suggestion.this_run` |
+| `coach.answer.<kind>` | Who wrote an answer: `coach`, `facts`, `demo`, `safety`, `referral` |
+| `coach.answer.day`, `coach.answer.outdated` | The answer's date, and the note that its numbers have changed |
+| `coach.limit`, `coach.limit.used` | The day's questions are used up; how many were asked (settings) |

@@ -40,8 +40,10 @@ import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.model.ActivityDetail
 import org.stride.core.navigation.ActivityRouteMapRoute
 import org.stride.core.navigation.CoachRoute
+import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.SessionRoute
+import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.LatLng
 import org.stride.core.shared.runs.PlannedSessionLink
 import org.stride.core.ui.Format
@@ -55,9 +57,13 @@ data class RunDetailActions(
     val onBack: () -> Unit = {},
     val onAskCoach: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    /** Fetch the detail Garmin did not give before. */
+    val onRetryDetails: () -> Unit = {},
     val onOpenRouteMap: () -> Unit = {},
     val onOpenSession: (PlannedSessionLink) -> Unit = {},
-    val onSaveFeel: (Int?, String?) -> Unit = { _, _ -> }
+    val onSaveFeel: (Int?, String?) -> Unit = { _, _ -> },
+    val onLogFuel: (StomachComfort, Double) -> Unit = { _, _ -> },
+    val onOpenFuel: () -> Unit = {}
 )
 
 @Composable
@@ -74,9 +80,12 @@ fun ActivityDetailFlow(activityId: Long, modifier: Modifier = Modifier) {
             onBack = { navigator.goBack() },
             onAskCoach = { navigator.navigate(CoachRoute(activityId)) },
             onRetry = viewModel::retry,
+            onRetryDetails = viewModel::retryDetails,
             onOpenRouteMap = { navigator.navigate(ActivityRouteMapRoute(activityId)) },
             onOpenSession = { session -> session.route()?.let { navigator.navigate(it) } },
-            onSaveFeel = viewModel::saveFeel
+            onSaveFeel = viewModel::saveFeel,
+            onLogFuel = viewModel::logFuel,
+            onOpenFuel = { navigator.navigate(FuelRoute) }
         ),
         modifier = modifier
     )
@@ -160,9 +169,11 @@ private fun ColumnScope.RunBody(
     actions: RunDetailActions
 ) {
     val model = state.model
+    state.missing?.let { MissingDetailsCard(it, onRetry = actions.onRetryDetails) }
     model?.execution?.let { ExecutionCard(it) }
     model?.session?.let { session -> SessionLinkCard(session, onOpen = { actions.onOpenSession(session) }) }
     if (detail.activity.sport.isRun) FeelCard(model?.feel, actions.onSaveFeel)
+    state.fuel?.let { RunFuelCard(it, actions.onLogFuel, actions.onOpenFuel) }
     state.charts?.let { charts ->
         // The small route shows the moment too, but only when the app knows where the runner was.
         RunTraces(charts, selected, onSelect, route = state.route.takeIf { state.positions.any { it != null } }, here = here)

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
@@ -48,6 +49,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
 import org.stride.core.designsystem.icon.StrideIcon
@@ -78,18 +80,23 @@ data class PlanBuilderActions(
     val onLongRunDay: (Int) -> Unit = {},
     val onCreate: () -> Unit = {},
     /** Save the text of a stored plan that could not be read. */
-    val onSaveUnreadableCopy: () -> Unit = {}
+    val onSaveUnreadableCopy: () -> Unit = {},
+    /** The answers to "replace the plan that could not be read?". */
+    val onReplaceConfirmed: () -> Unit = {},
+    val onReplaceDismissed: () -> Unit = {}
 )
 
 /** Test tags of the "Your plan could not be read" card and its button. */
 const val PLAN_UNREADABLE_TAG = "plan.unreadable"
 const val PLAN_UNREADABLE_SAVE_TAG = "plan.unreadable.save"
 
+/** Test tag of the button that lets a new plan take the unreadable one's place. */
+const val PLAN_REPLACE_CONFIRM_TAG = "plan.unreadable.replace"
+
 /**
  * The Plan tab without a plan: one page with every choice already made, a hero that says what the plan will be, and
  * "Build my plan" always in reach. Above it, what happened to a plan that could not be read.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlanBuilderScreen(
     state: PlanBuilderUiState,
@@ -102,6 +109,7 @@ fun PlanBuilderScreen(
     ScrollToTopOnReselect(scroll)
     // A refusal is explained at the top of the page.
     LaunchedEffect(state.refusals) { if (state.refusals.isNotEmpty()) scroll.animateScrollTo(0) }
+    if (state.confirmReplace) ReplaceDialog(onDismiss = actions.onReplaceDismissed, onReplace = actions.onReplaceConfirmed)
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier.testTag(TestTags.PLAN_SCREEN).nestedScroll(bar.nestedScrollConnection),
@@ -360,6 +368,25 @@ private fun UnreadablePlanCard(reason: UnreadablePlanReason, onSaveCopy: () -> U
             modifier = Modifier.fillMaxWidth().testTag(PLAN_UNREADABLE_SAVE_TAG)
         )
     }
+}
+
+@Composable
+private fun ReplaceDialog(onDismiss: () -> Unit, onReplace: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        // A window of its own: its tags are resource ids only when it says so too.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        title = { Text(stringResource(R.string.plan_replace_title)) },
+        text = { Text(stringResource(R.string.plan_replace_text)) },
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(R.string.plan_replace_confirm),
+                onClick = onReplace,
+                modifier = Modifier.testTag(PLAN_REPLACE_CONFIRM_TAG)
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
 }
 
 /** The plan broke a training limit even after easing: nothing was saved, and what to change. */

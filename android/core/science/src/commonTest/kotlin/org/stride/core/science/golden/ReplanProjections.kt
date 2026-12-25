@@ -21,7 +21,7 @@ import org.stride.core.science.plan.scenarioOptions
 
 private fun prim(x: Double?): JsonElement = x?.let(::JsonPrimitive) ?: JsonNull
 
-private fun violationRow(v: GuardrailViolation) = JsonPrimitive("${v.severity} ${v.rule}@${v.weekNumber ?: "-"}: ${v.message}")
+internal fun violationRow(v: GuardrailViolation) = JsonPrimitive("${v.severity} ${v.rule}@${v.weekNumber ?: "-"}: ${v.message}")
 
 /** A compact projection of a re-planned plan: one row per session. */
 fun replanPlanView(p: TrainingPlan): JsonObject = buildJsonObject {

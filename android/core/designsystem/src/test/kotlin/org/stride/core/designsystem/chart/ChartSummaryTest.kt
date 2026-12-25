@@ -14,7 +14,8 @@ class ChartSummaryTest {
         row = "%1\$s: %2\$s",
         segment = "%1\$s %2\$s",
         phaseBand = "%1\$s, weeks %2\$s to %3\$s",
-        cap = "%1\$s: %2\$s, %3\$s"
+        cap = "%1\$s: %2\$s, %3\$s",
+        noValue = "no value"
     )
 
     @Test

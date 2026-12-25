@@ -172,12 +172,25 @@ class ContrastTest {
         for (tone in HeroTone.entries) {
             for (step in 0..10) {
                 val fill = lerp(tone.start, tone.end, step / 10f)
-                assertContrast(4.5, "$tone $step", mapOf("onHero" to (c.onHero to fill), "onHeroMuted" to (c.onHeroMuted to fill)))
+                // The session and the race day are read outdoors (RVP-015): their numerals reach AAA, the quiet lines AA.
+                assertContrast(7.0, "$tone $step", mapOf("onHero" to (c.onHero to fill)))
+                assertContrast(4.5, "$tone $step", mapOf("onHeroMuted" to (c.onHeroMuted to fill)))
                 // The tag and the main button stand out from the gradient.
                 assertContrast(3.0, "$tone $step", mapOf("accent" to (tone.accent to fill)))
             }
             assertContrast(4.5, "$tone", mapOf("onAccent/accent" to (c.onAchievement to tone.accent)))
         }
+    }
+
+    /** RVP-015: a done bar uses the form colour. The achievement lime is only a fill behind navy ink, never a bar in light. */
+    @Test
+    fun progressBarsStandOutFromTheirTrack() {
+        for ((name, s, c) in themes) {
+            val pairs = s.textSurfaces().mapKeys { "form/${it.key}" }.mapValues { c.form to it.value } +
+                ("form/track" to (c.form to s.surfaceContainerHighest))
+            assertContrast(3.0, name, pairs)
+        }
+        assertTrue(contrast(LightStrideColors.achievement, LightScheme.surfaceContainerLow) < 3.0, "why light needs another bar colour")
     }
 
     @Test

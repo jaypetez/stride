@@ -187,6 +187,15 @@ private const val RTSS_WIRE = "rtss"
 /** The first date a full rebuild writes from. */
 const val FULL_REBUILD_FROM = "0000-01-01"
 
+/**
+ * What is stored was computed by an earlier version, so all of it is computed again. Walks and hikes used to be scored by
+ * running pace: their rows are recognised by the method rather than an engine bump, so a history without one is not rebuilt.
+ */
+fun scoredByAnEarlierVersion(activities: List<Activity>, stored: List<StoredActivityMetrics>): Boolean {
+    val walks = activities.filter { it.sport == SportType.WALK || it.sport == SportType.HIKE }.mapTo(mutableSetOf()) { it.id }
+    return stored.any { it.engineVersion != Science.ENGINE_VERSION || (it.activityId in walks && it.loadMethod == RTSS_WIRE) }
+}
+
 /** Efforts shorter than this make poor VDOT estimates. */
 const val MIN_VDOT_DISTANCE_M = 3000.0
 
@@ -218,16 +227,7 @@ class MetricsPass(
     /** Stored with every computed row. */
     val anchorsHash: String = anchorsHash(profile)
 
-    /**
-     * Walks and hikes used to be scored by running pace. Their stored rows are recognised by the method rather than an
-     * engine bump, so a history without one is not rebuilt.
-     */
-    private val paceScoredWalk = this.activities.any {
-        (it.sport == SportType.WALK || it.sport == SportType.HIKE) && this.stored[it.id]?.loadMethod == RTSS_WIRE
-    }
-
-    private val stale = paceScoredWalk ||
-        this.stored.values.any { it.anchorsHash != anchorsHash || it.engineVersion != Science.ENGINE_VERSION }
+    private val stale = scoredByAnEarlierVersion(activities, stored) || stored.any { it.anchorsHash != anchorsHash }
 
     /** The activities to [compute], oldest first. */
     val toCompute: List<Activity> = run {

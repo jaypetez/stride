@@ -107,7 +107,8 @@ internal fun Project.configureUnitTests() {
         // Robolectric: pin the SDK and use native graphics so Roborazzi output is deterministic.
         systemProperty("robolectric.graphicsMode", "NATIVE")
         systemProperty("robolectric.pixelCopyRenderMode", "hardware")
-        systemProperty("robolectric.enabledSdks", StrideSdk.ROBOLECTRIC_SDK.toString())
+        // The oldest phone too, for tests that ask for it with @Config(sdk = ...): a disabled SDK is skipped in silence.
+        systemProperty("robolectric.enabledSdks", "${StrideSdk.MIN_SDK},${StrideSdk.ROBOLECTRIC_SDK}")
         maxHeapSize = "1536m"
         // A hung Robolectric/Compose test must fail fast instead of eating the CI hour.
         timeout.set(java.time.Duration.ofMinutes(20))

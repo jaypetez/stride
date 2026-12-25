@@ -49,6 +49,11 @@ internal class RaceSeason(val data: DemoDataFixture) {
         data.recomputer.recompute(null, null)
     }
 
+    /** Ten weeks on without a run since the plan was made: what the prediction rests on is old. */
+    fun muchLater() {
+        data.clock.instant = Instant.parse("2027-01-10T07:00:00Z")
+    }
+
     /** Today's check-in names a heart warning sign. */
     suspend fun warningSign() {
         data.adaptation.checkIn(CheckInSymptom.CARDIAC)

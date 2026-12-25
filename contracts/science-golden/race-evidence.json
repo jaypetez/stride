@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "generator": "android/core/shared RaceGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "What the race page says about how much a prediction rests on (thinEvidenceText): words only when the engine's own confidence is low. VDOT 43.8 on 2027-03-14, from a race `raceDaysAgo` or, without one, the saved fitness number."
+  },
+  "cases": [
+    {
+      "name": "marathon from a fresh half",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 10,
+        "raceM": 21097.5,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "high",
+        "rangeText": "3:22:24 to 3:49:01",
+        "basisText": "An estimate from Riverside on 4 March. 8 times out of 10 you should finish in this range.",
+        "evidenceText": null
+      }
+    },
+    {
+      "name": "marathon from a half ten weeks ago",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 70,
+        "raceM": 21097.5,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "medium",
+        "rangeText": "3:20:58 to 3:49:13",
+        "basisText": "An estimate from Riverside on 3 January. 8 times out of 10 you should finish in this range.",
+        "evidenceText": null
+      }
+    },
+    {
+      "name": "marathon from a fresh 5K",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 10,
+        "raceM": 5000.0,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "medium",
+        "rangeText": "3:21:41 to 3:51:20",
+        "basisText": "An estimate from Riverside on 4 March. 8 times out of 10 you should finish in this range.",
+        "evidenceText": null
+      }
+    },
+    {
+      "name": "marathon from an old 5K",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 100,
+        "raceM": 5000.0,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "3:20:24 to 3:50:23",
+        "basisText": "An estimate from Riverside on 4 December. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: the race it is based on is 14 weeks old and that race was much shorter than this one."
+      }
+    },
+    {
+      "name": "marathon from an old 5K on few kilometres",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 100,
+        "raceM": 5000.0,
+        "weeklyKm": 20.0
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "3:27:00 to 4:19:26",
+        "basisText": "An estimate from Riverside on 4 December. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: the race it is based on is 14 weeks old, that race was much shorter than this one and you run little each week for a marathon."
+      }
+    },
+    {
+      "name": "5K from an old marathon",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 5000.0,
+        "raceDaysAgo": 100,
+        "raceM": 42195.0,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "20:27 to 24:14",
+        "basisText": "An estimate from Riverside on 4 December. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: the race it is based on is 14 weeks old and that race was much longer than this one."
+      }
+    },
+    {
+      "name": "10K from a fitness number without a date",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 10000.0,
+        "raceDaysAgo": null,
+        "raceM": 21097.5,
+        "weeklyKm": 60.0
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "44:46 to 47:51",
+        "basisText": "An estimate from your current fitness. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: there is no recent race or time trial to go by and your fitness number has no date."
+      }
+    },
+    {
+      "name": "marathon from a fitness number on few kilometres",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": null,
+        "raceM": 21097.5,
+        "weeklyKm": 20.0
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "3:27:26 to 4:10:40",
+        "basisText": "An estimate from your current fitness. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: there is no recent race or time trial to go by, your fitness number has no date and you run little each week for a marathon."
+      }
+    }
+  ]
+}

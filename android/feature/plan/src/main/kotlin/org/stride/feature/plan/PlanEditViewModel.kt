@@ -262,6 +262,9 @@ class PlanEditViewModel @Inject constructor(
 
     fun previewRemoveTuneUp(date: String) = preview(PlanEditRequest.RemoveTuneUp(date))
 
+    /** The race on [from] on another day instead: one change, with one undo. */
+    fun previewMoveTuneUp(from: String, to: LocalDate) = preview(PlanEditRequest.MoveTuneUp(from, to.toString()))
+
     /** Previews the closest change that is allowed, offered with a refusal. */
     fun previewAlternative() {
         draft.value.draft?.preview?.alternative?.let { preview(it.request) }
@@ -287,7 +290,10 @@ class PlanEditViewModel @Inject constructor(
 
     private fun Draft.movedNote(): MovedNote? = when (request.takeIf { draft?.preview?.canApply == true }) {
         is PlanEditRequest.Move, is PlanEditRequest.Swap -> MovedNote.UNTIL_REBUILD
-        is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp -> MovedNote.GOES_BACK.takeIf { moved }
+
+        is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp, is PlanEditRequest.MoveTuneUp ->
+            MovedNote.GOES_BACK.takeIf { moved }
+
         else -> null
     }
 

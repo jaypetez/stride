@@ -64,7 +64,7 @@ internal fun RaceWidgetContent(snapshot: WidgetSnapshot?) {
         }
         // Before setup there is no race page to open.
         val link = if (snapshot?.setUp == true) WidgetLinks.RACE else WidgetLinks.TODAY
-        WidgetFrame(link, "${context.getString(title)}. ${context.getString(text)}") {
+        WidgetFrame(snapshot, link, "${context.getString(title)}. ${context.getString(text)}") {
             if (roomy) {
                 Eyebrow(context.getString(R.string.widget_race))
                 Gap()
@@ -77,7 +77,7 @@ internal fun RaceWidgetContent(snapshot: WidgetSnapshot?) {
     val name = listOfNotNull(race.name ?: context.raceName(race), context.getString(R.string.widget_demo).takeIf { snapshot.demo })
     val date = Format.day(race.raceDate)
     val facts = context.facts(race)
-    WidgetFrame(WidgetLinks.RACE, (name + context.countdown(race) + date + facts).joinToString(". ")) {
+    WidgetFrame(snapshot, WidgetLinks.RACE, (name + context.countdown(race) + date + facts).joinToString(". ")) {
         if (roomy) Eyebrow((if (wide) name + date else name).joinToString(" · "))
         Countdown(race, wide, roomy)
         if (wide) {

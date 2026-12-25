@@ -44,6 +44,8 @@ data class ChatAsk(
     val history: List<ChatExchange> = emptyList(),
     /** Facts sent with the question: the screen the chat was opened from. */
     val context: List<ChatFacts> = emptyList(),
+    /** What was read for each of [context]. */
+    val contextCalls: List<CoachToolCall> = emptyList(),
     /** Whether a plan editor can preview a change; without one the tool is not offered. */
     val canPropose: Boolean = false,
     /** What a check-in's hold leaves of training; null without one. */
@@ -60,8 +62,13 @@ sealed interface ChatProgress {
     /** Tokens one request billed; price each on its own. */
     data class Spent(val usage: ChatUsage) : ChatProgress
 
-    /** The answer after the number check, with every fact this question sent. */
-    data class Answered(val reply: CheckedReply, val facts: List<ChatFacts>, val proposal: PlanProposal?) : ChatProgress
+    /** The answer after the number check, with every fact this question sent and, one for one, the [calls] they came from. */
+    data class Answered(
+        val reply: CheckedReply,
+        val facts: List<ChatFacts>,
+        val proposal: PlanProposal?,
+        val calls: List<CoachToolCall> = emptyList()
+    ) : ChatProgress
 
     /** The answer did not surely keep to [ChatAsk.limit]: nothing of it is passed on, only the facts it was sent. */
     data class OverLimit(val facts: List<ChatFacts>) : ChatProgress
@@ -77,6 +84,7 @@ sealed interface ChatProgress {
 class ChatEngine @Inject constructor(private val llm: ChatLlm, private val source: ChatFactsSource) {
     fun ask(ask: ChatAsk): Flow<ChatProgress> = flow {
         val facts = ask.context.toMutableList()
+        val read = ask.contextCalls.toMutableList()
         val earlier = ask.history.flatMap { it.facts }
         val messages = openingMessages(ask).toMutableList()
         val limit = LimitCheck(ask.limit)
@@ -89,7 +97,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             }
             val calls = done.content.filter { it.text("type") == "tool_use" }
             if (done.stopReason != "tool_use" || calls.isEmpty()) {
-                answer(done, facts, earlier, limit, proposal)
+                answer(done, facts, read, earlier, limit, proposal)
                 return@flow
             }
             emit(ChatProgress.Reading)
@@ -97,6 +105,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             val results = calls.map { call ->
                 val result = run(call, ask.canPropose)
                 result.facts?.let(facts::add)
+                result.call?.let(read::add)
                 proposal = result.proposal ?: proposal
                 result.block
             }
@@ -140,6 +149,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
     private suspend fun FlowCollector<ChatProgress>.answer(
         done: ChatLlmEvent.Completed,
         facts: List<ChatFacts>,
+        read: List<CoachToolCall>,
         earlier: List<ChatFacts>,
         limit: LimitCheck,
         proposal: PlanProposal?
@@ -149,7 +159,12 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         val whole = if (done.stopReason == "max_tokens") finishedSentences(written) else written
         when {
             whole.isEmpty() -> emit(ChatProgress.Failed(CoachLlmError.Failed("empty reply")))
-            limit.keeps(whole) -> emit(ChatProgress.Answered(checkChatReply(whole, earlier + facts, limit.limit), facts.toList(), proposal))
+
+            limit.keeps(whole) -> {
+                val reply = checkChatReply(whole, earlier + facts, limit.limit)
+                emit(ChatProgress.Answered(reply, facts.toList(), proposal, read.toList()))
+            }
+
             else -> emit(ChatProgress.OverLimit(facts.toList()))
         }
     }
@@ -170,7 +185,13 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         }
     }
 
-    private class ToolResult(val block: JsonObject, val facts: ChatFacts? = null, val proposal: PlanProposal? = null)
+    /** [call] is what [facts] came from. */
+    private class ToolResult(
+        val block: JsonObject,
+        val facts: ChatFacts? = null,
+        val call: CoachToolCall? = null,
+        val proposal: PlanProposal? = null
+    )
 
     private suspend fun run(call: JsonObject, canPropose: Boolean): ToolResult {
         val id = call.text("id").orEmpty()
@@ -186,7 +207,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             }
         }
         val facts = source.run(parsed) ?: return ToolResult(toolResult(id, "Stride could not read this.", isError = true))
-        return ToolResult(toolResult(id, facts.toJson()), facts = facts)
+        return ToolResult(toolResult(id, facts.toJson()), facts = facts, call = parsed)
     }
 
     companion object {

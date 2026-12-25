@@ -36,7 +36,9 @@ class RoomWidgetSource @Inject constructor(
         if (!awaitDatabase()) return@withContext null
         val settings = prefs.current()
         val date = clock.today().toString()
-        if (!settings.onboardingComplete && !settings.demoMode) return@withContext WidgetSnapshot(date, setUp = false)
+        if (!settings.onboardingComplete && !settings.demoMode) {
+            return@withContext WidgetSnapshot(date, setUp = false, dynamicColor = settings.dynamicColor)
+        }
 
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
         val now = today.current()
@@ -56,7 +58,8 @@ class RoomWidgetSource @Inject constructor(
                 imperial,
                 data.plan?.halted == true,
                 now::raceHeld
-            )
+            ),
+            dynamicColor = settings.dynamicColor
         )
     }
 

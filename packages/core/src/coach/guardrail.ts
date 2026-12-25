@@ -101,6 +101,11 @@ function isHardDay(day: PlanDay): boolean {
   return day.sessions.some((s) => QUALITY_TYPES.has(s.type));
 }
 
+/** A race, the goal or a tune-up: no repair changes it, the training around it gives way. */
+function isRaceDay(day: PlanDay): boolean {
+  return day.sessions.some((s) => s.type === 'race');
+}
+
 /**
  * A true rest day: only `rest` sessions (or none). A recovery RUN is still
  * running — a week of daily recovery runs has no rest day.
@@ -420,17 +425,19 @@ function capLongRun(days: PlanDay[], weekNumber: number, fixed: GuardrailViolati
 
 /**
  * Scale a week's quality + long sessions down by `factor`; null if none can.
- * With `allRuns` (Daniels plans only) every run except a race scales, for a
- * week whose load is all easy running.
+ * With `allRuns` (Daniels plans only) every run scales, for a week whose load
+ * is all easy running. A race never does: its distance is what it is.
  */
 function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): PlanWeek | null {
   let changed = false;
   const days = week.days.map((d) => ({
     ...d,
     sessions: d.sessions.map((s) => {
-      const scalable = allRuns
-        ? s.type !== 'rest' && s.type !== 'cross_training' && s.type !== 'race'
-        : s.type === 'long' || QUALITY_TYPES.has(s.type);
+      const scalable =
+        s.type !== 'race' &&
+        (allRuns
+          ? s.type !== 'rest' && s.type !== 'cross_training'
+          : s.type === 'long' || QUALITY_TYPES.has(s.type));
       const durSec = s.targetDurationSec ?? 0;
       if (scalable && durSec > 0) {
         const newMin = (durSec * factor) / 60;
@@ -447,7 +454,8 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
 
 /**
  * Repair error-level violations and return the repaired plan plus the fixes.
- * In order: (0)/(1) convert the later of two consecutive hard days (across a
+ * No repair changes a race: its distance and time stay, and a hard day next to
+ * it gives way. In order: (0)/(1) convert the later of two consecutive hard days (across a
  * week boundary, then within a week) to easy; (2)
  * insert a rest day when below the weekly minimum; (3) cap an oversized long
  * run; (4) scale a loading week down until its ramp (CTL rise when seeded, else
@@ -504,13 +512,17 @@ function repairLegacy(
   for (let wi = 1; wi < weeks.length && backToBack; wi++) {
     const first = hardAcrossWeeks(weeks[wi - 1], weeks[wi]);
     if (!first) continue;
-    const week = weeks[wi];
-    weeks[wi] = { ...week, days: week.days.map((d) => (d === first ? downgradeToEasy(d) : d)) };
+    // Before a race, the day before it gives way.
+    const at = isRaceDay(first) ? wi - 1 : wi;
+    const week = weeks[at];
+    const hard = at === wi ? first : (dayOf(week, 7) as PlanDay);
+    if (isRaceDay(hard)) continue;
+    weeks[at] = { ...week, days: week.days.map((d) => (d === hard ? downgradeToEasy(d) : d)) };
     fixed.push({
       rule: 'back_to_back_hard',
       severity: 'error',
       weekNumber: week.weekNumber,
-      message: `Repaired: converted week ${week.weekNumber} day 1 to an easy run.`,
+      message: `Repaired: converted week ${week.weekNumber} day ${hard.day} to an easy run.`,
     });
   }
 
@@ -521,12 +533,14 @@ function repairLegacy(
     // (1) Back-to-back hard: downgrade the later day to easy.
     for (let i = 1; i < days.length && backToBack; i++) {
       if (days[i].day === days[i - 1].day + 1 && isHardDay(days[i]) && isHardDay(days[i - 1])) {
-        days[i] = downgradeToEasy(days[i]);
+        const k = isRaceDay(days[i]) ? i - 1 : i;
+        if (isRaceDay(days[k])) continue;
+        days[k] = downgradeToEasy(days[k]);
         fixed.push({
           rule: 'back_to_back_hard',
           severity: 'error',
           weekNumber: week.weekNumber,
-          message: `Repaired: converted day ${days[i].day} to an easy run.`,
+          message: `Repaired: converted day ${days[k].day} to an easy run.`,
         });
       }
     }

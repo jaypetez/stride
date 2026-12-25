@@ -491,10 +491,19 @@ function weekLoads(c: Context, day: string): DailyLoad[] {
 /**
  * Distance in the 7 days ending on each point (rolling, so the latest point
  * is never a part week). Status: the same 7 days' load against the 7 before,
- * with the guardrail's week-over-week cap (`MAX_WEEKLY_RAMP`).
+ * with the guardrail's week-over-week cap (`MAX_WEEKLY_RAMP`). With `input.runDays` the distance is the runs' alone.
  */
 function weeklyVolumeEngine(c: Context): MetricEngine {
-  const km = (day: string) => weekLoads(c, day).reduce((s, d) => s + d.distanceM, 0) / 1000;
+  const distances: ReadonlyArray<{ date: string; distanceM: number }> = c.input.runDays ?? c.loads;
+  const km = (day: string) => {
+    const from = addDays(day, -(METRIC_WEEK_DAYS - 1));
+    return (
+      distances.reduce((s, d) => {
+        const key = toDateKey(d.date);
+        return key >= from && key <= day ? s + d.distanceM : s;
+      }, 0) / 1000
+    );
+  };
   const tss = (day: string) => weekLoads(c, day).reduce((s, d) => s + d.tss, 0);
   return {
     start: c.loadStart,

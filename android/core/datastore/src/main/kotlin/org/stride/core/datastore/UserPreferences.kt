@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -59,7 +58,9 @@ data class UserSettings(
     val healthConnectEnabled: Boolean = false,
     val healthConnectLastSyncEpochSec: Long? = null,
     /** Name of the last Health Connect failure (HealthConnectFailure); null after a successful read. */
-    val healthConnectFailure: String? = null
+    val healthConnectFailure: String? = null,
+    /** You → Notifications: what a background sync may tell besides the morning report. All off by default. */
+    val syncNotifications: Set<SyncNotification> = emptySet()
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
@@ -76,6 +77,9 @@ data class UserSettings(
         const val DEFAULT_MORNING_REPORT_MINUTE = 6 * 60 + 30
     }
 }
+
+/** What a sync in the background may tell the runner, each with its own switch (RVP-024). Persisted by name. */
+enum class SyncNotification { RUN_SYNCED, PLAN_CHANGED, KEY_EXPIRES }
 
 /** The app's light or dark look; persisted by name. */
 enum class ThemeChoice {
@@ -105,6 +109,9 @@ data class HealthConnectCursor(
 class UserPreferences(private val dataStore: DataStore<Preferences>) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** What the syncs remember between two of them. */
+    val syncMemory = SyncMemory(dataStore)
+
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
         UserSettings(
             onboardingComplete = p[ONBOARDED] ?: false,
@@ -126,7 +133,8 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             morningReportLastDate = p[MORNING_REPORT_LAST_DATE],
             healthConnectEnabled = p[HEALTH_CONNECT] ?: false,
             healthConnectLastSyncEpochSec = p[HEALTH_CONNECT_LAST_SYNC],
-            healthConnectFailure = p[HEALTH_CONNECT_FAILURE]
+            healthConnectFailure = p[HEALTH_CONNECT_FAILURE],
+            syncNotifications = SyncNotification.entries.filter { p[it.key] == true }.toSet()
         )
     }
 
@@ -277,22 +285,12 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** Garmin activities whose FIT file could not be read, with how many downloads were tried. */
-    suspend fun unreadableFits(): Map<Long, Int> = dataStore.data.first()[UNREADABLE_FITS].orEmpty().mapNotNull { entry ->
-        val (id, tries) = entry.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
-        (id.toLongOrNull() ?: return@mapNotNull null) to (tries.toIntOrNull() ?: return@mapNotNull null)
-    }.toMap()
-
-    /** Counts one more unreadable download of [activityId]'s FIT file. */
-    suspend fun noteUnreadableFit(activityId: Long) {
-        val tries = (unreadableFits()[activityId] ?: 0) + 1
-        dataStore.edit { p ->
-            p[UNREADABLE_FITS] = p[UNREADABLE_FITS].orEmpty().filterNot { it.startsWith("$activityId:") }.toSet() + "$activityId:$tries"
+    /** You → Notifications: one [kind] on or off. "Run synced" is about runs that start after [nowEpochSec], never the history. */
+    suspend fun setSyncNotification(kind: SyncNotification, enabled: Boolean, nowEpochSec: Long) {
+        dataStore.edit {
+            it[kind.key] = enabled
+            if (kind == SyncNotification.RUN_SYNCED && enabled) it[SyncMemory.RUNS_TOLD_UNTIL] = nowEpochSec
         }
-    }
-
-    suspend fun clearUnreadableFits() {
-        dataStore.edit { it.remove(UNREADABLE_FITS) }
     }
 
     /** The run the athlete said did not replace that day's session, so Today does not ask about it again. */
@@ -330,7 +328,8 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
         private val STILL_TO_DO_FOR = longPreferencesKey("still_to_do_for_run")
-        private val UNREADABLE_FITS = stringSetPreferencesKey("unreadable_fits")
+        private val SyncNotification.key get() = booleanPreferencesKey("notify_${name.lowercase()}")
+
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"
         private const val CURSOR_FROM = "from"

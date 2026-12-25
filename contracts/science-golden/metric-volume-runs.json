@@ -1,0 +1,522 @@
+{
+  "cases": [
+    {
+      "fn": "metricDetail",
+      "input": {
+        "asOf": "2026-11-08",
+        "ids": ["weeklyVolume"],
+        "input": {
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-10-27",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-29",
+              "distanceM": 48000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-31",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-02",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-04",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-05",
+              "distanceM": 40000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-06",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-08",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "experienceLevel": "intermediate",
+          "intensity": [],
+          "prediction": null,
+          "vdotNow": null,
+          "vdotSteps": [],
+          "wellness": []
+        },
+        "range": "4w"
+      },
+      "name": "every sport, as before",
+      "output": [
+        {
+          "asOf": "2026-11-08",
+          "cadence": "weekly",
+          "explanationKey": "weeklyVolume.rampTooFast",
+          "explanationValues": {"capPct": 35, "km": 72, "previousKm": 64, "rampPct": 67},
+          "from": "2026-11-01",
+          "headline": {
+            "cadence": "weekly",
+            "change": null,
+            "emptyReason": null,
+            "group": "history",
+            "id": "weeklyVolume",
+            "sparkline": [
+              {"date": "2026-09-20", "value": null},
+              {"date": "2026-09-27", "value": null},
+              {"date": "2026-10-04", "value": null},
+              {"date": "2026-10-11", "value": null},
+              {"date": "2026-10-18", "value": null},
+              {"date": "2026-10-25", "value": null},
+              {"date": "2026-11-01", "value": 64},
+              {"date": "2026-11-08", "value": 72}
+            ],
+            "statusKey": "rampTooFast",
+            "tone": "warn",
+            "unit": "km",
+            "value": 72
+          },
+          "id": "weeklyVolume",
+          "methodKey": "weeklyVolume",
+          "methodValues": {"capPct": 35, "windowDays": 7},
+          "methodsAnchor": "season",
+          "range": "4w",
+          "related": ["fitness", "loadRatio", "streak"],
+          "series": [
+            {"date": "2026-11-01", "value": 64},
+            {"date": "2026-11-08", "value": 72}
+          ]
+        }
+      ]
+    },
+    {
+      "fn": "metricDetail",
+      "input": {
+        "asOf": "2026-11-08",
+        "ids": ["weeklyVolume"],
+        "input": {
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-10-27",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-29",
+              "distanceM": 48000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-31",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-02",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-04",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-05",
+              "distanceM": 40000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-06",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-08",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "experienceLevel": "intermediate",
+          "intensity": [],
+          "prediction": null,
+          "runDays": [
+            {"date": "2026-10-27", "distanceM": 8000},
+            {"date": "2026-10-29", "distanceM": 8000},
+            {"date": "2026-10-31", "distanceM": 8000},
+            {"date": "2026-11-02", "distanceM": 8000},
+            {"date": "2026-11-04", "distanceM": 8000},
+            {"date": "2026-11-06", "distanceM": 8000},
+            {"date": "2026-11-08", "distanceM": 8000}
+          ],
+          "vdotNow": null,
+          "vdotSteps": [],
+          "wellness": []
+        },
+        "range": "4w"
+      },
+      "name": "runs alone",
+      "output": [
+        {
+          "asOf": "2026-11-08",
+          "cadence": "weekly",
+          "explanationKey": "weeklyVolume.rampTooFast",
+          "explanationValues": {"capPct": 35, "km": 32, "previousKm": 24, "rampPct": 67},
+          "from": "2026-11-01",
+          "headline": {
+            "cadence": "weekly",
+            "change": null,
+            "emptyReason": null,
+            "group": "history",
+            "id": "weeklyVolume",
+            "sparkline": [
+              {"date": "2026-09-20", "value": null},
+              {"date": "2026-09-27", "value": null},
+              {"date": "2026-10-04", "value": null},
+              {"date": "2026-10-11", "value": null},
+              {"date": "2026-10-18", "value": null},
+              {"date": "2026-10-25", "value": null},
+              {"date": "2026-11-01", "value": 24},
+              {"date": "2026-11-08", "value": 32}
+            ],
+            "statusKey": "rampTooFast",
+            "tone": "warn",
+            "unit": "km",
+            "value": 32
+          },
+          "id": "weeklyVolume",
+          "methodKey": "weeklyVolume",
+          "methodValues": {"capPct": 35, "windowDays": 7},
+          "methodsAnchor": "season",
+          "range": "4w",
+          "related": ["fitness", "loadRatio", "streak"],
+          "series": [
+            {"date": "2026-11-01", "value": 24},
+            {"date": "2026-11-08", "value": 32}
+          ]
+        }
+      ]
+    },
+    {
+      "fn": "metricDetail",
+      "input": {
+        "asOf": "2026-11-08",
+        "ids": ["weeklyVolume"],
+        "input": {
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-10-27",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-29",
+              "distanceM": 48000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-31",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-02",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-04",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-05",
+              "distanceM": 40000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-06",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-08",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "experienceLevel": "intermediate",
+          "intensity": [],
+          "prediction": null,
+          "runDays": [
+            {"date": "2026-10-27", "distanceM": 8000},
+            {"date": "2026-10-29", "distanceM": 8000},
+            {"date": "2026-10-31", "distanceM": 8000}
+          ],
+          "vdotNow": null,
+          "vdotSteps": [],
+          "wellness": []
+        },
+        "range": "4w"
+      },
+      "name": "rides and no run this week",
+      "output": [
+        {
+          "asOf": "2026-11-08",
+          "cadence": "weekly",
+          "explanationKey": "weeklyVolume.rampTooFast",
+          "explanationValues": {"capPct": 35, "km": 0, "previousKm": 24, "rampPct": 67},
+          "from": "2026-11-01",
+          "headline": {
+            "cadence": "weekly",
+            "change": null,
+            "emptyReason": null,
+            "group": "history",
+            "id": "weeklyVolume",
+            "sparkline": [
+              {"date": "2026-09-20", "value": null},
+              {"date": "2026-09-27", "value": null},
+              {"date": "2026-10-04", "value": null},
+              {"date": "2026-10-11", "value": null},
+              {"date": "2026-10-18", "value": null},
+              {"date": "2026-10-25", "value": null},
+              {"date": "2026-11-01", "value": 24},
+              {"date": "2026-11-08", "value": 0}
+            ],
+            "statusKey": "rampTooFast",
+            "tone": "warn",
+            "unit": "km",
+            "value": 0
+          },
+          "id": "weeklyVolume",
+          "methodKey": "weeklyVolume",
+          "methodValues": {"capPct": 35, "windowDays": 7},
+          "methodsAnchor": "season",
+          "range": "4w",
+          "related": ["fitness", "loadRatio", "streak"],
+          "series": [
+            {"date": "2026-11-01", "value": 24},
+            {"date": "2026-11-08", "value": 0}
+          ]
+        }
+      ]
+    },
+    {
+      "fn": "metricDetail",
+      "input": {
+        "asOf": "2026-11-08",
+        "ids": ["weeklyVolume"],
+        "input": {
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-10-27",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-29",
+              "distanceM": 48000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-10-31",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-02",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-04",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-05",
+              "distanceM": 40000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-06",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-11-08",
+              "distanceM": 8000,
+              "durationSec": 3600,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "experienceLevel": "intermediate",
+          "intensity": [],
+          "prediction": null,
+          "runDays": [],
+          "vdotNow": null,
+          "vdotSteps": [],
+          "wellness": []
+        },
+        "range": "4w"
+      },
+      "name": "no run ever",
+      "output": [
+        {
+          "asOf": "2026-11-08",
+          "cadence": "weekly",
+          "explanationKey": "weeklyVolume.rampTooFast",
+          "explanationValues": {"capPct": 35, "km": 0, "previousKm": 0, "rampPct": 67},
+          "from": "2026-11-01",
+          "headline": {
+            "cadence": "weekly",
+            "change": null,
+            "emptyReason": null,
+            "group": "history",
+            "id": "weeklyVolume",
+            "sparkline": [
+              {"date": "2026-09-20", "value": null},
+              {"date": "2026-09-27", "value": null},
+              {"date": "2026-10-04", "value": null},
+              {"date": "2026-10-11", "value": null},
+              {"date": "2026-10-18", "value": null},
+              {"date": "2026-10-25", "value": null},
+              {"date": "2026-11-01", "value": 0},
+              {"date": "2026-11-08", "value": 0}
+            ],
+            "statusKey": "rampTooFast",
+            "tone": "warn",
+            "unit": "km",
+            "value": 0
+          },
+          "id": "weeklyVolume",
+          "methodKey": "weeklyVolume",
+          "methodValues": {"capPct": 35, "windowDays": 7},
+          "methodsAnchor": "season",
+          "range": "4w",
+          "related": ["fitness", "loadRatio", "streak"],
+          "series": [
+            {"date": "2026-11-01", "value": 0},
+            {"date": "2026-11-08", "value": 0}
+          ]
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "caseCount": 4,
+    "description": "The weekly-volume metric with and without MetricInput.runDays: with it the distance is the runs alone, as the week review and the plan count it; the load still counts every sport.",
+    "formatVersion": 1,
+    "functions": {"metricDetail": "packages/core/src/metrics/tiles.ts"},
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Without runDays the output is the one metric-tiles.json pins."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

@@ -11,7 +11,10 @@
  *    costs more the further its pace and its length are from the plan, a step can be left out at a price, and extra
  *    running before the first or after the last step is allowed. So a missing or longer warm-up moves the reps, it
  *    does not spoil them.
- * 3. `summary`: no usable data, so only the totals are compared, and the report says so.
+ * 3. `summary`: no usable data, so only the totals are known, and the report says "could not compare".
+ *
+ * Steps that a hole in the recording hides (lost GPS) are not judged either. When that is half of the faster parts or
+ * more, the whole session is "could not compare": a gap in the data is never a failed session.
  *
  * Fairness: pauses are left out; steps on hills are judged on grade-adjusted pace; heat widens the slow side of the range
  * and never the fast side; a treadmill or a manual entry is judged on time only; easy steps and recoveries can never be
@@ -34,8 +37,10 @@ import {
   buildRunTrack,
   isHilly,
   paceTrusted,
+  type RecordingGap,
   type RunLap,
   type RunTrack,
+  recordingGaps,
   sliceTrack,
   valueAt,
 } from '../science/run-track';
@@ -61,6 +66,10 @@ export const EXECUTION_GRADE_SHARE = 0.03;
  * about the width of Daniels' easy range (DRF4 Table 5.2).
  */
 export const EXECUTION_EASY_BAND = 0.89;
+/** A step is not judged when at least this share of it falls in a hole in the recording. */
+export const EXECUTION_GAP_SHARE = 0.2;
+/** With at least this share of the faster parts not judged, neither is the session. */
+export const EXECUTION_UNCOMPARED_SHARE = 0.5;
 /** Climb per km from which the steps are searched for on grade-adjusted speed. */
 const ALIGN_HILLY_M_PER_KM = 10;
 /** A single-step run longer than the plan by more than this share is said to be longer than planned. */
@@ -93,8 +102,11 @@ const LENGTH_RANGE = { work: [0.15, 1.5], rep: [0.5, 1.5], easy: [0.2, 3] } as c
 const LAP_RANGE = { work: [0.75, 1.3], easy: [0.3, 3] } as const;
 const MIN_LAP_SEC = 5;
 
-export type StepStatus =
+/** What a step that could be compared is judged as. */
+export type JudgedStatus =
   'on_target' | 'a_little_fast' | 'a_little_slow' | 'cut_short' | 'not_found';
+/** `could_not_compare`: the data does not show it. It says nothing about how it was run. */
+export type StepStatus = JudgedStatus | 'could_not_compare';
 
 export const STEP_STATUS_TEXT: Readonly<Record<StepStatus, string>> = {
   on_target: 'On target',
@@ -102,6 +114,7 @@ export const STEP_STATUS_TEXT: Readonly<Record<StepStatus, string>> = {
   a_little_slow: 'A little slow',
   cut_short: 'Cut short',
   not_found: 'Not found',
+  could_not_compare: 'Could not compare',
 };
 
 /** One leaf step: what it asked for and what was run. */
@@ -136,11 +149,20 @@ export interface StepResult {
 }
 
 export type ExecutionNoteCode =
-  'summary_only' | 'treadmill' | 'grade_adjusted' | 'heat' | 'too_hot' | 'paused' | 'extra';
+  | 'summary_only'
+  | 'recording_gap'
+  | 'treadmill'
+  | 'grade_adjusted'
+  | 'heat'
+  | 'too_hot'
+  | 'paused'
+  | 'extra';
 
 export const EXECUTION_NOTE_TEXT: Readonly<Record<ExecutionNoteCode, string>> = {
   summary_only:
     'This run has no data that shows the single steps, so only the totals are compared.',
+  recording_gap:
+    'Part of this run was not recorded, for example because GPS was lost. The steps run then cannot be compared.',
   treadmill: 'Treadmill and manual distances are estimates, so only the time is compared.',
   grade_adjusted: 'Some of this was on hills, so paces there are adjusted for them.',
   heat: 'It was warm, so slower paces count as on target too.',
@@ -149,6 +171,12 @@ export const EXECUTION_NOTE_TEXT: Readonly<Record<ExecutionNoteCode, string>> = 
   extra: 'Extra running before or after the session is left out.',
 };
 
+/** The faster parts, counted by status; `could_not_compare` only when there are any. */
+export type KeyStepCounts = { total: number; could_not_compare?: number } & Record<
+  JudgedStatus,
+  number
+>;
+
 export interface ExecutionReport {
   basis: 'laps' | 'streams' | 'summary';
   paceBasis: 'pace' | 'grade_adjusted' | 'none';
@@ -156,8 +184,7 @@ export interface ExecutionReport {
   heatPct?: number;
   /** One per leaf step in order; empty for a multi-step session with only totals. */
   steps: StepResult[];
-  /** The faster parts, counted by status. */
-  keySteps: { total: number } & Record<StepStatus, number>;
+  keySteps: KeyStepCounts;
   plannedDistanceM: number;
   plannedDurationSec: number;
   actualDistanceM: number;
@@ -498,7 +525,35 @@ function judge(
   return result;
 }
 
-const STATUSES: readonly StepStatus[] = [
+/** Seconds of `gap` that fall between two points of the track's clock. */
+function hiddenSec(gap: RecordingGap, from: number, to: number): number {
+  // A pause can be cut to nothing on the clock: the hole is then a point inside the step.
+  if (gap.to <= gap.from) return gap.from > from && gap.from < to ? gap.sec : 0;
+  const shared = Math.min(to, gap.to) - Math.max(from, gap.from);
+  return shared > 0 ? (gap.sec * shared) / (gap.to - gap.from) : 0;
+}
+
+/**
+ * Which steps a hole in the recording hides: a step that was found but partly falls in one, and the steps that were
+ * not found when the holes are long enough to hold them.
+ */
+function hiddenSteps(
+  gaps: readonly RecordingGap[],
+  bounds: Bounds,
+  leaves: readonly Leaf[],
+): boolean[] {
+  const lost = gaps.reduce((sum, g) => sum + g.sec, 0);
+  const missing = leaves.reduce((sum, l, i) => sum + (bounds[i] ? 0 : l.durationSec), 0);
+  const holdsMissing = lost > 0 && lost >= missing * EXECUTION_GAP_SHARE;
+  return leaves.map((leaf, i) => {
+    const b = bounds[i];
+    if (!b) return holdsMissing;
+    const hidden = gaps.reduce((sum, g) => sum + hiddenSec(g, b.from, b.to), 0);
+    return hidden > 0 && hidden >= leaf.durationSec * EXECUTION_GAP_SHARE;
+  });
+}
+
+const STATUSES: readonly JudgedStatus[] = [
   'on_target',
   'a_little_fast',
   'a_little_slow',
@@ -506,7 +561,7 @@ const STATUSES: readonly StepStatus[] = [
   'not_found',
 ];
 
-const COUNT_TEXT: Readonly<Record<StepStatus, string>> = {
+const COUNT_TEXT: Readonly<Record<JudgedStatus, string>> = {
   on_target: 'on target',
   a_little_fast: 'a little fast',
   a_little_slow: 'a little slow',
@@ -515,13 +570,13 @@ const COUNT_TEXT: Readonly<Record<StepStatus, string>> = {
 };
 
 /** The one word for the session: the most common status of its faster parts, ties to the kinder (earlier) one. */
-function overall(counts: Record<StepStatus, number>): StepStatus {
-  let best: StepStatus = 'on_target';
+function overall(counts: Record<JudgedStatus, number>): JudgedStatus {
+  let best: JudgedStatus = 'on_target';
   for (const s of STATUSES) if (counts[s] > counts[best]) best = s;
   return best;
 }
 
-function keySummary(counts: { total: number } & Record<StepStatus, number>, pace: boolean): string {
+function keySummary(counts: KeyStepCounts, pace: boolean): string {
   const { total } = counts;
   if (counts.on_target === total) {
     const what = pace ? 'on target' : 'as long as planned';
@@ -539,10 +594,17 @@ function keySummary(counts: { total: number } & Record<StepStatus, number>, pace
   const rest = STATUSES.slice(1)
     .filter((s) => counts[s] > 0)
     .map((s) => `${counts[s]} ${COUNT_TEXT[s]}`);
+  if (counts.could_not_compare) rest.push(`${counts.could_not_compare} could not be compared`);
   return counts.on_target > 0
     ? `${counts.on_target} of ${total} faster parts on target; ${rest.join(', ')}.`
     : `Of ${total} faster parts: ${rest.join(', ')}.`;
 }
+
+const GAP_SUMMARY =
+  'Part of this run was not recorded, so it could not be compared with the plan. What you ran still counts.';
+const TOTALS_SUMMARY = 'You ran the planned length. The single steps cannot be checked.';
+const TOTALS_SHORT_SUMMARY =
+  'Shorter than planned. What you ran still counts. The single steps cannot be checked.';
 
 const EASY_SUMMARY: Readonly<Record<StepStatus, string>> = {
   on_target: 'You ran this as planned, at an easy effort.',
@@ -550,10 +612,11 @@ const EASY_SUMMARY: Readonly<Record<StepStatus, string>> = {
   a_little_slow: 'You ran this as planned, at an easy effort.',
   cut_short: 'Shorter than planned. What you ran still counts.',
   not_found: 'This run could not be lined up with the plan.',
+  could_not_compare: GAP_SUMMARY,
 };
 
 /** A session that is one faster step, such as a race or a steady tempo. */
-const WHOLE_SUMMARY: Readonly<Record<StepStatus, string>> = {
+const WHOLE_SUMMARY: Readonly<Record<JudgedStatus, string>> = {
   on_target: 'You ran this at the planned pace.',
   a_little_fast: 'A little faster than planned.',
   a_little_slow: 'A little slower than planned.',
@@ -595,6 +658,8 @@ export function executionReport(
 
   let basis: ExecutionReport['basis'];
   let actuals: Array<Actual | null>;
+  let gaps: RecordingGap[] = [];
+  let hidden: boolean[] = [];
   let before = 0;
   let after = 0;
   if (laps) {
@@ -651,7 +716,12 @@ export function executionReport(
     basis = 'streams';
     const total = track.clock[track.clock.length - 1];
     const bounds = alignSteps(track, leaves, trusted && isHilly(track, ALIGN_HILLY_M_PER_KM));
-    actuals = bounds.map((b, i) => (b ? measure(track, b.from, b.to, !leaves[i].loose) : null));
+    gaps = recordingGaps(activity, track);
+    hidden = hiddenSteps(gaps, bounds, leaves);
+    // What was measured across a hole is no pace the runner ran, so a hidden step shows none.
+    actuals = bounds.map((b, i) =>
+      b && !hidden[i] ? measure(track, b.from, b.to, !leaves[i].loose) : null,
+    );
     const found = bounds.filter((b) => b !== null);
     before = found.length > 0 ? found[0].from : 0;
     after = found.length > 0 ? total - found[found.length - 1].to : 0;
@@ -667,8 +737,11 @@ export function executionReport(
     plannedDurationSec > 0 ? activity.movingTime / plannedDurationSec : 0,
   );
   const whole = leaves.length === 1 ? share : undefined;
-  const steps = actuals.map((a, i) => judge(leaves[i], i, a, rules, whole));
-  const keySteps: ExecutionReport['keySteps'] = {
+  const steps = actuals.map((a, i): StepResult => {
+    const step = judge(leaves[i], i, a, rules, whole);
+    return hidden[i] ? { ...step, status: 'could_not_compare' } : step;
+  });
+  const keySteps: KeyStepCounts = {
     total: 0,
     on_target: 0,
     a_little_fast: 0,
@@ -679,14 +752,19 @@ export function executionReport(
   for (const s of steps) {
     if (!s.key) continue;
     keySteps.total++;
-    keySteps[s.status]++;
+    keySteps[s.status] = (keySteps[s.status] ?? 0) + 1;
   }
 
   let status: StepStatus;
   let summary: string;
-  if (keySteps.total > 0) {
-    status = overall(keySteps);
-    summary = leaves.length === 1 ? WHOLE_SUMMARY[status] : keySummary(keySteps, rules.pace);
+  const uncompared = keySteps.could_not_compare ?? 0;
+  if (uncompared > 0 && uncompared >= keySteps.total * EXECUTION_UNCOMPARED_SHARE) {
+    status = 'could_not_compare';
+    summary = GAP_SUMMARY;
+  } else if (keySteps.total > 0) {
+    const judged = overall(keySteps);
+    status = judged;
+    summary = leaves.length === 1 ? WHOLE_SUMMARY[judged] : keySummary(keySteps, rules.pace);
     if (leaves.length === 1 && status === 'on_target' && !rules.pace) summary = LENGTH_SUMMARY;
   } else if (steps.length > 0) {
     // The longest step is what an easy or long run is about.
@@ -699,26 +777,28 @@ export function executionReport(
           ? LENGTH_SUMMARY
           : EASY_SUMMARY[status];
   } else {
-    status = share < EXECUTION_FULL_LENGTH ? 'cut_short' : 'on_target';
-    summary =
-      status === 'cut_short'
-        ? EASY_SUMMARY.cut_short
-        : 'You ran the planned length. The single steps cannot be checked.';
+    // Several steps and only totals: the length is known, how the steps went is not.
+    status = 'could_not_compare';
+    summary = share < EXECUTION_FULL_LENGTH ? TOTALS_SHORT_SUMMARY : TOTALS_SUMMARY;
   }
 
-  const pausedSec = Math.round(track?.pausedSec ?? 0);
+  // Running that was not recorded is not a stop.
+  const pausedSec = Math.round(
+    (track?.pausedSec ?? 0) - gaps.reduce((sum, g) => sum + g.pausedSec, 0),
+  );
   const standing = leaves
     .filter((l) => RECOVERIES.has(l.step.intensity))
     .reduce((m, l) => m + l.durationSec, 0);
   const hilly = steps.some((s) => s.gradeAdjustedPaceSecPerKm !== undefined);
   const codes: ExecutionNoteCode[] = [];
   if (basis === 'summary') codes.push('summary_only');
+  if (hidden.includes(true)) codes.push('recording_gap');
   if (!trusted) codes.push('treadmill');
   if (trusted && tooHot) codes.push('too_hot');
   if (hilly) codes.push('grade_adjusted');
   if (rules.pace && heatPct > 0) codes.push('heat');
   if (pausedSec >= MENTION_PAUSE_SEC && pausedSec > standing) codes.push('paused');
-  const lostKeySteps = keySteps.total > 0 && keySteps.not_found === keySteps.total;
+  const lostKeySteps = keySteps.total > 0 && keySteps.not_found + uncompared === keySteps.total;
   if (Math.max(before, after) >= MENTION_EXTRA_SEC && !lostKeySteps) codes.push('extra');
 
   return {

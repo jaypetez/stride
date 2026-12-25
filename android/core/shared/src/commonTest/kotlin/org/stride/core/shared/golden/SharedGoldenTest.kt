@@ -272,6 +272,7 @@ class SharedGoldenTest {
     @Test
     fun coachNumberCheckGolden() {
         val trend = facts(buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC))
+        val lowRatio = facts(buildTrendFacts(Samples.today.copy(acwr = 0.9), 48.27, UnitSystem.METRIC))
         val run = facts(buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC))
         val plan = facts(buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution))
         checkKotlinGolden(
@@ -291,7 +292,9 @@ class SharedGoldenTest {
                     unverifiedCase("another distance unit", "You ran 10 miles at 5:00 per mile.", run),
                     unverifiedCase("the run's own numbers", "10 km in 50 minutes at 5:00 per km, 151 bpm, on 1 November.", run),
                     unverifiedCase("plan weeks", "This is week 5 of 12.", plan),
-                    unverifiedCase("a plan week that is not", "Peak volume comes in week 9.", plan)
+                    unverifiedCase("a plan week that is not", "Peak volume comes in week 9.", plan),
+                    unverifiedCase("a load ratio of 0.9 is not 90 minutes", "Hold 90 minutes today.", lowRatio),
+                    unverifiedCase("a load ratio of 0.9 is 90%", "This week is 90% of your usual load.", lowRatio)
                 )
             )
         )

@@ -10,11 +10,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +72,8 @@ data class PlanActions(
     val onOpenRace: () -> Unit = {},
     /** Open the page that changes the plan. */
     val onEdit: () -> Unit = {},
+    /** Open the coach about the plan. */
+    val onAskCoach: () -> Unit = {},
     /** PLAN-067: share the plan as an `.ics` file. */
     val onShareCalendar: () -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -102,7 +104,6 @@ internal enum class PlanSegment(val label: Int, val tag: String) {
 }
 
 /** The saved plan: this week, the season and the paces, with the plan's own actions in the top bar. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanScreen(
     state: PlanUiState,
@@ -267,6 +268,9 @@ private fun PlanBarActions(actions: PlanActions, paused: Boolean, onDelete: () -
     var menu by rememberSaveable { mutableStateOf(false) }
     Row {
         if (!paused) {
+            IconButton(onClick = actions.onAskCoach, modifier = Modifier.testTag("plan.coach")) {
+                Icon(imageVector = Icons.Outlined.Forum, contentDescription = stringResource(R.string.plan_ask_coach))
+            }
             IconButton(onClick = actions.onEdit, modifier = Modifier.testTag("plan.edit")) {
                 Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(R.string.plan_edit))
             }

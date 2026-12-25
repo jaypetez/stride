@@ -292,6 +292,19 @@ class WidgetUpdaterTest {
         eventually("and the widgets with it") { env.host.redraws > before }
     }
 
+    /** RVP-018: "Dynamic colour" in You recolours the widgets that are already placed. */
+    @Test
+    fun drawsAgainInTheWallpapersColours() = test { env ->
+        env.loadAsOwn()
+        env.updater.start(backgroundScope)
+        eventually("the first draw") { env.host.redraws > 0 }
+        assertEquals(false, env.updater.snapshots.value?.dynamicColor)
+        val before = env.host.redraws
+        env.data.prefs.setDynamicColor(true)
+        eventually("the widgets are drawn again") { env.host.redraws > before }
+        assertEquals(true, env.updater.snapshots.value?.dynamicColor)
+    }
+
     @Test
     fun withNoWidgetPlacedNothingIsRead() = test(FakeHost(placed = false)) { env ->
         env.loadAsOwn()

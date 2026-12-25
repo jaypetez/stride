@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,7 +36,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -51,6 +47,7 @@ import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.shared.review.WeekReviewModel
@@ -63,18 +60,13 @@ private const val SHARED_FIGURES = 3
 private const val SHARED_RECORDS = 3
 
 /** What is about to be shared, exactly as it will look, and the button that sends it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeekShareSheet(review: WeekReviewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val chooser = stringResource(R.string.week_share)
     var sending by remember { mutableStateOf(false) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag(WEEK_SHARE_SHEET_TAG)
-    ) {
+    StrideSheet(onDismiss = onDismiss, modifier = Modifier.testTag(WEEK_SHARE_SHEET_TAG)) {
         WeekShareContent(
             review = review,
             sending = sending,

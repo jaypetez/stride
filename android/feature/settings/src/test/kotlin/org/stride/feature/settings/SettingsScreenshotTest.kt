@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.healthconnect.HealthConnectFailure
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserSettings
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
@@ -80,7 +81,8 @@ class SettingsScreenshotTest {
     }
 
     @Test fun notifications() = snap("you_notifications", false) {
-        NotificationsScreen(state.copy(morningReportEnabled = true), onEvent = {}, onPhoneSettings = {}, onBack = {})
+        NotificationsScreen(state.copy(morningReportEnabled = true, syncNotifications = setOf(SyncNotification.PLAN_CHANGED)), onEvent = {
+        }, onPhoneSettings = {}, onBack = {})
     }
 
     @Test fun connections() = connections("you_connections", healthy, dark = true)

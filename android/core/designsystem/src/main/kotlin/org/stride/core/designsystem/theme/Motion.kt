@@ -3,7 +3,6 @@ package org.stride.core.designsystem.theme
 import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -39,19 +38,21 @@ val StrideTheme.reduceMotion: Boolean
     @Composable get() = LocalReduceMotion.current
 
 /**
- * Motion tokens (Floodlit). Springs for things that move, tweens for things that fade. Read them from
+ * Motion tokens (tokens.json floodlit.motion). Springs for things that move, tweens for things that fade. Read them from
  * [StrideTheme.motion]: with "Remove animations" on, every spec snaps to its end, so callers need no check of their own.
  */
 @Immutable
 class StrideMotion private constructor(val isReduced: Boolean) {
     /** Position and size: a small overshoot. */
-    fun <T> spatial(): FiniteAnimationSpec<T> = orSnap { spring(dampingRatio = 0.8f, stiffness = 380f) }
+    fun <T> spatial(): FiniteAnimationSpec<T> = orSnap { spring(MotionTokens.SPATIAL_DAMPING, MotionTokens.SPATIAL_STIFFNESS) }
 
     /** Small, quick moves: a chip, a digit, a check mark. */
-    fun <T> spatialFast(): FiniteAnimationSpec<T> = orSnap { spring(dampingRatio = 0.7f, stiffness = 800f) }
+    fun <T> spatialFast(): FiniteAnimationSpec<T> = orSnap {
+        spring(MotionTokens.SPATIAL_FAST_DAMPING, MotionTokens.SPATIAL_FAST_STIFFNESS)
+    }
 
     /** Colour and opacity: never overshoots. */
-    fun <T> effects(): FiniteAnimationSpec<T> = orSnap { spring(Spring.DampingRatioNoBouncy, stiffness = 1600f) }
+    fun <T> effects(): FiniteAnimationSpec<T> = orSnap { spring(MotionTokens.EFFECTS_DAMPING, MotionTokens.EFFECTS_STIFFNESS) }
 
     /** A timed move, e.g. a route drawing itself in [ROUTE_DRAW_MILLIS]. */
     fun <T> timed(millis: Int = STANDARD_MILLIS): FiniteAnimationSpec<T> = orSnap { tween(millis, easing = FastOutSlowInEasing) }
@@ -59,10 +60,10 @@ class StrideMotion private constructor(val isReduced: Boolean) {
     private inline fun <T> orSnap(spec: () -> FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (isReduced) snap() else spec()
 
     companion object {
-        const val QUICK_MILLIS = 150
-        const val STANDARD_MILLIS = 300
-        const val CHART_MILLIS = 600
-        const val ROUTE_DRAW_MILLIS = 1200
+        const val QUICK_MILLIS = MotionTokens.QUICK_MILLIS
+        const val STANDARD_MILLIS = MotionTokens.STANDARD_MILLIS
+        const val CHART_MILLIS = MotionTokens.CHART_MILLIS
+        const val ROUTE_DRAW_MILLIS = MotionTokens.ROUTE_DRAW_MILLIS
 
         internal val Full = StrideMotion(isReduced = false)
         internal val Reduced = StrideMotion(isReduced = true)

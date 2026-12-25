@@ -1,6 +1,5 @@
 package org.stride.feature.connect
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -19,7 +18,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.testing.ScreenshotDefaults
-import org.stride.core.ui.profile.toUtcMillis
 
 /** AUD-033 / AUD-037: the key-expiry picker survives recreation and only offers today or later. */
 @RunWith(AndroidJUnit4::class)
@@ -54,13 +52,14 @@ class ConnectRestorationTest {
         compose.onNodeWithText("OK").assertIsDisplayed()
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun pastDatesAreNotSelectable() {
-        val dates = FutureDates(today)
-        assertFalse(dates.isSelectableDate(today.minusDays(1).toUtcMillis()))
-        assertTrue(dates.isSelectableDate(today.toUtcMillis()))
-        assertTrue(dates.isSelectableDate(today.plusDays(200).toUtcMillis()))
-        assertFalse(dates.isSelectableYear(today.year - 1))
+        val days = keyExpiryDays(today)
+        assertFalse(today.minusDays(1) in days)
+        assertTrue(today in days)
+        assertTrue(today.plusDays(200) in days)
+        assertFalse(days.hasYear(today.year - 1))
+        assertTrue(days.hasYear(today.year + 2))
+        assertFalse(days.hasYear(today.year + 3))
     }
 }

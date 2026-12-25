@@ -123,6 +123,13 @@ so no screen and no later re-plan names their cause again. The JSON export holds
 the plan with its eased days and the dates of the holds. It says "Check-in" for
 the reason and leaves out the cause, whether or not the answer was deleted.
 
+The JSON export also holds the coach chat, without what could name an illness
+or pain: questions the app answered itself (safety messages and referrals to a
+doctor, physiotherapist or dietitian) and everything asked while a check-in
+held training back stay out, with their answers. Which questions those are is
+decided by words, in English only, so one the screen does not recognise is
+exported like any other.
+
 ## iOS note (IOS-024)
 
 The iPhone and iPad app ([ADR 0012](0012-ios-app-architecture.md)) follows the

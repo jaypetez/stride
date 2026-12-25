@@ -21,6 +21,7 @@ import { planHistoryRuns } from './coach/plan-inputs';
 import { DEMO_PROFILE, demoActivity, demoHistory, demoWellness } from './fixtures';
 import { demoReplanPlan } from './plan-replan-view';
 import { addDays, toDateKey } from './science/dates';
+import { RUNNING_LOAD_SPORTS } from './science/load-series';
 import { toDailyLoads } from './science/pmc';
 import { readiness, restingHrTrend } from './science/readiness';
 import type { VdotResolution } from './science/vdot-resolver';
@@ -51,6 +52,26 @@ export function readinessByDate(
   return out;
 }
 
+/**
+ * The training days that count as running: all of `dailyLoads` but those whose stored activities are all other sports.
+ * A day whose activities are no longer stored stays a running day, so no break is made up.
+ *
+ * Limit: Strava activities leave the store after 7 days, and the daily loads that stay do not say which sport they were.
+ * So on web and the CLI a day with only rides counts as a run again after a week, and a longer break from running then
+ * looks shorter. The mobile apps keep the activities and do not have this limit.
+ */
+export function runningDays(
+  dailyLoads: readonly DailyLoad[],
+  activities: readonly Activity[],
+): DailyLoad[] {
+  const ran = new Map<string, boolean>();
+  for (const a of activities) {
+    const day = toDateKey(a.startDateLocal ?? a.startDate);
+    ran.set(day, ran.get(day) === true || RUNNING_LOAD_SPORTS.has(a.sportType));
+  }
+  return dailyLoads.filter((d) => ran.get(toDateKey(d.date)) !== false);
+}
+
 interface TodayState {
   plan: TrainingPlan;
   progress: PlanProgress | null;
@@ -71,6 +92,7 @@ function view(
     plan: s.plan,
     progress: s.progress,
     dailyLoads: s.dailyLoads,
+    runningLoads: runningDays(s.dailyLoads, s.activities),
     runs: planHistoryRuns(s.activities),
     profile: s.profile,
     experienceLevel: s.profile.experienceLevel,

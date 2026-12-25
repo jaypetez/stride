@@ -92,6 +92,7 @@ internal fun FitnessHero(
         } else {
             {
                 val now = season.last()
+                val dayText = stringResource(R.string.hero_chart_day)
                 SeasonChart(
                     points = season,
                     picked = picked,
@@ -100,7 +101,10 @@ internal fun FitnessHero(
                         start = shortDate(season.first().date),
                         lines = stringResource(R.string.metric_trend),
                         end = stringResource(R.string.hero_today),
-                        picked = day?.let { shortDate(it.date) }
+                        picked = day?.let { shortDate(it.date) },
+                        spokenDay = { i ->
+                            season[i].let { dayText.format(shortDate(it.date), whole(it.fitness), whole(it.fatigue), whole(it.form)) }
+                        }
                     ),
                     description = stringResource(
                         R.string.hero_chart_description,

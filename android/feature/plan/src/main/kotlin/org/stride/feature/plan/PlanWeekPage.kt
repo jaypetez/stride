@@ -268,7 +268,8 @@ private fun WeekSwitcher(week: PlanWeekModel, range: IntRange, onWeek: (Int) -> 
             LinearProgressIndicator(
                 progress = { totals.doneFraction.toFloat() },
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                color = StrideTheme.colors.achievement,
+                // Not the achievement lime: on a light page that is 1.3:1.
+                color = StrideTheme.colors.form,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
         }

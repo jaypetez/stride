@@ -103,6 +103,16 @@ class ChatLlmTest {
         assertEquals(CoachLlmError.InvalidKey, assertIs<ChatLlmEvent.Failed>(events("sk-\u200Bant").single()).error)
     }
 
+    /** A server that takes the request and never answers is slow, not offline. */
+    @Test
+    fun aServerThatDoesNotAnswerInTimeIsATimeout() {
+        val quick = http.newBuilder().readTimeout(200, TimeUnit.MILLISECONDS).build()
+        server.enqueue(MockResponse.Builder().headersDelay(5, TimeUnit.SECONDS).body("{}").build())
+        val slow = OkHttpChatLlm(quick, baseUrl = server.url("/").toString().trimEnd('/'))
+        val events = runBlocking { slow.stream("sk-ant-test", body).toList() }
+        assertEquals(listOf<ChatLlmEvent>(ChatLlmEvent.Failed(CoachLlmError.Timeout)), events)
+    }
+
     @Test
     fun aStreamThatBreaksOffOrFailsIsAnError() {
         sse("""{"type":"message_start","message":{"usage":{"input_tokens":5}}}""")

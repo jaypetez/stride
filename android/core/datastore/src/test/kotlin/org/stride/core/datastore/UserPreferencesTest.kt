@@ -1,6 +1,9 @@
 package org.stride.core.datastore
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import java.io.File
 import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -27,6 +31,38 @@ import org.stride.core.model.UnitSystem
 class UserPreferencesTest {
     @get:Rule
     val tmp = TemporaryFolder()
+
+    /** Entries from before the time was kept ("id:tries") still count. */
+    @Test
+    fun aFailedFitFileIsCountedWithItsTime() = runTest(UnconfinedTestDispatcher()) {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "fits.preferences_pb") }
+        store.edit { it[stringSetPreferencesKey("unreadable_fits")] = setOf("7:2", "17:1", "damaged") }
+        val prefs = UserPreferences(store)
+        assertEquals(mapOf(7L to FitFailure(2), 17L to FitFailure(1)), prefs.syncMemory.fitFailures.first())
+        prefs.syncMemory.noteFitFailure(7, 1_000)
+        prefs.syncMemory.noteFitFailure(8, 2_000)
+        assertEquals(
+            mapOf(7L to FitFailure(3, 1_000), 17L to FitFailure(1), 8L to FitFailure(1, 2_000)),
+            prefs.syncMemory.fitFailures.first()
+        )
+        prefs.syncMemory.clearFitFailure(7)
+        assertEquals(setOf(17L, 8L), prefs.syncMemory.fitFailures.first().keys)
+        prefs.syncMemory.clearFitFailures()
+        assertEquals(emptyMap(), prefs.syncMemory.fitFailures.first())
+    }
+
+    @Test
+    fun theOtherNotificationsAreOffUntilTurnedOnAndRunsCountFromThen() = runTest(UnconfinedTestDispatcher()) {
+        val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "news.preferences_pb") })
+        assertEquals(emptySet(), prefs.current().syncNotifications)
+        prefs.setSyncNotification(SyncNotification.PLAN_CHANGED, true, 5)
+        assertNull(prefs.syncMemory.told().runsUntilEpochSec)
+        prefs.setSyncNotification(SyncNotification.RUN_SYNCED, true, 9)
+        assertEquals(setOf(SyncNotification.PLAN_CHANGED, SyncNotification.RUN_SYNCED), prefs.current().syncNotifications)
+        assertEquals(9, prefs.syncMemory.told().runsUntilEpochSec)
+        prefs.setSyncNotification(SyncNotification.PLAN_CHANGED, false, 10)
+        assertEquals(setOf(SyncNotification.RUN_SYNCED), prefs.current().syncNotifications)
+    }
 
     @Test
     fun onboardingProfileAndWipe() = runTest(UnconfinedTestDispatcher()) {

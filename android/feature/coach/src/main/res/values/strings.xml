@@ -44,6 +44,7 @@
     <string name="coach_error_rate_limited">Anthropic is rate-limiting your key. Try again in a minute.</string>
     <string name="coach_error_overloaded">Anthropic is busy right now. Try again shortly.</string>
     <string name="coach_error_network">Couldn\'t reach Anthropic. Check your internet connection.</string>
+    <string name="coach_error_timeout">Anthropic took too long to answer. Try again in a moment.</string>
     <string name="coach_error_refused">The coach declined to answer this one.</string>
     <string name="coach_error_model_unavailable">The coach\'s AI model is no longer available. Update Stride to get a supported model.</string>
     <string name="coach_error_failed">The coach couldn\'t answer (%1$s).</string>
@@ -117,6 +118,8 @@
     <string name="chat_source_facts">From Stride</string>
     <string name="chat_source_demo">Demo answer</string>
     <string name="chat_source_safety">Safety message</string>
+    <string name="chat_source_referral">A question for a professional</string>
+    <string name="chat_outdated">Your numbers have changed since this answer. Ask again for a new one.</string>
     <string name="chat_facts_sent">See what was sent</string>
     <string name="chat_facts_used">See the numbers used</string>
     <string name="chat_facts_hide">Hide numbers</string>
@@ -134,13 +137,30 @@
     <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor. You can still ask about your training here.</string>
     <string name="chat_safety_pain">Your question was not sent to anyone. The coach can\'t judge pain or injuries. If it changes how you run, or it doesn\'t pass, see a doctor or physiotherapist.</string>
 
+    <!-- Questions the coach never takes: fixed words, and nothing is sent. -->
+    <string name="chat_referral_medical">The coach can\'t answer medical questions. Ask a doctor or pharmacist, and follow their advice before anything in Stride. Your question was not sent to anyone.</string>
+    <string name="chat_referral_rehab">The coach can\'t treat injuries or plan your way back from one. A physiotherapist or doctor can look at it and give you exercises that fit. Your question was not sent to anyone.</string>
+    <string name="chat_referral_diet">The coach can\'t give advice on diet, weight or supplements. A registered dietitian or your doctor can. For carbs on long runs and in your race, open the Fuel page. Your question was not sent to anyone.</string>
+
+    <!-- The daily limit. -->
+    <string name="chat_limit_title">That is all for today</string>
+    <plurals name="chat_limit_message">
+        <item quantity="one">You have asked %1$d question today, the most Stride sends in a day. This keeps the cost down. You can ask again tomorrow.</item>
+        <item quantity="other">You have asked %1$d questions today, the most Stride sends in a day. This keeps the cost down. You can ask again tomorrow.</item>
+    </plurals>
+    <plurals name="chat_limit_about">
+        <item quantity="one">Stride sends at most %1$d question a day.</item>
+        <item quantity="other">Stride sends at most %1$d questions a day.</item>
+    </plurals>
+    <string name="chat_limit_used">Asked today: %1$d of %2$d</string>
+
     <string name="chat_optin_title">Chat with an AI coach</string>
     <string name="chat_optin_intro">Optional, and off until you turn it on. It uses your own Anthropic key.</string>
     <string name="chat_garmin_title">First: Garmin\'s terms</string>
     <string name="chat_garmin_text">Garmin\'s developer terms reportedly limit using Garmin data with AI. Nobody at Stride has confirmed what that clause allows, so we can\'t promise that this chat is within the terms. Stride\'s numbers are worked out from your Garmin data. Decide for yourself whether you are comfortable with that.</string>
     <string name="chat_sent_title">What is sent, and to whom</string>
     <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today\'s readiness (with your resting heart rate, HRV and sleep). Anthropic\'s own terms cover how it handles them.</string>
-    <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, raw Garmin files, or your check-in answers about energy, soreness and stress. If you mention warning signs such as chest pain, or an illness or injury Stride recognises, the question stays on this phone.</string>
+    <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, raw Garmin files, or your check-in answers about energy, soreness and stress. A question stays on this phone when Stride recognises a warning sign such as chest pain, an illness, an injury, or a question about medicines, rehab or diet.</string>
     <string name="chat_example_show">See an example with your numbers</string>
     <string name="chat_accept">I have read this and want to use the chat</string>
     <string name="chat_key_saved">Your saved Anthropic key will be used.</string>
@@ -162,7 +182,7 @@
     <string name="chat_style_normal">Normal</string>
     <string name="chat_style_detailed">Detailed</string>
     <string name="chat_history_title">Conversation</string>
-    <string name="chat_history_text">Kept on this phone only.</string>
+    <string name="chat_history_text">Kept on this phone only. Export all data includes it, without the questions about your health and what was asked during a check-in.</string>
     <string name="chat_history_delete">Delete conversation</string>
     <string name="chat_history_confirm_title">Delete conversation?</string>
     <string name="chat_history_confirm_text">All questions and answers are removed from this phone.</string>

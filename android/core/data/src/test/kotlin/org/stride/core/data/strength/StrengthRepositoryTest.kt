@@ -91,6 +91,26 @@ class StrengthRepositoryTest {
         assertEquals("2026-11-02", repository.observe().first().preferences.startedOn, "coming back starts easy again")
     }
 
+    /** The setting once went up to three. */
+    @Test
+    fun aStoredThreeIsReadAsTwoAndNothingDoneIsLost() = test { env, repository ->
+        val stored = twice.copy(startedOn = "2026-10-01").toEntity()
+        env.db.strengthDao().upsertPreferences(stored.copy(sessionsPerWeek = 3))
+        repeat(3) { day ->
+            env.clock.instant = env.clock.instant.plusSeconds(if (day == 0) 86_400 else 2 * 86_400)
+            repository.log("strength.build.gym.35.a", 2000, completed = true, feel = StrengthFeel.RIGHT)
+        }
+        val state = repository.observe().first()
+        assertEquals(2, state.preferences.sessionsPerWeek)
+        assertEquals(2, state.outlook.week.days.size)
+        assertTrue(state.outlook.week.days.all { it.status == StrengthStatus.DONE })
+        assertEquals(3, env.db.strengthDao().allLogs().size)
+
+        repository.updatePreferences { it.copy(minutes = 20) }
+        assertEquals(2, env.db.strengthDao().preferences()?.sessionsPerWeek)
+        assertEquals(3, env.db.strengthDao().allLogs().size)
+    }
+
     @Test
     fun aFollowedSessionTicksOffTheDay() = test { env, repository ->
         repository.updatePreferences { twice }
@@ -134,6 +154,16 @@ class StrengthRepositoryTest {
         val state = repository.observe().first()
         assertTrue(state.outlook.week.days.isNotEmpty())
         assertTrue(state.outlook.week.days.all { it.status == StrengthStatus.DROPPED && it.dropReason == StrengthDropReason.PAIN })
+    }
+
+    /** The owner's decision: pain answers stay on the phone. */
+    @Test
+    fun anExportDoesNotSayThatASessionHurt() = test { env, repository ->
+        val feels = listOf(StrengthFeel.EASY, StrengthFeel.HARD, StrengthFeel.HURT, null)
+        feels.forEach { repository.log("strength.build.gym.35.a", 1800, completed = true, feel = it) }
+        val exported = assertNotNull(exportStrength(env.db)).sessions
+        assertEquals(feels.size, exported.size, "the sessions themselves are exported")
+        assertEquals(setOf("easy", "hard", null), exported.map { it.feel }.toSet())
     }
 
     private suspend fun StrengthRepository.isPaused(): Boolean =

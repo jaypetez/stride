@@ -26,6 +26,7 @@
 import type {
   GuardrailViolation,
   PlanDay,
+  PlanHold,
   PlanProgress,
   PlanProgressEntry,
   PlanValidation,
@@ -47,8 +48,63 @@ import {
   type PlanHistoryRun,
 } from './plan-inputs';
 import { keepOnReplan } from './plan-keep';
-import { BUILD_MIN_WEEKS, makeSession, thresholdFromSession } from './planner';
+import {
+  BUILD_MIN_WEEKS,
+  makeSession,
+  resolveRaceDistanceM,
+  thresholdFromSession,
+} from './planner';
 import type { DanielsAllocationOptions } from './season';
+import { MARATHON_LONG_BLOCK_MIN_WEEKS, taperLengthDays } from './taper';
+
+/**
+ * The fewest days from today to a race brought forward to a new date: the
+ * shortest taper for its distance (Bosquet 2007 and the defaults of
+ * `TAPER_LENGTH_DAYS`), so there is still time to ease off before it.
+ */
+export function newRaceMinDays(distanceM: number): number {
+  return taperLengthDays(distanceM, MARATHON_LONG_BLOCK_MIN_WEEKS - 1);
+}
+
+/**
+ * The race day the training was built for, once it is re-planned as of `asOf`.
+ * With less time than a taper needs, a re-plan cannot build for the race date
+ * it has, so the earlier one stays; with enough time there is nothing to keep.
+ */
+function stillBuiltFor(plan: TrainingPlan, asOf: string): string | undefined {
+  const { raceBuiltFor, goal } = plan;
+  if (!raceBuiltFor || !goal.date || plan.kind === 'build') return undefined;
+  const date = toDateKey(goal.date);
+  return toDateKey(raceBuiltFor) !== date &&
+    daysBetween(asOf, date) < newRaceMinDays(resolveRaceDistanceM(goal))
+    ? raceBuiltFor
+    : undefined;
+}
+
+/**
+ * A race brought forward with no time for a new taper only ever eases the
+ * training, and a re-plan of `before`, the plan with that race, keeps to it: no
+ * day until the race gets more than it had, and no day after the old race day
+ * anything hard. `next` is the plan with its new goal. Null when that does not
+ * apply.
+ */
+function onlyEases(
+  before: TrainingPlan,
+  next: TrainingPlan,
+  held: readonly HeldDays[],
+  asOf: string,
+): { before: TrainingPlan; held: readonly HeldDays[] } | null {
+  if (!before.raceBuiltFor || !before.goal.date || !next.goal.date) return null;
+  const race = toDateKey(before.goal.date);
+  if (race >= toDateKey(before.raceBuiltFor) || !stillBuiltFor(before, asOf)) return null;
+  const date = toDateKey(next.goal.date);
+  if (daysBetween(asOf, date) >= newRaceMinDays(resolveRaceDistanceM(next.goal))) return null;
+  const most: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
+  return {
+    before: { ...before, holds: [...(before.holds ?? []), most] },
+    held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
+  };
+}
 
 /** Engineering default: bound the validate-and-repair passes over the joined plan. */
 export const REPLAN_REPAIR_PASSES = 4;
@@ -313,13 +369,15 @@ export function replan(
     experienceLevel: opts.athleteContext?.experienceLevel,
   };
   const joined = keepOnReplan(plan, chosen.plan, progress, limits);
+  const before = opts.before ?? plan;
+  const limit = onlyEases(before, plan, opts.held ?? [], asOf) ?? { before, held: opts.held };
   const kept =
     joined && !joined.validation.valid
       ? joined
       : (kit.easeHeldDays(
           joined?.plan ?? chosen.plan,
-          opts.before ?? plan,
-          opts.held,
+          limit.before,
+          limit.held,
           progress,
           asOf,
           kit.guardCtx(limits, asOf),
@@ -444,7 +502,8 @@ function attemptReplan(
     return anyKept ? danielsWeekTotals(week) : week;
   });
 
-  const { replanReason: _previousReason, ...rest } = plan;
+  const { replanReason: _previousReason, raceBuiltFor: _builtFor, ...rest } = plan;
+  const builtFor = stillBuiltFor(plan, asOf);
   const reason = opts.reason?.trim();
   let joined: TrainingPlan = {
     ...rest,
@@ -454,6 +513,7 @@ function attemptReplan(
     revision: (plan.revision ?? 1) + 1,
     replannedFrom: asOf < start ? start : asOf,
     ...(reason ? { replanReason: reason.slice(0, REPLAN_REASON_MAX) } : {}),
+    ...(builtFor ? { raceBuiltFor: builtFor } : {}),
     weeks: joinedWeeks,
   };
 

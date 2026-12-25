@@ -1,6 +1,7 @@
 package org.stride.feature.plan
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -78,6 +79,20 @@ class PlanEditScreenTest {
             up()
         }
         assertEquals(listOf(from.date to to.date), moves)
+    }
+
+    @Test
+    fun aTuneUpRaceMovesFromItsRow() {
+        val moves = mutableListOf<Pair<String, LocalDate>>()
+        val race = TuneUpRow("2026-12-20", "Christmas 10K", 10_000.0)
+        show(state.copy(tuneUps = listOf(race)), PlanEditActions(onMoveTuneUp = { from, to -> moves += from to to }))
+        compose.onNodeWithTag(EditSection.TUNE_UP.tag).performScrollTo().performClick()
+        compose.onNodeWithTag("plan.tuneUp.move.2026-12-20").performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .assertContentDescriptionEquals("Move Christmas 10K to another day")
+            .performClick()
+        compose.onNodeWithTag("plan.date.ok").performClick()
+        assertEquals(listOf(race.date to LocalDate.parse(race.date)), moves)
     }
 
     @Test

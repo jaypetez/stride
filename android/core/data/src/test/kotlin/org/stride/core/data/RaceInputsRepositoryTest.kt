@@ -81,6 +81,33 @@ class RaceInputsRepositoryTest {
         assertTrue(s.inputs.observeTimeTrials().first().isEmpty())
     }
 
+    /** #1094: a typed-in mistake is put right in one step, the VDOT follows, and the undo brings both back. */
+    @Test
+    fun aTimeTrialIsChangedInOneStepAndUndone() = runTest(UnconfinedTestDispatcher()) {
+        val s = demo()
+        suspend fun vdot() = assertNotNull(s.env.insights(s.dispatcher).fitness().currentVdot)
+        val today = s.env.clock.today()
+        val entry = TimeTrialEntry(today.toString(), 5000.0, 1020.0, RaceConditions(altitudeM = 300.0))
+        val first = assertIs<TimeTrialOutcome.Valid>(s.inputs.addTimeTrial(entry)).trial
+        val fast = vdot()
+
+        val slower = entry.copy(date = today.minusDays(1).toString(), timeSec = 1050.0)
+        val changed = assertIs<TimeTrialOutcome.Valid>(s.inputs.replaceTimeTrial(first, slower)).trial
+        assertEquals(listOf(changed), s.inputs.observeTimeTrials().first(), "in place of the old one")
+        assertEquals(1050.0 to 300.0, changed.timeSec to changed.altitudeM)
+        assertTrue(vdot() < fast, "a slower time is a lower VDOT")
+
+        assertIs<TimeTrialOutcome.Valid>(s.inputs.replaceTimeTrial(changed, entry))
+        assertEquals(listOf(first), s.inputs.observeTimeTrials().first())
+        assertEquals(fast, vdot())
+
+        // Nothing changes when it cannot be used, or is a trial already logged.
+        assertIs<TimeTrialOutcome.Invalid>(s.inputs.replaceTimeTrial(first, entry.copy(timeSec = 10.0)))
+        val other = assertIs<TimeTrialOutcome.Valid>(s.inputs.addTimeTrial(slower)).trial
+        assertIs<TimeTrialOutcome.Invalid>(s.inputs.replaceTimeTrial(first, slower))
+        assertEquals(setOf(first, other), s.inputs.observeTimeTrials().first().toSet())
+    }
+
     @Test
     fun raceConditionsAreCheckedClearedAndFollowTheRun() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()

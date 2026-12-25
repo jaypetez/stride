@@ -64,6 +64,9 @@ data class ChatFacts(
     val metric: MetricFacts? = null
 ) {
     fun toJson(): String = FACTS_JSON.encodeToString(serializer(), this)
+
+    /** The same numbers as [other], whatever day each was read. */
+    fun sameNumbers(other: ChatFacts): Boolean = copy(asOf = "") == other.copy(asOf = "")
 }
 
 @Serializable

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -18,6 +19,7 @@ import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatUsage
+import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.chatCostNanoUsd
 
@@ -34,7 +36,10 @@ enum class ReplyKind {
     DEMO,
 
     /** The safety layer's fixed message; the question was sent to nobody. */
-    SAFETY
+    SAFETY,
+
+    /** A medical, rehab or diet question: who to ask instead, in fixed words. It was sent to nobody. */
+    REFERRAL
 }
 
 /** One question and its reply, as stored on the phone. */
@@ -52,7 +57,9 @@ data class ChatTurn(
     val facts: List<ChatFacts> = emptyList(),
     val proposal: PlanProposal? = null,
     /** The hold it was answered under, said above it. */
-    val hold: ChatHold = ChatHold.NONE
+    val hold: ChatHold = ChatHold.NONE,
+    /** What was read for each of [facts], to read it again later; empty in answers kept by an earlier version. */
+    val calls: List<CoachToolCall> = emptyList()
 )
 
 /** Whose chat it is: the runner's own, or that of one demo. Neither ever reads or changes the other's. */
@@ -80,11 +87,17 @@ data class ChatStored(
     val spentNanoUsd: Long = 0,
     /** Questions that cost something. */
     val questions: Int = 0,
+    /** The last day with a question that cost something, and how many it had: the daily limit's count. */
+    val askedDay: String? = null,
+    val askedCount: Int = 0,
     val real: ChatConversation = ChatConversation(),
     val demo: ChatConversation = ChatConversation(),
     val demoId: Int = 0
 ) {
     fun space(demoMode: Boolean): ChatSpace = if (demoMode) ChatSpace.Demo(demoId) else ChatSpace.Real
+
+    /** Questions that cost something on [day]. An earlier day than the counted one is still that day: the date went back. */
+    fun askedOn(day: String): Int = if (askedDay != null && day <= askedDay) askedCount else 0
 
     /** What [space] keeps; nothing for a demo that is over. */
     fun of(space: ChatSpace): ChatConversation = when (space) {
@@ -101,6 +114,8 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
             style = AnswerStyle.entries.firstOrNull { it.name == p[STYLE] } ?: AnswerStyle.NORMAL,
             spentNanoUsd = p[SPENT] ?: 0,
             questions = p[QUESTIONS] ?: 0,
+            askedDay = p[ASKED_DAY],
+            askedCount = p[ASKED_COUNT] ?: 0,
             real = conversation(p),
             demo = conversation(demo),
             demoId = demo[DEMO_ID] ?: 0
@@ -137,12 +152,26 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         if (day == null || clearances == null) it.remove(HALTED_AFTER) else it[HALTED_AFTER] = clearances
     }
 
-    /** Adds one request's cost; [firstOfQuestion] counts the question once however many requests it takes. */
-    suspend fun addUsage(usage: ChatUsage, firstOfQuestion: Boolean) {
+    /** Adds one request's cost; [firstOfQuestion] counts the question, asked on [day], once however many requests it takes. */
+    suspend fun addUsage(usage: ChatUsage, firstOfQuestion: Boolean, day: String) {
         store.edit {
             it[SPENT] = (it[SPENT] ?: 0) + chatCostNanoUsd(usage)
-            if (firstOfQuestion) it[QUESTIONS] = (it[QUESTIONS] ?: 0) + 1
+            if (firstOfQuestion) {
+                it[QUESTIONS] = (it[QUESTIONS] ?: 0) + 1
+                val counted = it[ASKED_DAY]
+                it[ASKED_COUNT] = (if (counted != null && day <= counted) it[ASKED_COUNT] ?: 0 else 0) + 1
+                it[ASKED_DAY] = day
+            }
         }
+    }
+
+    /**
+     * When the date went back (travel, a corrected clock), the count stays and moves to [day]. So it is not reset, and a
+     * clock that once was years ahead does not hold it for years.
+     */
+    suspend fun keepLimitDay(day: String) {
+        val counted = stored.first().askedDay
+        if (counted != null && day < counted) store.edit { it[ASKED_DAY] = day }
     }
 
     suspend fun add(turn: ChatTurn, space: ChatSpace) = edit(space) {
@@ -181,6 +210,8 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         private val STYLE = stringPreferencesKey("answer_style")
         private val SPENT = longPreferencesKey("spent_nano_usd")
         private val QUESTIONS = intPreferencesKey("questions")
+        private val ASKED_DAY = stringPreferencesKey("asked_day")
+        private val ASKED_COUNT = intPreferencesKey("asked_count")
         private val HALTED_ON = stringPreferencesKey("halted_on")
         private val HALTED_AFTER = intPreferencesKey("halted_after")
         private val TURNS = stringPreferencesKey("turns")

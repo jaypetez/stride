@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -117,6 +120,8 @@ fun ProgressionChart(
 ) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, entries, phrases) { ChartSummary.progression(contentDescription, entries, phrases) }
+    // Only TalkBack steps through the entries; nothing is drawn for it.
+    var at by remember(entries) { mutableStateOf<Int?>(null) }
     val progress = rememberEntryProgress(data)
     val measurer = rememberTextMeasurer()
     val colors = StrideTheme.colors
@@ -137,7 +142,10 @@ fun ProgressionChart(
         legend.goal?.let { if (data.goal != null) add(LegendItem(it, colors.form, kind = LegendKind.Line)) }
     }
     Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
+            this.contentDescription = description
+            chartValues(entries.size, at, { at = it }) { entries[it].let { (label, value) -> phrases.row.format(label, value) } }
+        },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(height)) {

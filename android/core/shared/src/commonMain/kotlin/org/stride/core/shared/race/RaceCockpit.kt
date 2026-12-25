@@ -95,7 +95,9 @@ data class CockpitPrediction(
     val medianText: String,
     val rangeText: String,
     val paceText: String,
-    val basisText: String
+    val basisText: String,
+    /** Why this is only a rough guess, when the engine's confidence in it is low; null otherwise. */
+    val evidenceText: String? = null
 )
 
 @Serializable
@@ -254,7 +256,8 @@ object RaceCockpits {
                 "An estimate from $name on ${RaceText.shortDate(date)}. 8 times out of 10 you should finish in this range."
             } else {
                 "An estimate from your current fitness. 8 times out of 10 you should finish in this range."
-            }
+            },
+            evidenceText = thinEvidenceText(predictions, distanceM)
         )
     }
 

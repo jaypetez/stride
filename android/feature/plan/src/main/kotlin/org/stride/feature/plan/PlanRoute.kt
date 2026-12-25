@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.PlanEditRoute
@@ -76,6 +77,7 @@ fun PlanRoute(
                 onOpenSession = { date, index -> navigator.navigate(SessionRoute(date, index)) },
                 onOpenRace = { navigator.navigate(RaceRoute) },
                 onEdit = { navigator.navigate(PlanEditRoute) },
+                onAskCoach = { navigator.navigate(CoachRoute(plan = true)) },
                 onShareCalendar = { viewModel.shareCalendar(chooserTitle) },
                 onDelete = viewModel::delete,
                 onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) },
@@ -110,6 +112,8 @@ private fun PlanBuilderViewModel.actions(onSaveUnreadableCopy: () -> Unit) = Pla
     onRunDays = ::setRunDays,
     onLongRunDay = ::setLongRunDay,
     onCreate = ::create,
+    onReplaceConfirmed = ::confirmReplace,
+    onReplaceDismissed = ::dismissReplace,
     onSaveUnreadableCopy = onSaveUnreadableCopy
 )
 
@@ -120,7 +124,8 @@ private fun PlanPacesViewModel.actions() = PaceActions(
     onTrialOpen = ::openTrial,
     onTrialEdit = ::editTrial,
     onTrialSave = ::saveTrial,
-    onTrialRemove = ::removeTrial
+    onTrialRemove = ::removeTrial,
+    onTrialChange = ::changeTrial
 )
 
 /** Shows [message] with an action for as long as a long snackbar stays, and runs [onAction] when it is tapped. */
@@ -187,6 +192,11 @@ private suspend fun SnackbarHostState.show(
             context.getString(R.string.plan_trial_saved_rebuild),
             onRebuild
         )
+
+        is PlanPacesEffect.TrialChanged -> offer(
+            context.getString(R.string.plan_trial_changed),
+            context.getString(R.string.plan_undo)
+        ) { viewModel.undoChange(effect.from, effect.to) }
 
         is PlanPacesEffect.TrialRemoved -> offer(
             context.getString(R.string.plan_trial_removed),

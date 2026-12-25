@@ -14,6 +14,7 @@ import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.IntensityLabel
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldCause
@@ -43,7 +44,7 @@ import org.stride.core.science.vdot.returnToRunPlan
 
 /*
  * Editing a plan by hand: move, swap, shorten or skip a session, take days off, change the running days or the goal,
- * add or remove a tune-up race. Mirrors packages/core/src/coach/plan-edit.ts.
+ * add, move or remove a tune-up race. Mirrors packages/core/src/coach/plan-edit.ts.
  *
  * editPlan is pure and returns a preview; nothing is saved until the caller stores its plan, a new revision (so the
  * last plan can come back):
@@ -54,8 +55,9 @@ import org.stride.core.science.vdot.returnToRunPlan
  * - REFUSED: no plan. reason says why and nearest is the closest edit that would be allowed, when there is one.
  *
  * Past days and days with a run are never touched. A move, swap, shorter session, skip or time off never leaves a
- * week with more distance, load or quality than planned; a change of days or goal rebuilds the future through replan
- * and its guardrails. Deterministic.
+ * week with more distance, load or quality than planned; a change of days or goal, and a tune-up race moved or taken
+ * out, rebuilds the future through replan and its guardrails. The date of a race that is almost here is the exception: a
+ * small correction keeps the plan and only eases it. Deterministic.
  */
 
 /** Engineering default: a shortened hard session keeps at least this much warm-up. */
@@ -149,7 +151,25 @@ sealed interface PlanEditRequest {
     @Serializable
     @SerialName("remove_tune_up")
     data class RemoveTuneUp(val date: String) : PlanEditRequest
+
+    @Serializable
+    @SerialName("move_tune_up")
+    data class MoveTuneUp(val from: String, val to: String) : PlanEditRequest
 }
+
+/**
+ * The fewest days from today to a race brought forward to a new date: the shortest taper for its distance, so there is
+ * still time to ease off before it. Mirrors plan-edit.ts#newRaceMinDays.
+ */
+fun newRaceMinDays(distanceM: Double): Int =
+    taperLengthDays(RaceDistanceOrMetres.Metres(distanceM), MARATHON_LONG_BLOCK_MIN_WEEKS - 1)
+
+/**
+ * Engineering default: a goal race may be brought forward this many days to a date nearer than [newRaceMinDays], in
+ * total since the plan was built or last re-planned with room for a taper ([TrainingPlan.raceBuiltFor]). That corrects
+ * the date of a race the athlete is about to run; it is not a new, rushed one.
+ */
+const val RACE_CORRECTION_MAX_DAYS = 3
 
 /** The athlete's state a rebuild starts from, as for [replan]. Mirrors plan-edit.ts#PlanEditOptions. */
 data class PlanEditOptions(
@@ -266,9 +286,13 @@ private class RaceProblem(val reason: String, val distanceM: Double? = null, val
 
 /** One plan being edited as of a day. */
 @Suppress("TooManyFunctions") // one function per edit, as in plan-edit.ts
-private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, val opts: PlanEditOptions) {
-    val asOf = DateKeys.toDateKey(opts.asOf)
+private class PlanEditor(
+    val plan: TrainingPlan,
+    val progress: PlanProgress?,
+    val opts: PlanEditOptions,
     val ran: Map<String, PlanProgressEntry> = ranEntries(plan, progress)
+) {
+    val asOf = DateKeys.toDateKey(opts.asOf)
     val days = daysByDate(plan)
     private val ctx = guardCtx(opts.disruption, asOf)
     private val goalDate = goalDateOf(plan)
@@ -463,8 +487,16 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
 
     // Days and goal: rebuild the future -----------------------------------------------------------------------
 
-    /** Re-plan [next] (the plan with its new goal) and describe it against the plan being edited. */
-    private fun rebuild(next: TrainingPlan, summary: String, notes: List<String> = emptyList()): PlanEditResult {
+    /**
+     * Re-plan [next] (the plan with its new goal) and describe it against the plan being edited. No held day gets more
+     * running than [before] has on it.
+     */
+    private fun rebuild(
+        next: TrainingPlan,
+        summary: String,
+        notes: List<String> = emptyList(),
+        before: TrainingPlan = plan
+    ): PlanEditResult {
         val rebuilt = try {
             replan(
                 next,
@@ -478,7 +510,7 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
                     trainingVdot = opts.trainingVdot,
                     athleteContext = opts.athleteContext,
                     held = opts.held,
-                    before = plan
+                    before = before
                 )
             ).plan
         } catch (e: ReplanException) {
@@ -486,7 +518,7 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
             val reason = when (e.code) {
                 ReplanErrorCode.PLAN_FINISHED -> PLAN_OVER
                 ReplanErrorCode.GUARDRAIL_FAILED -> broken.firstOrNull()?.message ?: BREAKS_A_LIMIT
-                else -> "There is no safe plan for that with the time left."
+                else -> NO_SAFE_PLAN
             }
             return refused(summary, reason, null, broken)
         }
@@ -494,7 +526,7 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
         return PlanEditResult(
             status = PlanEditStatus.READY,
             summary = summary,
-            changes = diffChanges(plan, rebuilt, asOf, emptyMap(), "Rebuilt for your change."),
+            changes = diffChanges(plan, rebuilt, asOf, emptyMap(), REBUILT),
             weeks = editedWeeks(plan, rebuilt),
             notes = notes + lost.map {
                 "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} no longer fits and comes out."
@@ -572,10 +604,13 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
             if (r.date != null && date != null && date != goalDate) add("race on ${plainDate(date)}")
             if (goal.goalTimeSec != old.goalTimeSec) add(goal.goalTimeSec?.let { "goal ${clockText(it)}" } ?: "no goal time")
         }
-        val summary = "Change your goal: ${parts.joinToString(", ").ifEmpty { "nothing" }}"
+        val name = goal.name?.takeIf { it != old.name }
+        val words = parts + listOfNotNull(name?.let { "named $it" })
+        val summary = "Change your goal: ${words.joinToString(", ").ifEmpty { "nothing" }}"
         if (plan.kind == PlanKind.BUILD) return refused(summary, "This plan has no race. Make a new plan for a race.")
-        if (parts.isEmpty() && goal.name == old.name) return refused(summary, NO_CHANGE)
+        if (words.isEmpty()) return refused(summary, NO_CHANGE)
         if (goalDate != null && goalDate < asOf) return refused(summary, PLAN_OVER)
+        if (parts.isEmpty()) return renameGoal(goal, summary)
         if (date == null || date <= asOf) return refused(summary, "The race needs a date after today.")
         val (lost, keep) = plan.tuneUps.orEmpty().partition {
             val on = DateKeys.toDateKey(it.date)
@@ -585,17 +620,126 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
         val notes = lost.map {
             "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} is too close to the new race and comes out."
         }
-        fun attempt(day: String) = rebuild(
-            if (day == goalDate) base.copy(goal = goal) else regroup(base, goal.copy(date = day), day, asOf),
-            summary,
-            notes
-        )
-        val result = attempt(date)
+        val minDays = newRaceMinDays(resolveRaceDistanceM(goal))
+
+        // The same race a few days earlier, with no time left for a new taper: only its date was wrong.
+        // Counted from the date the plan was built for, so corrections do not add up to more.
+        val built = builtFor(plan)
+        fun isCorrection(day: String) = goalDate != null && built != null && !newDistance && day < goalDate &&
+            DateKeys.daysBetween(day, built) <= RACE_CORRECTION_MAX_DAYS && DateKeys.daysBetween(asOf, day) < minDays
+        fun attempt(day: String) = when {
+            isCorrection(day) -> correctRaceDate(goal.copy(date = day), day, lost, summary, notes)
+            day == goalDate -> rebuild(base.copy(goal = goal), summary, notes)
+            else -> rebuild(regroup(base, goal.copy(date = day), day, asOf).copy(raceBuiltFor = built), summary, notes)
+        }
+        val earlier = goalDate != null && date < goalDate
+        val tooClose = earlier && DateKeys.daysBetween(asOf, date) < minDays && !isCorrection(date)
+        val result = if (tooClose) {
+            refused(
+                summary,
+                "That is too close: leave at least $minDays days from today, so there is time to ease off before the race."
+            )
+        } else {
+            attempt(date)
+        }
         if (result.status != PlanEditStatus.REFUSED) return result
-        val later = (1..GOAL_DATE_SEARCH_WEEKS)
-            .map { DateKeys.addDays(date, it * 7) }
-            .firstOrNull { attempt(it).status != PlanEditStatus.REFUSED }
-        return if (later != null) result.copy(nearest = r.copy(date = later)) else result
+        val dates = if (built != null && earlier && isCorrection(DateKeys.addDays(built, -RACE_CORRECTION_MAX_DAYS))) {
+            // The corrections that are allowed, the closest to the date asked for first.
+            (1..RACE_CORRECTION_MAX_DAYS).map { DateKeys.addDays(built, -it) }
+                .sortedWith(compareBy({ abs(DateKeys.daysBetween(date, it)) }, { it }))
+        } else {
+            // The first date that is far enough away, then the same weekday later on.
+            val first = if (tooClose) DateKeys.addDays(asOf, minDays) else DateKeys.addDays(date, 7)
+            (0 until GOAL_DATE_SEARCH_WEEKS).map { DateKeys.addDays(first, it * 7) }
+        }
+        // A race brought forward is never offered a date after the one it has.
+        val onlyDate = !newDistance && goal.goalTimeSec == old.goalTimeSec && goal.name == old.name
+        fun offered(day: String) = day > asOf && day != date &&
+            !(earlier && goalDate != null && (day > goalDate || (day == goalDate && onlyDate)))
+        val nearest = dates.firstOrNull { offered(it) && attempt(it).status != PlanEditStatus.REFUSED }
+        return if (nearest != null) result.copy(nearest = r.copy(date = nearest)) else result
+    }
+
+    /** Another name for the race: the training stays as it is. Mirrors plan-edit.ts#renameGoal. */
+    private fun renameGoal(goal: RaceGoal, summary: String): PlanEditResult {
+        val named = plan.copy(
+            goal = goal,
+            weeks = plan.weeks.map { week ->
+                week.copy(
+                    days = week.days.map { d ->
+                        if (goalDate == null || planDayDate(plan, week, d) != goalDate) {
+                            d
+                        } else {
+                            d.copy(sessions = d.sessions.map { renamed(it, plan.goal.name, goal.name) })
+                        }
+                    }
+                )
+            }
+        )
+        return PlanEditResult(
+            status = PlanEditStatus.READY,
+            summary = summary,
+            notes = listOf("Only the name changes, your training stays the same."),
+            plan = stampRevision(plan, named, asOf, summary)
+        )
+    }
+
+    /**
+     * The goal race a few days earlier, on [date], with too little time left for a rebuild: the plan stays as it is and
+     * the race goes in there. The days before it are easy, the races in [lost] come out and the days after it are gone.
+     * No day gets more running than it had, and no week, counted back from the race, more than it had before. No race
+     * goes onto a held day. Mirrors plan-edit.ts#correctRaceDate.
+     */
+    private fun correctRaceDate(
+        goal: RaceGoal,
+        date: String,
+        lost: List<TuneUpRace>,
+        summary: String,
+        notes: List<String>
+    ): PlanEditResult {
+        val held = opts.held + plan.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
+        if (held.any { date in it.from..it.to }) {
+            return refused(summary, "${plainDate(date)} is a rest day or an easy day for now.")
+        }
+        val old = goalDate?.let { days[it] }?.day?.sessions?.find { it.type == WorkoutType.RACE }
+            ?: return refused(summary, NO_SAFE_PLAN)
+        val vdot = old.vdot
+        val race = if (vdot == null || goal.goalTimeSec == plan.goal.goalTimeSec) {
+            renamed(old, plan.goal.name, goal.name).copy(date = date)
+        } else {
+            goalRaceSession(
+                GoalRaceOptions(resolveRaceDistanceM(goal), goal.goalTimeSec, vdot, date, goal.name, old.label == IntensityLabel.M)
+            )
+        }
+        val moved = regroup(plan, goal, date, asOf, everyDay = true)
+        val rest = makeSession(WorkoutType.REST, 0.0, thresholdFromSession(old))
+        val off = lost.map { DateKeys.toDateKey(it.date) }.associateWith { Edit(listOf(rest.copy(date = it)), "The race is off.") }
+        val onDay = mapOf(date to Edit(listOf(race), "Your race."))
+        val edits = easyBefore(moved, date) + off + onDay
+        val next = applyEdits(moved, edits, asOf, ran)
+            .copy(tuneUps = plan.tuneUps?.filter { it !in lost }, raceBuiltFor = builtFor(plan))
+        val result = settle(edits, summary, notes + "The race is close, so the plan only gets easier.") { next }
+        // The weeks now end on another weekday: compare each with what the plan had on the same days.
+        val sameDays = applyEdits(moved, onDay, asOf, ran)
+        return result.plan?.let { result.copy(weeks = editedWeeks(sameDays, it)) } ?: result
+    }
+
+    /** The days before an important race on [date]: nothing hard, and half of a long run. */
+    private fun easyBefore(p: TrainingPlan, date: String): Map<String, Edit> {
+        val reason = "Easy before your race."
+        val from = DateKeys.addDays(date, -easyDaysBeforeRace(important = true))
+        return daysByDate(p).filterKeys { it >= from && it < date }.mapValues { (_, at) ->
+            Edit(
+                at.day.sessions.map { s ->
+                    when {
+                        s.type == WorkoutType.LONG -> easyInstead(s, reason, fraction = TUNE_UP_LONG_SHARE)
+                        isPlannedQuality(s) -> easyInstead(s, reason)
+                        else -> s
+                    }
+                },
+                reason
+            )
+        }
     }
 
     // Tune-up races -------------------------------------------------------------------------------------------
@@ -664,8 +808,10 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
         return max(0.0, max(real, planned))
     }
 
-    private fun tryTuneUp(t: TuneUpRace): Pair<PlanEditResult, RaceProblem?> {
-        val summary = "Add a ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)}"
+    private fun tryTuneUp(
+        t: TuneUpRace,
+        summary: String = "Add a ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)}"
+    ): Pair<PlanEditResult, RaceProblem?> {
         tuneUpProblem(t)?.let { return refused(summary, it.reason) to it }
         val edits = tuneUpEdits(plan, t, asOf, ran)
             ?: return refused(summary, "That race alone is more running than the week holds.") to null
@@ -699,10 +845,55 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
         val summary = "Remove the ${formatDistanceWords(race.distanceM)} race on ${plainDate(date)}"
         locked(date)?.let { return refused(summary, it) }
         val off = applyEdits(plan, mapOf(date to raceOff(days.getValue(date).day, date)), asOf, ran)
-        return rebuild(off.copy(tuneUps = plan.tuneUps.orEmpty().filter { it != race }), summary)
+        // A race taken off a held day leaves rest there, not another run.
+        return rebuild(off.copy(tuneUps = plan.tuneUps.orEmpty().filter { it != race }), summary, before = off)
+    }
+
+    /**
+     * The race on [from] run on [to] instead, as one change: [from] and the days around it get their training back (a
+     * rebuild, as [removeTuneUp]), then the race goes in on [to] under every rule of [addTuneUp]. No race goes onto a
+     * held day, and held days get no more running than they had. Mirrors plan-edit.ts#moveTuneUp.
+     */
+    @Suppress("ReturnCount") // one early exit per refusal, as in the TS function
+    fun moveTuneUp(from: String, to: String): PlanEditResult {
+        val race = plan.tuneUps.orEmpty().find { DateKeys.toDateKey(it.date) == from }
+            ?: return refused("Move the race on ${plainDate(from)}", "There is no race that day.")
+        val words = "Move the ${formatDistanceWords(race.distanceM)} race from ${plainDate(from)}"
+        val summary = "$words to ${plainDate(to)}"
+        if (from == to) return refused(summary, "That is the same day.")
+        locked(from)?.let { return refused(summary, it) }
+        val off = removeTuneUp(from)
+        val without = off.plan?.let { PlanEditor(it, progress, opts, ran) } ?: return refused(summary, off.reason ?: BREAKS_A_LIMIT)
+
+        fun attempt(date: String): Pair<PlanEditResult, String?> {
+            val title = "$words to ${plainDate(date)}"
+            if (opts.held.any { date in it.from..it.to }) {
+                return refused(title, "${plainDate(date)} is a rest day or an easy day for now.") to null
+            }
+            val (put, problem) = without.tryTuneUp(race.copy(date = date), title)
+            return movedFrom(put, off, without, race.copy(date = date)) to problem?.date
+        }
+        val (result, fix) = attempt(to)
+        if (result.status != PlanEditStatus.REFUSED || fix == null || fix == from) return result
+        if (attempt(fix).first.status == PlanEditStatus.REFUSED) return result
+        return result.copy(nearest = PlanEditRequest.MoveTuneUp(from, fix))
+    }
+
+    /** [put] (the race on its new day, in the plan [off] left) as one revision on from this plan, described against it. */
+    private fun movedFrom(put: PlanEditResult, off: PlanEditResult, without: PlanEditor, race: TuneUpRace): PlanEditResult {
+        val next = put.plan?.copy(revision = (plan.revision ?: 1) + 1, replannedFrom = off.plan?.replannedFrom) ?: return put
+        val reasons = tuneUpEdits(without.plan, race, asOf, ran).orEmpty().mapValues { it.value.reason }
+        return put.copy(
+            changes = diffChanges(plan, next, asOf, reasons, REBUILT),
+            weeks = editedWeeks(plan, next),
+            notes = off.notes + put.notes,
+            plan = next
+        )
     }
 }
 
+private const val REBUILT = "Rebuilt for your change."
+private const val NO_SAFE_PLAN = "There is no safe plan for that with the time left."
 private const val EASED = "Eased, so the week keeps its training limits."
 private const val MIN_RUN_DAYS = 3
 private const val MAX_RUN_DAYS = 7
@@ -713,6 +904,21 @@ private fun raceOff(day: PlanDay, date: String) = Edit(
     listOf(makeSession(WorkoutType.REST, 0.0, thresholdFromSession(day.sessions.first()), date = date)),
     "The race is off."
 )
+
+/** The race of a goal with another name: only the words change. Mirrors plan-edit.ts#renamed. */
+private fun renamed(s: WorkoutSuggestion, from: String?, to: String?): WorkoutSuggestion {
+    fun words(name: String?) = "Race day: ${name ?: "goal race"}."
+    val text = s.description
+    return if (s.type == WorkoutType.RACE && text != null && text.startsWith(words(from))) {
+        s.copy(description = words(to) + text.removePrefix(words(from)))
+    } else {
+        s
+    }
+}
+
+/** The race day the training was built for: before any correction, as [goalDateOf]. */
+private fun builtFor(plan: TrainingPlan): String? =
+    goalDateOf(plan)?.let { date -> plan.raceBuiltFor?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey) ?: date }
 
 /** The goal race's date, when the plan has one. */
 internal fun goalDateOf(plan: TrainingPlan): String? =
@@ -853,15 +1059,17 @@ internal fun writeHolds(plan: TrainingPlan, holds: List<PlanHold>, asOf: String,
 /**
  * [plan] regrouped so its last week ends on [raceDate]. Every day that exists keeps its date and sessions; when the
  * new race is not a whole number of weeks away the days fall into weeks that start on another weekday. Weeks past
- * the old plan are empty until the re-plan fills them, and the old race day is no longer a race.
+ * the old plan are empty until the re-plan fills them, and the old race day is no longer a race. [everyDay] keeps
+ * every day of the plan, the first ones of a plan that has not begun too, and each week keeps its phase: the last ones
+ * stay the taper.
  * Mirrors plan-edit.ts#regroup.
  */
-private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: String): TrainingPlan {
+private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: String, everyDay: Boolean = false): TrainingPlan {
     val oldStart = DateKeys.toDateKey(plan.startDate)
     val shift = DateKeys.daysBetween(DateKeys.addDays(oldStart, plan.weeks.size * 7 - 1), raceDate).mod(7)
     val start = when {
         shift == 0 -> oldStart
-        asOf <= oldStart -> DateKeys.addDays(oldStart, shift)
+        asOf <= oldStart && !everyDay -> DateKeys.addDays(oldStart, shift)
         else -> DateKeys.addDays(oldStart, shift - 7)
     }
     val count = (DateKeys.daysBetween(start, raceDate) + 1).floorDiv(7)
@@ -874,7 +1082,11 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
     val lastKnown = plan.weeks.maxBy { it.weekNumber }
     val weeks = (0 until count).map { w ->
         val dates = (0 until 7).map { DateKeys.addDays(start, w * 7 + it) }
-        val from: PlanWeek = dates.firstNotNullOfOrNull { days[it]?.week } ?: lastKnown
+        val from: PlanWeek = if (everyDay) {
+            plan.weeks.find { it.weekNumber == w + 1 }
+        } else {
+            dates.firstNotNullOfOrNull { days[it]?.week }
+        } ?: lastKnown
         if (shift == 0 && dates.all { kept(it) != null }) {
             from
         } else {
@@ -908,6 +1120,7 @@ fun editPlan(plan: TrainingPlan, progress: PlanProgress?, request: PlanEditReque
         is PlanEditRequest.Goal -> e.changeGoal(request)
         is PlanEditRequest.AddTuneUp -> e.addTuneUp(request)
         is PlanEditRequest.RemoveTuneUp -> e.removeTuneUp(key(request.date))
+        is PlanEditRequest.MoveTuneUp -> e.moveTuneUp(key(request.from), key(request.to))
     }
 }
 

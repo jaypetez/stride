@@ -26,6 +26,7 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.pmc.AcwrOptions
+import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.race.RaceResult
 import org.stride.core.science.race.resolveRaceResults
@@ -95,6 +96,7 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
             currentVdot = GapCurrentVdot(resolved.vdot, resolved.source, resolved.adjustments)
         ),
         dailyLoads = training,
+        runningLoads = trainingDays(inputs.activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),
         note = request.illnessNote,
         readiness = readinessByDate(wellness, today, todayReadiness(wellness, request.dailyLoads, today)),
         resolved = resolved,
@@ -134,7 +136,7 @@ private fun todayReadiness(wellness: List<WellnessDay>, series: List<DailyLoadPo
     return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
 }
 
-/** Logged training per local day (any sport): the series detectGap and the resolver read (Android `trainingDays`). */
+/** The training of [activities] per local day: the series detectRunningGap and the resolver read (Android `trainingDays`). */
 internal fun trainingDays(activities: List<Activity>): List<TrainingDay> = activities
     .groupBy { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) }
     .map { (date, day) -> TrainingDay(date, day.sumOf { it.movingTime }) }

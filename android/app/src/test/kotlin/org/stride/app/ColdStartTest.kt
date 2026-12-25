@@ -1,0 +1,170 @@
+package org.stride.app
+
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.Looper
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.core.net.toUri
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import javax.inject.Inject
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.stride.core.common.StrideClock
+import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AdaptationLog
+import org.stride.core.data.plan.AppliedAdaptation
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanChangeRef
+import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PreviousPlan
+import org.stride.core.data.plan.changeRef
+import org.stride.core.data.sync.SyncNews
+import org.stride.core.datastore.SyncNotification
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.AthleteProfile
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.testing.ScreenshotDefaults
+import org.stride.core.ui.TestTags
+
+/** #1087: a shortcut, a notification and "Undo" do what they say when Stride was not running. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE, application = HiltTestApplication::class)
+class ColdStartTest {
+    private val hilt = HiltAndroidRule(this)
+    private val compose = createEmptyComposeRule()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(hilt).around(compose)
+
+    @Inject lateinit var demoMode: DemoMode
+
+    @Inject lateinit var prefs: UserPreferences
+
+    @Inject lateinit var plans: PlanRepository
+
+    @Inject lateinit var adaptation: PlanAdaptation
+
+    @Inject lateinit var clock: StrideClock
+
+    @Inject lateinit var notifier: AndroidSyncNewsNotifier
+
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
+    /** Opens [link] in a new process's first activity and waits for a node with one of [tags]. */
+    private fun opens(link: String, vararg tags: String, withPlan: Boolean = false) {
+        hilt.inject()
+        runBlocking {
+            prefs.completeOnboarding(AthleteProfile(name = "Cold", birthYear = 1990), parqFlagged = false)
+            demoMode.enter()
+            if (withPlan) assertIs<PlanResult.Created>(plans.create(PlanRequest.build(8)))
+        }
+        val intent = Intent(Intent.ACTION_VIEW, link.toUri(), app, MainActivity::class.java)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.waitUntil("$link shows ${tags.toList()}", 20_000) {
+                tags.any { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
+            }
+        }
+    }
+
+    @Test fun todaysSession() = opens("stride://plan/day/today", "session.page")
+
+    /** Without a plan the link says that a check-in needs one. */
+    @Test fun theCheckIn() = opens("stride://today/checkin", TestTags.CHECK_IN_SHEET, withPlan = true)
+
+    @Test fun theCoach() = opens("stride://coach", "coach.settings")
+
+    @Test fun theRace() = opens("stride://race", "race.hero", "race.createPlan")
+
+    @Test fun thePlan() = opens("stride://plan", TestTags.PLAN_SCREEN, TestTags.PLAN_CREATE)
+
+    @Test fun theRuns() = opens("stride://progress/runs", TestTags.RUNS_LIST)
+
+    @Test fun theGarminKey() = opens("stride://you/garmin", "connect.open", "connect.key")
+
+    /** A saved plan that changed by itself today: the plan before, and the change. */
+    private suspend fun changedPlan(): Pair<TrainingPlan, PlanChangeRef> {
+        prefs.completeOnboarding(AthleteProfile(name = "Cold", birthYear = 1990), parqFlagged = false)
+        val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest.build(8))).plan
+        val stored = assertNotNull(plans.current())
+        val today = clock.today().toString()
+        val log = AdaptationLog(lastChange = AppliedAdaptation("gap:$today", AdaptationKind.GAP, today, 2, listOf("A break.")))
+        val changed = stored.copy(plan = plan.copy(revision = 2), previous = PreviousPlan(plan, stored.context), adaptation = log)
+        assertTrue(plans.update(stored, changed))
+        return plan to assertNotNull(plans.current()?.changeRef)
+    }
+
+    /** Two taps before the first is answered: both broadcasts run, and the last answer still says that it is undone. */
+    @Test
+    fun twoQuickTapsOnUndoSayItIsUndone() {
+        hilt.inject()
+        val change = runBlocking { changedPlan().second }
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val undone = runBlocking { List(2) { async { undoFromNotification(change, adaptation, plans, prefs) } }.awaitAll() }
+        assertEquals(listOf(true, true), undone)
+    }
+
+    /** Posts the notification for [change] and taps its "Undo"; returns what the notification says then. */
+    private fun tapUndo(change: PlanChangeRef): String {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java))
+        fun posted() = shown.getNotification(AndroidSyncNewsNotifier.notificationId(SyncNotification.PLAN_CHANGED))
+        notifier.notify(SyncNews.PlanChanged(change, AdaptationKind.GAP))
+        posted().actions.single().actionIntent.send()
+        val until = System.nanoTime() + 20_000_000_000
+        while (posted().actions.orEmpty().isNotEmpty()) {
+            assertTrue(System.nanoTime() < until, "Undo never answered")
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        return posted().extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+    }
+
+    @Test
+    fun undoBringsThePlanBackWithoutAnActivityAndASecondTapChangesNothing() {
+        hilt.inject()
+        val (before, change) = runBlocking { changedPlan() }
+        assertEquals("Nothing was undone", tapUndo(change.copy(key = "vdot:other")), "the plan has changed since")
+        assertEquals(2, runBlocking { plans.current() }?.plan?.revision)
+        assertEquals("Change undone", tapUndo(change))
+        val after = assertNotNull(runBlocking { plans.current() })
+        assertEquals(before, after.plan)
+        assertNull(after.previous)
+        assertEquals("Change undone", tapUndo(change), "a second tap does not take the answer back")
+        assertEquals(after, runBlocking { plans.current() })
+    }
+
+    @Test
+    fun undoIsRefusedInDemoMode() {
+        hilt.inject()
+        runBlocking {
+            prefs.completeOnboarding(AthleteProfile(name = "Cold", birthYear = 1990), parqFlagged = false)
+            demoMode.enter()
+        }
+        assertEquals("Nothing was undone", tapUndo(PlanChangeRef("any", 2, "gap:any")))
+    }
+}

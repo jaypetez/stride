@@ -5,10 +5,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.thresholdFromSession
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanHoldCause
+import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgress
@@ -16,6 +20,7 @@ import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.PlanValidation
 import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -308,7 +313,8 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
         joined
     } else {
         val limits = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
-        easeHeldDays(joined?.plan ?: chosen.plan, opts.before ?: plan, opts.held, progress, asOf, limits) ?: joined
+        val (before, held) = onlyEases(opts.before ?: plan, plan, opts.held, asOf)
+        easeHeldDays(joined?.plan ?: chosen.plan, before, held, progress, asOf, limits) ?: joined
     }
     if (kept != null && !kept.validation.valid) {
         val errors = kept.validation.violations.filter { it.severity == ERROR }
@@ -329,6 +335,43 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
         regeneratedDays = chosen.regenerated.sorted(),
         repairs = chosen.repairs
     )
+}
+
+/** True when the race of [goal] is too close for a new taper. */
+private fun raceIsClose(goal: RaceGoal, asOf: String): Boolean {
+    val date = goal.date?.takeIf { it.isNotEmpty() } ?: return false
+    return DateKeys.daysBetween(asOf, DateKeys.toDateKey(date)) < newRaceMinDays(resolveRaceDistanceM(goal))
+}
+
+/**
+ * The race day the training was built for, once it is re-planned as of [asOf]. With less time than a taper needs, a
+ * re-plan cannot build for the race date it has, so the earlier one stays; with enough time there is nothing to keep.
+ * Mirrors replan.ts#stillBuiltFor.
+ */
+private fun stillBuiltFor(plan: TrainingPlan, asOf: String): String? = plan.raceBuiltFor?.takeIf {
+    it.isNotEmpty() && plan.kind != PlanKind.BUILD && raceIsClose(plan.goal, asOf) &&
+        DateKeys.toDateKey(it) != DateKeys.toDateKey(plan.goal.date!!)
+}
+
+/**
+ * A race brought forward with no time for a new taper only ever eases the training, and a re-plan of [before], the plan
+ * with that race, keeps to it: no day until the race gets more than it had, and no day after the old race day anything
+ * hard. [next] is the plan with its new goal. [before] and [held] themselves when that does not apply.
+ * Mirrors replan.ts#onlyEases.
+ */
+private fun onlyEases(
+    before: TrainingPlan,
+    next: TrainingPlan,
+    held: List<HeldDays>,
+    asOf: String
+): Pair<TrainingPlan, List<HeldDays>> {
+    val built = stillBuiltFor(before, asOf)?.let(DateKeys::toDateKey) ?: return before to held
+    val race = DateKeys.toDateKey(before.goal.date!!)
+    if (race >= built || !raceIsClose(next.goal, asOf)) return before to held
+    val date = DateKeys.toDateKey(next.goal.date!!)
+    val most = PlanHold(asOf, DateKeys.addDays(race, -1), PlanHoldKind.LIGHT, cause = PlanHoldCause.TIME_OFF)
+    val after = if (date > race) listOf(HeldDays(race, DateKeys.addDays(date, -1))) else emptyList()
+    return before.copy(holds = before.holds.orEmpty() + most) to held + after
 }
 
 /** The rebuilt remainder of a season: [buildAthletePlan] over the weeks from [from]. */
@@ -467,7 +510,8 @@ private fun attemptReplan(
         revision = (plan.revision ?: 1) + 1,
         replannedFrom = if (asOf < start) start else asOf,
         replanReason = reason?.takeIf { it.isNotEmpty() }?.take(REPLAN_REASON_MAX),
-        weeks = joinedWeeks
+        weeks = joinedWeeks,
+        raceBuiltFor = stillBuiltFor(plan, asOf)
     )
 
     // The real history: every run before asOf (the spike walker keeps its 30 days).

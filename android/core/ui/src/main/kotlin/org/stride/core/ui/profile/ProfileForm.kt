@@ -8,15 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,10 +25,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.SectionHeader
+import org.stride.core.designsystem.component.StrideDatePicker
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
@@ -214,21 +209,14 @@ private fun GoalFields(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaceDatePicker(initial: LocalDate?, onPicked: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.toUtcMillis())
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = { pickerState.selectedDateMillis?.let { onPicked(it.toUtcDate()) } ?: onDismiss() }
-            ) { Text(stringResource(R.string.common_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
-    ) {
-        DatePicker(state = pickerState)
-    }
+    StrideDatePicker(
+        initial = initial,
+        buttons = PickerButtons(stringResource(R.string.common_ok), stringResource(R.string.common_cancel)),
+        onPick = onPicked,
+        onDismiss = onDismiss
+    )
 }
 
 /** The form [ProfileForm] last sent since the parent's state last changed. */
@@ -274,8 +262,3 @@ private val SEX_OPTIONS = listOf(
     Sex.MALE to R.string.profile_sex_male,
     Sex.UNSPECIFIED to R.string.profile_sex_unspecified
 )
-
-/** Material3 date pickers work in UTC millis at midnight. */
-fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

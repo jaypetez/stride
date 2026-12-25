@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,9 +13,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -105,6 +109,40 @@ class TodayScreenTest {
         compose.onNodeWithTag(ADJUST_TAG).performClick()
         compose.onNodeWithTag("$ADJUST_TAG.plan").performClick()
         assertEquals(listOf("${answer.date}/${answer.session?.index}", "edit"), opened)
+    }
+
+    /** RVP-023: the cards under the hero each open their own page. */
+    @Test
+    fun readinessTheWeekAndTheLastRunOpenTheirPages() {
+        val state = todayState(tmp.root) { openPlanDay(::isQuality) }
+        val run = assertNotNull(assertNotNull(state.content).screen.lastRun)
+        val opened = mutableListOf<String>()
+        show(
+            state,
+            TodayActions(
+                onOpenReadiness = { opened += "readiness" },
+                onOpenWeek = { opened += "week" },
+                onOpenRun = { opened += "run/$it" }
+            )
+        )
+        for (tag in listOf(READINESS_TAG, WEEK_TAG, LAST_RUN_TAG)) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+        }
+        assertEquals(listOf("readiness", "week", "run/${run.activityId}"), opened)
+    }
+
+    /** RVP-023: on a small phone the session and its button are whole before any scrolling. */
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun onASmallPhoneTheSessionShowsWithoutScrolling() {
+        show(todayState(tmp.root) { openPlanDay(::isQuality) })
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        assertEquals(360f to 640f, screen.width.value to screen.height.value)
+        for (tag in listOf(TestTags.TODAY_SESSION, OPEN_SESSION_TAG)) {
+            val bounds = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            assertTrue(bounds.top >= screen.top && bounds.bottom <= screen.bottom, "$tag: $bounds")
+        }
     }
 
     /**

@@ -21,17 +21,29 @@ enum class ChatScreening {
     /** An illness the check-in knows (cold, fever, stomach). */
     ILLNESS,
 
-    /** Pain, injury or soreness: general advice only, never a diagnosis. */
-    PAIN
+    /** Pain, injury, soreness or feeling unwell (ChatSigns.kt): general advice only, never a diagnosis. */
+    PAIN,
+
+    /** Medicines, conditions, tests: a doctor or pharmacist (ChatReferral.kt). */
+    MEDICAL,
+
+    /** Getting over an injury: a physiotherapist. */
+    REHAB,
+
+    /** Diet, weight and supplements: a dietitian. */
+    DIET;
+
+    /** Nothing was reported: the question is only one for somebody else. */
+    val refers: Boolean get() = this == MEDICAL || this == REHAB || this == DIET
 }
 
 /**
- * [symptom] is the check-in it stands for (null for [ChatScreening.CLEAR] and [ChatScreening.PAIN]); [messages] are the
+ * [symptom] is the check-in it stands for (null for [ChatScreening.CLEAR], [ChatScreening.PAIN] and the referrals); [messages] are the
  * safety layer's own sentences.
  */
 data class ChatScreen(val result: ChatScreening, val symptom: CheckInSymptom? = null, val messages: List<String> = emptyList())
 
-/** Screens the runner's [text] with the existing safety layer (Safety.kt). Runs before anything is sent. */
+/** Screens the runner's [text] with the existing safety layer (Safety.kt), then for referrals. Runs before anything is sent. */
 fun screenChatText(text: String): ChatScreen {
     val flags = detectRedFlags(RedFlagInput(text = text))
     val messages = flags.map { it.message }
@@ -45,7 +57,7 @@ fun screenChatText(text: String): ChatScreen {
 
         // "I twisted my ankle" names no pain, and is no question to send either.
         IllnessKind.NONE -> if (flags.isEmpty() && !describesInjury(text)) {
-            ChatScreen(ChatScreening.CLEAR)
+            ChatScreen(chatOnlyScreening(text) ?: ChatScreening.CLEAR)
         } else {
             ChatScreen(ChatScreening.PAIN, null, messages)
         }

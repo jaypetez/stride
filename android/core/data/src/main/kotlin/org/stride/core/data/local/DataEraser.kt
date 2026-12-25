@@ -80,7 +80,7 @@ class RoomDataEraser @Inject constructor(
                 // A token kept past its rows would never bring them back.
                 HealthConnectData.entries.forEach { prefs.setHealthConnectCursor(it, HealthConnectCursor()) }
                 // A run given up on is gone too: it is new again, with its tries.
-                prefs.clearUnreadableFits()
+                prefs.syncMemory.clearFitFailures()
             }
         }
         if (prefs.current().healthConnectEnabled) healthConnect.syncNow()

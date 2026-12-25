@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -154,7 +153,6 @@ private val SessionEffect.message: Int
     }
 
 /** The session page (RVP-022): what to run, step by step, why, and what to do with it. After a safety stop, only the stop. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionScreen(
     date: String,

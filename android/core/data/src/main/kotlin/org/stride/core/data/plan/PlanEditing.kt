@@ -188,6 +188,7 @@ private fun PlanEditRequest.targets(plan: TrainingPlan): List<String> = when (th
     is PlanEditRequest.Move -> listOf(to)
     is PlanEditRequest.Swap -> listOf(first, second)
     is PlanEditRequest.AddTuneUp -> listOf(date)
+    is PlanEditRequest.MoveTuneUp -> listOf(to)
     is PlanEditRequest.Goal -> listOfNotNull(raceMovedTo(plan.goal))
     else -> emptyList()
 }

@@ -32,11 +32,24 @@ import org.stride.core.ui.Format
 
 /** One question with its answer, who wrote it, what it was based on, and a suggested change if there is one. */
 @Composable
-internal fun Turn(turn: ChatTurn, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun Turn(turn: ChatTurn, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier, outdated: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuestionBubble(turn.question)
         StrideCard(modifier = Modifier.testTag("coach.answer.${turn.kind.name.lowercase()}")) {
             Source(turn.kind)
+            Text(
+                Format.day(turn.day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("coach.answer.day")
+            )
+            if (outdated) {
+                Text(
+                    stringResource(R.string.chat_outdated),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.testTag("coach.answer.outdated")
+                )
+            }
             holdLine(turn.hold)?.let { Text(stringResource(it), style = MaterialTheme.typography.titleSmall) }
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -85,10 +98,11 @@ private fun Source(kind: ReplyKind) {
         ReplyKind.FACTS -> R.string.chat_source_facts
         ReplyKind.DEMO -> R.string.chat_source_demo
         ReplyKind.SAFETY -> R.string.chat_source_safety
+        ReplyKind.REFERRAL -> R.string.chat_source_referral
     }
     val color = when (kind) {
         ReplyKind.COACH -> MaterialTheme.colorScheme.primary
-        ReplyKind.FACTS -> MaterialTheme.colorScheme.secondary
+        ReplyKind.FACTS, ReplyKind.REFERRAL -> MaterialTheme.colorScheme.secondary
         ReplyKind.DEMO -> MaterialTheme.colorScheme.tertiary
         ReplyKind.SAFETY -> MaterialTheme.colorScheme.error
     }

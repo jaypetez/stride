@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { type ExecutionReport, executionReport } from '../src/coach/execution';
-import { EASY, INTERVALS, LONG, reps, runOf, session, TEMPO } from './run-fixtures';
+import { buildRunTrack, recordingGaps } from '../src/science/run-track';
+import {
+  EASY,
+  frozenGps,
+  INTERVALS,
+  LONG,
+  lostSamples,
+  reps,
+  runOf,
+  session,
+  TEMPO,
+} from './run-fixtures';
 
 const WARM = { sec: 900, pace: 340 };
 const COOL = { sec: 600, pace: 345 };
@@ -227,5 +238,84 @@ describe('execution report: laps, totals and single steps', () => {
     expect(executionReport(INTERVALS, ride)).toBeNull();
     expect(executionReport(session(undefined, { type: 'rest' }), run)).toBeNull();
     expect(executionReport(session(undefined), run)).toBeNull();
+  });
+});
+
+describe('execution report: what cannot be compared', () => {
+  const run = () => runOf([WARM, ...reps(GOOD), COOL]);
+  const gapsOf = (a: ReturnType<typeof run>) => {
+    const track = buildRunTrack(a);
+    return track ? recordingGaps(a, track) : [];
+  };
+
+  it('does not judge the part a lost GPS signal hides, and still judges the rest', () => {
+    // The second rep, 1200 to 1380 s.
+    for (const [name, broken] of [
+      ['no samples', lostSamples(run(), 1200, 1380)],
+      ['distance stands still, then jumps', frozenGps(run(), 1200, 1380)],
+    ] as const) {
+      const r = report(INTERVALS, broken);
+      expect(gapsOf(broken), name).toHaveLength(1);
+      expect(statuses(r), name).toEqual([
+        'on_target',
+        'could_not_compare',
+        'on_target',
+        'on_target',
+        'on_target',
+      ]);
+      expect(r.status, name).toBe('on_target');
+      expect(r.keySteps, name).toMatchObject({ total: 5, could_not_compare: 1, not_found: 0 });
+      expect(r.summary, name).toContain('1 could not be compared');
+      expect(codes(r), name).toEqual(['recording_gap']);
+      expect(r.pausedSec, name).toBe(0);
+      expect(r.steps[3].actualPaceSecPerKm, name).toBeUndefined();
+    }
+  });
+
+  it('says "could not compare" for the session when the gap hides half of it', () => {
+    for (const broken of [lostSamples(run(), 900, 2000), frozenGps(run(), 900, 2000)]) {
+      const r = report(INTERVALS, broken);
+      expect(r.status).toBe('could_not_compare');
+      expect(r.summary).toBe(
+        'Part of this run was not recorded, so it could not be compared with the plan. What you ran still counts.',
+      );
+      expect(r.keySteps.not_found).toBe(0);
+      expect(codes(r)).not.toContain('extra');
+    }
+  });
+
+  it('a stop, a pause and ordinary sampling are not gaps', () => {
+    const stop = runOf([WARM, { sec: 200, pace: 0 }, ...reps(GOOD), COOL]);
+    expect(gapsOf(stop)).toEqual([]);
+    expect(gapsOf(lostSamples(stop, 902, 1098))).toEqual([]);
+    expect(gapsOf(run())).toEqual([]);
+    expect(gapsOf(runOf([{ sec: 3600, pace: 340 }], { dt: 90 }))).toEqual([]);
+  });
+
+  it('a run without a gap that has no reps is still "not found"', () => {
+    const r = report(INTERVALS, runOf([{ sec: 3000, pace: 340 }]));
+    expect(r.status).toBe('not_found');
+    expect(r.keySteps).not.toHaveProperty('could_not_compare');
+  });
+
+  it('a single long lap: steps come from the streams, and without them cannot be compared', () => {
+    const whole = run();
+    const laps = [{ startOffsetSec: 0, durationSec: whole.elapsedTime, distanceM: whole.distance }];
+    const withStreams = report(INTERVALS, whole, { laps });
+    expect(withStreams.basis).toBe('streams');
+    expect(statuses(withStreams)).toEqual(Array(5).fill('on_target'));
+
+    const totals = report(INTERVALS, { ...whole, streams: undefined }, { laps });
+    expect(totals).toMatchObject({ basis: 'summary', status: 'could_not_compare', steps: [] });
+    expect(totals.summary).toBe('You ran the planned length. The single steps cannot be checked.');
+    expect(codes(totals)).toContain('summary_only');
+
+    const short = report(
+      INTERVALS,
+      { ...whole, streams: undefined, distance: 5000, movingTime: 1500, elapsedTime: 1500 },
+      { laps },
+    );
+    expect(short.status).toBe('could_not_compare');
+    expect(short.summary).toContain('What you ran still counts.');
   });
 });

@@ -69,7 +69,7 @@ internal fun TodayWidgetContent(snapshot: WidgetSnapshot?) {
     val day = snapshot?.let { Format.day(it.date) }
     // The answer Siri gives on iOS says the whole day in one sentence, so TalkBack reads that and the readiness.
     val spoken = listOfNotNull(day, (today?.answer ?: words?.let { "${it.first}. ${it.second}" })?.trimEnd('.'), readiness)
-    WidgetFrame(WidgetLinks.today(snapshot), spoken.joinToString(". ")) {
+    WidgetFrame(snapshot, WidgetLinks.today(snapshot), spoken.joinToString(". ")) {
         if (!layout.smallest) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Eyebrow(eyebrow(context, snapshot, day, layout.wide), GlanceModifier.defaultWeight())

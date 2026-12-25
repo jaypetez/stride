@@ -226,7 +226,7 @@ enum class GapBand {
 /** The break the athlete is returning from. Mirrors disruptions.ts#TrainingGap. */
 @Serializable
 data class TrainingGap(
-    /** Whole days with no training (0 = none). */
+    /** Whole days with no training, or no running ([detectRunningGap]); 0 = none. */
     val days: Int,
     val band: GapBand,
     val firstDay: String?,
@@ -276,7 +276,11 @@ data class GapOptions(
     val held: List<HeldDays> = emptyList()
 )
 
-/** The DRF4 Table 9.1 VDOT factor of a 7+ day break. Mirrors the `vdot` field of disruptions.ts#GapAdaptation. */
+/**
+ * The DRF4 Table 9.1 VDOT factor of a 7+ day break: [factor] is for the whole break, from the VDOT before it. Part of it may
+ * already be taken off [before], the current VDOT, and only the rest is applied to give [after]. Mirrors the `vdot` field of
+ * disruptions.ts#GapAdaptation.
+ */
 @Serializable
 data class GapVdot(val factor: Double, val before: Double?, val after: Double?, val alreadyApplied: Boolean)
 
@@ -987,7 +991,7 @@ fun gapBand(days: Int): GapBand = when {
 fun gapReturnDays(days: Int): Int =
     if (days <= GAP_RESUME_MAX_DAYS) DAYS_PER_WEEK else returnToRunPlan(days.toDouble(), 0.0).returnDays
 
-private val NO_GAP = TrainingGap(0, GapBand.NONE, null, null, ongoing = false, missedKeys = emptyList())
+internal val NO_GAP = TrainingGap(0, GapBand.NONE, null, null, ongoing = false, missedKeys = emptyList())
 
 /**
  * The break the athlete is returning from as of [asOf]: a run of whole days with no logged training that held at
@@ -995,7 +999,11 @@ private val NO_GAP = TrainingGap(0, GapBand.NONE, null, null, ongoing = false, m
  * [GAP_LOOKBACK_DAYS] days whose return period still covers asOf, the longest wins (the latest on a tie).
  * Mirrors disruptions.ts#detectGap.
  */
-fun detectGap(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String): TrainingGap {
+fun detectGap(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String): TrainingGap =
+    relevantGaps(progress, dailyLoads, asOf).firstOrNull() ?: NO_GAP
+
+/** The breaks whose return period still covers [asOf], the longest first (the latest on a tie). */
+internal fun relevantGaps(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String): List<TrainingGap> {
     val today = DateKeys.toDateKey(asOf)
     val active = HashSet<String>()
     for (d in dailyLoads) if (d.durationSec > 0) active += DateKeys.toDateKey(d.date)
@@ -1009,7 +1017,7 @@ fun detectGap(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: Stri
         }
     }
     val known = (active + missed.keys).sorted()
-    if (known.isEmpty()) return NO_GAP
+    if (known.isEmpty()) return emptyList()
     val first = maxOf(known.first(), DateKeys.addDays(today, -GAP_LOOKBACK_DAYS))
 
     val gaps = mutableListOf<TrainingGap>()
@@ -1049,7 +1057,6 @@ fun detectGap(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: Stri
     return gaps
         .filter { DateKeys.daysBetween(it.lastDay!!, today) <= gapReturnDays(it.days) }
         .sortedWith(compareByDescending<TrainingGap> { it.days }.thenByDescending { it.lastDay })
-        .firstOrNull() ?: NO_GAP
 }
 
 private fun preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): Double {
@@ -1133,16 +1140,18 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     // 7+ days: the DRF4 Table 9.1 factor and a re-plan from current fitness.
     val factor = detrainingFactor(gap.days.toDouble(), opts.crossTraining)
     val before = opts.currentVdot?.vdot
-    val alreadyApplied = (opts.currentVdot?.adjustments ?: emptyList()).any {
-        it.kind == VdotAdjustmentKind.DETRAINING && it.applied && (it.gapDays ?: 0) >= gap.days
-    }
+    val applied = (opts.currentVdot?.adjustments ?: emptyList()).firstOrNull { it.kind == VdotAdjustmentKind.DETRAINING && it.applied }
+    val alreadyApplied = applied != null && (applied.gapDays ?: 0) >= gap.days
+    // The resolver counts every sport: for the days a ride ended the rest but not the break, only the difference is left.
+    val remaining = if (alreadyApplied) 1.0 else min(1.0, factor / (applied?.factor ?: 1.0))
     val after = when {
         before == null -> null
         alreadyApplied -> before
-        else -> toFixed(before * factor, 1)
+        else -> toFixed(before * remaining, 1)
     }
     val atVdot = if (after != null && !alreadyApplied && factor < 1) {
-        " at VDOT ${jsString(after)} (x ${jsString(factor)}, DRF4 Table 9.1)"
+        val from = if (remaining == factor) "" else " from your VDOT before the break"
+        " at VDOT ${jsString(after)} (x ${jsString(factor)}$from, DRF4 Table 9.1)"
     } else {
         ""
     }
@@ -1160,7 +1169,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
                 currentVdot = opts.currentVdot?.let { GivenVdot(it.vdot, it.source) },
                 trainingVdot = opts.trainingVdot,
                 athleteContext = opts.athleteContext,
-                gap = ReplanGap(gap.days, if (alreadyApplied) 1.0 else factor)
+                gap = ReplanGap(gap.days, remaining)
             )
         ).plan
     } catch (err: ReplanException) {
@@ -1733,6 +1742,8 @@ data class TodayAdaptationInput(
     val gap: GapOptions,
     /** The durable daily-load series (break detection). */
     val dailyLoads: List<TrainingDay>,
+    /** The days with a run ([detectRunningGap]); null: every training day counts as one. */
+    val runningLoads: List<TrainingDay>? = null,
     /** The athlete's note (illness via the safety layer). */
     val note: String? = null,
     /** Readiness by date for this week up to today. */
@@ -1743,10 +1754,12 @@ data class TodayAdaptationInput(
     val flags: List<CheckpointFlag> = emptyList(),
     /**
      * Android only (PLAN-063): breaks already saved into [plan] by the adaptation loop, or undone by the athlete. A
-     * detected break with the same first and last day is reported in [TodayAdaptation.gap] but not applied again, so
+     * detected break that is one of them ([breakSettled]) is reported in [TodayAdaptation.gap] but not applied again, so
      * the saved plan is never reduced twice. Empty (the default) is the TS behaviour.
      */
     val settledGaps: List<TrainingGap> = emptyList(),
+    /** The [settledGaps] that are in [plan], so without the ones the athlete undid ([gapCurrentVdot]). */
+    val savedGaps: List<TrainingGap> = emptyList(),
     /** A kept check-in's spell (core:shared `checkInHold`): the illness days count from these dates, not from `asOf`. */
     val sickSince: String? = null,
     val symptomFreeSince: String? = null
@@ -1785,14 +1798,13 @@ private fun todaySessions(plan: TrainingPlan?, date: String): List<WorkoutSugges
 fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
     val asOf = DateKeys.toDateKey(input.gap.base.asOf)
     val planned = todaySessions(input.plan, asOf)
-    val gap = detectGap(input.progress, input.dailyLoads, asOf)
+    val gap = detectRunningGap(input.progress, input.dailyLoads, input.runningLoads, asOf)
     // PLAN-032: the checkpoint sets the re-plan VDOT and may call for a deload.
     val flags = input.flags + illnessFlags(classifyIllness(input.note), asOf)
     val resolved = input.resolved
     val cp = resolved?.let { evaluateCheckpoint(input.plan, input.progress, it, asOf, flags) }
     val currentVdot = if (cp != null && resolved != null) {
-        val v = checkpointVdot(cp, resolved)
-        GapCurrentVdot(v.vdot, v.source, resolved.adjustments)
+        gapCurrentVdot(cp, resolved, input.savedGaps, gap)
     } else {
         input.gap.currentVdot
     }
@@ -1803,7 +1815,7 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
         sickSince = input.sickSince,
         symptomFreeSince = input.symptomFreeSince
     )
-    val settled = input.settledGaps.any { it.firstDay == gap.firstDay && it.lastDay == gap.lastDay }
+    val settled = breakSettled(input.settledGaps, gap)
     val g = if (settled) {
         GapAdaptation(unchanged(input.plan), gap, null, 0)
     } else {

@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import org.junit.Rule
@@ -106,6 +107,24 @@ class RaceScreenshotTest {
             hub()
         }
     )
+
+    /** The engine has little confidence in this prediction, and the page says why. */
+    private fun littleEvidence(): RaceHub {
+        val hub = season(tmp.root) {
+            marathon()
+            muchLater()
+            hub()
+        }
+        assertNotNull(assertIs<RaceHub.Ahead>(hub).cockpit.prediction?.evidenceText)
+        return hub
+    }
+
+    @Test
+    fun pageLittleEvidence() = race("page_little_evidence", littleEvidence())
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun pageLittleEvidenceFont200() = race("page_little_evidence", littleEvidence(), ScreenshotVariant.FONT_200)
 
     /** No runs to predict from. */
     @Test

@@ -21,17 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DatePickerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -50,17 +44,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.TextStyle
 import org.stride.core.designsystem.component.LeanTag
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.StepBar
-import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.StrideDatePicker
+import org.stride.core.designsystem.component.StrideDays
 import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.StrideTheme
@@ -391,13 +384,7 @@ internal fun OpenRow(
     }
 }
 
-private fun LocalDate.utcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-@OptIn(ExperimentalMaterial3Api::class)
-internal fun Long.utcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
 /** A calendar that only offers the days from [earliest] to [latest]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanDatePicker(
     initial: LocalDate,
@@ -406,26 +393,15 @@ internal fun PlanDatePicker(
     earliest: LocalDate? = null,
     latest: LocalDate? = null
 ) {
-    val from = earliest?.utcMillis() ?: Long.MIN_VALUE
-    val to = latest?.utcMillis() ?: Long.MAX_VALUE
-    val picker: DatePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initial.utcMillis(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in from..to
-        }
+    StrideDatePicker(
+        initial = initial,
+        buttons = PickerButtons(
+            confirm = stringResource(CoreUiR.string.common_ok),
+            dismiss = stringResource(CoreUiR.string.common_cancel),
+            confirmModifier = Modifier.testTag("plan.date.ok")
+        ),
+        onPick = onPick,
+        onDismiss = onDismiss,
+        days = StrideDays(earliest, latest)
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        confirmButton = {
-            StrideTextButton(
-                text = stringResource(CoreUiR.string.common_ok),
-                onClick = { picker.selectedDateMillis?.utcDate()?.let(onPick) ?: onDismiss() },
-                modifier = Modifier.testTag("plan.date.ok")
-            )
-        },
-        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
-    ) {
-        DatePicker(state = picker)
-    }
 }

@@ -16,7 +16,9 @@ data class WidgetSnapshot(
     val today: TodayWidget? = null,
     /** Today's readiness; null when it is not known and after a check-in that reports an illness. */
     val readiness: ReadinessLevel? = null,
-    val race: RaceCountdown? = null
+    val race: RaceCountdown? = null,
+    /** Settings asks for the wallpaper's colours; they need Android 12 (see [WidgetFrame]). */
+    val dynamicColor: Boolean = false
 ) {
     val kind: TodayWidgetKind? get() = today?.let { t -> TodayWidgetKind.entries.first { it.wire == t.kind } }
 }

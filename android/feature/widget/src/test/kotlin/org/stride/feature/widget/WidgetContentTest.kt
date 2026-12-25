@@ -1,17 +1,26 @@
 package org.stride.feature.widget
 
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
+import androidx.core.graphics.ColorUtils
+import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.color.ColorProviders
 import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.testing.ScreenshotDefaults
@@ -133,6 +142,42 @@ class WidgetContentTest {
         assertEquals("stride://plan/day/$DAY", WidgetLinks.today(sessionDay))
         for (other in listOf(haltedDay, restDay, emptyDay, WidgetSnapshot(DAY, setUp = false), null)) {
             assertEquals("stride://today", WidgetLinks.today(other))
+        }
+    }
+
+    /** RVP-018: off by default, and the brand's colours before Android 12 or without a snapshot. */
+    @Test
+    fun theWallpapersColoursAreAskedForAndNeedAndroid12() {
+        val asked = sessionDay.copy(dynamicColor = true)
+        assertTrue(usesWallpaperColors(asked, sdk = 31))
+        assertFalse(usesWallpaperColors(asked, sdk = 30))
+        assertFalse(usesWallpaperColors(sessionDay, sdk = 36))
+        assertFalse(usesWallpaperColors(null, sdk = 36))
+        today(asked, TodayGlanceWidget.WIDE, present = listOf("2 × 10 min T w/2 min jg", "High readiness"))
+    }
+
+    /** The readiness word, the session and the label stay readable on the wallpaper's card, light and dark. */
+    @Test
+    fun theWallpapersColoursAreReadable() {
+        for (theme in listOf("+notnight", "+night")) {
+            RuntimeEnvironment.setQualifiers(theme)
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            var colors: ColorProviders? = null
+            runGlanceAppWidgetUnitTest(TIMEOUT) {
+                setContext(context)
+                provideComposable { colors = GlanceTheme.colors }
+                awaitIdle()
+            }
+            val shown = assertNotNull(colors)
+            val card = shown.widgetBackground.getColor(context).toArgb()
+            for ((name, text) in mapOf(
+                "onSurface" to shown.onSurface,
+                "onSurfaceVariant" to shown.onSurfaceVariant,
+                "primary" to shown.primary
+            )) {
+                val contrast = ColorUtils.calculateContrast(text.getColor(context).toArgb(), card)
+                assertTrue(contrast >= 4.5, "$theme $name: $contrast")
+            }
         }
     }
 }

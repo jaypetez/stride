@@ -13,9 +13,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -455,8 +456,8 @@ class CoachAgreementTest {
                 assertEquals(proposal, preview.take())
                 assertNull(preview.take(), "offered once")
             } finally {
-                // It follows the date for as long as it lives, and the test would wait for it.
-                vm.viewModelScope.cancel()
+                // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
+                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
             }
         }
     }
@@ -500,8 +501,8 @@ class CoachAgreementTest {
                 assertEquals(hold to ReplyKind.FACTS, turn.hold to turn.kind, "$hold limits the ask")
                 assertFalse(wrong in turn.answer)
             } finally {
-                // It follows the date for as long as it lives, and the test would wait for it.
-                vm.viewModelScope.cancel()
+                // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
+                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
             }
         }
     }

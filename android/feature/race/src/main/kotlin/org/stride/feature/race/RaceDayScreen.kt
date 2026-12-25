@@ -7,15 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -42,10 +38,12 @@ import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.ChecklistRow
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.StrideTimePicker
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.navigation.FuelRoute
@@ -465,28 +463,25 @@ internal fun ItemForm(text: String, day: Int, onText: (String) -> Unit, onDay: (
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StartTimeDialog(current: String?, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
     val from = current?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.of(DEFAULT_START_HOUR, 0)
-    val picker = rememberTimePickerState(initialHour = from.hour, initialMinute = from.minute, is24Hour = LocalIs24HourClock.current)
-    AlertDialog(
-        modifier = Modifier.dialogTags(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.raceday_start_time)) },
-        // Typed, not the clock face: its edge numbers are smaller than a finger, and a start time is known exactly.
-        text = { TimeInput(state = picker) },
-        confirmButton = {
-            StrideTextButton(
-                text = stringResource(R.string.race_save),
-                modifier = Modifier.testTag("raceday.startTime.save"),
-                onClick = {
-                    onPick(LocalTime.of(picker.hour, picker.minute))
-                    onDismiss()
-                }
-            )
+    StrideTimePicker(
+        title = stringResource(R.string.raceday_start_time),
+        initial = from,
+        is24Hour = LocalIs24HourClock.current,
+        buttons = PickerButtons(
+            confirm = stringResource(R.string.race_save),
+            dismiss = stringResource(CoreUiR.string.common_cancel),
+            confirmModifier = Modifier.testTag("raceday.startTime.save")
+        ),
+        onPick = {
+            onPick(it)
+            onDismiss()
         },
-        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+        onDismiss = onDismiss,
+        // A start time is known exactly.
+        typed = true
     )
 }
 

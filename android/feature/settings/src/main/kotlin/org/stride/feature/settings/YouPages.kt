@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +37,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,17 +58,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import java.time.LocalTime
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.ThemeChoice
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.GroupItem
 import org.stride.core.designsystem.component.LinkRow
 import org.stride.core.designsystem.component.LoadingState
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.RowGroup
 import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideMark
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTimePicker
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.component.StrideWordmark
 import org.stride.core.designsystem.component.SwitchRow
@@ -194,20 +194,30 @@ const val MORNING_REPORT_TAG = "settings-morning-report"
 /** Test tag of the morning report's time row. */
 const val MORNING_REPORT_TIME_TAG = "settings-morning-report-time"
 
-/** MVP-028: turning the morning report on asks for the notification permission first (Android 13+). */
+/** Test tag of the switch row of one of the other notifications. */
+fun syncNotificationTag(kind: SyncNotification): String = "you.notifications.${kind.name.lowercase()}"
+
+/** Turning any notification on asks for the permission first (Android 13+); nothing asks before that. */
 @Composable
 fun NotificationsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val context = LocalContext.current
+    // The notification the open permission question is for; null for the morning report.
+    var asked by rememberSaveable { mutableStateOf<SyncNotification?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        viewModel.onEvent(if (granted) SettingsEvent.MorningReportChanged(true) else SettingsEvent.MorningReportPermissionDenied)
+        viewModel.onEvent(notificationAnswer(asked, granted))
     }
     val onEvent: (SettingsEvent) -> Unit = { event ->
-        val needsPermission = event == SettingsEvent.MorningReportChanged(true) &&
+        val needsPermission = event.turnsNotificationOn &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.onEvent(event)
+        if (needsPermission) {
+            asked = (event as? SettingsEvent.SyncNotificationChanged)?.kind
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.onEvent(event)
+        }
     }
     NotificationsScreen(
         state = state,
@@ -216,6 +226,17 @@ fun NotificationsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewMode
         onBack = { navigator.goBack() },
         modifier = modifier
     )
+}
+
+/** The switches that ask for the notification permission: each one, and only when it is turned on. */
+internal val SettingsEvent.turnsNotificationOn: Boolean
+    get() = this == SettingsEvent.MorningReportChanged(true) || (this is SettingsEvent.SyncNotificationChanged && enabled)
+
+/** What the answer to the permission question means for the switch it was asked for ([asked]; null: the morning report). */
+internal fun notificationAnswer(asked: SyncNotification?, granted: Boolean): SettingsEvent = when {
+    asked == null -> if (granted) SettingsEvent.MorningReportChanged(true) else SettingsEvent.MorningReportPermissionDenied
+    granted -> SettingsEvent.SyncNotificationChanged(asked, true)
+    else -> SettingsEvent.SyncNotificationPermissionDenied
 }
 
 private fun Context.openNotificationSettings() {
@@ -227,7 +248,24 @@ private fun Context.openNotificationSettings() {
     }
 }
 
-/** Morning report (MVP-028): the switch, and the time it syncs at; the phone's own page has the rest. */
+private val SyncNotification.titleRes: Int
+    @StringRes get() = when (this) {
+        SyncNotification.RUN_SYNCED -> R.string.settings_notify_run
+        SyncNotification.PLAN_CHANGED -> R.string.settings_notify_plan
+        SyncNotification.KEY_EXPIRES -> R.string.settings_notify_key
+    }
+
+private val SyncNotification.textRes: Int
+    @StringRes get() = when (this) {
+        SyncNotification.RUN_SYNCED -> R.string.settings_notify_run_text
+        SyncNotification.PLAN_CHANGED -> R.string.settings_notify_plan_text
+        SyncNotification.KEY_EXPIRES -> R.string.settings_notify_key_text
+    }
+
+/**
+ * Morning report (MVP-028): the switch, and the time it syncs at. Then one switch for each other notification (RVP-024);
+ * the phone's own page has the rest.
+ */
 @Composable
 fun NotificationsScreen(
     state: SettingsUiState,
@@ -258,6 +296,17 @@ fun NotificationsScreen(
         }
         Hint(stringResource(R.string.settings_notifications_hint))
         RowGroup {
+            SyncNotification.entries.forEach { kind ->
+                SwitchRow(
+                    title = stringResource(kind.titleRes),
+                    subtitle = stringResource(kind.textRes),
+                    checked = kind in state.syncNotifications,
+                    onChange = { onEvent(SettingsEvent.SyncNotificationChanged(kind, it)) },
+                    modifier = Modifier.testTag(syncNotificationTag(kind))
+                )
+            }
+        }
+        RowGroup {
             LinkRow(
                 title = stringResource(R.string.settings_notifications_phone),
                 subtitle = stringResource(R.string.settings_notifications_phone_text),
@@ -282,18 +331,15 @@ fun NotificationsScreen(
 
 private const val MINUTES_PER_HOUR = 60
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MorningReportTimeDialog(time: LocalTime, is24Hour: Boolean, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
-    val picker = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = is24Hour)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_morning_report_time_title)) },
-        text = { TimePicker(state = picker) },
-        confirmButton = {
-            TextButton(onClick = { onPick(LocalTime.of(picker.hour, picker.minute)) }) { Text(stringResource(CoreUiR.string.common_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(CoreUiR.string.common_cancel)) } }
+    StrideTimePicker(
+        title = stringResource(R.string.settings_morning_report_time_title),
+        initial = time,
+        is24Hour = is24Hour,
+        buttons = PickerButtons(stringResource(CoreUiR.string.common_ok), stringResource(CoreUiR.string.common_cancel)),
+        onPick = onPick,
+        onDismiss = onDismiss
     )
 }
 

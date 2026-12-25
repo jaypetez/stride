@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,10 +25,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideButton
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTone
@@ -41,16 +38,9 @@ import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.ui.Format
 
 /** What a change would do, before it is made. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PreviewSheet(state: PlanEditUiState, actions: PlanEditActions) {
-    ModalBottomSheet(
-        onDismissRequest = actions.onCancel,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // A window of its own: its tags are resource ids only when it says so too.
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
+    StrideSheet(onDismiss = actions.onCancel, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         val preview = state.preview
         if (preview == null) {
             Row(

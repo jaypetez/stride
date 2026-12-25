@@ -30,7 +30,8 @@ import org.stride.core.shared.metrics.localDate
 /**
  * `plan-adapt.json` (IOS-047): the adaptive plan's decisions, Kotlin-generated (no TypeScript twin). A 10K plan built
  * from the demo season on 2026-12-10 meets the season as it stands on 2027-01-13, with a 10-day break (30 December to
- * 8 January) the runner is back from. The cases run core:shared's [PlanAdapt] the way Android's `PlanAdaptation` does
+ * 8 January) the runner is back from. The season's first session after it is not a run, so the break from running lasts
+ * to 9 January (RVP-051). The cases run core:shared's [PlanAdapt] the way Android's `PlanAdaptation` does
  * (decide, "Re-plan now", the check-in, undo); the iOS facade replays them from the same stored rows, so the file is
  * the contract that both apps adapt the plan the same way.
  */

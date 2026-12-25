@@ -4,14 +4,22 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +56,7 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -117,6 +126,18 @@ class PlanScreenTest {
         compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
     }
 
+    @Test
+    fun aLoggedTimeTrialOpensToBeChanged() {
+        val trial = VdotTimeTrial(id = "tt-1", date = "2026-11-14", distanceM = 5_000.0, timeSec = 1_310.0)
+        val changed = mutableListOf<VdotTimeTrial>()
+        val paces = PlanPacesUiState(isLoading = false, today = LocalDate.parse("2026-11-23"), trials = listOf(trial))
+        compose.setContent { StrideTheme { PlanPacesPage(paces, PaceActions(onTrialChange = { changed += it }), onWhy = {}) } }
+        compose.onNodeWithTag("plan.paces").performScrollToNode(hasTestTag("plan.trial.edit"))
+        compose.onNodeWithTag("plan.trial.edit").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+        assertEquals(listOf(trial), changed)
+        compose.onNodeWithContentDescription("Change 5 km on ", substring = true).assertExists()
+    }
+
     /** Pain takes a share of each run and has no longest one, unlike an illness: the week and its card name no minutes. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h4000dp-xxhdpi")
@@ -131,6 +152,22 @@ class PlanScreenTest {
         for (words in listOf(" 0 minute", "Up to ", "up to ")) {
             compose.onAllNodesWithText(words, substring = true).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun theCoachOpensFromThePlanButNotAfterASafetyStop() {
+        var asked = 0
+        val today = "2026-11-23"
+        var state by mutableStateOf(screenState(AdaptSamples.plan, today))
+        compose.setContent {
+            StrideTheme {
+                PlanScreen(state, PlanPacesUiState(today = LocalDate.parse(today)), PlanActions(onAskCoach = { asked++ }), PaceActions())
+            }
+        }
+        compose.onNodeWithTag("plan.coach").performClick()
+        compose.runOnIdle { assertEquals(1, asked) }
+        state = screenState(AdaptSamples.plan, today, hold = CheckInHoldState(unreadable = true))
+        compose.onNodeWithTag("plan.coach").assertDoesNotExist()
     }
 
     @Test
@@ -219,5 +256,22 @@ class PlanScreenTest {
         compose.onNodeWithTag(PLAN_UNREADABLE_SAVE_TAG).performClick()
         assertEquals(1, saves)
         compose.onNodeWithText(context.getString(R.string.plan_create)).assertExists()
+    }
+
+    @Test
+    fun replacingAnUnreadablePlanAsksFirst() {
+        val answers = mutableListOf<String>()
+        val state = PlanBuilderUiState(
+            unreadable = UnreadablePlanReason.UNDECODABLE,
+            confirmReplace = true,
+            form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
+            earliestRaceDate = LocalDate.parse("2026-12-13")
+        )
+        val actions = PlanBuilderActions(onReplaceConfirmed = { answers += "yes" }, onReplaceDismissed = { answers += "no" })
+        compose.setContent { StrideTheme { PlanBuilderScreen(state, actions) } }
+        compose.onNodeWithText(context.getString(R.string.plan_replace_text)).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag(PLAN_REPLACE_CONFIRM_TAG).performClick()
+        assertEquals(listOf("no", "yes"), answers)
     }
 }

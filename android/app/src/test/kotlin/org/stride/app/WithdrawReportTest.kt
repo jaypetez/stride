@@ -12,7 +12,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.sync.MorningReportNotifier
+import org.stride.core.data.sync.SyncNews
+import org.stride.core.data.sync.SyncNewsNotifier
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
@@ -37,6 +40,29 @@ class WithdrawReportTest {
         override fun cancel() {
             cancelled++
         }
+    }
+
+    /** #1087: the run's may name a session, and the plan's offers to undo a change today no longer follows. */
+    @Test
+    fun aCheckInThatHoldsTodayTakesTheRunAndPlanNewsBack() = runTest {
+        val adaptation = DemoDataFixture(this, tmp.root).adaptation
+        val cancelled = mutableListOf<SyncNotification>()
+        val notifier = object : SyncNewsNotifier {
+            override fun canNotify() = true
+
+            override fun isAppOpen() = true
+
+            override fun notify(news: SyncNews) = Unit
+
+            override fun cancel(kind: SyncNotification) {
+                cancelled += kind
+            }
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { withdrawNewsWhenHeld(adaptation, notifier) }
+        adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(emptyList(), cancelled)
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertEquals(listOf(SyncNotification.RUN_SYNCED, SyncNotification.PLAN_CHANGED), cancelled)
     }
 
     @Test

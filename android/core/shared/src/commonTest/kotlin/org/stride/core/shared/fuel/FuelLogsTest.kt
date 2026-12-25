@@ -42,6 +42,20 @@ class FuelLogsTest {
         assertNull(FuelLogs.draft(after.copy(hasHealthFlags = true), listOf(run)), "no amounts with a health flag")
     }
 
+    /** The run's own page asks about that run, not the newest one. */
+    @Test
+    fun oneRunGetsItsOwnDraft() {
+        val later = run.copy(date = after.today, activityId = 8, sessionKey = null)
+        val runs = listOf(run, later)
+        assertEquals(8, FuelLogs.draft(after, runs)?.run?.activityId)
+        val own = assertNotNull(FuelLogs.draftFor(after, runs, 7))
+        assertEquals(FuelLogs.draft(after, listOf(run)), own)
+        assertEquals(12.0 to own.plannedG, own.toEntry(StomachComfort.BAD, 12.0).let { it.takenG to it.plannedG })
+        assertNull(FuelLogs.draftFor(after, runs, 9))
+        assertNull(FuelLogs.draftFor(after.copy(logs = listOf(own.toEntry(StomachComfort.GOOD))), runs, 7))
+        assertNull(FuelLogs.draftFor(after.copy(halted = true), runs, 7), "no amounts while coaching is stopped")
+    }
+
     @Test
     fun practiceCountsLoggedRunsOnly() {
         val none = count(after)

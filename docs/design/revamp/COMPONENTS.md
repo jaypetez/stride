@@ -188,6 +188,8 @@ RouteMap(marker = picked?.let(state.route::get))
 - With fewer than two samples, `Sparkline` is a dashed stub: write "Not enough data yet" next to it.
 - `SeasonStripChart` now fills planned weeks with `colorScheme.outline` instead of a cyan outline, so a key next to it needs that swatch. Its scrubbing is touch only: keep previous and next week buttons.
 
+A chart you can scrub is one TalkBack node with an adjustable value: swiping up or down steps through it point by point and speaks each one. A new chart gets this from `chartValues(count, selected, onSelect, valueText)` in its semantics.
+
 ## Rows and controls
 
 ```kotlin
@@ -247,6 +249,10 @@ Scaffold(
 
 The caller needs `@OptIn(ExperimentalMaterial3Api::class)` if the compiler asks for it. `EmptyState` draws an empty track around `icon`; stop passing `art` (the emoji are being retired).
 
+## Sheets, pickers and pull to refresh
+
+Material's versions are experimental, so only the design system opts in to them; `scripts/android-ui.test.mjs` fails when an app or feature file does. Use `StrideSheet`, `StrideDatePicker` (with `StrideDays` for the days on offer), `StrideTimePicker`, `StridePullToRefresh` and `rememberStrideTopBarScroll()`.
+
 ## Shared elements
 
 ```kotlin
@@ -262,4 +268,4 @@ Use the same key on both pages, e.g. `Modifier.strideSharedElement("run/$id/rout
 
 ## Tokens
 
-Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, copied by hand into `Color.kt`. The older groups are unchanged, so web and iOS are unaffected.
+Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, and `pnpm brand:android` writes them to `Color.kt` and `Tokens.kt` (colours, spacing, radii and motion). `pnpm test:scripts` fails when those files are stale. How the status colours look to colour-blind runners is in [`COLOUR-BLIND.md`](COLOUR-BLIND.md). The older groups are unchanged, so web and iOS are unaffected.

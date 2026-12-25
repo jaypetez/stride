@@ -20,6 +20,36 @@
     <string name="morning_report_ask_coach">Ask coach</string>
     <string name="morning_report_paused">Coaching is paused today</string>
     <string name="morning_report_paused_why">Open Stride to see why.</string>
+    <!-- What a lock screen that hides private content shows of the morning report. -->
+    <string name="morning_report_public">Your morning report is ready</string>
+    <!-- After a sync in the background (RVP-024). The channel names are also all a lock screen shows, so they stay neutral. -->
+    <string name="run_synced_channel">Run synced</string>
+    <string name="run_synced_channel_description">A new run is in, with the session it was matched to</string>
+    <string name="run_synced">Run synced</string>
+    <string name="run_synced_distance">Run synced: %1$s</string>
+    <plurals name="runs_synced">
+        <item quantity="one">%d run synced</item>
+        <item quantity="other">%d runs synced</item>
+    </plurals>
+    <string name="run_synced_session">It counts as your planned session: %1$s</string>
+    <string name="run_synced_open">Open it to see how it went.</string>
+    <string name="plan_changed_channel">Plan changed</string>
+    <string name="plan_changed_channel_description">Stride changed your plan by itself, with a button to undo it</string>
+    <string name="plan_changed">Your plan changed</string>
+    <string name="plan_changed_raise">Your training paces went up to match your fitness.</string>
+    <string name="plan_changed_gap">The days ahead were worked out again after your break from running.</string>
+    <string name="plan_changed_text">Open Stride to see what is different.</string>
+    <string name="plan_changed_undo">Undo</string>
+    <string name="plan_undo_done">Change undone</string>
+    <string name="plan_undo_done_text">Your plan is back to how it was.</string>
+    <string name="plan_undo_refused">Nothing was undone</string>
+    <string name="plan_undo_refused_text">This change can\'t be undone any more. Open Stride to see your plan.</string>
+    <string name="key_expires_channel">Garmin key expires</string>
+    <string name="key_expires_channel_description">A week before your Garmin key stops working</string>
+    <string name="key_expires">Your Garmin key expires soon</string>
+    <string name="key_expires_text">It works until %1$s. Add a new key to keep syncing.</string>
+    <string name="key_expired">Your Garmin key has expired</string>
+    <string name="key_expired_text">Add a new key to sync your runs again.</string>
     <string name="checkin_needs_plan">Make a plan first. The check-in then adjusts today\'s session.</string>
     <!-- Launcher shortcuts: the short label is best under 10 characters, the long one under 25. -->
     <string name="shortcut_session_short">Session</string>

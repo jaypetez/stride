@@ -33,6 +33,7 @@ import org.stride.core.science.plan.HAND
 import org.stride.core.science.plan.IllnessOptions
 import org.stride.core.science.plan.ReadinessPlanOptions
 import org.stride.core.science.plan.TodayAdaptationInput
+import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptForIllness
 import org.stride.core.science.plan.adaptForInjury
@@ -41,6 +42,7 @@ import org.stride.core.science.plan.applyReadinessToPlan
 import org.stride.core.science.plan.checkpointFor
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.detectGap
+import org.stride.core.science.plan.detectRunningGap
 import org.stride.core.science.plan.disruptionDanielsPlan
 import org.stride.core.science.plan.disruptionHandPlan
 import org.stride.core.science.plan.disruptionLived
@@ -54,7 +56,11 @@ import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.TrainingDay
+import org.stride.core.science.vdot.VdotAdjustmentKind
+import org.stride.core.science.vdot.VdotResolverAdjustment
 import org.stride.core.science.vdot.VdotSource
+import org.stride.core.science.vdot.detrainingFactor
 import org.stride.core.science.vdot.resolveCurrentVdot
 
 /**
@@ -178,6 +184,39 @@ class AdaptationGoldenTest {
 
     private fun obj(vararg parts: Map<String, JsonElement>): JsonObject = JsonObject(parts.fold(emptyMap()) { a, b -> a + b })
 
+    /** The rides of the case are training, but not running. */
+    private fun runningGapCase(c: GoldenCase): JsonElement {
+        val asOf: String = c.arg("asOf")
+        val lived = disruptionLived(disruptionHandPlan(c.arg("spec")), 40.0, asOf, c.arg("missed"))
+        val rode = c.arg<List<Int>>("rideDays").map { TrainingDay(DateKeys.addDays(asOf, -it), 5400.0) }
+        return encode(detectRunningGap(lived.progress, lived.dailyLoads + rode, lived.dailyLoads, asOf))
+    }
+
+    /** The resolver's factor covers the rest days, the break from running is longer: one factor in all. */
+    private fun gapVdotAfterRidesCase(c: GoldenCase): JsonElement {
+        val asOf: String = c.arg("asOf")
+        val days: Int = c.arg("days")
+        val rested: Int = c.arg("rested")
+        val factor = detrainingFactor(rested.toDouble())
+        val hand = disruptionHandPlan(HAND)
+        val plan = hand.copy(goal = hand.goal.copy(goalTimeSec = 2400.0))
+        val gap = TrainingGap(days, gapBand(days), DateKeys.addDays(asOf, -days), DateKeys.addDays(asOf, -1), false, emptyList())
+        val applied = VdotResolverAdjustment(VdotAdjustmentKind.DETRAINING, applied = true, factor = factor, gapDays = rested, note = "")
+        val current = GapCurrentVdot(
+            toFixed(c.arg<Double>("vdot") * factor, 1),
+            VdotSource.RACE,
+            if (rested > 0) listOf(applied) else emptyList()
+        )
+        val r = adaptForGap(plan, null, gap, GapOptions(DisruptionOptions(asOf), AthleteProfile(), current))
+        return obj(
+            mapOf(
+                "vdot" to encode(r.vdot),
+                "suggestedGoalSec" to encode(r.suggestedGoalSec),
+                "reason" to encode(r.result.reasons.first())
+            )
+        )
+    }
+
     @Test
     fun disruptionsGolden() {
         val low = DayReadiness(ReadinessLevel.LOW, 40)
@@ -193,6 +232,8 @@ class AdaptationGoldenTest {
                     val lived = disruptionLived(plan, 40.0, asOf, c.arg("missed"))
                     encode(detectGap(lived.progress, lived.dailyLoads, asOf))
                 },
+                "detectRunningGap" runs ::runningGapCase,
+                "gapVdotAfterRides" runs ::gapVdotAfterRidesCase,
                 "adaptForGap" runs { c ->
                     val hand = c.arg<String>("kind") == "hand"
                     val asOf: String = c.arg("asOf")

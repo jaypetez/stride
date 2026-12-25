@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +86,8 @@ data class PlanEditActions(
     val onRace: () -> Unit = {},
     val onTuneUp: () -> Unit = {},
     val onRemoveTuneUp: (String) -> Unit = {},
+    /** Move the race on a day (YYYY-MM-DD) to another one. */
+    val onMoveTuneUp: (String, LocalDate) -> Unit = { _, _ -> },
     val onApply: () -> Unit = {},
     val onAlternative: () -> Unit = {},
     val onCancel: () -> Unit = {}
@@ -138,6 +140,7 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
             onRace = viewModel::previewRace,
             onTuneUp = viewModel::previewTuneUp,
             onRemoveTuneUp = viewModel::previewRemoveTuneUp,
+            onMoveTuneUp = viewModel::previewMoveTuneUp,
             onApply = viewModel::apply,
             onAlternative = viewModel::previewAlternative,
             onCancel = viewModel::cancel
@@ -148,7 +151,6 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 }
 
 /** "Change your plan": each change is shown in plain words before it is made, and can be undone after. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanEditScreen(
     state: PlanEditUiState,
@@ -437,13 +439,23 @@ private fun RaceFields(state: PlanEditUiState, actions: PlanEditActions) {
 @Composable
 private fun TuneUpFields(state: PlanEditUiState, actions: PlanEditActions) {
     val f = state.form
-    state.tuneUps.forEach { t -> TuneUpLine(t, onRemove = { actions.onRemoveTuneUp(t.date) }) }
+    val earliest = state.today.plusDays(1)
+    val latest = state.raceDate?.minusDays(1)
+    state.tuneUps.forEach { t ->
+        TuneUpLine(
+            race = t,
+            earliest = earliest,
+            latest = latest,
+            onMove = { d -> actions.onMoveTuneUp(t.date, d) },
+            onRemove = { actions.onRemoveTuneUp(t.date) }
+        )
+    }
     DateField(
         label = stringResource(R.string.plan_race_date),
         date = f.tuneUpDate,
         onPick = { d -> actions.onEdit { it.copy(tuneUpDate = d) } },
-        earliest = state.today.plusDays(1),
-        latest = state.raceDate?.minusDays(1),
+        earliest = earliest,
+        latest = latest,
         tag = "plan.tuneUp.date"
     )
     FieldLabel(stringResource(R.string.plan_race_distance))
@@ -464,7 +476,8 @@ private fun TuneUpFields(state: PlanEditUiState, actions: PlanEditActions) {
 }
 
 @Composable
-private fun TuneUpLine(race: TuneUpRow, onRemove: () -> Unit) {
+private fun TuneUpLine(race: TuneUpRow, earliest: LocalDate, latest: LocalDate?, onMove: (LocalDate) -> Unit, onRemove: () -> Unit) {
+    var picking by rememberSaveable(race.date) { mutableStateOf(false) }
     val distance = Format.distanceWithUnit(race.distanceM, LocalUnitSystem.current, 1)
     val name = race.name?.takeIf { it.isNotBlank() } ?: distance
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -472,8 +485,23 @@ private fun TuneUpLine(race: TuneUpRow, onRemove: () -> Unit) {
             Text(text = isolated(name), style = MaterialTheme.typography.titleSmall)
             MutedText(listOf(Format.day(race.date), distance).filter { it != name }.joinToString(" · "))
         }
-        IconButton(onClick = onRemove, modifier = Modifier.testTag("plan.tuneUp.remove.${race.date}")) {
+        IconButton(onClick = { picking = true }, modifier = Modifier.size(48.dp).testTag("plan.tuneUp.move.${race.date}")) {
+            Icon(StrideIcon.Calendar.vector, contentDescription = stringResource(R.string.plan_tuneup_move, name))
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.size(48.dp).testTag("plan.tuneUp.remove.${race.date}")) {
             Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.plan_tuneup_remove, name))
         }
+    }
+    if (picking) {
+        PlanDatePicker(
+            initial = LocalDate.parse(race.date),
+            earliest = earliest,
+            latest = latest,
+            onPick = {
+                picking = false
+                onMove(it)
+            },
+            onDismiss = { picking = false }
+        )
     }
 }

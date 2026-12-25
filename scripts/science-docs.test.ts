@@ -135,6 +135,27 @@ describe('docs/science/daniels.md anchors', () => {
   });
 });
 
+// ---------------------------------------------------------------- fuelling (#1103)
+
+describe('docs/evidence/fuelling.md', () => {
+  const evidence = fs.readFileSync(path.join(ROOT, 'docs/evidence/fuelling.md'), 'utf8');
+
+  it('is linked from the methods page', () => {
+    expect(page).toContain('](../evidence/fuelling.md)');
+  });
+
+  it('names every fuelling constant beside its source, with the value the code uses', () => {
+    const rows = evidence.split('\n').filter((l) => l.startsWith('| `'));
+    for (const [name, value] of Object.entries(fuelling)) {
+      if (typeof value !== 'number') continue;
+      const cells = rows.find((l) => l.startsWith(`| \`${name}\` |`))?.split('|');
+      expect(cells, `${name} is in the table`).toBeDefined();
+      expect(cells?.[2].trim().split(' ')[0], name).toBe(String(value));
+      expect(cells?.[3], `${name} has a source`).toMatch(/\[\d\]|engineering default/);
+    }
+  });
+});
+
 // ---------------------------------------------------------------- Android (PLAN-066)
 
 describe('the Android "why this pace?" links', () => {
@@ -396,6 +417,9 @@ const VALUES: Record<string, string> = {
   MAX_RUN_MPS: `${runTrack.MAX_RUN_MPS} m/s`,
   GRADE_WINDOW_M: `${runTrack.GRADE_WINDOW_M} m`,
   HILLY_GAIN_M_PER_KM: `${runTrack.HILLY_GAIN_M_PER_KM} m/km`,
+  RECORDING_GAP_MIN_SEC: `${runTrack.RECORDING_GAP_MIN_SEC} s`,
+  RECORDING_GAP_SAMPLES: `${runTrack.RECORDING_GAP_SAMPLES} samples`,
+  RECORDING_GAP_MIN_MPS: `${runTrack.RECORDING_GAP_MIN_MPS} m/s`,
   SPLIT_BAR_SPAN: `${runTrack.SPLIT_BAR_SPAN}`,
   REVIEW_NORMAL_DAYS: `${weekReview.REVIEW_NORMAL_DAYS} days`,
   REVIEW_NORMAL_MIN: `${weekReview.REVIEW_NORMAL_MIN} readings`,

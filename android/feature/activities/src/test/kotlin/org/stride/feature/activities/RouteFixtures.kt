@@ -6,10 +6,15 @@ import kotlinx.datetime.TimeZone
 import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.data.sync.DetailsRetry
+import org.stride.core.data.sync.RunDetailsLoader
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.plan.ExecutionNoteCode
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.shared.fuel.FuelLogDraft
+import org.stride.core.shared.fuel.FuelledRun
 import org.stride.core.shared.runs.PlannedSessionLink
 import org.stride.core.shared.runs.RunExecutionView
 import org.stride.core.shared.runs.RunStepRow
@@ -34,8 +39,9 @@ internal fun DemoDataFixture.reviews() =
 internal fun DemoDataFixture.detailViewModel(
     id: Long,
     prefs: UserPreferences = this.prefs,
-    dispatcher: CoroutineDispatcher = this.dispatcher
-) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feels(), prefs, clock, dispatcher)
+    dispatcher: CoroutineDispatcher = this.dispatcher,
+    details: RunDetailsLoader = RunDetailsLoader { DetailsRetry.UNAVAILABLE }
+) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feels(), fuelHub, fuel, prefs, clock, details, dispatcher)
 
 internal fun DemoDataFixture.listViewModel(prefs: UserPreferences = this.prefs) =
     ActivitiesViewModel(activities, races, plans, planProgress, prefs, dispatcher)
@@ -74,6 +80,28 @@ internal val DEMO_EXECUTION = RunExecutionView(
     ),
     notes = listOf("Hills were allowed for.")
 )
+
+/** The same session with GPS lost for two reps, and with nothing but its totals. */
+internal val GAP_EXECUTION = RunExecutionView(
+    status = StepStatus.COULD_NOT_COMPARE,
+    statusText = StepStatus.COULD_NOT_COMPARE.text,
+    summary = "Part of this run was not recorded, so it could not be compared with the plan. What you ran still counts.",
+    steps = listOf(
+        step("Warm-up", key = false, planned = "2.0 km", actual = "2.0 km", pace = "5:32 /km", status = StepStatus.ON_TARGET),
+        step("Rep 1 of 3", key = true, planned = "1.0 km", actual = "1.0 km", pace = "3:58 /km", status = StepStatus.ON_TARGET),
+        step("Rep 2 of 3", key = true, planned = "1.0 km", actual = null, pace = null, status = StepStatus.COULD_NOT_COMPARE),
+        step("Rep 3 of 3", key = true, planned = "1.0 km", actual = null, pace = null, status = StepStatus.COULD_NOT_COMPARE)
+    ),
+    notes = listOf(ExecutionNoteCode.RECORDING_GAP.text)
+)
+internal val TOTALS_EXECUTION = GAP_EXECUTION.copy(
+    summary = "You ran the planned length. The single steps cannot be checked.",
+    steps = emptyList(),
+    notes = listOf(ExecutionNoteCode.SUMMARY_ONLY.text)
+)
+
+/** A two-hour run with 60 g planned, not logged yet. */
+internal val FUEL_DRAFT = FuelLogDraft(FuelledRun("2026-10-28", 120.0, activityId = 7), plannedG = 60.0)
 
 private fun step(label: String, key: Boolean, planned: String, actual: String?, pace: String?, status: StepStatus) = RunStepRow(
     label = label,

@@ -582,7 +582,16 @@ is a consensus recommendation for health, not a performance threshold.
   a bike ride does not prepare your legs for more running.
 
 No sport is converted into another: a ride never counts as "equal to" some
-kilometres of running.
+kilometres of running. Rides in place of runs are a break from running too:
+from three days on, the plan eases your return as after any break (see
+[missed days](#adaptation)). A ride does not end that break; your next run does,
+and one break eases the plan once.
+
+On the web dashboard and in the command line this has a limit. Strava data may
+only be kept for 7 days, and the daily loads that stay do not say which sport
+they came from. A day with only a ride therefore counts as a run again after a
+week. The Android and iOS apps keep your activities, so they do not have this
+limit.
 
 **Worked example.** A week with 200 load from runs and 90 from two rides is a
 total load of 290 and a running load of 200. You are as tired as 290 says, but
@@ -818,7 +827,11 @@ Days before today and every session already run stay as they are. No week
 ever holds more distance, load or quality sessions than the plan it replaces
 planned for it, with missed sessions counted as zero.
 
-- **A break** (days with no training that held a missed session). The bands
+- **A break** (days with no training that held a missed session). Three or
+  more days with other sports but no run count as well
+  ([`detectRunningGap`](../../packages/core/src/coach/disruptions.ts)): riding
+  keeps you fit, but does not keep your legs used to running. One or two such
+  days change nothing. The bands
   are anchored on Feely et al. 2023 (509,979 marathons: a 7-13 day disruption
   cost about 4.25%, more when 3-7 weeks out) and on Tables 9.1 and 9.2:
   - 1-2 days: carry on. One missed Q may move onto a later easy day of the
@@ -883,6 +896,9 @@ engineering defaults.
   `docs/science/daniels-verification.md`) is still open, so treat every
   "Daniels table" value as unverified until that page exists.
 - **The prediction range is barely tested.** See [predictions](#predictions).
+- **Race fuelling is general guidance.** The sources and limits of the
+  carbohydrate ranges, and which numbers are Stride's own, are on
+  [their own page](../evidence/fuelling.md).
 - **One VDOT fits one distance best.** Using the highest VDOT overstates
   fitness at your weaker distances.
 
@@ -1075,6 +1091,9 @@ that its value matches the code.
 | `MAX_RUN_MPS` | 8 m/s | run-track.ts | Faster than this is a GPS jump |
 | `GRADE_WINDOW_M` | 100 m | run-track.ts | Distance over which grade is measured |
 | `HILLY_GAIN_M_PER_KM` | 20 m/km | run-track.ts | Climb from which a long run counts as hilly |
+| `RECORDING_GAP_MIN_SEC` | 60 s | run-track.ts | A shorter hole in the recording is ignored |
+| `RECORDING_GAP_SAMPLES` | 4 samples | run-track.ts | A hole is also at least this many times the usual sampling |
+| `RECORDING_GAP_MIN_MPS` | 1.5 m/s | run-track.ts | Moving on at least this fast across a hole is running, not a stop |
 | `SPLIT_BAR_SPAN` | 0.5 | run-track.ts | How much slower than the fastest split gives the shortest bar |
 | `SPLIT_MIN_PART` | 5% | run-track.ts | A last split shorter than this share of the unit is dropped |
 | `SPLIT_LAP_TOLERANCE` | 2% | run-track.ts | Laps this close to the unit are used as splits |
@@ -1091,6 +1110,7 @@ that its value matches the code.
 | `TUNE_UP_MIN_DISTANCE_M` | 1,000 m | coach/plan-edit.ts | Shortest tune-up race |
 | `TUNE_UP_FREE_DISTANCE_M` | 5,000 m | coach/plan-edit.ts | A tune-up race up to this needs no recent run as long |
 | `GOAL_DATE_SEARCH_WEEKS` | 8 weeks | coach/plan-edit.ts | Later weeks tried for a race date that does not fit |
+| `RACE_CORRECTION_MAX_DAYS` | 3 days | coach/plan-edit.ts | How far a race may be brought forward to a date inside its shortest taper, in total since the plan was built or last re-planned with room for a taper; the plan then only gets easier |
 | `TUNE_UP_LONG_SHARE` | 50% | coach/plan-keep.ts | Share a long run keeps in the easy days around a tune-up race |
 | `TUNE_UP_WEEK_MARGIN` | 98% | coach/plan-keep.ts | Share of the planned week a tune-up week aims for |
 | `PAIN_STOP_DAYS` | 7 days | coach/pain.ts | Rest after severe pain or pain that changes the stride |

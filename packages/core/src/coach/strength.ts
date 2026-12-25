@@ -1,5 +1,5 @@
 /**
- * The strength scheduler (RVP strength lane): 0 to 3 short sessions a week
+ * The strength scheduler (RVP strength lane): 0 to 2 short sessions a week
  * placed around the running plan. It only reads the plan and never changes it.
  *
  * Order of the rules: caps (first weeks, peak, taper, race) lower the number of
@@ -21,15 +21,15 @@ import {
   strengthSessionId,
 } from './strength-library';
 
-/** Most sessions a week. */
-export const STRENGTH_MAX_PER_WEEK = 3;
+/** Most sessions a week, whatever is asked for: a stored preference of three counts as two. */
+export const STRENGTH_MAX_PER_WEEK = 2;
 /** The first weeks are easier: fewer sets, no hops, at most {@link STRENGTH_INTRO_MAX_PER_WEEK} sessions. */
 export const STRENGTH_INTRO_WEEKS = 3;
 export const STRENGTH_INTRO_MAX_PER_WEEK = 2;
 /** Most sessions in a week of each phase. */
 export const STRENGTH_PHASE_MAX: Record<StrengthPhase, number> = {
-  foundation: 3,
-  build: 3,
+  foundation: STRENGTH_MAX_PER_WEEK,
+  build: STRENGTH_MAX_PER_WEEK,
   peak: 1,
   light: 1,
 };
@@ -45,7 +45,7 @@ export const STRENGTH_FOUNDATION_WEEKS = 6;
 export const STRENGTH_PAIN_CLEAR_DAYS = 6;
 
 export interface StrengthPreferences {
-  /** 0 (off) to 3. */
+  /** 0 (off) to {@link STRENGTH_MAX_PER_WEEK}; more is read as that. */
   sessionsPerWeek: number;
   equipment: StrengthEquipment;
   minutes: StrengthMinutes;

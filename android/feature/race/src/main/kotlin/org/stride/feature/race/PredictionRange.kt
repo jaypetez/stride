@@ -66,7 +66,8 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
     val spoken = listOfNotNull(
         stringResource(R.string.race_prediction_spoken, prediction.rangeText),
         goalText,
-        goal.ratingText.takeIf { goal.rating != null }
+        goal.ratingText.takeIf { goal.rating != null },
+        prediction.evidenceText
     ).joinToString(". ")
     val scale = RangeScale(prediction.lowSec, prediction.highSec, goal.timeSec)
     Column(
@@ -109,6 +110,7 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
                 )
             )
         }
+        prediction.evidenceText?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

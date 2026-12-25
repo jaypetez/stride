@@ -12,7 +12,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 
 /*
- * The strength scheduler (RVP): 0 to 3 short sessions a week placed around the running plan. It only reads the plan and
+ * The strength scheduler (RVP): 0 to 2 short sessions a week placed around the running plan. It only reads the plan and
  * never changes it. Mirrors packages/core/src/coach/strength.ts; the golden strength.json pins it.
  *
  * Order of the rules: caps (first weeks, peak, taper, race) lower the number of sessions; the days that may hold one are
@@ -23,8 +23,8 @@ import org.stride.core.science.util.DateKeys
  * way), so every constant below is an engineering default. General information, not medical advice.
  */
 
-/** Most sessions a week. */
-const val STRENGTH_MAX_PER_WEEK = 3
+/** Most sessions a week, whatever is asked for: a stored preference of three counts as two. */
+const val STRENGTH_MAX_PER_WEEK = 2
 
 /** The first weeks are easier: fewer sets, no hops, at most [STRENGTH_INTRO_MAX_PER_WEEK] sessions. */
 const val STRENGTH_INTRO_WEEKS = 3
@@ -47,13 +47,13 @@ const val STRENGTH_PAIN_CLEAR_DAYS = 6
 
 /** Most sessions in a week of [phase]. */
 fun strengthPhaseMax(phase: StrengthPhase): Int = when (phase) {
-    StrengthPhase.FOUNDATION, StrengthPhase.BUILD -> 3
+    StrengthPhase.FOUNDATION, StrengthPhase.BUILD -> STRENGTH_MAX_PER_WEEK
     StrengthPhase.PEAK, StrengthPhase.LIGHT -> 1
 }
 
 @Serializable
 data class StrengthPreferences(
-    /** 0 (off) to 3. */
+    /** 0 (off) to [STRENGTH_MAX_PER_WEEK]; more is read as that. */
     val sessionsPerWeek: Int = 0,
     val equipment: StrengthEquipment = StrengthEquipment.NONE,
     /** One of [STRENGTH_MINUTES]. */

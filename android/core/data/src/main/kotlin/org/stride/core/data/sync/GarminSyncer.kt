@@ -8,6 +8,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -52,7 +53,8 @@ sealed interface SyncOutcome {
  * 1. **Incremental:** the last few days, so new runs appear first.
  * 2. **Backfill:** newest-first ≤ 28-day windows back to the configured window
  *    (default 180 days), resuming from a cursor stored in Room after each window.
- * 3. **FIT:** laps, streams and the GPS route (MAP-010, [FitRoutes]) for runs that don't have streams yet.
+ * 3. **FIT:** laps, streams and the GPS route (MAP-010, [FitRoutes]) for runs that don't have streams yet. One that fails is
+ *    tried again less and less often, then only from the run page ([FitRetry], [retryDetails]).
  *    Runs imported before routes existed get one when their FIT file is next downloaded.
  *
  * Metrics are recomputed after the incremental week and after each backfill window from
@@ -80,7 +82,7 @@ class GarminSyncer @Inject constructor(
     private val adapter: PlanAdapter,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
-) {
+) : RunDetailsLoader {
     private class Abort(val error: GarminError) : Exception()
 
     /** Demo mode was entered partway (#882): stop before anything of the real sync reaches the demo database. */
@@ -185,39 +187,8 @@ class GarminSyncer @Inject constructor(
             )
         }
 
-        // 3. FIT files for runs without streams (newest first).
-        val givenUp = prefs.unreadableFits().filterValues { it >= MAX_UNREADABLE_FIT_TRIES }.keys
-        val missing = db.activityDao().idsMissingStreams(RUN_SPORTS).filterNot { it in givenUp }
-        missing.forEachIndexed { i, id ->
-            status.update(SyncProgress.Running(SyncPhase.DETAILS, i, missing.size))
-            when (val fit = client.fitFile(id)) {
-                is StrideResult.Err -> if (fit.error.isFatal()) throw Abort(fit.error)
-
-                is StrideResult.Ok -> {
-                    // Only runs are fetched, so a FIT file without a session message still gets run cadence.
-                    when (val parsed = FitParser.parse(fit.value, id, fallbackIsRun = true)) {
-                        is StrideResult.Ok -> {
-                            ensureStillOn(db)
-                            val route = FitRoutes.from(parsed.value)
-                            db.withTransaction {
-                                db.lapDao().replace(id, parsed.value.laps.map { it.toEntity() })
-                                db.streamDao().upsert(parsed.value.streams.toEntity())
-                                // No GPS (treadmill, indoor): no route row, and none left from an earlier import.
-                                if (route != null) db.routeDao().upsert(route.toEntity()) else db.routeDao().delete(id)
-                                db.activityDao().markHasStreams(id)
-                            }
-                            db.activityDao().get(id)?.let { e -> changes.note(listOf(e.toModel()), newIds = setOf(id)) }
-                        }
-
-                        // An unparseable FIT is skipped: summary-level metrics still work.
-                        is StrideResult.Err -> {
-                            StrideLog.w(TAG, "skipped an unreadable FIT file: ${parsed.error}")
-                            prefs.noteUnreadableFit(id)
-                        }
-                    }
-                }
-            }
-        }
+        // 3. FIT files for runs without streams.
+        fetchMissingDetails(db, changes)
 
         // Final pass: FIT streams refine the summary-level metrics computed above.
         ensureStillOn(db)
@@ -237,6 +208,131 @@ class GarminSyncer @Inject constructor(
         prefs.setLastSyncFailure(null)
         status.update(SyncProgress.Succeeded(now, newIds.size))
         return SyncOutcome.Success(newIds.size)
+    }
+
+    /**
+     * Newest first, but files that failed before come last, wait longer each time and are given up on ([FitRetry]).
+     *
+     * A lost connection says nothing about a file: it costs none of its tries, the file only steps behind the others for
+     * the next sync. A server error does count, as Garmin had just listed the runs, unless [MAX_OUTAGES] files in a row got
+     * no answer: then Garmin is down. Of those only the last counts, so the next sync asks for another file in its place.
+     */
+    private suspend fun fetchMissingDetails(db: StrideDatabase, changes: ChangeTracker) {
+        val memory = prefs.syncMemory
+        val missing = FitRetry.queue(
+            db.activityDao().idsMissingStreams(RUN_SPORTS),
+            memory.fitFailures.first(),
+            clock.now().epochSecond,
+            memory.fitUnanswered.first()
+        )
+        var outages = 0
+        // Files a server error was the answer for, until the next answer tells whether Garmin itself is down.
+        val refused = mutableListOf<Long>()
+        try {
+            for ((i, id) in missing.withIndex()) {
+                status.update(SyncProgress.Running(SyncPhase.DETAILS, i, missing.size))
+                val error = fetchDetails(db, id)
+                if (error?.isFatal() == true) throw Abort(error)
+                when (error) {
+                    null -> db.activityDao().get(id)?.let { e -> changes.note(listOf(e.toModel()), newIds = setOf(id)) }
+                    is GarminError.Network -> memory.noteFitUnanswered(id, clock.now().epochSecond)
+                    else -> refused += id
+                }
+                if (error is GarminError.Network || error is GarminError.Server) {
+                    outages++
+                } else {
+                    outages = 0
+                    noteFailures(refused)
+                }
+                if (outages == MAX_OUTAGES) {
+                    refused.retainAll { it == id }
+                    break
+                }
+            }
+        } finally {
+            // Also when Garmin asks to wait or the worker is stopped: those files did fail.
+            withContext(NonCancellable) { noteFailures(refused) }
+        }
+    }
+
+    private suspend fun noteFailures(ids: MutableList<Long>) {
+        while (ids.isNotEmpty()) prefs.syncMemory.noteFitFailure(ids.removeAt(0), clock.now().epochSecond)
+    }
+
+    /** Downloads one run's FIT file and stores its laps, streams and route; the error when there is no file to read. */
+    private suspend fun fetchDetails(db: StrideDatabase, id: Long): GarminError? {
+        val bytes = when (val fit = client.fitFile(id)) {
+            is StrideResult.Err -> return fit.error
+            is StrideResult.Ok -> fit.value
+        }
+        // Only runs are fetched, so a FIT file without a session message still gets run cadence.
+        val run = when (val parsed = FitParser.parse(bytes, id, fallbackIsRun = true)) {
+            // An unparseable FIT is skipped: summary-level metrics still work.
+            is StrideResult.Err -> {
+                StrideLog.w(TAG, "skipped an unreadable FIT file: ${parsed.error}")
+                return GarminError.Parse("fit")
+            }
+
+            is StrideResult.Ok -> parsed.value
+        }
+        ensureStillOn(db)
+        val route = FitRoutes.from(run)
+        db.withTransaction {
+            db.lapDao().replace(id, run.laps.map { it.toEntity() })
+            db.streamDao().upsert(run.streams.toEntity())
+            // No GPS (treadmill, indoor): no route row, and none left from an earlier import.
+            if (route != null) db.routeDao().upsert(route.toEntity()) else db.routeDao().delete(id)
+            db.activityDao().markHasStreams(id)
+        }
+        prefs.syncMemory.clearFitFailure(id)
+        return null
+    }
+
+    @Suppress("TooGenericExceptionCaught") // any failure is an answer for the run page; cancellation is rethrown
+    override suspend fun retryDetails(activityId: Long): DetailsRetry = lock.withLock {
+        withContext(io) {
+            if (prefs.current().demoMode || holder.isDemo) return@withContext DetailsRetry.UNAVAILABLE
+            try {
+                retry(holder.db, activityId)
+            } catch (cancelled: CancellationException) {
+                // The page was left. As for a cancelled sync: streams just stored must still be computed.
+                withContext(NonCancellable) { recomputeWhatWasImported() }
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "a run's detail could not be fetched", e)
+                DetailsRetry.UNAVAILABLE
+            }
+        }
+    }
+
+    private suspend fun retry(db: StrideDatabase, id: Long): DetailsRetry {
+        // Gone, or fetched by a sync this waited for.
+        val stored = db.activityDao().get(id) ?: return DetailsRetry.UNAVAILABLE
+        if (stored.hasStreams) return DetailsRetry.LOADED
+        return when (fetchDetails(db, id)) {
+            null -> {
+                ensureStillOn(db)
+                recomputer.recompute(setOf(id), stored.localDate)
+                refreshPlanProgress()
+                DetailsRetry.LOADED
+            }
+
+            GarminError.KeyMissing -> DetailsRetry.KEY
+
+            GarminError.KeyInvalid -> {
+                prefs.setGarminKeyRejected(true)
+                DetailsRetry.KEY
+            }
+
+            is GarminError.Network -> DetailsRetry.OFFLINE
+
+            is GarminError.RateLimited -> DetailsRetry.BUSY
+
+            else -> {
+                prefs.syncMemory.noteFitFailure(id, clock.now().epochSecond)
+                DetailsRetry.UNAVAILABLE
+            }
+        }
     }
 
     /** Throws [DemoEntered] once the holder no longer serves [db], the real database this sync started on. */
@@ -414,11 +510,8 @@ class GarminSyncer @Inject constructor(
         const val WINDOW_DAYS = 28
         const val INCREMENTAL_DAYS = 7
 
-        /**
-         * Downloads of a FIT file that cannot be read before the sync stops asking for it. More than one, because a
-         * download can be cut short. An engineering default.
-         */
-        const val MAX_UNREADABLE_FIT_TRIES = 3
+        /** Detail downloads in a row that find no connection or a broken Garmin before the sync stops asking. An engineering default. */
+        const val MAX_OUTAGES = 3
 
         /** Requests one window may spend on finding deleted activities, so an odd answer cannot flood Garmin. */
         const val MAX_DELETION_CHECKS = 20

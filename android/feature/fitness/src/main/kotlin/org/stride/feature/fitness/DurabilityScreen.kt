@@ -1,5 +1,6 @@
 package org.stride.feature.fitness
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -113,6 +115,7 @@ fun DurabilityScreen(
                     text = stringResource(R.string.durability_method, DURABILITY_BLOCK_WEEKS),
                     style = MaterialTheme.typography.bodyLarge
                 )
+                Text(text = stringResource(R.string.durability_limits), style = MaterialTheme.typography.bodyLarge)
                 Text(text = trend.caveat, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 AskCoachButton(onAskCoach)
             }
@@ -143,6 +146,7 @@ private fun DurabilityHeadline(trend: DurabilityTrend, point: DurabilityPoint) {
 @Composable
 private fun DurabilityChart(points: List<DurabilityPoint>, picked: Int?, onPick: (Int?) -> Unit) {
     val colors = StrideTheme.colors
+    val resources = LocalResources.current
     val name = stringResource(R.string.durability_series)
     val losses = points.map { it.lossPct }
     val axis = ChartMath.scale(losses, listOf(0.0, DURABILITY_FADED_PCT), targetTicks = 3)
@@ -163,23 +167,25 @@ private fun DurabilityChart(points: List<DurabilityPoint>, picked: Int?, onPick:
         height = CHART_HEIGHT,
         selectedIndex = picked,
         onSelectedIndexChange = onPick,
+        selectionLabel = { shortDate(points[it].date) },
         showBubble = false,
-        yLabel = { "${Format.number(it, 0)}%" }
+        yLabel = { "${Format.number(it, 0)}%" },
+        stepValue = { resources.lossText(it) }
     )
 }
 
 /** "4.0% lost late on", or gained when the last third was the better one. */
-@Composable
-private fun lossText(lossPct: Double): String =
-    stringResource(if (lossPct < 0) R.string.durability_gained else R.string.durability_lost, Format.number(abs(lossPct), 1))
+private fun Resources.lossText(lossPct: Double): String =
+    getString(if (lossPct < 0) R.string.durability_gained else R.string.durability_lost, Format.number(abs(lossPct), 1))
 
 /** Every run behind the page: the compared ones with their loss, then the left-out ones with the reason. */
 @Composable
 private fun RunList(trend: DurabilityTrend, onOpenRun: (Long) -> Unit) {
     if (trend.points.isNotEmpty()) {
         StrideCard(title = stringResource(R.string.durability_compared)) {
+            val resources = LocalResources.current
             trend.points.asReversed().forEach { p ->
-                RunRow(shortDate(p.date), lossText(p.lossPct), p.activityId, onOpenRun)
+                RunRow(shortDate(p.date), resources.lossText(p.lossPct), p.activityId, onOpenRun)
             }
         }
     }

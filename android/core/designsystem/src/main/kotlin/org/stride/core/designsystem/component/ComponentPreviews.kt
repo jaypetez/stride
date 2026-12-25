@@ -2,6 +2,7 @@ package org.stride.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,8 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.LocalTime
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
 import org.stride.core.designsystem.icon.StrideIcon
@@ -80,7 +84,7 @@ object ComponentShowcase {
     fun Chrome() = Showcase {
         StrideTopAppBar(title = "Activity", onBack = {})
         SectionHeader(title = "This week")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusPill(text = "Fresh", color = StrideTheme.colors.fresh)
             StatusPill(text = "Productive", color = StrideTheme.colors.productive)
             StatusPill(text = "Overreaching", color = StrideTheme.colors.overreaching)
@@ -187,6 +191,78 @@ object ComponentShowcase {
         SkeletonCard()
     }
 
+    /** The grouped list of You and Connections, and the notice above it. */
+    @Composable
+    fun Groups() = Showcase {
+        NoticeCard(
+            title = "Your Garmin key expires soon",
+            text = "Paste a new one before 14 Jan to keep syncing.",
+            icon = Icons.Outlined.Link,
+            actions = { StrideTextButton(text = "Update key", onClick = {}) }
+        )
+        RowGroup {
+            LinkRow(title = "Connections", onClick = {}, subtitle = "Garmin, 2 hours ago", icon = StrideIcon.Watch.vector)
+            SwitchRow(title = "Morning report", subtitle = "Every day at 7:00", checked = true, onChange = {})
+            SwitchRow(title = "Dynamic colour", subtitle = "Use colours from your wallpaper", checked = false, onChange = {})
+            GroupItem { Text("Anything else a group holds", style = MaterialTheme.typography.bodyMedium) }
+            LinkRow(title = "Coach", onClick = {}, trailing = { StatusPill("On", StrideTheme.colors.positive) })
+            LinkRow(title = "Delete everything", onClick = {}, critical = true)
+        }
+        RowGroup { LinkRow(title = "Not available", onClick = {}, enabled = false) }
+    }
+
+    /** The mark, the wordmark, the leaning tag, the way through a few steps and the track drawings. */
+    @Composable
+    fun Brand() = Showcase {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            StrideMark()
+            StrideWordmark()
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LeanTag("Today")
+            LeanTag("New PR", color = StrideTheme.colors.fitness, contentColor = MaterialTheme.colorScheme.background)
+        }
+        StepLane(step = 3, count = 7)
+        TrackSceneKind.entries.forEach { TrackScene(kind = it) }
+    }
+
+    /** A page while it loads. */
+    @Composable
+    fun Loading() = Showcase { SkeletonScreen() }
+
+    /** The dialogs are windows of their own, so each is shown alone. */
+    @Composable
+    fun DatePickerDialog() = StrideDatePicker(
+        initial = LocalDate.of(2027, 2, 14),
+        buttons = PickerButtons("OK", "Cancel"),
+        onPick = {},
+        onDismiss = {},
+        days = StrideDays(earliest = LocalDate.of(2027, 2, 8))
+    )
+
+    @Composable
+    fun TimePickerDialog(typed: Boolean) = StrideTimePicker(
+        title = if (typed) "Start time" else "Morning report",
+        initial = LocalTime.of(7, 30),
+        is24Hour = true,
+        buttons = PickerButtons("OK", "Cancel"),
+        onPick = {},
+        onDismiss = {},
+        typed = typed
+    )
+
+    @Composable
+    fun Sheet() = StrideSheet(onDismiss = {}) {
+        Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Adjust today", style = MaterialTheme.typography.titleLarge)
+            StrideButton(text = "Move it", onClick = {})
+            StrideOutlinedButton(text = "Make it shorter", onClick = {})
+        }
+    }
+
     @Composable
     private fun Showcase(content: @Composable () -> Unit) {
         Surface(color = MaterialTheme.colorScheme.background) {
@@ -226,3 +302,11 @@ private fun BodyPreview() = StrideTheme { ComponentShowcase.Body() }
 @ThemePreviews
 @Composable
 private fun ControlsPreview() = StrideTheme { ComponentShowcase.Controls() }
+
+@ThemePreviews
+@Composable
+private fun GroupsPreview() = StrideTheme { ComponentShowcase.Groups() }
+
+@ThemePreviews
+@Composable
+private fun BrandPreview() = StrideTheme { ComponentShowcase.Brand() }

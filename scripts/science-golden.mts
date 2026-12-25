@@ -47,9 +47,11 @@ import {
   adaptPlanForToday,
   applyReadinessToPlan,
   detectGap,
+  detectRunningGap,
   effectiveWeekLoads,
   gapBand,
   gapReturnDays,
+  type HeldDays,
   illnessHeld,
 } from '../packages/core/src/coach/disruptions.ts';
 import { type ExecutionOptions, executionReport } from '../packages/core/src/coach/execution.ts';
@@ -281,6 +283,7 @@ import {
   type DurabilityOptions,
   type DurabilityReason,
   type DurabilityRun,
+  durabilityRunsMissing,
   durabilityTrend,
   runDurability,
 } from '../packages/core/src/science/durability.ts';
@@ -415,8 +418,10 @@ import {
 } from '../packages/core/src/science/vdot-resolver.ts';
 import {
   EASY,
+  frozenGps,
   INTERVALS,
   LONG,
+  lostSamples,
   session as plannedSession,
   REVIEW_PLAN,
   reps,
@@ -480,7 +485,9 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'profile-rules.json',
   'race-cockpit.json',
   'race-day.json',
+  'race-evidence.json',
   'sync-recompute.json',
+  'today-answer.json',
   'today-screen.json',
   'today-widget.json',
   'watch-workouts.json',
@@ -7608,6 +7615,29 @@ function disruptionsFile(): GoldenFile {
     });
   }
 
+  // Rides in place of runs (#1102): a break from running, unless it is too short to ease anything.
+  for (const [name, asOf, missed, rideDays] of [
+    ['4 days on the bike: a break from running', '2026-03-13', 4, [1, 2, 3, 4]],
+    ['2 days on the bike: not a break', '2026-03-11', 2, [1, 2]],
+    ['4 days off with one ride: the longer break from running', '2026-03-13', 4, [2]],
+    ['no rides: the same break as before', '2026-03-13', 4, []],
+    ['rest, then a ride today: the break is not over', '2026-03-13', 4, [0]],
+    ['a planned rest day, then a ride today: there is no break yet', '2026-03-10', 1, [0]],
+    ['2 days off, then a ride: still no run', '2026-03-12', 3, [1]],
+  ] as [string, string, number, number[]][]) {
+    run(cases, name, 'detectRunningGap', { spec: HAND, asOf, missed, rideDays }, (i) => {
+      const plan = disruptionHandPlan([...i.spec]);
+      const lived = disruptionLived(plan, 40, i.asOf, i.missed);
+      const rode = i.rideDays.map((n) => ({ date: addDays(i.asOf, -n), durationSec: 5400 }));
+      return detectRunningGap(
+        lived.progress,
+        [...lived.dailyLoads, ...rode],
+        lived.dailyLoads,
+        i.asOf,
+      );
+    });
+  }
+
   // adaptForGap: every band. 1-6 days on the hand plan; 7+ on a 12-week Daniels 10k
   // (buildAthletePlan from 50 km/week at VDOT 50, goal 40:00) re-planned through replan.
   const gapCases: Array<[string, 'hand' | 'daniels', string, number]> = [
@@ -7659,6 +7689,42 @@ function disruptionsFile(): GoldenFile {
         returnPhases: r.returnPlan?.phases ?? null,
         ...disruptionSummary(r, r.plan, lived.progress, i.asOf),
       };
+    });
+  }
+
+  // Rides that end the rest but not the break from running: the resolver's factor covers `rested` days, the break is longer.
+  for (const [name, days, rested] of [
+    ['10 days without running, 8 of them rest', 10, 8],
+    ['20 days without running, 9 of them rest, goal downgrade', 20, 9],
+    ['10 days, all rest: nothing left to apply', 10, 10],
+    ['10 days, no rest long enough for a factor', 10, 0],
+  ] as [string, number, number][]) {
+    run(cases, name, 'gapVdotAfterRides', { asOf: '2026-04-15', days, rested, vdot: 50 }, (i) => {
+      const factor = detrainingFactor(i.rested);
+      const plan = disruptionHandPlan(HAND);
+      const goal = { ...plan.goal, goalTimeSec: 2400 };
+      const gap = {
+        days: i.days,
+        band: gapBand(i.days),
+        firstDay: addDays(i.asOf, -i.days),
+        lastDay: addDays(i.asOf, -1),
+        ongoing: false,
+        missedKeys: [],
+      };
+      const r = adaptForGap({ ...plan, goal }, null, gap, {
+        asOf: i.asOf,
+        profile: profile({}),
+        runs: [],
+        currentVdot: {
+          vdot: Number((i.vdot * factor).toFixed(1)),
+          source: 'race',
+          adjustments:
+            i.rested > 0
+              ? [{ kind: 'detraining', applied: true, factor, gapDays: i.rested, note: '' }]
+              : [],
+        },
+      });
+      return { vdot: r.vdot, suggestedGoalSec: r.suggestedGoalSec ?? null, reason: r.reasons[0] };
     });
   }
 
@@ -7798,7 +7864,9 @@ function disruptionsFile(): GoldenFile {
       gapReturnDays: SRC,
       classifyIllness: 'packages/core/src/coach/safety.ts',
       detectGap: SRC,
+      detectRunningGap: SRC,
       adaptForGap: SRC,
+      gapVdotAfterRides: SRC,
       adaptForIllness: SRC,
       adaptForInjury: SRC,
       adaptPlanForToday: SRC,
@@ -9346,15 +9414,25 @@ function editDanielsPlan(): TrainingPlan {
 
 /** An edited plan's rows with what the edits store on it (the days' words are in `changes`). */
 const editPlanView = (p: TrainingPlan | null) =>
-  p ? { ...replanPlanView(p), goal: p.goal, tuneUps: p.tuneUps, holds: p.holds } : null;
+  p
+    ? {
+        ...replanPlanView(p),
+        goal: p.goal,
+        tuneUps: p.tuneUps,
+        holds: p.holds,
+        raceBuiltFor: p.raceBuiltFor,
+      }
+    : null;
 
-function planEditFile(): GoldenFile {
-  const cases: GoldenCase[] = [];
-  type Kind = 'hand' | 'daniels';
+type PlanEditKind = 'hand' | 'daniels';
+
+/** The scenes and the `editPlan` cases of the two plan-edit goldens. */
+function planEditCases(cases: GoldenCase[]) {
+  type Kind = PlanEditKind;
   const HANDS = ['RQEQERL', 'RQEQERL', 'RQEQERL', 'REEEERX'];
   const D = (n: number) => addDays(D_START, n);
   /** The plan lived to `asOf`, with `first` edits already saved. */
-  const scene = (i: { kind: Kind; asOf: string; first: PlanEditRequest[] }) => {
+  const scene = (i: { kind: Kind; asOf: string; first: PlanEditRequest[]; held?: HeldDays[] }) => {
     let plan = i.kind === 'hand' ? disruptionHandPlan(HANDS) : editDanielsPlan();
     const lived = disruptionLived(plan, 50, i.asOf, 0);
     const opts = {
@@ -9368,7 +9446,11 @@ function planEditFile(): GoldenFile {
       if (!next) throw new Error(`golden setup edit refused: ${JSON.stringify(q)}`);
       plan = next;
     }
-    return { plan, progress: lived.progress, opts };
+    return {
+      plan,
+      progress: lived.progress,
+      opts: { ...opts, ...(i.held ? { held: i.held } : {}) },
+    };
   };
   const edit = (
     name: string,
@@ -9376,8 +9458,9 @@ function planEditFile(): GoldenFile {
     asOf: string,
     request: PlanEditRequest,
     first: PlanEditRequest[] = [],
+    held?: HeldDays[],
   ) =>
-    run(cases, name, 'editPlan', { kind, asOf, first, request }, (i) => {
+    run(cases, name, 'editPlan', { kind, asOf, first, request, ...(held ? { held } : {}) }, (i) => {
       const s = scene(i);
       const { plan, ...rest } = editPlan(s.plan, s.progress, i.request, s.opts);
       const ctx = {
@@ -9388,6 +9471,13 @@ function planEditFile(): GoldenFile {
       const accepted = plan ? acceptedFindings(plan, s.progress, s.opts.asOf, ctx, s.plan) : null;
       return { ...rest, accepted, plan: editPlanView(plan) };
     });
+  return { D, scene, edit };
+}
+
+function planEditFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  type Kind = PlanEditKind;
+  const { D, scene, edit } = planEditCases(cases);
 
   edit('move to a rest day', 'hand', D(7), { kind: 'move', from: D(8), to: D(7) });
   edit('move next to a hard day', 'hand', D(7), { kind: 'move', from: D(8), to: D(9) });
@@ -9573,6 +9663,247 @@ function planEditFile(): GoldenFile {
     notes: [
       'plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes',
       'edits never add load to a week except a rebuild, which replan guards',
+    ],
+    cases,
+  };
+}
+
+/** Moving a tune-up race in one step, and a new race date that is too close. */
+/** RVP-043: the weekly-volume tile over runs alone (`MetricInput.runDays`), beside loads that count every sport. */
+function metricVolumeRunsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = '2026-11-08';
+  const day = (back: number, tss: number, distanceM: number): DailyLoad => ({
+    date: addDays(asOf, -back),
+    tss,
+    durationSec: 3600,
+    distanceM,
+    method: 'rtss',
+    activityIds: [],
+  });
+  const base: MetricInput = {
+    // Two weeks: an 8 km run every other day, and a 40 km ride on the third day of each week.
+    dailyLoads: Array.from({ length: 14 }, (_, k) => k)
+      .filter((k) => k % 2 === 0 || k % 7 === 3)
+      .map((k) => day(k, 50, (k % 2 === 0 ? 8000 : 0) + (k % 7 === 3 ? 40_000 : 0)))
+      .reverse(),
+    wellness: [],
+    intensity: [],
+    experienceLevel: 'intermediate',
+    vdotSteps: [],
+    vdotNow: null,
+    prediction: null,
+  };
+  const runDays = [12, 10, 8, 6, 4, 2, 0].map((k) => ({
+    date: addDays(asOf, -k),
+    distanceM: 8000,
+  }));
+  const volume = (name: string, input: MetricInput) =>
+    run(
+      cases,
+      name,
+      'metricDetail',
+      { input, asOf, ids: ['weeklyVolume'] as const, range: '4w' },
+      (i) => i.ids.map((id) => metricDetail(id, '4w', i.input as MetricInput, i.asOf)),
+    );
+  volume('every sport, as before', base);
+  volume('runs alone', { ...base, runDays });
+  volume('rides and no run this week', {
+    ...base,
+    runDays: runDays.filter((d) => d.date <= '2026-11-01'),
+  });
+  volume('no run ever', { ...base, runDays: [] });
+  return {
+    file: 'metric-volume-runs.json',
+    description:
+      'The weekly-volume metric with and without MetricInput.runDays: with it the distance is the runs alone, as the week review and the plan count it; the load still counts every sport.',
+    functions: { metricDetail: 'packages/core/src/metrics/tiles.ts' },
+    notes: ['Without runDays the output is the one metric-tiles.json pins.'],
+    cases,
+  };
+}
+
+function planEditRacesFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const { D, edit } = planEditCases(cases);
+  const race: PlanEditRequest = {
+    kind: 'add_tune_up',
+    date: D(41),
+    distanceM: 5000,
+    name: 'Park 5k',
+  };
+  const move = (to: number, from = 41): PlanEditRequest => ({
+    kind: 'move_tune_up',
+    from: D(from),
+    to: D(to),
+  });
+  edit('a week later', 'daniels', D(22), move(48), [race]);
+  edit('a week earlier', 'daniels', D(22), move(34), [race]);
+  edit('to a rest day of the same week', 'daniels', D(22), move(40), [race]);
+  edit('to a hard day', 'daniels', D(22), move(45), [race]);
+  edit('in the last three weeks', 'daniels', D(22), move(69, 64), [{ ...race, date: D(64) }]);
+  edit('past a second race', 'daniels', D(22), move(64), [race, { ...race, date: D(55) }]);
+  edit('too close to a second race', 'daniels', D(22), move(57), [race, { ...race, date: D(55) }]);
+  edit('too close to the goal race', 'daniels', D(22), move(81), [race]);
+  edit('to a passed day', 'daniels', D(22), move(20), [race]);
+  edit('to the same day', 'daniels', D(22), move(41), [race]);
+  edit('no race that day', 'daniels', D(22), move(48, 42), [race]);
+  edit('to a day off', 'daniels', D(22), move(52), [
+    race,
+    { kind: 'time_off', from: D(51), to: D(53) },
+  ]);
+  edit('with days off elsewhere', 'daniels', D(22), move(62), [
+    race,
+    { kind: 'time_off', from: D(24), to: D(27) },
+  ]);
+  const ill = [{ from: D(22), to: D(27) }];
+  edit('to a held day', 'daniels', D(22), move(27), [race], ill);
+  edit('with held days', 'daniels', D(22), move(48), [race], ill);
+  edit('off a held day', 'daniels', D(22), move(48, 26), [{ ...race, date: D(26) }], ill);
+  edit(
+    'take a race off a held day',
+    'daniels',
+    D(22),
+    { kind: 'remove_tune_up', date: D(26) },
+    [{ ...race, date: D(26) }],
+    ill,
+  );
+
+  edit('goal race too close', 'daniels', D(22), { kind: 'goal', date: D(26) });
+  edit('goal race just far enough', 'daniels', D(22), { kind: 'goal', date: D(32) });
+  edit('a half marathon too close', 'daniels', D(22), {
+    kind: 'goal',
+    date: D(33),
+    distance: 'half',
+  });
+  edit('goal race brought forward in race week', 'daniels', D(77), { kind: 'goal', date: D(81) });
+  edit('goal race corrected by a day with a new goal time', 'daniels', D(75), {
+    kind: 'goal',
+    date: D(82),
+    goalTimeSec: 2640,
+  });
+  edit('goal race corrected past a tune-up race', 'daniels', D(74), { kind: 'goal', date: D(80) }, [
+    { ...race, date: D(76) },
+  ]);
+  edit('goal race at the minimum corrected by a day', 'daniels', D(73), {
+    kind: 'goal',
+    date: D(82),
+  });
+  edit('goal race just outside the minimum corrected into it', 'daniels', D(71), {
+    kind: 'goal',
+    date: D(80),
+  });
+  edit('goal race just outside the minimum, four days earlier', 'daniels', D(71), {
+    kind: 'goal',
+    date: D(79),
+  });
+  const oneDay: PlanEditRequest = { kind: 'goal', date: D(82) };
+  const threeDays: PlanEditRequest = { kind: 'goal', date: D(80) };
+  edit('goal race corrected a second time', 'daniels', D(73), threeDays, [oneDay]);
+  edit(
+    'goal race corrected by more than the limit in total',
+    'daniels',
+    D(73),
+    { kind: 'goal', date: D(79) },
+    [oneDay],
+  );
+  edit('goal race corrected again at the limit', 'daniels', D(73), { kind: 'goal', date: D(79) }, [
+    oneDay,
+    threeDays,
+  ]);
+  const between: [string, PlanEditRequest][] = [
+    ['a new name', { kind: 'goal', name: 'City 10k' }],
+    ['a new goal time', { kind: 'goal', goalTimeSec: 2700 }],
+    ['other running days', { kind: 'days', runDaysPerWeek: 4 }],
+    ['the race a day later', { kind: 'goal', date: D(81) }],
+  ];
+  const fourDays: PlanEditRequest = { kind: 'goal', date: D(79) };
+  for (const [words, request] of between) {
+    edit(`after a correction: ${words}`, 'daniels', D(74), request, [threeDays]);
+    edit(`corrected past the limit after ${words}`, 'daniels', D(74), fourDays, [
+      threeDays,
+      request,
+    ]);
+  }
+  edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
+  const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
+    R: ['rest', 0],
+    E: ['easy', 45],
+    I: ['interval', 60],
+    T: ['threshold', 60],
+    L: ['long', 100],
+    X: ['race', 100],
+  };
+  const shapes: [string, string[]][] = [
+    ['a race in a week that ramps too fast', ['RERERER', 'RTEEREX']],
+    ['a tune-up race in a heavy week', ['REREREL', 'RIEEXEL', 'RTEEREX']],
+    ['a hard day before the race', ['RETEREL', 'REEERIX']],
+    ['a race on Monday after a hard Sunday', ['REERERT', 'XEREREL']],
+    ['a long run the day after the race', ['REEEREL', 'REEEEXL']],
+    ['a hard day after the race', ['REEEREL', 'REEEXTR']],
+    ['two races in a row', ['REEEREL', 'REEERXX']],
+    ['a race that is the longest run', ['RERERER', 'RERERRX']],
+  ];
+  for (const methodology of [undefined, 'daniels'] as const) {
+    for (const [name, weeks] of shapes) {
+      const plan: TrainingPlan = {
+        id: 'repair',
+        createdAt: `${D_START}T00:00:00Z`,
+        ...(methodology ? { methodology } : {}),
+        goal: RaceGoal.parse({ distance: 'half', name: 'half' }),
+        startDate: D_START,
+        weeks: weeks.map((w, i) => ({
+          weekNumber: i + 1,
+          phase: 'build',
+          focus: '',
+          days: [...w].map((c, d) => {
+            const [type, min] = kinds[c] as [WorkoutSuggestion['type'], number];
+            const date = D(i * 7 + d);
+            return { day: d + 1, date, sessions: [{ ...makeSession(type, min, 3.8), date }] };
+          }),
+        })),
+      };
+      run(
+        cases,
+        `repair, ${methodology ?? 'legacy'}: ${name}`,
+        'repairPlan',
+        { plan, ctx: { seedCtl: 12, seedAtl: 12 } },
+        (i) => {
+          const r = repairPlan(i.plan, i.ctx);
+          return { plan: replanPlanView(r.plan), fixed: r.fixed.map(violationRow) };
+        },
+      );
+    }
+  }
+  edit('goal race too far to be a correction', 'daniels', D(75), { kind: 'goal', date: D(79) });
+  edit(
+    'goal race corrected with held days',
+    'daniels',
+    D(75),
+    { kind: 'goal', date: D(82) },
+    [],
+    [{ from: D(75), to: D(78) }],
+  );
+  edit(
+    'goal race corrected onto a held day',
+    'daniels',
+    D(75),
+    { kind: 'goal', date: D(80) },
+    [],
+    [{ from: D(75), to: D(80) }],
+  );
+  edit('goal race a day later in race week', 'daniels', D(77), { kind: 'goal', date: D(84) });
+  return {
+    file: 'plan-edit-races.json',
+    description:
+      'Moving a tune-up race in one step, a new goal race date that is too close or corrects the old one, and the repairs, which leave every race as it is. The scenes are those of plan-edit.json; `held` are days an illness holds.',
+    functions: {
+      editPlan: 'packages/core/src/coach/plan-edit.ts',
+      repairPlan: 'packages/core/src/coach/guardrail.ts',
+    },
+    notes: [
+      'plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes',
+      'a moved race is one revision: the week it leaves is rebuilt, the week it goes to pays for it',
     ],
     cases,
   };
@@ -10131,6 +10462,33 @@ function executionFile(): GoldenFile {
     ['long run, much longer', LONG, runOf([{ sec: 9600, pace: 340 }], { dt: 20, seed: 18 })],
     ['long run, cut short', LONG, runOf([{ sec: 4000, pace: 340 }], { dt: 20, seed: 19 })],
     ['a race without steps', raceDay, runOf([{ sec: 2540, pace: 254 }], { dt: 10, seed: 20 })],
+    [
+      'GPS lost during the second rep: no samples',
+      INTERVALS,
+      lostSamples(runOf([WARM, ...reps(GOOD), COOL], { ...o, seed: 24 }), 1200, 1380),
+    ],
+    [
+      'GPS lost during the second rep: the distance stands still',
+      INTERVALS,
+      frozenGps(runOf([WARM, ...reps(GOOD), COOL], { ...o, seed: 24 }), 1200, 1380),
+    ],
+    [
+      'GPS lost for most of the reps',
+      INTERVALS,
+      lostSamples(runOf([WARM, ...reps(GOOD), COOL], { ...o, seed: 24 }), 900, 2000),
+    ],
+    [
+      'one long lap, with streams',
+      tempo,
+      runOf(tempoRun, { ...o, seed: 14 }),
+      { laps: [lap(0, 2650, 9000)] },
+    ],
+    [
+      'one long lap, no streams, shorter than planned',
+      tempo,
+      { ...runOf(tempoRun.slice(0, 2), { ...o, seed: 14 }), streams: undefined },
+      { laps: [lap(0, 1970, 7000)] },
+    ],
     ['rest day', plannedSession(undefined, { type: 'rest' }), runOf([WARM], { dt: 20 })],
     ['a ride', INTERVALS, runOf([WARM], { dt: 20, over: { sportType: 'other' } })],
   ];
@@ -10391,6 +10749,11 @@ function durabilityFile(): GoldenFile {
       durabilityTrend(i.runs, i.from, i.to),
     );
   }
+  for (const compared of [0, 1, 3, 4, 12]) {
+    run(cases, `${compared} runs`, 'durabilityRunsMissing', { compared }, (i) =>
+      durabilityRunsMissing(i.compared),
+    );
+  }
   const varied = runOf(
     [
       { sec: 600, pace: 300 },
@@ -10423,6 +10786,7 @@ function durabilityFile(): GoldenFile {
     functions: {
       runDurability: 'packages/core/src/science/durability.ts',
       durabilityTrend: 'packages/core/src/science/durability.ts',
+      durabilityRunsMissing: 'packages/core/src/science/durability.ts',
       runSplits: 'packages/core/src/science/run-track.ts',
     },
     notes: ['Percentages 1 decimal; paces whole s/km; split bars 3 decimals.'],
@@ -10736,11 +11100,13 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     checkpointsFile(),
     disruptionsFile(),
     planEditFile(),
+    planEditRacesFile(),
     replanFile(),
     routeSimplifyFile(),
     routeSplitsFile(),
     routeTrimFile(),
     metricTilesFile(now),
+    metricVolumeRunsFile(),
     fitWorkoutFile(),
     fuellingFile(),
     raceWeekFile(),

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
@@ -58,6 +60,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.Format
@@ -80,18 +83,31 @@ fun CoachFlow(
     metricId: String?,
     modifier: Modifier = Modifier,
     sessionDate: String? = null,
+    plan: Boolean = false,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     var chosen by rememberSaveable { mutableStateOf<CoachPage?>(null) }
-    LaunchedEffect(viewModel, activityId, metricId, sessionDate) { viewModel.setEntry(ChatEntry.of(activityId, metricId, sessionDate)) }
+    LaunchedEffect(viewModel, activityId, metricId, sessionDate, plan) {
+        viewModel.setEntry(ChatEntry.of(activityId, metricId, sessionDate, plan))
+    }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     LaunchedEffect(viewModel, navigator) { viewModel.effects.collect { navigator.navigate(PlanEditRoute) } }
 
     val page = chosen ?: if (state.explainOnly) CoachPage.EXPLAIN else CoachPage.CHAT
     // The explanations are Claude's and need a key, so a demo has only the chat.
     when (if (state.demo && page == CoachPage.EXPLAIN) CoachPage.CHAT else page) {
-        CoachPage.EXPLAIN -> ExplainFlow(activityId, metricId, onOpenChat = { chosen = CoachPage.CHAT }, modifier = modifier)
+        CoachPage.EXPLAIN -> ExplainFlow(
+            activityId = activityId,
+            metricId = metricId,
+            onOpenChat = { chosen = CoachPage.CHAT },
+            modifier = modifier,
+            plan = plan
+        )
 
         CoachPage.SETTINGS -> ChatSettingsScreen(
             state = state,
@@ -197,13 +213,20 @@ private fun ConversationColumn(
             item(key = "intro") { Intro(state.demo) }
             items(state.turns, key = { it.id }) { turn ->
                 // A change suggested before a check-in may add what its hold took out.
-                Turn(if (state.hold == turn.hold) turn else turn.copy(proposal = null), onEvent)
+                Turn(if (state.hold == turn.hold) turn else turn.copy(proposal = null), onEvent, outdated = turn.id in state.outdated)
             }
             if (pending != null && !state.halted) item(key = "pending") { Pending(pending, onEvent) }
             if (state.proposalGone) {
                 item(key = "gone") { Text(stringResource(R.string.chat_card_gone), style = MaterialTheme.typography.bodyMedium) }
             }
-            if (pending == null && !state.halted) item(key = "suggestions") { Suggestions(state, onEvent) }
+            if (pending == null && !state.halted) {
+                // A suggested question is always one to send.
+                if (state.limitReached) {
+                    item(key = "limit") { LimitCard() }
+                } else {
+                    item(key = "suggestions") { Suggestions(state, onEvent) }
+                }
+            }
         }
         if (state.halted) {
             HaltCard(state, onEvent, onOpenToday, Modifier.padding(16.dp))
@@ -340,6 +363,20 @@ private fun HaltCard(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenTod
                 modifier = Modifier.testTag("coach.openToday")
             )
         }
+    }
+}
+
+/** The day's questions are used up. The input below stays, for a warning sign. */
+@Composable
+private fun LimitCard() {
+    StrideCard(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("coach.limit"),
+        title = stringResource(R.string.chat_limit_title)
+    ) {
+        Text(
+            pluralStringResource(R.plurals.chat_limit_message, CHAT_DAILY_QUESTIONS, CHAT_DAILY_QUESTIONS),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 

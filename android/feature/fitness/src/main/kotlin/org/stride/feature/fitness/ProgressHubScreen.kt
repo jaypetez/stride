@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -42,6 +43,7 @@ import org.stride.core.navigation.WeekRoute
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.run.DurabilityDirection
 import org.stride.core.science.run.DurabilityTrend
+import org.stride.core.science.run.durabilityRunsMissing
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricGroup
@@ -217,7 +219,9 @@ private fun durabilityTile(trend: DurabilityTrend?): ProgressTile {
     val value = Format.number(abs(last.lossPct), 1)
     val percent = stringResource(R.string.metric_unit_percent)
     val word = durabilityWord(trend.direction)
-    val detail = stringResource(if (last.lossPct < 0) R.string.durability_tile_gained else R.string.durability_tile_detail)
+    val lastRun = stringResource(if (last.lossPct < 0) R.string.durability_tile_gained else R.string.durability_tile_detail)
+    val missing = durabilityRunsMissing(trend.points.size)
+    val detail = if (missing > 0) pluralStringResource(R.plurals.durability_missing, missing, lastRun, missing) else lastRun
     return ProgressTile(
         pageId = MetricDetailRoute.DURABILITY,
         name = name,

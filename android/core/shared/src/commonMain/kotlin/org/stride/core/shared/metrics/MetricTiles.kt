@@ -415,10 +415,16 @@ private fun weekLoads(c: Context, day: String): List<DailyLoad> {
 
 /**
  * Distance in the 7 days ending on each point (rolling, so the latest point is never a part week). Status: the same
- * 7 days' load against the 7 before, with the guardrail's week-over-week cap (`MAX_WEEKLY_RAMP`).
+ * 7 days' load against the 7 before, with the guardrail's week-over-week cap (`MAX_WEEKLY_RAMP`). With
+ * [MetricInput.runDays] the distance is the runs' alone.
  */
 private fun weeklyVolumeEngine(c: Context): MetricEngine {
-    fun km(day: String) = weekLoads(c, day).fold(0.0) { s, d -> s + d.distanceM } / METERS_PER_KM
+    val distances = c.input.runDays?.map { DateKeys.toDateKey(it.date) to it.distanceM }
+        ?: c.loads.map { DateKeys.toDateKey(it.date) to it.distanceM }
+    fun km(day: String): Double {
+        val from = DateKeys.addDays(day, -(METRIC_WEEK_DAYS - 1))
+        return distances.fold(0.0) { s, (date, metres) -> if (date in from..day) s + metres else s } / METERS_PER_KM
+    }
     fun tss(day: String) = weekLoads(c, day).fold(0.0) { s, d -> s + d.tss }
     return MetricEngine(
         start = c.loadStart,

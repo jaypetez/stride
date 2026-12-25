@@ -360,7 +360,12 @@ data class TrainingPlan(
     /** Races inside the plan, oldest first; every re-plan keeps them. Null = none. */
     val tuneUps: List<TuneUpRace>? = null,
     /** Days off and easy days a re-plan must keep. Null = none. */
-    val holds: List<PlanHold>? = null
+    val holds: List<PlanHold>? = null,
+    /**
+     * The race day (YYYY-MM-DD) the training was built for, while the date in [goal] is a correction of it. Internal:
+     * never shown. A re-plan with room for a new taper drops it. Null = the goal's date.
+     */
+    val raceBuiltFor: String? = null
 )
 
 /** A race inside a plan, run before the goal race (never the goal race itself). Mirrors coach.ts#TuneUpRace. */

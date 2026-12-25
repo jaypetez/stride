@@ -86,7 +86,9 @@ data class PlanBuilderUiState(
     val refusals: List<String> = emptyList(),
     val error: UiText? = null,
     /** A plan is stored but cannot be read; the form offers its text and a new plan. */
-    val unreadable: UnreadablePlanReason? = null
+    val unreadable: UnreadablePlanReason? = null,
+    /** "Build my plan" was tapped over a plan that cannot be read: the form asks before it takes that plan's place. */
+    val confirmReplace: Boolean = false
 )
 
 sealed interface PlanBuilderEffect {
@@ -106,7 +108,12 @@ class PlanBuilderViewModel @Inject constructor(
     private val clock: StrideClock,
     private val files: PlanCalendarExporter
 ) : ViewModel() {
-    private data class Outcome(val creating: Boolean = false, val refusals: List<String> = emptyList(), val error: UiText? = null)
+    private data class Outcome(
+        val creating: Boolean = false,
+        val refusals: List<String> = emptyList(),
+        val error: UiText? = null,
+        val confirmReplace: Boolean = false
+    )
 
     private val form = MutableStateFlow(PlanForm(raceDate = clock.today().plusWeeks(PlanBuilder.DEFAULT_WEEKS_OUT.toLong())))
     private val outcome = MutableStateFlow(Outcome())
@@ -137,7 +144,8 @@ class PlanBuilderViewModel @Inject constructor(
                 creating = o.creating,
                 refusals = o.refusals,
                 error = o.error,
-                unreadable = (saved as? SavedPlan.Unreadable)?.reason
+                unreadable = (saved as? SavedPlan.Unreadable)?.reason,
+                confirmReplace = o.confirmReplace
             ).withLength(day)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
@@ -190,12 +198,25 @@ class PlanBuilderViewModel @Inject constructor(
     /** The long-run day, 1 (Monday) .. 7 (Sunday) (PLAN-050). */
     fun setLongRunDay(day: Int) = change { it.copy(longRunDay = day.coerceIn(1, DAYS_PER_WEEK)) }
 
-    fun create() {
+    /** Builds the plan; over one that cannot be read only after [confirmReplace]. */
+    fun create() = create(replaceUnreadable = false)
+
+    /** The runner agreed that the new plan takes the place of the unreadable one, whose text stays kept. */
+    fun confirmReplace() = create(replaceUnreadable = true)
+
+    fun dismissReplace() = outcome.update { it.copy(confirmReplace = false) }
+
+    private fun create(replaceUnreadable: Boolean) {
         if (outcome.value.creating) return
         viewModelScope.launch {
             val f = form.value
             val imperial = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
             val request = request(f, imperial) ?: return@launch
+            // The store, not the screen's state, which may be a moment behind.
+            if (!replaceUnreadable && plans.saved.first() is SavedPlan.Unreadable) {
+                outcome.value = Outcome(confirmReplace = true)
+                return@launch
+            }
             outcome.value = Outcome(creating = true)
             when (val result = adaptation.create(request)) {
                 is PlanResult.Created -> {

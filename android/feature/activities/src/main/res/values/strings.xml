@@ -58,6 +58,14 @@
     <string name="races_distance_marathon">Marathon</string>
 
     <string name="run_title">Run</string>
+    <string name="run_missing_title">Some details are missing</string>
+    <string name="run_missing_text">Stride couldn\'t get this run\'s splits, charts and route from Garmin. The totals are right.</string>
+    <string name="run_missing_retry">Try again</string>
+    <string name="run_missing_loading">Asking Garmin…</string>
+    <string name="run_missing_offline">Stride couldn\'t reach Garmin. Check your connection.</string>
+    <string name="run_missing_busy">Garmin is busy. Try again in a few minutes.</string>
+    <string name="run_missing_key">Your Garmin key doesn\'t work. Connect Garmin again in You.</string>
+    <string name="run_missing_unavailable">Garmin has no file for this run that Stride can read.</string>
     <string name="run_not_found_title">Run not found</string>
     <string name="run_not_found_message">This activity is no longer on your device.</string>
     <string name="run_execution_title">Did you hit it?</string>
@@ -78,6 +86,19 @@
     <string name="run_feel_note_hint">Private: it stays on your phone unless you export your data.</string>
     <string name="run_feel_save">Save</string>
     <string name="run_feel_remove">Remove</string>
+    <!-- Fuel on a long run. -->
+    <string name="run_fuel_title">Fuel on this run</string>
+    <string name="run_fuel_planned">%1$s g planned</string>
+    <string name="run_fuel_help">Note what you took and how your stomach was. It shows how much you can use in a race.</string>
+    <string name="run_fuel_log">Log my fuel</string>
+    <string name="run_fuel_amount">Carbs taken, in grams</string>
+    <string name="run_fuel_amount_hint">Put 0 if you took nothing.</string>
+    <string name="run_fuel_question">How was your stomach?</string>
+    <string name="run_fuel_good">Fine</string>
+    <string name="run_fuel_mild">A bit off</string>
+    <string name="run_fuel_bad">Bad</string>
+    <string name="run_fuel_logged">%1$s g of carbs. Your stomach: %2$s.</string>
+    <string name="run_fuel_open">See or change it on the Fuel page</string>
     <string name="run_traces_title">How the run went</string>
     <string name="run_traces_hint">Drag to follow the run</string>
     <string name="run_trace_description">%1$s from %2$s to %3$s %4$s</string>

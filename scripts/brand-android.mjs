@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Converts the RACE-001 brand kit (assets/brand/) into Android resources (RACE-004).
 //
-//   node scripts/brand-android.mjs          vectors + fonts (offline, deterministic)
+//   node scripts/brand-android.mjs          tokens + vectors + fonts (offline, deterministic)
+//   node scripts/brand-android.mjs --check  writes nothing and fails when a committed output is stale
 //   node scripts/brand-android.mjs --art    also rasterise the Fluent Emoji art to PNG
 //                                           (needs Playwright's Chromium:
 //                                           pnpm --filter @stride/web exec playwright install chromium)
 //
 // Outputs (committed; re-run after changing assets/brand/):
+// - tokens.json -> android/core/designsystem/.../theme/{Color,Tokens}.kt (scripts/brand-android-tokens.mjs)
 // - Phosphor SVGs -> android/core/designsystem/src/main/res/drawable/ph_*.xml (vector drawables)
 // - Inter / Barlow Condensed TTFs -> android/core/designsystem/src/main/res/font/*.ttf (unmodified)
 // - Fluent Emoji SVGs -> android/core/designsystem/src/main/res/drawable-nodpi/art_*.png
@@ -17,7 +19,8 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tokenFiles } from './brand-android-tokens.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BRAND = path.join(ROOT, 'assets/brand');
@@ -250,14 +253,49 @@ async function rasteriseArt() {
 
 // ---------------------------------------------------------------- main
 
-for (const name of PHOSPHOR) {
-  write(path.join(DS_RES, 'drawable', `ph_${resName(name)}.xml`), phosphorVector(name));
+/** Repo path to content of every output but the art, which needs a browser. */
+export function generate() {
+  const out = tokenFiles(JSON.parse(fs.readFileSync(path.join(BRAND, 'tokens.json'), 'utf8')));
+  const add = (file, content) =>
+    out.set(path.relative(ROOT, file).split(path.sep).join('/'), content);
+  for (const name of PHOSPHOR) {
+    add(path.join(DS_RES, 'drawable', `ph_${resName(name)}.xml`), phosphorVector(name));
+  }
+  for (const [from, to] of Object.entries(FONTS)) {
+    add(path.join(DS_RES, 'font', to), fs.readFileSync(path.join(BRAND, 'fonts', from)));
+  }
+  add(path.join(APP_RES, 'drawable/ic_launcher_foreground.xml'), launcherForeground());
+  add(path.join(APP_RES, 'drawable/ic_launcher_monochrome.xml'), launcherMonochrome());
+  add(path.join(APP_RES, 'drawable/ic_launcher_background.xml'), launcherBackground());
+  return out;
 }
-for (const [from, to] of Object.entries(FONTS)) {
-  write(path.join(DS_RES, 'font', to), fs.readFileSync(path.join(BRAND, 'fonts', from)));
+
+/** The outputs under [root] that are missing or differ; text compares with LF line endings. */
+export function stale(root = ROOT, files = generate()) {
+  const differs = ([file, want]) => {
+    const target = path.join(root, file);
+    if (!fs.existsSync(target)) return true;
+    const have = fs.readFileSync(target);
+    return typeof want === 'string'
+      ? have.toString('utf8').replace(/\r\n/g, '\n') !== want
+      : !have.equals(want);
+  };
+  return [...files].filter(differs).map(([file]) => file);
 }
-write(path.join(APP_RES, 'drawable/ic_launcher_foreground.xml'), launcherForeground());
-write(path.join(APP_RES, 'drawable/ic_launcher_monochrome.xml'), launcherMonochrome());
-write(path.join(APP_RES, 'drawable/ic_launcher_background.xml'), launcherBackground());
-if (process.argv.includes('--art')) await rasteriseArt();
-console.log('brand-android: Android resources written from assets/brand/');
+
+async function main(args) {
+  if (args.includes('--check')) {
+    const old = stale();
+    if (old.length === 0) return console.log('brand-android: up to date');
+    console.error(`brand-android: stale, run "pnpm brand:android":\n  ${old.join('\n  ')}`);
+    process.exitCode = 1;
+    return;
+  }
+  for (const [file, content] of generate()) write(path.join(ROOT, file), content);
+  if (args.includes('--art')) await rasteriseArt();
+  console.log('brand-android: Android resources written from assets/brand/');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main(process.argv.slice(2));
+}

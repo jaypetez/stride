@@ -1,10 +1,14 @@
 package org.stride.feature.fitness
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -12,15 +16,19 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -30,12 +38,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.insights.ProgressMetrics
 import org.stride.core.data.insights.ProgressOverview
+import org.stride.core.data.insights.RunningLoadInsights
+import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.run.DurabilityRun
+import org.stride.core.science.run.DurabilityTrend
+import org.stride.core.science.run.RunDurability
+import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.MetricSeriesPoint
 import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.testing.ScreenshotDefaults
@@ -108,6 +124,55 @@ class ProgressScreensTest {
         compose.onNodeWithTag("progress.tile.hrv").assert(hasContentDescription("HRV, no data yet, $reason"))
         compose.onNodeWithTag("progress.tile.form")
             .assert(hasContentDescriptionContaining(METRIC_EMPTY_TEXT.getValue(metrics.tile(MetricId.FORM).emptyReason!!)))
+    }
+
+    private fun comparable(runs: Int): DurabilityTrend = durabilityTrend(
+        (1..runs).map { DurabilityRun("$it", "2026-10-0$it", RunDurability(comparable = true, efficiencyLossPct = 4.0)) },
+        "2026-07-13",
+        "2026-11-01"
+    )
+
+    /** #1096: with a few comparable runs the tile says how many more a trend needs. */
+    @Test
+    fun theDurabilityTileSaysWhatIsMissing() {
+        var trend by mutableStateOf(comparable(0))
+        val metrics = metrics(demo = false)
+        compose.setContent { StrideTheme { ProgressHubScreen(state = hubState(metrics).copy(durability = trend), onOpenPage = {}) } }
+        val tile = compose.onNodeWithTag("progress.tile.durability")
+        tile.assert(hasContentDescriptionContaining("needs 4 steady long runs"))
+        for ((runs, missing) in listOf(1 to "3 more steady long runs", 2 to "2 more steady long runs", 3 to "1 more steady long run for")) {
+            trend = comparable(runs)
+            tile.assert(hasContentDescriptionContaining(missing)).assert(hasContentDescriptionContaining("No trend yet"))
+        }
+        trend = comparable(4)
+        tile.assert(hasContentDescriptionContaining("more steady").not())
+    }
+
+    @Test
+    fun theDurabilityPageSaysHeatMattersAndThePlanDoesNotChange() {
+        compose.setContent {
+            StrideTheme {
+                DurabilityScreen(DurabilityUiState(isLoading = false, trend = comparable(2)), onBack = {}, onOpenRun = {}, onAskCoach = {})
+            }
+        }
+        compose.onNodeWithText("Heat changes this number too", substring = true).assertExists()
+        compose.onNodeWithText("It does not change your plan.", substring = true).assertExists()
+    }
+
+    @Test
+    fun theRunningLoadPageSaysSportsAreNotConverted() {
+        lateinit var load: RunningLoadInsights
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            load = fx.progress.observeRunningLoad(flowOf(MetricRange.THREE_MONTHS)).first()
+        }
+        compose.setContent {
+            StrideTheme {
+                RunningLoadScreen(RunningLoadUiState(isLoading = false, load = load), {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Sports are never converted into each other", substring = true).assertExists()
     }
 
     @Test
@@ -210,5 +275,111 @@ class ProgressScreensTest {
         compose.onNodeWithText(hint, useUnmergedTree = true).assertExists()
         compose.onNode(hasContentDescriptionContaining("Form over 3 months: 91 points.")).performTouchInput { click(center) }
         compose.onNodeWithText(hint, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** RVP-019: TalkBack steps through the charts day by day, on a metric's page and in the hub's hero. */
+    @Test
+    fun aMetricsChartIsSteppedThroughDayByDay() {
+        val metrics = metrics()
+        val state = detailState(metrics, MetricId.FITNESS, MetricRange.THREE_MONTHS)
+        val series = assertNotNull(state.detail).series
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                MetricDetailScreen(
+                    state = state,
+                    onBack = {},
+                    onSelectRange = {},
+                    onOpenMetric = {},
+                    onOpenMethods = {},
+                    onAskCoach = {}
+                )
+            }
+        }
+        stepsBackADay(series.map { it.date })
+    }
+
+    private val read get() = compose.onNode(steppable).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+
+    /** Close readings stay apart, each with its unit in full: the axis would round them to the same number. */
+    @Test
+    fun aStepReadsTheMetricsOwnDecimalsAndUnit() {
+        val metrics = metrics()
+        val cases = listOf(
+            Triple(MetricId.VDOT, UnitSystem.METRIC, listOf("45.6", "46.4")),
+            Triple(MetricId.LOAD_RATIO, UnitSystem.METRIC, listOf("1.25", "1.31")),
+            Triple(MetricId.WEEKLY_VOLUME, UnitSystem.METRIC, listOf("42.4 kilometres", "41.6 kilometres")),
+            Triple(MetricId.WEEKLY_VOLUME, UnitSystem.IMPERIAL, listOf("26.3 miles", "25.8 miles")),
+            Triple(MetricId.RESTING_HR, UnitSystem.METRIC, listOf("47 beats per minute", "48 beats per minute")),
+            Triple(MetricId.FORM, UnitSystem.METRIC, listOf("minus 12.4", "+3.0"))
+        )
+        val values = mapOf(
+            MetricId.VDOT to listOf(45.6, 46.4),
+            MetricId.LOAD_RATIO to listOf(1.25, 1.31),
+            MetricId.WEEKLY_VOLUME to listOf(42.4, 41.6),
+            MetricId.RESTING_HR to listOf(47.0, 48.0),
+            MetricId.FORM to listOf(-12.4, 3.0)
+        )
+        var case by mutableStateOf(cases.first())
+        compose.setContent {
+            val (id, units) = case
+            val page = detailState(metrics, id, MetricRange.THREE_MONTHS)
+            val series = values.getValue(id).mapIndexed { i, v -> MetricSeriesPoint("2026-10-0${i + 1}", v) }
+            val state = page.copy(detail = page.detail?.copy(series = series), units = units, trend = null)
+            StrideTheme(reduceMotion = true) {
+                key(case) {
+                    MetricDetailScreen(state, onBack = {}, onSelectRange = {}, onOpenMetric = {}, onOpenMethods = {}, onAskCoach = {})
+                }
+            }
+        }
+        for (next in cases) {
+            case = next
+            compose.waitForIdle()
+            assertTrue(read.startsWith(shortDate("2026-10-02")) && read.endsWith(" ${next.third[1]}"), "${next.first}: $read")
+            compose.onNode(steppable).performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+            assertTrue(read.startsWith(shortDate("2026-10-01")) && read.endsWith(" ${next.third[0]}"), "${next.first}: $read")
+        }
+    }
+
+    /** The step says what the list under the chart says, lost or gained, never "-2%" or "-0%". */
+    @Test
+    fun aDurabilityStepSaysLostOrGained() {
+        val losses = listOf(4.0, -1.6, -0.3)
+        val trend = durabilityTrend(
+            losses.mapIndexed { i, v -> DurabilityRun("$i", "2026-10-0${i + 1}", RunDurability(comparable = true, efficiencyLossPct = v)) },
+            "2026-07-13",
+            "2026-11-01"
+        )
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                DurabilityScreen(DurabilityUiState(isLoading = false, trend = trend), onBack = {}, onOpenRun = {}, onAskCoach = {})
+            }
+        }
+        listOf("0.3% gained late on", "1.6% gained late on", "4.0% lost late on").forEachIndexed { back, words ->
+            val at = losses.lastIndex - back
+            if (back > 0) compose.onNode(steppable).performSemanticsAction(SemanticsActions.SetProgress) { it(at.toFloat()) }
+            assertTrue(read.startsWith(shortDate("2026-10-0${at + 1}")) && read.endsWith(" $words"), read)
+            compose.onAllNodesWithText(words).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun theHeroChartIsSteppedThroughDayByDay() {
+        val season = (1..30).map { SeasonPoint("2026-06-%02d".format(it), 40.0 + it, 50.0, -10.0 + it, 40.0 + it, 50.0) }
+        val tiles = metrics().tiles.tiles.associateBy { it.id }
+        compose.setContent { StrideTheme(reduceMotion = true) { FitnessHero(tiles, season, UnitSystem.METRIC, {}) } }
+        stepsBackADay(season.map { it.date })
+        assertTrue("69" in read && "50" in read && "19" in read, read)
+    }
+
+    private val steppable = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
+
+    private fun stepsBackADay(dates: List<String>) {
+        val chart = compose.onNode(steppable)
+        fun reads(date: String) = SemanticsMatcher("reads $date") {
+            it.config[SemanticsProperties.StateDescription].startsWith("${shortDate(date)}: ")
+        }
+        chart.assert(reads(dates.last()))
+        chart.performSemanticsAction(SemanticsActions.SetProgress) { it(dates.lastIndex - 1f) }
+        chart.assert(reads(dates[dates.lastIndex - 1]))
     }
 }

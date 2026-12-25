@@ -7,10 +7,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.LoadMethod
 import org.stride.core.model.RunFeel
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.shared.demo.DemoDataGenerator
 
 /** The export both apps write (MVP-021, IOS-050): one schema, built from the stored rows. */
@@ -74,6 +79,25 @@ class DataExportTest {
         assertEquals(1, summary.runFeelCount)
         assertTrue(summary.demo)
         assertEquals(DataExport.build(request()), DataExport.JSON.decodeFromString(StrideExport.serializer(), json))
+    }
+
+    /** Left out when there is none, so an export without a chat, and every iOS one, is unchanged. */
+    @Test
+    fun theCoachChatIsWrittenOnlyWhenThereIsOne() {
+        val export = DataExport.build(request())
+        assertFalse("coachChat" in DataExport.encode(export))
+        val turn = ExportedCoachTurn("2026-11-01", "How is my fitness?", "Steady.", "claude")
+        val json = DataExport.encode(export.copy(coachChat = listOf(turn)))
+        assertEquals(listOf(turn), DataExport.JSON.decodeFromString(StrideExport.serializer(), json).coachChat)
+    }
+
+    @Test
+    fun theDateACorrectedRaceWasPlannedForIsNotWritten() {
+        val goal = RaceGoal(RaceDistance.TEN_K, date = "2026-05-22")
+        val plan = TrainingPlan("p", "2026-03-02", goal, "2026-03-02", weeks = emptyList(), raceBuiltFor = "2026-05-24")
+        val text = Json.encodeToString(ExportedPlan.serializer(), ExportedPlan(plan, PlanGuardrailContext()))
+        assertFalse("raceBuiltFor" in text, text)
+        assertEquals(plan.copy(raceBuiltFor = null), Json.decodeFromString(ExportedPlan.serializer(), text).plan)
     }
 
     @Test

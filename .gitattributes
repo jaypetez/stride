@@ -9,3 +9,6 @@ assets/brand/** -text
 
 # Web favicons are byte-identical copies of the brand kit (apps/web/src/theme/tokens.test.ts).
 apps/web/public/** -text
+
+# Generated on an emulator by :app:generateBaselineProfile.
+android/app/src/main/generated/baselineProfiles/*.txt linguist-generated=true

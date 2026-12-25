@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +65,9 @@ data class TrialForm(
     /** The temperature it was run in, °C; null when the runner did not say. */
     val tempC: Int? = null,
     val saving: Boolean = false,
-    val error: UiText? = null
+    val error: UiText? = null,
+    /** The logged trial this form changes; null while adding one. */
+    val editing: VdotTimeTrial? = null
 )
 
 /** The usual time-trial distances the form offers. */
@@ -90,6 +93,9 @@ data class PlanPacesUiState(
 sealed interface PlanPacesEffect {
     /** The time trial is saved; the plan can be rebuilt to use it. */
     data object TrialSaved : PlanPacesEffect
+
+    /** The time trial [from] is now [to]. */
+    data class TrialChanged(val from: VdotTimeTrial, val to: VdotTimeTrial) : PlanPacesEffect
 
     data class TrialRemoved(val trial: VdotTimeTrial) : PlanPacesEffect
 
@@ -137,15 +143,23 @@ class PlanPacesViewModel @Inject constructor(
         trial.value = if (open) TrialForm(date = clock.today()) else null
     }
 
+    /** Opens the form on a logged trial, filled in as it was saved. */
+    fun changeTrial(t: VdotTimeTrial) {
+        viewModelScope.launch { trial.value = trialForm(t, imperial()) }
+    }
+
+    private suspend fun imperial(): Boolean = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
+
     fun editTrial(edit: (TrialForm) -> TrialForm) = trial.update { it?.let(edit)?.copy(error = null) }
 
     /** Checks and saves the form; the sheet stays open with the reason when it is not a usable time trial. */
     fun saveTrial() {
         val form = trial.value?.takeIf { !it.saving } ?: return
         viewModelScope.launch {
-            val imperial = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
-            val distance = form.distanceM ?: PlanBuilder.parseCustomDistance(form.customDistance, imperial)
-            val time = parseGoalTime(form.time)
+            val imperial = imperial()
+            val old = form.editing
+            val distance = form.typedDistance(imperial)
+            val time = form.typedTime(imperial)
             val typed = when {
                 distance == null -> UiText(if (imperial) R.string.plan_error_distance_mi else R.string.plan_error_distance_km)
                 time == null -> UiText(R.string.plan_trial_error_time)
@@ -156,19 +170,36 @@ class PlanPacesViewModel @Inject constructor(
                 return@launch
             }
             trial.update { it?.copy(saving = true, error = null) }
-            val entry = TimeTrialEntry(form.date.toString(), distance, time, RaceConditions(tempC = form.tempC?.toDouble()))
-            when (val outcome = runCatching { inputs.addTimeTrial(entry) }.getOrNull()) {
-                is TimeTrialOutcome.Valid -> {
-                    trial.value = null
-                    effectChannel.send(PlanPacesEffect.TrialSaved)
-                }
+            val entry = TimeTrialEntry(form.date.toString(), distance, time, form.conditions())
+            val saved = runCatching { if (old == null) inputs.addTimeTrial(entry) else inputs.replaceTimeTrial(old, entry) }
+            saved(old, saved.getOrNull())
+        }
+    }
 
-                is TimeTrialOutcome.Invalid -> trial.update {
-                    it?.copy(saving = false, error = UiText(R.string.plan_error_invalid, outcome.message))
+    /** What saving did: the sheet closes, or says why nothing was saved. */
+    private suspend fun saved(old: VdotTimeTrial?, outcome: TimeTrialOutcome?) {
+        when (outcome) {
+            is TimeTrialOutcome.Valid -> {
+                trial.value = null
+                when {
+                    old == null -> effectChannel.send(PlanPacesEffect.TrialSaved)
+                    old != outcome.trial -> effectChannel.send(PlanPacesEffect.TrialChanged(old, outcome.trial))
                 }
-
-                null -> trial.update { it?.copy(saving = false, error = UiText(R.string.plan_trial_error_save)) }
             }
+
+            is TimeTrialOutcome.Invalid -> trial.update {
+                it?.copy(saving = false, error = UiText(R.string.plan_error_invalid, outcome.message))
+            }
+
+            null -> trial.update { it?.copy(saving = false, error = UiText(R.string.plan_trial_error_save)) }
+        }
+    }
+
+    /** Undo of a change: [from] is back in place of [to]. */
+    fun undoChange(from: VdotTimeTrial, to: VdotTimeTrial) {
+        viewModelScope.launch {
+            val outcome = runCatching { inputs.replaceTimeTrial(to, from.toEntry()) }.getOrNull()
+            if (outcome !is TimeTrialOutcome.Valid) effectChannel.send(PlanPacesEffect.Failed)
         }
     }
 
@@ -182,8 +213,7 @@ class PlanPacesViewModel @Inject constructor(
     /** Undo of [removeTrial]. */
     fun restoreTrial(t: VdotTimeTrial) {
         viewModelScope.launch {
-            val entry = TimeTrialEntry(t.date, t.distanceM, t.timeSec, RaceConditions(t.altitudeM, t.tempC, t.dewPointC))
-            if (runCatching { inputs.addTimeTrial(entry) }.isFailure) effectChannel.send(PlanPacesEffect.Failed)
+            if (runCatching { inputs.addTimeTrial(t.toEntry()) }.isFailure) effectChannel.send(PlanPacesEffect.Failed)
         }
     }
 
@@ -194,6 +224,45 @@ class PlanPacesViewModel @Inject constructor(
         const val MAX_TEMP_C = 45.0
         const val MIN_DEW_C = -10.0
     }
+}
+
+private fun VdotTimeTrial.toEntry() = TimeTrialEntry(date, distanceM, timeSec, RaceConditions(altitudeM, tempC, dewPointC))
+
+/** The form filled in from a logged trial. */
+internal fun trialForm(t: VdotTimeTrial, imperial: Boolean): TrialForm {
+    val usual = TRIAL_DISTANCES_M.firstOrNull { it == t.distanceM }
+    return TrialForm(
+        date = LocalDate.parse(t.date),
+        distanceM = usual,
+        customDistance = if (usual == null) PlanBuilder.formatCustomDistance(t.distanceM, imperial) else "",
+        time = Format.duration(t.timeSec),
+        tempC = t.tempC?.roundToInt(),
+        editing = t
+    )
+}
+
+/** The distance, m; null when it cannot be read. One left as it was keeps the stored value: the text shown is rounded. */
+private fun TrialForm.typedDistance(imperial: Boolean): Double? {
+    if (distanceM != null) return distanceM
+    val asSaved = editing?.takeIf {
+        trialForm(it, imperial).run { distanceM == null && customDistance == this@typedDistance.customDistance }
+    }
+    return asSaved?.distanceM ?: PlanBuilder.parseCustomDistance(customDistance, imperial)
+}
+
+/** The time, s, as [typedDistance]. */
+private fun TrialForm.typedTime(imperial: Boolean): Double? =
+    editing?.takeIf { trialForm(it, imperial).time == time }?.timeSec ?: parseGoalTime(time)
+
+/** What the form does not show (altitude, dew point) stays as it was; a new temperature drops the old dew point. */
+private fun TrialForm.conditions(): RaceConditions {
+    val old = editing
+    val sameTemp = old != null && old.tempC?.roundToInt() == tempC
+    return RaceConditions(
+        altitudeM = old?.altitudeM,
+        tempC = if (sameTemp) old?.tempC else tempC?.toDouble(),
+        dewPointC = old?.dewPointC?.takeIf { sameTemp }
+    )
 }
 
 /** The VDOT the plan trains at on [today]: the next paced session's, else the last one's; null for a legacy plan. */

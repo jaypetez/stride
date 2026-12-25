@@ -22,10 +22,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -72,7 +75,7 @@ fun StrideLargeTopAppBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollBehavior: StrideTopBarScroll? = null,
     actions: @Composable () -> Unit = {}
 ) {
     val subtitleSlot: (@Composable () -> Unit)? = subtitle?.let {
@@ -84,14 +87,25 @@ fun StrideLargeTopAppBar(
         subtitle = subtitleSlot,
         navigationIcon = { BackButton(onBack) },
         actions = { actions() },
-        scrollBehavior = scrollBehavior
+        scrollBehavior = scrollBehavior?.behavior
     )
+}
+
+/** How far a [StrideLargeTopAppBar] has collapsed. Material's own type is experimental, so screens hold this one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Stable
+class StrideTopBarScroll internal constructor(internal val behavior: TopAppBarScrollBehavior) {
+    /** For the Scaffold's `Modifier.nestedScroll`. */
+    val nestedScrollConnection: NestedScrollConnection get() = behavior.nestedScrollConnection
 }
 
 /** The collapse behaviour for [StrideLargeTopAppBar]: large at the top, small once scrolled. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun rememberStrideTopBarScroll(): TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+fun rememberStrideTopBarScroll(): StrideTopBarScroll {
+    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    return remember(behavior) { StrideTopBarScroll(behavior) }
+}
 
 /** Section heading inside a scrolling screen, announced as a heading. Cyan is kept for things you can press. */
 @Composable

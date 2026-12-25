@@ -153,6 +153,7 @@
     <string name="hero_form_tired_means">Fatigue is far above your fitness. Easy days and rest help most now.</string>
     <string name="hero_empty">Your fitness will show here</string>
     <string name="hero_chart_description">Fitness and fatigue from %1$s to %2$s. Fitness went from %3$s to %4$s. Fatigue is %5$s now.</string>
+    <string name="hero_chart_day">%1$s: fitness %2$s, fatigue %3$s, form %4$s</string>
 
     <string name="fitness_streak_weeks">Weeks in a row</string>
     <string name="fitness_calendar_days_trained">Days trained</string>
@@ -179,6 +180,7 @@
     <string name="running_load_spike_title">Longest run this week</string>
     <string name="running_load_no_spike">No big jump</string>
     <string name="running_load_no_spike_means">No run of the last 7 days was much longer than your longest of the 30 days before it.</string>
+    <string name="running_load_not_converted">Sports are never converted into each other: no ride counts as some kilometres of running. Three or more days of other sports instead of running count as a break from running, so your plan eases you back in.</string>
     <string name="running_load_empty">No running load yet</string>
 
     <!-- Long-run durability. -->
@@ -209,6 +211,12 @@
         <item quantity="other">%1$d long runs could not be compared fairly</item>
     </plurals>
     <string name="durability_method" tools:ignore="PluralsCandidate">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with hills taken out. The first 10 minutes are left out as a warm-up.</string>
+    <string name="durability_limits">Heat changes this number too, and so does how rested you were, so one run says little. It does not change your plan.</string>
+    <!-- After "lost late in your last long run". -->
+    <plurals name="durability_missing">
+        <item quantity="one">%1$s. %2$d more steady long run for a trend</item>
+        <item quantity="other">%1$s. %2$d more steady long runs for a trend</item>
+    </plurals>
     <string name="durability_empty">No long runs to compare yet</string>
     <string name="open_run">Open the run</string>
     <string name="open_session">Open the session</string>

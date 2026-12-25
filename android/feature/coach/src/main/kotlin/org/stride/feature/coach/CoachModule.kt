@@ -21,6 +21,7 @@ import org.stride.core.common.ApplicationScope
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.demo.DemoRows
+import org.stride.core.data.export.CoachChatExport
 import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.datastore.resilientPreferencesDataStore
 import org.stride.core.navigation.CoachRoute
@@ -33,7 +34,9 @@ object CoachEntries {
     @Provides
     @IntoSet
     fun coach(): EntryProviderInstaller = {
-        entry<CoachRoute> { key -> CoachFlow(activityId = key.activityId, metricId = key.metricId, sessionDate = key.sessionDate) }
+        entry<CoachRoute> { key ->
+            CoachFlow(activityId = key.activityId, metricId = key.metricId, sessionDate = key.sessionDate, plan = key.plan)
+        }
     }
 }
 
@@ -74,6 +77,10 @@ abstract class CoachBindings {
     @Binds
     @IntoSet
     abstract fun chatDemoReset(impl: ChatDemoReset): DemoRows
+
+    @Binds
+    @IntoSet
+    abstract fun chatExport(impl: ChatExport): CoachChatExport
 
     @Binds
     abstract fun coachCheckIn(impl: PlanCoachCheckIn): CoachCheckIn

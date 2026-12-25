@@ -113,6 +113,17 @@ class WidgetScreenshotTest(private val theme: String) {
             listOf(haltedDay, emptyDay).map { today(it, TodayGlanceWidget.SMALL) }
     )
 
+    /** RVP-018: with "Dynamic colour" on, the card and its text take the wallpaper's colours. */
+    @Test
+    fun wallpaperColours() = capture(
+        "widget_dynamic",
+        listOf(
+            today(sessionDay.copy(dynamicColor = true), TodayGlanceWidget.LARGE),
+            today(restDay.copy(dynamicColor = true), TodayGlanceWidget.WIDE),
+            race(sessionDay.copy(dynamicColor = true), RaceGlanceWidget.WIDE)
+        )
+    )
+
     @Test
     fun raceCountdown() = capture(
         "widget_race",

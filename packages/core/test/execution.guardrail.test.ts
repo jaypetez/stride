@@ -9,7 +9,7 @@ import { executionReport } from '../src/coach/execution';
 import { matchPlan } from '../src/coach/matching';
 import { computeActivityLoad, runDurability } from '../src/science/index';
 import { detectRace } from '../src/science/race';
-import { INTERVALS, reps, runOf, type Stretch } from './run-fixtures';
+import { frozenGps, INTERVALS, lostSamples, reps, runOf, type Stretch } from './run-fixtures';
 
 const WARM = { sec: 900, pace: 340 };
 const COOL = { sec: 600, pace: 345 };
@@ -65,9 +65,21 @@ describe('execution scoring guardrail', () => {
   }
 
   it('never uses words that blame', () => {
-    for (const [, stretches] of RUNS) {
-      const r = executionReport(INTERVALS, runOf(stretches));
+    const runs = RUNS.map(([, stretches]) => runOf(stretches));
+    const good = runOf(RUNS[0][1]);
+    const broken = [
+      lostSamples(good, 900, 2000),
+      frozenGps(good, 1200, 1380),
+      { ...good, streams: undefined },
+    ];
+    for (const run of [...runs, ...broken]) {
+      const r = executionReport(INTERVALS, run);
+      const text = [r?.summary, ...(r?.notes ?? []).map((n) => n.text)].join(' ');
       expect(r?.summary).not.toMatch(/fail|bad|poor|missed|should|must/i);
+      expect(text).not.toMatch(/fail|bad|poor/i);
+    }
+    for (const run of broken) {
+      expect(executionReport(INTERVALS, run)?.status).not.toBe('not_found');
     }
   });
 });

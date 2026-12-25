@@ -23,17 +23,24 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.export.DataExport
 import org.stride.core.shared.export.ExportedActivity
+import org.stride.core.shared.export.ExportedCoachTurn
 import org.stride.core.shared.export.ExportedPlan
 import org.stride.core.shared.export.ExportedRaceConditions
 import org.stride.core.shared.export.ExportedRaceOverride
 import org.stride.core.shared.export.ExportedSelfReport
 import org.stride.core.shared.export.StrideExport
 
+/** The coach's conversation, which its own module keeps (RVP-061). It leaves out what touches the runner's health. */
+fun interface CoachChatExport {
+    /** The kept turns, oldest first: a [demo]'s own, or the runner's. */
+    suspend fun turns(demo: Boolean): List<ExportedCoachTurn>
+}
+
 /**
  * Settings → Export all data (MVP-021). The export holds the profile and what
  * is in the active database, with the training plan. It never contains the Garmin key, the access
  * token or the Anthropic key: those live in SecretStore, which the exporter
- * has no access to. It names no pain or illness check-in. The
+ * has no access to. It names no pain or illness check-in, in the coach chat neither ([CoachChatExport]). The
  * document shape ([StrideExport]) lives in core:shared, so the iOS app writes
  * the same export (IOS-050).
  */
@@ -44,7 +51,8 @@ class DataExporter @Inject constructor(
     private val clock: StrideClock,
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
-    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
+    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
+    private val coachChats: Set<@JvmSuppressWildcards CoachChatExport> = emptySet()
 ) {
     /** The export as pretty-printed JSON. */
     suspend fun exportJson(): String = withContext(io) { EXPORT_JSON.encodeToString(StrideExport.serializer(), export(holder.db)) }
@@ -76,7 +84,8 @@ class DataExporter @Inject constructor(
             unreadablePlan = plans.unreadableCopy(),
             runFeels = db.runFeelDao().all().map { it.toModel() },
             strength = exportStrength(db),
-            racePlans = db.racePlanDao().all().map { it.toInputs() }
+            racePlans = db.racePlanDao().all().map { it.toInputs() },
+            coachChat = coachChats.flatMap { it.turns(holder.isDemo) }
         )
     }
 

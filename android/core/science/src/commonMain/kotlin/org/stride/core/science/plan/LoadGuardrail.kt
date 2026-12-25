@@ -387,7 +387,7 @@ private fun spacingIssues(weeks: List<PlanWeek>, policy: GuardrailPolicy): List<
         longAfter += next
         issues += SpacingIssue(
             LoadRules.LONG_AFTER_QUALITY,
-            prev,
+            if (prev.session.type == WorkoutType.RACE) next else prev,
             "A long run on ${where(next)} follows a quality session on ${where(prev)}; put an easy day or rest between them.",
             next.week.weekNumber
         )
@@ -402,24 +402,26 @@ private fun spacingIssues(weeks: List<PlanWeek>, policy: GuardrailPolicy): List<
         val prevZone = sessionHardZone(prev.session, policy)
         val nextZone = sessionHardZone(next.session, policy)
         val n = next.week.weekNumber
+        // A race stays: the session before it gives way.
+        val fix = if (next.session.type == WorkoutType.RACE) prev else next
         when {
             prevZone == HardZone.Z3 && nextZone == HardZone.Z3 && gap < z3GapDays -> issues += SpacingIssue(
                 LoadRules.Z3_SPACING,
-                next,
+                fix,
                 "Z3 (I/R) sessions on ${where(prev)} and ${where(next)} are ${gap * 24} h apart; allow at least ${p.z3MinGapHours} h.",
                 n
             )
 
             gap < z2GapDays -> issues += SpacingIssue(
                 LoadRules.Z2_SPACING,
-                next,
+                fix,
                 "Two hard sessions on ${where(next)}; allow at least ${p.z2MinGapHours} h after a hard session.",
                 n
             )
 
             gap < 2 && !isAllowedBackToBackQ(prev, next, policy) -> issues += SpacingIssue(
                 LoadRules.BACK_TO_BACK_Q,
-                next,
+                fix,
                 "Hard sessions on consecutive days (${where(prev)} and ${where(next)}); back-to-back Q days are only allowed " +
                     "as Daniels' race-week I-then-T pattern.",
                 n
@@ -600,7 +602,7 @@ fun repairDanielsLoad(
         val maxIters = timeline(weeks).size + 1
         var iters = 0
         while (iters++ < maxIters) {
-            val issue = spacingIssues(weeks, policy).firstOrNull() ?: break
+            val issue = spacingIssues(weeks, policy).firstOrNull { it.fix.session.type != WorkoutType.RACE } ?: break
             replaceSession(weeks, issue.fix, downgradeSessionToEasy(issue.fix.session))
             fixed += violation(
                 issue.rule,

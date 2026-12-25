@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import org.stride.core.data.sync.SyncAnnouncing
 import org.stride.core.data.sync.enqueueNow
 
 /** Runs [HealthConnectSyncer]; only an unexpected failure is retried, the others need the user. */
@@ -22,9 +23,14 @@ import org.stride.core.data.sync.enqueueNow
 class HealthConnectWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val syncer: HealthConnectSyncer
+    private val syncer: HealthConnectSyncer,
+    private val news: SyncAnnouncing = SyncAnnouncing {}
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = outcomeToResult(syncer.sync(), runAttemptCount)
+    override suspend fun doWork(): Result {
+        val outcome = syncer.sync()
+        news.announce(matched = outcome is HealthSyncOutcome.Success)
+        return outcomeToResult(outcome, runAttemptCount)
+    }
 
     companion object {
         const val MAX_ATTEMPTS = 5

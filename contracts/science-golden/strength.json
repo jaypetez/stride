@@ -10125,7 +10125,7 @@
               "timing": "after_run"
             }
           ],
-          "notes": ["no_room"],
+          "notes": [],
           "phase": "foundation",
           "weekStart": "2026-03-02"
         }
@@ -10850,7 +10850,7 @@
               "timing": "after_run"
             }
           ],
-          "notes": ["no_room"],
+          "notes": [],
           "phase": "build",
           "weekStart": "2026-03-16"
         }
@@ -11924,20 +11924,11 @@
               "timing": "free"
             },
             {
-              "date": "2026-04-09",
-              "day": 4,
+              "date": "2026-04-10",
+              "day": 5,
               "doneOn": null,
               "dropReason": null,
               "sessionId": "strength.build.none.20.b",
-              "status": "planned",
-              "timing": "free"
-            },
-            {
-              "date": "2026-04-11",
-              "day": 6,
-              "doneOn": null,
-              "dropReason": null,
-              "sessionId": "strength.build.none.20.a",
               "status": "planned",
               "timing": "free"
             }
@@ -14242,23 +14233,15 @@
       "name": "no plan, a race on the profile",
       "output": {
         "next": {
-          "date": "2026-03-04",
-          "day": 3,
+          "date": "2026-03-05",
+          "day": 4,
           "doneOn": null,
           "dropReason": null,
           "sessionId": "strength.build.none.20.a",
           "status": "planned",
           "timing": "free"
         },
-        "today": {
-          "date": "2026-03-04",
-          "day": 3,
-          "doneOn": null,
-          "dropReason": null,
-          "sessionId": "strength.build.none.20.a",
-          "status": "planned",
-          "timing": "free"
-        },
+        "today": null,
         "week": {
           "days": [
             {
@@ -14271,20 +14254,11 @@
               "timing": "free"
             },
             {
-              "date": "2026-03-04",
-              "day": 3,
+              "date": "2026-03-05",
+              "day": 4,
               "doneOn": null,
               "dropReason": null,
               "sessionId": "strength.build.none.20.a",
-              "status": "planned",
-              "timing": "free"
-            },
-            {
-              "date": "2026-03-06",
-              "day": 5,
-              "doneOn": null,
-              "dropReason": null,
-              "sessionId": "strength.build.none.20.b",
               "status": "planned",
               "timing": "free"
             }
@@ -14314,23 +14288,15 @@
       "name": "no plan, three sessions, two done",
       "output": {
         "next": {
-          "date": "2026-03-06",
-          "day": 5,
+          "date": "2026-03-09",
+          "day": 1,
           "doneOn": null,
           "dropReason": null,
-          "sessionId": "strength.foundation.none.20.b",
+          "sessionId": "strength.foundation.none.20.a",
           "status": "planned",
           "timing": "free"
         },
-        "today": {
-          "date": "2026-03-06",
-          "day": 5,
-          "doneOn": null,
-          "dropReason": null,
-          "sessionId": "strength.foundation.none.20.b",
-          "status": "planned",
-          "timing": "free"
-        },
+        "today": null,
         "week": {
           "days": [
             {
@@ -14343,21 +14309,12 @@
               "timing": "free"
             },
             {
-              "date": "2026-03-04",
-              "day": 3,
+              "date": "2026-03-05",
+              "day": 4,
               "doneOn": "2026-03-05",
               "dropReason": null,
               "sessionId": "strength.foundation.none.20.a",
               "status": "done",
-              "timing": "free"
-            },
-            {
-              "date": "2026-03-06",
-              "day": 5,
-              "doneOn": null,
-              "dropReason": null,
-              "sessionId": "strength.foundation.none.20.b",
-              "status": "planned",
               "timing": "free"
             }
           ],
@@ -16552,12 +16509,12 @@
       "name": "a week made for no plan, checked against one",
       "output": [
         {
-          "message": "3 strength sessions, more than asked for.",
-          "rule": "strength-count",
+          "message": "Strength the day before a quality day (2026-03-30).",
+          "rule": "strength-before-hard",
           "severity": "error"
         },
         {
-          "message": "Strength the day before a quality day (2026-03-30).",
+          "message": "Strength the day before a quality day (2026-04-02).",
           "rule": "strength-before-hard",
           "severity": "error"
         }

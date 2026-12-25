@@ -1,13 +1,20 @@
 package org.stride.feature.activities
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,16 +23,22 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.race.RunFuel
+import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.SessionRoute
+import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.plan.StepStatus
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -47,6 +60,71 @@ class RunPageTest {
         compose.onNodeWithText("Show all 5 steps").performClick()
         compose.onNodeWithText("Warm-up", substring = true).assertExists()
         compose.onNodeWithText("Not found", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a run that could not be compared says so and never that it failed`() {
+        compose.setContent {
+            StrideTheme {
+                Column {
+                    ExecutionCard(TOTALS_EXECUTION)
+                    ExecutionCard(GAP_EXECUTION)
+                }
+            }
+        }
+        compose.onAllNodesWithText("Could not compare", substring = true).assertCountEquals(4)
+        for (word in listOf("Not found", "Cut short", "fail", "missed")) {
+            compose.onAllNodesWithText(word, substring = true, ignoreCase = true).assertCountEquals(0)
+        }
+        assertNotEquals(StepStatus.NOT_FOUND.text, StepStatus.COULD_NOT_COMPARE.text)
+    }
+
+    @Test
+    fun `planned fuel is logged in two taps, and then shown`() {
+        val saved = mutableListOf<Pair<StomachComfort, Double>>()
+        var fuel by mutableStateOf(RunFuel(logged = null, draft = FUEL_DRAFT))
+        var opened = 0
+        compose.setContent {
+            StrideTheme {
+                RunFuelCard(
+                    fuel = fuel,
+                    onLog = { comfort, taken ->
+                        saved += comfort to taken
+                        fuel = RunFuel(FUEL_DRAFT.toEntry(comfort, taken), draft = null)
+                    },
+                    onOpenFuel = { opened++ }
+                )
+            }
+        }
+        compose.onNodeWithText("60 g planned").assertIsDisplayed()
+        compose.onNodeWithTag(RUN_FUEL_LOG_TAG).assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag(runFuelComfortTag(StomachComfort.MILD)).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf(StomachComfort.MILD to 60.0), saved)
+        compose.onNodeWithText("60 g of carbs. Your stomach: A bit off.").assertIsDisplayed()
+        compose.onNodeWithTag(RUN_FUEL_OPEN_TAG).performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `another amount can be typed, and is asked for when nothing was planned`() {
+        val saved = mutableListOf<Double>()
+        compose.setContent {
+            StrideTheme {
+                RunFuelCard(RunFuel(null, FUEL_DRAFT.copy(plannedG = 0.0)), onLog = { _, taken -> saved += taken }, onOpenFuel = {})
+            }
+        }
+        compose.onNodeWithTag(RUN_FUEL_LOG_TAG).performClick()
+        val fine = compose.onNodeWithTag(runFuelComfortTag(StomachComfort.GOOD))
+        fine.assertIsNotEnabled()
+        compose.onNodeWithTag(RUN_FUEL_AMOUNT_TAG).performTextInput("45 g")
+        fine.assertIsEnabled().performClick()
+        assertEquals(listOf(45.0), saved)
+    }
+
+    @Test
+    fun `a run with nothing to log has no fuel card`() {
+        compose.setContent { StrideTheme { RunFuelCard(RunFuel(null, null), onLog = { _, _ -> }, onOpenFuel = {}) } }
+        compose.onNodeWithTag(RUN_FUEL_TAG).assertDoesNotExist()
     }
 
     @Test
@@ -95,5 +173,22 @@ class RunPageTest {
         compose.onNodeWithTag(TestTags.RUN_DETAIL).assertExists()
         compose.onNodeWithTag(TestTags.RUN_LOAD).assertExists()
         compose.onNodeWithTag(TestTags.RUN_SPLITS).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `missing details offer a retry that says how it went`() {
+        var retries = 0
+        var missing by mutableStateOf(MissingDetails())
+        compose.setContent {
+            StrideTheme {
+                ActivityDetailScreen(ActivitySamples.detail.copy(missing = missing), RunDetailActions(onRetryDetails = { retries++ }))
+            }
+        }
+        compose.onNodeWithTag(RUN_MISSING_RETRY_TAG).performScrollTo().assertIsEnabled().performClick()
+        assertEquals(1, retries)
+        missing = MissingDetails(loading = true)
+        compose.onNodeWithTag(RUN_MISSING_RETRY_TAG).assertIsNotEnabled()
+        missing = MissingDetails(failed = DetailsRetry.OFFLINE)
+        compose.onNodeWithText("Stride couldn't reach Garmin. Check your connection.").assertExists()
     }
 }

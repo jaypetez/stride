@@ -15,6 +15,7 @@ import org.stride.core.data.demo.DemoScenarios
 import org.stride.core.data.demo.FuelDemoRows
 import org.stride.core.data.demo.RunFeelDemoRows
 import org.stride.core.data.demo.SelfReportDemoRows
+import org.stride.core.data.export.CoachChatExport
 import org.stride.core.data.healthconnect.AndroidHealthConnectGateway
 import org.stride.core.data.healthconnect.HealthConnectController
 import org.stride.core.data.healthconnect.HealthConnectGateway
@@ -33,10 +34,14 @@ import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.SavedCheckInStore
 import org.stride.core.data.strength.StrengthDemoRows
+import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.MorningReportScheduler
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.MorningReportSource
 import org.stride.core.data.sync.RoomMorningReportSource
+import org.stride.core.data.sync.RunDetailsLoader
+import org.stride.core.data.sync.SyncAnnouncer
+import org.stride.core.data.sync.SyncAnnouncing
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.data.sync.SyncScheduler
@@ -47,6 +52,12 @@ import org.stride.core.datastore.DemoLock
 abstract class DataModule {
     @Binds
     abstract fun recomputer(impl: ScienceMetricsRecomputer): MetricsRecomputer
+
+    @Binds
+    abstract fun runDetailsLoader(impl: GarminSyncer): RunDetailsLoader
+
+    @Binds
+    abstract fun syncAnnouncing(impl: SyncAnnouncer): SyncAnnouncing
 
     @Binds
     abstract fun syncController(impl: SyncManager): SyncController
@@ -114,4 +125,8 @@ abstract class DataModule {
     /** What feature modules add to "Delete all data"; may be empty. */
     @Multibinds
     abstract fun localDataCleaners(): Set<LocalDataCleaner>
+
+    /** The coach's conversation for the export; may be empty. */
+    @Multibinds
+    abstract fun coachChatExports(): Set<CoachChatExport>
 }

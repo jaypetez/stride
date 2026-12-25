@@ -48,11 +48,11 @@ class StrengthOverviewViewModelTest {
 
             viewModel.setEquipment(StrengthEquipment.GYM)
             viewModel.setMinutes(35)
-            viewModel.setSessions(3)
+            viewModel.setSessions(1)
             viewModel.setDayAllowed(1, allowed = false)
             viewModel.setDayAllowed(4, allowed = false)
             viewModel.setDayAllowed(4, allowed = true)
-            val changed = awaitStrength { it.preferences.sessionsPerWeek == 3 && it.preferences.avoidDays == listOf(1) }
+            val changed = awaitStrength { it.preferences.sessionsPerWeek == 1 && it.preferences.avoidDays == listOf(1) }
             assertEquals(StrengthEquipment.GYM, changed.preferences.equipment)
             assertEquals(35, changed.preferences.minutes)
             assertTrue(changed.outlook.week.days.none { it.day == 1 })

@@ -126,7 +126,8 @@ object PlanEditor {
         imperial: Boolean,
         held: List<HeldDays> = emptyList()
     ): PreparedEdit {
-        val rebuilds = request is PlanEditRequest.Days || request is PlanEditRequest.Goal || request is PlanEditRequest.RemoveTuneUp
+        val rebuilds = request is PlanEditRequest.Days || request is PlanEditRequest.Goal ||
+            request is PlanEditRequest.RemoveTuneUp || request is PlanEditRequest.MoveTuneUp
         val opts = options(stored, inputs, today).copy(held = held)
         if (rebuilds && stored.plan.methodology != PlanMethodology.DANIELS) {
             return PreparedEdit(refusal("Change your plan", OLD_PLAN), null)
@@ -257,7 +258,7 @@ object PlanEditor {
         return when (request) {
             is PlanEditRequest.Move -> days - request.from + request.to
             is PlanEditRequest.Swap -> days + request.first + request.second
-            is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp -> emptyList()
+            is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp, is PlanEditRequest.MoveTuneUp -> emptyList()
             is PlanEditRequest.Shorten, is PlanEditRequest.Skip, is PlanEditRequest.TimeOff, is PlanEditRequest.AddTuneUp -> days
         }
     }

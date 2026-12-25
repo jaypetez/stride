@@ -113,6 +113,9 @@ data class RepairResult(val plan: TrainingPlan, val fixed: List<GuardrailViolati
 
 private fun isHardDay(day: PlanDay) = day.sessions.any { it.type in QUALITY_TYPES }
 
+/** A race, the goal or a tune-up: no repair changes it, the training around it gives way. Mirrors guardrail.ts#isRaceDay. */
+private fun isRaceDay(day: PlanDay) = day.sessions.any { it.type == WorkoutType.RACE }
+
 /** Rest-only (an empty day counts as rest); a recovery RUN is not rest. Mirrors guardrail.ts#isRestDay. */
 private fun isRestDay(day: PlanDay) = day.sessions.all { it.type == WorkoutType.REST }
 
@@ -300,15 +303,15 @@ private fun capLongRun(days: List<PlanDay>, weekNumber: Int, fixed: MutableList<
 
 /**
  * Scales the week's long + quality sessions by [factor] (never below 10 min); null when nothing changed. With [allRuns]
- * (Daniels plans only) every run except a race scales. Mirrors guardrail.ts#scaleWeekQualityLong.
+ * (Daniels plans only) every run scales. A race never does: its distance is what it is. Mirrors guardrail.ts#scaleWeekQualityLong.
  */
 private fun scaleWeekQualityLong(week: PlanWeek, factor: Double, allRuns: Boolean = false): PlanWeek? {
     var changed = false
     val days = week.days.map { d ->
         d.copy(
             sessions = d.sessions.map { s ->
-                val scalable = if (allRuns) {
-                    s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING && s.type != WorkoutType.RACE
+                val scalable = s.type != WorkoutType.RACE && if (allRuns) {
+                    s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING
                 } else {
                     s.type == WorkoutType.LONG || s.type in QUALITY_TYPES
                 }
@@ -359,17 +362,37 @@ private fun downgradeToEasy(day: PlanDay): PlanDay {
     return day.copy(sessions = listOf(if (hard != null) carryPaceAnchors(hard, easy) else easy))
 }
 
+/** Repair (1): of two hard [days] in a row the later becomes easy, or the one before a race. Two races stay. */
+private fun easeBackToBack(days: MutableList<PlanDay>, n: Int, fixed: MutableList<GuardrailViolation>) {
+    for (i in 1 until days.size) {
+        if (days[i].day != days[i - 1].day + 1 || !isHardDay(days[i]) || !isHardDay(days[i - 1])) continue
+        val k = if (isRaceDay(days[i])) i - 1 else i
+        if (!isRaceDay(days[k])) {
+            days[k] = downgradeToEasy(days[k])
+            fixed += violation(RULE_B2B, n, "Repaired: converted day ${days[k].day} to an easy run.")
+        }
+    }
+}
+
+/** Repair (0): the same across a week boundary, day 7 and day 1. */
+private fun easeAcrossWeeks(sorted: MutableList<PlanWeek>, fixed: MutableList<GuardrailViolation>) {
+    for (wi in 1 until sorted.size) {
+        val first = hardAcrossWeeks(sorted[wi - 1], sorted[wi]) ?: continue
+        val at = if (isRaceDay(first)) wi - 1 else wi
+        val week = sorted[at]
+        val hard = if (at == wi) first else week.days.first { it.day == 7 }
+        if (!isRaceDay(hard)) {
+            sorted[at] = week.copy(days = week.days.map { if (it === hard) downgradeToEasy(it) else it })
+            fixed += violation(RULE_B2B, week.weekNumber, "Repaired: converted week ${week.weekNumber} day ${hard.day} to an easy run.")
+        }
+    }
+}
+
 /** Repairs (1) back-to-back hard days (unless [daniels]) and (2) the rest minimum in one week; returns the new day list. */
 private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList<GuardrailViolation>): List<PlanDay> {
     val n = week.weekNumber
     val days = week.days.sortedBy { it.day }.toMutableList()
-    for (i in 1 until days.size) {
-        if (daniels) break
-        if (days[i].day == days[i - 1].day + 1 && isHardDay(days[i]) && isHardDay(days[i - 1])) {
-            days[i] = downgradeToEasy(days[i])
-            fixed += violation(RULE_B2B, n, "Repaired: converted day ${days[i].day} to an easy run.")
-        }
-    }
+    if (!daniels) easeBackToBack(days, n, fixed)
     val restCount = days.count(::isRestDay)
     if (restCount < MIN_REST_DAYS) {
         val candidates = days.indices
@@ -392,7 +415,8 @@ private fun repairStructure(week: PlanWeek, daniels: Boolean, fixed: MutableList
 }
 
 /**
- * Repairs error-level violations without mutating [plan]. Daniels' per-session caps ([repairDanielsCaps], PLAN-012) run
+ * Repairs error-level violations without mutating [plan]. No repair changes a race: its distance and time stay, and a
+ * hard day next to it gives way. Daniels' per-session caps ([repairDanielsCaps], PLAN-012) run
  * first. A Daniels plan (PLAN-013) then gets [repairDanielsLoad] in place of the back-to-back repairs and the legacy
  * repairs (2)-(4), in up to 5 passes until it validates. Otherwise: (1) the later of two consecutive hard days becomes an
  * easy run of the same length; (2) the lowest-TSS non-hard day becomes rest when below the minimum; (3) the
@@ -425,13 +449,7 @@ fun repairPlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailCont
 private fun repairLegacy(plan: TrainingPlan, ctx: PlanGuardrailContext, daniels: Boolean): RepairResult {
     val fixed = mutableListOf<GuardrailViolation>()
     val sorted = plan.weeks.sortedBy { it.weekNumber }.toMutableList()
-    // (0) Back-to-back hard across a week boundary: day 1 of the later week becomes easy.
-    for (wi in if (daniels) IntRange.EMPTY else 1 until sorted.size) {
-        val first = hardAcrossWeeks(sorted[wi - 1], sorted[wi]) ?: continue
-        val week = sorted[wi]
-        sorted[wi] = week.copy(days = week.days.map { if (it === first) downgradeToEasy(it) else it })
-        fixed += violation(RULE_B2B, week.weekNumber, "Repaired: converted week ${week.weekNumber} day 1 to an easy run.")
-    }
+    if (!daniels) easeAcrossWeeks(sorted, fixed)
     val weeks = sorted.map { week ->
         val days = capLongRun(repairStructure(week, daniels, fixed), week.weekNumber, fixed)
         withWeekTotals(week.copy(days = days))

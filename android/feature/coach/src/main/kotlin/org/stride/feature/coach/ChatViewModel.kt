@@ -32,6 +32,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.shared.coach.AnswerStyle
+import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatScreen
 import org.stride.core.shared.coach.ChatScreening
@@ -53,13 +54,20 @@ import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.ui.UiText
 
 /** Where the chat was opened from ([org.stride.core.navigation.CoachRoute]). */
-data class ChatEntry(val activityId: Long? = null, val metric: MetricId? = null, val sessionDate: String? = null) {
+data class ChatEntry(
+    val activityId: Long? = null,
+    val metric: MetricId? = null,
+    val sessionDate: String? = null,
+    /** Opened from the Plan tab. */
+    val plan: Boolean = false
+) {
     /** The facts of that screen, sent with every question. */
     val calls: List<CoachToolCall>
         get() = listOfNotNull(
             activityId?.let(CoachToolCall::OneActivity),
             metric?.let(CoachToolCall::Metric),
-            sessionDate?.let(CoachToolCall::Day)
+            sessionDate?.let(CoachToolCall::Day),
+            CoachToolCall.PlanWeek(null).takeIf { plan }
         )
 
     val question: CoachQuestion?
@@ -67,15 +75,17 @@ data class ChatEntry(val activityId: Long? = null, val metric: MetricId? = null,
             activityId != null -> CoachQuestion.THIS_RUN
             metric != null -> CoachQuestion.THIS_METRIC
             sessionDate != null -> CoachQuestion.THIS_SESSION
+            plan -> CoachQuestion.WEEK
             else -> null
         }
 
     companion object {
         /** Unknown metrics and dates that are none (a deep link can hold anything) are dropped. */
-        fun of(activityId: Long?, metricId: String?, sessionDate: String?) = ChatEntry(
+        fun of(activityId: Long?, metricId: String?, sessionDate: String?, plan: Boolean = false) = ChatEntry(
             activityId = activityId,
             metric = metricId?.let(MetricId::of),
-            sessionDate = sessionDate?.let { runCatching { LocalDate.parse(it).toString() }.getOrNull() }
+            sessionDate = sessionDate?.let { runCatching { LocalDate.parse(it).toString() }.getOrNull() },
+            plan = plan
         )
     }
 }
@@ -119,7 +129,11 @@ data class ChatUiState(
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
+    /** Questions today that cost something; [CHAT_DAILY_QUESTIONS] is the most. */
+    val askedToday: Int = 0,
     val turns: List<ChatTurn> = emptyList(),
+    /** The ids of kept answers whose numbers are not the same any more. */
+    val outdated: Set<Long> = emptySet(),
     val entry: ChatEntry = ChatEntry(),
     val suggestions: List<CoachQuestion> = emptyList(),
     val input: String = "",
@@ -133,6 +147,9 @@ data class ChatUiState(
     val busy: Boolean get() = pending != null && pending.error == null
 
     val halted: Boolean get() = hold.closed
+
+    /** Nothing more is sent today. The input stays: a warning sign can always be typed. */
+    val limitReached: Boolean get() = enabled && askedToday >= CHAT_DAILY_QUESTIONS
 
     /** A question would be answered now. */
     val canAsk: Boolean get() = !loading && !busy && !halted && (demo || enabled)
@@ -205,6 +222,7 @@ class ChatViewModel @Inject constructor(
     private val planPreview: CoachPlanPreview? = preview.getOrNull()
     private val retryable = Retryable()
     private var askJob: Job? = null
+    private var recheckJob: Job? = null
 
     /** Whose chat the screen shows; null until it is read. */
     private var shown: ChatSpace? = null
@@ -257,7 +275,8 @@ class ChatViewModel @Inject constructor(
         val stored = loaded.stored
         val enabled = stored.consent && loaded.hasKey && !loaded.demo
         val space = stored.space(loaded.demo)
-        if (shown != null && shown != space) startOver()
+        val opened = shown != space
+        if (shown != null && opened) startOver()
         shown = space
         val hold = holdOf(stored.of(space), loaded.checkIn, loaded.pain)
         val held = state.value.hold != hold
@@ -278,10 +297,37 @@ class ChatViewModel @Inject constructor(
                 style = if (loaded.demo) AnswerStyle.NORMAL else stored.style,
                 spentNanoUsd = if (loaded.demo) 0 else stored.spentNanoUsd,
                 questions = if (loaded.demo) 0 else stored.questions,
+                askedToday = if (loaded.demo) 0 else stored.askedOn(today()),
                 turns = stored.of(space).turns
             )
         }
         if (held) suggest(state.value.entry)
+        if (held || opened) recheck()
+    }
+
+    /** The screen is in front again, maybe after a sync or on another day. */
+    fun refresh() {
+        viewModelScope.launch {
+            val stored = quietly("settings") {
+                store.keepLimitDay(today())
+                store.stored.first()
+            } ?: return@launch
+            state.update { it.copy(askedToday = if (it.demo) 0 else stored.askedOn(today())) }
+        }
+        recheck()
+    }
+
+    /** Reads again what each kept answer was based on, and marks those whose numbers have changed. What cannot be read is not marked. */
+    private fun recheck() {
+        recheckJob?.cancel()
+        recheckJob = viewModelScope.launch {
+            val turns = state.value.turns.filter { it.calls.isNotEmpty() }
+            val now = turns.flatMap { it.calls }.distinct().associateWith { call -> quietly("kept facts") { source.run(call) } }
+            val outdated = turns.filter { turn ->
+                turn.calls.zip(turn.facts).any { (call, then) -> now[call]?.sameNumbers(then) == false }
+            }
+            state.update { s -> s.copy(outdated = outdated.map { it.id }.toSet()) }
+        }
     }
 
     /**
@@ -324,9 +370,18 @@ class ChatViewModel @Inject constructor(
     /** Whatever was typed, asked, opened or suggested belongs to the data it was about: another space starts without it. */
     private fun startOver() {
         askJob?.cancel()
+        recheckJob?.cancel()
         planPreview?.take()
         state.update {
-            it.copy(input = "", pending = null, setup = ChatSetup(), example = null, proposalGone = false, suggestions = emptyList())
+            it.copy(
+                input = "",
+                pending = null,
+                setup = ChatSetup(),
+                example = null,
+                proposalGone = false,
+                suggestions = emptyList(),
+                outdated = emptySet()
+            )
         }
         setEntry(ChatEntry())
     }
@@ -372,7 +427,9 @@ class ChatViewModel @Inject constructor(
 
             ChatEvent.DeleteConversation -> {
                 cancel()
-                state.update { it.copy(input = "") }
+                // The next conversation counts its ids from the start again.
+                recheckJob?.cancel()
+                state.update { it.copy(input = "", outdated = emptySet()) }
                 viewModelScope.launch { store.deleteTurns(space()) }
             }
 
@@ -473,7 +530,7 @@ class ChatViewModel @Inject constructor(
         val stored = store.stored.first()
         val space = stored.space(demo)
         val screen = screenChatText(question)
-        if (screen.result != ChatScreening.CLEAR) {
+        if (screen.result != ChatScreening.CLEAR && !screen.result.refers) {
             // Not cancelled half-way: leaving the screen or the demo must not lose a stop.
             withContext(NonCancellable) { stop(question, screen, space) }
             return
@@ -488,13 +545,37 @@ class ChatViewModel @Inject constructor(
             state.update { it.copy(pending = null) }
             return
         }
-        if (demo) {
-            demoAnswer(question, preset, space, hold)
-            return
+        when {
+            // Fixed words, in a demo as well: nobody is asked.
+            screen.result.refers -> {
+                val answer = answers.referral(screen.result)
+                finish(ChatTurn(day = today(), question = question, answer = answer, kind = ReplyKind.REFERRAL, hold = hold), space)
+            }
+
+            demo -> demoAnswer(question, preset, space, hold)
+
+            else -> sendToCoach(question, stored, hold)
         }
-        val key = secrets.anthropicKey()
-        if (!stored.consent || key == null) fail(UiText(R.string.coach_error_key_missing)) else coachAnswer(question, key, stored, hold)
     }
+
+    private suspend fun sendToCoach(question: String, stored: ChatStored, hold: ChatHold) {
+        val key = secrets.anthropicKey()
+        store.keepLimitDay(today())
+        val asked = stored.askedOn(today())
+        when {
+            !stored.consent || key == null -> fail(UiText(R.string.coach_error_key_missing))
+
+            // The screen says so; the question goes back to the input for tomorrow.
+            asked >= CHAT_DAILY_QUESTIONS ->
+                state.update { it.copy(pending = null, askedToday = asked, input = it.input.ifEmpty { question }) }
+
+            else -> coachAnswer(question, key, stored, hold)
+        }
+    }
+
+    /** What [calls] read, each with its call; what cannot be read is left out. */
+    private suspend fun read(calls: List<CoachToolCall>): List<Pair<CoachToolCall, ChatFacts>> =
+        calls.mapNotNull { call -> source.run(call)?.let { call to it } }
 
     /** The check-in's own hold; a warning sign typed here also counts when the check-in could not take it. */
     private fun holdOf(kept: ChatConversation, checkedIn: CheckInHoldState, pain: CheckInPhase?): ChatHold =
@@ -523,7 +604,8 @@ class ChatViewModel @Inject constructor(
     private suspend fun demoAnswer(question: String, preset: CoachQuestion?, space: ChatSpace, hold: ChatHold) {
         val entry = state.value.entry
         val matched = preset ?: matchQuestion(question) ?: entry.question
-        val facts = matched?.let { it.calls.ifEmpty { entry.calls } }.orEmpty().mapNotNull { source.run(it) }
+        val read = read(matched?.let { it.calls.ifEmpty { entry.calls } }.orEmpty())
+        val facts = read.map { it.second }
         finish(
             ChatTurn(
                 day = today(),
@@ -532,7 +614,8 @@ class ChatViewModel @Inject constructor(
                 kind = ReplyKind.DEMO,
                 facts = facts,
                 proposal = if (matched == CoachQuestion.MOVE_LONG_RUN) demoProposal(facts) else null,
-                hold = hold
+                hold = hold,
+                calls = read.map { it.first }
             ),
             space
         )
@@ -550,13 +633,15 @@ class ChatViewModel @Inject constructor(
     private suspend fun coachAnswer(question: String, key: String, stored: ChatStored, hold: ChatHold) {
         val day = today()
         val limit = source.limit(hold)
+        val context = read(state.value.entry.calls)
         val ask = ChatAsk(
             apiKey = key,
             question = question,
             today = day,
             style = stored.style,
             history = history(stored.real.turns, day, hold),
-            context = state.value.entry.calls.mapNotNull { source.run(it) },
+            context = context.map { it.second },
+            contextCalls = context.map { it.first },
             canPropose = planPreview != null,
             limit = limit
         )
@@ -578,7 +663,7 @@ class ChatViewModel @Inject constructor(
 
                 // Paid for, whatever happens to the question.
                 is ChatProgress.Spent -> withContext(NonCancellable) {
-                    store.addUsage(progress.usage, firstOfQuestion = !counted)
+                    store.addUsage(progress.usage, firstOfQuestion = !counted, day = day)
                     counted = true
                 }
 
@@ -615,7 +700,8 @@ class ChatViewModel @Inject constructor(
             removed = if (rejected) 0 else answered.reply.removed.size,
             facts = answered.facts,
             proposal = answered.proposal,
-            hold = hold
+            hold = hold,
+            calls = answered.calls
         )
     }
 
@@ -681,11 +767,12 @@ class ChatViewModel @Inject constructor(
         /**
          * Today's answered questions only: older numbers are out of date, a safety question is never sent, and an answer from
          * before a check-in may offer what its [hold] forbids. One from a version that sent the runner's own answers is
-         * left out: it may repeat them.
+         * left out: it may repeat them. So is a question the screen would stop now but did not when it was asked.
          */
         internal fun history(turns: List<ChatTurn>, day: String, hold: ChatHold = ChatHold.NONE): List<ChatExchange> =
             turns.filter { it.day == day && it.hold == hold && (it.kind == ReplyKind.COACH || it.kind == ReplyKind.FACTS) }
                 .filterNot { turn -> turn.facts.any { it.hasOwnAnswers } }
+                .filter { screenChatText(it.question).result == ChatScreening.CLEAR }
                 .takeLast(MAX_HISTORY)
                 .map { ChatExchange(it.question, it.answer, it.facts) }
     }

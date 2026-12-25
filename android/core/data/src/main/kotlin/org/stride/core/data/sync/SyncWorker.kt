@@ -12,9 +12,14 @@ import dagger.assisted.AssistedInject
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val sources: SyncSources
+    private val sources: SyncSources,
+    private val news: SyncAnnouncing = SyncAnnouncing {}
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = outcomeToResult(sources.garmin(), runAttemptCount)
+    override suspend fun doWork(): Result {
+        val outcome = sources.garmin()
+        news.announce(matched = outcome is SyncOutcome.Success)
+        return outcomeToResult(outcome, runAttemptCount)
+    }
 
     companion object {
         const val MAX_ATTEMPTS = 5

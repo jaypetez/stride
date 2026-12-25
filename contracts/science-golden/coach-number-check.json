@@ -499,6 +499,76 @@
       "output": [
         "9"
       ]
+    },
+    {
+      "name": "a load ratio of 0.9 is not 90 minutes",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Hold 90 minutes today.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 0.9,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": [
+        "90"
+      ]
+    },
+    {
+      "name": "a load ratio of 0.9 is 90%",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "This week is 90% of your usual load.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 0.9,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": []
     }
   ]
 }
