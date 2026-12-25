@@ -1,6 +1,5 @@
 package org.stride.feature.coach
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -283,7 +282,6 @@ class CoachViewModel @Inject constructor(
     }
 
     /** What to say instead of [text] when it may go beyond what the check-in leaves; null when it surely does not. */
-    @StringRes
     private suspend fun overLimit(text: String, facts: CoachFacts): Int? {
         val limit = try {
             factsSource.hold().let { if (it.closed) TrainingLimit.REST else it.limit }
