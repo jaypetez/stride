@@ -50,7 +50,7 @@
     <string name="profile_sex_unspecified">Prefer not to say</string>
     <string name="profile_units">Units</string>
     <string name="profile_heart_rate">Heart rate (optional)</string>
-    <string name="profile_heart_rate_hint">Leave blank and Stride estimates these from your runs.</string>
+    <string name="profile_heart_rate_hint">Leave blank and Stride estimates max and threshold HR from your workouts. For resting HR it uses 60.</string>
     <string name="profile_max_hr">Max HR (bpm)</string>
     <string name="profile_resting_hr">Resting HR (bpm)</string>
     <string name="profile_threshold_hr">Threshold HR (bpm)</string>

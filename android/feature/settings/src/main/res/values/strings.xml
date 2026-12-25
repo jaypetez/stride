@@ -116,7 +116,7 @@
     <string name="settings_sync_no_source">Connect a source above first.</string>
     <string name="settings_data_title">Data and privacy</string>
     <string name="settings_stored">Kept on this phone</string>
-    <string name="settings_stored_runs">Your runs</string>
+    <string name="settings_stored_runs">Your runs and other workouts</string>
     <string name="settings_stored_runs_text">Distance, pace, heart rate and route of each, and the fitness Stride works out from them.</string>
     <string name="settings_stored_health">Your health data</string>
     <string name="settings_stored_health_text">Sleep, HRV, resting heart rate and your check-ins.</string>
