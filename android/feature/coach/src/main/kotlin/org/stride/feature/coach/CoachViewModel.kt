@@ -1,5 +1,6 @@
 package org.stride.feature.coach
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +22,9 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.checkReplyNumbers
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.UiText
 
@@ -259,9 +262,10 @@ class CoachViewModel @Inject constructor(
             when (result) {
                 is CoachLlmResult.Ok -> {
                     val checked = checkReplyNumbers(result.text, Json.parseToJsonElement(facts.toJson()))
+                    val problem = overLimit(result.text, facts) ?: R.string.coach_error_numbers.takeIf { checked.rejected }
                     state.update {
-                        if (checked.rejected) {
-                            it.copy(asking = false, error = UiText(R.string.coach_error_numbers))
+                        if (problem != null) {
+                            it.copy(asking = false, error = UiText(problem))
                         } else {
                             it.copy(asking = false, answer = checked)
                         }
@@ -270,6 +274,24 @@ class CoachViewModel @Inject constructor(
 
                 is CoachLlmResult.Err -> state.update { it.copy(asking = false, error = result.error.message) }
             }
+        }
+    }
+
+    /** What to say instead of [text] when it may go beyond what the check-in leaves; null when it surely does not. */
+    @StringRes
+    private suspend fun overLimit(text: String, facts: CoachFacts): Int? {
+        val limit = try {
+            factsSource.hold().let { if (it.closed) TrainingLimit.REST else it.limit }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            StrideLog.w(TAG, "the check-in could not be read", e)
+            TrainingLimit.REST
+        }
+        return when {
+            limit == null || keepsToLimit(text, limit, facts.plan?.paces) -> null
+            limit == TrainingLimit.REST -> R.string.coach_error_over_rest
+            else -> R.string.coach_error_over_easy
         }
     }
 

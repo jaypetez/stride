@@ -548,6 +548,18 @@ class ChatViewModel @Inject constructor(
                 is ChatProgress.Failed -> fail(failure(progress))
 
                 is ChatProgress.Answered -> finish(turn(question, day, progress, hold), ChatSpace.Real)
+
+                is ChatProgress.OverLimit -> finish(
+                    ChatTurn(
+                        day = day,
+                        question = question,
+                        answer = answers.withinHold(progress.facts, hold),
+                        kind = ReplyKind.FACTS,
+                        facts = progress.facts,
+                        hold = hold
+                    ),
+                    ChatSpace.Real
+                )
             }
         }
         if (!asBefore()) {

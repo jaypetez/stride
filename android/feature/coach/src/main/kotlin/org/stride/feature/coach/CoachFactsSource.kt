@@ -45,6 +45,9 @@ interface CoachFactsSource {
     /** What to show instead of any explanation while a check-in stops training or cannot be read; null otherwise. */
     suspend fun safetyStop(): SafetyStop? = null
 
+    /** What the check-in leaves of coaching now: an explanation must keep to it. */
+    suspend fun hold(): ChatHold = ChatHold.NONE
+
     /** The check-in's hold as it changes: the facts and [safetyStop] change with it. */
     fun holds(): Flow<ChatHold> = emptyFlow()
 
@@ -104,6 +107,8 @@ class RepositoryCoachFactsSource @Inject constructor(
             else -> null
         }
     }
+
+    override suspend fun hold(): ChatHold = adaptation.holdToday().chatHold()
 
     override fun holds(): Flow<ChatHold> = adaptation.hold.map { it.chatHold() }.distinctUntilChanged()
 

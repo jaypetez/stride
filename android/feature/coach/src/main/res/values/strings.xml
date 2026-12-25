@@ -32,6 +32,8 @@
     <string name="coach_error_key_empty">Paste your Anthropic API key.</string>
     <string name="coach_error_key_characters">That key has characters an Anthropic API key can\'t contain. Copy it again from the Anthropic Console.</string>
     <string name="coach_error_key_missing">Add your Anthropic API key again.</string>
+    <string name="coach_error_over_rest">Claude\'s explanation may not have fitted your check-in, so it is not shown. Rest today. Missed sessions do not need to be made up.</string>
+    <string name="coach_error_over_easy">Claude\'s explanation may not have fitted your check-in, so it is not shown. Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
     <string name="coach_error_numbers">The coach\'s answer quoted numbers Stride didn\'t compute, so it was hidden. Try asking again.</string>
     <string name="coach_error_invalid_key">Anthropic rejected your API key. Check it in the coach settings.</string>
     <string name="coach_error_rate_limited">Anthropic is rate-limiting your key. Try again in a minute.</string>
@@ -206,6 +208,7 @@
     <string name="chat_a_held_easy">Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
     <string name="chat_demo_unmatched">The demo can only answer set questions. Try one about today\'s session, your week, your last run, your fitness, your paces, your best times or your race.</string>
     <string name="chat_unverified">Claude\'s answer used numbers Stride couldn\'t verify, so here are the facts instead.</string>
+    <string name="chat_over_limit">Claude\'s answer may not have fitted your check-in, so here is Stride\'s own.</string>
     <string name="chat_unverified_no_facts">Claude\'s answer used numbers Stride couldn\'t verify, so it is not shown. Try asking in another way.</string>
 
     <!-- Facts in sentences. Every number is the engine's. -->

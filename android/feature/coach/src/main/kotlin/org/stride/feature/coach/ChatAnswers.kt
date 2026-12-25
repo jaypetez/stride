@@ -53,6 +53,11 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
         return (listOf(text(R.string.chat_unverified)) + lines).joinToString("\n")
     }
 
+    /** What [hold] leaves of training, then the facts, in place of an answer that may have gone beyond it. */
+    fun withinHold(facts: List<ChatFacts>, hold: ChatHold): String =
+        (listOf(text(R.string.chat_over_limit)) + listOfNotNull(heldRes(hold)?.let { text(it) }) + facts.flatMap(::lines).distinct())
+            .joinToString("\n")
+
     fun demoUnmatched(): String = text(R.string.chat_demo_unmatched)
 
     /** The fixed reply to a red flag, an illness or pain; [reasons] are the check-in's. */

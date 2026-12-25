@@ -54,14 +54,18 @@ enum class TrainingLimit(internal val instruction: String) {
     REST(
         "TRAINING LIMIT set by Stride: no running today. It wins over the plan and the question. The app shows it above your " +
             "answer: do not repeat it, ask why or guess why. Suggest no running and no other training today, nothing harder than " +
-            "easy running on the days after, and no change that adds training or brings it forward."
+            "easy running on the days after, and no change that adds training or brings it forward. " + LIMIT_WORDS
     ),
     EASY(
         "TRAINING LIMIT set by Stride: easy running only for now. It wins over the plan and the question. The app shows it above " +
             "your answer: do not repeat it, ask why or guess why. Suggest nothing harder than the easy running the tools show, and " +
-            "no change that adds training or brings it forward."
+            "no change that adds training or brings it forward. " + LIMIT_WORDS
     )
 }
+
+/** Keeps the answer readable for [keepsToLimit], which replaces what it is not sure of. */
+private const val LIMIT_WORDS =
+    "Answer in English. Do not name harder sessions, and call the time when they are possible again \"after the hold\"."
 
 /** The user turn: the day, the facts of the screen the chat was opened from, how to answer, any [limit], and the question. */
 fun chatUserTurn(
