@@ -95,6 +95,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.allows
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
@@ -117,7 +118,7 @@ data class TodayInsights(
     val lastWeek: WeeklyVolume,
     /** The suggestion, null when there is none. Show it only [after] today's check-in. */
     val nextWorkout: WorkoutSuggestion?,
-    /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
+    /** Readiness v1's score, which iOS shows; no Android screen reads it. Null without a resting HR in the last 37 days. */
     val readiness: Readiness? = null,
     /**
      * What readiness v2 reads as of today, without the illness check-in ([org.stride.core.data.readiness.ReadinessRepository]
@@ -367,13 +368,8 @@ class InsightsRepository @Inject constructor(
      */
     suspend fun lowReadinessDays(from: LocalDate, to: LocalDate): List<String> = withContext(dispatcher) {
         val db = holder.db
-        val loads = db.metricsDao().allDailyLoads()
-        val ratios = dailyLoads(db).let { if (it.isEmpty()) emptyList() else buildAcwrSeries(it, AcwrOptions(throughDate = to.toString())) }
-            .associateBy { it.date }
         generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList().filter { day ->
-            val key = day.toString()
-            val form = loads.lastOrNull { it.date <= key }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, key) }
-            restingHr(db, day)?.let { readiness(it.trend, tsb = form?.tsb, acwrFlag = ratios[key]?.flag) }?.level == ReadinessLevel.LOW
+            RecoveryReadiness.day(db.recoverySources(day), day.toString()).level == ReadinessLevel.LOW
         }.map { it.toString() }
     }
 

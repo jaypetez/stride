@@ -34,6 +34,7 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
+import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.science.zones.activityZoneSeconds
@@ -161,7 +162,9 @@ data class TodayData(
     /** Today's planned session after the adaptation rules; null without a plan. */
     val plan: TodayPlan?,
     /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
-    val illness: IllnessKind = IllnessKind.NONE
+    val illness: IllnessKind = IllnessKind.NONE,
+    /** Readiness v2, which Android shows in place of [readiness] and its score; null on iOS, which keeps v1. */
+    val recovery: ReadinessV2? = null
 )
 
 /** Form band from TSB (GOAL.md §7; Android core:data `formBand`): race-day form +5..+25, productive 0..−30. */

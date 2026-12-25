@@ -9,6 +9,8 @@ import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.wellness.ReadinessV2Input
+import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayPlan
 import org.stride.core.shared.today.TodayRequest
@@ -95,6 +97,11 @@ class MorningReportTest {
         val low = Readiness(31, ReadinessLevel.LOW, emptyList(), insufficientData = false)
         assertEquals("Readiness 31 · Low", morningReport(data(readiness = low), listOf(lastNight), false).title)
         assertEquals("7h 12m sleep.", morningReport(data(next = null), listOf(lastNight), false).body)
+        val nothingKnown = readinessV2(ReadinessV2Input("2026-12-10", emptyList(), emptyList()))
+        val v2 = data(readiness = null).copy(recovery = nothingKnown)
+        assertEquals(GENERIC_TITLE, morningReport(v2, listOf(lastNight), false).title)
+        val ease = v2.copy(recovery = nothingKnown.copy(level = ReadinessLevel.LOW))
+        assertEquals("Readiness · Low", morningReport(ease, listOf(lastNight), false).title)
     }
 
     @Test

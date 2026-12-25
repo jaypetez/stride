@@ -59,7 +59,7 @@ class RoomWidgetSource @Inject constructor(
             setUp = true,
             demo = settings.demoMode,
             today = TodayWidgets.build(data, plan, progress.progress.first(), imperial),
-            readiness = data.readiness?.level?.takeIf { it != ReadinessLevel.UNKNOWN },
+            readiness = data.recovery?.level?.takeIf { it != ReadinessLevel.UNKNOWN },
             // The demo season is not the athlete's: their own race would be out of place in it.
             race = RaceCountdowns.build(
                 date,

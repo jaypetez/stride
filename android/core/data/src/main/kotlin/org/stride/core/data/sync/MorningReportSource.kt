@@ -14,6 +14,7 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.today.CheckInPhase
@@ -77,7 +78,8 @@ fun TodayInsights.toTodayData(
     lastWeek = lastWeek.toShared(),
     wellness = wellness,
     nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
-    readiness = readiness.takeIf { illness == IllnessKind.NONE },
+    readiness = null,
+    recovery = readinessV2(readinessInput).takeIf { illness == IllnessKind.NONE },
     hasPlan = view != null,
     // A stop holds without a plan, and before the plan's view has caught up with it.
     plan = if (illness == IllnessKind.CARDIAC && view?.halted != true) stoppedToday(today) else view?.let(::planTodayView),

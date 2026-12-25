@@ -39,6 +39,7 @@ import org.stride.core.science.strength.StrengthWeek
 import org.stride.core.science.strength.strengthOutlook
 import org.stride.core.science.strength.strengthSession
 import org.stride.core.science.strength.strengthWeek
+import org.stride.core.science.wellness.readinessV2
 
 /** How a session felt. [HURT] is reported pain: the scheduler then drops a week of strength. */
 enum class StrengthFeel(val wire: String) {
@@ -192,7 +193,7 @@ class StrengthRepository @Inject constructor(
 
     /** Readiness is one signal among several: when it can't be computed the schedule still shows. */
     private fun lowReadiness(): Flow<Boolean> = insights.observeToday()
-        .map { it.readiness?.level == ReadinessLevel.LOW }
+        .map { readinessV2(it.readinessInput).level == ReadinessLevel.LOW }
         .catch { e ->
             StrideLog.w(TAG, "readiness is unknown for strength", e)
             emit(false)
