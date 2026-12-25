@@ -416,7 +416,7 @@ private fun SessionRow(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = isolated(s.totalsText.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = muted)
-                StateMark(s.state, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
+                StateMark(s.state, day.isPast, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
             }
             if (s.bars.isNotEmpty()) {
                 StepBars(
@@ -471,13 +471,21 @@ internal val SessionState.status: SessionStatus
         SessionState.TODAY, SessionState.PLANNED, SessionState.REST -> SessionStatus.PENDING
     }
 
-/** Where a session stands, a glyph and its word; a session still to come says only "Today" or "Planned". */
+/**
+ * Where a session stands, a glyph and its word. One still to come says only "Today" or "Planned"; one whose day is over
+ * ([past]) is "Not matched yet" until the next sync finds its run or marks it missed.
+ */
 @Composable
-private fun StateMark(state: SessionState, modifier: Modifier = Modifier) {
+private fun StateMark(state: SessionState, past: Boolean, modifier: Modifier = Modifier) {
+    val word = when {
+        state == SessionState.TODAY -> R.string.plan_today
+        past && state == SessionState.PLANNED -> R.string.plan_status_unmatched
+        else -> state.status.labelRes()
+    }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         StatusGlyph(state.status)
         Text(
-            text = isolated(stringResource(if (state == SessionState.TODAY) R.string.plan_today else state.status.labelRes())),
+            text = isolated(stringResource(word)),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (state == SessionState.TODAY) FontWeight.Bold else null
         )
