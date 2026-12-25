@@ -45,6 +45,11 @@ import {
 } from './checkpoints';
 import { danielsWeekTotals } from './daniels-plan';
 import {
+  type AcceptedFinding,
+  cappedDurationSec,
+  findingDay,
+  isCappedSession,
+  KEPT_HISTORY,
   LONG_RUN_MAX_FRACTION,
   MAX_WEEKLY_RAMP,
   type PlanGuardrailContext,
@@ -715,6 +720,139 @@ function markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): TrainingP
   };
 }
 
+/** Whether a finding is only about days that are over or already run. */
+function aboutHistory(
+  p: TrainingPlan,
+  v: GuardrailViolation,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  if (v.weekNumber === undefined) return false;
+  const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
+  if (!week) return false;
+  const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
+  if (week.days.every(kept)) return true;
+  const at = findingDay(v.message);
+  if (at !== undefined) {
+    const day = week.days.find((d) => d.day === at);
+    return day !== undefined && kept(day);
+  }
+  if (v.rule === 'long_run_cap') {
+    let longest: { sec: number; day: PlanDay } | undefined;
+    for (const d of week.days) {
+      for (const s of d.sessions) {
+        const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
+        if (!longest || sec > longest.sec) longest = { sec, day: d };
+      }
+    }
+    return longest !== undefined && kept(longest.day);
+  }
+  return false;
+}
+
+/** The days a finding names, as `week.day`; empty for one about a whole week. */
+function findingDays(v: GuardrailViolation): string[] {
+  const named = [...v.message.matchAll(/week (\d+) day (\d)/gi)].map((m) => `${m[1]}.${m[2]}`);
+  const pair = named.length === 0 ? /\((\d) & (\d)\)/.exec(v.message) : null;
+  return pair ? [`${v.weekNumber}.${pair[1]}`, `${v.weekNumber}.${pair[2]}`] : named;
+}
+
+/** Which finding it is: its rule, week and days, not its numbers. */
+export function findingKey(v: GuardrailViolation): string {
+  return `${v.rule}|${v.weekNumber ?? ''}|${findingDays(v).join(',')}`;
+}
+
+/** The longest run (s) of a week among the days still ahead. */
+function longestAheadSec(
+  p: TrainingPlan,
+  weekNumber: number,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): number {
+  const week = p.weeks.find((w) => w.weekNumber === weekNumber);
+  const ahead = week?.days.filter((d) => editable(planDayDate(p, week, d), d, asOf, ran)) ?? [];
+  return Math.max(
+    0,
+    ...ahead.flatMap((d) =>
+      d.sessions.filter(isCappedSession).map((s) => s.targetDurationSec ?? 0),
+    ),
+  );
+}
+
+/** Whether a run still ahead is over the long-run share of its week by itself. */
+function longRunAhead(
+  p: TrainingPlan,
+  weekNumber: number,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  const week = p.weeks.find((w) => w.weekNumber === weekNumber);
+  const total = week ? cappedDurationSec(week.days) : 0;
+  return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION;
+}
+
+/** Whether the days a finding is about carry no more than in `before`. */
+function noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolation): boolean {
+  const days = findingDays(v);
+  const load = (p: TrainingPlan, weekNumber: number, day?: number) => {
+    const found = (p.weeks.find((w) => w.weekNumber === weekNumber)?.days ?? []).filter(
+      (d) => day === undefined || d.day === day,
+    );
+    const sum = (f: (d: PlanDay) => number) => found.reduce((t, d) => t + f(d), 0);
+    return [sum(dayKm), sum(dayTss), sum(dayQuality)];
+  };
+  const spots =
+    days.length > 0 ? days.map((d) => d.split('.').map(Number)) : [[v.weekNumber as number]];
+  return spots.every(([week, day]) => {
+    const was = load(before, week, day);
+    return load(after, week, day).every((x, i) => x <= was[i] + LOAD_EPS);
+  });
+}
+
+/**
+ * What a store must accept to keep `plan` under `ctx`: findings about running
+ * already done, and those `before` (the plan it was edited from) already had on
+ * the same days, which now carry no more than they did. Null when it breaks a
+ * limit in days still ahead, so it must not be saved.
+ */
+export function acceptedFindings(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  before?: TrainingPlan,
+): AcceptedFinding[] | null {
+  const today = toDateKey(asOf);
+  const ran = ranEntries(plan, progress);
+  // What an earlier edit had accepted never excuses this one.
+  const fresh = { ...ctx, accepted: undefined };
+  const errors = (p: TrainingPlan) =>
+    validatePlan(p, fresh).violations.filter((v) => v.severity === 'error');
+  const had = new Set(before ? errors(before).map(findingKey) : []);
+  const excused = (v: GuardrailViolation, week: number): boolean => {
+    const known = before !== undefined && had.has(findingKey(v)) && noHeavier(before, plan, v);
+    if (!known && !aboutHistory(plan, v, today, ran)) return false;
+    // A long run already done must not hide one still ahead.
+    if (v.rule !== 'long_run_cap' || !longRunAhead(plan, week, today, ran)) return true;
+    return (
+      before !== undefined &&
+      longestAheadSec(plan, week, today, ran) <=
+        longestAheadSec(before, week, today, ran) + LOAD_EPS
+    );
+  };
+  const out: AcceptedFinding[] = [];
+  for (const v of errors(plan)) {
+    if (v.weekNumber === undefined || !excused(v, v.weekNumber)) return null;
+    const day = findingDay(v.message);
+    out.push({
+      rule: v.rule,
+      weekNumber: v.weekNumber,
+      ...(day !== undefined ? { day } : {}),
+    });
+  }
+  return out;
+}
+
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs
  * only touch editable days and are only taken when they do not add load to
@@ -735,32 +873,10 @@ function finalize(
   const already = new Set(
     validatePlan(baseline, ctx)
       .violations.filter((v) => v.severity === 'error')
-      .map((v) => `${v.rule}|${v.weekNumber ?? ''}`),
+      .map(findingKey),
   );
-  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean => {
-    if (already.has(`${v.rule}|${v.weekNumber ?? ''}`)) return true;
-    if (v.weekNumber === undefined) return false;
-    const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
-    if (!week) return false;
-    const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
-    if (week.days.every(kept)) return true;
-    const at = /^Week \d+ day (\d)\b/.exec(v.message);
-    if (at) {
-      const day = week.days.find((d) => d.day === Number(at[1]));
-      return day !== undefined && kept(day);
-    }
-    if (v.rule === 'long_run_cap') {
-      let longest: { sec: number; day: PlanDay } | undefined;
-      for (const d of week.days) {
-        for (const s of d.sessions) {
-          const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
-          if (!longest || sec > longest.sec) longest = { sec, day: d };
-        }
-      }
-      return longest !== undefined && kept(longest.day);
-    }
-    return false;
-  };
+  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean =>
+    already.has(findingKey(v)) || aboutHistory(p, v, asOf, ran);
   const actionable = (p: TrainingPlan) =>
     validatePlan(p, ctx).violations.filter((v) => v.severity === 'error' && !onHistory(p, v));
 
@@ -803,7 +919,7 @@ function finalize(
   }
   const violations = validatePlan(plan, ctx).violations.map((v) =>
     v.severity === 'error' && onHistory(plan, v)
-      ? { ...v, severity: 'warning' as const, message: `${v.message} (kept history, not adapted)` }
+      ? { ...v, severity: 'warning' as const, message: `${v.message} ${KEPT_HISTORY}` }
       : v,
   );
   return {
@@ -1798,3 +1914,26 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     checkpoint,
   };
 }
+
+/**
+ * @internal The day-editing helpers the plan edits share (`plan-keep.ts`,
+ * `plan-edit.ts`, `pain.ts`). One object, so none of these general names
+ * joins the package's public exports.
+ */
+export const planEditKit = {
+  ranEntries,
+  isRun,
+  easyInstead,
+  scaledSession,
+  restInstead,
+  daysByDate,
+  editable,
+  applyEdits,
+  finalize,
+  diffChanges,
+  stampRevision,
+  guardCtx,
+  boundedSession,
+};
+/** @internal Per-date session edits, with the reason for each. */
+export type PlanDayEdits = Edits;

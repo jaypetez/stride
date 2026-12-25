@@ -1047,3 +1047,21 @@ that its value matches the code.
 | `REVIEW_WEEK_MIN` | 3 readings | coach/week-review.ts | Readings the week needs |
 | `REVIEW_SLEEP_HOURS` | 0.5 h | coach/week-review.ts | Change in sleep worth a word |
 | `REVIEW_RESTING_HR_BPM` | 3 bpm | coach/week-review.ts | Change in resting heart rate worth a word |
+| `SHORTEN_MIN_WARMUP_MIN` | 10 min | coach/plan-edit.ts | Warm-up a shortened hard session keeps |
+| `SHORTEN_MIN_COOLDOWN_MIN` | 5 min | coach/plan-edit.ts | Cool-down a shortened hard session keeps |
+| `TIME_OFF_MAX_DAYS` | 28 days | coach/plan-edit.ts | Longest time off a plan can hold |
+| `TIME_OFF_LIGHT_DAYS` | 7 days | coach/plan-edit.ts | Light days after 3 to 6 days off |
+| `TUNE_UP_MIN_DAYS_BEFORE_GOAL` | 7 days | coach/plan-edit.ts | No tune-up race this close to the goal race |
+| `TUNE_UP_MIN_DISTANCE_M` | 1,000 m | coach/plan-edit.ts | Shortest tune-up race |
+| `TUNE_UP_FREE_DISTANCE_M` | 5,000 m | coach/plan-edit.ts | A tune-up race up to this needs no recent run as long |
+| `GOAL_DATE_SEARCH_WEEKS` | 8 weeks | coach/plan-edit.ts | Later weeks tried for a race date that does not fit |
+| `TUNE_UP_LONG_SHARE` | 50% | coach/plan-keep.ts | Share a long run keeps in the easy days around a tune-up race |
+| `TUNE_UP_WEEK_MARGIN` | 98% | coach/plan-keep.ts | Share of the planned week a tune-up week aims for |
+| `PAIN_STOP_DAYS` | 7 days | coach/pain.ts | Rest after severe pain or pain that changes the stride |
+| `PAIN_DEFER_DAYS` | 2 days | coach/pain.ts | Rest after moderate pain, today included |
+| `PAIN_EASE_DAYS` | 3 days | coach/pain.ts | Easy days after mild pain, today included |
+| `PAIN_EASE_SHARE` | 75% | coach/pain.ts | Share of each planned run on those easy days |
+| `PAIN_RETURN_STAGES` | 3 days at 50%, 3 days at 75% | coach/pain.ts | Stages back after rest, easy running only |
+| `PAIN_STOP_EASY_DAYS` | 2 days | coach/pain.ts | Easy days after those stages when running was stopped |
+| `PAIN_MILD_REFER_DAYS` | 14 days | coach/pain.ts | Mild pain this long is worth showing to a professional |
+| `PAIN_MODERATE_REFER_DAYS` | 7 days | coach/pain.ts | Moderate pain this long is worth showing to a professional |

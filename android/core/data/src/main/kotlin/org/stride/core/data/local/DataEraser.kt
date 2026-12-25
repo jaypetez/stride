@@ -41,6 +41,11 @@ interface DataEraser {
     suspend fun wipeEverything()
 }
 
+/** On-device data another module owns (the coach's conversations, RVP): "Delete all data" removes it too. */
+fun interface LocalDataCleaner {
+    suspend fun clean()
+}
+
 @Singleton
 @Suppress("LongParameterList") // everything a wipe clears or cancels
 class RoomDataEraser @Inject constructor(
@@ -55,7 +60,8 @@ class RoomDataEraser @Inject constructor(
     private val plans: PlanRepository,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
-    private val checkIns: CheckInStore = InMemoryCheckInStore()
+    private val checkIns: CheckInStore = InMemoryCheckInStore(),
+    private val cleaners: Set<@JvmSuppressWildcards LocalDataCleaner> = emptySet()
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before
     // the tables are cleared and can never write rows back afterwards (AUD-026).
@@ -84,6 +90,7 @@ class RoomDataEraser @Inject constructor(
                 secrets.wipe()
                 plans.wipe()
                 checkIns.clear()
+                cleaners.forEach { it.clean() }
                 prefs.wipe()
             }
         }

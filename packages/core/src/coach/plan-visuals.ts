@@ -40,6 +40,7 @@ import {
   sessionEffectiveCaps,
   sessionWorkVolume,
 } from './guardrail-daniels';
+import { planDayDate } from './replan';
 import { flattenSteps, sessionTotals, stepAmount } from './steps';
 
 const METERS_PER_MILE = 1609.344;
@@ -307,6 +308,7 @@ export function seasonStrip(
 ): SeasonStrip {
   const today = toDateKey(asOf);
   const goalDate = plan.goal.date ? toDateKey(plan.goal.date) : undefined;
+  const tuneUps = new Set(plan.tuneUps?.map((t) => toDateKey(t.date)));
   const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
   const out: SeasonStripWeek[] = weeks.map((week) => {
     const { start, end } = planWeekRange(plan, week.weekNumber);
@@ -315,7 +317,8 @@ export function seasonStrip(
     let race = goalDate !== undefined && inWeek(goalDate);
     for (const day of sortedDays(week)) {
       for (const s of day.sessions) {
-        if (s.type === 'race') race = true;
+        // A tune-up race is not the plan's race week.
+        if (s.type === 'race' && !tuneUps.has(planDayDate(plan, week, day))) race = true;
         const q = qualityLetter(s);
         if (q) letters.push(q);
       }

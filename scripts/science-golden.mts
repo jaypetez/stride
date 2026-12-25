@@ -34,6 +34,7 @@ import {
   weekEmphasis,
 } from '../packages/core/src/coach/daniels-plan.ts';
 import {
+  acceptedFindings,
   adaptForGap,
   adaptForIllness,
   applyReadinessToPlan,
@@ -85,6 +86,8 @@ import {
   planSessions,
   summarizeProgress,
 } from '../packages/core/src/coach/matching.ts';
+import { type PainReport, painCheckIn } from '../packages/core/src/coach/pain.ts';
+import { editPlan, type PlanEditRequest } from '../packages/core/src/coach/plan-edit.ts';
 import {
   buildAthletePlan,
   danielsPlanInputs,
@@ -427,7 +430,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest and TodayWidgetGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest and PlanModelsGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
@@ -443,6 +446,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-adapt.json',
   'plan-builder.json',
   'plan-calendar.json',
+  'plan-models.json',
   'profile-rules.json',
   'race-cockpit.json',
   'race-day.json',
@@ -8923,6 +8927,208 @@ function fitWorkoutFile(): GoldenFile {
   };
 }
 
+/** The 12-week Daniels 10k (goal 40:00) of the gap and edit cases, from 50 km/week at VDOT 50. */
+function editDanielsPlan(): TrainingPlan {
+  return buildAthletePlan(
+    danielsPlanInputs({
+      profile: profile({}),
+      runs: disruptionLived(disruptionHandPlan(['RQEEERL']), 50, D_START, 0).runs,
+      asOf: addDays(D_START, -1),
+      currentVdot: { vdot: 50, source: 'race' },
+    }),
+    {
+      goal: { distance: '10k', name: '10k', goalTimeSec: 2400, date: addDays(D_START, 83) },
+      startDate: D_START,
+      weeks: 12,
+      asOf: D_START,
+      planId: 'p',
+    },
+  ).result.plan;
+}
+
+/** An edited plan's rows with what the edits store on it (the days' words are in `changes`). */
+const editPlanView = (p: TrainingPlan | null) =>
+  p ? { ...replanPlanView(p), goal: p.goal, tuneUps: p.tuneUps, holds: p.holds } : null;
+
+function planEditFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  type Kind = 'hand' | 'daniels';
+  const HANDS = ['RQEQERL', 'RQEQERL', 'RQEQERL', 'REEEERX'];
+  const D = (n: number) => addDays(D_START, n);
+  /** The plan lived to `asOf`, with `first` edits already saved. */
+  const scene = (i: { kind: Kind; asOf: string; first: PlanEditRequest[] }) => {
+    let plan = i.kind === 'hand' ? disruptionHandPlan(HANDS) : editDanielsPlan();
+    const lived = disruptionLived(plan, 50, i.asOf, 0);
+    const opts = {
+      asOf: i.asOf,
+      profile: profile({}),
+      runs: lived.runs,
+      currentVdot: { vdot: 50, source: 'race' as const },
+    };
+    for (const q of i.first) {
+      const next = editPlan(plan, lived.progress, q, opts).plan;
+      if (!next) throw new Error(`golden setup edit refused: ${JSON.stringify(q)}`);
+      plan = next;
+    }
+    return { plan, progress: lived.progress, opts };
+  };
+  const edit = (
+    name: string,
+    kind: Kind,
+    asOf: string,
+    request: PlanEditRequest,
+    first: PlanEditRequest[] = [],
+  ) =>
+    run(cases, name, 'editPlan', { kind, asOf, first, request }, (i) => {
+      const s = scene(i);
+      const { plan, ...rest } = editPlan(s.plan, s.progress, i.request, s.opts);
+      const ctx = {
+        recentRuns: s.opts.runs
+          .filter((r) => r.date < s.opts.asOf)
+          .map((r) => ({ date: r.date, distanceM: Math.round(r.distanceM) })),
+      };
+      const accepted = plan ? acceptedFindings(plan, s.progress, s.opts.asOf, ctx, s.plan) : null;
+      return { ...rest, accepted, plan: editPlanView(plan) };
+    });
+
+  edit('move to a rest day', 'hand', D(7), { kind: 'move', from: D(8), to: D(7) });
+  edit('move next to a hard day', 'hand', D(7), { kind: 'move', from: D(8), to: D(9) });
+  edit('move the past', 'hand', D(9), { kind: 'move', from: D(8), to: D(9) });
+  edit('move race day', 'hand', D(9), { kind: 'move', from: D(27), to: D(25) });
+  edit('move into a fuller week', 'hand', D(7), { kind: 'move', from: D(13), to: D(14) });
+  edit('move a quality day', 'daniels', D(22), { kind: 'move', from: D(24), to: D(26) });
+  edit('move the long run', 'daniels', D(22), { kind: 'move', from: D(27), to: D(25) });
+  edit('swap two runs', 'hand', D(7), { kind: 'swap', first: D(8), second: D(9) });
+  edit('swap with a rest day', 'hand', D(7), { kind: 'swap', first: D(8), second: D(7) });
+  for (const minutes of [5, 25, 40, 55]) {
+    edit(`shorten a hard day to ${minutes}`, 'daniels', D(22), {
+      kind: 'shorten',
+      date: D(22),
+      minutes,
+    });
+    edit(`shorten another hard day to ${minutes}`, 'daniels', D(43), {
+      kind: 'shorten',
+      date: D(45),
+      minutes,
+    });
+  }
+  edit('shorten the long run', 'daniels', D(22), { kind: 'shorten', date: D(27), minutes: 45 });
+  edit('skip a run', 'daniels', D(22), { kind: 'skip', date: D(23) });
+  edit('skip a rest day', 'hand', D(7), { kind: 'skip', date: D(7) });
+  edit('one day off', 'daniels', D(22), { kind: 'time_off', from: D(24), to: D(24) });
+  edit('five days off', 'daniels', D(22), { kind: 'time_off', from: D(30), to: D(34) });
+  edit('ten days off', 'daniels', D(22), { kind: 'time_off', from: D(30), to: D(39) });
+  edit('five weeks off', 'daniels', D(22), { kind: 'time_off', from: D(24), to: D(58) });
+  edit('time off over the race', 'hand', D(9), { kind: 'time_off', from: D(20), to: D(30) });
+  edit('four running days', 'daniels', D(22), { kind: 'days', runDaysPerWeek: 4 });
+  edit('long run on Saturday, no Mondays', 'daniels', D(22), {
+    kind: 'days',
+    longRunDay: 6,
+    qualityDays: [2, 4],
+    unavailableDays: [1],
+  });
+  edit('more runs than free days', 'daniels', D(22), {
+    kind: 'days',
+    runDaysPerWeek: 6,
+    unavailableDays: [1, 2, 3],
+  });
+  edit('eight running days', 'daniels', D(22), { kind: 'days', runDaysPerWeek: 8 });
+  edit('race a week later', 'daniels', D(22), { kind: 'goal', date: D(90) });
+  edit('race three days earlier', 'daniels', D(22), { kind: 'goal', date: D(80) });
+  edit('half marathon, no goal time', 'daniels', D(22), { kind: 'goal', distance: 'half' });
+  edit('a new goal time', 'daniels', D(22), { kind: 'goal', goalTimeSec: 2460 });
+  edit('race in the past', 'daniels', D(22), { kind: 'goal', date: D(3) });
+  const race: PlanEditRequest = { kind: 'add_tune_up', date: D(41), distanceM: 5000 };
+  edit('tune-up race on the long-run day', 'daniels', D(22), race);
+  edit('tune-up race on a rest day', 'daniels', D(22), {
+    kind: 'add_tune_up',
+    date: D(40),
+    distanceM: 10000,
+    name: 'Park 10k',
+  });
+  edit('tune-up race too close to the goal', 'daniels', D(22), {
+    kind: 'add_tune_up',
+    date: D(81),
+    distanceM: 5000,
+  });
+  edit('tune-up race longer than the goal', 'daniels', D(22), {
+    kind: 'add_tune_up',
+    date: D(41),
+    distanceM: 21097,
+  });
+  edit('second tune-up race too close', 'daniels', D(22), { ...race, date: D(43) }, [race]);
+  edit('remove the tune-up race', 'daniels', D(22), { kind: 'remove_tune_up', date: D(41) }, [
+    race,
+  ]);
+  edit(
+    'days off over the tune-up race',
+    'daniels',
+    D(22),
+    {
+      kind: 'time_off',
+      from: D(40),
+      to: D(42),
+    },
+    [race],
+  );
+  edit('a rebuild keeps race and days off', 'daniels', D(22), { kind: 'goal', date: D(85) }, [
+    race,
+    { kind: 'time_off', from: D(51), to: D(55) },
+  ]);
+
+  const pain = (name: string, report: PainReport, first: PlanEditRequest[] = []) =>
+    run(
+      cases,
+      name,
+      'painCheckIn',
+      { kind: 'daniels' as Kind, asOf: D(22), first, report },
+      (i) => {
+        const s = scene(i);
+        const { plan, ...rest } = painCheckIn(s.plan, s.progress, i.report, s.opts);
+        return { ...rest, plan: editPlanView(plan) };
+      },
+    );
+  pain('no pain', { area: 'knee', severity: 'none', changesStride: false });
+  pain('mild', { area: 'knee', severity: 'mild', changesStride: false });
+  pain('mild for weeks', {
+    area: 'calf',
+    severity: 'mild',
+    changesStride: false,
+    since: D(2),
+  });
+  pain('moderate', { area: 'shin', severity: 'moderate', changesStride: false, since: D(20) });
+  pain('moderate for a week', {
+    area: 'other',
+    severity: 'moderate',
+    changesStride: false,
+    since: D(15),
+  });
+  pain('severe, a race in the rest', { area: 'foot', severity: 'severe', changesStride: false }, [
+    { kind: 'add_tune_up', date: D(26), distanceM: 5000 },
+  ]);
+  pain('mild but it changes the stride', { area: 'hip', severity: 'mild', changesStride: true });
+  pain('red flag', {
+    area: 'back',
+    severity: 'mild',
+    changesStride: false,
+    note: 'felt dizzy and then chest pain',
+  });
+  return {
+    file: 'plan-edit.json',
+    description:
+      'Editing a plan by hand (move, swap, shorten, skip, days off, running days, goal, tune-up races) and the pain check-in. Each case builds its plan (hand: RQEQERL x 3 + REEEERX; daniels: the 12-week 10k of disruptions.json), lives it to asOf, saves the `first` edits, then previews the request.',
+    functions: {
+      editPlan: 'packages/core/src/coach/plan-edit.ts',
+      painCheckIn: 'packages/core/src/coach/pain.ts',
+    },
+    notes: [
+      'plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes',
+      'edits never add load to a week except a rebuild, which replan guards',
+    ],
+    cases,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // fuelling.json, race-week.json, recovery.json (Android revamp, lane fuel)
 // ---------------------------------------------------------------------------
@@ -9736,6 +9942,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     planInputsFile(now),
     checkpointsFile(),
     disruptionsFile(),
+    planEditFile(),
     replanFile(),
     routeSimplifyFile(),
     routeSplitsFile(),

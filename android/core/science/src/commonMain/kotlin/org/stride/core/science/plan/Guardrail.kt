@@ -63,10 +63,42 @@ data class PlanGuardrailContext(
     val seedAtl: Double? = null,
     val experienceLevel: ExperienceLevel? = null,
     /** PLAN-013: completed runs, the single-run spike baseline (Daniels plans). Mirrors LoadGuardrailContext.recentRuns. */
-    val recentRuns: List<RecentRun>? = null
+    val recentRuns: List<RecentRun>? = null,
+    /** Findings no edit can change ([acceptedFindings]): reported as warnings. */
+    val accepted: List<AcceptedFinding>? = null
 ) {
     /** The load-guardrail part of this context. */
     val load: LoadGuardrailContext get() = LoadGuardrailContext(recentRuns)
+}
+
+/**
+ * A finding a saved plan may keep: a share cap broken by a run already done because the rest of its week got smaller,
+ * or one the plan already had. Mirrors guardrail.ts#AcceptedFinding.
+ */
+@Serializable
+data class AcceptedFinding(
+    val rule: String,
+    val weekNumber: Int,
+    /** The day of a session finding (1-7). */
+    val day: Int? = null
+)
+
+/** How a finding kept from history is marked. Mirrors guardrail.ts#KEPT_HISTORY. */
+internal const val KEPT_HISTORY = "(kept history, not adapted)"
+
+private val SESSION_FINDING_DAY = Regex("""^Week \d+ day (\d)\b""")
+
+/** The day a session finding is about, from its message. Mirrors guardrail.ts#findingDay. */
+internal fun findingDay(message: String): Int? = SESSION_FINDING_DAY.find(message)?.groupValues?.get(1)?.toInt()
+
+/** [violations] with the accepted ones as warnings. Mirrors guardrail.ts#withAccepted. */
+private fun withAccepted(violations: List<GuardrailViolation>, accepted: List<AcceptedFinding>?): List<GuardrailViolation> {
+    if (accepted.isNullOrEmpty()) return violations
+    return violations.map { v ->
+        val kept = v.severity == ERROR &&
+            accepted.any { it.rule == v.rule && it.weekNumber == v.weekNumber && it.day == findingDay(v.message) }
+        if (kept) v.copy(severity = "warning", message = "${v.message} $KEPT_HISTORY") else v
+    }
 }
 
 /** Bound the Daniels repair passes (caps, load, then the legacy repairs) so they always terminate. */
@@ -85,7 +117,7 @@ private fun isHardDay(day: PlanDay) = day.sessions.any { it.type in QUALITY_TYPE
 private fun isRestDay(day: PlanDay) = day.sessions.all { it.type == WorkoutType.REST }
 
 /** The long-run cap ignores race-day sessions. Mirrors guardrail.ts#isCappedSession. */
-private fun isCappedSession(s: WorkoutSuggestion) = s.type != WorkoutType.RACE
+internal fun isCappedSession(s: WorkoutSuggestion) = s.type != WorkoutType.RACE
 
 private fun absDay(weekNumber: Int, day: Int) = (weekNumber - 1) * 7 + (day - 1)
 
@@ -101,7 +133,7 @@ private fun dayTss(day: PlanDay) = day.sessions.sumOf { it.targetTss ?: 0.0 }
 
 private fun weekTss(week: PlanWeek) = week.targetTss ?: week.days.sumOf { dayTss(it) }
 
-private fun weekDurationSec(days: List<PlanDay>) =
+internal fun weekDurationSec(days: List<PlanDay>) =
     days.sumOf { d -> d.sessions.filter(::isCappedSession).sumOf { it.targetDurationSec ?: 0.0 } }
 
 private fun isLoadingWeek(week: PlanWeek) = week.phase != PlanPhase.RECOVERY && week.phase != PlanPhase.TAPER
@@ -185,7 +217,8 @@ fun validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailCo
     }
     if (daniels) violations += validateDanielsLoad(plan, ctx.load)
     violations += validateDanielsCaps(plan)
-    return PlanValidation(valid = violations.none { it.severity == ERROR }, violations = violations, repaired = false)
+    val found = withAccepted(violations, ctx.accepted)
+    return PlanValidation(valid = found.none { it.severity == ERROR }, violations = found, repaired = false)
 }
 
 private fun ctlRampViolation(n: Int, rise: Double, rampCap: Double, experience: ExperienceLevel): List<GuardrailViolation> {

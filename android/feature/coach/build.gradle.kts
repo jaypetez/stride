@@ -8,6 +8,7 @@ dependencies {
     implementation(project(":core:data"))
     // The FACTS builders and the number check, shared with iOS (IOS-013, ADR 0012).
     implementation(project(":core:shared"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
 
