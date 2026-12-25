@@ -101,8 +101,9 @@ data class ReadinessScreenModel(
         const val BAND_START = 1.0 / 3
         const val BAND_END = 2.0 / 3
         const val HOW_IT_WORKS =
-            "Each signal is compared with your own normal range. Two or more outside it, clear answers about how you feel, or " +
-                "illness make today easier. One alone does not. Readiness never adds training."
+            "Each signal is compared with your own normal range. A clearly raised resting heart rate is enough on its own to " +
+                "make today easier. So are illness, clearly bad answers about how you feel, or any two signals outside your range. " +
+                "Any other single signal only informs you. Readiness never adds training."
         const val DISCLAIMER = "General information, not medical advice."
     }
 }

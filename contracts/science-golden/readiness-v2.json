@@ -236,14 +236,14 @@
           {"date": "2026-05-21", "load": 70}
         ]
       },
-      "name": "only resting HR raised, far above the band -> watch, the session stays",
+      "name": "only resting HR raised, far above the band -> ease on it alone",
       "output": {
         "asOf": "2026-07-09",
-        "headline": "One signal is outside your normal range. Keep your plan, and ease off if it feels hard.",
+        "headline": "Your resting heart rate is clearly raised. Take it easy today.",
         "judged": 4,
-        "level": "moderate",
+        "level": "low",
         "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
-        "rule": "one_signal",
+        "rule": "resting_hr",
         "signals": [
           {
             "bandHigh": 53,
@@ -307,7 +307,7 @@
           }
         ],
         "strained": 1,
-        "verdict": "watch"
+        "verdict": "ease"
       }
     },
     {
@@ -391,14 +391,14 @@
           {"date": "2026-05-21", "load": 70}
         ]
       },
-      "name": "resting HR normal today but raised over the week -> the 7-day mean is shown",
+      "name": "resting HR normal today but raised over the week -> ease; the 7-day mean is shown",
       "output": {
         "asOf": "2026-07-09",
-        "headline": "One signal is outside your normal range. Keep your plan, and ease off if it feels hard.",
+        "headline": "Your resting heart rate is clearly raised. Take it easy today.",
         "judged": 4,
-        "level": "moderate",
+        "level": "low",
         "reasons": ["Your 7-day mean resting HR of 57.1 bpm is 7.1 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
-        "rule": "one_signal",
+        "rule": "resting_hr",
         "signals": [
           {
             "bandHigh": 53,
@@ -462,7 +462,7 @@
           }
         ],
         "strained": 1,
-        "verdict": "watch"
+        "verdict": "ease"
       }
     },
     {
@@ -4701,6 +4701,590 @@
       }
     },
     {
+      "fn": "readinessV2",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-09", "hrvMs": 64, "restingHr": 53, "sleepHours": 7.75},
+          {"date": "2026-07-08", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-07", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-06", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-05", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-04", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-03", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-02", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-01", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-30", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-29", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-28", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-27", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-26", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-25", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-24", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-23", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-22", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-21", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-20", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-19", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-18", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-17", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-16", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-15", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-14", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-13", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-12", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-11", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-10", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-09", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-08", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-07", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-06", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-05", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-04", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-03", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75}
+        ],
+        "loads": [
+          {"date": "2026-07-08", "load": 40},
+          {"date": "2026-07-07", "load": 46},
+          {"date": "2026-07-05", "load": 55},
+          {"date": "2026-07-04", "load": 61},
+          {"date": "2026-07-02", "load": 70},
+          {"date": "2026-07-01", "load": 41},
+          {"date": "2026-06-30", "load": 47},
+          {"date": "2026-06-28", "load": 56},
+          {"date": "2026-06-27", "load": 62},
+          {"date": "2026-06-25", "load": 71},
+          {"date": "2026-06-24", "load": 42},
+          {"date": "2026-06-23", "load": 45},
+          {"date": "2026-06-21", "load": 57},
+          {"date": "2026-06-20", "load": 60},
+          {"date": "2026-06-18", "load": 72},
+          {"date": "2026-06-17", "load": 40},
+          {"date": "2026-06-16", "load": 46},
+          {"date": "2026-06-14", "load": 55},
+          {"date": "2026-06-13", "load": 61},
+          {"date": "2026-06-11", "load": 70},
+          {"date": "2026-06-10", "load": 41},
+          {"date": "2026-06-09", "load": 47},
+          {"date": "2026-06-07", "load": 56},
+          {"date": "2026-06-06", "load": 62},
+          {"date": "2026-06-04", "load": 71},
+          {"date": "2026-06-03", "load": 42},
+          {"date": "2026-06-02", "load": 45},
+          {"date": "2026-05-31", "load": 57},
+          {"date": "2026-05-30", "load": 60},
+          {"date": "2026-05-28", "load": 72},
+          {"date": "2026-05-27", "load": 40},
+          {"date": "2026-05-26", "load": 46},
+          {"date": "2026-05-24", "load": 55},
+          {"date": "2026-05-23", "load": 61},
+          {"date": "2026-05-21", "load": 70}
+        ]
+      },
+      "name": "resting HR at the edge of the band (3 bpm above) -> ready",
+      "output": {
+        "asOf": "2026-07-09",
+        "headline": "Your signals look normal. Train as planned.",
+        "judged": 4,
+        "level": "high",
+        "reasons": ["Resting HR 53 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.4 bpm).", "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.", "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.", "Your training load over the last 7 days is 272, within your normal week of 220-330."],
+        "rule": "all_normal",
+        "signals": [
+          {
+            "bandHigh": 53,
+            "bandLow": 47,
+            "id": "resting_hr",
+            "needed": 5,
+            "position": 1,
+            "readings": 30,
+            "sentence": "Resting HR 53 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.4 bpm).",
+            "status": "normal",
+            "value": 53,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 64,
+            "bandLow": 58,
+            "id": "hrv",
+            "needed": 14,
+            "position": 0.57,
+            "readings": 30,
+            "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+            "status": "normal",
+            "value": 61.4,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 8.25,
+            "bandLow": 6.75,
+            "id": "sleep",
+            "needed": 14,
+            "position": 0.67,
+            "readings": 30,
+            "sentence": "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.",
+            "status": "normal",
+            "value": 7.75,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 330,
+            "bandLow": 220,
+            "id": "load",
+            "needed": 4,
+            "position": 0.47,
+            "readings": 6,
+            "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+            "status": "normal",
+            "value": 272,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "self_report",
+            "needed": 7,
+            "position": null,
+            "readings": 0,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not answered"
+          }
+        ],
+        "strained": 0,
+        "verdict": "ready"
+      }
+    },
+    {
+      "fn": "readinessV2",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-09", "hrvMs": 64, "restingHr": 54, "sleepHours": 7.75},
+          {"date": "2026-07-08", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-07", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-06", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-05", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-04", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-03", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-07-02", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-01", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-30", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-29", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-28", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-27", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-26", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-25", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-24", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-23", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-22", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-21", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-20", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-19", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-18", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-17", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-16", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-15", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-14", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-13", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-12", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-11", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-10", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-09", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-08", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-07", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-06", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-05", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-04", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-03", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75}
+        ],
+        "loads": [
+          {"date": "2026-07-08", "load": 40},
+          {"date": "2026-07-07", "load": 46},
+          {"date": "2026-07-05", "load": 55},
+          {"date": "2026-07-04", "load": 61},
+          {"date": "2026-07-02", "load": 70},
+          {"date": "2026-07-01", "load": 41},
+          {"date": "2026-06-30", "load": 47},
+          {"date": "2026-06-28", "load": 56},
+          {"date": "2026-06-27", "load": 62},
+          {"date": "2026-06-25", "load": 71},
+          {"date": "2026-06-24", "load": 42},
+          {"date": "2026-06-23", "load": 45},
+          {"date": "2026-06-21", "load": 57},
+          {"date": "2026-06-20", "load": 60},
+          {"date": "2026-06-18", "load": 72},
+          {"date": "2026-06-17", "load": 40},
+          {"date": "2026-06-16", "load": 46},
+          {"date": "2026-06-14", "load": 55},
+          {"date": "2026-06-13", "load": 61},
+          {"date": "2026-06-11", "load": 70},
+          {"date": "2026-06-10", "load": 41},
+          {"date": "2026-06-09", "load": 47},
+          {"date": "2026-06-07", "load": 56},
+          {"date": "2026-06-06", "load": 62},
+          {"date": "2026-06-04", "load": 71},
+          {"date": "2026-06-03", "load": 42},
+          {"date": "2026-06-02", "load": 45},
+          {"date": "2026-05-31", "load": 57},
+          {"date": "2026-05-30", "load": 60},
+          {"date": "2026-05-28", "load": 72},
+          {"date": "2026-05-27", "load": 40},
+          {"date": "2026-05-26", "load": 46},
+          {"date": "2026-05-24", "load": 55},
+          {"date": "2026-05-23", "load": 61},
+          {"date": "2026-05-21", "load": 70}
+        ]
+      },
+      "name": "one raised resting HR reading just over the edge -> ease, as v1",
+      "output": {
+        "asOf": "2026-07-09",
+        "headline": "Your resting heart rate is clearly raised. Take it easy today.",
+        "judged": 4,
+        "level": "low",
+        "reasons": ["Resting HR 54 bpm is 4 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+        "rule": "resting_hr",
+        "signals": [
+          {
+            "bandHigh": 53,
+            "bandLow": 47,
+            "id": "resting_hr",
+            "needed": 5,
+            "position": 1,
+            "readings": 30,
+            "sentence": "Resting HR 54 bpm is 4 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+            "status": "strained",
+            "value": 54,
+            "word": "Raised"
+          },
+          {
+            "bandHigh": 64,
+            "bandLow": 58,
+            "id": "hrv",
+            "needed": 14,
+            "position": 0.57,
+            "readings": 30,
+            "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+            "status": "normal",
+            "value": 61.4,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 8.25,
+            "bandLow": 6.75,
+            "id": "sleep",
+            "needed": 14,
+            "position": 0.67,
+            "readings": 30,
+            "sentence": "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.",
+            "status": "normal",
+            "value": 7.75,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 330,
+            "bandLow": 220,
+            "id": "load",
+            "needed": 4,
+            "position": 0.47,
+            "readings": 6,
+            "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+            "status": "normal",
+            "value": 272,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "self_report",
+            "needed": 7,
+            "position": null,
+            "readings": 0,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not answered"
+          }
+        ],
+        "strained": 1,
+        "verdict": "ease"
+      }
+    },
+    {
+      "fn": "readinessV2",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-09", "restingHr": 60},
+          {"date": "2026-07-08", "restingHr": 49},
+          {"date": "2026-07-07", "restingHr": 51},
+          {"date": "2026-07-06", "restingHr": 49},
+          {"date": "2026-07-05", "restingHr": 51},
+          {"date": "2026-07-04", "restingHr": 49},
+          {"date": "2026-07-03", "restingHr": 51},
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51}
+        ],
+        "loads": []
+      },
+      "name": "raised resting HR and nothing else known -> ease",
+      "output": {
+        "asOf": "2026-07-09",
+        "headline": "Your resting heart rate is clearly raised. Take it easy today.",
+        "judged": 1,
+        "level": "low",
+        "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+        "rule": "resting_hr",
+        "signals": [
+          {
+            "bandHigh": 53,
+            "bandLow": 47,
+            "id": "resting_hr",
+            "needed": 5,
+            "position": 1,
+            "readings": 30,
+            "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+            "status": "strained",
+            "value": 60,
+            "word": "Raised"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "hrv",
+            "needed": 14,
+            "position": null,
+            "readings": 0,
+            "sentence": "HRV needs 3 nights in the last 7 days; there are 0 so far.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not enough data yet"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "sleep",
+            "needed": 14,
+            "position": null,
+            "readings": 0,
+            "sentence": "Last night's sleep is not in yet.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not enough data yet"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "load",
+            "needed": 4,
+            "position": null,
+            "readings": 0,
+            "sentence": "Stride is still learning your normal week of training: 0 full weeks of the 4 it needs.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not enough data yet"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "self_report",
+            "needed": 7,
+            "position": null,
+            "readings": 0,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not answered"
+          }
+        ],
+        "strained": 1,
+        "verdict": "ease"
+      }
+    },
+    {
+      "fn": "readinessV2",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-09", "hrvMs": 40, "restingHr": 51, "sleepHours": 5},
+          {"date": "2026-07-08", "hrvMs": 40, "restingHr": 49, "sleepHours": 5},
+          {"date": "2026-07-07", "hrvMs": 40, "restingHr": 51, "sleepHours": 5},
+          {"date": "2026-07-06", "hrvMs": 40, "restingHr": 49, "sleepHours": 5},
+          {"date": "2026-07-05", "hrvMs": 40, "restingHr": 51, "sleepHours": 5},
+          {"date": "2026-07-04", "hrvMs": 40, "restingHr": 49, "sleepHours": 5},
+          {"date": "2026-07-03", "hrvMs": 40, "restingHr": 51, "sleepHours": 5},
+          {"date": "2026-07-02", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-07-01", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-30", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-29", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-28", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-27", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-26", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-25", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-24", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-23", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-22", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-21", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-20", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-19", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-18", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-17", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-16", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-15", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-14", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-13", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-12", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-11", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-10", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-09", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-08", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-07", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-06", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-05", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75},
+          {"date": "2026-06-04", "hrvMs": 58, "restingHr": 49, "sleepHours": 7.25},
+          {"date": "2026-06-03", "hrvMs": 64, "restingHr": 51, "sleepHours": 7.75}
+        ],
+        "loads": [
+          {"date": "2026-07-08", "load": 40},
+          {"date": "2026-07-07", "load": 46},
+          {"date": "2026-07-05", "load": 55},
+          {"date": "2026-07-04", "load": 61},
+          {"date": "2026-07-02", "load": 70},
+          {"date": "2026-07-01", "load": 41},
+          {"date": "2026-06-30", "load": 47},
+          {"date": "2026-06-28", "load": 56},
+          {"date": "2026-06-27", "load": 62},
+          {"date": "2026-06-25", "load": 71},
+          {"date": "2026-06-24", "load": 42},
+          {"date": "2026-06-23", "load": 45},
+          {"date": "2026-06-21", "load": 57},
+          {"date": "2026-06-20", "load": 60},
+          {"date": "2026-06-18", "load": 72},
+          {"date": "2026-06-17", "load": 40},
+          {"date": "2026-06-16", "load": 46},
+          {"date": "2026-06-14", "load": 55},
+          {"date": "2026-06-13", "load": 61},
+          {"date": "2026-06-11", "load": 70},
+          {"date": "2026-06-10", "load": 41},
+          {"date": "2026-06-09", "load": 47},
+          {"date": "2026-06-07", "load": 56},
+          {"date": "2026-06-06", "load": 62},
+          {"date": "2026-06-04", "load": 71},
+          {"date": "2026-06-03", "load": 42},
+          {"date": "2026-06-02", "load": 45},
+          {"date": "2026-05-31", "load": 57},
+          {"date": "2026-05-30", "load": 60},
+          {"date": "2026-05-28", "load": 72},
+          {"date": "2026-05-27", "load": 40},
+          {"date": "2026-05-26", "load": 46},
+          {"date": "2026-05-24", "load": 55},
+          {"date": "2026-05-23", "load": 61},
+          {"date": "2026-05-21", "load": 70}
+        ]
+      },
+      "name": "HRV low and a short night -> ease; the resting HR is normal",
+      "output": {
+        "asOf": "2026-07-09",
+        "headline": "2 signals are outside your normal range. Take it easy today.",
+        "judged": 4,
+        "level": "low",
+        "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+        "rule": "several_signals",
+        "signals": [
+          {
+            "bandHigh": 53,
+            "bandLow": 47,
+            "id": "resting_hr",
+            "needed": 5,
+            "position": 0.67,
+            "readings": 30,
+            "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+            "status": "normal",
+            "value": 51,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": 64,
+            "bandLow": 58,
+            "id": "hrv",
+            "needed": 14,
+            "position": 0,
+            "readings": 30,
+            "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+            "status": "strained",
+            "value": 40,
+            "word": "Low"
+          },
+          {
+            "bandHigh": 8.25,
+            "bandLow": 6.75,
+            "id": "sleep",
+            "needed": 14,
+            "position": 0,
+            "readings": 30,
+            "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+            "status": "strained",
+            "value": 5,
+            "word": "Short"
+          },
+          {
+            "bandHigh": 330,
+            "bandLow": 220,
+            "id": "load",
+            "needed": 4,
+            "position": 0.47,
+            "readings": 6,
+            "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+            "status": "normal",
+            "value": 272,
+            "word": "Normal"
+          },
+          {
+            "bandHigh": null,
+            "bandLow": null,
+            "id": "self_report",
+            "needed": 7,
+            "position": null,
+            "readings": 0,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+            "status": "no_data",
+            "value": null,
+            "word": "Not answered"
+          }
+        ],
+        "strained": 2,
+        "verdict": "ease"
+      }
+    },
+    {
       "fn": "easeWorkout",
       "input": {
         "illness": "none",
@@ -4709,7 +5293,7 @@
           "headline": "2 signals are outside your normal range. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
           "rule": "several_signals",
           "signals": [
             {
@@ -4717,12 +5301,12 @@
               "bandLow": 47,
               "id": "resting_hr",
               "needed": 5,
-              "position": 1,
+              "position": 0.67,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
-              "status": "strained",
-              "value": 60,
-              "word": "Raised"
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
             },
             {
               "bandHigh": 64,
@@ -4731,9 +5315,9 @@
               "needed": 14,
               "position": 0,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
               "status": "strained",
-              "value": 44,
+              "value": 40,
               "word": "Low"
             },
             {
@@ -4741,12 +5325,12 @@
               "bandLow": 6.75,
               "id": "sleep",
               "needed": 14,
-              "position": 0.67,
+              "position": 0,
               "readings": 30,
-              "sentence": "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.",
-              "status": "normal",
-              "value": 7.75,
-              "word": "Normal"
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -4795,7 +5379,7 @@
         "date": "2026-07-09",
         "description": "40 min at a conversational, aerobic pace.",
         "label": "E",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 6002,
         "targetDurationSec": 2400,
         "targetHrZone": 2,
@@ -4811,11 +5395,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -4824,9 +5408,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -4834,12 +5418,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -4852,6 +5436,111 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "date": "2026-07-09",
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "raised resting HR: intervals",
+      "output": {
+        "date": "2026-07-09",
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 3902,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 461,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -4898,7 +5587,7 @@
       "output": {
         "description": "30 min at a conversational, aerobic pace.",
         "label": "E",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 4491,
         "targetDurationSec": 1800,
         "targetHrZone": 2,
@@ -4914,11 +5603,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -4927,9 +5616,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -4937,12 +5626,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -4955,6 +5644,109 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~30 min total).",
+          "label": "M",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 5395,
+          "targetDurationSec": 1800,
+          "targetHrZone": 3,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 36,
+          "title": "Tempo run (30 min)",
+          "type": "tempo"
+        }
+      },
+      "name": "raised resting HR: a short tempo keeps its 30 minutes",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 3892,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5001,7 +5793,7 @@
       "output": {
         "description": "40 min at a conversational, aerobic pace.",
         "label": "E",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 5995,
         "targetDurationSec": 2400,
         "targetHrZone": 2,
@@ -5017,11 +5809,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5030,9 +5822,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -5040,12 +5832,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -5058,6 +5850,109 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "100 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 14386,
+          "targetDurationSec": 6000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 82,
+          "title": "Long run (100 min)",
+          "type": "long"
+        }
+      },
+      "name": "raised resting HR: long run",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 3897,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5104,7 +5999,7 @@
       "output": {
         "description": "39 min at a conversational, aerobic pace.",
         "label": "E",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 7298,
         "targetDurationSec": 2340,
         "targetHrZone": 2,
@@ -5120,11 +6015,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5133,9 +6028,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -5143,12 +6038,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -5161,6 +6056,109 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "41 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7366,
+          "targetDurationSec": 2460,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 33,
+          "title": "Long run (41 min)",
+          "type": "long"
+        }
+      },
+      "name": "raised resting HR: a 41 min long run: easy pace is quicker, so the time shrinks",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 4865,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 370,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5207,7 +6205,7 @@
       "output": {
         "description": "40 min at a conversational, aerobic pace.",
         "label": "E",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 6000,
         "targetDurationSec": 2400,
         "targetHrZone": 2,
@@ -5223,11 +6221,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5236,9 +6234,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -5246,12 +6244,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -5264,6 +6262,109 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "60 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 8991,
+          "targetDurationSec": 3600,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 46,
+          "title": "Easy run (60 min)",
+          "type": "easy"
+        }
+      },
+      "name": "raised resting HR: easy 60",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 3900,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5326,11 +6427,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5339,9 +6440,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -5349,12 +6450,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -5367,6 +6468,109 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "30 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 4496,
+          "targetDurationSec": 1800,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 23,
+          "title": "Easy run (30 min)",
+          "type": "easy"
+        }
+      },
+      "name": "raised resting HR: easy 30",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 4496,
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 400,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5410,7 +6614,7 @@
       "name": "ease: cross-training 60",
       "output": {
         "description": "40 min session.",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDistanceM": 0,
         "targetDurationSec": 2400,
         "targetHrZone": 1,
@@ -5425,11 +6629,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
-          "rule": "several_signals",
+          "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5438,9 +6642,9 @@
               "needed": 5,
               "position": 1,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+              "sentence": "Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
               "status": "strained",
-              "value": 60,
+              "value": 66,
               "word": "Raised"
             },
             {
@@ -5448,12 +6652,12 @@
               "bandLow": 58,
               "id": "hrv",
               "needed": 14,
-              "position": 0,
+              "position": 0.57,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
-              "status": "strained",
-              "value": 44,
-              "word": "Low"
+              "sentence": "Your 7-day HRV of 61 ms is within your normal range of 58-64 ms.",
+              "status": "normal",
+              "value": 61.4,
+              "word": "Normal"
             },
             {
               "bandHigh": 8.25,
@@ -5466,6 +6670,105 @@
               "status": "normal",
               "value": 7.75,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "60 min session.",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 3600,
+          "targetHrZone": 1,
+          "targetTss": 25,
+          "title": "Cross-training (60 min)",
+          "type": "cross_training"
+        }
+      },
+      "name": "raised resting HR: cross-training 60",
+      "output": {
+        "description": "30 min session.",
+        "rationale": "Your resting heart rate is clearly raised. Take it easy today. Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetTss": 13,
+        "title": "Cross-training (30 min)",
+        "type": "cross_training"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "2 signals are outside your normal range. Take it easy today.",
+          "judged": 4,
+          "level": "low",
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
+          "rule": "several_signals",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 40,
+              "word": "Low"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5520,11 +6823,11 @@
         "illness": "none",
         "readiness": {
           "asOf": "2026-07-09",
-          "headline": "One signal is outside your normal range. Keep your plan, and ease off if it feels hard.",
+          "headline": "Your resting heart rate is clearly raised. Take it easy today.",
           "judged": 4,
-          "level": "moderate",
+          "level": "low",
           "reasons": ["Resting HR 66 bpm is 16 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching."],
-          "rule": "one_signal",
+          "rule": "resting_hr",
           "signals": [
             {
               "bandHigh": 53,
@@ -5549,6 +6852,101 @@
               "status": "normal",
               "value": 61.4,
               "word": "Normal"
+            },
+            {
+              "bandHigh": 8.25,
+              "bandLow": 6.75,
+              "id": "sleep",
+              "needed": 14,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.",
+              "status": "normal",
+              "value": 7.75,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 330,
+              "bandLow": 220,
+              "id": "load",
+              "needed": 4,
+              "position": 0.47,
+              "readings": 6,
+              "sentence": "Your training load over the last 7 days is 272, within your normal week of 220-330.",
+              "status": "normal",
+              "value": 272,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": null,
+              "bandLow": null,
+              "id": "self_report",
+              "needed": 7,
+              "position": null,
+              "readings": 0,
+              "sentence": "You have not said how you feel today. It is optional and takes 10 seconds.",
+              "status": "no_data",
+              "value": null,
+              "word": "Not answered"
+            }
+          ],
+          "strained": 1,
+          "verdict": "ease"
+        },
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "raised resting HR: rest",
+      "output": {
+        "description": "Full rest. Recovery is when adaptation happens.",
+        "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+        "targetDurationSec": 0,
+        "targetTss": 0,
+        "title": "Rest day",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "easeWorkout",
+      "input": {
+        "illness": "none",
+        "readiness": {
+          "asOf": "2026-07-09",
+          "headline": "One signal is outside your normal range. Keep your plan, and ease off if it feels hard.",
+          "judged": 4,
+          "level": "moderate",
+          "reasons": ["Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
+          "rule": "one_signal",
+          "signals": [
+            {
+              "bandHigh": 53,
+              "bandLow": 47,
+              "id": "resting_hr",
+              "needed": 5,
+              "position": 0.67,
+              "readings": 30,
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
+            },
+            {
+              "bandHigh": 64,
+              "bandLow": 58,
+              "id": "hrv",
+              "needed": 14,
+              "position": 0,
+              "readings": 30,
+              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "status": "strained",
+              "value": 44,
+              "word": "Low"
             },
             {
               "bandHigh": 8.25,
@@ -5626,7 +7024,7 @@
           "headline": "2 signals are outside your normal range. Take it easy today.",
           "judged": 4,
           "level": "low",
-          "reasons": ["Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery."],
+          "reasons": ["Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.", "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min."],
           "rule": "several_signals",
           "signals": [
             {
@@ -5634,12 +7032,12 @@
               "bandLow": 47,
               "id": "resting_hr",
               "needed": 5,
-              "position": 1,
+              "position": 0.67,
               "readings": 30,
-              "sentence": "Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
-              "status": "strained",
-              "value": 60,
-              "word": "Raised"
+              "sentence": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50.1 bpm).",
+              "status": "normal",
+              "value": 51,
+              "word": "Normal"
             },
             {
               "bandHigh": 64,
@@ -5648,9 +7046,9 @@
               "needed": 14,
               "position": 0,
               "readings": 30,
-              "sentence": "Your 7-day HRV of 44 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
+              "sentence": "Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
               "status": "strained",
-              "value": 44,
+              "value": 40,
               "word": "Low"
             },
             {
@@ -5658,12 +7056,12 @@
               "bandLow": 6.75,
               "id": "sleep",
               "needed": 14,
-              "position": 0.67,
+              "position": 0,
               "readings": 30,
-              "sentence": "You slept 7 h 45 min last night, within your normal 6 h 45 min to 8 h 15 min.",
-              "status": "normal",
-              "value": 7.75,
-              "word": "Normal"
+              "sentence": "You slept 5 h 0 min last night, less than your normal 6 h 45 min to 8 h 15 min.",
+              "status": "strained",
+              "value": 5,
+              "word": "Short"
             },
             {
               "bandHigh": 330,
@@ -5709,7 +7107,7 @@
       "name": "systemic illness: rest",
       "output": {
         "description": "Full rest. Recovery is when adaptation happens.",
-        "rationale": "2 signals are outside your normal range. Take it easy today. Resting HR 60 bpm is 10 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "rationale": "2 signals are outside your normal range. Take it easy today. Your 7-day HRV of 40 ms is below your normal range of 58-64 ms, a possible sign of stress or incomplete recovery.",
         "targetDurationSec": 0,
         "targetTss": 0,
         "title": "Rest day",
@@ -5718,7 +7116,7 @@
     }
   ],
   "meta": {
-    "caseCount": 41,
+    "caseCount": 53,
     "description": "Readiness v2: five signals against the runner's own bands, joined by rules.",
     "formatVersion": 1,
     "functions": {
@@ -5726,7 +7124,7 @@
       "readinessV2": "packages/core/src/science/readiness-v2.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).", "Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.", "Rules in order: illness, clear self-report, two or more strained, one strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract."],
+    "notes": ["Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).", "Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.", "Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease, as readiness v1), one other strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

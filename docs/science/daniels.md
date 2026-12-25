@@ -643,21 +643,34 @@ The first rule that fits decides:
 2. Your answers alone are clearly bad (no energy, very sore, or bad all round):
    ease.
 3. Two or more signals are outside your normal range: ease.
-4. One signal is outside: keep the session, and ease off if it feels hard.
-5. Nothing is outside, with at least two signals known and one of them about
+4. Your resting HR alone is clearly raised: ease.
+5. One other signal is outside: keep the session, and ease off if it feels hard.
+6. Nothing is outside, with at least two signals known and one of them about
    your body: train as planned.
-6. Otherwise Stride says it does not know, and the plan stays as it is.
+7. Otherwise Stride says it does not know, and the plan stays as it is.
 
 "Ease" can move a hard session by a day or two, shorten it or swap it for easy
-running. Readiness never adds training, and a good day never unlocks a harder
-session.
+running. Without a plan, the suggested run is at most 40 minutes easy, or 30
+minutes of recovery running when your resting HR is raised. Readiness never
+adds training, and a good day never unlocks a harder session.
 
 **Why one odd signal does not cancel a session.** Single readings are noisy: a
-late meal, alcohol, a warm room or a loose watch can move resting HR or HRV for
-a night. Cancelling on each one would cost training for nothing. Two signals
-agreeing are less likely to be noise. How you feel is the exception, because
-self-reports follow training load more closely than the objective markers do,
-and illness is the other, because the cost of training through it is higher.
+late meal, alcohol, a warm room or a loose watch can move HRV or sleep for a
+night. Cancelling on each one would cost training for nothing. Two signals
+agreeing are less likely to be noise. There are three exceptions. How you feel
+is one, because self-reports follow training load more closely than the
+objective markers do. Illness is another, because the cost of training through
+it is higher. A clearly raised resting HR is the third.
+
+**Why a raised resting HR is enough on its own.** It can be an early sign of
+illness, and running easy for a day costs little if it was only noise. The
+earlier readiness score already stopped hard sessions for it. This rule keeps
+the same limits (see [Body](#body)), so it is never less careful about a raised
+resting HR: the latest reading or the 7-day mean is more than 5 bpm or 2 SD
+above your 30-day baseline, whichever is lower. A high training load alone only
+informs here. The earlier score could also turn low from form (TSB) and ACWR
+together.
+
 Resting HR and HRV are related, so when both are out they are not two fully
 separate proofs; Stride eases then, which is the careful side.
 
@@ -665,9 +678,10 @@ separate proofs; Stride eases then, which is the careful side.
 from the same daily loads. Using both would count one hard week twice, so only
 the last 7 days against your own usual week is used.
 
-**Worked example.** Your resting HR is 60 bpm against a normal 47-53. Alone,
-that keeps today's intervals with a note. If your 7-day HRV is also below your
-normal range, two signals agree and the intervals move.
+**Worked example.** Your resting HR is 60 bpm against a normal 47-53. That alone
+moves or eases today's intervals. If instead only your 7-day HRV is below your
+normal range, the intervals stay with a note. If you also slept much less than
+usual, two signals agree and the intervals move.
 
 **Sources.** Saw AE, Main LC, Gastin PB. 2016. *Br J Sports Med* 50:281-91.
 doi:[10.1136/bjsports-2015-094758](https://doi.org/10.1136/bjsports-2015-094758)
@@ -683,8 +697,9 @@ et al. 2020 (the case against ACWR).
 between studies. HRV: weak to moderate; guided plans match fixed plans or beat
 them slightly, with fewer hard sessions. Resting HR: moderate as a trend, weak
 as one reading. Sleep: moderate that losing sleep hurts endurance, weak that it
-causes injuries. The load comparison, every margin, "two signals" and the order
-of the rules are engineering defaults: no study has tested this set of rules.
+causes injuries. The load comparison, every margin, "two signals", easing on
+resting HR alone and the order of the rules are engineering defaults: no study
+has tested this set of rules.
 
 **Limits.** A personal range describes what is usual, not what is good. If you
 have slept 5 hours a night for a month, 5 hours looks normal here. This is
@@ -1007,7 +1022,8 @@ that its value matches the code.
 | `SELF_REPORT_DEFAULT_HIGH` | 6 of 12 | readiness-v2.ts | Upper edge of normal until then (three middle answers) |
 | `SELF_REPORT_MIN_MARGIN` | 2 points | readiness-v2.ts | The self-report range is never narrower than this |
 | `SELF_REPORT_CLEAR_TOTAL` | 9 of 12 | readiness-v2.ts | A total this bad eases today on its own |
-| `READINESS_EASE_SIGNALS` | 2 signals | readiness-v2.ts | This many signals outside their range ease today |
+| `READINESS_EASE_SIGNALS` | 2 signals | readiness-v2.ts | This many signals outside their range ease today; a raised resting HR eases alone |
+| `READINESS_RECOVERY_MAX_MIN` | 30 min | readiness-workout.ts | The longest suggested run with a raised resting HR |
 | `READINESS_MIN_JUDGED` | 2 signals | readiness-v2.ts | Signals needed before Stride says "ready" |
 | `RUN_SPIKE_MIN_RUNS` | 3 runs | run-spike.ts | Runs needed in the 30 days before to compare with |
 | `RECOVERY_BLOCK_FACTOR` | 2 | coach/recovery.ts | After a goal race, the block lasts this many times the easy days, in whole weeks |

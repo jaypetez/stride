@@ -172,6 +172,9 @@ enum class ReadinessRule {
     @SerialName("several_signals")
     SEVERAL_SIGNALS,
 
+    @SerialName("resting_hr")
+    RESTING_HR,
+
     @SerialName("one_signal")
     ONE_SIGNAL,
 
@@ -491,15 +494,21 @@ private fun illnessHeadline(illness: IllnessKind): String = when (illness) {
 
 private class Decision(val verdict: ReadinessVerdict, val rule: ReadinessRule, val headline: String, val why: List<ReadinessSignal>)
 
+/** The resting HR is above the runner's band: [restingHrTrend] says elevated, as in v1. */
+fun restingHrRaised(signals: List<ReadinessSignal>): Boolean =
+    signals.any { it.id == ReadinessSignalId.RESTING_HR && it.status == ReadinessSignalStatus.STRAINED }
+
 /**
  * Readiness v2 as of [ReadinessV2Input.asOf]. The first rule that applies decides:
  *
  * 1. Any illness reported: ease (the illness rules decide the session).
  * 2. The self-report alone is clearly bad ([selfReportIsClear]): ease.
  * 3. [READINESS_EASE_SIGNALS] or more signals outside their band: ease.
- * 4. Exactly one: watch. The session stays; one odd reading is often noise.
- * 5. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready.
- * 6. Else unknown: the plan stays as it is.
+ * 4. The resting HR alone, by the same limits as [readiness] (v1), where it also made the day low: ease. A raised resting
+ *    HR can be a sign of illness, so v2 is never less careful about it.
+ * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
+ * 6. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready.
+ * 7. Else unknown: the plan stays as it is.
  *
  * Mirrors readiness-v2.ts#readinessV2.
  */
@@ -530,6 +539,13 @@ fun readinessV2(input: ReadinessV2Input): ReadinessV2 {
             ReadinessVerdict.EASE,
             ReadinessRule.SEVERAL_SIGNALS,
             "${strained.size} signals are outside your normal range. Take it easy today.",
+            strained
+        )
+
+        restingHrRaised(signals) -> Decision(
+            ReadinessVerdict.EASE,
+            ReadinessRule.RESTING_HR,
+            "Your resting heart rate is clearly raised. Take it easy today.",
             strained
         )
 

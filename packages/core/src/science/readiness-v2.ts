@@ -110,7 +110,13 @@ export interface ReadinessSignal {
 export type ReadinessVerdict = 'ready' | 'watch' | 'ease' | 'unknown';
 /** The rule that gave the verdict, in the order they are tried. */
 export type ReadinessRule =
-  'illness' | 'self_report' | 'several_signals' | 'one_signal' | 'all_normal' | 'not_enough_data';
+  | 'illness'
+  | 'self_report'
+  | 'several_signals'
+  | 'resting_hr'
+  | 'one_signal'
+  | 'all_normal'
+  | 'not_enough_data';
 /** The illness check-in's answer (same words as `classifyIllness`). */
 export type ReadinessIllness = 'none' | 'above_neck' | 'systemic' | 'cardiac';
 
@@ -456,15 +462,22 @@ const ILLNESS_HEADLINE: Record<Exclude<ReadinessIllness, 'none'>, string> = {
   cardiac: 'Do not train today. These symptoms need a clinician first.',
 };
 
+/** The resting HR is above the runner's band: `restingHrTrend` says `elevated`, as in v1. */
+export function restingHrRaised(signals: readonly ReadinessSignal[]): boolean {
+  return signals.some((s) => s.id === 'resting_hr' && s.status === 'strained');
+}
+
 /**
  * Readiness v2 as of `asOf`. The first rule that applies decides:
  *
  * 1. Any illness reported: ease (the illness rules decide the session).
  * 2. The self-report alone is clearly bad ({@link selfReportIsClear}): ease.
  * 3. {@link READINESS_EASE_SIGNALS} or more signals outside their band: ease.
- * 4. Exactly one: watch. The session stays; one odd reading is often noise.
- * 5. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
- * 6. Else unknown: the plan stays as it is.
+ * 4. The resting HR alone, by the same limits as `readiness` (v1), where it also made the day low:
+ *    ease. A raised resting HR can be a sign of illness, so v2 is never less careful about it.
+ * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
+ * 6. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
+ * 7. Else unknown: the plan stays as it is.
  */
 export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
   const asOf = toDateKey(input.asOf);
@@ -508,6 +521,10 @@ export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
   if (strained.length >= READINESS_EASE_SIGNALS) {
     const headline = `${strained.length} signals are outside your normal range. Take it easy today.`;
     return result('ease', 'several_signals', headline, strained);
+  }
+  if (restingHrRaised(signals)) {
+    const headline = 'Your resting heart rate is clearly raised. Take it easy today.';
+    return result('ease', 'resting_hr', headline, strained);
   }
   if (strained.length === 1) {
     const headline =
