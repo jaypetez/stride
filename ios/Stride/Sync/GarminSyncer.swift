@@ -19,6 +19,9 @@ import os
 /// when cancelled), never a stuck "running"; a failure is stored so Today and You show it after a relaunch.
 actor GarminSyncer {
     static let windowDays = 28
+    /// Requests one window may spend on finding deleted activities, so an odd answer cannot flood Garmin (Android
+    /// `MAX_DELETION_CHECKS`).
+    static let maxDeletionChecks = 20
     static let incrementalDays = 7
     static let runSports = ["RUN", "TRAIL_RUN", "TREADMILL_RUN"]
 
