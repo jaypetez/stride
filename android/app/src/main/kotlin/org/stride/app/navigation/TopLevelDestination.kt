@@ -9,17 +9,25 @@ import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.ProgressView
 import org.stride.core.navigation.SettingsRoute
 import org.stride.core.navigation.TodayRoute
+import org.stride.core.ui.TestTags
 
 /**
  * The four destinations in the navigation bar (phones) or rail (tablets), Today, Plan, Progress, You (NAV-021,
  * docs/design/progress.md §5), with Phosphor icons: the fill weight when selected, the regular weight otherwise.
  * [key] is the root of the tab's back stack; Progress starts on its Overview and can have any [ProgressView] as root.
  */
-enum class TopLevelDestination(val key: NavKey, @StringRes val labelRes: Int, val selectedIcon: StrideIcon, val icon: StrideIcon) {
-    Today(TodayRoute, R.string.nav_today, StrideIcon.SunFill, StrideIcon.Sun),
-    Plan(PlanRoute, R.string.nav_plan, StrideIcon.CalendarFill, StrideIcon.Calendar),
-    Progress(FitnessRoute, R.string.nav_progress, StrideIcon.HeartbeatFill, StrideIcon.Heartbeat),
-    You(SettingsRoute, R.string.nav_you, StrideIcon.UserFill, StrideIcon.User)
+enum class TopLevelDestination(
+    val key: NavKey,
+    @StringRes val labelRes: Int,
+    val selectedIcon: StrideIcon,
+    val icon: StrideIcon,
+    /** The tab's test tag (and Maestro id). */
+    val tag: String
+) {
+    Today(TodayRoute, R.string.nav_today, StrideIcon.SunFill, StrideIcon.Sun, TestTags.NAV_TODAY),
+    Plan(PlanRoute, R.string.nav_plan, StrideIcon.CalendarFill, StrideIcon.Calendar, TestTags.NAV_PLAN),
+    Progress(FitnessRoute, R.string.nav_progress, StrideIcon.HeartbeatFill, StrideIcon.Heartbeat, TestTags.NAV_PROGRESS),
+    You(SettingsRoute, R.string.nav_you, StrideIcon.UserFill, StrideIcon.User, TestTags.NAV_YOU)
     ;
 
     /** Whether [key] is a root of this tab's stack: its own key or, for Progress, any view's root. */
@@ -38,7 +46,11 @@ enum class TopLevelDestination(val key: NavKey, @StringRes val labelRes: Int, va
 data class NavigationTarget(
     val destination: TopLevelDestination,
     val path: List<NavKey> = emptyList(),
-    val progressView: ProgressView? = null
+    val progressView: ProgressView? = null,
+    /** Open the check-in over the tab once it shows (`stride://today/checkin`). */
+    val checkIn: Boolean = false,
+    /** Close what is open on every tab first: it belongs to data that is gone. */
+    val fresh: Boolean = false
 ) {
     /** The root of the tab's stack: the Progress view's root, or the tab's own key. */
     val root: NavKey get() = progressView?.route ?: destination.key
@@ -46,6 +58,9 @@ data class NavigationTarget(
     companion object {
         /** Today with nothing pushed: where an unknown link or tab lands. */
         val Home = NavigationTarget(TopLevelDestination.Today)
+
+        /** Today, as after a fresh start: for a link that replaced the app's data (a demo scenario). */
+        val FreshStart = NavigationTarget(TopLevelDestination.Today, fresh = true)
     }
 }
 

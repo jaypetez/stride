@@ -31,6 +31,8 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.PreviousPlan
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.RaceDistance
@@ -41,6 +43,7 @@ import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.StepPaceRange
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.plan.PLAN_MIN_START_WEEKLY_KM
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.sessionTotals
@@ -82,6 +85,60 @@ class PlanRepositoryTest {
 
         repo.delete()
         assertNull(repo.plan.first())
+    }
+
+    /** A race's target and course are for its distance: another one on the same day starts without them, the same one keeps them. */
+    @Test
+    fun aNewDistanceOnTheSameDayForgetsTheTargetAndTheCourse() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val racePlans = RacePlanRepository(env.holder, dispatcher)
+        val race = LocalDate.parse("2027-02-28")
+        suspend fun create(distance: RaceDistance) = assertIs<PlanResult.Created>(env.plans.create(PlanRequest(distance, race)))
+        suspend fun entered() = racePlans.observe(race.toString()).first()
+        suspend fun enter() = racePlans.update(race.toString()) {
+            val course = listOf(ElevationPoint(0.0, 10.0), ElevationPoint(5_000.0, 30.0))
+            it.copy(targetSec = 5_700.0, startTime = "09:30", courseName = "City", course = course, splitsReady = true)
+        }
+        create(RaceDistance.HALF)
+        enter()
+        val half = entered()
+        create(RaceDistance.HALF)
+        assertEquals(half, entered(), "the same race")
+
+        val forgotten = half.copy(targetSec = null, courseName = null, course = null, splitsReady = false)
+        create(RaceDistance.TEN_K)
+        assertEquals(forgotten, entered(), "the plan was replaced")
+
+        enter()
+        env.plans.delete()
+        assertEquals(half, entered())
+        create(RaceDistance.HALF)
+        assertEquals(forgotten, entered(), "the plan was deleted before")
+
+        enter()
+        val saved = assertNotNull(env.plans.current())
+        val longer = saved.plan.copy(goal = saved.plan.goal.copy(distance = RaceDistance.CUSTOM, customDistanceM = 21_000.0))
+        assertTrue(env.plans.update(saved, saved.copy(plan = longer), revision = true))
+        assertEquals(forgotten, entered(), "the goal was edited")
+    }
+
+    /** The profile form keeps a half as 21,097.5 m, a plan as 21,097: planning for the race entered there changes nothing. */
+    @Test
+    fun aPlanForTheProfilesOwnHalfKeepsTheTargetAndTheCourse() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val racePlans = RacePlanRepository(env.holder, dispatcher)
+        val race = LocalDate.parse("2027-02-28")
+        env.prefs.updateProfile(env.prefs.current().profile.copy(raceGoal = RaceGoal(21_097.5, race.toString())))
+        racePlans.update(race.toString()) {
+            it.copy(targetSec = 5_700.0, courseName = "City", course = listOf(ElevationPoint(0.0, 10.0), ElevationPoint(5_000.0, 30.0)))
+        }
+        val entered = racePlans.observe(race.toString()).first()
+        assertNull(env.plans.current())
+
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest(RaceDistance.HALF, race)))
+        assertEquals(entered, racePlans.observe(race.toString()).first())
     }
 
     /** MVP-025: the plan starts from the demo athlete's last 4 weeks, not fixed minutes. */

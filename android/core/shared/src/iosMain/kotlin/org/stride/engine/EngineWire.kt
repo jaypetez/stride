@@ -13,6 +13,7 @@ import org.stride.core.science.model.PlanProgressOverride
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.plan.AthleteGuardrailContext
 import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.ReplanGap
 import org.stride.core.science.vdot.PredictionRace
@@ -71,7 +72,8 @@ internal data class ReplanRequest(
     val currentVdot: GivenVdot? = null,
     val trainingVdot: Double? = null,
     val athleteContext: AthleteGuardrailContext? = null,
-    val gap: ReplanGap? = null
+    val gap: ReplanGap? = null,
+    val held: List<HeldDays> = emptyList()
 )
 
 /** matchPlan's activities, overrides and options. */

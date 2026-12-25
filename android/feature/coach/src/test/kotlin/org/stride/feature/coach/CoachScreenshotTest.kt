@@ -57,6 +57,19 @@ class CoachScreenshotTest {
         dark = true
     )
 
+    @Test
+    fun safetyStop() = snap(
+        "safety_stop",
+        CoachUiState(
+            loading = false,
+            enabled = true,
+            subject = CoachSubject.PLAN,
+            safetyStop = SafetyStop(
+                "Chest pain, fainting or a racing heart: stop running and see a medical professional before you train again."
+            )
+        )
+    )
+
     private fun snap(name: String, state: CoachUiState, dark: Boolean = false) =
         captureScreenshot("src/test/screenshots/coach_$name.png", accessibilityChecks = !dark) {
             StrideTheme(darkTheme = dark) { CoachScreen(state = state, onEvent = {}, onBack = {}) }

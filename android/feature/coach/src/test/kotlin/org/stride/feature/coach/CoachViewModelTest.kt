@@ -6,6 +6,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -14,6 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.data.testing.flakyPreferences
+import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
@@ -23,6 +26,8 @@ import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
 import org.stride.core.shared.coach.MetricChangeFacts
 import org.stride.core.shared.coach.MetricFacts
 import org.stride.core.shared.coach.MetricSeriesFacts
+import org.stride.core.shared.coach.ReadinessFacts
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.testing.MainDispatcherRule
@@ -69,7 +74,7 @@ class CoachViewModelTest {
         }
     }
 
-    private object Facts : CoachFactsSource {
+    private open class Facts : CoachFactsSource {
         override suspend fun activity(activityId: Long) =
             if (activityId == 42L) buildActivityFacts(Samples.detail, UnitSystem.METRIC, java.time.ZoneOffset.UTC) else null
 
@@ -80,13 +85,28 @@ class CoachViewModelTest {
         override suspend fun metric(metricId: String) = if (metricId == "form") FORM_FACTS else null
     }
 
-    private inner class Env(reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7.")) {
+    /** A demo is on: every deletion is refused, and counted. */
+    private class DemoOn : DemoLock {
+        var refused = 0
+        override val refusals = emptyFlow<Unit>()
+
+        override suspend fun allowsDeleting(): Boolean {
+            refused++
+            return false
+        }
+    }
+
+    private inner class Env(
+        reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7."),
+        lock: DemoLock? = null
+    ) {
         val prefs = UserPreferences(InMemoryPreferences())
         val secrets =
-            SecretStore(InMemoryPreferences(), Cipher)
+            SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
         val llm = FakeLlm(reply)
+        val chat = ChatStore(InMemoryPreferences(), InMemoryPreferences())
 
-        fun vm() = CoachViewModel(prefs, secrets, Facts, llm)
+        fun vm(facts: CoachFactsSource = Facts()) = CoachViewModel(prefs, secrets, facts, llm, chat)
     }
 
     @Test
@@ -106,6 +126,39 @@ class CoachViewModelTest {
         assertEquals("sk-ant-1", env.secrets.anthropicKey())
         assertTrue(env.prefs.current().coachEnabled)
         assertEquals("", vm.uiState.value.keyInput)
+        assertFalse(vm.uiState.value.askReadiness, "the note that was accepted names it")
+        assertTrue(env.prefs.current().coachMaySendReadiness)
+    }
+
+    /** Turned on with the note from before readiness: asked once, and the facts are read again with it. */
+    @Test
+    fun aRunnerWhoAcceptedTheOldNoteIsAskedBeforeReadinessIsSent() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val source = object : Facts() {
+            override suspend fun trend() = super.trend().copy(
+                readiness = if (env.prefs.current().coachMaySendReadiness) ReadinessFacts("Ready", "Train as planned.") else null
+            )
+        }
+        val vm = env.vm(source)
+        vm.setActivity(null)
+        val before = vm.uiState.first { it.enabled && it.facts != null }
+        assertTrue(before.askReadiness)
+        assertNull(before.facts?.readiness)
+
+        env.prefs.setDemoMode(true)
+        vm.uiState.first { !it.askReadiness }
+        vm.onEvent(CoachEvent.AcceptReadiness)
+        advanceUntilIdle()
+        assertFalse(env.prefs.current().coachMaySendReadiness, "a demo changes nothing of the runner's own")
+
+        env.prefs.setDemoMode(false)
+        vm.uiState.first { it.askReadiness }
+        vm.onEvent(CoachEvent.AcceptReadiness)
+        val after = vm.uiState.first { !it.askReadiness && it.facts?.readiness != null }
+        assertTrue(after.enabled)
+        assertTrue(env.prefs.current().coachMaySendReadiness)
     }
 
     /** #912: a pasted key with a character a header can't carry is refused, not saved to crash every Ask. */
@@ -146,6 +199,23 @@ class CoachViewModelTest {
         assertEquals(coachUserPrompt(ready.facts!!), user)
     }
 
+    /** The runner's key is stored and the explanations are on: a demo still sends nothing. */
+    @Test
+    fun aDemoNeverAsksTheModel() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("sk-ant-1")
+        env.prefs.setCoachEnabled(true)
+        env.prefs.setDemoMode(true)
+        val vm = env.vm()
+        vm.setActivity(null)
+        vm.uiState.first { it.enabled && it.facts != null }
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.asking)
+        assertNull(vm.uiState.value.answer)
+        assertTrue(env.llm.calls.isEmpty())
+    }
+
     @Test
     fun planSubjectNarratesTheDanielsFactsAndDropsAnInventedPace() = runTest(main.testDispatcher) {
         val t = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)
@@ -166,6 +236,91 @@ class CoachViewModelTest {
         assertEquals(COACH_SYSTEM_PROMPT, system)
         assertEquals(coachUserPrompt(ready.facts!!), user)
         assertTrue(user.contains(DANIELS_NARRATION_RULE))
+    }
+
+    /** A cardiac check-in: the safety message instead of facts and answers, and the model is never asked. */
+    @Test
+    fun aSafetyStopShowsItsMessageAndNeverAsksTheModel() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        var stop: SafetyStop? = null
+        val holds = MutableSharedFlow<ChatHold>()
+        val vm = env.vm(object : Facts() {
+            override suspend fun safetyStop() = stop
+
+            override fun holds() = holds
+        })
+        vm.setSubject(activityId = null)
+        vm.uiState.first { it.enabled && it.facts != null }
+
+        // The check-in is answered while the coach is open.
+        stop = SafetyStop("Stop and see a medical professional.")
+        vm.onEvent(CoachEvent.Ask)
+        val stopped = vm.uiState.first { it.safetyStop != null }
+        assertEquals(stop, stopped.safetyStop)
+        assertNull(stopped.facts)
+        assertNull(stopped.answer)
+        assertFalse(stopped.asking)
+
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        advanceUntilIdle()
+        assertEquals(stop, vm.uiState.value.safetyStop)
+        assertNull(vm.uiState.value.facts)
+        assertTrue(env.llm.calls.isEmpty(), "no workout explanation was asked for")
+
+        // Cleared, then set again on another screen while this one stays open.
+        stop = null
+        holds.emit(ChatHold.NONE)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.facts)
+        stop = UNREADABLE_STOP
+        holds.emit(ChatHold.UNREADABLE)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.facts)
+        assertEquals(stop, vm.uiState.value.safetyStop)
+    }
+
+    /** A head cold or a fever's days are still explained, with the facts read again for each phase. */
+    @Test
+    fun aHoldThatLeavesDaysReadsTheFactsAgain() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        var read = 0
+        val holds = MutableSharedFlow<ChatHold>()
+        val vm = env.vm(object : Facts() {
+            override suspend fun trend() = super.trend().also { read++ }
+
+            override fun holds() = holds
+        })
+        vm.setSubject(activityId = null)
+        vm.uiState.first { it.enabled && it.facts != null }
+        assertEquals(1, read)
+        for ((n, hold) in listOf(ChatHold.NONE, ChatHold.REST, ChatHold.EASY, ChatHold.NONE).withIndex()) {
+            holds.emit(hold)
+            advanceUntilIdle()
+            assertEquals(n + 1, read, "$hold")
+            assertNotNull(vm.uiState.value.facts)
+            assertNull(vm.uiState.value.safetyStop)
+        }
+    }
+
+    @Test
+    fun aCheckInThatCannotBeReadCountsAsAStop() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm(object : Facts() {
+            override suspend fun safetyStop(): SafetyStop? = error("no store")
+        })
+        vm.setSubject(activityId = null)
+        advanceUntilIdle()
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertEquals(UNREADABLE_STOP, vm.uiState.value.safetyStop)
+        assertNull(vm.uiState.value.facts)
+        assertTrue(env.llm.calls.isEmpty())
     }
 
     @Test
@@ -260,7 +415,7 @@ class CoachViewModelTest {
     fun settingsErrorShowsErrorStateAndRetryRecovers() = runTest(main.testDispatcher) {
         val env = Env()
         val (flaky, _) = flakyPreferences(InMemoryPreferences())
-        val vm = CoachViewModel(flaky, env.secrets, Facts, env.llm)
+        val vm = CoachViewModel(flaky, env.secrets, Facts(), env.llm, env.chat)
         assertTrue(vm.uiState.first { !it.loading }.loadFailed)
         vm.onEvent(CoachEvent.Retry)
         val state = vm.uiState.first { !it.loading }
@@ -283,6 +438,44 @@ class CoachViewModelTest {
         assertFalse(env.prefs.settings.first { !it.coachEnabled }.coachEnabled)
     }
 
+    /** RVP: the chat's consent is its own. It goes with the key, and agreeing to explanations never turns it on. */
+    @Test
+    fun theChatIsNeverTurnedOnByExplanations() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        env.chat.setConsent(true)
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        vm.onEvent(CoachEvent.Disable)
+        advanceUntilIdle()
+        assertFalse(env.chat.stored.first().consent)
+
+        // The key was deleted elsewhere (Settings) while the chat's consent stayed: a new key starts with the chat off.
+        env.chat.setConsent(true)
+        vm.onEvent(CoachEvent.CaveatAccepted(true))
+        vm.onEvent(CoachEvent.KeyChanged("sk-ant-2"))
+        vm.onEvent(CoachEvent.Enable)
+        vm.uiState.first { it.enabled }
+        advanceUntilIdle()
+        assertFalse(env.chat.stored.first().consent)
+    }
+
+    @Test
+    fun disableIsRefusedInADemo() = runTest(main.testDispatcher) {
+        val lock = DemoOn()
+        val env = Env(lock = lock)
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        vm.onEvent(CoachEvent.Disable)
+        advanceUntilIdle()
+        assertEquals(1, lock.refused)
+        assertEquals("k", env.secrets.anthropicKey())
+        assertTrue(env.prefs.current().coachEnabled)
+    }
+
     /** AUD-030: a slow load for an old subject never overwrites the facts for the newer one. */
     @Test
     fun rapidSubjectChangesNeverShowStaleFacts() = runTest(main.testDispatcher) {
@@ -290,13 +483,13 @@ class CoachViewModelTest {
         val slowActivity = object : CoachFactsSource {
             override suspend fun activity(activityId: Long): CoachFacts? {
                 gate.await()
-                return Facts.activity(activityId)
+                return Facts().activity(activityId)
             }
 
-            override suspend fun trend() = Facts.trend()
+            override suspend fun trend() = Facts().trend()
         }
         val env = Env()
-        val vm = CoachViewModel(env.prefs, env.secrets, slowActivity, env.llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, slowActivity, env.llm, env.chat)
         vm.setActivity(42) // starts the slow activity load
         vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.TREND))
         val trend = vm.uiState.first { it.facts != null }
@@ -323,7 +516,7 @@ class CoachViewModelTest {
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        val vm = CoachViewModel(env.prefs, env.secrets, Facts, llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, Facts(), llm, env.chat)
         vm.setActivity(null)
         vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
         vm.onEvent(CoachEvent.Ask)
@@ -345,19 +538,19 @@ class CoachViewModelTest {
     fun askRightAfterASubjectChangeNeverSendsTheOldFacts() = runTest(main.testDispatcher) {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val slowPlan = object : CoachFactsSource {
-            override suspend fun activity(activityId: Long) = Facts.activity(activityId)
+            override suspend fun activity(activityId: Long) = Facts().activity(activityId)
 
-            override suspend fun trend() = Facts.trend()
+            override suspend fun trend() = Facts().trend()
 
             override suspend fun plan(): CoachFacts? {
                 gate.await()
-                return Facts.plan()
+                return Facts().plan()
             }
         }
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        val vm = CoachViewModel(env.prefs, env.secrets, slowPlan, env.llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, slowPlan, env.llm, env.chat)
         vm.setActivity(null)
         vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
         vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
@@ -367,5 +560,51 @@ class CoachViewModelTest {
         assertNull(vm.uiState.value.facts)
         gate.complete(Unit)
         assertEquals(CoachFacts.SUBJECT_PLAN, vm.uiState.first { it.facts != null }.facts!!.subject)
+    }
+
+    /** A one-tap explanation keeps to the hold as a chat answer does, or it is not shown. */
+    @Test
+    fun anExplanationBeyondTheHoldIsNotShown() = runTest(main.testDispatcher) {
+        val cases = listOf(
+            Triple(ChatHold.REST, "Your fitness is 52.4. Run easy today.", R.string.coach_error_over_rest),
+            Triple(ChatHold.EASY, "Your fitness is 52.4. Do your intervals today.", R.string.coach_error_over_easy),
+            Triple(ChatHold.REST, "Your fitness is 52.4. Rest today.", null),
+            Triple(ChatHold.EASY, "Your fitness is 52.4. Run easy today.", null),
+            Triple(ChatHold.NONE, "Your fitness is 52.4. Do your intervals today.", null)
+        )
+        for ((hold, reply, error) in cases) {
+            val env = Env(CoachLlmResult.Ok(reply))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.setCoachEnabled(true)
+            val vm = env.vm(object : Facts() {
+                override suspend fun hold() = hold
+            })
+            vm.setSubject(activityId = null)
+            vm.uiState.first { it.enabled && it.facts != null }
+            vm.onEvent(CoachEvent.Ask)
+            advanceUntilIdle()
+            assertEquals(error, vm.uiState.value.error?.res, "$hold: $reply")
+            assertEquals(reply.takeIf { error == null }, vm.uiState.value.answer?.text, "$hold: $reply")
+        }
+    }
+
+    /** An easy day's explanation may be as long as the run Today shows, and no longer. */
+    @Test
+    fun anExplanationKeepsToTheRunTodayShows() = runTest(main.testDispatcher) {
+        for ((minutes, kept) in listOf(48 to true, 30 to false)) {
+            val env = Env(CoachLlmResult.Ok("Your fitness is 52.4. Run easy for 48 minutes at most today."))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.setCoachEnabled(true)
+            val vm = env.vm(object : Facts() {
+                override suspend fun hold() = ChatHold.EASY
+
+                override suspend fun limit() = TrainingLimit(minutes)
+            })
+            vm.setSubject(activityId = null)
+            vm.uiState.first { it.enabled && it.facts != null }
+            vm.onEvent(CoachEvent.Ask)
+            advanceUntilIdle()
+            assertEquals(R.string.coach_error_over_easy.takeIf { !kept }, vm.uiState.value.error?.res, "$minutes minutes")
+        }
     }
 }

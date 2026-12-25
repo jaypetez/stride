@@ -182,6 +182,7 @@ internal fun fixed4(v: Double): String {
 private const val FIXED4_SCALE = 10_000.0
 private const val HALF = 0.5
 private const val DATE_KEY_LENGTH = 10
+private const val RTSS_WIRE = "rtss"
 
 /** The first date a full rebuild writes from. */
 const val FULL_REBUILD_FROM = "0000-01-01"
@@ -217,7 +218,16 @@ class MetricsPass(
     /** Stored with every computed row. */
     val anchorsHash: String = anchorsHash(profile)
 
-    private val stale = this.stored.values.any { it.anchorsHash != anchorsHash || it.engineVersion != Science.ENGINE_VERSION }
+    /**
+     * Walks and hikes used to be scored by running pace. Their stored rows are recognised by the method rather than an
+     * engine bump, so a history without one is not rebuilt.
+     */
+    private val paceScoredWalk = this.activities.any {
+        (it.sport == SportType.WALK || it.sport == SportType.HIKE) && this.stored[it.id]?.loadMethod == RTSS_WIRE
+    }
+
+    private val stale = paceScoredWalk ||
+        this.stored.values.any { it.anchorsHash != anchorsHash || it.engineVersion != Science.ENGINE_VERSION }
 
     /** The activities to [compute], oldest first. */
     val toCompute: List<Activity> = run {
@@ -267,7 +277,7 @@ class MetricsPass(
             activityId = activity.id,
             load = load.tss,
             loadMethod = when (load.method) {
-                LoadMethod.RTSS -> "rtss"
+                LoadMethod.RTSS -> RTSS_WIRE
                 LoadMethod.HRTSS, LoadMethod.TRIMP -> "trimp"
                 else -> "duration"
             },

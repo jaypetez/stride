@@ -2,6 +2,7 @@
 # "Re-plan now" and Undo → mark a session done → the illness check-in, where a
 # cardiac red flag shows only the safety message → delete the plan.
 # Run: maestro test android/maestro/plan-adapt.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Plan adapt, mark and check in
 tags:
@@ -9,71 +10,140 @@ tags:
 ---
 - runFlow: common/onboard-demo.yaml
 
-- tapOn: "Plan tab"
+- tapOn:
+    id: "nav.plan"
 - extendedWaitUntil:
-    visible: "Training plan"
+    visible:
+      id: "plan.screen"
     timeout: 10000
-- scrollUntilVisible:
-    element: "Create plan"
-    centerElement: true
-- tapOn: "Create plan"
 - extendedWaitUntil:
-    visible: "Plan changes"
+    visible:
+      id: "plan.create"
+    timeout: 10000
+- tapOn:
+    id: "plan.create"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.1"
     timeout: 30000
 
-# Re-plan now saves a new revision; Undo in the snackbar restores the plan.
+# Re-plan now saves a new revision; Undo restores the plan, and then there is nothing left to undo.
 - scrollUntilVisible:
-    element: "Re-plan now"
+    element:
+      id: "plan.replan"
     centerElement: true
-- tapOn: "Re-plan now"
+- tapOn:
+    id: "plan.replan"
 - extendedWaitUntil:
-    visible: "Plan re-planned.*"
+    visible:
+      id: "plan.undo"
     timeout: 30000
 - tapOn:
-    text: "Undo"
+    id: "plan.undo"
     index: 0
 - extendedWaitUntil:
-    visible: "Previous plan restored"
+    notVisible:
+      id: "plan.undo"
     timeout: 15000
 
 # The illness check-in: a cardiac red flag shows only the safety message.
 - scrollUntilVisible:
-    element: "How do you feel\\?"
+    element:
+      id: "plan.checkin"
     centerElement: true
-- tapOn: "How do you feel\\?"
+- tapOn:
+    id: "plan.checkin"
 - extendedWaitUntil:
-    visible: "How do you feel today\\?"
+    visible:
+      id: "checkin.sheet"
     timeout: 10000
-- tapOn: "Chest pain, dizziness, fainting or a racing heart"
-- tapOn: "Check in"
+- tapOn:
+    id: "checkin.option.cardiac"
+- tapOn:
+    id: "checkin.submit"
 - extendedWaitUntil:
-    visible: ".*Stop and see a clinician.*"
+    visible:
+      id: "checkin.stop"
     timeout: 15000
-- assertNotVisible: "Check in"
-- assertNotVisible: "Continue"
+- assertNotVisible:
+    id: "checkin.submit"
+- assertNotVisible:
+    id: "checkin.option.*"
 - takeScreenshot: plan-checkin-stop
-- tapOn: "Close"
+# The hold and how it ends stand between the message and Close.
+- scrollUntilVisible:
+    element:
+      id: "checkin.close"
+- tapOn:
+    id: "checkin.close"
+
+# The stop pauses the whole plan: no week, no edit, no rebuild, until a clinician has cleared the runner.
+- extendedWaitUntil:
+    visible:
+      id: "plan.paused"
+    timeout: 15000
+- assertNotVisible:
+    id: "plan.week.1"
+- assertNotVisible:
+    id: "plan.edit"
+- assertNotVisible:
+    id: "plan.segment.paces"
+- takeScreenshot: plan-paused
+- scrollUntilVisible:
+    element:
+      id: "checkin.hold.cleared"
+- tapOn:
+    id: "checkin.hold.cleared"
+- extendedWaitUntil:
+    visible:
+      id: "checkin.hold.confirm"
+    timeout: 5000
+- tapOn:
+    id: "checkin.hold.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.edit"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "plan.week.1"
+    direction: UP
 
 # Mark the first session done from its actions menu: its status says so.
 - scrollUntilVisible:
-    element: "Actions for .*"
+    element:
+      id: "plan.session.*actions"
+    direction: UP
     centerElement: true
 - tapOn:
-    text: "Actions for .*"
+    id: "plan.session.*actions"
     index: 0
-- tapOn: "Mark done"
+- tapOn:
+    id: "plan.mark.done"
 - extendedWaitUntil:
-    visible: ".*Done.*"
+    visible:
+      id: "plan.session.*completed"
     timeout: 15000
 - takeScreenshot: plan-adapt
 
-# Clean up: delete the plan from the top bar.
-- tapOn: "Delete plan"
+# Clean up: delete the plan from the top bar's menu.
+- tapOn:
+    id: "plan.more"
 - extendedWaitUntil:
-    visible: 'Delete plan\?'
+    visible:
+      id: "plan.delete"
     timeout: 5000
-- tapOn: "Delete"
-- scrollUntilVisible:
-    element: "Create plan"
-    centerElement: true
-- assertVisible: "Create plan"
+- tapOn:
+    id: "plan.delete"
+- extendedWaitUntil:
+    visible:
+      id: "plan.delete.confirm"
+    timeout: 5000
+- tapOn:
+    id: "plan.delete.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.create"
+    timeout: 10000
+- assertVisible:
+    id: "plan.create"

@@ -18,7 +18,7 @@ import org.stride.core.shared.plan.PlanCalendar
 internal const val ICS_MIME_TYPE = "text/calendar"
 
 /** The calendar export's folder in the cache dir; `res/xml/plan_calendar_paths.xml` shares only this folder. */
-internal const val ICS_CACHE_DIR = "calendar"
+const val ICS_CACHE_DIR = "calendar"
 
 /** One file, overwritten on every export, so a re-plan exports the new revision. */
 internal const val ICS_FILE_NAME = PlanCalendar.FILE_NAME
@@ -40,6 +40,12 @@ class PlanCalendarExporter @Inject constructor(
         val file = File(dir, ICS_FILE_NAME)
         file.writeText(ics, Charsets.UTF_8)
         calendarShareIntent(FileProvider.getUriForFile(context, calendarAuthority(context), file), chooserTitle)
+    }
+
+    /** Writes [text] to a document the user picked with the Storage Access Framework. */
+    suspend fun save(uri: Uri, text: String) = withContext(io) {
+        val stream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "Could not open the document" }
+        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
 }
 

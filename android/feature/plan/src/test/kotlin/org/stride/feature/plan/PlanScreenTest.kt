@@ -4,8 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -26,16 +31,24 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.DayPain
+import org.stride.core.data.plan.PainToday
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.testing.ScreenshotDefaults
 
 /** PLAN-067: "Add to calendar" shares the plan's `.ics` through a FileProvider, with no new permission. */
@@ -92,6 +105,34 @@ class PlanScreenTest {
         assertEquals(uri, view.data)
     }
 
+    /** The lost answer may have been a warning sign, so the paused plan says when to call for help. */
+    @Test
+    fun aCheckInThatCannotBeReadSaysWhenToCallForHelpOnce() {
+        val state = screenState(AdaptSamples.plan, "2026-11-23", hold = CheckInHoldState(unreadable = true))
+        compose.setContent {
+            StrideTheme { PlanScreen(state, PlanPacesUiState(today = LocalDate.parse("2026-11-23")), PlanActions(), PaceActions()) }
+        }
+        compose.onNodeWithText("Please check in again").assertIsDisplayed()
+        compose.onNodeWithText("If you have chest pain, dizziness, fainting or a racing heart now", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
+    }
+
+    /** Pain takes a share of each run and has no longest one, unlike an illness: the week and its card name no minutes. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h4000dp-xxhdpi")
+    fun aWeekEasedForPainNamesNoMinuteLimit() {
+        val today = "2026-11-23"
+        val pain = PainToday(DayPain(today, PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false)), today)
+        val state = screenState(AdaptSamples.plan, today, hold = CheckInHoldState(pain = pain))
+        val paces = PlanPacesUiState(today = LocalDate.parse(today))
+        compose.setContent { StrideTheme { PlanScreen(state, paces, PlanActions(), PaceActions()) } }
+        val eased = compose.onAllNodesWithText("Easy running only for now.", substring = true).fetchSemanticsNodes()
+        assertTrue(eased.isNotEmpty(), "an eased day says so")
+        for (words in listOf(" 0 minute", "Up to ", "up to ")) {
+            compose.onAllNodesWithText(words, substring = true).assertCountEquals(0)
+        }
+    }
+
     @Test
     fun theExportNeedsNoStorageOrCalendarPermission() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
@@ -106,14 +147,7 @@ class PlanScreenTest {
         fx.loadDemo()
         val created = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))))
         fx.clock.instant = Instant.parse("2026-11-18T07:00:00Z")
-        val vm = PlanViewModel(
-            fx.plans,
-            fx.planProgress,
-            fx.prefs,
-            fx.clock,
-            PlanCalendarExporter(fx.context, fx.dispatcher),
-            fx.planAdaptation()
-        )
+        val vm = fx.planViewModel()
         backgroundScope.launch { vm.uiState.collect {} } // uiState is WhileSubscribed
         vm.uiState.first { it.plan != null }
         vm.shareCalendar("Add")
@@ -127,14 +161,7 @@ class PlanScreenTest {
     @Test
     fun legacyPlansWithoutStepsStillExport() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = PlanViewModel(
-            fx.plans,
-            fx.planProgress,
-            fx.prefs,
-            fx.clock,
-            PlanCalendarExporter(fx.context, fx.dispatcher),
-            fx.planAdaptation()
-        )
+        val vm = fx.planViewModel()
         val legacy = buildPlanSkeleton(
             PlanSkeletonParams(
                 AthleteProfile(thresholdSpeedMps = 3.6),
@@ -145,7 +172,7 @@ class PlanScreenTest {
                 "2026-11-01T07:00:00Z"
             )
         )
-        val ics = vm.calendarIcs(legacy, UnitSystem.IMPERIAL).replace("\r\n ", "")
+        val ics = assertNotNull(vm.calendarIcs(HeldPlan(legacy), UnitSystem.IMPERIAL)).replace("\r\n ", "")
         assertTrue(ics.contains("BEGIN:VEVENT") && ics.contains("Pace: ") && !ics.contains("Steps:"), ics.take(400))
         assertTrue(ics.contains(" mi"), "in the display units")
     }
@@ -163,15 +190,34 @@ class PlanScreenTest {
             )
         )
         var shared = 0
-        val state = PlanUiState(
-            isLoading = false,
-            today = "2026-12-09",
-            plan = plan,
+        compose.setContent {
+            StrideTheme {
+                PlanScreen(
+                    state = screenState(plan, "2026-12-09"),
+                    paces = pacesFor(plan, "2026-12-09"),
+                    actions = PlanActions(onShareCalendar = { shared++ }),
+                    paceActions = PaceActions()
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.plan_more)).performClick()
+        compose.onNodeWithText(context.getString(R.string.plan_add_to_calendar)).performClick()
+        assertEquals(1, shared)
+    }
+
+    @Test
+    fun anUnreadablePlanSaysSoAboveTheFormAndOffersACopy() {
+        var saves = 0
+        val state = PlanBuilderUiState(
+            unreadable = UnreadablePlanReason.DAMAGED_FILE,
             form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
             earliestRaceDate = LocalDate.parse("2026-12-13")
         )
-        compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onShareCalendar = { shared++ })) } }
-        compose.onNodeWithContentDescription(context.getString(R.string.plan_add_to_calendar)).performClick()
-        assertEquals(1, shared)
+        compose.setContent { StrideTheme { PlanBuilderScreen(state, PlanBuilderActions(onSaveUnreadableCopy = { saves++ })) } }
+        compose.onNodeWithTag(PLAN_UNREADABLE_TAG).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.plan_unreadable_title)).assertIsDisplayed()
+        compose.onNodeWithTag(PLAN_UNREADABLE_SAVE_TAG).performClick()
+        assertEquals(1, saves)
+        compose.onNodeWithText(context.getString(R.string.plan_create)).assertExists()
     }
 }

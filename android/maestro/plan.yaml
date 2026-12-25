@@ -1,6 +1,7 @@
 # Plan creation (AUD-039): demo → Plan tab → create the default 10K plan → it
 # passes the guardrails and shows its weeks → delete it → the form is back.
 # Run: maestro test android/maestro/plan.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Plan create and delete
 tags:
@@ -8,39 +9,88 @@ tags:
 ---
 - runFlow: common/onboard-demo.yaml
 
-- tapOn: "Plan tab"
+- tapOn:
+    id: "nav.plan"
 - extendedWaitUntil:
-    visible: "Training plan"
+    visible:
+      id: "plan.screen"
     timeout: 10000
-- scrollUntilVisible:
-    element: "Create plan"
-    centerElement: true
-- tapOn: "Create plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.create"
+    timeout: 10000
+- tapOn:
+    id: "plan.create"
 
 # The generated plan is shown week by week; the form is gone.
 - extendedWaitUntil:
-    visible: "Week 1.*"
+    visible:
+      id: "plan.week.1"
     timeout: 30000
-- assertNotVisible: "Create plan"
+- assertNotVisible:
+    id: "plan.create"
 - takeScreenshot: plan
 
-# The plan survives leaving the tab.
-- tapOn: "Today tab"
+# The season and the paces sit beside the week.
+- tapOn:
+    id: "plan.segment.season"
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "plan.season"
     timeout: 10000
-- tapOn: "Plan tab"
+- takeScreenshot: plan-season
+- tapOn:
+    id: "plan.segment.paces"
 - extendedWaitUntil:
-    visible: "Week 1.*"
+    visible:
+      id: "plan.paces"
+    timeout: 10000
+- takeScreenshot: plan-paces
+- tapOn:
+    id: "plan.segment.week"
+
+# The edit page opens from the top bar.
+- tapOn:
+    id: "plan.edit"
+- extendedWaitUntil:
+    visible:
+      id: "plan.edit.screen"
+    timeout: 10000
+- takeScreenshot: plan-edit
+- back
+
+# The plan survives leaving the tab.
+- tapOn:
+    id: "nav.today"
+- extendedWaitUntil:
+    visible:
+      id: "today.ready"
+    timeout: 10000
+- tapOn:
+    id: "nav.plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.1"
     timeout: 10000
 
-# Delete it from the top bar.
-- tapOn: "Delete plan"
+# Delete it from the top bar's menu.
+- tapOn:
+    id: "plan.more"
 - extendedWaitUntil:
-    visible: 'Delete plan\?'
+    visible:
+      id: "plan.delete"
     timeout: 5000
-- tapOn: "Delete"
-- scrollUntilVisible:
-    element: "Create plan"
-    centerElement: true
-- assertVisible: "Create plan"
+- tapOn:
+    id: "plan.delete"
+- extendedWaitUntil:
+    visible:
+      id: "plan.delete.confirm"
+    timeout: 5000
+- tapOn:
+    id: "plan.delete.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.create"
+    timeout: 10000
+- assertVisible:
+    id: "plan.create"

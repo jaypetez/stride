@@ -53,26 +53,57 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.Emergency
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
 
-/** Stateful entry for [org.stride.core.navigation.CoachRoute]. */
+/** Stateful entry of the one-tap explanations (MVP-019); [onOpenChat] goes back to the chat (RVP). */
 @Composable
-fun CoachFlow(
+fun ExplainFlow(
     activityId: Long?,
+    metricId: String?,
+    onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
-    metricId: String? = null,
     viewModel: CoachViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     LaunchedEffect(viewModel, activityId, metricId) { viewModel.setSubject(activityId, metricId) }
-    CoachScreen(state = state, onEvent = viewModel::onEvent, onBack = { navigator.goBack() }, modifier = modifier)
+    CoachScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = { navigator.goBack() },
+        modifier = modifier,
+        onOpenChat = onOpenChat
+    )
 }
 
 @Composable
-fun CoachScreen(state: CoachUiState, onEvent: (CoachEvent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = stringResource(R.string.coach_title), onBack = onBack) }) { padding ->
+fun CoachScreen(
+    state: CoachUiState,
+    onEvent: (CoachEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenChat: (() -> Unit)? = null
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            StrideTopAppBar(
+                title = stringResource(R.string.coach_title),
+                onBack = onBack,
+                actions = {
+                    if (onOpenChat != null) {
+                        StrideTextButton(
+                            text = stringResource(R.string.chat_open),
+                            onClick = onOpenChat,
+                            modifier = Modifier.testTag("coach.openChat")
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
         if (state.loadFailed) {
             ErrorState(
                 title = stringResource(CoreUiR.string.load_error_title),
@@ -95,6 +126,7 @@ fun CoachScreen(state: CoachUiState, onEvent: (CoachEvent) -> Unit, onBack: () -
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (state.askReadiness && state.safetyStop == null) ReadinessConsent(onEvent)
             if (state.enabled) CoachContent(state, onEvent) else CoachSetup(state, onEvent)
             Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -146,15 +178,55 @@ private fun CoachSetup(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     }
 }
 
+/** Test tag of the button that agrees to sending readiness. */
+const val COACH_READINESS_ACCEPT_TAG = "coach.readiness.accept"
+
+/** For a runner who accepted the note before it named readiness: the explanations go on without it until this is accepted. */
+@Composable
+private fun ReadinessConsent(onEvent: (CoachEvent) -> Unit) {
+    StrideCard(title = stringResource(R.string.coach_readiness_title)) {
+        Text(stringResource(R.string.coach_readiness_text), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.coach_readiness_note), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.coach_caveat), style = MaterialTheme.typography.bodyMedium)
+        StrideButton(
+            text = stringResource(R.string.coach_readiness_accept),
+            onClick = { onEvent(CoachEvent.AcceptReadiness) },
+            modifier = Modifier.fillMaxWidth().testTag(COACH_READINESS_ACCEPT_TAG)
+        )
+    }
+}
+
 /** Test tag of the metric subject chip (NAV-022). */
 const val COACH_METRIC_CHIP_TAG = "coach.subject.metric"
+
+/** Test tag of the safety message shown instead of any explanation. */
+const val COACH_SAFETY_STOP_TAG = "coach.safetyStop"
 
 /** The value column of a "What Stride sends" row is wider than its label: step text and paces run long. */
 private const val FACT_VALUE_WEIGHT = 1.6f
 
+/** Nothing about training while the safety layer has stopped it, whatever the coach was opened about. */
+@Composable
+private fun CoachSafetyStop(stop: SafetyStop, onEvent: (CoachEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StrideCard(
+            modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG),
+            title = stringResource(if (stop.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title)
+        ) {
+            if (stop.unreadable) Emergency(CoreUiR.string.checkin_unreadable_emergency)
+            Text(stop.message, style = MaterialTheme.typography.bodyLarge)
+        }
+        StrideTextButton(text = stringResource(R.string.coach_turn_off), onClick = { onEvent(CoachEvent.Disable) })
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
+    state.safetyStop?.let {
+        CoachSafetyStop(it, onEvent)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.metric?.let { metric ->
@@ -186,7 +258,8 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
         }
         val facts = state.facts
         if (facts == null) {
-            if (state.noData) {
+            // A metric that waits for the runner's yes is not missing: the card above asks for it.
+            if (state.noData && !(state.askReadiness && state.subject == CoachSubject.METRIC)) {
                 EmptyState(
                     title = stringResource(R.string.coach_no_data_title),
                     message = stringResource(

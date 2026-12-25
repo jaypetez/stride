@@ -11,13 +11,22 @@ import kotlinx.coroutines.test.TestScope
 import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.race.RecoveryRepository
+import org.stride.core.data.readiness.ReadinessRepository
+import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.data.repository.RaceRepository
+import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncSources
 import org.stride.core.data.sync.SyncStatus
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.datastore.SecretCipher
@@ -34,6 +43,7 @@ class TestEnv(
     /** With a scope, a replaced database closes after the app's grace period (AUD-030) instead of at once. */
     holderCloseScope: CoroutineScope? = null
 ) {
+    val scheduler = scope.testScheduler
     val context: Context = ApplicationProvider.getApplicationContext()
     val holder = DatabaseHolder(
         factory = { Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build() },
@@ -44,8 +54,10 @@ class TestEnv(
     val status = SyncStatus()
     val recomputer = ScienceMetricsRecomputer(holder, prefs, clock, dispatcher)
     val lock = SyncLock()
+    val planStore =
+        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-${PlanRepository.FILE_NAME}.preferences_pb") }
     val plans = PlanRepository(
-        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-${PlanRepository.FILE_NAME}.preferences_pb") },
+        planStore,
         holder,
         prefs,
         clock,
@@ -54,14 +66,16 @@ class TestEnv(
     )
     val progress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
 
-    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher)
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, checkIns)
 
     fun syncer(client: GarminClient) =
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
 
     /** The Health Connect side (INTEG-015), over [FakeHealthConnectClient]. */
     val health = FakeHealthGateway()
-    val healthSyncer = HealthConnectSyncer(health, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+    val healthSyncer = newHealthSyncer(prefs)
     val secrets = SecretStore(
         PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-secrets.preferences_pb") },
         object : SecretCipher {
@@ -71,7 +85,46 @@ class TestEnv(
         }
     )
 
-    fun sources(client: GarminClient) = SyncSources(syncer(client), healthSyncer, secrets, prefs)
+    private fun newHealthSyncer(prefs: UserPreferences) =
+        HealthConnectSyncer(health, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+
+    /** The background jobs' sources, reading their settings from [settings]. */
+    fun sources(client: GarminClient, settings: UserPreferences = prefs) =
+        SyncSources(syncer(client), newHealthSyncer(settings), secrets, settings)
+
+    /** The block after the goal race, over [adaptation]'s check-ins. */
+    fun recoveries(adaptation: PlanAdaptation = this.adaptation, d: CoroutineDispatcher = dispatcher) = RecoveryRepository(
+        holder,
+        prefs,
+        clock,
+        plans,
+        progress,
+        RacePlanRepository(holder, d),
+        RaceRepository(holder, clock, d),
+        insights(d),
+        adaptation,
+        d
+    )
+
+    /** Today's one answer over [adaptation]. */
+    fun today(
+        adaptation: PlanAdaptation = this.adaptation,
+        editing: PlanEditing = PlanEditing(plans, adaptation, progress, prefs, clock, dispatcher)
+    ): TodayRepository {
+        val recoveries = recoveries(adaptation)
+        return TodayRepository(
+            recoveries,
+            ActivityRepository(holder),
+            WellnessRepository(holder),
+            prefs,
+            adaptation,
+            plans,
+            progress,
+            ReadinessRepository(holder, clock, recoveries, adaptation, dispatcher),
+            editing,
+            dispatcher
+        )
+    }
 
     val db: StrideDatabase get() = holder.db
 

@@ -94,7 +94,11 @@ data class ReplanScenario(
     val seeded: Boolean,
     val todayDone: Boolean,
     val reason: String? = null,
-    val gap: ReplanGap? = null
+    val gap: ReplanGap? = null,
+    /** Held days, counted from asOf: first and last. */
+    val held: List<Int>? = null,
+    /** A knee pain check-in on asOf, whose days are saved in the plan. */
+    val pain: PainSeverity? = null
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -179,7 +183,12 @@ fun livedPlan(c: ReplanScenario, plan: TrainingPlan = scenarioPlan(c)): LivedPla
             actualDistanceM = jsRound(planned * o.f)
         )
     }
-    return LivedPlan(plan, PlanProgress("g", asOf, entries), runs, asOf, GivenVdot(c.vdot, VdotSource.RACE))
+    val progress = PlanProgress("g", asOf, entries)
+    val saved = c.pain?.let {
+        val report = PainReport(PainArea.KNEE, it, changesStride = false)
+        checkNotNull(painCheckIn(plan, progress, report, PlanEditOptions(asOf, AthleteProfile(), runs)).plan) { "$it pain eased nothing" }
+    }
+    return LivedPlan(saved ?: plan, progress, runs, asOf, GivenVdot(c.vdot, VdotSource.RACE))
 }
 
 /** The replan options of [c] for [lived]. */
@@ -190,5 +199,7 @@ fun scenarioOptions(c: ReplanScenario, lived: LivedPlan): ReplanOptions = Replan
     reason = c.reason,
     currentVdot = lived.vdot,
     athleteContext = if (c.seeded) AthleteGuardrailContext(c.km * 0.9, c.km, ExperienceLevel.INTERMEDIATE) else null,
-    gap = c.gap
+    gap = c.gap,
+    held = c.held?.let { (first, last) -> listOf(HeldDays(DateKeys.addDays(lived.asOf, first), DateKeys.addDays(lived.asOf, last))) }
+        .orEmpty()
 )

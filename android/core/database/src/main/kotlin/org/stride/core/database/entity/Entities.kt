@@ -277,6 +277,36 @@ data class RaceOverrideEntity(
 )
 
 /**
+ * A time trial the athlete typed in (a distance run flat out alone): a source for the VDOT resolver. [id] is made from
+ * the date, distance and time, so the same effort is stored once.
+ */
+@Entity(tableName = "time_trial")
+data class TimeTrialEntity(
+    @PrimaryKey val id: String,
+    /** YYYY-MM-DD. */
+    val date: String,
+    @ColumnInfo(name = "distance_m") val distanceM: Double,
+    @ColumnInfo(name = "time_sec") val timeSec: Double,
+    @ColumnInfo(name = "altitude_m") val altitudeM: Double?,
+    @ColumnInfo(name = "temp_c") val tempC: Double?,
+    @ColumnInfo(name = "dew_point_c") val dewPointC: Double?,
+    @ColumnInfo(name = "created_at") val createdAt: String
+)
+
+/**
+ * The altitude and weather of a race, typed in by the athlete. As [RaceOverrideEntity], it has no foreign key, so it
+ * survives every recompute and re-sync.
+ */
+@Entity(tableName = "race_conditions")
+data class RaceConditionsEntity(
+    @PrimaryKey @ColumnInfo(name = "activity_id") val activityId: Long,
+    @ColumnInfo(name = "altitude_m") val altitudeM: Double?,
+    @ColumnInfo(name = "temp_c") val tempC: Double?,
+    @ColumnInfo(name = "dew_point_c") val dewPointC: Double?,
+    @ColumnInfo(name = "set_at") val setAt: String
+)
+
+/**
  * The PR ledger (RACE-013/016): one activity's fastest segment over one standard distance, from its streams.
  * The PR table and its history are a pure fold over these rows plus the resolved race results.
  */
@@ -343,4 +373,18 @@ data class PlanProgressOverrideEntity(
     @ColumnInfo(name = "session_key") val sessionKey: String,
     val action: String,
     @ColumnInfo(name = "set_at") val setAt: String
+)
+
+/**
+ * One day's 10-second self-report, each answer 1-5: [energy] (5 = full), [soreness] (5 = very sore) and [stress]
+ * (5 = very stressed). It is the user's own answer, so no sync writes or removes it.
+ */
+@Entity(tableName = "self_report")
+data class SelfReportEntity(
+    @PrimaryKey val date: String,
+    val energy: Int,
+    val soreness: Int,
+    val stress: Int,
+    /** When it was last answered (ISO). */
+    @ColumnInfo(name = "recorded_at") val recordedAt: String
 )

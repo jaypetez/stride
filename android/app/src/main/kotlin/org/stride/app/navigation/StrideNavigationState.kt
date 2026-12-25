@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.stride.core.navigation.ProgressView
 import org.stride.core.navigation.StrideNavigator
 
@@ -31,6 +34,11 @@ class StrideNavigationState internal constructor(
 
     val currentStack: NavBackStack<NavKey> get() = stacks.getValue(selected)
 
+    private val reselectedAtRoot = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Taps on the shown tab while it is at its root: its screen scrolls to the top (`ScrollToTopOnReselect`). */
+    val reselected: Flow<Unit> = reselectedAtRoot.asSharedFlow()
+
     /** The Progress view on show: the root of the Progress tab's stack. */
     val progressView: ProgressView
         get() = stacks.getValue(TopLevelDestination.Progress).firstOrNull()?.let(ProgressView::of) ?: ProgressView.Overview
@@ -39,33 +47,57 @@ class StrideNavigationState internal constructor(
 
     /**
      * A tab in the bar was tapped: switch to it or, when it is already shown, pop it back to its root (for Progress,
-     * the current view's root).
+     * the current view's root); at the root already, its screen scrolls to the top ([reselected]). A page with something
+     * to lose decides for itself ([guardReselect]).
      */
     fun reselect(destination: TopLevelDestination) {
         if (destination != selected) {
             select(destination)
             return
         }
+        guard?.let { ask ->
+            ask()
+            return
+        }
+        if (currentStack.size <= 1) reselectedAtRoot.tryEmit(Unit)
+        popToRoot()
+    }
+
+    private var guard: (() -> Unit)? = null
+
+    override fun guardReselect(onReselect: () -> Unit): () -> Unit {
+        guard = onReselect
+        // Only its own: the next page may have set one before this page is gone.
+        return { if (guard === onReselect) guard = null }
+    }
+
+    private fun popToRoot() {
         val stack = currentStack
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
     /**
-     * Pushes [key] on the current tab. A tab's root key switches to that tab instead; a Progress view's root
-     * ([ProgressView.route], e.g. the old Runs and Fitness keys) opens Progress on that view.
+     * Pushes [key] on the current tab. A tab's root key switches to that tab instead, or closes the pages above its root
+     * when it is already shown; a Progress view's root ([ProgressView.route], e.g. the old Runs and Fitness keys) opens
+     * Progress on that view.
      */
     override fun navigate(key: NavKey) {
         val view = ProgressView.of(key)
         val topLevel = TopLevelDestination.of(key)
         when {
             view != null -> open(NavigationTarget(TopLevelDestination.Progress, progressView = view))
+            topLevel == selected -> popToRoot()
             topLevel != null -> select(topLevel)
             currentStack.lastOrNull() != key -> currentStack.add(key)
         }
     }
 
-    /** Opens [target]: its tab's stack becomes the target's root and path, and the tab is selected. */
+    /**
+     * Opens [target]: its tab's stack becomes the target's root and path, and the tab is selected. A
+     * [NavigationTarget.fresh] one takes every tab back to its root first.
+     */
     fun open(target: NavigationTarget) {
+        if (target.fresh) resetTo(target.destination.key)
         val stack = stacks.getValue(target.destination)
         val wanted = listOf(target.root) + target.path
         if (stack.toList() != wanted) {

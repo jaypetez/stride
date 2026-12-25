@@ -4,7 +4,8 @@ name: Android E2E
 # labelled `e2e`. Builds the debug APK, boots an x86_64 emulator with KVM and runs
 # every flow in android/maestro/ in demo mode (no secrets, no Garmin): the demo
 # smoke, plan, wipe and rotation/process-death flows, then the dark-mode flow with
-# the system in night mode. The PR gate runs only the smoke flow (android.yml).
+# the system in night mode, then the idle-frames battery check and a look for
+# crashes and ANRs of Stride in the device log. The PR gate runs only the smoke flow (android.yml).
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -60,16 +61,18 @@ jobs:
           profile: pixel_6
           # As android.yml. With the default the system killed processes for memory and the
           # emulator dropped off adb mid-suite (runs 50783406682 and 50948706365).
+          # Error dialogs are hidden so that another app's cannot cover a flow; app-faults.sh finds
+          # Stride's own in the log. The checks share one line: each line is a shell of its own, and
+          # the last two must run after a failed flow too.
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb logcat -G 16M; adb logcat -c
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
-            maestro test android/maestro/ --exclude-tags=dark --format junit --output maestro-report.xml --test-output-dir maestro-output
-            adb shell cmd uimode night yes
-            maestro test android/maestro/ --include-tags=dark --format junit --output maestro-report-dark.xml --test-output-dir maestro-output-dark
-            adb shell cmd uimode night no
+            status=0; maestro test android/maestro/ --exclude-tags=dark --format junit --output maestro-report.xml --test-output-dir maestro-output || status=1; adb shell cmd uimode night yes; maestro test android/maestro/ --include-tags=dark --format junit --output maestro-report-dark.xml --test-output-dir maestro-output-dark || status=1; adb shell cmd uimode night no; bash android/maestro/idle-frames.sh || status=1; bash android/maestro/app-faults.sh maestro-output || status=1; exit $status
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

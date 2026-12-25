@@ -2,130 +2,173 @@
 # (Runs → activity detail, Records, Overview) → You, the way a friend would use
 # the app. The bar is Today, Plan, Progress, You (NAV-021).
 # Run: maestro test android/maestro/demo-smoke.yaml   (debug build installed)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Demo smoke
 ---
 - clearState
 - launchApp
-# Slow CI emulators sometimes show a system ANR dialog for the launcher.
+# Slow CI emulators sometimes show a system ANR dialog for the launcher (the system's own text, so no tag).
 - runFlow:
     when:
       visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000
 - runFlow:
     when:
       visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
-- tapOn: "Get started"
+- tapOn:
+    id: "onboarding.next"
 
-# Profile ("About you"): name and birth year are required
+# Source: look around first
 - extendedWaitUntil:
-    visible: "About you"
+    visible:
+      id: "onboarding.step.source"
     timeout: 10000
-- tapOn: "Name"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.source.demo"
+    centerElement: true
+- tapOn:
+    id: "onboarding.source.demo"
+- tapOn:
+    id: "onboarding.next"
+
+# Profile: name and birth year are required
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.profile"
+    timeout: 10000
+- tapOn:
+    id: "profile.name"
 - inputText: "Maestro"
-- tapOn: "Birth year"
+- tapOn:
+    id: "profile.birthYear"
 - inputText: "1990"
 - hideKeyboard
-- tapOn: "Continue"
+- tapOn:
+    id: "onboarding.next"
 
-# PAR-Q ("Health check"): answer "No" to every question
+# PAR-Q: answer "No" to every question. No centring: it scrolls a question that is already in view, and can push it
+# under the header.
 - extendedWaitUntil:
-    visible: "Health check"
+    visible:
+      id: "onboarding.step.parq"
     timeout: 10000
 - scrollUntilVisible:
     element:
       id: "parq_no_0"
-    centerElement: true
 - tapOn:
     id: "parq_no_0"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_1"
-    centerElement: true
 - tapOn:
     id: "parq_no_1"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_2"
-    centerElement: true
 - tapOn:
     id: "parq_no_2"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_3"
-    centerElement: true
 - tapOn:
     id: "parq_no_3"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_4"
-    centerElement: true
 - tapOn:
     id: "parq_no_4"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_5"
-    centerElement: true
 - tapOn:
     id: "parq_no_5"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_6"
-    centerElement: true
 - tapOn:
     id: "parq_no_6"
     retryTapIfNoChange: true
-- tapOn: "Continue"
+- tapOn:
+    id: "onboarding.next"
 
-# Disclaimer ("Before you start")
+# Disclaimer
 - extendedWaitUntil:
-    visible: "Before you start"
+    visible:
+      id: "onboarding.step.disclaimer"
     timeout: 10000
 - scrollUntilVisible:
-    element: "I have read and accept this"
-- tapOn: "I have read and accept this"
-- tapOn: "Continue"
+    element:
+      id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.next"
+
+# Goal: general fitness is already chosen
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.goal"
+    timeout: 10000
+- tapOn:
+    id: "onboarding.next"
 
 # Finish: try the demo
 - extendedWaitUntil:
-    visible: "Try demo"
+    visible:
+      id: "onboarding.demo"
     timeout: 10000
-- tapOn: "Try demo"
+- tapOn:
+    id: "onboarding.demo"
 
 # Today (demo data goes through the real pipeline)
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "today.ready"
     timeout: 60000
-- assertVisible: "Exit demo"
+- assertVisible:
+    id: "demo.banner"
+- scrollUntilVisible:
+    element:
+      id: "today.session"
 - takeScreenshot: today
 
 # Progress → Runs → first activity detail
-- tapOn: "Progress tab"
+- tapOn:
+    id: "nav.progress"
 - tapOn:
     id: "progress.segment.runs"
 - extendedWaitUntil:
-    visible: ".*run.*"
+    visible:
+      id: "progress.runs.row"
     timeout: 10000
 - tapOn:
-    text: ".*(Easy run|Long run|Tempo run|intervals|Recovery jog).*"
+    id: "progress.runs.row"
     index: 0
 - extendedWaitUntil:
-    visible: "Training load"
+    visible:
+      id: "run.detail"
     timeout: 15000
 - scrollUntilVisible:
-    element: "Splits"
+    element:
+      id: "run.load"
+- scrollUntilVisible:
+    element:
+      id: "run.splits"
 - takeScreenshot: activity-detail
 - back
 
@@ -133,7 +176,8 @@ name: Demo smoke
 - tapOn:
     id: "progress.segment.records"
 - extendedWaitUntil:
-    visible: "Personal records"
+    visible:
+      id: "progress.records"
     timeout: 15000
 - takeScreenshot: records
 
@@ -141,14 +185,28 @@ name: Demo smoke
 - tapOn:
     id: "progress.segment.overview"
 - extendedWaitUntil:
-    visible: "Form and load"
+    visible:
+      id: "progress.overview"
     timeout: 20000
 - scrollUntilVisible:
-    element: "History"
+    element:
+      id: "progress.tile.weeklyVolume"
 - takeScreenshot: progress
 
 # Settings
-- tapOn: "You tab"
+- tapOn:
+    id: "nav.you"
+- extendedWaitUntil:
+    visible:
+      id: "you.screen"
+    timeout: 10000
+- takeScreenshot: you
 - scrollUntilVisible:
-    element: "Delete all data"
+    element:
+      id: "you.data"
+- tapOn:
+    id: "you.data"
+- scrollUntilVisible:
+    element:
+      id: "you.delete"
 - takeScreenshot: settings

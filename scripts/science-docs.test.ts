@@ -10,21 +10,36 @@ import * as checkpoints from '../packages/core/src/coach/checkpoints.ts';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
+import * as longRuns from '../packages/core/src/coach/long-runs.ts';
 import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import { PACES_DOCS_URL, VDOT_DOCS_URL } from '../packages/core/src/coach/paces.ts';
+import * as pain from '../packages/core/src/coach/pain';
+import * as planEdit from '../packages/core/src/coach/plan-edit';
 import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
+import * as planKeep from '../packages/core/src/coach/plan-keep';
 import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
+import * as readinessWorkout from '../packages/core/src/coach/readiness-workout.ts';
+import * as recovery from '../packages/core/src/coach/recovery.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
+import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
+import * as strengthLibrary from '../packages/core/src/coach/strength-library';
 import * as taper from '../packages/core/src/coach/taper.ts';
+import * as weekReview from '../packages/core/src/coach/week-review.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
+import * as metricTrends from '../packages/core/src/metrics/trends.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
+import * as durability from '../packages/core/src/science/durability.ts';
+import * as fuelling from '../packages/core/src/science/fuelling.ts';
+import * as load from '../packages/core/src/science/load.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
 import * as predictions from '../packages/core/src/science/predictions.ts';
+import * as readinessV2 from '../packages/core/src/science/readiness-v2.ts';
+import * as runTrack from '../packages/core/src/science/run-track.ts';
 import * as vdotHistory from '../packages/core/src/science/vdot-history.ts';
 import * as resolver from '../packages/core/src/science/vdot-resolver.ts';
 
@@ -43,6 +58,9 @@ const REQUIRED_ANCHORS = [
   'predictions',
   'load',
   'body',
+  'load-series',
+  'run-spike',
+  'readiness',
   'history',
   'adaptation',
   'limits',
@@ -217,6 +235,29 @@ const VALUES: Record<string, string> = {
   VDOT_MIN_DURATION_SEC: `${num(resolver.VDOT_MIN_DURATION_SEC)} s`,
   VDOT_MAX_DURATION_SEC: `${num(resolver.VDOT_MAX_DURATION_SEC)} s`,
   VDOT_FRESH_MAX_DAYS: `${resolver.VDOT_FRESH_MAX_DAYS} days`,
+  STRENGTH_SEC_PER_REP: `${strengthLibrary.STRENGTH_SEC_PER_REP} s`,
+  STRENGTH_SHORT_MAX_SETS: `${strengthLibrary.STRENGTH_SHORT_MAX_SETS} sets`,
+  STRENGTH_EASED_MAX_MINUTES: `${strengthLibrary.STRENGTH_EASED_MAX_MINUTES} min`,
+  PAIN_STOP_DAYS: `${pain.PAIN_STOP_DAYS} days`,
+  PAIN_DEFER_DAYS: `${pain.PAIN_DEFER_DAYS} days`,
+  PAIN_EASE_DAYS: `${pain.PAIN_EASE_DAYS} days`,
+  PAIN_EASE_SHARE: `${Math.round(pain.PAIN_EASE_SHARE * 100)}%`,
+  PAIN_RETURN_STAGES: pain.PAIN_RETURN_STAGES.map(
+    (s) => `${s.days} days at ${Math.round(s.share * 100)}%`,
+  ).join(', '),
+  PAIN_STOP_EASY_DAYS: `${pain.PAIN_STOP_EASY_DAYS} days`,
+  PAIN_MILD_REFER_DAYS: `${pain.PAIN_MILD_REFER_DAYS} days`,
+  PAIN_MODERATE_REFER_DAYS: `${pain.PAIN_MODERATE_REFER_DAYS} days`,
+  TUNE_UP_LONG_SHARE: `${Math.round(planKeep.TUNE_UP_LONG_SHARE * 100)}%`,
+  TUNE_UP_WEEK_MARGIN: `${Math.round(planKeep.TUNE_UP_WEEK_MARGIN * 100)}%`,
+  SHORTEN_MIN_WARMUP_MIN: `${planEdit.SHORTEN_MIN_WARMUP_MIN} min`,
+  SHORTEN_MIN_COOLDOWN_MIN: `${planEdit.SHORTEN_MIN_COOLDOWN_MIN} min`,
+  TIME_OFF_MAX_DAYS: `${planEdit.TIME_OFF_MAX_DAYS} days`,
+  TIME_OFF_LIGHT_DAYS: `${planEdit.TIME_OFF_LIGHT_DAYS} days`,
+  TUNE_UP_MIN_DAYS_BEFORE_GOAL: `${planEdit.TUNE_UP_MIN_DAYS_BEFORE_GOAL} days`,
+  TUNE_UP_MIN_DISTANCE_M: `${num(planEdit.TUNE_UP_MIN_DISTANCE_M)} m`,
+  TUNE_UP_FREE_DISTANCE_M: `${num(planEdit.TUNE_UP_FREE_DISTANCE_M)} m`,
+  GOAL_DATE_SEARCH_WEEKS: `${planEdit.GOAL_DATE_SEARCH_WEEKS} weeks`,
   VDOT_STALE_MAX_DAYS: `${resolver.VDOT_STALE_MAX_DAYS} days`,
   VDOT_MARATHON_SOURCE_MIN_M: `${num(resolver.VDOT_MARATHON_SOURCE_MIN_M)} m`,
   VDOT_HISTORY_MAX_WEEKS: `${vdotHistory.VDOT_HISTORY_MAX_WEEKS} weeks`,
@@ -309,6 +350,60 @@ const VALUES: Record<string, string> = {
   LADDER_TICK_SEC: `${planVisuals.LADDER_TICK_SEC} s`,
   FITNESS_STEADY_PER_WEEK: `${metricCatalogue.FITNESS_STEADY_PER_WEEK} CTL/week`,
   HRV_SD_FLOOR_MS: `${metricCatalogue.HRV_SD_FLOOR_MS} ms`,
+  RECOVERY_MIN_BASELINE_NIGHTS: `${readinessV2.RECOVERY_MIN_BASELINE_NIGHTS} nights`,
+  HRV_LN_BAND_SD: `${readinessV2.HRV_LN_BAND_SD} SD`,
+  HRV_LN_SD_FLOOR: `${readinessV2.HRV_LN_SD_FLOOR}`,
+  SLEEP_BAND_SD: `${readinessV2.SLEEP_BAND_SD} SD`,
+  SLEEP_MIN_MARGIN_MIN: `${readinessV2.SLEEP_MIN_MARGIN_MIN} min`,
+  LOAD_BASELINE_WEEKS: `${readinessV2.LOAD_BASELINE_WEEKS} weeks`,
+  LOAD_MIN_BASELINE_WEEKS: `${readinessV2.LOAD_MIN_BASELINE_WEEKS} weeks`,
+  LOAD_MIN_MARGIN_SHARE: pct(readinessV2.LOAD_MIN_MARGIN_SHARE),
+  LOAD_MIN_MARGIN: `${readinessV2.LOAD_MIN_MARGIN} points`,
+  SELF_REPORT_BASELINE_DAYS: `${readinessV2.SELF_REPORT_BASELINE_DAYS} days`,
+  SELF_REPORT_MIN_BASELINE: `${readinessV2.SELF_REPORT_MIN_BASELINE} answers`,
+  SELF_REPORT_DEFAULT_HIGH: `${readinessV2.SELF_REPORT_DEFAULT_HIGH} of 12`,
+  SELF_REPORT_MIN_MARGIN: `${readinessV2.SELF_REPORT_MIN_MARGIN} points`,
+  SELF_REPORT_CLEAR_TOTAL: `${readinessV2.SELF_REPORT_CLEAR_TOTAL} of 12`,
+  READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
+  READINESS_RECOVERY_MAX_MIN: `${readinessWorkout.READINESS_RECOVERY_MAX_MIN} min`,
+  READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
+  RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
+  METRIC_TREND_MIN_VALUES: `${metricTrends.METRIC_TREND_MIN_VALUES} values`,
+  RECOVERY_BLOCK_FACTOR: `${recovery.RECOVERY_BLOCK_FACTOR}`,
+  RECOVERY_EASY_DAYS_PER_REST_DAY: `${recovery.RECOVERY_EASY_DAYS_PER_REST_DAY} days`,
+  RECOVERY_DEFAULT_WEEKLY_MIN: `${recovery.RECOVERY_DEFAULT_WEEKLY_MIN} min`,
+  RECOVERY_MIN_RUN_MIN: `${recovery.RECOVERY_MIN_RUN_MIN} min`,
+  RECOVERY_PAIN_DAYS_FOR_HELP: `${recovery.RECOVERY_PAIN_DAYS_FOR_HELP} days`,
+  RECOVERY_USUAL_WEEK_END_DAYS: `${recovery.RECOVERY_USUAL_WEEK_END_DAYS} days`,
+  RECOVERY_USUAL_WEEKS: `${recovery.RECOVERY_USUAL_WEEKS} weeks`,
+  GUT_START_G_PER_HOUR: `${fuelling.GUT_START_G_PER_HOUR} g/h`,
+  GUT_STEP_G_PER_HOUR: `${fuelling.GUT_STEP_G_PER_HOUR} g/h`,
+  GUT_STEP_MIN_DAYS: `${fuelling.GUT_STEP_MIN_DAYS} days`,
+  GUT_LAST_STEP_DAYS_BEFORE_RACE: `${fuelling.GUT_LAST_STEP_DAYS_BEFORE_RACE} days`,
+  GUT_MIN_RUN_MIN: `${fuelling.GUT_MIN_RUN_MIN} min`,
+  FUEL_MIN_INTERVAL_MIN: `${fuelling.FUEL_MIN_INTERVAL_MIN} min`,
+  FUEL_TIME_ROUND_MIN: `${fuelling.FUEL_TIME_ROUND_MIN} min`,
+  WALK_HIKE_EASY_IF: `${load.WALK_HIKE_EASY_IF}`,
+  DURABILITY_MIN_SEC: `${num(durability.DURABILITY_MIN_SEC)} s`,
+  DURABILITY_SETTLE_SEC: `${durability.DURABILITY_SETTLE_SEC} s`,
+  DURABILITY_HOT_PCT: `${durability.DURABILITY_HOT_PCT}%`,
+  DURABILITY_STOPPED_SHARE: pct(durability.DURABILITY_STOPPED_SHARE),
+  DURABILITY_LONG_STOP_SEC: `${durability.DURABILITY_LONG_STOP_SEC} s`,
+  DURABILITY_SPEED_CV: `${durability.DURABILITY_SPEED_CV}`,
+  DURABILITY_TREND_MIN_RUNS: `${durability.DURABILITY_TREND_MIN_RUNS} runs`,
+  DURABILITY_TREND_POINTS: `${durability.DURABILITY_TREND_POINTS} points`,
+  MIN_MOVING_MPS: `${runTrack.MIN_MOVING_MPS} m/s`,
+  MAX_RUN_MPS: `${runTrack.MAX_RUN_MPS} m/s`,
+  GRADE_WINDOW_M: `${runTrack.GRADE_WINDOW_M} m`,
+  HILLY_GAIN_M_PER_KM: `${runTrack.HILLY_GAIN_M_PER_KM} m/km`,
+  SPLIT_BAR_SPAN: `${runTrack.SPLIT_BAR_SPAN}`,
+  REVIEW_NORMAL_DAYS: `${weekReview.REVIEW_NORMAL_DAYS} days`,
+  REVIEW_NORMAL_MIN: `${weekReview.REVIEW_NORMAL_MIN} readings`,
+  REVIEW_WEEK_MIN: `${weekReview.REVIEW_WEEK_MIN} readings`,
+  REVIEW_SLEEP_HOURS: `${weekReview.REVIEW_SLEEP_HOURS} h`,
+  REVIEW_RESTING_HR_BPM: `${weekReview.REVIEW_RESTING_HR_BPM} bpm`,
+  LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
+  LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };
 
 describe('engineering defaults', () => {

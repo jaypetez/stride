@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
+import org.stride.core.database.entity.StrengthRecordedEntity
 import org.stride.core.shared.health.HealthDay
 import org.stride.core.shared.health.HealthDistance
 import org.stride.core.shared.health.HealthImport
@@ -67,8 +68,24 @@ internal class HealthConnectReader(
         return HealthChanges(records, deleted, next)
     }
 
-    suspend fun runs(from: Instant, to: Instant): List<HealthSession> =
+    /** Runs and the other sports Stride counts as load. */
+    suspend fun sessions(from: Instant, to: Instant): List<HealthSession> =
         read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to).mapNotNull(::session)
+
+    /**
+     * Strength sessions that started from [from] on, for ticking off the day's session: this list holds only the day
+     * and the length. [sessions] reads the same strength sessions (not calisthenics) in full, as activities.
+     */
+    suspend fun strength(from: Instant, to: Instant): List<StrengthRecordedEntity> =
+        read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to)
+            .filter { it.exerciseType in STRENGTH_TYPES && !it.startTime.isBefore(from) }
+            .map {
+                StrengthRecordedEntity(
+                    recordId = it.metadata.id,
+                    date = date(it.startTime, it.startZoneOffset),
+                    durationSec = Duration.between(it.startTime, it.endTime).seconds.toInt()
+                )
+            }
 
     suspend fun distances(session: HealthSession): List<HealthDistance> =
         read(DistanceRecord::class, HealthConnectPermission.DISTANCE, session.start, session.end).map {
@@ -96,9 +113,12 @@ internal class HealthConnectReader(
         sleep = read(SleepSessionRecord::class, HealthConnectPermission.SLEEP, from.minus(NIGHT), to).map(::sleep)
     )
 
-    /** The run [record] holds, or null for any other sport. */
+    /** The run or other session [record] holds, or null for a sport Stride does not read. */
     fun session(record: ExerciseSessionRecord): HealthSession? {
-        if (record.exerciseType !in RUNNING_TYPES) return null
+        val sport = OTHER_SPORTS[record.exerciseType]
+        if (sport == null && record.exerciseType !in RUNNING_TYPES) return null
+        // Yoga is stored as "other": its name says what it was.
+        val yoga = record.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_YOGA
         return HealthSession(
             recordId = record.metadata.id,
             origin = record.origin,
@@ -106,10 +126,11 @@ internal class HealthConnectReader(
             endMs = record.endTime.toEpochMilli(),
             timeZone = record.startZoneOffset?.id,
             treadmill = record.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL,
-            title = record.title,
+            title = record.title?.takeIf { it.isNotBlank() } ?: YOGA_NAME.takeIf { yoga },
             pausedMs = record.segments
                 .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
-                .sumOf { Duration.between(it.startTime, it.endTime).toMillis() }
+                .sumOf { Duration.between(it.startTime, it.endTime).toMillis() },
+            sport = sport
         )
     }
 
@@ -162,6 +183,16 @@ internal class HealthConnectReader(
         private val RUNNING_TYPES = setOf(
             ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
             ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL
+        )
+
+        /** The other sports read for training load (total load, never running load). */
+        private val OTHER_SPORTS = HealthConnectSport.entries.associate { it.exerciseType to it.sport }
+        private const val YOGA_NAME = "Yoga"
+
+        private val STRENGTH_TYPES = setOf(
+            ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+            ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING,
+            ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS
         )
         private val AWAKE_STAGES = setOf(
             SleepSessionRecord.STAGE_TYPE_AWAKE,

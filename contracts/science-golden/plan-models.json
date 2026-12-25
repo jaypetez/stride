@@ -1,0 +1,2435 @@
+{
+  "meta": {
+    "generator": "android/core/shared PlanModelsGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "PlanModels.week and session, PlanEditor.edit and pain: what every screen draws for a 10K plan built from the demo season on 2026-12-10, as of 2027-01-13."
+  },
+  "cases": [
+    {
+      "name": "this week",
+      "fn": "week",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "weekNumber": null
+      },
+      "output": {
+        "weekNumber": 5,
+        "weekCount": 12,
+        "title": "Week 5 of 12",
+        "phase": "build",
+        "phaseName": "Getting faster",
+        "datesText": "Mon 11 Jan to Sun 17 Jan",
+        "startDate": "2027-01-11",
+        "endDate": "2027-01-17",
+        "isCurrent": true,
+        "isRaceWeek": false,
+        "totals": {
+          "plannedText": "50.4 km",
+          "doneText": "10.1 km",
+          "doneFraction": 0.19996031746031745,
+          "plannedTimeText": "5h 6m",
+          "plannedRuns": 5,
+          "doneRuns": 1,
+          "hardRuns": 2
+        },
+        "days": [
+          {
+            "date": "2027-01-11",
+            "dateText": "Mon 11 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-11.0",
+                "type": "rest",
+                "title": "Rest day",
+                "state": "rest",
+                "bars": [],
+                "lengthFraction": 0.0,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-12",
+            "dateText": "Tue 12 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-12.0",
+                "type": "repetition",
+                "title": "Fast repeats",
+                "totalsText": "49m · 8.9 km",
+                "state": "partly_done",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 0.20618556701030927,
+                    "height": 0.3333333333333333
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.20618556701030927,
+                    "width": 0.006872852233676976,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.21305841924398625,
+                    "width": 0.013745704467353952,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2268041237113402,
+                    "width": 0.006872852233676976,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.23367697594501718,
+                    "width": 0.013745704467353952,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.24742268041237114,
+                    "width": 0.006872852233676976,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.2542955326460481,
+                    "width": 0.013745704467353952,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.26804123711340205,
+                    "width": 0.006872852233676976,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.274914089347079,
+                    "width": 0.013745704467353952,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.28865979381443296,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.32302405498281783,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.3728522336769759,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.40721649484536077,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.45704467353951883,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.4914089347079037,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.5412371134020618,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.5756013745704467,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.6254295532646048,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.6597938144329897,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.7096219931271478,
+                    "width": 0.03436426116838488,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.7439862542955327,
+                    "width": 0.04982817869415808,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.7938144329896908,
+                    "width": 0.20618556701030927,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.5010330578512396,
+                "isHard": true,
+                "matchedRunId": "9000000115"
+              }
+            ]
+          },
+          {
+            "date": "2027-01-13",
+            "dateText": "Wed 13 Jan",
+            "isToday": true,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-01-13.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "59m · 9.1 km",
+                "state": "today",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.6043388429752066,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-01-14.0",
+                "type": "threshold",
+                "title": "Threshold run",
+                "totalsText": "44m · 8.1 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 0.22727272727272727,
+                    "height": 0.3333333333333333
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.22727272727272727,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.23484848484848483,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.25,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.25757575757575757,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2727272727272727,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.2803030303030303,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2954545454545454,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.303030303030303,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "T",
+                    "zoneIndex": 2,
+                    "start": 0.3181818181818181,
+                    "width": 0.45454545454545453,
+                    "height": 0.6666666666666666
+                  },
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.7727272727272727,
+                    "width": 0.22727272727272727,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.45454545454545453,
+                "isHard": true
+              }
+            ]
+          },
+          {
+            "date": "2027-01-15",
+            "dateText": "Fri 15 Jan",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-01-15.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "59m · 9.1 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.6043388429752066,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-16",
+            "dateText": "Sat 16 Jan",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-01-16.0",
+                "type": "rest",
+                "title": "Rest day",
+                "state": "rest",
+                "bars": [],
+                "lengthFraction": 0.0,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-01-17.0",
+                "type": "long",
+                "title": "Long run",
+                "totalsText": "1h 37m · 15.1 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 1.0,
+                "isHard": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the week before, in miles",
+      "fn": "week",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": true,
+        "weekNumber": 4
+      },
+      "output": {
+        "weekNumber": 4,
+        "weekCount": 12,
+        "title": "Week 4 of 12",
+        "phase": "build",
+        "phaseName": "Getting faster",
+        "datesText": "Mon 4 Jan to Sun 10 Jan",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-10",
+        "isCurrent": false,
+        "isRaceWeek": false,
+        "totals": {
+          "plannedText": "31.3 mi",
+          "doneText": "28.0 mi",
+          "doneFraction": 0.8953216142216579,
+          "plannedTimeText": "5h 6m",
+          "plannedRuns": 5,
+          "doneRuns": 4,
+          "hardRuns": 2
+        },
+        "days": [
+          {
+            "date": "2027-01-04",
+            "dateText": "Mon 4 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-04.0",
+                "type": "rest",
+                "title": "Rest day",
+                "state": "rest",
+                "bars": [],
+                "lengthFraction": 0.0,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-05",
+            "dateText": "Tue 5 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-05.0",
+                "type": "repetition",
+                "title": "Fast repeats",
+                "totalsText": "51m · 5.8 mi",
+                "state": "partly_done",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 0.1960143743874551,
+                    "height": 0.3333333333333333
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.1960143743874551,
+                    "width": 0.006533812479581836,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.20254818686703693,
+                    "width": 0.013067624959163672,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2156158118262006,
+                    "width": 0.006533812479581836,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.22214962430578244,
+                    "width": 0.013067624959163672,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2352172492649461,
+                    "width": 0.006533812479581836,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.24175106174452796,
+                    "width": 0.013067624959163672,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2548186867036916,
+                    "width": 0.006533812479581836,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.26135249918327347,
+                    "width": 0.013067624959163672,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.27442012414243716,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.2907546553413918,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.31460307089186546,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.33093760209082,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.3547860176412937,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.37112054884024825,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.39496896439072193,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.4113034955896765,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.43515191114015017,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.45148644233910473,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.4753348578895784,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.49166938908853297,
+                    "width": 0.07121855602744201,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.562887945115975,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.5792224763149295,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.6030708918654032,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.6194054230643578,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.6432538386148314,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.659588369813786,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.6834367853642597,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.6997713165632142,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.7236197321136879,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.7399542633126425,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.7638026788631161,
+                    "width": 0.01633453119895459,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.7801372100620707,
+                    "width": 0.023848415550473703,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.8039856256125444,
+                    "width": 0.1960143743874551,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.5697003536199516,
+                "isHard": true,
+                "matchedRunId": "9000000110"
+              }
+            ]
+          },
+          {
+            "date": "2027-01-06",
+            "dateText": "Wed 6 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-06.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "1h 1m · 5.9 mi",
+                "state": "missed",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.6795086543830262,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-07",
+            "dateText": "Thu 7 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-07.0",
+                "type": "threshold",
+                "title": "Threshold run",
+                "totalsText": "44m · 5.1 mi",
+                "state": "done",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 0.22727272727272727,
+                    "height": 0.3333333333333333
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.22727272727272727,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.23484848484848483,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.25,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.25757575757575757,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2727272727272727,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.2803030303030303,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "R",
+                    "zoneIndex": 4,
+                    "start": 0.2954545454545454,
+                    "width": 0.007575757575757576,
+                    "height": 1.0
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.303030303030303,
+                    "width": 0.015151515151515152,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "T",
+                    "zoneIndex": 2,
+                    "start": 0.3181818181818181,
+                    "width": 0.45454545454545453,
+                    "height": 0.6666666666666666
+                  },
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.7727272727272727,
+                    "width": 0.22727272727272727,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.49134561697375767,
+                "isHard": true,
+                "matchedRunId": "9000000111"
+              }
+            ]
+          },
+          {
+            "date": "2027-01-08",
+            "dateText": "Fri 8 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-08.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "1h 1m · 5.9 mi",
+                "state": "partly_done",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.6795086543830262,
+                "isHard": false,
+                "matchedRunId": "9000000112"
+              }
+            ]
+          },
+          {
+            "date": "2027-01-09",
+            "dateText": "Sat 9 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-09.0",
+                "type": "rest",
+                "title": "Rest day",
+                "state": "rest",
+                "bars": [],
+                "lengthFraction": 0.0,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-01-10",
+            "dateText": "Sun 10 Jan",
+            "isToday": false,
+            "isPast": true,
+            "canEdit": false,
+            "sessions": [
+              {
+                "key": "2027-01-10.0",
+                "type": "long",
+                "title": "Long run",
+                "totalsText": "1h 30m · 8.7 mi",
+                "state": "done",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 1.0,
+                "isHard": false,
+                "matchedRunId": "9000000113"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "race week",
+      "fn": "week",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "weekNumber": 12
+      },
+      "output": {
+        "weekNumber": 12,
+        "weekCount": 12,
+        "title": "Week 12 of 12",
+        "phase": "taper",
+        "phaseName": "Race week",
+        "datesText": "Mon 1 Mar to Sun 7 Mar",
+        "startDate": "2027-03-01",
+        "endDate": "2027-03-07",
+        "isCurrent": false,
+        "isRaceWeek": true,
+        "totals": {
+          "plannedText": "31.1 km",
+          "doneText": "0.0 km",
+          "doneFraction": 0.0,
+          "plannedTimeText": "2h 53m",
+          "plannedRuns": 6,
+          "doneRuns": 0,
+          "hardRuns": 1
+        },
+        "days": [
+          {
+            "date": "2027-03-01",
+            "dateText": "Mon 1 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-01.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "28m · 4.4 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.5765827093260721,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-03-02",
+            "dateText": "Tue 2 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-02.0",
+                "type": "rest",
+                "title": "Rest day",
+                "state": "rest",
+                "bars": [],
+                "lengthFraction": 0.0,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-03-03",
+            "dateText": "Wed 3 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-03.0",
+                "type": "threshold",
+                "title": "Threshold run",
+                "totalsText": "49m · 8.7 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 0.3975493533015657,
+                    "height": 0.3333333333333333
+                  },
+                  {
+                    "zone": "T",
+                    "zoneIndex": 2,
+                    "start": 0.3975493533015657,
+                    "width": 0.1609938733832539,
+                    "height": 0.6666666666666666
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.5585432266848196,
+                    "width": 0.04084411164057182,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "T",
+                    "zoneIndex": 2,
+                    "start": 0.5993873383253914,
+                    "width": 0.1609938733832539,
+                    "height": 0.6666666666666666
+                  },
+                  {
+                    "zone": "recovery",
+                    "start": 0.7603812117086453,
+                    "width": 0.04084411164057182,
+                    "height": 0.16666666666666666
+                  },
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.801225323349217,
+                    "width": 0.19877467665078286,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 1.0,
+                "isHard": true
+              }
+            ]
+          },
+          {
+            "date": "2027-03-04",
+            "dateText": "Thu 4 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-04.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "23m · 3.5 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.4611980939414568,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-03-05",
+            "dateText": "Fri 5 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-05.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "17m · 2.6 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.3458134785568414,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-03-06",
+            "dateText": "Sat 6 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-06.0",
+                "type": "easy",
+                "title": "Easy run",
+                "totalsText": "11m · 1.8 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.23076923076923078,
+                "isHard": false
+              }
+            ]
+          },
+          {
+            "date": "2027-03-07",
+            "dateText": "Sun 7 Mar",
+            "isToday": false,
+            "isPast": false,
+            "canEdit": true,
+            "sessions": [
+              {
+                "key": "2027-03-07.0",
+                "type": "race",
+                "title": "Race",
+                "totalsText": "45m · 10.0 km",
+                "state": "planned",
+                "bars": [
+                  {
+                    "zone": "E",
+                    "zoneIndex": 0,
+                    "start": 0.0,
+                    "width": 1.0,
+                    "height": 0.3333333333333333
+                  }
+                ],
+                "lengthFraction": 0.9189925119128659,
+                "isHard": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a run that is done",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "key": "2027-01-12.0"
+      },
+      "output": {
+        "key": "2027-01-12.0",
+        "date": "2027-01-12",
+        "dateText": "Tue 12 Jan",
+        "weekNumber": 5,
+        "type": "repetition",
+        "title": "Fast repeats",
+        "purpose": "Makes you faster and smoother. Short and quick, with full rest between.",
+        "totalsText": "49m · 8.9 km",
+        "state": "partly_done",
+        "bars": [
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.0,
+            "width": 0.20618556701030927,
+            "height": 0.3333333333333333
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.20618556701030927,
+            "width": 0.006872852233676976,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.21305841924398625,
+            "width": 0.013745704467353952,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.2268041237113402,
+            "width": 0.006872852233676976,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.23367697594501718,
+            "width": 0.013745704467353952,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.24742268041237114,
+            "width": 0.006872852233676976,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.2542955326460481,
+            "width": 0.013745704467353952,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.26804123711340205,
+            "width": 0.006872852233676976,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.274914089347079,
+            "width": 0.013745704467353952,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.28865979381443296,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.32302405498281783,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.3728522336769759,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.40721649484536077,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.45704467353951883,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.4914089347079037,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.5412371134020618,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.5756013745704467,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.6254295532646048,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.6597938144329897,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.7096219931271478,
+            "width": 0.03436426116838488,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.7439862542955327,
+            "width": 0.04982817869415808,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.7938144329896908,
+            "width": 0.20618556701030927,
+            "height": 0.3333333333333333
+          }
+        ],
+        "steps": [
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Warm-up",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "20 s",
+                "effort": "fast",
+                "zone": "R",
+                "zoneIndex": 4,
+                "paceText": "4:10/km"
+              },
+              {
+                "name": "Recovery",
+                "amountText": "40 s",
+                "effort": "slow jog",
+                "zone": "recovery",
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "400 m",
+                "effort": "fast",
+                "zone": "R",
+                "zoneIndex": 4,
+                "paceText": "4:10/km"
+              },
+              {
+                "name": "Recovery",
+                "amountText": "400 m",
+                "effort": "slow jog",
+                "zone": "recovery",
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          },
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Cool-down",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          }
+        ],
+        "why": "Repetitions build speed and economy with full recoveries.",
+        "notation": "10 min E + 4 × 20 s R w/40 s jg + 6 × 400 m R w/400 m jg + 10 min E",
+        "matchedRunId": "9000000115",
+        "doneText": "10.1 km in 55:00",
+        "actions": [
+          "open_run",
+          "unlink_run"
+        ]
+      }
+    },
+    {
+      "name": "a hard session",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "key": "2027-01-14.0"
+      },
+      "output": {
+        "key": "2027-01-14.0",
+        "date": "2027-01-14",
+        "dateText": "Thu 14 Jan",
+        "weekNumber": 5,
+        "type": "threshold",
+        "title": "Threshold run",
+        "purpose": "Raises the pace you can hold for about an hour. Comfortably hard, not all out.",
+        "totalsText": "44m · 8.1 km",
+        "state": "planned",
+        "bars": [
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.0,
+            "width": 0.22727272727272727,
+            "height": 0.3333333333333333
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.22727272727272727,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.23484848484848483,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.25,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.25757575757575757,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.2727272727272727,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.2803030303030303,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.2954545454545454,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.303030303030303,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "T",
+            "zoneIndex": 2,
+            "start": 0.3181818181818181,
+            "width": 0.45454545454545453,
+            "height": 0.6666666666666666
+          },
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.7727272727272727,
+            "width": 0.22727272727272727,
+            "height": 0.3333333333333333
+          }
+        ],
+        "steps": [
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Warm-up",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "20 s",
+                "effort": "fast",
+                "zone": "R",
+                "zoneIndex": 4,
+                "paceText": "4:10/km"
+              },
+              {
+                "name": "Recovery",
+                "amountText": "40 s",
+                "effort": "slow jog",
+                "zone": "recovery",
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          },
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "20 min",
+                "effort": "comfortably hard",
+                "zone": "T",
+                "zoneIndex": 2,
+                "paceText": "4:54/km"
+              }
+            ]
+          },
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Cool-down",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "6:24–5:42/km"
+              }
+            ]
+          }
+        ],
+        "why": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "notation": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+        "actions": [
+          "shorten",
+          "move",
+          "swap",
+          "skip",
+          "send_to_watch"
+        ]
+      }
+    },
+    {
+      "name": "a hard session, in miles",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": true,
+        "key": "2027-01-14.0"
+      },
+      "output": {
+        "key": "2027-01-14.0",
+        "date": "2027-01-14",
+        "dateText": "Thu 14 Jan",
+        "weekNumber": 5,
+        "type": "threshold",
+        "title": "Threshold run",
+        "purpose": "Raises the pace you can hold for about an hour. Comfortably hard, not all out.",
+        "totalsText": "44m · 5.1 mi",
+        "state": "planned",
+        "bars": [
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.0,
+            "width": 0.22727272727272727,
+            "height": 0.3333333333333333
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.22727272727272727,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.23484848484848483,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.25,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.25757575757575757,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.2727272727272727,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.2803030303030303,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "R",
+            "zoneIndex": 4,
+            "start": 0.2954545454545454,
+            "width": 0.007575757575757576,
+            "height": 1.0
+          },
+          {
+            "zone": "recovery",
+            "start": 0.303030303030303,
+            "width": 0.015151515151515152,
+            "height": 0.16666666666666666
+          },
+          {
+            "zone": "T",
+            "zoneIndex": 2,
+            "start": 0.3181818181818181,
+            "width": 0.45454545454545453,
+            "height": 0.6666666666666666
+          },
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.7727272727272727,
+            "width": 0.22727272727272727,
+            "height": 0.3333333333333333
+          }
+        ],
+        "steps": [
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Warm-up",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "10:18–9:10/mi"
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "20 s",
+                "effort": "fast",
+                "zone": "R",
+                "zoneIndex": 4,
+                "paceText": "6:42/mi"
+              },
+              {
+                "name": "Recovery",
+                "amountText": "40 s",
+                "effort": "slow jog",
+                "zone": "recovery",
+                "paceText": "10:18–9:10/mi"
+              }
+            ]
+          },
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Run",
+                "amountText": "20 min",
+                "effort": "comfortably hard",
+                "zone": "T",
+                "zoneIndex": 2,
+                "paceText": "7:53/mi"
+              }
+            ]
+          },
+          {
+            "repeat": 1,
+            "parts": [
+              {
+                "name": "Cool-down",
+                "amountText": "10 min",
+                "effort": "easy",
+                "zone": "E",
+                "zoneIndex": 0,
+                "paceText": "10:18–9:10/mi"
+              }
+            ]
+          }
+        ],
+        "why": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "notation": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+        "actions": [
+          "shorten",
+          "move",
+          "swap",
+          "skip",
+          "send_to_watch"
+        ]
+      }
+    },
+    {
+      "name": "the long run",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "key": "2027-01-17.0"
+      },
+      "output": {
+        "key": "2027-01-17.0",
+        "date": "2027-01-17",
+        "dateText": "Sun 17 Jan",
+        "weekNumber": 5,
+        "type": "long",
+        "title": "Long run",
+        "purpose": "Teaches your body to keep going for longer. Keep it easy.",
+        "totalsText": "1h 37m · 15.1 km",
+        "state": "planned",
+        "bars": [
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.0,
+            "width": 1.0,
+            "height": 0.3333333333333333
+          }
+        ],
+        "steps": [],
+        "paceText": "6:24/km",
+        "why": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+        "notation": "97 min steady long run to build aerobic durability.",
+        "actions": [
+          "shorten",
+          "move",
+          "swap",
+          "skip"
+        ]
+      }
+    },
+    {
+      "name": "a rest day",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "key": "2027-01-16.0"
+      },
+      "output": {
+        "key": "2027-01-16.0",
+        "date": "2027-01-16",
+        "dateText": "Sat 16 Jan",
+        "weekNumber": 5,
+        "type": "rest",
+        "title": "Rest day",
+        "purpose": "Rest is when your body takes in the training.",
+        "state": "rest",
+        "bars": [],
+        "steps": [],
+        "why": "Rest lets fitness consolidate and keeps the week safe.",
+        "notation": "Full rest. Recovery is when adaptation happens.",
+        "actions": []
+      }
+    },
+    {
+      "name": "race day",
+      "fn": "session",
+      "input": {
+        "today": "2027-01-13",
+        "imperial": false,
+        "key": "2027-03-07.0"
+      },
+      "output": {
+        "key": "2027-03-07.0",
+        "date": "2027-03-07",
+        "dateText": "Sun 7 Mar",
+        "weekNumber": 12,
+        "type": "race",
+        "title": "Race",
+        "purpose": "Race day. Start controlled and run your pace.",
+        "totalsText": "45m · 10.0 km",
+        "state": "planned",
+        "bars": [
+          {
+            "zone": "E",
+            "zoneIndex": 0,
+            "start": 0.0,
+            "width": 1.0,
+            "height": 0.3333333333333333
+          }
+        ],
+        "steps": [],
+        "paceText": "4:30/km",
+        "why": "Race day: the taper has you fresh, so run the goal pace you trained for.",
+        "notation": "Race day: goal race. Warm up well, start controlled and run your goal pace.",
+        "actions": []
+      }
+    },
+    {
+      "name": "move the long run a day earlier",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "move",
+          "from": "2027-01-17",
+          "to": "2027-01-16"
+        }
+      },
+      "output": {
+        "status": "ready",
+        "title": "Move the long run from Sun 17 Jan to Sat 16 Jan",
+        "message": "This fits your plan.",
+        "limits": [],
+        "changes": [
+          {
+            "date": "2027-01-16",
+            "dateText": "Sat 16 Jan",
+            "before": "Rest day",
+            "after": "Long run, 1h 37m · 15.1 km",
+            "reason": "Moved from Sun 17 Jan."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Rest day",
+            "reason": "Traded places with Sat 16 Jan."
+          }
+        ],
+        "weeks": [],
+        "notes": [],
+        "canApply": true
+      }
+    },
+    {
+      "name": "skip the hard session",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "skip",
+          "date": "2027-01-14"
+        }
+      },
+      "output": {
+        "status": "adjusted",
+        "title": "Skip the threshold run on Thu 14 Jan",
+        "message": "As asked, this would break a training limit, so some other running is eased to keep the plan safe.",
+        "limits": [
+          "Week 5: One run would be too big a share of that week."
+        ],
+        "changes": [
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Rest day",
+            "reason": "Skipped. The missed running is not added elsewhere."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Long run, 1h 12m · 11.3 km",
+            "reason": "Eased, so the week keeps its training limits."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "38.4 km"
+          }
+        ],
+        "notes": [],
+        "canApply": true
+      }
+    },
+    {
+      "name": "short on time",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "shorten",
+          "date": "2027-01-14",
+          "minutes": 30.0
+        }
+      },
+      "output": {
+        "status": "adjusted",
+        "title": "Shorten Thu 14 Jan to 30 min",
+        "message": "As asked, this would break a training limit, so some other running is eased to keep the plan safe.",
+        "limits": [
+          "Week 5: One run would be too big a share of that week."
+        ],
+        "changes": [
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Easy run, 30m · 4.7 km",
+            "reason": "Short on time."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Long run, 1h 25m · 13.3 km",
+            "reason": "Eased, so the week keeps its training limits."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "45.1 km"
+          }
+        ],
+        "notes": [],
+        "canApply": true
+      }
+    },
+    {
+      "name": "four days off",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "time_off",
+          "from": "2027-01-14",
+          "to": "2027-01-17"
+        }
+      },
+      "output": {
+        "status": "adjusted",
+        "title": "Take Thu 14 Jan to Sun 17 Jan off (4 days)",
+        "message": "As asked, this would break a training limit, so some other running is eased to keep the plan safe.",
+        "limits": [
+          "Week 6: That week would grow too fast from the weeks before it.",
+          "Week 7: That week would grow too fast from the weeks before it.",
+          "Week 6: One run would be too big a share of that week."
+        ],
+        "changes": [
+          {
+            "date": "2027-01-13",
+            "dateText": "Wed 13 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Easy run, 38m · 6.0 km",
+            "reason": "Eased, so the week keeps its training limits."
+          },
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Rest day",
+            "reason": "Time off."
+          },
+          {
+            "date": "2027-01-15",
+            "dateText": "Fri 15 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Rest day",
+            "reason": "Time off."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Rest day",
+            "reason": "Time off."
+          },
+          {
+            "date": "2027-01-19",
+            "dateText": "Tue 19 Jan",
+            "before": "Interval run, 42m · 7.7 km",
+            "after": "Easy run, 34m · 5.2 km",
+            "reason": "Easy running only, about 80% of the plan, after your time off."
+          },
+          {
+            "date": "2027-01-20",
+            "dateText": "Wed 20 Jan",
+            "before": "Easy run, 45m · 7.0 km",
+            "after": "Easy run, 35m · 5.4 km",
+            "reason": "About 80% of the plan after your time off."
+          },
+          {
+            "date": "2027-01-21",
+            "dateText": "Thu 21 Jan",
+            "before": "Marathon-pace run, 1h 15m · 13.6 km",
+            "after": "Marathon-pace run, 53m · 9.7 km",
+            "reason": "About 80% of the plan after your time off."
+          },
+          {
+            "date": "2027-01-22",
+            "dateText": "Fri 22 Jan",
+            "before": "Easy run, 45m · 7.0 km",
+            "after": "Easy run, 35m · 5.4 km",
+            "reason": "About 80% of the plan after your time off."
+          },
+          {
+            "date": "2027-01-24",
+            "dateText": "Sun 24 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Long run, 1h 9m · 10.8 km",
+            "reason": "About 80% of the plan after your time off."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "14.8 km"
+          },
+          {
+            "weekNumber": 6,
+            "title": "Week 6",
+            "beforeText": "50.4 km",
+            "afterText": "36.5 km"
+          }
+        ],
+        "notes": [
+          "You ease back in until Sun 24 Jan. Missed running is not made up."
+        ],
+        "canApply": true
+      }
+    },
+    {
+      "name": "time off over race day",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "time_off",
+          "from": "2027-03-05",
+          "to": "2027-03-07"
+        }
+      },
+      "output": {
+        "status": "refused",
+        "title": "Take Fri 5 Mar to Sun 7 Mar off (3 days)",
+        "message": "Your race is on Sun 7 Mar. Move the race first, or be back before it.",
+        "limits": [],
+        "changes": [],
+        "weeks": [],
+        "notes": [],
+        "alternative": {
+          "text": "Take Fri 5 Mar to Sat 6 Mar off (2 days)",
+          "request": {
+            "kind": "time_off",
+            "from": "2027-03-05",
+            "to": "2027-03-06"
+          }
+        },
+        "canApply": false
+      }
+    },
+    {
+      "name": "a tune-up race",
+      "fn": "edit",
+      "input": {
+        "today": "2027-01-13",
+        "request": {
+          "kind": "add_tune_up",
+          "date": "2027-02-07",
+          "distanceM": 5000.0
+        }
+      },
+      "output": {
+        "status": "ready",
+        "title": "Add a 5 km race on Sun 7 Feb",
+        "message": "This fits your plan.",
+        "limits": [],
+        "changes": [
+          {
+            "date": "2027-02-02",
+            "dateText": "Tue 2 Feb",
+            "before": "Interval run, 44m · 8.0 km",
+            "after": "Easy run, 44m · 6.9 km",
+            "reason": "The 5 km race on Sun 7 Feb is this week's hard session."
+          },
+          {
+            "date": "2027-02-04",
+            "dateText": "Thu 4 Feb",
+            "before": "Marathon-pace run, 1h 35m · 16.9 km",
+            "after": "Easy run, 1h 35m · 14.8 km",
+            "reason": "The 5 km race on Sun 7 Feb is this week's hard session."
+          },
+          {
+            "date": "2027-02-07",
+            "dateText": "Sun 7 Feb",
+            "before": "Long run, 1h 46m · 16.5 km",
+            "after": "Race, 23m · 5.0 km",
+            "reason": "Tune-up race: the 5 km race on Sun 7 Feb."
+          },
+          {
+            "date": "2027-02-09",
+            "dateText": "Tue 9 Feb",
+            "before": "Interval run, 45m · 8.2 km",
+            "after": "Easy run, 45m · 7.0 km",
+            "reason": "Easy after the 5 km race on Sun 7 Feb."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 8,
+            "title": "Week 8",
+            "beforeText": "55.1 km",
+            "afterText": "40.3 km"
+          },
+          {
+            "weekNumber": 9,
+            "title": "Week 9",
+            "beforeText": "52.6 km",
+            "afterText": "51.4 km"
+          }
+        ],
+        "notes": [
+          "Your training paces follow the result."
+        ],
+        "canApply": true
+      }
+    },
+    {
+      "name": "knee pain, none",
+      "fn": "pain",
+      "input": {
+        "today": "2027-01-13",
+        "severity": "none",
+        "changesStride": false
+      },
+      "output": {
+        "level": "clear",
+        "runToday": true,
+        "referral": "none",
+        "messages": [
+          "No pain: carry on with your plan."
+        ],
+        "changes": [],
+        "weeks": [],
+        "canApply": false
+      }
+    },
+    {
+      "name": "knee pain, mild",
+      "fn": "pain",
+      "input": {
+        "today": "2027-01-13",
+        "severity": "mild",
+        "changesStride": false
+      },
+      "output": {
+        "level": "ease",
+        "runToday": true,
+        "referral": "if_it_lasts",
+        "messages": [
+          "Keep it easy and shorter for 3 days. Stop if it gets worse while you run.",
+          "See a doctor or physiotherapist if it lasts, comes back, or changes how you run.",
+          "General information, not medical advice."
+        ],
+        "recheckOn": "2027-01-14",
+        "recheckText": "Thu 14 Jan",
+        "changes": [
+          {
+            "date": "2027-01-13",
+            "dateText": "Wed 13 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Easy run, 43m · 6.7 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Easy run, 33m · 5.2 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-15",
+            "dateText": "Fri 15 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Easy run, 43m · 6.7 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Long run, 1h 14m · 11.5 km",
+            "reason": "Eased, so the week keeps its training limits."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "39.0 km"
+          }
+        ],
+        "canApply": true
+      }
+    },
+    {
+      "name": "knee pain, moderate",
+      "fn": "pain",
+      "input": {
+        "today": "2027-01-13",
+        "severity": "moderate",
+        "changesStride": false
+      },
+      "output": {
+        "level": "defer",
+        "runToday": false,
+        "referral": "if_it_lasts",
+        "messages": [
+          "Rest today and tomorrow, then easy running that builds back up over 6 days.",
+          "See a doctor or physiotherapist if it lasts, comes back, or changes how you run.",
+          "General information, not medical advice."
+        ],
+        "recheckOn": "2027-01-15",
+        "recheckText": "Fri 15 Jan",
+        "changes": [
+          {
+            "date": "2027-01-13",
+            "dateText": "Wed 13 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-15",
+            "dateText": "Fri 15 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Easy run, 29m · 4.5 km",
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Easy run, 48m · 7.6 km",
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-19",
+            "dateText": "Tue 19 Jan",
+            "before": "Interval run, 42m · 7.7 km",
+            "after": "Easy run, 32m · 4.9 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-20",
+            "dateText": "Wed 20 Jan",
+            "before": "Easy run, 45m · 7.0 km",
+            "after": "Easy run, 33m · 5.1 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-24",
+            "dateText": "Sun 24 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Long run, 1h 22m · 12.9 km",
+            "reason": "Eased, so the week keeps its training limits."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "20.9 km"
+          },
+          {
+            "weekNumber": 6,
+            "title": "Week 6",
+            "beforeText": "50.4 km",
+            "afterText": "43.5 km"
+          }
+        ],
+        "canApply": true
+      }
+    },
+    {
+      "name": "knee pain, mild, changes the stride",
+      "fn": "pain",
+      "input": {
+        "today": "2027-01-13",
+        "severity": "mild",
+        "changesStride": true
+      },
+      "output": {
+        "level": "stop",
+        "runToday": false,
+        "referral": "now",
+        "messages": [
+          "Stop running for now. With knee pain like this, see a doctor or physiotherapist before you run again.",
+          "Your plan rests until Tue 19 Jan, then comes back in stages. Start them only when walking does not hurt.",
+          "General information, not medical advice."
+        ],
+        "recheckOn": "2027-01-20",
+        "recheckText": "Wed 20 Jan",
+        "changes": [
+          {
+            "date": "2027-01-13",
+            "dateText": "Wed 13 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-14",
+            "dateText": "Thu 14 Jan",
+            "before": "Threshold run, 44m · 8.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-15",
+            "dateText": "Fri 15 Jan",
+            "before": "Easy run, 59m · 9.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-17",
+            "dateText": "Sun 17 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-19",
+            "dateText": "Tue 19 Jan",
+            "before": "Interval run, 42m · 7.7 km",
+            "after": "Rest day",
+            "reason": "Rest because of the pain you reported."
+          },
+          {
+            "date": "2027-01-20",
+            "dateText": "Wed 20 Jan",
+            "before": "Easy run, 45m · 7.0 km",
+            "after": "Easy run, 22m · 3.5 km",
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-21",
+            "dateText": "Thu 21 Jan",
+            "before": "Marathon-pace run, 1h 15m · 13.6 km",
+            "after": "Easy run, 38m · 5.9 km",
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-22",
+            "dateText": "Fri 22 Jan",
+            "before": "Easy run, 45m · 7.0 km",
+            "after": "Easy run, 22m · 3.5 km",
+            "reason": "Easy running only, about 50% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-24",
+            "dateText": "Sun 24 Jan",
+            "before": "Long run, 1h 37m · 15.1 km",
+            "after": "Easy run, 1h 5m · 10.2 km",
+            "reason": "Easy running only, about 75% of the plan, while you come back from pain."
+          },
+          {
+            "date": "2027-01-26",
+            "dateText": "Tue 26 Jan",
+            "before": "Interval run, 42m · 7.7 km",
+            "after": "Easy run, 42m · 6.6 km",
+            "reason": "Easy running only while you come back from pain."
+          },
+          {
+            "date": "2027-01-31",
+            "dateText": "Sun 31 Jan",
+            "before": "Long run, 1h 46m · 16.5 km",
+            "after": "Long run, 1h 40m · 15.6 km",
+            "reason": "Eased, so the week keeps its training limits."
+          }
+        ],
+        "weeks": [
+          {
+            "weekNumber": 5,
+            "title": "Week 5",
+            "beforeText": "50.4 km",
+            "afterText": "8.9 km"
+          },
+          {
+            "weekNumber": 6,
+            "title": "Week 6",
+            "beforeText": "50.4 km",
+            "afterText": "23.0 km"
+          },
+          {
+            "weekNumber": 7,
+            "title": "Week 7",
+            "beforeText": "55.1 km",
+            "afterText": "53.0 km"
+          }
+        ],
+        "canApply": true
+      }
+    }
+  ]
+}

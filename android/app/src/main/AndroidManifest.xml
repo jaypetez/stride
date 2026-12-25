@@ -47,13 +47,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- stride:// deep links (NAV-021): the same paths as iOS; DeepLink.kt routes them, unknown ones open Today. -->
+            <!-- stride:// deep links (NAV-021): DeepLink.kt routes them, unknown ones open Today. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="stride" />
             </intent-filter>
+            <!-- The launcher's long-press menu; src/debug has a copy, because the package name in it cannot be a placeholder. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Why Stride reads health data, opened from Health Connect's permission screens: Android 13 and lower. -->

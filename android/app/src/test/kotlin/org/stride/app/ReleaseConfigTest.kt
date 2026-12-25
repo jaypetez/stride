@@ -34,6 +34,20 @@ class ReleaseConfigTest {
         assertTrue("mapping.txt" in File("../../scripts/android/release-build.sh").readText())
     }
 
+    /** `checkReleaseModules` checks the release classpath itself; this keeps shipped code from naming the debug module. */
+    @Test
+    fun theDemoSwitchAndItsLinkAreDebugOnly() {
+        assertTrue("debugImplementation(project(\":feature:debug\"))" in buildFile)
+        val shipped = File("..").walkTopDown()
+            // build-logic is the build itself, not app code: it holds the check that names the module.
+            .onEnter { it.name != "build" && it.name != "build-logic" }
+            .filter { it.isFile && it.extension in setOf("kt", "xml") && "/src/main/" in it.invariantSeparatorsPath }
+            .filterNot { "/feature/debug/" in it.invariantSeparatorsPath }
+            .filter { file -> file.readText().let { "org.stride.feature.debug" in it || "stride://debug" in it } }
+            .toList()
+        assertTrue(shipped.isEmpty(), "release code mentions the debug demo: $shipped")
+    }
+
     @Test
     fun versionComesFromVersionJson() {
         assertTrue(buildFile.contains("version.json"))

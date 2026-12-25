@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -34,44 +35,74 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.icon.vector
 import org.stride.core.model.Sex
 import org.stride.core.model.UnitSystem
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.UiText
 
+/** The parts of [ProfileForm], so each question has one place (RVP-044): the form shows the ones it is given, in this order. */
+enum class ProfileSection {
+    /** Name, birth year and sex. */
+    ABOUT,
+    UNITS,
+    HEART_RATE,
+    GOAL
+}
+
 /**
- * The local profile form shared by onboarding and Settings → Edit profile.
+ * The local profile form shared by onboarding and You (profile and zones, goal race). [sections] picks its parts.
  * Stateless: [state] in, [onChange] out; [errors] are shown under their fields.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileForm(
     state: ProfileFormState,
     onChange: (ProfileFormState) -> Unit,
     modifier: Modifier = Modifier,
-    errors: Map<ProfileField, UiText> = emptyMap()
+    errors: Map<ProfileField, UiText> = emptyMap(),
+    sections: Set<ProfileSection> = ProfileSection.entries.toSet()
 ) {
-    var pickingDate by rememberSaveable { mutableStateOf(false) }
     // Edits build on the last form sent, not on [state]: two edits before the parent redraws (autofill, or a test
     // that sets fields directly) would otherwise each start from the same old form, and the second would undo the first.
     // A new [state] from the parent starts again from it.
     val sent = remember(state) { SentForm(state) }
     val edit = { change: (ProfileFormState) -> ProfileFormState -> onChange(sent.next(change)) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // With one part only, the page's own title already names it.
+        val titled = sections.size > 1
+        if (ProfileSection.ABOUT in sections) AboutFields(state, edit, errors)
+        if (ProfileSection.UNITS in sections) UnitsField(state, edit)
+        if (ProfileSection.HEART_RATE in sections) HeartRateFields(state, edit, errors)
+        if (ProfileSection.GOAL in sections) GoalFields(state, edit, errors, titled)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AboutFields(
+    state: ProfileFormState,
+    edit: ((ProfileFormState) -> ProfileFormState) -> Unit,
+    errors: Map<ProfileField, UiText>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FormField(
             label = stringResource(R.string.profile_name),
             value = state.name,
             onValueChange = { edit { form -> form.copy(name = it) } },
             error = errors[ProfileField.NAME],
-            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            modifier = Modifier.testTag(TestTags.PROFILE_NAME)
         )
         FormField(
             label = stringResource(R.string.profile_birth_year),
             value = state.birthYear,
             onValueChange = { edit { form -> form.copy(birthYear = ProfileField.BIRTH_YEAR.digits(it)) } },
             error = errors[ProfileField.BIRTH_YEAR],
-            keyboard = NUMBER
+            keyboard = NUMBER,
+            modifier = Modifier.testTag(TestTags.PROFILE_BIRTH_YEAR)
         )
 
         SectionHeader(stringResource(R.string.profile_sex))
@@ -82,7 +113,12 @@ fun ProfileForm(
                 }, label = { Text(stringResource(label)) })
             }
         }
+    }
+}
 
+@Composable
+private fun UnitsField(state: ProfileFormState, edit: ((ProfileFormState) -> ProfileFormState) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.profile_units))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UnitSystem.entries.forEach { units ->
@@ -93,7 +129,16 @@ fun ProfileForm(
                 )
             }
         }
+    }
+}
 
+@Composable
+private fun HeartRateFields(
+    state: ProfileFormState,
+    edit: ((ProfileFormState) -> ProfileFormState) -> Unit,
+    errors: Map<ProfileField, UiText>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.profile_heart_rate))
         Text(
             stringResource(R.string.profile_heart_rate_hint),
@@ -117,8 +162,20 @@ fun ProfileForm(
             errors[ProfileField.THRESHOLD_HR],
             NUMBER
         )
+    }
+}
 
-        SectionHeader(stringResource(R.string.profile_race_goal))
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GoalFields(
+    state: ProfileFormState,
+    edit: ((ProfileFormState) -> ProfileFormState) -> Unit,
+    errors: Map<ProfileField, UiText>,
+    titled: Boolean
+) {
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (titled) SectionHeader(stringResource(R.string.profile_race_goal))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = state.raceDistance == null,
@@ -129,7 +186,8 @@ fun ProfileForm(
                 FilterChip(
                     selected = state.raceDistance == distance,
                     onClick = { edit { form -> form.copy(raceDistance = distance) } },
-                    label = { Text(stringResource(distance.labelRes)) }
+                    label = { Text(stringResource(distance.labelRes)) },
+                    modifier = Modifier.testTag(TestTags.profileRace(distance.name))
                 )
             }
         }
@@ -137,7 +195,9 @@ fun ProfileForm(
             StrideOutlinedButton(
                 text = state.raceDate?.let { stringResource(R.string.profile_race_day, Format.dayWithYear(it)) }
                     ?: stringResource(R.string.profile_pick_race_date),
-                onClick = { pickingDate = true }
+                onClick = { pickingDate = true },
+                leadingIcon = StrideIcon.Calendar.vector,
+                modifier = Modifier.testTag(TestTags.PROFILE_RACE_DATE)
             )
             errors[ProfileField.RACE_DATE]?.let { ErrorText(it.resolve()) }
         }
@@ -177,7 +237,14 @@ internal class SentForm(var form: ProfileFormState) {
 }
 
 @Composable
-private fun FormField(label: String, value: String, onValueChange: (String) -> Unit, error: UiText?, keyboard: KeyboardOptions) {
+private fun FormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    error: UiText?,
+    keyboard: KeyboardOptions,
+    modifier: Modifier = Modifier
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -186,7 +253,7 @@ private fun FormField(label: String, value: String, onValueChange: (String) -> U
         isError = error != null,
         supportingText = error?.let { { Text(it.resolve()) } },
         keyboardOptions = keyboard,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 

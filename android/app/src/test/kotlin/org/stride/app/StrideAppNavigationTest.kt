@@ -215,6 +215,48 @@ class StrideAppNavigationTest {
         compose.onNodeWithText("Run 42").assertIsDisplayed()
     }
 
+    /** A page with something to lose (a strength session) is asked first; without its guard the tab closes it as before. */
+    @Test
+    fun aGuardedPageStaysOpenWhenItsTabIsTappedAgain() {
+        show()
+        var asked = 0
+        onUi { nav.navigate(CoachRoute()) }
+        val release = nav.guardReselect { asked++ }
+        compose.onNodeWithContentDescription("Today tab").performClick()
+        assertShows(TopLevelDestination.Today, "Coach chat")
+        assertEquals(1, asked)
+
+        val next = nav.guardReselect { asked++ }
+        release()
+        compose.onNodeWithContentDescription("Today tab").performClick()
+        assertShows(TopLevelDestination.Today, "Coach chat")
+        assertEquals(2, asked, "the page before does not take away the next one's")
+
+        next()
+        compose.onNodeWithContentDescription("Today tab").performClick()
+        assertShows(TopLevelDestination.Today, "Today screen")
+    }
+
+    /** "Open Today" on a page of the Today tab, "Make a plan" on one of the Plan tab: the page closes. */
+    @Test
+    fun aTabsOwnKeyClosesThePagesAboveItsRoot() {
+        show()
+        onUi { nav.navigate(CoachRoute()) }
+        assertShows(TopLevelDestination.Today, "Coach chat")
+        onUi { nav.navigate(TodayRoute) }
+        assertShows(TopLevelDestination.Today, "Today screen")
+
+        onUi {
+            nav.navigate(PlanRoute)
+            nav.navigate(MethodsRoute("paces"))
+            nav.navigate(TodayRoute)
+            nav.navigate(PlanRoute)
+        }
+        assertShows(TopLevelDestination.Plan, "Methods paces")
+        onUi { nav.navigate(PlanRoute) }
+        assertShows(TopLevelDestination.Plan, "Plan screen")
+    }
+
     @Test
     fun backStackAndProgressViewSurviveRecreation() {
         val restoration = StateRestorationTester(compose)
@@ -266,6 +308,29 @@ class StrideAppNavigationTest {
         assertShows(TopLevelDestination.You, "Methods caps")
         open("stride://nowhere")
         assertShows(TopLevelDestination.Today, "Today screen")
+    }
+
+    /** A scenario link replaces the data, so no tab keeps a page of the data before it. */
+    @Test
+    fun aFreshStartClosesThePagesOfEveryTab() {
+        compose.setContent {
+            nav = rememberStrideNavigationState()
+            StrideTheme { StrideApp(installers = installers, navigationState = nav, deepLink = link, onDeepLinkHandled = { link = null }) }
+        }
+        open("stride://progress/metric/hrv")
+        onUi {
+            nav.navigate(PlanRoute)
+            nav.navigate(MethodsRoute("paces"))
+        }
+        assertShows(TopLevelDestination.Plan, "Methods paces")
+        onUi { link = NavigationTarget.FreshStart }
+        compose.waitUntil(5_000) { link == null }
+        compose.waitForIdle()
+        assertShows(TopLevelDestination.Today, "Today screen")
+        compose.onNodeWithContentDescription("Plan tab").performClick()
+        assertShows(TopLevelDestination.Plan, "Plan screen")
+        compose.onNodeWithContentDescription("Progress tab").performClick()
+        assertShows(TopLevelDestination.Progress, "Overview screen")
     }
 
     @Test

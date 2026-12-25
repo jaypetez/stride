@@ -2,12 +2,15 @@ package org.stride.core.science.plan
 
 import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.coach.carryPaceAnchors
+import org.stride.core.science.coach.isHardOrLong
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.jsString
 import org.stride.core.science.wellness.isLowReadiness
 
 /* Next-workout readiness guardrail (RACE-023/024). Mirrors packages/core/src/coach/guardrail.ts; messages are contract text. */
@@ -48,4 +51,34 @@ fun enforceNextWorkoutReadiness(suggestion: WorkoutSuggestion, readiness: Readin
         vdot = suggestion.vdot
     )
     return carryPaceAnchors(suggestion, easy)
+}
+
+/**
+ * When it is too hot for hard running, no quality session, no long run and no pace target is allowed. Returns the
+ * violations (empty = allowed); `applyHeatToWorkout` always yields an allowed session. Mirrors
+ * guardrail.ts#validateNextWorkoutHeat.
+ */
+fun validateNextWorkoutHeat(suggestion: WorkoutSuggestion, heat: HeatAdjustment?): List<GuardrailViolation> {
+    if (heat == null || !heat.notRecommended) return emptyList()
+    val conditions = "Temperature + dew point is ${jsString(heat.sumF)}°F"
+    return buildList {
+        if (isHardOrLong(suggestion.type)) {
+            add(
+                GuardrailViolation(
+                    rule = "heat-not-recommended-no-hard",
+                    message = "$conditions, so no ${suggestion.type.wire} session is allowed today.",
+                    severity = "error"
+                )
+            )
+        }
+        if (suggestion.targetPaceSecPerKm != null) {
+            add(
+                GuardrailViolation(
+                    rule = "heat-not-recommended-no-pace",
+                    message = "$conditions, so the session must be run by effort, not to a pace target.",
+                    severity = "error"
+                )
+            )
+        }
+    }
 }

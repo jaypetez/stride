@@ -34,8 +34,13 @@ data class CoachFacts(
     /** PLAN-066: the saved plan's Daniels facts (`PlanFacts.kt`). */
     val plan: PlanFacts? = null,
     /** NAV-022: one Progress metric's facts (`MetricFacts.kt`). */
-    val metric: MetricFacts? = null
+    val metric: MetricFacts? = null,
+    /** Today's readiness with the trend and the plan (Android; iOS has no readiness v2 yet and leaves it out). */
+    val readiness: ReadinessFacts? = null
 ) {
+    /** The safety message when coaching is stopped: show it as it is, and never ask the model. Null otherwise. */
+    fun safetyMessage(): String? = plan?.safetyStop?.joinToString(" ")
+
     fun toJson(): String = FACTS_JSON.encodeToString(serializer(), this)
 
     companion object {

@@ -16,29 +16,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 /**
- * Light Night track: cool off-white page, white cards with a slate border, and the darker
+ * Light Floodlit: a neutral page one step below its white, borderless cards, and the darker
  * "text" variants of each accent (tokens.json color.light.*Text) so they read on white.
  */
-internal val LightScheme: ColorScheme = lightColorScheme(
+val LightScheme: ColorScheme = lightColorScheme(
     primary = Cyan700,
     onPrimary = White,
     primaryContainer = Cyan200,
     onPrimaryContainer = Cyan800,
     secondary = Lime800,
     onSecondary = White,
-    secondaryContainer = Lime200,
-    onSecondaryContainer = Lime800,
+    secondaryContainer = Cyan200,
+    onSecondaryContainer = Cyan800,
     tertiary = Amber800,
     onTertiary = White,
     tertiaryContainer = Amber200,
     onTertiaryContainer = Amber800,
-    error = Danger600,
+    error = Danger700,
     onError = White,
     errorContainer = Danger200,
     onErrorContainer = Danger800,
-    background = Navy50,
+    background = FloodPageLight,
     onBackground = Navy900,
-    surface = Navy50,
+    surface = FloodPageLight,
     onSurface = Navy900,
     surfaceVariant = Navy100,
     onSurfaceVariant = Navy500,
@@ -48,9 +48,8 @@ internal val LightScheme: ColorScheme = lightColorScheme(
     surfaceContainerLowest = White,
     surfaceContainerLow = White,
     surfaceContainer = Navy100,
-    // Stat tiles sit on white cards in surfaceContainerHigh: the page tint keeps the light
-    // chart colours (e.g. fitness cyan) above 3:1 on the tile.
-    surfaceContainerHigh = Navy50,
+    // Tiles inside a white card. On the page itself tiles are white too (tileColor()).
+    surfaceContainerHigh = FloodTileLight,
     surfaceContainerHighest = Navy200,
     surfaceDim = Navy100,
     surfaceBright = White,
@@ -61,18 +60,19 @@ internal val LightScheme: ColorScheme = lightColorScheme(
 )
 
 /**
- * Dark Night track, the brand's home: navy page (`bg`), raised navy cards (`surface`,
- * `surfaceRaised`), cyan primary and lime secondary with navy text on top.
+ * Dark Floodlit, the brand's home: a near-black navy page and three tonal tiers (cards on containerLow, tiles and
+ * sheets on containerHigh, pressed and selected on surfaceBright), cyan for actions and lime for achievement.
+ * Selection is teal (secondaryContainer), the same family as action, so lime stays free.
  */
-internal val DarkScheme: ColorScheme = darkColorScheme(
+val DarkScheme: ColorScheme = darkColorScheme(
     primary = Cyan400,
     onPrimary = Navy900,
-    primaryContainer = Cyan800,
+    primaryContainer = Teal800,
     onPrimaryContainer = Cyan200,
     secondary = Lime400,
     onSecondary = Navy900,
-    secondaryContainer = Lime800,
-    onSecondaryContainer = Lime200,
+    secondaryContainer = Teal700,
+    onSecondaryContainer = FloodText,
     tertiary = Amber500,
     onTertiary = Navy900,
     tertiaryContainer = Amber800,
@@ -81,35 +81,35 @@ internal val DarkScheme: ColorScheme = darkColorScheme(
     onError = Navy900,
     errorContainer = Danger800,
     onErrorContainer = Danger200,
-    background = Navy900,
-    onBackground = Navy100,
-    surface = Navy900,
-    onSurface = Navy100,
-    surfaceVariant = Navy800,
-    onSurfaceVariant = Navy300,
+    background = Flood950,
+    onBackground = FloodText,
+    surface = Flood950,
+    onSurface = FloodText,
+    surfaceVariant = Flood800,
+    onSurfaceVariant = FloodMuted,
     surfaceTint = Cyan400,
-    outline = Navy400,
+    outline = FloodOutline,
     outlineVariant = Navy700,
-    surfaceContainerLowest = Navy950,
-    surfaceContainerLow = Navy850,
-    surfaceContainer = Navy850,
-    surfaceContainerHigh = Navy800,
+    surfaceContainerLowest = Flood950,
+    surfaceContainerLow = Flood900,
+    surfaceContainer = Flood900,
+    surfaceContainerHigh = Flood850,
     surfaceContainerHighest = Navy700,
-    surfaceDim = Navy950,
-    surfaceBright = Navy800,
+    surfaceDim = Flood950,
+    surfaceBright = Flood800,
     inverseSurface = Navy100,
     inverseOnSurface = Navy850,
     inversePrimary = Cyan700,
-    scrim = Navy950
+    scrim = Flood950
 )
 
-// Corner radii from tokens.json radius (sm 4, md 8, lg 12, xl 16).
+// Floodlit radii (tokens.json floodlit.radius): chips 12, tiles 16, cards 24, the hero 32.
 internal val StrideShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 /**
@@ -149,8 +149,18 @@ fun StrideTheme(
     }
 }
 
-/** Accessors for Stride's semantic colours, mirroring `MaterialTheme.colorScheme`. */
+/** Accessors for Stride's own tokens, mirroring `MaterialTheme.colorScheme`. */
 object StrideTheme {
     val colors: StrideColors
         @Composable get() = LocalStrideColors.current
+
+    /** The spacing scale. The same on every screen, so it is a constant and can be read outside composition. */
+    val spacing: StrideSpacing = StrideSpacing()
+
+    /** Barlow Condensed numeral styles, from the 88 sp hero down to 20 sp rows. */
+    val numerals: StrideNumerals = StrideNumerals()
+
+    /** Animation specs that already respect "Remove animations". */
+    val motion: StrideMotion
+        @Composable get() = if (LocalReduceMotion.current) StrideMotion.Reduced else StrideMotion.Full
 }

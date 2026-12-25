@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.PersonalRecordEntry
 import org.stride.core.model.PersonalRecordsTable
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
@@ -27,10 +28,22 @@ data class RacesUiState(
     val units: UnitSystem = UnitSystem.METRIC,
     val demo: Boolean = false,
     val loadFailed: Boolean = false,
-    /** Start with the scorer's near-misses expanded (screenshots); the user toggles it on screen. */
-    val showPossible: Boolean = false
+    /** Start with the runs the user said were no race on show (screenshots); the user toggles it on screen. */
+    val showRejected: Boolean = false
 ) {
     val isEmpty: Boolean get() = races.isEmpty() && records.records.isEmpty()
+
+    /** The scorer's near-misses nobody has decided on yet: the questions at the top of the page. */
+    val toConfirm: List<RaceEntry> = races.filter { !it.isRace && !it.decidedByUser }
+
+    /** Every race, after the user's verdicts. */
+    val history: List<RaceEntry> = races.filter { it.isRace }
+
+    /** Runs the user said were no race: kept so the answer can be undone. */
+    val rejected: List<RaceEntry> = races.filter { !it.isRace && it.decidedByUser }
+
+    /** The record set last, for the top of the page; the shorter distance when one run set several. */
+    val latest: PersonalRecordEntry? = records.records.maxByOrNull { it.best.date }
 }
 
 /** Races & records (RACE-016): the scorer proposes, the user decides; their verdict always wins. */

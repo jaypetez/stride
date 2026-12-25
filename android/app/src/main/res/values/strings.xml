@@ -6,14 +6,35 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_you">You</string>
     <string name="nav_tab">%1$s tab</string>
+    <string name="settings_unread_title">Stride couldn\'t read its settings</string>
+    <string name="settings_unread_text">Your runs and settings are still on this phone. Nothing has been changed.</string>
+    <string name="settings_unread_again">It still didn\'t work. Restart your phone, then open Stride again. Nothing has been changed.</string>
+    <string name="demo_locked_title">You are in demo mode</string>
+    <string name="demo_locked_text">Exit the demo to delete your own data.</string>
+    <string name="demo_locked_exit">Exit the demo</string>
     <string name="demo_exit_failed">Couldn\'t leave demo mode. Please try again.</string>
     <string name="morning_report_channel">Morning report</string>
     <string name="morning_report_channel_description">Readiness and today\'s session once last night\'s sleep is in</string>
+    <string name="morning_report_open_session">Open session</string>
+    <string name="morning_report_check_in">Check in</string>
+    <string name="morning_report_ask_coach">Ask coach</string>
+    <string name="morning_report_paused">Coaching is paused today</string>
+    <string name="morning_report_paused_why">Open Stride to see why.</string>
+    <string name="checkin_needs_plan">Make a plan first. The check-in then adjusts today\'s session.</string>
+    <!-- Launcher shortcuts: the short label is best under 10 characters, the long one under 25. -->
+    <string name="shortcut_session_short">Session</string>
+    <string name="shortcut_session_long">Today\'s session</string>
+    <string name="shortcut_checkin_short">Check in</string>
+    <string name="shortcut_checkin_long">How do you feel today?</string>
+    <string name="shortcut_coach_short">Coach</string>
+    <string name="shortcut_coach_long">Ask the coach</string>
+    <string name="shortcut_race_short">Race</string>
+    <string name="shortcut_race_long">Your race</string>
     <!-- Opened from Health Connect's permission screens (INTEG-015). -->
     <string name="health_rationale_title">How Stride uses health data</string>
-    <string name="health_rationale_runs">Runs, distance, heart rate and speed: to show your runs and work out your training load, fitness, zones and paces.</string>
+    <string name="health_rationale_runs">Runs and other workouts (walks, hikes, rides, swims, strength and yoga), with their name, time, distance, heart rate and speed: to show them and work out your training load, fitness and heart rate zones. Your paces come from runs only. A strength or calisthenics session also ticks off the strength session of that day.</string>
     <string name="health_rationale_wellness">Resting HR, HRV and sleep: to work out how ready you are to train today.</string>
     <string name="health_rationale_extras">Past data and background access are optional. They let Stride read more than the last 30 days, and read while it is closed.</string>
-    <string name="health_rationale_private">Stride only reads, and never writes to Health Connect. What it reads is stored on this phone. If you turn on the AI coach, the numbers behind a question you ask it are sent to Anthropic, HRV and sleep included when you ask about those.</string>
+    <string name="health_rationale_private">Stride only reads, and never writes to Health Connect. What it reads is stored on this phone. If you turn on the AI coach, the numbers behind a question you ask it are sent to Anthropic. These can include your resting heart rate, HRV and sleep.</string>
     <string name="health_rationale_control">Turn Health Connect off, or delete everything Stride stored, in the You tab. You can change each permission in Health Connect at any time.</string>
 </resources>

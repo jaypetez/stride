@@ -52,8 +52,11 @@ class MorningReportWorker @AssistedInject constructor(
             throw cancelled
         } catch (e: Exception) {
             StrideLog.w(TAG, "morning report failed; trying again tomorrow", e)
-            val settings = runCatching { prefs.current() }.getOrNull()
-            if (settings?.morningReportEnabled == true) runner.nextMorning(settings, MorningRunResult.WINDOW_OVER)
+            val settings = prefs.currentOrNull()
+            when {
+                settings == null -> runner.skipUnread(windowStart)
+                settings.morningReportEnabled -> runner.nextMorning(settings, MorningRunResult.WINDOW_OVER)
+            }
         }
         return Result.success()
     }

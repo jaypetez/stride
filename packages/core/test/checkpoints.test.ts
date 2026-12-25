@@ -438,6 +438,39 @@ describe('stored checkpoints (sync and --replan)', () => {
     expect(await checkpointStoredPlan(new LocalStore(path.join(dir, 'empty')), asOf)).toBeNull();
   });
 
+  it('a raise waits while a pain check-in saved in the plan holds today or later', async () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 17);
+    const holdTo = async (offset: number) => {
+      const store = new LocalStore(path.join(dir, `to${offset}`));
+      const to = addDays(asOf, offset);
+      const hold = {
+        from: addDays(START, 14),
+        to,
+        kind: 'easy',
+        share: 0.7,
+        cause: 'pain',
+      } as const;
+      const held = { ...plan, holds: [hold] };
+      await seed(store, held, asOf);
+      const tt = { id: 'tt1', date: addDays(START, 16), distanceM: 5000, timeSec: 1140 };
+      await store.upsertTimeTrial(tt);
+      return { store, held };
+    };
+    for (const offset of [0, 5]) {
+      const { store, held } = await holdTo(offset);
+      const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+      expect(run).toMatchObject({ applied: false, checkpoint: { action: 'none', from: 50 } });
+      expect(run?.checkpoint.reason).not.toMatch(/pain|hurt|injur/i);
+      expect(await store.loadPlan()).toEqual(held);
+      const view = await replanStoredPlan(store, `${asOf}T08:00:00Z`);
+      if ('error' in view) throw new Error(view.error);
+      expect(view.replan.vdot).toBe(50);
+    }
+    const { store } = await holdTo(-1);
+    expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
+  });
+
   it('a faster time trial raises, saves a revision and shows on the VDOT chart', async () => {
     const store = new LocalStore(dir);
     const plan = makePlan();

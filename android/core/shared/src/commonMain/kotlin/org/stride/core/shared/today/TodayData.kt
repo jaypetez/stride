@@ -34,6 +34,7 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
+import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.science.zones.activityZoneSeconds
@@ -135,7 +136,9 @@ data class TodayPlan(
      * Today's sessions after the rules, rest days left out (empty when halted): what the Today widget and the Siri answer
      * word with the plan screen's step text (IOS-092). The screen and the morning report read only [sessions].
      */
-    val todaySessions: List<WorkoutSuggestion> = emptyList()
+    val todaySessions: List<WorkoutSuggestion> = emptyList(),
+    /** False when the plan has nothing to say about today: it has not started, or it is over. */
+    val scheduled: Boolean = true
 )
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
@@ -157,7 +160,13 @@ data class TodayData(
     /** A training plan is saved (Today shows the plan card and the check-in entry). */
     val hasPlan: Boolean,
     /** Today's planned session after the adaptation rules; null without a plan. */
-    val plan: TodayPlan?
+    val plan: TodayPlan?,
+    /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
+    val illness: IllnessKind = IllnessKind.NONE,
+    /** Readiness v2, which Android shows in place of [readiness] and its score; null on iOS, which keeps v1. */
+    val recovery: ReadinessV2? = null,
+    /** Where the check-in's hold stands today; null without one. */
+    val checkInPhase: CheckInPhase? = null
 )
 
 /** Form band from TSB (GOAL.md §7; Android core:data `formBand`): race-day form +5..+25, productive 0..−30. */
@@ -270,6 +279,7 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
             lastWeek = volume(weekStart.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), weekStart.minus(1, DateTimeUnit.DAY)),
             wellness = request.wellness.maxByOrNull { it.date },
             nextWorkout = next?.takeIf(illness::allows),
+            illness = illness,
             readiness = ready,
             hasPlan = plan != null,
             plan = plan?.let { planToday(it, ready) }

@@ -1,0 +1,248 @@
+package org.stride.core.shared.plan
+
+import kotlin.math.roundToInt
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.danielsWeekTotals
+import org.stride.core.science.plan.holdOn
+import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.planDayDate
+import org.stride.core.shared.today.CheckInHold
+import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.EASY_FOR_NOW
+import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
+import org.stride.core.shared.today.easyMaxMin
+import org.stride.core.shared.today.leaves
+import org.stride.core.shared.today.painShare
+import org.stride.core.shared.today.phaseOn
+import org.stride.core.shared.today.planInHold
+import org.stride.core.shared.today.sessionInHold
+import org.stride.core.shared.today.shareLeft
+import org.stride.core.shared.today.withRacesHeld
+
+/** One day a check-in holds: what the plan has on it, and what is left of that. */
+data class HeldDay(
+    val date: String,
+    val planned: List<WorkoutSuggestion>,
+    val now: List<WorkoutSuggestion>,
+    /** The longest easy run an illness allows, in minutes; null when only pain holds the day, whose runs are a share of the plan's. */
+    val maxMin: Int? = null
+) {
+    /** The plan had a run on it, and now it rests. */
+    val rests: Boolean get() = now.all { it.type == WorkoutType.REST } && !planned.all { it.type == WorkoutType.REST }
+
+    /** A race falls on it. Nothing takes a race out of the plan, but it has no targets and no workout while held. */
+    val race: Boolean get() = now.any { it.type == WorkoutType.RACE }
+
+    /** The planned minutes of session [index] when it is the same easy run, cut to [maxMin]; null for any other change. */
+    fun cutFrom(index: Int): Int? = cutFrom(planned[index], now[index], maxMin)
+}
+
+/**
+ * The saved plan as a kept check-in leaves it, for everything that draws, exports or sends it. The saved plan itself
+ * never changes: when the hold ends or is taken back, [plan] is the saved plan again.
+ */
+data class HeldPlan(
+    /** The plan to show: the held days rested or eased, every other day as saved. */
+    val plan: TrainingPlan,
+    /** No training at all: show no targets, export and send nothing, and offer no change that adds training. */
+    val stopped: Boolean = false,
+    /** The last day held; null without a hold or while [stopped]. */
+    val until: String? = null,
+    /** The days held from today on, by date; the ones the plan leaves free too. Today also when another rule alone eased it. */
+    val days: Map<String, HeldDay> = emptyMap(),
+    /** The illness hold behind them; null without one. */
+    val hold: CheckInHold? = null
+) {
+    fun holds(date: String): Boolean = date in days
+
+    /** [other] (the same plan after other rules) with the held days as here. */
+    fun over(other: TrainingPlan): TrainingPlan = other.withDays(days)
+}
+
+/**
+ * [saved] under [hold] on [today]. The days come from the hold's own rule ([planInHold]), never from a view that may not
+ * be worked out yet. [view] is today's plan after every rule (readiness can shorten a day further): its version of
+ * a held day is used only when it is no longer and has no hard session, so this can only ease. [stopped] holds without
+ * a [hold] too (a saved answer that cannot be read).
+ */
+fun heldPlan(
+    saved: TrainingPlan,
+    progress: PlanProgress?,
+    hold: CheckInHold?,
+    stopped: Boolean,
+    today: String,
+    view: TrainingPlan? = null
+): HeldPlan {
+    val until = hold?.until
+    if (stopped || hold?.phase == CheckInPhase.STOPPED) return HeldPlan(saved, stopped = true)
+    if (hold == null || until == null) return HeldPlan(saved).withEasedToday(saved, today, view)
+    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.key }.toSet()
+    val safe = planInHold(saved, hold, today, run).byDate()
+    val other = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
+    val held = saved.byDate().filterKeys { it in today..until }.mapValues { (date, planned) ->
+        val rule = safe[date] ?: planned
+        val now = other[date]?.takeIf { it.easesOn(rule) } ?: rule
+        // A pain check-in saved in the plan lowers the illness's minutes: they no longer say how long the run is.
+        val maxMin = hold.symptom.easyMaxMin.takeIf { saved.painShare(date) == 1.0 }
+        HeldDay(date, planned, planned.zip(now) { was, s -> words(was, s, maxMin) }, maxMin)
+    }
+    return HeldPlan(saved.withDays(held), until = until, days = held, hold = hold)
+}
+
+/**
+ * No check-in holds [today], and [view] still made its run easier (low readiness, a return after a break): that is the run
+ * to show, so the Plan tab, the watch and the coach give the one Today does. The saved plan stays as it is.
+ */
+private fun HeldPlan.withEasedToday(saved: TrainingPlan, today: String, view: TrainingPlan?): HeldPlan {
+    val planned = saved.byDate()[today] ?: return this
+    val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)?.takeIf { it != planned && it.easesOn(planned) } ?: return this
+    val day = HeldDay(today, planned, planned.zip(now) { was, s -> words(was, s, maxMin = null) })
+    return copy(plan = saved.withDays(mapOf(today to day)), days = mapOf(today to day))
+}
+
+/**
+ * This plan with a pain answer the runner has not confirmed: on each day of its [stages] rest or easy running, and after
+ * them what the engine's own proposal ([eased]) changed to keep the week in its limits. [view] is as in [heldPlan]. On a
+ * day an illness holds too the run is the one saving the eased plan would leave: the stage's share of what is planned, and
+ * at most that share of the illness's minutes. So saving never makes a run longer. [saved] stays as it is.
+ */
+fun HeldPlan.withPain(
+    saved: TrainingPlan,
+    stages: List<PlanHold>,
+    eased: TrainingPlan?,
+    progress: PlanProgress?,
+    today: String,
+    view: TrainingPlan? = null
+): HeldPlan {
+    val last = stages.maxOfOrNull { it.to }
+    if (stopped || last == null || last < today) return this
+    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.date }.toSet()
+    val proposed = eased?.takeIf { it.id == saved.id }?.byDate().orEmpty()
+    val seen = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
+    val more = saved.byDate().filterKeys { it >= today }.mapNotNull { (date, planned) ->
+        val stage = holdOn(stages, date)
+        val now = when {
+            date in run -> planned.takeIf { stage != null && date !in days }
+
+            stage == null -> proposed[date]?.takeIf { it != planned && it.size == planned.size && date !in days }
+
+            else -> {
+                val left = stage.shareLeft(saved, date)
+                val rule = planned.map { stage.leaves(it, left) }
+                val given = proposed[date]?.takeIf { it.easesOn(rule) } ?: rule
+                val ill = hold?.takeIf { date in days }
+                if (ill != null) {
+                    days.getValue(date).with(given, ill, minOf(stage.share ?: 1.0, saved.painShare(date)))
+                } else {
+                    seen[date]?.takeIf { it.size == given.size }?.zip(given) { was, g -> stage.strictest(was, g, left) } ?: given
+                }
+            }
+        }
+        // Pain shortened the run further: the illness's minutes no longer say how long it is.
+        val maxMin = days[date]?.takeIf { it.now == now }?.maxMin
+        now?.let { date to HeldDay(date, planned, planned.zip(it) { was, s -> words(was, s, maxMin) }, maxMin) }
+    }
+    val all = days + more
+    return copy(plan = saved.withDays(all), until = maxOf(until ?: last, last), days = all)
+}
+
+/** This plan with the races on days of a pain stage in the [saved] plan held too ([TrainingPlan.withRacesHeld]). */
+fun HeldPlan.withRacesHeld(saved: TrainingPlan, progress: PlanProgress?, today: String): HeldPlan {
+    if (stopped) return this
+    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.key }.toSet()
+    val before = plan.byDate()
+    val now = plan.withRacesHeld(saved, today, run)
+    val held = now.byDate().filter { (date, sessions) -> sessions != before[date] }
+    if (held.isEmpty()) return this
+    val planned = saved.byDate()
+    val more = held.mapValues { (date, left) -> HeldDay(date, planned.getValue(date), left, days[date]?.maxMin) }
+    return copy(plan = now, days = days + more)
+}
+
+/**
+ * This plan, about to be saved over the one that shows [shown] on [today], with no run today longer than there: low readiness
+ * can have swapped today's session for a shorter easy run, which the saved plan would not know. What only an [illness]'s own
+ * limit cut stays out, as that ends with the illness.
+ */
+fun TrainingPlan.noLongerThan(shown: TrainingPlan, today: String, illness: IllnessKind?): TrainingPlan {
+    val now = shown.byDate()[today] ?: return this
+    val illnessMax = illness?.let { it.easyMaxMin * painShare(today) * SECONDS_PER_MINUTE }
+    fun keep(s: WorkoutSuggestion, was: WorkoutSuggestion): WorkoutSuggestion {
+        val most = was.targetDurationSec ?: return s
+        val longer = isAdaptable(s) && !isPlannedQuality(was) && most < (s.targetDurationSec ?: 0.0)
+        return if (longer && (illnessMax == null || most in 1.0..<illnessMax)) was.copy(rationale = s.rationale) else s
+    }
+    return copy(
+        weeks = weeks.map { w ->
+            val days = w.days.map { d ->
+                val held = planDayDate(this, w, d) == today && d.sessions.size == now.size
+                if (held) d.copy(sessions = d.sessions.zip(now, ::keep)) else d
+            }
+            if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+        }
+    )
+}
+
+private fun isAdaptable(s: WorkoutSuggestion) = s.type != WorkoutType.REST && s.type != WorkoutType.RACE
+
+/** This day of an illness's [hold] with a pain stage on it too, which leaves [eased] of the plan: each limit once, [share] on both. */
+private fun HeldDay.with(eased: List<WorkoutSuggestion>, hold: CheckInHold, share: Double): List<WorkoutSuggestion> {
+    val both = eased.map { sessionInHold(it, hold.symptom, hold.phaseOn(date), share) }
+    return now.zip(both) { was, b -> was.takeIf { listOf(was).easesOn(listOf(b)) } ?: b }
+}
+
+/** What an earlier rule left of a session ([before]) after this stage too, or the plain [rule] when that is less. */
+private fun PlanHold.strictest(before: WorkoutSuggestion, rule: WorkoutSuggestion, left: Double): WorkoutSuggestion {
+    val both = leaves(before, left)
+    return if (before.type == WorkoutType.RACE || listOf(both).easesOn(listOf(rule))) both else rule
+}
+
+/** Already run, in whole or in part: it stays as it was planned. */
+private val RUN = setOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL)
+
+/** Every session is the [rule]'s own, a rest, or an easy run that is provably no longer. */
+private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Boolean = size == rule.size && zip(rule).all { (s, r) ->
+    val time = s.targetDurationSec
+    val most = r.targetDurationSec
+    val rests = s.type == WorkoutType.REST && r.type != WorkoutType.RACE
+    val shorter = r.type != WorkoutType.REST && !isPlannedQuality(s) && time != null && most != null && time <= most
+    s == r || rests || shorter
+}
+
+private fun cutFrom(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?): Int? =
+    was.targetDurationSec?.let { (it / SECONDS_PER_MINUTE).roundToInt() }
+        ?.takeIf { maxMin != null && it > maxMin && now.type != WorkoutType.REST && PlanModels.titleOf(was) == PlanModels.titleOf(now) }
+
+/** What was planned and why it changed. The calendar shows it to other apps, so it names no illness. */
+private fun words(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?): WorkoutSuggestion {
+    if (now == was || now.type == WorkoutType.RACE) return now
+    val title = PlanModels.titleOf(was)
+    val minutes = cutFrom(was, now, maxMin)
+    val why = when {
+        now.type == WorkoutType.REST -> "$title. $NO_RUNNING_FOR_NOW"
+
+        // An easy run stays one: what changed is its length.
+        minutes != null -> "$title, $minutes minutes. Up to $maxMin minutes for now."
+
+        else -> "$title. $EASY_FOR_NOW"
+    }
+    return now.copy(rationale = "Planned: $why")
+}
+
+private const val SECONDS_PER_MINUTE = 60
+
+private fun TrainingPlan.byDate(): Map<String, List<WorkoutSuggestion>> =
+    weeks.flatMap { w -> w.days.map { planDayDate(this, w, it) to it.sessions } }.toMap()
+
+private fun TrainingPlan.withDays(held: Map<String, HeldDay>): TrainingPlan = copy(
+    weeks = weeks.map { w ->
+        val days = w.days.map { d -> held[planDayDate(this, w, d)]?.let { d.copy(sessions = it.now) } ?: d }
+        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+    }
+)

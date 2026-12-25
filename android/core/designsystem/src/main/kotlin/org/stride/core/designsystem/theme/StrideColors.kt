@@ -1,5 +1,6 @@
 package org.stride.core.designsystem.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -33,7 +34,21 @@ data class StrideColors(
     /** Chart axis lines, tick labels and the touch-marker guideline (tokens.json chart.axis). */
     val axis: Color,
     /** Route stretches slower than easy (tokens.json chart.routeBands.slow, MAP-002). */
-    val routeSlow: Color
+    val routeSlow: Color,
+    /** Fill of the plan's today row (P5): [onToday] and [onTodayMuted] both reach 4.5:1 on it. */
+    val todayContainer: Color,
+    val onToday: Color,
+    val onTodayMuted: Color,
+    /** The normal-range stretch of a [org.stride.core.designsystem.component.RangeLane]. */
+    val normalBand: Color,
+    /** Fill of things you press that are not buttons (segment tracks, action tiles): visible on the page and on a card. */
+    val control: Color,
+    /** The lime achievement fill (leaning tags, done bars) and the text on it; the same in both themes. */
+    val achievement: Color = Lime400,
+    val onAchievement: Color = Navy900,
+    /** Text on any hero gradient ([HeroTone]); the same in both themes. */
+    val onHero: Color = White,
+    val onHeroMuted: Color = HeroMuted
 ) {
     val zones: List<Color> get() = listOf(zone1, zone2, zone3, zone4, zone5)
 
@@ -74,7 +89,12 @@ internal val LightStrideColors = StrideColors(
     dangerText = Danger700,
     grid = Navy100,
     axis = Navy500,
-    routeSlow = Navy600
+    routeSlow = Navy600,
+    todayContainer = Cyan200,
+    onToday = Navy900,
+    onTodayMuted = Navy500,
+    normalBand = Cyan600.copy(alpha = 0.35f),
+    control = FloodControlLight
 )
 
 internal val DarkStrideColors = StrideColors(
@@ -96,7 +116,50 @@ internal val DarkStrideColors = StrideColors(
     dangerText = Danger300,
     grid = Navy700,
     axis = Navy300,
-    routeSlow = Navy400
+    routeSlow = Navy400,
+    todayContainer = Teal800,
+    onToday = FloodText,
+    onTodayMuted = FloodMuted,
+    normalBand = Cyan400.copy(alpha = 0.35f),
+    control = Flood850
 )
 
 val LocalStrideColors = staticCompositionLocalOf { LightStrideColors }
+
+/** What a status means. Always shown with its word: the colour is only the second cue. */
+enum class StrideTone { Positive, Neutral, Caution, Critical, Accent }
+
+/** The tone as a mark (dot, bar, icon): at least 3:1 on every surface. */
+@Composable
+fun StrideTone.markColor(): Color = with(StrideTheme.colors) {
+    when (this@markColor) {
+        StrideTone.Positive -> productive
+        StrideTone.Neutral -> neutral
+        StrideTone.Caution -> warning
+        StrideTone.Critical -> overreaching
+        StrideTone.Accent -> fitness
+    }
+}
+
+/** The tone as text: at least 4.5:1 on every surface. */
+@Composable
+fun StrideTone.textColor(): Color = with(StrideTheme.colors) {
+    when (this@textColor) {
+        StrideTone.Positive -> positive
+        StrideTone.Neutral -> axis
+        StrideTone.Caution -> warning
+        StrideTone.Critical -> dangerText
+        StrideTone.Accent -> accentText
+    }
+}
+
+/**
+ * The hero's mood: train as planned, take care, stop, or a calm day (rest, nothing planned). [accent] fills its tag and
+ * main button, with navy text; lime means "go", so only [Go] has it.
+ */
+enum class HeroTone(internal val start: Color, internal val end: Color, internal val accent: Color) {
+    Go(HeroGoStart, HeroGoEnd, Lime400),
+    Caution(HeroCautionStart, HeroCautionEnd, Amber400),
+    Stop(HeroStopStart, HeroStopEnd, Danger200),
+    Calm(Flood800, Teal700, Cyan200)
+}

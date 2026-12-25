@@ -45,6 +45,11 @@ import {
 } from './checkpoints';
 import { danielsWeekTotals } from './daniels-plan';
 import {
+  type AcceptedFinding,
+  cappedDurationSec,
+  findingDay,
+  isCappedSession,
+  KEPT_HISTORY,
   LONG_RUN_MAX_FRACTION,
   MAX_WEEKLY_RAMP,
   type PlanGuardrailContext,
@@ -113,6 +118,8 @@ export const ILLNESS_ABOVE_NECK_MAX_MIN = 45;
 export const ILLNESS_ABOVE_NECK_CLEAR_DAYS = 1;
 /** Clinical rule of thumb (engineering default: the cautious end of 24-48 h): no running until symptom-free this many days. */
 export const ILLNESS_SYSTEMIC_CLEAR_DAYS = 2;
+/** Engineering default (cautious, not a clinical rule): each run on the easy days after a systemic illness is at most this many minutes. */
+export const ILLNESS_SYSTEMIC_EASY_MAX_MIN = 45;
 /** Clinical rule of thumb (engineering default): at least this many easy days after a systemic illness before any quality. */
 export const ILLNESS_MIN_EASY_DAYS = 2;
 /** Engineering default: without a symptom-free date, the illness rules cover this many days from today; check in again. */
@@ -268,7 +275,7 @@ function boundedSession(
 }
 
 /** E running instead of `s`, at most `maxMin` minutes and `fraction` of its load. */
-function easyInstead(
+export function easyInstead(
   s: WorkoutSuggestion,
   rationale: string,
   maxMin = Number.POSITIVE_INFINITY,
@@ -721,13 +728,146 @@ function markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): TrainingP
   };
 }
 
+/** Whether a finding is only about days that are over or already run. */
+function aboutHistory(
+  p: TrainingPlan,
+  v: GuardrailViolation,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  if (v.weekNumber === undefined) return false;
+  const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
+  if (!week) return false;
+  const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
+  if (week.days.every(kept)) return true;
+  const at = findingDay(v.message);
+  if (at !== undefined) {
+    const day = week.days.find((d) => d.day === at);
+    return day !== undefined && kept(day);
+  }
+  if (v.rule === 'long_run_cap') {
+    let longest: { sec: number; day: PlanDay } | undefined;
+    for (const d of week.days) {
+      for (const s of d.sessions) {
+        const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
+        if (!longest || sec > longest.sec) longest = { sec, day: d };
+      }
+    }
+    return longest !== undefined && kept(longest.day);
+  }
+  return false;
+}
+
+/** The days a finding names, as `week.day`; empty for one about a whole week. */
+function findingDays(v: GuardrailViolation): string[] {
+  const named = [...v.message.matchAll(/week (\d+) day (\d)/gi)].map((m) => `${m[1]}.${m[2]}`);
+  const pair = named.length === 0 ? /\((\d) & (\d)\)/.exec(v.message) : null;
+  return pair ? [`${v.weekNumber}.${pair[1]}`, `${v.weekNumber}.${pair[2]}`] : named;
+}
+
+/** Which finding it is: its rule, week and days, not its numbers. */
+export function findingKey(v: GuardrailViolation): string {
+  return `${v.rule}|${v.weekNumber ?? ''}|${findingDays(v).join(',')}`;
+}
+
+/** The longest run (s) of a week among the days still ahead. */
+function longestAheadSec(
+  p: TrainingPlan,
+  weekNumber: number,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): number {
+  const week = p.weeks.find((w) => w.weekNumber === weekNumber);
+  const ahead = week?.days.filter((d) => editable(planDayDate(p, week, d), d, asOf, ran)) ?? [];
+  return Math.max(
+    0,
+    ...ahead.flatMap((d) =>
+      d.sessions.filter(isCappedSession).map((s) => s.targetDurationSec ?? 0),
+    ),
+  );
+}
+
+/** Whether a run still ahead is over the long-run share of its week by itself. */
+function longRunAhead(
+  p: TrainingPlan,
+  weekNumber: number,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  const week = p.weeks.find((w) => w.weekNumber === weekNumber);
+  const total = week ? cappedDurationSec(week.days) : 0;
+  return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION;
+}
+
+/** Whether the days a finding is about carry no more than in `before`. */
+function noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolation): boolean {
+  const days = findingDays(v);
+  const load = (p: TrainingPlan, weekNumber: number, day?: number) => {
+    const found = (p.weeks.find((w) => w.weekNumber === weekNumber)?.days ?? []).filter(
+      (d) => day === undefined || d.day === day,
+    );
+    const sum = (f: (d: PlanDay) => number) => found.reduce((t, d) => t + f(d), 0);
+    return [sum(dayKm), sum(dayTss), sum(dayQuality)];
+  };
+  const spots =
+    days.length > 0 ? days.map((d) => d.split('.').map(Number)) : [[v.weekNumber as number]];
+  return spots.every(([week, day]) => {
+    const was = load(before, week, day);
+    return load(after, week, day).every((x, i) => x <= was[i] + LOAD_EPS);
+  });
+}
+
+/**
+ * What a store must accept to keep `plan` under `ctx`: findings about running
+ * already done, and those `before` (the plan it was edited from) already had on
+ * the same days, which now carry no more than they did. Null when it breaks a
+ * limit in days still ahead, so it must not be saved.
+ */
+export function acceptedFindings(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  before?: TrainingPlan,
+): AcceptedFinding[] | null {
+  const today = toDateKey(asOf);
+  const ran = ranEntries(plan, progress);
+  // What an earlier edit had accepted never excuses this one.
+  const fresh = { ...ctx, accepted: undefined };
+  const errors = (p: TrainingPlan) =>
+    validatePlan(p, fresh).violations.filter((v) => v.severity === 'error');
+  const had = new Set(before ? errors(before).map(findingKey) : []);
+  const excused = (v: GuardrailViolation, week: number): boolean => {
+    const known = before !== undefined && had.has(findingKey(v)) && noHeavier(before, plan, v);
+    if (!known && !aboutHistory(plan, v, today, ran)) return false;
+    // A long run already done must not hide one still ahead.
+    if (v.rule !== 'long_run_cap' || !longRunAhead(plan, week, today, ran)) return true;
+    return (
+      before !== undefined &&
+      longestAheadSec(plan, week, today, ran) <=
+        longestAheadSec(before, week, today, ran) + LOAD_EPS
+    );
+  };
+  const out: AcceptedFinding[] = [];
+  for (const v of errors(plan)) {
+    if (v.weekNumber === undefined || !excused(v, v.weekNumber)) return null;
+    const day = findingDay(v.message);
+    out.push({
+      rule: v.rule,
+      weekNumber: v.weekNumber,
+      ...(day !== undefined ? { day } : {}),
+    });
+  }
+  return out;
+}
+
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs
  * only touch editable days and are only taken when they do not add load to
  * the day. A finding only about history (a week with no editable day, a
  * session finding on a kept day, a long-run share whose longest run is kept)
- * or one the plan already had is reported as a warning: no adaptation can
- * change it.
+ * or one the plan (`known`) already had is reported as a warning: no
+ * adaptation can change it.
  */
 function finalize(
   baseline: TrainingPlan,
@@ -735,38 +875,20 @@ function finalize(
   progress: PlanProgress | null,
   asOf: string,
   ctx: PlanGuardrailContext,
+  known: TrainingPlan = baseline,
 ): { plan: TrainingPlan; validation: PlanValidation } {
   const ran = ranEntries(adapted, progress);
   let plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf));
   const already = new Set(
-    validatePlan(baseline, ctx)
+    validatePlan(known, ctx)
       .violations.filter((v) => v.severity === 'error')
-      .map((v) => `${v.rule}|${v.weekNumber ?? ''}`),
+      .map(findingKey),
   );
-  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean => {
-    if (already.has(`${v.rule}|${v.weekNumber ?? ''}`)) return true;
-    if (v.weekNumber === undefined) return false;
-    const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
-    if (!week) return false;
-    const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
-    if (week.days.every(kept)) return true;
-    const at = /^Week \d+ day (\d)\b/.exec(v.message);
-    if (at) {
-      const day = week.days.find((d) => d.day === Number(at[1]));
-      return day !== undefined && kept(day);
-    }
-    if (v.rule === 'long_run_cap') {
-      let longest: { sec: number; day: PlanDay } | undefined;
-      for (const d of week.days) {
-        for (const s of d.sessions) {
-          const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
-          if (!longest || sec > longest.sec) longest = { sec, day: d };
-        }
-      }
-      return longest !== undefined && kept(longest.day);
-    }
-    return false;
-  };
+  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean =>
+    already.has(findingKey(v)) ||
+    (aboutHistory(p, v, asOf, ran) &&
+      // A long run already done must not hide one still ahead: that one can be shortened.
+      !(v.rule === 'long_run_cap' && longRunAhead(p, v.weekNumber as number, asOf, ran)));
   const actionable = (p: TrainingPlan) =>
     validatePlan(p, ctx).violations.filter((v) => v.severity === 'error' && !onHistory(p, v));
 
@@ -809,7 +931,7 @@ function finalize(
   }
   const violations = validatePlan(plan, ctx).violations.map((v) =>
     v.severity === 'error' && onHistory(plan, v)
-      ? { ...v, severity: 'warning' as const, message: `${v.message} (kept history, not adapted)` }
+      ? { ...v, severity: 'warning' as const, message: `${v.message} ${KEPT_HISTORY}` }
       : v,
   );
   return {
@@ -1035,6 +1157,11 @@ export interface GapOptions extends DisruptionOptions {
   crossTraining?: boolean;
   /** The weekly km before the break; default: the mean of the 4 weeks before it. */
   preBreakWeeklyKm?: number;
+  /**
+   * Days an illness rests or eases ({@link illnessHeld}): a missed session never
+   * moves onto them, and a re-plan gives none of them more than the plan had.
+   */
+  held?: readonly HeldDays[];
 }
 
 /** {@link adaptForGap}'s result: the adapted plan plus what the break did to fitness. */
@@ -1079,8 +1206,9 @@ function preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): num
  * Adapt the plan for a break (PLAN-033). Never moves missed volume forward.
  *
  * - **1-2 days:** carry on. One missed Z2/Z3 session is rescheduled onto a
- *   later E day of the same week when 48 h spacing to every other Q holds;
- *   it replaces that E day, so the week runs less than planned.
+ *   later E day of the same week when 48 h spacing to every other Q holds
+ *   and no hold covers the day; it replaces that E day, so the week runs less
+ *   than planned.
  * - **3-6 days:** the first week back runs at {@link GAP_RESUME_FRACTION} of
  *   the plan, E only for the first {@link GAP_RESUME_EASY_DAYS} days.
  * - **7-27 days:** re-plan (`replan`) at VDOT x `detrainingFactor` (DRF4 Table
@@ -1092,6 +1220,8 @@ function preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): num
  *
  * The single-run spike rule (PLAN-013) governs every returning long run through
  * the guardrails. A failing re-plan falls back to capping the existing plan.
+ * On a day an illness holds (`opts.held`) the re-plan keeps at most what the
+ * plan had: rest stays rest, and no run gets longer or harder.
  */
 export function adaptForGap(
   plan: TrainingPlan,
@@ -1112,7 +1242,7 @@ export function adaptForGap(
 
   if (gap.band === 'carry_on') {
     reasons.push(`${missedWords}: carry on with the plan. Missed volume is not made up.`);
-    const moved = rescheduleMissedQ(plan, gap, asOf, ran);
+    const moved = rescheduleMissedQ(plan, gap, asOf, ran, opts.held);
     if (moved) {
       edits.set(moved.to, { sessions: moved.sessions, reason: moved.reason });
       dayReasons.set(moved.to, moved.reason);
@@ -1210,6 +1340,14 @@ export function adaptForGap(
     });
     dayReasons.set(date, why);
   }
+  for (const [date, { day }] of rebuiltDays) {
+    if (!isIn(opts.held, date) || !editable(date, day, asOf, ran)) continue;
+    const sessions = edits.get(date)?.sessions ?? day.sessions;
+    const kept = atMostPlanned(sessions, days.get(date)?.day.sessions ?? []);
+    if (kept === sessions) continue;
+    edits.set(date, { sessions: kept, reason: NO_MORE_THAN_PLANNED });
+    dayReasons.set(date, NO_MORE_THAN_PLANNED);
+  }
   const ranRebuilt = ranEntries(rebuilt, progress);
   let adapted = applyEdits(rebuilt, edits, asOf, ranRebuilt);
   // Keep the replan's own reasons on the regenerated days.
@@ -1269,15 +1407,122 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
   return at?.day.sessions.some(isQualitySession) ?? false;
 }
 
-/** A run of days that must stay as easy as they are (an illness or a return from a break), first and last day included. */
+/** A run of days that must stay as easy as they are (an illness, a return from a break or a plan hold), first and last day included. */
 export interface HeldDays {
   from: string;
   to: string;
 }
 
-/** True when no step may move a session onto `date`. */
-function isHeld(held: readonly HeldDays[] | undefined, date: string): boolean {
+/**
+ * True when no step may add work to `date` or move a session onto it: it lies in
+ * one of `held` (the days an illness check-in rests or eases, or the easy days
+ * after a break) or in one of the plan's own holds (time off, pain).
+ */
+function isHeld(plan: TrainingPlan, held: readonly HeldDays[] | undefined, date: string): boolean {
+  return isIn(plan.holds, date) || isIn(held, date);
+}
+
+function isIn(held: readonly HeldDays[] | undefined, date: string): boolean {
   return (held ?? []).some((h) => date >= h.from && date <= h.to);
+}
+
+/** Why a re-planned day is shorter. It is saved with the plan, so it does not name the illness. */
+const NO_MORE_THAN_PLANNED = 'No more than was planned for this day before the break.';
+
+/**
+ * `sessions` of a re-planned day, with no more running than `planned` had: rest
+ * when that day had no run, else easy running within its time and distance.
+ * `sessions` itself when it already is.
+ */
+function atMostPlanned(
+  sessions: WorkoutSuggestion[],
+  planned: readonly WorkoutSuggestion[],
+  why = NO_MORE_THAN_PLANNED,
+): WorkoutSuggestion[] {
+  const runs = sessions.filter(isRun);
+  if (runs.length === 0) return sessions;
+  const before = planned.filter(isRun);
+  if (before.length === 0) return sessions.map((s) => restInstead(s, why));
+  const minutes = (ss: readonly WorkoutSuggestion[]) => ss.reduce((t, s) => t + minutesOf(s), 0);
+  const metres = (ss: readonly WorkoutSuggestion[]) =>
+    ss.reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+  // A plan without a time or a distance sets no limit by it.
+  const share = Math.min(
+    1,
+    ratio(minutes(before) || undefined, minutes(runs)),
+    ratio(metres(before) || undefined, metres(runs)),
+  );
+  const harder = runs.some(isQualitySession) && !before.some(isQualitySession);
+  if (share >= 1 && !harder) return sessions;
+  return sessions.map((s) => easyInstead(s, why, Number.POSITIVE_INFINITY, share));
+}
+
+/** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
+const HELD_DAY = 'No more than was planned for this day, and nothing hard for now.';
+
+/**
+ * `plan`, rebuilt or brought back in place of `before`, with the `held` days no
+ * longer than `before` had them and without a hard session. A day `before` did
+ * not have, or had a race on, only loses its hard session; a race stays. The holds saved in
+ * `before` (pain, time off) are held days too: what it has on them is already
+ * eased, so it is the most they get. Only a light one keeps a hard session it
+ * had. When that would empty a week (the runs of a moved race fall on the old
+ * rest days), its held days keep the runs `before` had instead, all easy. Null
+ * when nothing changes.
+ */
+export function easeHeldDays(
+  plan: TrainingPlan,
+  before: TrainingPlan | null,
+  held: readonly HeldDays[] | undefined,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+): { plan: TrainingPlan; validation: PlanValidation } | null {
+  const today = toDateKey(asOf);
+  const ran = ranEntries(plan, progress);
+  const old = before ? daysByDate(before) : null;
+  const saved = before?.holds ?? [];
+  const easy = [...(held ?? []), ...saved.filter((h) => h.kind !== 'light')];
+  const edits: Edits = new Map();
+  const own: Edits = new Map();
+  for (const [date, { day }] of daysByDate(plan)) {
+    if (!(isIn(easy, date) || isIn(saved, date)) || !editable(date, day, today, ran)) continue;
+    if (day.sessions.some((s) => s.type === 'race')) continue;
+    const planned = old?.get(date)?.day.sessions;
+    const ceiling = planned?.every((s) => s.type !== 'race') ? planned : undefined;
+    const kept = ceiling ? atMostPlanned(day.sessions, ceiling, HELD_DAY) : day.sessions;
+    const sessions =
+      isIn(easy, date) && kept.some(isQualitySession)
+        ? kept.map((s) => easyInstead(s, HELD_DAY))
+        : kept;
+    if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
+    if (ceiling?.some(isRun)) {
+      const run = ceiling.map((s) => (isQualitySession(s) ? easyInstead(s, HELD_DAY) : s));
+      own.set(date, { sessions: atMostPlanned(run, ceiling, HELD_DAY), reason: HELD_DAY });
+    }
+  }
+  if (edits.size === 0) return null;
+  const done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx);
+
+  const empty = emptiedWeeks(plan, done.plan);
+  const off = plan.goal.preferences?.unavailableDays ?? [];
+  const days = daysByDate(plan);
+  const instead = [...own].filter(([date]) => {
+    const at = days.get(date);
+    return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(at.day.day);
+  });
+  if (instead.length === 0) return done;
+  const swapped = applyEdits(plan, new Map([...edits, ...instead]), today, ran);
+  const again = finalize(swapped, swapped, progress, today, ctx, plan);
+  const fuller = emptiedWeeks(plan, again.plan).size < empty.size;
+  return again.validation.valid && fuller ? again : done;
+}
+
+/** The numbers of the weeks that have running in `plan` and none in `after`. */
+function emptiedWeeks(plan: TrainingPlan, after: TrainingPlan): Set<number> {
+  const km = new Map(plannedWeekLoads(after).map((l) => [l.weekNumber, l.km]));
+  const runs = plannedWeekLoads(plan).filter((l) => l.km > 0 && km.get(l.weekNumber) === 0);
+  return new Set(runs.map((l) => l.weekNumber));
 }
 
 /** The easy-only days after a break of 3 days or more; null when the break holds none. */
@@ -1298,13 +1543,15 @@ function easySlot(day: PlanDay): boolean {
 /**
  * 1-2 days off: move the latest missed Q of the break onto a later E day of
  * the same week (from `asOf` on) that keeps {@link Q_SPACING_DAYS} from every
- * other Q and is not the day before the long run. Null when none fits.
+ * other Q, is not the day before the long run and is not held (`held`, or the
+ * plan's own holds). Null when none fits.
  */
 function rescheduleMissedQ(
   plan: TrainingPlan,
   gap: TrainingGap,
   asOf: string,
   ran: Map<string, PlanProgressEntry>,
+  held: readonly HeldDays[] | undefined,
 ): { to: string; sessions: WorkoutSuggestion[]; reason: string } | null {
   const days = daysByDate(plan);
   const missedQ = gap.missedKeys
@@ -1320,6 +1567,7 @@ function rescheduleMissedQ(
   for (const [date, at] of [...days.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (date < asOf || at.week.weekNumber !== missedQ.week.weekNumber) continue;
     if (!editable(date, at.day, asOf, ran) || !easySlot(at.day)) continue;
+    if (isHeld(plan, held, date)) continue;
     let spaced = true;
     for (let k = 1; k < Q_SPACING_DAYS && spaced; k++) {
       const prev = addDays(date, -k);
@@ -1370,6 +1618,46 @@ export interface IllnessAdaptation extends DisruptionResult {
 export const NECK_CHECK_NOTE =
   'A clinical rule of thumb (the "neck check"), not medical advice; see a clinician if symptoms are severe or do not improve.';
 
+/** The days an illness rests (to `restUntil`) and eases (`easyFrom` to `easyUntil`), whatever the plan. */
+function illnessDays(kind: 'above_neck' | 'systemic', opts: IllnessOptions) {
+  const asOf = toDateKey(opts.asOf);
+  const free = opts.symptomFreeSince ? toDateKey(opts.symptomFreeSince) : null;
+  const from = [toDateKey(opts.sickSince ?? free ?? asOf), asOf].sort()[0] as string;
+  if (kind === 'above_neck') {
+    const easyUntil = free
+      ? addDays(free, ILLNESS_ABOVE_NECK_CLEAR_DAYS - 1)
+      : addDays(asOf, ILLNESS_RECHECK_DAYS - 1);
+    return { from, restUntil: null, easyFrom: asOf, easyUntil, easyDays: 0 };
+  }
+  const runFrom = free
+    ? addDays(free, ILLNESS_SYSTEMIC_CLEAR_DAYS)
+    : addDays(asOf, ILLNESS_RECHECK_DAYS);
+  const sickDays =
+    opts.sickSince !== undefined
+      ? Math.max(0, daysBetween(toDateKey(opts.sickSince), free ?? asOf))
+      : 0;
+  const easyDays = Math.max(ILLNESS_MIN_EASY_DAYS, sickDays);
+  return {
+    from,
+    restUntil: addDays(runFrom, -1),
+    easyFrom: runFrom,
+    easyUntil: addDays(runFrom, easyDays - 1),
+    easyDays,
+  };
+}
+
+/**
+ * The days a reported illness holds, known before any plan is looked at: the
+ * `held` of {@link adaptForIllness}. Null when it holds none (no illness, over,
+ * or a cardiac stop, which leaves no plan at all).
+ */
+export function illnessHeld(opts: IllnessOptions): HeldDays | null {
+  const kind = opts.kind ?? classifyIllness(opts.note);
+  if (kind === 'none' || kind === 'cardiac') return null;
+  const { from, easyUntil } = illnessDays(kind, opts);
+  return toDateKey(opts.asOf) > easyUntil ? null : { from, to: easyUntil };
+}
+
 /**
  * Adapt the plan for a self-reported illness (PLAN-033). The safety layer
  * screens first:
@@ -1378,7 +1666,8 @@ export const NECK_CHECK_NOTE =
  *   breathlessness): halt with the safety message; no plan (`plan: null`).
  * - **Systemic** (fever, chest, body aches, GI): no running until
  *   {@link ILLNESS_SYSTEMIC_CLEAR_DAYS} days symptom-free, then easy days equal
- *   to the sick days (at least {@link ILLNESS_MIN_EASY_DAYS}) before any quality.
+ *   to the sick days (at least {@link ILLNESS_MIN_EASY_DAYS}) before any quality,
+ *   each run at most {@link ILLNESS_SYSTEMIC_EASY_MAX_MIN} min.
  * - **Above the neck, no fever:** E only, at most
  *   {@link ILLNESS_ABOVE_NECK_MAX_MIN} min, until symptom-free for 24 h.
  *
@@ -1416,38 +1705,19 @@ export function adaptForIllness(
   const edits: Edits = new Map();
   const dayReasons = new Map<string, string>();
   const reasons: string[] = [];
-  const free = opts.symptomFreeSince ? toDateKey(opts.symptomFreeSince) : null;
-
-  let restUntil: string | null = null; // last rest day
-  let easyFrom: string;
-  let easyUntil: string; // last easy-only day
-  let maxMin = Number.POSITIVE_INFINITY;
+  const { restUntil, easyFrom, easyUntil, easyDays } = illnessDays(kind, opts);
+  let maxMin = ILLNESS_SYSTEMIC_EASY_MAX_MIN;
   if (kind === 'above_neck') {
-    easyFrom = asOf;
-    easyUntil = free
-      ? addDays(free, ILLNESS_ABOVE_NECK_CLEAR_DAYS - 1)
-      : addDays(asOf, ILLNESS_RECHECK_DAYS - 1);
     maxMin = ILLNESS_ABOVE_NECK_MAX_MIN;
     reasons.push(
       `Head cold (above the neck, no fever): easy running only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min, and no M, T, I or R work until you have been symptom-free for 24 hours. ${NECK_CHECK_NOTE}`,
     );
   } else {
-    const runFrom = free
-      ? addDays(free, ILLNESS_SYSTEMIC_CLEAR_DAYS)
-      : addDays(asOf, ILLNESS_RECHECK_DAYS);
-    const sickDays =
-      opts.sickSince !== undefined
-        ? Math.max(0, daysBetween(toDateKey(opts.sickSince), free ?? asOf))
-        : 0;
-    const easyDays = Math.max(ILLNESS_MIN_EASY_DAYS, sickDays);
-    restUntil = addDays(runFrom, -1);
-    easyFrom = runFrom;
-    easyUntil = addDays(runFrom, easyDays - 1);
     reasons.push(
-      `Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${easyDays} easy days before any quality. ${NECK_CHECK_NOTE}`,
+      `Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${easyDays} easy days of at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min before any quality. ${NECK_CHECK_NOTE}`,
     );
   }
-  if (!free) {
+  if (!opts.symptomFreeSince) {
     reasons.push(
       `Check in again when you are symptom-free; until then the next ${ILLNESS_RECHECK_DAYS} days follow these rules.`,
     );
@@ -1462,7 +1732,7 @@ export function adaptForIllness(
       const why =
         kind === 'above_neck'
           ? `Head cold: easy only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min.`
-          : 'Easy days after illness before any quality.';
+          : `Easy days after illness, at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min, before any quality.`;
       edits.set(date, {
         sessions: day.sessions.map((s) => easyInstead(s, why, maxMin)),
         reason: why,
@@ -1471,7 +1741,8 @@ export function adaptForIllness(
     }
   }
   const qualityFrom = addDays(easyUntil, 1);
-  if (asOf >= qualityFrom && (restUntil === null || asOf > restUntil)) {
+  const held = illnessHeld({ ...opts, kind });
+  if (!held) {
     return {
       ...unchanged(plan, ['Symptom-free long enough: back to the plan.']),
       kind,
@@ -1480,12 +1751,11 @@ export function adaptForIllness(
     };
   }
   const adapted = applyEdits(plan, edits, asOf, ran);
-  const first = toDateKey(opts.sickSince ?? free ?? asOf);
   return {
     ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
     kind,
     qualityFrom,
-    held: { from: [first, asOf].sort()[0] as string, to: easyUntil },
+    held,
   };
 }
 
@@ -1538,8 +1808,8 @@ export interface ReadinessPlanOptions extends DisruptionOptions {
    */
   deload?: string;
   /**
-   * Days that stay easy after an illness or a break: a deferred session never
-   * lands on them. It goes to a later day that fits, or is dropped.
+   * Days an illness rests or eases (`IllnessAdaptation.held`): a deferred session
+   * never lands on them. It goes to a later day that fits, or is dropped.
    */
   held?: readonly HeldDays[];
 }
@@ -1596,6 +1866,8 @@ export function applyReadinessToPlan(
   const work = new Map<string, WorkoutSuggestion[]>();
   for (const d of week.days) work.set(planDayDate(plan, week, d), [...d.sessions]);
   const deferrals = new Map<string, number>();
+  // Minutes of the easy run a deferred Q replaced: a deload never makes that day longer than its own.
+  const easyMinutes = new Map<string, number>();
   const dayReasons = new Map<string, string>();
   const reasons: string[] = [];
   let deferred: ReadinessAdaptation['deferred'] = null;
@@ -1632,7 +1904,7 @@ export function applyReadinessToPlan(
       // A past target only carries the replay: the athlete must not have run there.
       if (t >= asOf ? !editable(t, tDay, asOf, ran) : ranOn(t)) continue;
       if (!easySlot({ ...tDay, sessions: tSessions })) continue;
-      if (isHeld(opts.held, t)) continue;
+      if (isHeld(plan, opts.held, t)) continue;
       const before = addDays(t, -1);
       const after = addDays(t, 1);
       // From today on, the guardrails see past days as planned (a missed Q counts).
@@ -1650,6 +1922,7 @@ export function applyReadinessToPlan(
         { ...q, date: to, rationale: `Deferred from ${d}: low readiness. ${q.rationale}` },
       ]);
       deferrals.set(to, n);
+      easyMinutes.set(to, minutesOf(easy));
       {
         const swapped = boundedSession(
           easy,
@@ -1701,7 +1974,7 @@ export function applyReadinessToPlan(
         date,
         ss.map((s) =>
           s.type === 'long' || isQualitySession(s)
-            ? easyInstead(s, why, Number.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+            ? easyInstead(s, why, easyMinutes.get(date), READINESS_DELOAD_FACTOR)
             : scaledSession(s, READINESS_DELOAD_FACTOR, why),
         ),
       );
@@ -1728,13 +2001,16 @@ export function applyReadinessToPlan(
 // Today's plan, adapted (what `stride next` and `GET /next` show)
 // ---------------------------------------------------------------------------
 
-export interface TodayAdaptationInput extends GapOptions {
+export interface TodayAdaptationInput extends Omit<GapOptions, 'held'> {
   plan: TrainingPlan;
   progress: PlanProgress | null;
   /** The durable daily-load series (break detection). */
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
   /** The athlete's note (illness via the safety layer). */
   note?: string;
+  /** A kept check-in's spell (`checkInHold`): the illness days count from these dates, not from `asOf`. */
+  sickSince?: string;
+  symptomFreeSince?: string;
   /** Readiness by date for this week up to today. */
   readiness: Readonly<Record<string, DayReadiness>>;
   /**
@@ -1806,7 +2082,13 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
         }
       : input.currentVdot;
   const checkpoint = cp ? { action: cp.action, reason: cp.reason } : null;
-  const g = adaptForGap(input.plan, input.progress, gap, { ...input, currentVdot });
+  // Before the break: it must not put more on a day that the illness rule only eases later.
+  const illHeld = illnessHeld({ ...input, asOf });
+  const g = adaptForGap(input.plan, input.progress, gap, {
+    ...input,
+    currentVdot,
+    held: illHeld ? [illHeld] : [],
+  });
   let plan = g.plan as TrainingPlan;
   const reasons = [...g.reasons];
   const changes = new Map(g.changes.map((c) => [c.date, c]));
@@ -1869,3 +2151,27 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     checkpoint,
   };
 }
+
+/**
+ * @internal The day-editing helpers the plan edits share (`plan-keep.ts`,
+ * `plan-edit.ts`, `pain.ts`). One object, so none of these general names
+ * joins the package's public exports.
+ */
+export const planEditKit = {
+  ranEntries,
+  isRun,
+  easyInstead,
+  scaledSession,
+  restInstead,
+  daysByDate,
+  editable,
+  applyEdits,
+  finalize,
+  diffChanges,
+  stampRevision,
+  guardCtx,
+  boundedSession,
+  easeHeldDays,
+};
+/** @internal Per-date session edits, with the reason for each. */
+export type PlanDayEdits = Edits;

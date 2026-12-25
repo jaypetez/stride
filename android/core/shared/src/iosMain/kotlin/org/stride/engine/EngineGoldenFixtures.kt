@@ -32,7 +32,8 @@ object EngineGoldenFixtures {
             currentVdot = o.currentVdot,
             trainingVdot = o.trainingVdot,
             athleteContext = o.athleteContext,
-            gap = o.gap
+            gap = o.gap,
+            held = o.held
         )
         return EngineReplanFixture(
             wireJson.encodeToString(TrainingPlan.serializer(), lived.plan),

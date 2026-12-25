@@ -48,11 +48,18 @@ include(":core:data")
 include(":core:data-testing")
 
 include(":feature:today")
+include(":feature:session")
 include(":feature:activities")
 include(":feature:fitness")
 include(":feature:plan")
+include(":feature:race")
 
 include(":feature:onboarding")
 include(":feature:connect")
 include(":feature:settings")
 include(":feature:coach")
+include(":feature:strength")
+include(":feature:widget")
+
+// Debug builds only (debugImplementation in :app): demo scenarios and their switch.
+include(":feature:debug")

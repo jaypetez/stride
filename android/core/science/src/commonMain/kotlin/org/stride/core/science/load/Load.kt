@@ -63,6 +63,13 @@ private fun ifFromHrFraction(frac: Double): Double = interpolate(frac, HR_IF_TAB
 private const val ASSUMED_DURATION_IF = 0.65
 
 /**
+ * Assumed IF for a walk or hike without heart rate: the floor of [HR_IF_TABLE], so guessing never scores one above the
+ * easiest effort a heart-rate strap would have shown. An engineering default, not a published value. Mirrors
+ * packages/core/src/science/load.ts#WALK_HIKE_EASY_IF.
+ */
+const val WALK_HIKE_EASY_IF = 0.5
+
+/**
  * Speed stream (m/s): velocitySmooth when it has > 1 sample, else distance/time deltas (first sample 0,
  * negatives clamped to 0), else empty. Mirrors packages/core/src/science/load.ts#deriveSpeedStream.
  */
@@ -168,18 +175,22 @@ fun banisterTrimp(activity: Activity, profile: AthleteProfile): Double? {
     return durationMin * hrr * factor
 }
 
+/** Walks and hikes are on foot but not running: pace against a running threshold says nothing about their effort. */
+private fun isWalkOrHike(activity: Activity): Boolean =
+    activity.sportType == SportType.WALK || activity.sportType == SportType.HIKE
+
 /**
- * Pace is only trustworthy from GPS/footpod on foot: treadmill (`trainer`) distance is belt-estimated, manual entries
- * are self-reported, and a ride (`OTHER`) is not running effort (#862). Those fall through to the HR or duration
- * methods instead.
+ * Pace is only trustworthy from GPS/footpod while running: treadmill (`trainer`) distance is belt-estimated, manual
+ * entries are self-reported, and a ride (`OTHER`, #862), walk or hike is not running effort. Those fall through to the
+ * HR or duration methods instead.
  */
 private fun paceIsTrusted(activity: Activity): Boolean =
-    !activity.manual && !activity.trainer && activity.sportType != SportType.OTHER
+    !activity.manual && !activity.trainer && activity.sportType != SportType.OTHER && !isWalkOrHike(activity)
 
 /**
  * Activity load via the best available method: rTSS from streams (NGP) -> rTSS from average speed -> hrTSS
- * from the HR stream -> hrTSS from average HR -> duration (IF 0.65). Pace methods are skipped for manual,
- * treadmill and OTHER (non-running) activities. Duration is movingTime; movingTime <= 0 gives NONE with tss 0.
+ * from the HR stream -> hrTSS from average HR -> duration (IF 0.65, or [WALK_HIKE_EASY_IF] for a walk or hike). Pace
+ * methods are skipped for manual, treadmill, walk, hike and OTHER activities. Duration is movingTime; movingTime <= 0 gives NONE with tss 0.
  * Mirrors packages/core/src/science/load.ts#computeActivityLoad.
  */
 @Suppress("ReturnCount") // One early return per method, kept 1:1 with the TS fallback chain.
@@ -241,10 +252,11 @@ fun computeActivityLoad(activity: Activity, profile: AthleteProfile): LoadResult
         }
     }
 
+    val assumedIf = if (isWalkOrHike(activity)) WALK_HIKE_EASY_IF else ASSUMED_DURATION_IF
     return base.copy(
         method = LoadMethod.DURATION,
-        intensityFactor = ASSUMED_DURATION_IF,
+        intensityFactor = assumedIf,
         averageSpeedMps = activity.averageSpeed,
-        tss = ASSUMED_DURATION_IF * ASSUMED_DURATION_IF * hours * 100
+        tss = assumedIf * assumedIf * hours * 100
     )
 }

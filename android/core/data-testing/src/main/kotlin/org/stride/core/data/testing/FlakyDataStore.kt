@@ -17,6 +17,10 @@ class FlakyDataStore(private val delegate: DataStore<Preferences>, var failures:
     var reads = 0
         private set
 
+    /** Writes tried, also those a real store would refuse because it reads the file first. */
+    var writes = 0
+        private set
+
     override val data: Flow<Preferences> = flow {
         reads++
         if (failures > 0) {
@@ -26,7 +30,10 @@ class FlakyDataStore(private val delegate: DataStore<Preferences>, var failures:
         emitAll(delegate.data)
     }
 
-    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = delegate.updateData(transform)
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        writes++
+        return delegate.updateData(transform)
+    }
 }
 
 /** [UserPreferences] over a [FlakyDataStore] wrapping [delegate]. */

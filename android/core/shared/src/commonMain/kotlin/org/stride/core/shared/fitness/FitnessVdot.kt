@@ -18,13 +18,14 @@ import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.vdot.VdotHistoryGoalInput
 import org.stride.core.science.vdot.VdotHistoryInput
 import org.stride.core.science.vdot.VdotProfileInput
-import org.stride.core.science.vdot.VdotRaceInput
 import org.stride.core.science.vdot.goalDistanceM
 import org.stride.core.science.vdot.predictRaces
 import org.stride.core.science.vdot.predictionRangeAt
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.toTrainingDay
 import org.stride.core.science.vdot.vdotHistory
+import org.stride.core.shared.race.VdotUserInputs
+import org.stride.core.shared.race.toVdotInput
 
 /*
  * The VDOT card's numbers (PLAN-065 on Android, IOS-045 on iOS): the resolver's current VDOT, the fused race
@@ -81,8 +82,8 @@ data class VdotSources(
 /**
  * [VdotSources] as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the resolved
  * profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
- * profile's race goal. [weeks] is the history window (null: the engine default). No time trials are recorded in the
- * apps yet.
+ * profile's race goal. [weeks] is the history window (null: the engine default). [user] holds the time trials and race
+ * conditions the athlete typed in (none on iOS yet); they feed the resolver and the history, as on web.
  */
 @Suppress("LongParameterList") // the stored rows the card reads, one argument each
 fun vdotSources(
@@ -92,12 +93,14 @@ fun vdotSources(
     plan: TrainingPlan?,
     profileGoal: ProfileRaceGoal?,
     asOf: String,
-    weeks: Double? = null
+    weeks: Double? = null,
+    user: VdotUserInputs = VdotUserInputs()
 ): VdotSources {
     val dailyLoads = toDailyLoads(activities, profile)
     val inputs = ResolveVdotInput(
         asOf = asOf,
-        races = races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) },
+        races = races.map { it.toVdotInput(user) },
+        timeTrials = user.timeTrials,
         profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
         trainingVdot = fitnessSeed(activities, asOf)?.vdot,
         dailyLoads = dailyLoads.map { it.toTrainingDay() }
@@ -117,6 +120,7 @@ fun vdotSources(
         VdotHistoryInput(
             asOf = inputs.asOf,
             races = inputs.races,
+            timeTrials = inputs.timeTrials,
             profile = inputs.profile,
             trainingVdot = inputs.trainingVdot,
             dailyLoads = inputs.dailyLoads,
@@ -137,9 +141,10 @@ fun fitnessVdot(
     races: List<ResolvedRaceResult>,
     plan: TrainingPlan?,
     profileGoal: ProfileRaceGoal?,
-    asOf: String
+    asOf: String,
+    user: VdotUserInputs = VdotUserInputs()
 ): FitnessVdot {
-    val sources = vdotSources(activities, profile, races, plan, profileGoal, asOf)
+    val sources = vdotSources(activities, profile, races, plan, profileGoal, asOf, user = user)
     val rows = sources.predictions.predictions.map { p ->
         FitnessRacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
     }

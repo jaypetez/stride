@@ -10,6 +10,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,7 +21,9 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.checkReplyNumbers
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.UiText
 
@@ -29,6 +32,8 @@ enum class CoachSubject { ACTIVITY, TREND, PLAN, METRIC }
 data class CoachUiState(
     val loading: Boolean = true,
     val enabled: Boolean = false,
+    /** The explanations were turned on with a note that did not name readiness: ask before it is sent. */
+    val askReadiness: Boolean = false,
     val caveatAccepted: Boolean = false,
     val keyInput: String = "",
     val keyVisible: Boolean = false,
@@ -38,6 +43,8 @@ data class CoachUiState(
     val subject: CoachSubject = CoachSubject.TREND,
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
+    /** The safety layer stopped coaching today: its message replaces the facts, the button and any answer. */
+    val safetyStop: SafetyStop? = null,
     val asking: Boolean = false,
     val answer: CheckedReply? = null,
     val error: UiText? = null,
@@ -56,6 +63,9 @@ sealed interface CoachEvent {
 
     data object Disable : CoachEvent
 
+    /** The note as it is now was read and accepted: readiness may be sent too. */
+    data object AcceptReadiness : CoachEvent
+
     data class SubjectChosen(val subject: CoachSubject) : CoachEvent
 
     data object Ask : CoachEvent
@@ -63,12 +73,24 @@ sealed interface CoachEvent {
     data object Retry : CoachEvent
 }
 
+/** Why [key] (trimmed) cannot be saved, or null. */
+internal fun apiKeyProblem(key: String): UiText? = when {
+    key.isEmpty() -> UiText(R.string.coach_error_key_empty)
+
+    // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
+    // a line break) cannot go in the x-api-key header (#912).
+    !key.all { it in '!'..'~' } -> UiText(R.string.coach_error_key_characters)
+
+    else -> null
+}
+
 @HiltViewModel
 class CoachViewModel @Inject constructor(
     private val prefs: UserPreferences,
     private val secrets: SecretStore,
     private val factsSource: CoachFactsSource,
-    private val llm: CoachLlm
+    private val llm: CoachLlm,
+    private val chat: ChatStore
 ) : ViewModel() {
     private val state = MutableStateFlow(CoachUiState())
     val uiState: StateFlow<CoachUiState> = state.asStateFlow()
@@ -79,16 +101,31 @@ class CoachViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            // A check-in answered or cleared elsewhere, with this screen still open below: drop what it shows.
+            var seen: ChatHold? = null
+            factsSource.holds().catch { StrideLog.w(TAG, "the check-in could not be followed", it) }.collect { hold ->
+                val changed = seen != null && seen != hold
+                seen = hold
+                if (changed || safetyStop() != state.value.safetyStop) {
+                    askJob?.cancel()
+                    state.update { it.copy(asking = false, answer = null) }
+                    loadFacts()
+                }
+            }
+        }
+        viewModelScope.launch {
             retryable.flow(onError = { null }) {
-                combine(prefs.settings, secrets.hasAnthropicKey) { settings, hasKey -> settings.coachEnabled && hasKey }
-            }.collect { enabled ->
+                combine(prefs.settings, secrets.hasAnthropicKey) { settings, hasKey ->
+                    val enabled = settings.coachEnabled && hasKey
+                    // A demo sends nothing, and the runner's own choices stay out of it.
+                    CoachChoices(enabled, askReadiness = enabled && !settings.coachMaySendReadiness && !settings.demoMode)
+                }
+            }.collect { choices ->
                 state.update {
-                    if (enabled ==
-                        null
-                    ) {
+                    if (choices == null) {
                         it.copy(loading = false, loadFailed = true)
                     } else {
-                        it.copy(loading = false, loadFailed = false, enabled = enabled)
+                        it.copy(loading = false, loadFailed = false, enabled = choices.enabled, askReadiness = choices.askReadiness)
                     }
                 }
             }
@@ -126,10 +163,19 @@ class CoachViewModel @Inject constructor(
             CoachEvent.Enable -> enable()
 
             CoachEvent.Disable -> viewModelScope.launch {
+                if (!secrets.mayDelete()) return@launch
                 // Turn the coach off first, so it stays off even if deleting the key fails.
                 prefs.setCoachEnabled(false)
+                // The chat has its own consent and shares the key: a key added later must not switch it back on.
+                chat.setConsent(false)
                 secrets.clearAnthropicKey()
                 state.update { it.copy(answer = null, caveatAccepted = false) }
+            }
+
+            CoachEvent.AcceptReadiness -> viewModelScope.launch {
+                if (prefs.current().demoMode) return@launch
+                prefs.acceptCoachNote()
+                loadFacts()
             }
 
             is CoachEvent.SubjectChosen -> {
@@ -152,20 +198,21 @@ class CoachViewModel @Inject constructor(
     private fun enable() {
         val current = state.value
         val key = current.keyInput.trim()
+        val problem = apiKeyProblem(key)
         when {
             !current.caveatAccepted -> state.update { it.copy(error = UiText(R.string.coach_error_caveat)) }
 
-            key.isEmpty() -> state.update { it.copy(error = UiText(R.string.coach_error_key_empty)) }
-
-            // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
-            // a line break) cannot go in the x-api-key header (#912).
-            !key.all { it in '!'..'~' } -> state.update { it.copy(error = UiText(R.string.coach_error_key_characters)) }
+            problem != null -> state.update { it.copy(error = problem) }
 
             else -> viewModelScope.launch {
+                // Agreeing to explanations is not agreeing to the chat (RVP): a new key starts with the chat off.
+                if (secrets.anthropicKey() == null) chat.setConsent(false)
                 // Stored encrypted; never logged.
                 secrets.saveAnthropicKey(key)
-                prefs.setCoachEnabled(true)
+                prefs.acceptCoachNote()
                 state.update { it.copy(keyInput = "", keyVisible = false, error = null) }
+                // Now with what the note names.
+                loadFacts()
             }
         }
     }
@@ -175,6 +222,11 @@ class CoachViewModel @Inject constructor(
         val current = state.value
         factsJob?.cancel()
         factsJob = viewModelScope.launch {
+            val stop = safetyStop()
+            if (stop != null) {
+                state.update { it.copy(facts = null, noData = false, safetyStop = stop) }
+                return@launch
+            }
             val facts = try {
                 when (current.subject) {
                     CoachSubject.ACTIVITY -> current.activityId?.let { factsSource.activity(it) }
@@ -188,8 +240,18 @@ class CoachViewModel @Inject constructor(
                 StrideLog.w(TAG, "coach facts unavailable", e)
                 null
             }
-            state.update { it.copy(facts = facts, noData = facts == null) }
+            state.update { it.copy(facts = facts, noData = facts == null, safetyStop = null) }
         }
+    }
+
+    /** A failure to read the check-in counts as a check-in that cannot be read: it may have been a warning sign. */
+    private suspend fun safetyStop(): SafetyStop? = try {
+        factsSource.safetyStop()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        StrideLog.w(TAG, "the safety check could not be read", e)
+        UNREADABLE_STOP
     }
 
     private fun ask() {
@@ -198,6 +260,16 @@ class CoachViewModel @Inject constructor(
         if (current.asking || !current.enabled || facts == null) return
         state.update { it.copy(asking = true, error = null, answer = null) }
         askJob = viewModelScope.launch {
+            // Checked again: the check-in may have been answered since the facts were read.
+            safetyStop()?.let { stop ->
+                state.update { it.copy(asking = false, facts = null, safetyStop = stop) }
+                return@launch
+            }
+            // Read now, not from the screen's state: a demo never uses the runner's key or the network.
+            if (prefs.current().demoMode) {
+                state.update { it.copy(asking = false) }
+                return@launch
+            }
             val key = secrets.anthropicKey()
             if (key == null) {
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }
@@ -209,9 +281,10 @@ class CoachViewModel @Inject constructor(
             when (result) {
                 is CoachLlmResult.Ok -> {
                     val checked = checkReplyNumbers(result.text, Json.parseToJsonElement(facts.toJson()))
+                    val problem = overLimit(result.text, facts) ?: R.string.coach_error_numbers.takeIf { checked.rejected }
                     state.update {
-                        if (checked.rejected) {
-                            it.copy(asking = false, error = UiText(R.string.coach_error_numbers))
+                        if (problem != null) {
+                            it.copy(asking = false, error = UiText(problem))
                         } else {
                             it.copy(asking = false, answer = checked)
                         }
@@ -222,6 +295,25 @@ class CoachViewModel @Inject constructor(
             }
         }
     }
+
+    /** What to say instead of [text] when it may go beyond what the check-in leaves; null when it surely does not. */
+    private suspend fun overLimit(text: String, facts: CoachFacts): Int? {
+        val limit = try {
+            factsSource.limit()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            StrideLog.w(TAG, "the check-in could not be read", e)
+            TrainingLimit.REST
+        }
+        return when {
+            limit == null || keepsToLimit(text, limit, facts.plan?.paces) -> null
+            limit.rests -> R.string.coach_error_over_rest
+            else -> R.string.coach_error_over_easy
+        }
+    }
+
+    private class CoachChoices(val enabled: Boolean, val askReadiness: Boolean)
 
     private companion object {
         const val TAG = "Coach"

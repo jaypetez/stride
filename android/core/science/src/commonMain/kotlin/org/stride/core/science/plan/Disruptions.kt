@@ -18,6 +18,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
@@ -112,6 +113,9 @@ const val ILLNESS_ABOVE_NECK_CLEAR_DAYS = 1
 
 /** Clinical rule of thumb: no running until symptom-free this many days. */
 const val ILLNESS_SYSTEMIC_CLEAR_DAYS = 2
+
+/** Engineering default (cautious, not a clinical rule): each run on the easy days after a systemic illness, at most. */
+const val ILLNESS_SYSTEMIC_EASY_MAX_MIN = 45.0
 
 /** Clinical rule of thumb: at least this many easy days after a systemic illness before any quality. */
 const val ILLNESS_MIN_EASY_DAYS = 2
@@ -264,7 +268,12 @@ data class GapOptions(
     /** Leg-based aerobic cross-training during the break (DRF4 Table 9.1 FVDOT-2). */
     val crossTraining: Boolean = false,
     /** The weekly km before the break; default: the mean of the 4 weeks before it. */
-    val preBreakWeeklyKm: Double? = null
+    val preBreakWeeklyKm: Double? = null,
+    /**
+     * Days an illness rests or eases ([illnessHeld]): a missed session never moves onto them, and a re-plan gives none of
+     * them more than the plan had.
+     */
+    val held: List<HeldDays> = emptyList()
 )
 
 /** The DRF4 Table 9.1 VDOT factor of a 7+ day break. Mirrors the `vdot` field of disruptions.ts#GapAdaptation. */
@@ -319,8 +328,8 @@ data class ReadinessPlanOptions(
     /** Turn the rest of the week into a deload for this reason (a checkpoint deload). Still suspended in the taper. */
     val deload: String? = null,
     /**
-     * Days that stay easy after an illness or a break: a deferred session never lands on them. It goes to a later day
-     * that fits, or is dropped.
+     * Days an illness rests or eases ([IllnessAdaptation.held]): a deferred session never lands on them. It goes to a
+     * later day that fits, or is dropped.
      */
     val held: List<HeldDays> = emptyList()
 )
@@ -336,7 +345,7 @@ data class ReadinessAdaptation(val result: DisruptionResult, val deferred: Readi
 // Shared helpers
 // ---------------------------------------------------------------------------------------------------------------
 
-private fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String, PlanProgressEntry> {
+internal fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String, PlanProgressEntry> {
     val out = LinkedHashMap<String, PlanProgressEntry>()
     if (progress == null || progress.planId != plan.id) return out
     for (e in progress.entries) if (e.status in RAN) out[e.key] = e
@@ -346,7 +355,7 @@ private fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String,
 private fun weeksInOrder(plan: TrainingPlan): List<PlanWeek> = plan.weeks.sortedBy { it.weekNumber }
 
 /** A running session that is not the race. */
-private fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
+internal fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
     s.type != WorkoutType.REST && s.type != WorkoutType.RACE && s.type != WorkoutType.CROSS_TRAINING
 
 /** A planned Z2/Z3 session (M/T/I/R work), never the race. Mirrors disruptions.ts#isQualitySession (renamed: Taper.kt has its own). */
@@ -395,7 +404,7 @@ private fun boundedSession(
 }
 
 /** E running instead of [s], at most [maxMin] minutes and [fraction] of its load. */
-private fun easyInstead(
+fun easyInstead(
     s: WorkoutSuggestion,
     rationale: String,
     maxMin: Double = Double.POSITIVE_INFINITY,
@@ -406,14 +415,14 @@ private fun easyInstead(
 }
 
 /** [s] at [fraction] of its duration and load (structure dropped); unchanged at 1. */
-private fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
+internal fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s) || fraction >= 1) return s
     // The rebuilt session has no steps, so its type alone sets its intensity.
     val type = if (isPlannedQuality(s) || TYPE_LEVEL.getValue(s.type) == 0) s.type else WorkoutType.EASY
     return boundedSession(s, type, minutesOf(s) * fraction, fraction, rationale)
 }
 
-private fun restInstead(s: WorkoutSuggestion, rationale: String): WorkoutSuggestion {
+internal fun restInstead(s: WorkoutSuggestion, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s)) return s
     return makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = s.date, rationale = rationale)
 }
@@ -431,52 +440,6 @@ fun describeDay(day: PlanDay?): String {
         }
     }
 }
-
-private class DayAt(val week: PlanWeek, val day: PlanDay)
-
-/** The plan's days by date (insertion order: weeks as stored). */
-private fun daysByDate(plan: TrainingPlan): LinkedHashMap<String, DayAt> {
-    val out = LinkedHashMap<String, DayAt>()
-    for (week in plan.weeks) for (day in week.days) out[planDayDate(plan, week, day)] = DayAt(week, day)
-    return out
-}
-
-/** True when a day may change: on or after asOf and holding no session the athlete ran. */
-private fun editable(date: String, day: PlanDay, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean =
-    date >= asOf && day.sessions.indices.none { sessionKey(date, it) in ran }
-
-/** Per-date session edits, with the reason for each. */
-private class Edit(val sessions: List<WorkoutSuggestion>, val reason: String)
-
-/** Apply [edits] to editable days; recompute the totals of every changed week. */
-private fun applyEdits(
-    plan: TrainingPlan,
-    edits: Map<String, Edit>,
-    asOf: String,
-    ran: Map<String, PlanProgressEntry>,
-    phaseOverride: Map<Int, PlanPhase>? = null
-): TrainingPlan = plan.copy(
-    weeks = plan.weeks.map { week ->
-        var changed = false
-        val days = week.days.map { day ->
-            val date = planDayDate(plan, week, day)
-            val e = edits[date]
-            if (e == null || !editable(date, day, asOf, ran) || e.sessions == day.sessions) {
-                day
-            } else {
-                changed = true
-                day.copy(sessions = e.sessions)
-            }
-        }
-        val phase = phaseOverride?.get(week.weekNumber)
-        if (!changed && phase == null) {
-            week
-        } else {
-            val next = if (changed) danielsWeekTotals(week.copy(days = days)) else week
-            if (phase != null) next.copy(phase = phase) else next
-        }
-    }
-)
 
 // ---------------------------------------------------------------------------------------------------------------
 // Load accounting (the never-add-load property)
@@ -770,7 +733,106 @@ private fun markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): Traini
     )
 }
 
-private class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
+class Finalized internal constructor(val plan: TrainingPlan, val validation: PlanValidation)
+
+/** Whether a finding is only about days that are over or already run. Mirrors disruptions.ts#aboutHistory. */
+private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+    val week = p.weeks.find { it.weekNumber == v.weekNumber } ?: return false
+    fun kept(d: PlanDay) = !editable(planDayDate(p, week, d), d, asOf, ran)
+    val at = findingDay(v.message)
+    val about = when {
+        at != null -> week.days.find { it.day == at }
+
+        // The first of the longest runs, as in the TS loop.
+        v.rule == RULE_LONG -> week.days.flatMap { d -> d.sessions.map { d to it } }
+            .maxByOrNull { (_, s) -> if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0) }
+            ?.first
+
+        else -> null
+    }
+    return week.days.all(::kept) || (about != null && kept(about))
+}
+
+private val NAMED_DAY = Regex("""week (\d+) day (\d)""", RegexOption.IGNORE_CASE)
+private val NAMED_PAIR = Regex("""\((\d) & (\d)\)""")
+
+/** The (week, day) pairs a finding names; empty for one about a whole week. Mirrors disruptions.ts#findingDays. */
+private fun findingDays(v: GuardrailViolation): List<Pair<Int, Int>> {
+    val named = NAMED_DAY.findAll(v.message).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
+    val week = v.weekNumber
+    if (named.isNotEmpty() || week == null) return named
+    return NAMED_PAIR.find(v.message)?.groupValues?.drop(1)?.map { week to it.toInt() }.orEmpty()
+}
+
+/** Which finding it is: its rule, week and days, not its numbers. Mirrors disruptions.ts#findingKey. */
+internal data class FindingKey(val rule: String, val weekNumber: Int?, val days: List<Pair<Int, Int>>)
+
+internal fun findingKey(v: GuardrailViolation) = FindingKey(v.rule, v.weekNumber, findingDays(v))
+
+/** The longest run (s) of a week among the days still ahead. Mirrors disruptions.ts#longestAheadSec. */
+private fun longestAheadSec(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Double {
+    val week = p.weeks.find { it.weekNumber == weekNumber } ?: return 0.0
+    return week.days
+        .filter { editable(planDayDate(p, week, it), it, asOf, ran) }
+        .flatMap { d -> d.sessions.filter(::isCappedSession).map { it.targetDurationSec ?: 0.0 } }
+        .maxOrNull() ?: 0.0
+}
+
+/** Whether a run still ahead is over the long-run share of its week by itself. Mirrors disruptions.ts#longRunAhead. */
+private fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+    val total = p.weeks.find { it.weekNumber == weekNumber }?.let { weekDurationSec(it.days) } ?: 0.0
+    return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION
+}
+
+/** Whether the days a finding is about carry no more than in [before]. Mirrors disruptions.ts#noHeavier. */
+private fun noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolation): Boolean {
+    fun load(p: TrainingPlan, weekNumber: Int?, day: Int?): List<Double> {
+        val days = p.weeks.find { it.weekNumber == weekNumber }?.days.orEmpty().filter { day == null || it.day == day }
+        return listOf(days.sumOf { dayKm(it) }, days.sumOf { dayTss(it) }, days.sumOf { dayQuality(it).toDouble() })
+    }
+    val spots: List<Pair<Int?, Int?>> = findingDays(v).ifEmpty { listOf(v.weekNumber to null) }
+    return spots.all { (week, day) ->
+        load(after, week, day).zip(load(before, week, day)).all { (now, was) -> now <= was + LOAD_EPS }
+    }
+}
+
+/**
+ * What a store must accept to keep [plan] under [ctx]: findings about running already done, and those [before] (the
+ * plan it was edited from) already had on the same days, which now carry no more than they did. Null when it breaks a
+ * limit in days still ahead, so it must not be saved. Mirrors disruptions.ts#acceptedFindings.
+ */
+fun acceptedFindings(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext,
+    before: TrainingPlan? = null
+): List<AcceptedFinding>? {
+    val today = DateKeys.toDateKey(asOf)
+    val ran = ranEntries(plan, progress)
+    // What an earlier edit had accepted never excuses this one.
+    val fresh = ctx.copy(accepted = null)
+    fun errors(p: TrainingPlan) = validatePlan(p, fresh).violations.filter { it.severity == ERROR }
+    val had = before?.let { errors(it).map(::findingKey).toSet() }.orEmpty()
+
+    fun excused(v: GuardrailViolation): Boolean {
+        val week = v.weekNumber ?: return false
+        val known = before != null && findingKey(v) in had && noHeavier(before, plan, v)
+        return when {
+            !known && !aboutHistory(plan, v, today, ran) -> false
+
+            // A long run already done must not hide one still ahead.
+            v.rule != RULE_LONG || !longRunAhead(plan, week, today, ran) -> true
+
+            else ->
+                before != null &&
+                    longestAheadSec(plan, week, today, ran) <= longestAheadSec(before, week, today, ran) + LOAD_EPS
+        }
+    }
+    val found = errors(plan)
+    if (!found.all(::excused)) return null
+    return found.mapNotNull { v -> v.weekNumber?.let { AcceptedFinding(v.rule, it, findingDay(v.message)) } }
+}
 
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs only touch editable days and are only
@@ -778,47 +840,28 @@ private class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
  * warnings. Mirrors disruptions.ts#finalize.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount", "LoopWithTooManyJumpStatements") // mirrors the TS function step for step
-private fun finalize(
+internal fun finalize(
     baseline: TrainingPlan,
     adapted: TrainingPlan,
     progress: PlanProgress?,
     asOf: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    known: TrainingPlan = baseline
 ): Finalized {
     val ran = ranEntries(adapted, progress)
     var plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf))
-    val already = validatePlan(baseline, ctx).violations
+    val already = validatePlan(known, ctx).violations
         .filter { it.severity == ERROR }
-        .map { "${it.rule}|${it.weekNumber ?: ""}" }
+        .map(::findingKey)
         .toSet()
 
-    fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean {
-        if ("${v.rule}|${v.weekNumber ?: ""}" in already) return true
-        val wn = v.weekNumber ?: return false
-        val week = p.weeks.find { it.weekNumber == wn } ?: return false
-        fun kept(d: PlanDay) = !editable(planDayDate(p, week, d), d, asOf, ran)
-        if (week.days.all(::kept)) return true
-        val at = SESSION_FINDING.find(v.message)
-        if (at != null) {
-            val day = week.days.find { it.day == at.groupValues[1].toInt() }
-            return day != null && kept(day)
-        }
-        if (v.rule == RULE_LONG) {
-            var longestSec: Double? = null
-            var longestDay: PlanDay? = null
-            for (d in week.days) {
-                for (s in d.sessions) {
-                    val sec = if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0)
-                    if (longestSec == null || sec > longestSec) {
-                        longestSec = sec
-                        longestDay = d
-                    }
-                }
-            }
-            return longestDay != null && kept(longestDay)
-        }
-        return false
-    }
+    // A long run already done must not hide one still ahead: that one can be shortened.
+    fun hidesOne(p: TrainingPlan, v: GuardrailViolation): Boolean =
+        v.rule == RULE_LONG && v.weekNumber != null && longRunAhead(p, v.weekNumber, asOf, ran)
+
+    fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean =
+        findingKey(v) in already || (aboutHistory(p, v, asOf, ran) && !hidesOne(p, v))
+
     fun actionable(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR && !onHistory(p, it) }
 
     // Targeted fixes first: each only shrinks or eases one editable session.
@@ -854,7 +897,7 @@ private fun finalize(
     val final = plan
     val violations = validatePlan(final, ctx).violations.map {
         if (it.severity == ERROR && onHistory(final, it)) {
-            it.copy(severity = WARNING, message = "${it.message} (kept history, not adapted)")
+            it.copy(severity = WARNING, message = "${it.message} $KEPT_HISTORY")
         } else {
             it
         }
@@ -864,7 +907,7 @@ private fun finalize(
 
 /** The per-day changes between [before] and [after] from [asOf] on. */
 @Suppress("LoopWithTooManyJumpStatements") // mirrors the TS loop
-private fun diffChanges(
+internal fun diffChanges(
     before: TrainingPlan,
     after: TrainingPlan,
     asOf: String,
@@ -883,7 +926,7 @@ private fun diffChanges(
 }
 
 /** Stamp a changed plan as a new revision (as replan does), unless replan already did. */
-private fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: String, reason: String): TrainingPlan {
+internal fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: String, reason: String): TrainingPlan {
     if ((plan.revision ?: 1) > (original.revision ?: 1)) return plan
     val start = DateKeys.toDateKey(plan.startDate)
     return plan.copy(
@@ -893,7 +936,7 @@ private fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: Stri
     )
 }
 
-private fun guardCtx(opts: DisruptionOptions, asOf: String) =
+internal fun guardCtx(opts: DisruptionOptions, asOf: String) =
     PlanGuardrailContext(recentRuns = realRuns(opts.runs, asOf), experienceLevel = opts.experienceLevel)
 
 private fun unchanged(plan: TrainingPlan, reasons: List<String> = emptyList()) =
@@ -1049,7 +1092,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
 
     if (gap.band == GapBand.CARRY_ON) {
         reasons += "$missedWords: carry on with the plan. Missed volume is not made up."
-        rescheduleMissedQ(plan, gap, asOf, ran)?.let { moved ->
+        rescheduleMissedQ(plan, gap, asOf, ran, opts.held)?.let { moved ->
             edits[moved.to] = Edit(moved.sessions, moved.reason)
             dayReasons[moved.to] = moved.reason
             reasons += moved.reason
@@ -1148,6 +1191,14 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
         edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, Double.POSITIVE_INFINITY, share) }, why)
         dayReasons[date] = why
     }
+    for ((date, at) in rebuiltDays) {
+        if (!isIn(opts.held, date) || !editable(date, at.day, asOf, ran)) continue
+        val sessions = edits[date]?.sessions ?: at.day.sessions
+        val kept = atMostPlanned(sessions, days[date]?.day?.sessions.orEmpty())
+        if (kept === sessions) continue
+        edits[date] = Edit(kept, NO_MORE_THAN_PLANNED)
+        dayReasons[date] = NO_MORE_THAN_PLANNED
+    }
     val adapted = applyEdits(rebuilt, edits, asOf, ranEntries(rebuilt, progress))
     // Keep the replan's own reasons on the regenerated days.
     for (c in diffChanges(plan, adapted, asOf, emptyMap(), "")) {
@@ -1202,10 +1253,118 @@ private fun formatTime(sec: Long): String {
 private fun hardOn(at: DayAt?): Boolean = at?.day?.sessions?.any(::isPlannedQuality) ?: false
 
 /** A run of days that must stay as easy as they are, first and last day included. Mirrors disruptions.ts#HeldDays. */
+@Serializable
 data class HeldDays(val from: String, val to: String)
 
-/** True when no step may move a session onto [date]. Mirrors disruptions.ts#isHeld. */
-private fun isHeld(held: List<HeldDays>, date: String): Boolean = held.any { date >= it.from && date <= it.to }
+/**
+ * True when no step may add work to [date] or move a session onto it: it lies in one of [held] (the days an illness
+ * check-in rests or eases, or the easy days after a break) or in one of the plan's own holds (time off, pain). Mirrors
+ * disruptions.ts#isHeld.
+ */
+private fun isHeld(plan: TrainingPlan, held: List<HeldDays>, date: String): Boolean =
+    plan.holds.orEmpty().any { date >= it.from && date <= it.to } || isIn(held, date)
+
+private fun isIn(held: List<HeldDays>, date: String): Boolean = held.any { date >= it.from && date <= it.to }
+
+/** Why a re-planned day is shorter. It is saved with the plan, so it does not name the illness. */
+private const val NO_MORE_THAN_PLANNED = "No more than was planned for this day before the break."
+
+/**
+ * [sessions] of a re-planned day, with no more running than [planned] had: rest when that day had no run, else easy running
+ * within its time and distance. [sessions] itself when it already is. Mirrors disruptions.ts#atMostPlanned.
+ */
+private fun atMostPlanned(
+    sessions: List<WorkoutSuggestion>,
+    planned: List<WorkoutSuggestion>,
+    why: String = NO_MORE_THAN_PLANNED
+): List<WorkoutSuggestion> {
+    val runs = sessions.filter(::isAdaptableRun)
+    val before = planned.filter(::isAdaptableRun)
+    fun metres(ss: List<WorkoutSuggestion>) = ss.sumOf { it.targetDistanceM ?: 0.0 }
+    // A plan without a time or a distance sets no limit by it.
+    val maxMin = before.sumOf(::minutesOf).takeIf { it > 0 }
+    val maxM = metres(before).takeIf { it > 0 }
+    val share = minOf(1.0, ratio(maxMin, runs.sumOf(::minutesOf)), ratio(maxM, metres(runs)))
+    val harder = runs.any(::isPlannedQuality) && before.none(::isPlannedQuality)
+    return when {
+        runs.isEmpty() -> sessions
+        before.isEmpty() -> sessions.map { restInstead(it, why) }
+        share >= 1 && !harder -> sessions
+        else -> sessions.map { easyInstead(it, why, fraction = share) }
+    }
+}
+
+/** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
+private const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
+
+/**
+ * [plan], rebuilt or brought back in place of [before], with the [held] days no longer than [before] had them and without
+ * a hard session. A day [before] did not have, or had a race on, only loses its hard session; a race stays. The holds
+ * saved in [before] (pain, time off) are held days too: what it has on them is already eased, so it is the most they
+ * get. Only a light one keeps a hard session it had. When that would empty a week (the runs of a moved race fall on the
+ * old rest days), its held days keep the runs [before] had instead, all easy. Null when nothing changes. Mirrors
+ * disruptions.ts#easeHeldDays.
+ */
+fun easeHeldDays(
+    plan: TrainingPlan,
+    before: TrainingPlan?,
+    held: List<HeldDays>,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext
+): Finalized? {
+    val today = DateKeys.toDateKey(asOf)
+    val ran = ranEntries(plan, progress)
+    val old = before?.let(::daysByDate).orEmpty()
+    val saved = before?.holds.orEmpty()
+    val easy = held + saved.filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
+    val all = easy + saved.map { HeldDays(it.from, it.to) }
+    val edits = LinkedHashMap<String, Edit>()
+    val own = LinkedHashMap<String, Edit>()
+    for ((date, at) in daysByDate(plan)) {
+        val day = at.day
+        val race = day.sessions.any { it.type == WorkoutType.RACE }
+        if (race || !isIn(all, date) || !editable(date, day, today, ran)) continue
+        val planned = old[date]?.day?.sessions?.takeIf { ss -> ss.none { it.type == WorkoutType.RACE } }
+        val kept = planned?.let { atMostPlanned(day.sessions, it, HELD_DAY) } ?: day.sessions
+        val hard = isIn(easy, date) && kept.any(::isPlannedQuality)
+        val sessions = if (hard) kept.map { easyInstead(it, HELD_DAY) } else kept
+        if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)
+        if (planned?.any(::isAdaptableRun) == true) {
+            val run = planned.map { if (isPlannedQuality(it)) easyInstead(it, HELD_DAY) else it }
+            own[date] = Edit(atMostPlanned(run, planned, HELD_DAY), HELD_DAY)
+        }
+    }
+    if (edits.isEmpty()) return null
+    val done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx)
+    return withOwnRuns(plan, done, edits, own, progress, today, ctx)
+}
+
+/** [done], or [plan] with the [own] runs of the held days in the weeks that [edits] left without any running. */
+private fun withOwnRuns(
+    plan: TrainingPlan,
+    done: Finalized,
+    edits: Map<String, Edit>,
+    own: Map<String, Edit>,
+    progress: PlanProgress?,
+    today: String,
+    ctx: PlanGuardrailContext
+): Finalized {
+    val days = daysByDate(plan)
+    val empty = emptiedWeeks(plan, done.plan)
+    val off = plan.goal.preferences?.unavailableDays.orEmpty()
+    val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && days.getValue(it).day.day !in off }
+    if (instead.isEmpty()) return done
+    val swapped = applyEdits(plan, edits + instead, today, ranEntries(plan, progress))
+    val again = finalize(swapped, swapped, progress, today, ctx, known = plan)
+    return if (again.validation.valid && emptiedWeeks(plan, again.plan).size < empty.size) again else done
+}
+
+/** The numbers of the weeks that have running in [plan] and none in [after]. */
+private fun emptiedWeeks(plan: TrainingPlan, after: TrainingPlan): Set<Int> {
+    val km = plannedWeekLoads(after).associate { it.weekNumber to it.km }
+    return plannedWeekLoads(plan).filter { it.km > 0 && km[it.weekNumber] == 0.0 }.map { it.weekNumber }.toSet()
+}
 
 /** The easy-only days after a break of 3 days or more, or null. Mirrors disruptions.ts#heldAfterGap. */
 fun heldAfterGap(gap: TrainingGap): HeldDays? {
@@ -1225,10 +1384,17 @@ private class MissedQ(val date: String, val s: WorkoutSuggestion, val week: Plan
 
 /**
  * 1-2 days off: move the latest missed Q of the break onto a later E day of the same week (from asOf on) that keeps
- * [Q_SPACING_DAYS] from every other Q and is not the day before the long run. Null when none fits.
+ * [Q_SPACING_DAYS] from every other Q, is not the day before the long run and is not held ([held], or the plan's own
+ * holds). Null when none fits.
  */
 @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements") // mirrors the TS function
-private fun rescheduleMissedQ(plan: TrainingPlan, gap: TrainingGap, asOf: String, ran: Map<String, PlanProgressEntry>): MovedQ? {
+private fun rescheduleMissedQ(
+    plan: TrainingPlan,
+    gap: TrainingGap,
+    asOf: String,
+    ran: Map<String, PlanProgressEntry>,
+    held: List<HeldDays>
+): MovedQ? {
     val days = daysByDate(plan)
     val missedQ = gap.missedKeys
         .mapNotNull { key ->
@@ -1243,6 +1409,7 @@ private fun rescheduleMissedQ(plan: TrainingPlan, gap: TrainingGap, asOf: String
     for ((date, at) in days.entries.sortedBy { it.key }) {
         if (date < asOf || at.week.weekNumber != missedQ.week.weekNumber) continue
         if (!editable(date, at.day, asOf, ran) || !easySlot(at.day.sessions)) continue
+        if (isHeld(plan, held, date)) continue
         var spaced = true
         var k = 1
         while (k < Q_SPACING_DAYS && spaced) {
@@ -1267,14 +1434,55 @@ private fun rescheduleMissedQ(plan: TrainingPlan, gap: TrainingGap, asOf: String
 // Illness: the safety layer first, then the neck check
 // ---------------------------------------------------------------------------------------------------------------
 
+/** What a cardiac stop says after the safety message. */
+const val NO_RETURN_UNTIL_CLEARED = "No return-to-running plan is made until a clinician has cleared you."
+
 private const val DEFAULT_STOP_MESSAGE =
     "Symptoms you described can be serious. Stop exercising and seek advice from a medical professional before continuing."
+
+/** The days an illness rests (to [restUntil]) and eases ([easyFrom] to [easyUntil]), whatever the plan. */
+private class IllnessDays(val from: String, val restUntil: String?, val easyFrom: String, val easyUntil: String, val easyDays: Int)
+
+/** Mirrors disruptions.ts#illnessDays. */
+private fun illnessDays(kind: IllnessKind, opts: IllnessOptions): IllnessDays {
+    val asOf = DateKeys.toDateKey(opts.base.asOf)
+    val free = opts.symptomFreeSince?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey)
+    val from = minOf(DateKeys.toDateKey(opts.sickSince ?: free ?: asOf), asOf)
+    if (kind == IllnessKind.ABOVE_NECK) {
+        val easyUntil = if (free != null) {
+            DateKeys.addDays(free, ILLNESS_ABOVE_NECK_CLEAR_DAYS - 1)
+        } else {
+            DateKeys.addDays(asOf, ILLNESS_RECHECK_DAYS - 1)
+        }
+        return IllnessDays(from, restUntil = null, easyFrom = asOf, easyUntil = easyUntil, easyDays = 0)
+    }
+    val runFrom = if (free != null) {
+        DateKeys.addDays(free, ILLNESS_SYSTEMIC_CLEAR_DAYS)
+    } else {
+        DateKeys.addDays(asOf, ILLNESS_RECHECK_DAYS)
+    }
+    val sickDays = opts.sickSince?.let { max(0, DateKeys.daysBetween(DateKeys.toDateKey(it), free ?: asOf)) } ?: 0
+    val easyDays = max(ILLNESS_MIN_EASY_DAYS, sickDays)
+    return IllnessDays(from, DateKeys.addDays(runFrom, -1), runFrom, DateKeys.addDays(runFrom, easyDays - 1), easyDays)
+}
+
+/**
+ * The days a reported illness holds, known before any plan is looked at: the `held` of [adaptForIllness]. Null when it
+ * holds none (no illness, over, or a cardiac stop, which leaves no plan at all). Mirrors disruptions.ts#illnessHeld.
+ */
+fun illnessHeld(opts: IllnessOptions): HeldDays? {
+    val kind = opts.kind ?: classifyIllness(opts.note)
+    if (kind == IllnessKind.NONE || kind == IllnessKind.CARDIAC) return null
+    val days = illnessDays(kind, opts)
+    return HeldDays(days.from, days.easyUntil).takeIf { DateKeys.toDateKey(opts.base.asOf) <= it.to }
+}
 
 /**
  * Adapt the plan for a self-reported illness (PLAN-033). The safety layer screens first: a cardiac red flag halts with
  * the safety message and no plan. Systemic: no running until [ILLNESS_SYSTEMIC_CLEAR_DAYS] days symptom-free, then
- * easy days equal to the sick days (at least [ILLNESS_MIN_EASY_DAYS]). Above the neck: E only, at most
- * [ILLNESS_ABOVE_NECK_MAX_MIN] min, until symptom-free for 24 h. Mirrors disruptions.ts#adaptForIllness.
+ * easy days equal to the sick days (at least [ILLNESS_MIN_EASY_DAYS]), each run at most [ILLNESS_SYSTEMIC_EASY_MAX_MIN] min.
+ * Above the neck: E only, at most [ILLNESS_ABOVE_NECK_MAX_MIN] min, until symptom-free for 24 h. Mirrors
+ * disruptions.ts#adaptForIllness.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod") // mirrors the TS function
 fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOptions): IllnessAdaptation {
@@ -1286,7 +1494,7 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
         return IllnessAdaptation(
             DisruptionResult(
                 plan = null,
-                reasons = listOf(stop, "No return-to-running plan is made until a clinician has cleared you."),
+                reasons = listOf(stop, NO_RETURN_UNTIL_CLEARED),
                 changes = emptyList(),
                 changed = true,
                 halted = true,
@@ -1304,37 +1512,20 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
     val edits = LinkedHashMap<String, Edit>()
     val dayReasons = LinkedHashMap<String, String>()
     val reasons = mutableListOf<String>()
-    val free = opts.symptomFreeSince?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey)
-
-    var restUntil: String? = null
-    val easyFrom: String
-    val easyUntil: String
-    var maxMin = Double.POSITIVE_INFINITY
+    val illness = illnessDays(kind, opts)
+    val restUntil = illness.restUntil
+    val easyUntil = illness.easyUntil
+    var maxMin = ILLNESS_SYSTEMIC_EASY_MAX_MIN
     if (kind == IllnessKind.ABOVE_NECK) {
-        easyFrom = asOf
-        easyUntil = if (free != null) {
-            DateKeys.addDays(free, ILLNESS_ABOVE_NECK_CLEAR_DAYS - 1)
-        } else {
-            DateKeys.addDays(asOf, ILLNESS_RECHECK_DAYS - 1)
-        }
         maxMin = ILLNESS_ABOVE_NECK_MAX_MIN
         reasons += "Head cold (above the neck, no fever): easy running only, at most ${jsString(ILLNESS_ABOVE_NECK_MAX_MIN)} min, " +
             "and no M, T, I or R work until you have been symptom-free for 24 hours. $NECK_CHECK_NOTE"
     } else {
-        val runFrom = if (free != null) {
-            DateKeys.addDays(free, ILLNESS_SYSTEMIC_CLEAR_DAYS)
-        } else {
-            DateKeys.addDays(asOf, ILLNESS_RECHECK_DAYS)
-        }
-        val sickDays = opts.sickSince?.let { max(0, DateKeys.daysBetween(DateKeys.toDateKey(it), free ?: asOf)) } ?: 0
-        val easyDays = max(ILLNESS_MIN_EASY_DAYS, sickDays)
-        restUntil = DateKeys.addDays(runFrom, -1)
-        easyFrom = runFrom
-        easyUntil = DateKeys.addDays(runFrom, easyDays - 1)
         reasons += "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free " +
-            "for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then $easyDays easy days before any quality. $NECK_CHECK_NOTE"
+            "for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${illness.easyDays} easy days of at most " +
+            "${jsString(ILLNESS_SYSTEMIC_EASY_MAX_MIN)} min before any quality. $NECK_CHECK_NOTE"
     }
-    if (free == null) {
+    if (opts.symptomFreeSince.isNullOrEmpty()) {
         reasons += "Check in again when you are symptom-free; until then the next $ILLNESS_RECHECK_DAYS days follow these rules."
     }
     for ((date, at) in days) {
@@ -1343,22 +1534,20 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
             val why = "Rest while ill: no running until symptom-free."
             edits[date] = Edit(at.day.sessions.map { restInstead(it, why) }, why)
             dayReasons[date] = why
-        } else if (date >= easyFrom && date <= easyUntil) {
+        } else if (date >= illness.easyFrom && date <= easyUntil) {
             val why = if (kind == IllnessKind.ABOVE_NECK) {
                 "Head cold: easy only, at most ${jsString(ILLNESS_ABOVE_NECK_MAX_MIN)} min."
             } else {
-                "Easy days after illness before any quality."
+                "Easy days after illness, at most ${jsString(ILLNESS_SYSTEMIC_EASY_MAX_MIN)} min, before any quality."
             }
             edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, maxMin) }, why)
             dayReasons[date] = why
         }
     }
     val qualityFrom = DateKeys.addDays(easyUntil, 1)
-    if (asOf >= qualityFrom && (restUntil == null || asOf > restUntil)) {
-        return IllnessAdaptation(unchanged(plan, listOf("Symptom-free long enough: back to the plan.")), kind, qualityFrom)
-    }
+    val held = illnessHeld(opts.copy(kind = kind))
+        ?: return IllnessAdaptation(unchanged(plan, listOf("Symptom-free long enough: back to the plan.")), kind, qualityFrom)
     val adapted = applyEdits(plan, edits, asOf, ran)
-    val held = HeldDays(from = minOf(DateKeys.toDateKey(opts.sickSince ?: free ?: asOf), asOf), to = easyUntil)
     return IllnessAdaptation(finish(plan, adapted, progress, asOf, opts.base, reasons, dayReasons), kind, qualityFrom, held)
 }
 
@@ -1413,6 +1602,8 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
     val work = LinkedHashMap<String, List<WorkoutSuggestion>>()
     for (d in week.days) work[planDayDate(plan, week, d)] = d.sessions.toList()
     val deferrals = HashMap<String, Int>()
+    // Minutes of the easy run a deferred Q replaced: a deload never makes that day longer than its own.
+    val easyMinutes = HashMap<String, Double>()
     val dayReasons = LinkedHashMap<String, String>()
     val reasons = mutableListOf<String>()
     var deferred: ReadinessDeferral? = null
@@ -1452,7 +1643,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             // A past target only carries the replay: the athlete must not have run there.
             if (if (t >= asOf) !editable(t, tDay, asOf, ran) else ranOn(t)) continue
             if (!easySlot(tSessions)) continue
-            if (isHeld(opts.held, t)) continue
+            if (isHeld(plan, opts.held, t)) continue
             val before = DateKeys.addDays(t, -1)
             val after = DateKeys.addDays(t, 1)
             // From today on, the guardrails see past days as planned (a missed Q counts).
@@ -1467,6 +1658,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             val why = "Low readiness on $day: ${q.title} moved to $to (deferral $n of $READINESS_MAX_DEFERRALS)."
             work[to] = listOf(q.copy(date = to, rationale = "Deferred from $day: low readiness. ${q.rationale}"))
             deferrals[to] = n
+            easyMinutes[to] = minutesOf(easy)
             val swapped = boundedSession(
                 easy,
                 WorkoutType.EASY,
@@ -1509,7 +1701,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             if (date < asOf) continue
             work[date] = ss.map {
                 if (it.type == WorkoutType.LONG || isPlannedQuality(it)) {
-                    easyInstead(it, why, Double.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+                    easyInstead(it, why, easyMinutes[date] ?: Double.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
                 } else {
                     scaledSession(it, READINESS_DELOAD_FACTOR, why)
                 }
@@ -1554,7 +1746,10 @@ data class TodayAdaptationInput(
      * detected break with the same first and last day is reported in [TodayAdaptation.gap] but not applied again, so
      * the saved plan is never reduced twice. Empty (the default) is the TS behaviour.
      */
-    val settledGaps: List<TrainingGap> = emptyList()
+    val settledGaps: List<TrainingGap> = emptyList(),
+    /** A kept check-in's spell (core:shared `checkInHold`): the illness days count from these dates, not from `asOf`. */
+    val sickSince: String? = null,
+    val symptomFreeSince: String? = null
 )
 
 /** Today's planned session after the disruption rules. Mirrors disruptions.ts#TodayAdaptation. */
@@ -1602,11 +1797,19 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
         input.gap.currentVdot
     }
     val checkpoint = cp?.let { CheckpointEvaluation(it.action, it.from, reason = it.reason) }
+    val illnessOptions = IllnessOptions(
+        input.gap.base.copy(asOf = asOf),
+        note = input.note,
+        sickSince = input.sickSince,
+        symptomFreeSince = input.symptomFreeSince
+    )
     val settled = input.settledGaps.any { it.firstDay == gap.firstDay && it.lastDay == gap.lastDay }
     val g = if (settled) {
         GapAdaptation(unchanged(input.plan), gap, null, 0)
     } else {
-        adaptForGap(input.plan, input.progress, gap, input.gap.copy(currentVdot = currentVdot))
+        // The break must not put more on a day that the illness rule only eases later.
+        val held = listOfNotNull(illnessHeld(illnessOptions))
+        adaptForGap(input.plan, input.progress, gap, input.gap.copy(currentVdot = currentVdot, held = held))
     }
     var plan = g.result.plan!!
     val reasons = g.result.reasons.toMutableList()
@@ -1619,7 +1822,7 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
             changes[c.date] = if (prev != null) c.copy(before = prev.before) else c
         }
     }
-    val ill = adaptForIllness(plan, input.progress, IllnessOptions(input.gap.base.copy(asOf = asOf), note = input.note))
+    val ill = adaptForIllness(plan, input.progress, illnessOptions)
     if (ill.result.halted) {
         return TodayAdaptation(
             date = asOf,

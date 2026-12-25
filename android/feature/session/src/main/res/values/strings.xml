@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_title">Session</string>
+    <string name="session_loading">Loading the session…</string>
+    <string name="session_none_title">No session here</string>
+    <string name="session_none_message">This day is a rest day, or your plan has changed since.</string>
+    <string name="session_open_plan">See the plan</string>
+    <string name="session_waiting_title">Working out today\'s session</string>
+    <string name="session_waiting_message">One moment. Your plan is safe.</string>
+    <string name="session_supporting">About %1$s at %2$s</string>
+    <string name="session_supporting_work">About %1$s, with %2$s at %3$s</string>
+    <string name="session_supporting_time">About %1$s</string>
+    <string name="session_supporting_pace">At %1$s</string>
+
+    <string name="session_tag_today">Today</string>
+    <string name="session_tag_planned">Planned</string>
+    <string name="session_tag_changed">Changed</string>
+    <string name="session_tag_race">Race day</string>
+    <string name="session_tag_suggested">Suggested</string>
+    <string name="session_tag_done">Done</string>
+    <string name="session_tag_partial">Partly done</string>
+    <string name="session_tag_missed">Missed</string>
+    <string name="session_tag_skipped">Skipped</string>
+    <string name="session_tag_stop">Stop</string>
+
+    <string name="session_done">Mark done</string>
+    <string name="session_skip">Skip it</string>
+    <string name="session_clear">Clear the mark</string>
+    <string name="session_see_run">See the run</string>
+    <string name="session_mark_failed">That could not be saved. Try again.</string>
+    <string name="session_marked_done">Marked done</string>
+    <string name="session_marked_skipped">Skipped. No need to catch up.</string>
+    <string name="session_marked_cleared">Mark cleared</string>
+
+    <string name="session_steps">What to do</string>
+    <plurals name="session_repeat">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <!-- Warm-up, easy -->
+    <string name="session_step">%1$s, %2$s</string>
+
+    <string name="session_why">Why this session</string>
+
+    <string name="session_heat">Hot out there?</string>
+    <string name="session_heat_hint">Enter the weather and your paces adjust. They only ever get slower.</string>
+    <string name="session_heat_temp">Temperature, °C</string>
+    <string name="session_heat_dew">Dew point, °C</string>
+    <string name="session_heat_dew_hint">Your weather app shows it. The higher it is, the stickier the air.</string>
+    <!-- 4:20 /km becomes 4:29 /km -->
+    <string name="session_heat_pace">%1$s becomes %2$s</string>
+    <string name="session_heat_instead">Run this instead: %1$s</string>
+    <string name="session_heat_invalid">Enter two numbers.</string>
+
+    <string name="session_fuel">Plan your fuel</string>
+    <string name="session_fuel_hint">What to eat and drink on the way</string>
+    <string name="session_coach">Ask the coach</string>
+    <string name="session_coach_hint">About this session</string>
+
+    <!-- Move and shorten: pick, preview, confirm -->
+    <string name="session_move">Move</string>
+    <string name="session_move_tile_hint">To another day</string>
+    <string name="session_move_title">Move it to</string>
+    <string name="session_move_hint">You see what it does to your plan before anything changes.</string>
+    <string name="session_move_free">No run that day</string>
+    <string name="session_move_swap">Swaps with that day\'s run</string>
+    <string name="session_shorten">Shorten</string>
+    <string name="session_shorten_tile_hint">Short on time?</string>
+    <string name="session_shorten_title">How long do you have?</string>
+    <string name="session_shorten_hint">The key part stays for as long as it fits.</string>
+    <plurals name="session_shorten_to">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="session_move_lost">If your plan is rebuilt later, this move is lost.</string>
+    <string name="session_edit_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the change on the plan as it is now.</string>
+    <string name="session_edit_checking">Checking it against your plan…</string>
+    <string name="session_edit_fits">It fits</string>
+    <string name="session_edit_adjusted">It fits, with some easing</string>
+    <string name="session_edit_refused">That does not fit</string>
+    <plurals name="session_edit_more">
+        <item quantity="one">And %1$d more day</item>
+        <item quantity="other">And %1$d more days</item>
+    </plurals>
+    <string name="session_edit_apply">Change my plan</string>
+    <string name="session_edit_apply_eased">Change it, with the easing</string>
+    <string name="session_edit_cancel">Keep my plan</string>
+    <string name="session_edited">Plan changed</string>
+    <string name="session_undo">Undo</string>
+    <string name="session_undone">Your plan is back as it was</string>
+    <string name="session_plan_changed">Your plan changed in the meantime. Look at the change again.</string>
+</resources>

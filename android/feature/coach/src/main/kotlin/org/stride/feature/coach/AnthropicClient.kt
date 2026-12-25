@@ -119,20 +119,7 @@ class OkHttpAnthropicClient(
             // await() rather than execute(): cancelling the coroutine (leaving the screen) cancels the HTTP call (AUD-036).
             http.newCall(request).await().use { response ->
                 val text = response.body.string()
-                when {
-                    response.isSuccessful -> parse(text)
-
-                    response.code == 401 || response.code == 403 -> CoachLlmResult.Err(CoachLlmError.InvalidKey)
-
-                    response.code == 404 || (response.code == 400 && mentionsModel(text)) ->
-                        CoachLlmResult.Err(CoachLlmError.ModelUnavailable)
-
-                    response.code == 429 -> CoachLlmResult.Err(CoachLlmError.RateLimited)
-
-                    response.code == 529 || response.code >= 500 -> CoachLlmResult.Err(CoachLlmError.Overloaded)
-
-                    else -> CoachLlmResult.Err(CoachLlmError.Failed("HTTP ${response.code}"))
-                }
+                if (response.isSuccessful) parse(text) else CoachLlmResult.Err(errorFor(response.code, text))
             }
         } catch (_: IOException) {
             CoachLlmResult.Err(CoachLlmError.Network)
@@ -150,6 +137,15 @@ class OkHttpAnthropicClient(
         private val JSON = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
+        }
+
+        /** The coach's error for an unsuccessful HTTP [code] with [body]. */
+        internal fun errorFor(code: Int, body: String): CoachLlmError = when {
+            code == 401 || code == 403 -> CoachLlmError.InvalidKey
+            code == 404 || (code == 400 && mentionsModel(body)) -> CoachLlmError.ModelUnavailable
+            code == 429 -> CoachLlmError.RateLimited
+            code >= 500 -> CoachLlmError.Overloaded
+            else -> CoachLlmError.Failed("HTTP $code")
         }
 
         /** A 400 whose error message names the model (e.g. "model: claude-… not found"). */

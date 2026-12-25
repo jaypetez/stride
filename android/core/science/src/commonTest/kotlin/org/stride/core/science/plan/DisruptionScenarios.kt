@@ -27,8 +27,8 @@ const val HAND_THRESHOLD_MPS = 3.8
 
 val HAND = listOf("RQEEERL", "RQEEERL", "RQEEERL", "REEEERX")
 
-/** One 7-letter string per week (R rest, E easy 45, Q threshold 50, L long 90, X race 40 min). */
-fun disruptionHandPlan(spec: List<String>, phases: List<PlanPhase> = emptyList()): TrainingPlan {
+/** One 7-letter string per week (R rest, E easy 45 or [easyMin], Q threshold 50, L long 90, X race 40 min). */
+fun disruptionHandPlan(spec: List<String>, phases: List<PlanPhase> = emptyList(), easyMin: Double = 45.0): TrainingPlan {
     val end = DateKeys.addDays(D_START, spec.size * 7 - 1)
     return TrainingPlan(
         id = "hand",
@@ -46,7 +46,7 @@ fun disruptionHandPlan(spec: List<String>, phases: List<PlanPhase> = emptyList()
                         val date = DateKeys.addDays(D_START, wi * 7 + di)
                         val session = when (c) {
                             'R' -> makeSession(WorkoutType.REST, 0.0, HAND_THRESHOLD_MPS, date = date)
-                            'E' -> makeSession(WorkoutType.EASY, 45.0, HAND_THRESHOLD_MPS, date = date)
+                            'E' -> makeSession(WorkoutType.EASY, easyMin, HAND_THRESHOLD_MPS, date = date)
                             'Q' -> makeSession(WorkoutType.THRESHOLD, 50.0, HAND_THRESHOLD_MPS, date = date)
                             'L' -> makeSession(WorkoutType.LONG, 90.0, HAND_THRESHOLD_MPS, date = date)
                             else -> makeSession(WorkoutType.RACE, 40.0, HAND_THRESHOLD_MPS, date = date)

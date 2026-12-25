@@ -101,6 +101,22 @@ class MetricsPassTest {
     }
 
     @Test
+    fun walksAndHikesAreNeverScoredByPaceAndOldRowsAreRescored() {
+        val hike = run(5, 2, SportType.HIKE)
+        val activities = listOf(hike, run(6, 1))
+        val fresh = pass(activities)
+        val rows = fresh.toCompute.map { fresh.compute(it.id, null).metrics }
+        assertTrue(rows.first { it.activityId == 5L }.loadMethod != "rtss")
+        val stored = rows.map { StoredActivityMetrics(it.activityId, it.load, it.loadMethod, it.engineVersion, it.anchorsHash) }
+        assertEquals(emptyList(), pass(activities, stored, changed = emptySet(), from = "2026-12-09").toComputeIds)
+
+        val old = stored.map { if (it.activityId == 5L) it.copy(loadMethod = "rtss") else it }
+        val p = pass(activities, old, changed = emptySet(), from = "2026-12-09")
+        assertEquals(listOf(5L, 6L), p.toComputeIds)
+        assertTrue(p.fullRebuild, "every CTL/ATL after the hike changes")
+    }
+
+    @Test
     fun aRunNotInThePassIsRefused() {
         assertFailsWith<IllegalArgumentException> { pass(listOf(run(1, 1))).compute(99, null) }
     }

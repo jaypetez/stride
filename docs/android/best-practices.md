@@ -20,7 +20,7 @@ before pinning, and re-check this page when you bump the toolchain.
 - DataStore for preferences. Secrets go in DataStore encrypted with **Tink** AEAD, with the key in Android Keystore. `security-crypto` / EncryptedSharedPreferences is **deprecated**. (https://proandroiddev.com/goodbye-encryptedsharedpreferences-a-2026-migration-guide-4b819b4a537a)
 - Libraries:
   - Networking: Retrofit, OkHttp and kotlinx.serialization, with OkHttp WebSocket for chat.
-  - Images and charts: Coil 3 for images, Vico for charts.
+  - Images and charts: Coil 3 for images; charts are drawn on a Compose Canvas in `core/designsystem`.
 
 ## Platform behaviour at targetSdk 36
 - Edge-to-edge is enforced, and the opt-out flag no longer works.
