@@ -19,7 +19,9 @@ data class RaceFinish(
     /** "1:19 faster than your goal"; null without a goal time, or when the run was not the full distance. */
     val goalText: String?,
     /** At or under the goal time. */
-    val goalMet: Boolean
+    val goalMet: Boolean,
+    /** The run covered the race distance; a shorter one may be a race that was stopped. */
+    val fullDistance: Boolean
 )
 
 object RaceFinishes {
@@ -41,7 +43,8 @@ object RaceFinishes {
             distanceText = RaceText.distance(distanceM, imperial),
             paceText = RaceText.averagePace(timeSec, distanceM, imperial),
             goalText = goal?.let { goalText(it - timeSec) },
-            goalMet = goal != null && timeSec <= goal
+            goalMet = goal != null && timeSec <= goal,
+            fullDistance = whole
         )
     }
 

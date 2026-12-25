@@ -63,7 +63,9 @@ class RaceClockTest {
         val slow = assertNotNull(RaceFinishes.build(plan, 12_660.0, 42_195.0, false))
         assertEquals("1:00 slower than your goal" to false, slow.goalText to slow.goalMet)
         assertEquals("Exactly your goal time", RaceFinishes.build(plan, 12_600.0, 42_195.0, false)?.goalText)
-        assertNull(assertNotNull(RaceFinishes.build(plan, 6000.0, 20_000.0, false)).goalText, "half of it says nothing about the goal")
+        val stopped = assertNotNull(RaceFinishes.build(plan, 6000.0, 20_000.0, false))
+        assertNull(stopped.goalText, "half of it says nothing about the goal")
+        assertEquals(true to false, fast.fullDistance to stopped.fullDistance)
         assertNull(RaceFinishes.build(plan, 0.0, 42_195.0, false))
     }
 

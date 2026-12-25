@@ -35,6 +35,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.RECOVERY_MAX_DAYS
 import org.stride.core.science.plan.RecoveryRun
 import org.stride.core.science.plan.RecoverySignal
 import org.stride.core.science.plan.planSessions
@@ -116,7 +117,7 @@ class RaceHubRepository @Inject constructor(
         if (today < raceDate) return ahead(plan, raceDate, today)
         // On race day the page turns to recovery as soon as the race is known to be over.
         return combine(racePlans.observe(raceDate), finish(plan, raceDate)) { inputs, finish ->
-            val over = today > raceDate || finish != null || inputs.outcome != null
+            val over = today > raceDate || finish?.fullDistance == true || inputs.outcome != null
             if (over) inputs to finish else null
         }.distinctUntilChanged().flatMapLatest { over ->
             if (over == null) ahead(plan, raceDate, today) else passed(plan, raceDate, today, over.first, over.second)
@@ -146,7 +147,8 @@ class RaceHubRepository @Inject constructor(
     )
 
     private fun passed(plan: TrainingPlan, raceDate: String, today: String, inputs: RacePlanInputs, finish: RaceFinish?): Flow<RaceHub> {
-        val outcome = inputs.outcome ?: RaceOutcome.FINISHED.takeIf { finish != null }
+        // A run that stopped short does not count as a finish: the page asks instead.
+        val outcome = inputs.outcome ?: RaceOutcome.FINISHED.takeIf { finish?.fullDistance == true }
         // A race that was not finished gets a choice, never a block by itself; one that was not started needs none.
         val wanted = when (outcome) {
             RaceOutcome.FINISHED -> inputs.recoveryWanted != false
@@ -161,7 +163,7 @@ class RaceHubRepository @Inject constructor(
                     val runs = db.activityDao().allChronological().map { it.toModel() }.filter { it.sport.isRun }.map { a ->
                         RecoveryRun(a.localDate(clock.zone()), (a.movingTimeSec ?: a.durationSec) / SECONDS_PER_MINUTE)
                     }
-                    val low = insights.lowReadinessDays(LocalDate.parse(raceDate).plusDays(1), LocalDate.parse(today))
+                    val low = lowDays(raceDate, today)
                     val signals = low.map { RecoverySignal(it, lowReadiness = true) }
                     RecoveryScreens.build(RecoveryInputs(today, plan, raceRun = true, runs = runs, signals = signals))
                 }
@@ -177,6 +179,13 @@ class RaceHubRepository @Inject constructor(
                 recovery = recovery
             )
         }
+    }
+
+    /** The rough days since the race, over twice the longest block at most: later ones cannot make it longer. */
+    private suspend fun lowDays(raceDate: String, today: String): List<String> {
+        val race = LocalDate.parse(raceDate)
+        val last = minOf(LocalDate.parse(today), race.plusDays(2L * RECOVERY_MAX_DAYS))
+        return insights.lowReadinessDays(race.plusDays(1), last)
     }
 
     /** The run of the race: one that Records calls a race on that day, else the run matched to the plan's race session. */
