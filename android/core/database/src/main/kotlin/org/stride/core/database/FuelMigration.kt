@@ -4,11 +4,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * v8 to v9 (Android revamp, lane fuel): fuel products, the practice log, the chosen race rate and race checklists. All
- * four start empty; no existing table changes. The statements match the exported 9.json, so a migrated schema equals a
+ * v7 to v8 (Android revamp, lane fuel): fuel products, the practice log, the chosen race rate and race checklists. All
+ * four start empty; no existing table changes. The statements match the exported 8.json, so a migrated schema equals a
  * fresh install.
  */
-val FUEL_MIGRATION_8_9 = object : Migration(8, 9) {
+val FUEL_MIGRATION_7_8 = object : Migration(7, 8) {
     override fun migrate(db: SupportSQLiteDatabase) {
         FUEL_TABLES_SQL.forEach(db::execSQL)
     }

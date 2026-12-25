@@ -3,8 +3,8 @@ package org.stride.core.database
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** v9 to v10 (Android revamp, lane ui-race): the runner's race plan. Starts empty; no existing table changes. */
-val RACE_PLAN_MIGRATION_9_10 = object : Migration(9, 10) {
+/** v11 to v12 (Android revamp, lane ui-race): the runner's race plan. Starts empty; no existing table changes. */
+val RACE_PLAN_MIGRATION_11_12 = object : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
         RACE_PLAN_TABLES_SQL.forEach(db::execSQL)
     }

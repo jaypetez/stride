@@ -45,6 +45,7 @@ import {
   danielsPlanInputs,
   type PlanHistoryRun,
 } from './plan-inputs';
+import { keepOnReplan } from './plan-keep';
 import { BUILD_MIN_WEEKS, makeSession, thresholdFromSession } from './planner';
 import type { DanielsAllocationOptions } from './season';
 
@@ -293,10 +294,27 @@ export function replan(
       chosen.errors,
     );
   }
+  // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
+  const kept = keepOnReplan(plan, chosen.plan, progress, {
+    asOf,
+    runs: opts.runs,
+    experienceLevel: opts.athleteContext?.experienceLevel,
+  });
+  if (kept && !kept.validation.valid) {
+    const errors = kept.validation.violations.filter((v) => v.severity === 'error');
+    throw new ReplanError(
+      'guardrail-failed',
+      `The re-planned weeks do not pass the guardrails:\n${errors.map((v) => `${v.rule}: ${v.message}`).join('\n')}`,
+      errors,
+    );
+  }
   return {
-    plan: chosen.plan,
+    plan: kept?.plan ?? chosen.plan,
     progress: replanProgress(chosen.plan, progress, chosen.regenerated),
-    validation: { ...chosen.validation, repaired: chosen.repairs.length > 0 },
+    validation: {
+      ...(kept?.validation ?? chosen.validation),
+      repaired: chosen.repairs.length > 0,
+    },
     inputs: chosen.inputs,
     replannedFrom: chosen.plan.replannedFrom ?? asOf,
     fromWeek: chosen.fromWeek,

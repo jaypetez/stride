@@ -1,0 +1,387 @@
+{
+  "meta": {
+    "generator": "android/core/shared WeekReviewGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The week review as text (RVP) for the demo season with a saved plan."
+  },
+  "cases": [
+    {
+      "name": "a finished week",
+      "fn": "weekReviewModel",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, plan progress and plan) with the demo wellness",
+        "weekStart": "2026-11-30",
+        "today": "2026-12-10",
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "weekStart": "2026-11-30",
+        "weekEnd": "2026-12-06",
+        "inProgress": false,
+        "hasPlan": true,
+        "headline": "You did 6 of the 7 things the plan asked for, rest days included.",
+        "lines": [
+          "2 rest days taken as planned. Rest is when your body gets stronger.",
+          "1 session did not happen. The plan carries on from here; there is nothing to make up.",
+          "Your sleep was about normal for you.",
+          "Your resting heart rate was normal for you.",
+          "1 new record this week."
+        ],
+        "keptText": "6 of 7",
+        "keptFraction": 0.8571428571428571,
+        "tiles": [
+          {
+            "label": "Distance",
+            "valueText": "45.1 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.9402033502791899
+          },
+          {
+            "label": "Time",
+            "valueText": "4h 5m",
+            "plannedText": "4h 36m",
+            "fraction": 0.8865569024787407
+          },
+          {
+            "label": "Runs",
+            "valueText": "4"
+          },
+          {
+            "label": "Training load",
+            "valueText": "406"
+          }
+        ],
+        "keySessions": [
+          {
+            "key": "2026-12-01.0",
+            "date": "2026-12-01",
+            "title": "20 min steady T",
+            "stateText": "Partly done",
+            "activityId": 9000000110,
+            "resultStatus": "cut_short",
+            "resultStatusText": "Cut short",
+            "resultText": "The faster part was cut short."
+          },
+          {
+            "key": "2026-12-03.0",
+            "date": "2026-12-03",
+            "title": "8 × 200 m R w/200 m jg",
+            "stateText": "Done",
+            "activityId": 9000000111,
+            "resultStatus": "a_little_fast",
+            "resultStatusText": "A little fast",
+            "resultText": "1 of 8 faster parts on target; 5 a little fast, 1 a little slow, 1 not found in the data."
+          },
+          {
+            "key": "2026-12-06.0",
+            "date": "2026-12-06",
+            "title": "Long run (80 min)",
+            "stateText": "Done",
+            "activityId": 9000000113,
+            "resultStatus": "on_target",
+            "resultStatusText": "On target",
+            "resultText": "Longer than planned. Keep the next easy day easy."
+          }
+        ],
+        "vitals": [
+          {
+            "label": "Sleep",
+            "valueText": "7h 12m",
+            "normalText": "7h 18m",
+            "word": "normal",
+            "text": "Your sleep was about normal for you."
+          },
+          {
+            "label": "Resting heart rate",
+            "valueText": "50 bpm",
+            "normalText": "48 bpm",
+            "word": "normal",
+            "text": "Your resting heart rate was normal for you."
+          }
+        ],
+        "records": [
+          {
+            "date": "2026-12-02",
+            "label": "5 km",
+            "timeText": "21:02",
+            "detailText": "28 s faster than before"
+          }
+        ],
+        "planChanges": [],
+        "nextWeekDistanceText": "48.0 km",
+        "nextSessions": [
+          {
+            "key": "2026-12-08.0",
+            "date": "2026-12-08",
+            "title": "20 min steady T",
+            "whyText": "Faster running",
+            "detailText": "8.6 km · 44m"
+          },
+          {
+            "key": "2026-12-10.0",
+            "date": "2026-12-10",
+            "title": "7-8 × 2 min H w/1 min jg",
+            "whyText": "Faster running",
+            "detailText": "7.5 km · 39m"
+          },
+          {
+            "key": "2026-12-13.0",
+            "date": "2026-12-13",
+            "title": "15 min E + 50 min M + 10 min E",
+            "whyText": "Faster running",
+            "detailText": "14.4 km · 1h 15m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a finished week in miles",
+      "fn": "weekReviewModel",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, plan progress and plan) with the demo wellness",
+        "weekStart": "2026-11-30",
+        "today": "2026-12-10",
+        "zone": "UTC",
+        "units": "imperial"
+      },
+      "output": {
+        "weekStart": "2026-11-30",
+        "weekEnd": "2026-12-06",
+        "inProgress": false,
+        "hasPlan": true,
+        "headline": "You did 6 of the 7 things the plan asked for, rest days included.",
+        "lines": [
+          "2 rest days taken as planned. Rest is when your body gets stronger.",
+          "1 session did not happen. The plan carries on from here; there is nothing to make up.",
+          "Your sleep was about normal for you.",
+          "Your resting heart rate was normal for you.",
+          "1 new record this week."
+        ],
+        "keptText": "6 of 7",
+        "keptFraction": 0.8571428571428571,
+        "tiles": [
+          {
+            "label": "Distance",
+            "valueText": "28.0 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.9402033502791899
+          },
+          {
+            "label": "Time",
+            "valueText": "4h 5m",
+            "plannedText": "4h 36m",
+            "fraction": 0.8865569024787407
+          },
+          {
+            "label": "Runs",
+            "valueText": "4"
+          },
+          {
+            "label": "Training load",
+            "valueText": "406"
+          }
+        ],
+        "keySessions": [
+          {
+            "key": "2026-12-01.0",
+            "date": "2026-12-01",
+            "title": "20 min steady T",
+            "stateText": "Partly done",
+            "activityId": 9000000110,
+            "resultStatus": "cut_short",
+            "resultStatusText": "Cut short",
+            "resultText": "The faster part was cut short."
+          },
+          {
+            "key": "2026-12-03.0",
+            "date": "2026-12-03",
+            "title": "8 × 200 m R w/200 m jg",
+            "stateText": "Done",
+            "activityId": 9000000111,
+            "resultStatus": "a_little_fast",
+            "resultStatusText": "A little fast",
+            "resultText": "1 of 8 faster parts on target; 5 a little fast, 1 a little slow, 1 not found in the data."
+          },
+          {
+            "key": "2026-12-06.0",
+            "date": "2026-12-06",
+            "title": "Long run (80 min)",
+            "stateText": "Done",
+            "activityId": 9000000113,
+            "resultStatus": "on_target",
+            "resultStatusText": "On target",
+            "resultText": "Longer than planned. Keep the next easy day easy."
+          }
+        ],
+        "vitals": [
+          {
+            "label": "Sleep",
+            "valueText": "7h 12m",
+            "normalText": "7h 18m",
+            "word": "normal",
+            "text": "Your sleep was about normal for you."
+          },
+          {
+            "label": "Resting heart rate",
+            "valueText": "50 bpm",
+            "normalText": "48 bpm",
+            "word": "normal",
+            "text": "Your resting heart rate was normal for you."
+          }
+        ],
+        "records": [
+          {
+            "date": "2026-12-02",
+            "label": "5 km",
+            "timeText": "21:02",
+            "detailText": "28 s faster than before"
+          }
+        ],
+        "planChanges": [],
+        "nextWeekDistanceText": "29.8 mi",
+        "nextSessions": [
+          {
+            "key": "2026-12-08.0",
+            "date": "2026-12-08",
+            "title": "20 min steady T",
+            "whyText": "Faster running",
+            "detailText": "5.4 mi · 44m"
+          },
+          {
+            "key": "2026-12-10.0",
+            "date": "2026-12-10",
+            "title": "7-8 × 2 min H w/1 min jg",
+            "whyText": "Faster running",
+            "detailText": "4.7 mi · 39m"
+          },
+          {
+            "key": "2026-12-13.0",
+            "date": "2026-12-13",
+            "title": "15 min E + 50 min M + 10 min E",
+            "whyText": "Faster running",
+            "detailText": "8.9 mi · 1h 15m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the week in progress",
+      "fn": "weekReviewModel",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, plan progress and plan) with the demo wellness",
+        "weekStart": "2026-12-07",
+        "today": "2026-12-10",
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "weekStart": "2026-12-07",
+        "weekEnd": "2026-12-13",
+        "inProgress": true,
+        "hasPlan": true,
+        "headline": "You did 3 of the 4 things the plan asked for so far, rest days included.",
+        "lines": [
+          "1 rest day taken as planned. Rest is when your body gets stronger.",
+          "1 session did not happen. The plan carries on from here; there is nothing to make up.",
+          "Your sleep was about normal for you.",
+          "Your resting heart rate was normal for you."
+        ],
+        "keptText": "3 of 4",
+        "keptFraction": 0.75,
+        "tiles": [
+          {
+            "label": "Distance",
+            "valueText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.42579744567368794
+          },
+          {
+            "label": "Time",
+            "valueText": "1h 46m",
+            "plannedText": "4h 23m",
+            "fraction": 0.4027355623100304
+          },
+          {
+            "label": "Runs",
+            "valueText": "2"
+          },
+          {
+            "label": "Training load",
+            "valueText": "179"
+          }
+        ],
+        "keySessions": [
+          {
+            "key": "2026-12-08.0",
+            "date": "2026-12-08",
+            "title": "20 min steady T",
+            "stateText": "Partly done",
+            "activityId": 9000000115,
+            "resultStatus": "cut_short",
+            "resultStatusText": "Cut short",
+            "resultText": "The faster part was cut short."
+          },
+          {
+            "key": "2026-12-10.0",
+            "date": "2026-12-10",
+            "title": "7-8 × 2 min H w/1 min jg",
+            "stateText": "Done",
+            "activityId": 9000000116,
+            "resultStatus": "cut_short",
+            "resultStatusText": "Cut short",
+            "resultText": "Of 5 faster parts: 1 a little fast, 1 a little slow, 2 cut short, 1 not found in the data."
+          },
+          {
+            "key": "2026-12-13.0",
+            "date": "2026-12-13",
+            "title": "15 min E + 50 min M + 10 min E",
+            "stateText": "Still to come"
+          }
+        ],
+        "vitals": [
+          {
+            "label": "Sleep",
+            "valueText": "7h 24m",
+            "normalText": "7h 18m",
+            "word": "normal",
+            "text": "Your sleep was about normal for you."
+          },
+          {
+            "label": "Resting heart rate",
+            "valueText": "47 bpm",
+            "normalText": "48 bpm",
+            "word": "normal",
+            "text": "Your resting heart rate was normal for you."
+          }
+        ],
+        "records": [],
+        "planChanges": [],
+        "nextWeekDistanceText": "48.0 km",
+        "nextSessions": [
+          {
+            "key": "2026-12-15.0",
+            "date": "2026-12-15",
+            "title": "20 min steady T",
+            "whyText": "Faster running",
+            "detailText": "8.6 km · 44m"
+          },
+          {
+            "key": "2026-12-17.0",
+            "date": "2026-12-17",
+            "title": "4 × 300 m R w/300 m jg + 1 × 400 m R",
+            "whyText": "Faster running",
+            "detailText": "7.1 km · 37m"
+          },
+          {
+            "key": "2026-12-20.0",
+            "date": "2026-12-20",
+            "title": "Long run (87 min)",
+            "whyText": "The long run of the week",
+            "detailText": "14.4 km · 1h 27m"
+          }
+        ]
+      }
+    }
+  ]
+}

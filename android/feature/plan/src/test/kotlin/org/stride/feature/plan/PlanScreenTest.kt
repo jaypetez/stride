@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
@@ -173,5 +177,23 @@ class PlanScreenTest {
         compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onShareCalendar = { shared++ })) } }
         compose.onNodeWithContentDescription(context.getString(R.string.plan_add_to_calendar)).performClick()
         assertEquals(1, shared)
+    }
+
+    @Test
+    fun anUnreadablePlanSaysSoAboveTheFormAndOffersACopy() {
+        var saves = 0
+        val state = PlanUiState(
+            isLoading = false,
+            today = "2026-12-09",
+            unreadable = UnreadablePlanReason.DAMAGED_FILE,
+            form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
+            earliestRaceDate = LocalDate.parse("2026-12-13")
+        )
+        compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onSaveUnreadableCopy = { saves++ })) } }
+        compose.onNodeWithTag(PLAN_UNREADABLE_TAG).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.plan_unreadable_title)).assertIsDisplayed()
+        compose.onNodeWithTag(PLAN_UNREADABLE_SAVE_TAG).performClick()
+        assertEquals(1, saves)
+        compose.onNodeWithText(context.getString(R.string.plan_create)).assertExists()
     }
 }

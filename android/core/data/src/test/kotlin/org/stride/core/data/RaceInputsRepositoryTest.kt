@@ -100,7 +100,7 @@ class RaceInputsRepositoryTest {
     @Test
     fun theExportHoldsThemOnlyWhenThereAreSome() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()
-        val exporter = DataExporter(s.env.holder, s.env.prefs, s.env.clock, s.dispatcher)
+        val exporter = DataExporter(s.env.holder, s.env.prefs, s.env.clock, s.env.plans, s.env.progress, s.dispatcher)
         val plain = exporter.exportJson()
         assertTrue("timeTrials" !in plain && "raceConditions" !in plain)
         s.inputs.addTimeTrial(TimeTrialEntry(s.env.clock.today().toString(), 5000.0, 1300.0))

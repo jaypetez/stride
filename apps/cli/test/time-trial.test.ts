@@ -49,6 +49,15 @@ function output(): string {
 }
 
 describe('timeTrialAddCommand', () => {
+  it('records the result and shows the red flags of its note (#1061)', async () => {
+    await timeTrialAddCommand({ distance: '5000', time: '20:00', note: 'chest pain at the end' });
+    expect(errSpy.mock.calls.flat().join('\n')).toMatch(/STOP — .*Stop exercising/);
+    expect(output()).toContain('Saved time trial');
+    expect(await new LocalStore(dir).loadTimeTrials()).toHaveLength(1);
+    await timeTrialAddCommand({ distance: '3000', time: '11:00', note: 'windy', json: true });
+    expect(lastJson().flags).toEqual([]);
+  });
+
   it('saves a time trial and resolves it as the current VDOT (--json)', async () => {
     await timeTrialAddCommand({ distance: '5000', time: '20:00', json: true });
     const out = lastJson();

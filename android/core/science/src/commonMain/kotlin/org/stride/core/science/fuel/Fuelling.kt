@@ -14,7 +14,7 @@ import org.stride.core.science.util.toFixed
 /*
  * Carbohydrate during long runs and the race, gut training and drinking. Mirrors
  * packages/core/src/science/fuelling.ts, pinned by fuelling.json. Sources, evidence strength and limits:
- * docs/science/fuelling.md. General information, not medical advice: no fluid target, no sodium, caffeine or
+ * docs/evidence/fuelling.md. General information, not medical advice: no fluid target, no sodium, caffeine or
  * supplement dose, and body weight is only used to measure sweat loss.
  */
 

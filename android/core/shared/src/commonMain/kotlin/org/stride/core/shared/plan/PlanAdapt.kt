@@ -33,6 +33,7 @@ import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
@@ -68,7 +69,11 @@ data class AdaptLoadRow(val date: String, val load: Double, val ctl: Double, val
 /**
  * What the loop reads from the store (IOS-047): the resolved profile, every activity oldest first, the stored plan
  * progress, the resolved race results, resting HR for the last [PlanAdapt.WELLNESS_LOOKBACK_DAYS] days and the
- * daily-load series sorted by date.
+ * daily-load series (total load, every sport) sorted by date.
+ *
+ * [readiness] replaces the readiness the plan rules read, by day: Android passes readiness v2
+ * (`RecoveryReadiness.byDate`), iOS nothing and keeps v1. [runningLoads] is the same series from runs alone
+ * (`runningLoadRows`): it seeds the limits on running, which other sports must not raise; null uses [dailyLoads].
  */
 class AdaptSources(
     val profile: AthleteProfile,
@@ -77,6 +82,8 @@ class AdaptSources(
     val races: List<ResolvedRaceResult>,
     val wellness: List<WellnessDay>,
     val dailyLoads: List<AdaptLoadRow>,
+    val readiness: Map<String, DayReadiness?>? = null,
+    val runningLoads: List<AdaptLoadRow>? = null,
     /** The athlete's typed-in time trials and race conditions, for the VDOT resolver. */
     val vdotInputs: VdotUserInputs = VdotUserInputs()
 )
@@ -91,7 +98,8 @@ class AdaptInputs internal constructor(
     val wellness: List<WellnessDay>,
     val flags: List<CheckpointFlag>,
     val readiness: Map<String, DayReadiness?>,
-    val dailyLoads: List<AdaptLoadRow>
+    /** The series the plan's ramp cap is seeded from. */
+    val rampLoads: List<AdaptLoadRow>
 )
 
 /**
@@ -173,8 +181,9 @@ object PlanAdapt {
             resolved = resolved,
             wellness = wellness,
             flags = readinessFlags(wellness, DateKeys.addDays(today, -CHECKPOINT_FLAG_LOOKBACK_DAYS), today),
-            readiness = readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
-            dailyLoads = sources.dailyLoads
+            // The one switch between readiness v2 (Android) and v1 (iOS).
+            readiness = sources.readiness ?: readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
+            rampLoads = sources.runningLoads ?: sources.dailyLoads
         )
     }
 
@@ -313,9 +322,9 @@ object PlanAdapt {
     }
 
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
-    private fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
+    internal fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
         val seedDay = DateKeys.addDays(replanWeekStart(plan, today), -1)
-        val seed = inputs.dailyLoads.lastOrNull { it.date <= seedDay }
+        val seed = inputs.rampLoads.lastOrNull { it.date <= seedDay }
         return AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
     }
 
@@ -434,7 +443,7 @@ object PlanAdapt {
         val adapted = g.result.plan
         if (!g.result.changed || adapted == null || adapted == stored.plan) return Step.Unchanged
         if (g.result.validation?.valid == false) return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
-        val next = revision(stored, adapted, inputs, today)
+        val next = revision(stored, adapted, inputs, today, before = stored.plan)
             ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
         return Step.Saved(
             next,
@@ -446,16 +455,56 @@ object PlanAdapt {
      * The new revision with a guardrail context it passes: the saved one (it keeps the plan's CTL seed), else the
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
+     *
+     * A plan the athlete changed (own races, days off, pain rest, or findings kept by an earlier edit) may also keep
+     * findings about running already done, worked out again here. [before] is the plan only eased here; null after a
+     * rebuild, which starts without anything kept before.
      */
-    private fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
+    private fun revision(
+        stored: AdaptPlan,
+        plan: TrainingPlan,
+        inputs: AdaptInputs,
+        today: String,
+        before: TrainingPlan? = null
+    ): AdaptPlan? {
+        val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
+        return when {
+            ctx != null -> AdaptPlan(plan, ctx)
+            plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
+            else -> editedRevision(stored, plan, inputs, today, before)
+        }
+    }
+
+    /**
+     * The new revision after the athlete's own edit. Less running in a week can leave a run already done over its
+     * share of it, which no edit can change: the context records those findings ([acceptedFindings]), and the ones
+     * [before] (the plan it was edited from; null after a rebuild) already had. Null when a day ahead breaks a limit.
+     */
+    internal fun editedRevision(
+        stored: AdaptPlan,
+        plan: TrainingPlan,
+        inputs: AdaptInputs,
+        today: String,
+        before: TrainingPlan?
+    ): AdaptPlan? = contexts(stored, inputs, today)
+        .mapNotNull { ctx -> acceptedFindings(plan, inputs.progress, today, ctx, before)?.let { ctx.copy(accepted = it.ifEmpty { null }) } }
+        .minByOrNull { it.accepted?.size ?: 0 }
+        ?.let { AdaptPlan(plan, it) }
+
+    /**
+     * The guardrail contexts a revision may pass: the saved one, then the real runs before today. Findings kept for the
+     * saved plan are left out: they are worked out again for each revision.
+     */
+    private fun contexts(stored: AdaptPlan, inputs: AdaptInputs, today: String): List<PlanGuardrailContext> {
         val real = inputs.runs
             .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < today }
             // Rounded half up, as Android's Math.round.
             .map { RecentRun(DateKeys.toDateKey(it.date), floor(it.distanceM + HALF)) }
             .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
-        val candidates = listOf(stored.context, PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
-        val ctx = candidates.firstOrNull { validatePlan(plan, it).valid } ?: return null
-        return AdaptPlan(plan, ctx)
+        return listOf(
+            stored.context.copy(accepted = null),
+            PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real)
+        )
     }
 
     private const val HALF = 0.5

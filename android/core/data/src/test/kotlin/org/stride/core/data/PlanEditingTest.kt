@@ -1,0 +1,208 @@
+package org.stride.core.data
+
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PlanSaveResult
+import org.stride.core.data.plan.UndoResult
+import org.stride.core.database.toEntity
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.science.plan.neverAddsLoad
+import org.stride.core.science.plan.planSessions
+import org.stride.core.shared.plan.SessionAction
+import org.stride.core.shared.plan.SessionState
+
+/** The athlete's own plan changes over the real repositories: week one is run, today is the plan's second Monday. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PlanEditingTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val severe = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false)
+
+    private fun TestScope.env() = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+
+    private fun TestScope.editing(env: TestEnv) =
+        PlanEditing(env.plans, env.adaptation, env.progress, env.prefs, env.clock, UnconfinedTestDispatcher(testScheduler))
+
+    private suspend fun TestEnv.plan(): TrainingPlan {
+        clock.instant = PLAN_CREATED_AT
+        val created = plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-10")))
+        val plan = assertIs<PlanResult.Created>(created).plan
+        clock.instant = Instant.parse("${TODAY}T07:00:00Z")
+        db.activityDao().upsert(planRuns(plan, LocalDate.parse(TODAY)).map { it.toEntity(clock.zone()) })
+        progress.refresh()
+        return plan
+    }
+
+    private fun TrainingPlan.nextRun() = planSessions(this).first { it.date > TODAY }
+
+    @Test
+    fun anEditIsSavedOnlyOnConfirmationAndUndone() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val run = plan.nextRun()
+
+        val draft = assertNotNull(editing.preview(PlanEditRequest.Skip(run.date)))
+        assertTrue(draft.preview.canApply, draft.preview.message)
+        assertEquals(plan, env.plans.current()?.plan, "a preview saves nothing")
+
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(draft)).plan
+        assertEquals(2, saved.revision)
+        assertEquals(saved, env.plans.current()?.plan)
+        assertTrue(neverAddsLoad(plan, saved, env.progress.progress.first(), TODAY))
+        assertEquals(planSessions(plan).filter { it.date < TODAY }, planSessions(saved).filter { it.date < TODAY })
+        // The same draft again is stale, and so is one made before another change.
+        assertEquals(PlanSaveResult.PlanChanged, editing.apply(draft))
+        assertEquals(saved, env.plans.current()?.plan)
+
+        assertIs<UndoResult.Restored>(editing.undo())
+        assertEquals(plan, env.plans.current()?.plan)
+    }
+
+    @Test
+    fun aRefusedEditHasNothingToSave() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        assertNull(editing.preview(PlanEditRequest.Skip(TODAY)), "no plan")
+        env.plan()
+        val draft = assertNotNull(editing.preview(PlanEditRequest.Skip("2026-11-03")))
+        assertEquals(PlanEditStatus.REFUSED, draft.preview.status)
+        assertEquals(PlanSaveResult.NothingToSave, editing.apply(draft))
+    }
+
+    @Test
+    fun aNewRaceDateFollowsOnTheProfileAndBack() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        env.plan()
+        val draft = assertNotNull(editing.preview(PlanEditRequest.Goal(date = "2027-01-17")))
+        assertTrue(draft.preview.canApply, draft.preview.message)
+        editing.apply(draft)
+        assertEquals("2027-01-17", env.prefs.current().profile.raceGoal?.date)
+        assertEquals("2027-01-17", env.plans.current()?.plan?.endDate)
+        editing.undo()
+        assertEquals("2027-01-10", env.prefs.current().profile.raceGoal?.date)
+    }
+
+    @Test
+    fun aPainCheckInRestsThePlanAndAReplanKeepsTheRest() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val none = editing.previewPain(severe)
+        assertEquals(PainLevel.STOP, none.checkIn.level)
+        assertEquals(PlanSaveResult.NothingToSave, editing.apply(none), "advice without a plan")
+
+        val plan = env.plan()
+        val draft = editing.previewPain(severe)
+        assertFalse(draft.checkIn.runToday)
+        assertTrue(draft.checkIn.canApply)
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(draft)).plan
+        assertTrue(neverAddsLoad(plan, saved, env.progress.progress.first(), TODAY))
+
+        env.adaptation.replanNow()
+        val week = assertNotNull(editing.week().first())
+        assertTrue(week.days.all { d -> d.sessions.all { it.state == SessionState.REST } }, "a re-plan keeps the rest: $week")
+        assertEquals("Resting because of pain", week.days.first().note)
+    }
+
+    @Test
+    fun aDeletedPlanComesBackWithItsProgress() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        assertFalse(editing.delete(), "no plan")
+        val plan = env.plan()
+        val key = planSessions(plan).first().key
+        env.progress.mark(key, PlanProgressAction.SKIPPED)
+        val stored = env.plans.current()
+        val progress = env.progress.progress.first()
+
+        assertTrue(editing.delete())
+        assertNull(env.plans.current())
+        assertTrue(env.db.planProgressDao().entries(plan.id).isEmpty())
+        assertTrue(editing.canRestoreDeleted.first())
+        assertEquals(plan, editing.restoreDeleted())
+        assertEquals(stored, env.plans.current())
+        assertEquals(progress, env.progress.progress.first())
+        assertFalse(editing.canRestoreDeleted.first())
+
+        // A new plan, or deleting for good, drops the kept copy.
+        editing.delete()
+        env.plan()
+        assertFalse(editing.canRestoreDeleted.first())
+        assertNull(editing.restoreDeleted())
+        editing.delete()
+        env.plans.delete()
+        assertFalse(editing.canRestoreDeleted.first())
+    }
+
+    @Test
+    fun wipingTheAppDropsTheKeptDeletedPlan() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        env.plan()
+        editing.delete()
+        assertTrue(editing.canRestoreDeleted.first())
+
+        env.plans.wipe()
+        assertFalse(editing.canRestoreDeleted.first())
+        assertNull(editing.restoreDeleted())
+        assertNull(env.plans.current())
+    }
+
+    @Test
+    fun theWeekAndSessionFollowThePlan() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        assertNull(editing.week().first())
+        val plan = env.plan()
+        val week = assertNotNull(editing.week().first())
+        assertEquals(2, week.weekNumber)
+        assertTrue(week.isCurrent)
+        val last = assertNotNull(editing.week(1).first())
+        assertTrue(last.totals.doneRuns > 0)
+
+        val done = assertNotNull(editing.session(planSessions(plan).first().key) { "hint" }.first())
+        assertEquals(SessionState.DONE, done.state)
+        assertNotNull(done.matchedRunId)
+        assertEquals("hint", done.fuelHint)
+        assertFalse(SessionAction.MOVE in done.actions)
+        val ahead = assertNotNull(editing.session(plan.nextRun().key).first())
+        assertTrue(ahead.actions.containsAll(listOf(SessionAction.MOVE, SessionAction.SHORTEN, SessionAction.SKIP)))
+    }
+
+    private companion object {
+        /** The plan's second Monday. */
+        const val TODAY = "2026-11-09"
+    }
+}

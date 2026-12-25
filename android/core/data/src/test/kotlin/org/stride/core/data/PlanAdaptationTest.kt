@@ -33,6 +33,7 @@ import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.gapKey
 import org.stride.core.data.plan.inTaper
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
@@ -260,17 +261,17 @@ class PlanAdaptationTest {
     }
 
     @Test
-    fun lowReadinessDefersTodayReadOnlyAndNeverAddsLoad() = runTest(UnconfinedTestDispatcher()) {
+    fun twoSignalsOutsideTheirBandDeferTodayReadOnlyAndNeverAddLoad() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val plan = env.buildPlan()
         val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
         env.runPlanBefore(plan, qDay)
-        // A month of steady resting HR, then three mornings well above it.
+        // Weeks of steady resting HR and HRV, then three mornings well off both.
         val today = LocalDate.parse(qDay)
         env.db.wellnessDao().upsert(
             (0L..34L).map { back ->
                 val d = today.minusDays(back)
-                wellness(d.toString(), if (back <= 2) 64 else 48)
+                wellness(d.toString(), if (back <= 2) 64 else 48, hrv = if (back <= 2) 25.0 else 60.0)
             }
         )
         env.at(qDay)
@@ -287,6 +288,26 @@ class PlanAdaptationTest {
         val state = assertNotNull(env.adaptation.state.first())
         assertEquals(view, state.today)
         assertTrue(!state.canUndo && state.lastChange == null)
+    }
+
+    @Test
+    fun oneRaisedSignalAloneKeepsTheSession() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
+        env.runPlanBefore(plan, qDay)
+        val today = LocalDate.parse(qDay)
+        env.db.wellnessDao().upsert((0L..34L).map { back -> wellness(today.minusDays(back).toString(), if (back <= 2) 64 else 48, 60.0) })
+        env.at(qDay)
+
+        val view = assertNotNull(assertNotNull(env.sync()).today)
+        assertNull(view.deferred)
+        assertEquals(view.planned, view.today)
+        // The same day with a clear self-report moves or eases it.
+        env.db.selfReportDao().upsert(SelfReportEntity(qDay, energy = 1, soreness = 2, stress = 2, recordedAt = "${qDay}T06:00:00Z"))
+        val eased = assertNotNull(env.adaptation.todayView())
+        assertTrue(eased.deferred != null || eased.deload, eased.reasons.toString())
+        assertTrue(neverAddsLoad(plan, eased.plan!!, env.progress.progress.first(), qDay))
     }
 
     @Test
@@ -347,5 +368,6 @@ class PlanAdaptationTest {
         assertNotNull(env.adaptation.adaptIfNewDay())
     }
 
-    private fun wellness(date: String, rhr: Int) = DailyWellness(date = date, restingHr = rhr).toEntity()
+    private fun wellness(date: String, rhr: Int, hrv: Double? = null) =
+        DailyWellness(date = date, restingHr = rhr, hrvLastNightMs = hrv).toEntity()
 }

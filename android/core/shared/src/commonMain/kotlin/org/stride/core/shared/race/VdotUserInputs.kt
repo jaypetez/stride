@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.science.heat.heatConditionsError
 import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.race.ResolvedRaceResult
+import org.stride.core.science.run.RunConditions
 import org.stride.core.science.util.jsMathRound
 import org.stride.core.science.vdot.VDOT_MAX_DISTANCE_M
 import org.stride.core.science.vdot.VDOT_MAX_DURATION_SEC
@@ -19,6 +20,9 @@ import org.stride.core.science.vdot.VdotTimeTrial
 @Serializable
 data class RaceConditions(val altitudeM: Double? = null, val tempC: Double? = null, val dewPointC: Double? = null) {
     val isEmpty: Boolean get() = altitudeM == null && tempC == null && dewPointC == null
+
+    /** The weather for the heat table, which needs both numbers; null when either is missing, so heat is not known. */
+    fun weather(): RunConditions? = if (tempC != null && dewPointC != null) RunConditions(tempC, dewPointC) else null
 }
 
 /**
