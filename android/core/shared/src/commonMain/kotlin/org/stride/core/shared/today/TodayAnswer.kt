@@ -237,7 +237,8 @@ private fun planAnswer(
     // The first session still to run leads; with none left, the last one done, then the last one skipped.
     val lead = views.firstOrNull { !it.done && !it.skipped } ?: views.lastOrNull { it.done } ?: views.lastOrNull()
         ?: return TodayAnswer(TodayAnswerKind.REST, plan.date, change = change)
-    if (held && lead.session.type == WorkoutType.RACE && !lead.done && !lead.skipped) {
+    val open = !lead.done && !lead.skipped
+    if (held && open && lead.session.type == WorkoutType.RACE) {
         // The plan keeps the race, but nobody races while a check-in holds: the day says so and offers no run.
         val why = SessionChange(SessionChangeKind.REST, "No racing today", lead.session.rationale, planned = lead.title)
         return TodayAnswer(TodayAnswerKind.REST, plan.date, change = why)

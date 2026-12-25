@@ -1,5 +1,10 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.data.plan.KeptCheckIn
+import kotlin.test.assertTrue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -90,6 +95,38 @@ class TodayScreenTest {
         compose.onNodeWithTag(ADJUST_TAG).performClick()
         compose.onNodeWithTag("$ADJUST_TAG.plan").performClick()
         assertEquals(listOf("${answer.date}/${answer.session?.index}", "edit"), opened)
+    }
+
+    /**
+     * A new process on the next day has only the saved answer: the stop still says once, first, when to call for help, and
+     * is no longer a slip to take back.
+     */
+    @Test
+    fun aCardiacStopSaysWhenToCallForHelpAfterARestart() = assertCallsForHelpOnce(restartedWithACardiacAnswer { openPlanDay(::isQuality) })
+
+    /** The same before the first sync, when there is nothing else to show. */
+    @Test
+    fun aCardiacStopWithoutRunsSaysWhenToCallForHelpAfterARestart() = assertCallsForHelpOnce(restartedWithACardiacAnswer {})
+
+    /** Should the hero ever not be the stop, the card says it instead. */
+    @Test
+    fun withoutTheStopHeroTheCardSaysWhenToCallForHelp() {
+        val state = restartedWithACardiacAnswer { openPlanDay(::isQuality) }
+        assertCallsForHelpOnce(state.copy(content = null))
+    }
+
+    private fun restartedWithACardiacAnswer(prepare: suspend DemoDataFixture.() -> Unit) = todayState(tmp.root) {
+        prepare()
+        val yesterday = clock.today().minusDays(1).toString()
+        checkIns.write(KeptCheckIn.Answer(CheckInAnswer(IllnessKind.CARDIAC, yesterday, yesterday)), demo = holder.isDemo)
+    }
+
+    private fun assertCallsForHelpOnce(state: TodayUiState) {
+        assertTrue(state.hold.stopped)
+        show(state)
+        compose.onNodeWithTag(TestTags.CHECK_IN_HOLD).assertIsDisplayed()
+        compose.onAllNodesWithText("call your local emergency number", substring = true).assertCountEquals(1)
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_TAKE_BACK).assertCountEquals(0)
     }
 
     /** A check-in that cannot be read is the one stop that is answered again, from the hero. */

@@ -395,7 +395,7 @@ class TodayViewModelTest {
     fun anUnreadableCheckInStopsUntilItIsAnsweredAgain() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         val date = fx.openPlanDay(::isQuality)
-        fx.checkIns.write(KeptCheckIn.Unreadable, demo = true)
+        fx.checkIns.write(KeptCheckIn.Unreadable, demo = fx.holder.isDemo)
         fx.adaptation.todayView()
         val now = fx.settled()
         assertTrue(now.hold.unreadable)
