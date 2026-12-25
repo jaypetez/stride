@@ -9125,6 +9125,7 @@ function planEditFile(): GoldenFile {
       'plan is replanPlanView plus goal, tuneUps and holds; the words of changed days are in changes',
       'edits never add load to a week except a rebuild, which replan guards',
     ],
+    cases,
   };
 }
 
