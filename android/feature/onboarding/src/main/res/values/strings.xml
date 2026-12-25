@@ -79,4 +79,8 @@
     <string name="onboarding_found_nothing_title">You\'re connected</string>
     <string name="onboarding_found_nothing">There are no runs yet. The next one shows up here by itself.</string>
     <string name="onboarding_error_finish">Couldn\'t finish setting up. Please try again.</string>
+    <plurals name="onboarding_parq_left">
+        <item quantity="one">%1$d question left to answer</item>
+        <item quantity="other">%1$d questions left to answer</item>
+    </plurals>
 </resources>

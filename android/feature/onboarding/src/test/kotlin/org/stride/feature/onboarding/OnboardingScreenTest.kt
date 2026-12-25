@@ -10,6 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,6 +53,20 @@ class OnboardingScreenTest {
             // Exact, whole-string match: any edit to the wording fails here.
             compose.onNodeWithText(question, substring = false).performScrollTo().assertIsDisplayed()
         }
+    }
+
+    /** A missed question may be out of sight, so the page says why Continue waits. */
+    @Test
+    fun theHealthCheckSaysHowManyQuestionsAreLeft() {
+        var state by mutableStateOf(
+            OnboardingUiState(step = OnboardingStep.PARQ, parqAnswers = List(PARQ_QUESTIONS.size) { if (it == 2) null else false })
+        )
+        compose.setContent { StrideTheme { OnboardingScreen(state, onEvent = {}) } }
+        compose.onNodeWithText("1 question left to answer").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.ONBOARDING_NEXT).assertIsNotEnabled()
+        state = state.copy(parqAnswers = List(PARQ_QUESTIONS.size) { false })
+        compose.onNodeWithText("1 question left to answer").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.ONBOARDING_NEXT).assertIsEnabled()
     }
 
     @Test

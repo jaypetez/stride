@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +106,15 @@ fun OnboardingScreen(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Uni
             ) {
                 state.error?.let {
                     Text(it.resolve(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                val left = state.parqAnswers.count { it == null }
+                if (state.step == OnboardingStep.PARQ && left > 0) {
+                    // Says why Continue waits: a missed question may be out of sight.
+                    Text(
+                        pluralStringResource(R.plurals.onboarding_parq_left, left, left),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 if (state.step == OnboardingStep.FINISH) {
                     FinishActions(state, onEvent)

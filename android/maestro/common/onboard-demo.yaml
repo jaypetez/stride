@@ -55,7 +55,8 @@ appId: org.stride.app.debug
 - tapOn:
     id: "onboarding.next"
 
-# PAR-Q: answer "No" to every question
+# PAR-Q: answer "No" to every question. No centring: it scrolls a question that is already in view, and can push it
+# under the header.
 - extendedWaitUntil:
     visible:
       id: "onboarding.step.parq"
@@ -63,49 +64,42 @@ appId: org.stride.app.debug
 - scrollUntilVisible:
     element:
       id: "parq_no_0"
-    centerElement: true
 - tapOn:
     id: "parq_no_0"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_1"
-    centerElement: true
 - tapOn:
     id: "parq_no_1"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_2"
-    centerElement: true
 - tapOn:
     id: "parq_no_2"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_3"
-    centerElement: true
 - tapOn:
     id: "parq_no_3"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_4"
-    centerElement: true
 - tapOn:
     id: "parq_no_4"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_5"
-    centerElement: true
 - tapOn:
     id: "parq_no_5"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_6"
-    centerElement: true
 - tapOn:
     id: "parq_no_6"
     retryTapIfNoChange: true

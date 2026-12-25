@@ -126,6 +126,12 @@ class OnboardingScreenshotTest {
 
     @Test fun parq() = snap("parq", OnboardingUiState(step = OnboardingStep.PARQ, parqAnswers = List(PARQ_QUESTIONS.size) { false }))
 
+    @Test fun parqLeft() = snap(
+        "parq_left",
+        OnboardingUiState(step = OnboardingStep.PARQ, parqAnswers = List(PARQ_QUESTIONS.size) { if (it < 2) false else null }),
+        dark = true
+    )
+
     @Test
     fun parqFlagged() = snap(
         "parq_flagged",
