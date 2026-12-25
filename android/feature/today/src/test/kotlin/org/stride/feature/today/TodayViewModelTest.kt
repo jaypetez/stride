@@ -393,6 +393,30 @@ class TodayViewModelTest {
         }
     }
 
+    /**
+     * Another plan under the same id and revision (an edit after an undo, another demo): the hero, the week and the session
+     * page leave the old plan's day behind.
+     */
+    @Test
+    fun anotherPlanWithTheSameRevisionReplacesTodaysSession() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        fx.settled()
+        val stored = assertNotNull(fx.plans.current())
+        val weeks = stored.plan.weeks.map { week ->
+            week.copy(
+                days = week.days.map { day ->
+                    if (day.date == date) day.copy(sessions = day.sessions.map { it.copy(title = "Another run") }) else day
+                }
+            )
+        }
+        fx.plans.save(stored.copy(plan = stored.plan.copy(weeks = weeks)))
+        val now = fx.settled()
+        assertEquals("Another run", now.answer.session?.title)
+        val shown = assertNotNull(now.shownPlan).weeks.flatMap { it.days }.single { it.date == date }
+        assertEquals("Another run", shown.sessions.first().title)
+    }
+
     /** An answer that cannot be read stops training until the runner answers again. */
     @Test
     fun anUnreadableCheckInStopsUntilItIsAnsweredAgain() = runTest {

@@ -165,9 +165,8 @@ class PlanAdaptation @Inject constructor(
                 lastChange = s.adaptation?.lastChange,
                 pending = s.adaptation?.pending ?: emptyList(),
                 canUndo = s.previous != null,
-                today = view?.takeIf {
-                    it.planId == s.plan.id && it.revision == revision && it.view.date == clock.today().toString()
-                }?.view,
+                // The plan itself, not its id and revision: an undo gives a number free again, and demo plans share both.
+                today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
                 movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty()
             )
         }
@@ -348,10 +347,10 @@ class PlanAdaptation @Inject constructor(
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
-        lastToday.value = TodayView(plan.id, plan.revision ?: 1, view)
+        lastToday.value = TodayView(plan, view)
     }
 
-    private class TodayView(val planId: String, val revision: Int, val view: TodayAdaptation)
+    private class TodayView(val plan: TrainingPlan, val view: TodayAdaptation)
 
     /** Everything the loop reads from Room, as of today. */
     internal suspend fun inputs(plan: TrainingPlan): AdaptInputs {
