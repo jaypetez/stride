@@ -97,6 +97,8 @@ appId: org.stride.app.debug
 - tapOn:
     id: "parq_no_5"
     retryTapIfNoChange: true
+# The last one is at the end of the page: a sliver of it above the bottom bar counts as visible, but a tap there misses.
+- scroll
 - scrollUntilVisible:
     element:
       id: "parq_no_6"
