@@ -535,6 +535,7 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
 
     val pausedSec = jsRound(track?.pausedSec ?: 0.0)
     val hilly = steps.any { it.gradeAdjustedPaceSecPerKm != null }
+    val notes = dataNotes(found) + rules.notes(trusted, hilly) + aroundNotes(found, counts, pausedSec, recoveries.sum())
     return ExecutionReport(
         basis = found.basis,
         paceBasis = paceBasis(rules.pace, hilly),
@@ -550,6 +551,6 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
         extraAfterSec = jsRound(found.after),
         status = status,
         summary = summary,
-        notes = (dataNotes(found) + rules.notes(trusted, hilly) + aroundNotes(found, counts, pausedSec, recoveries.sum())).map { ExecutionNote(it) }
+        notes = notes.map { ExecutionNote(it) }
     )
 }
