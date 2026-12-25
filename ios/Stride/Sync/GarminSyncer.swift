@@ -181,6 +181,9 @@ actor GarminSyncer {
     ) async throws {
         let activities = try await client.activities(from: start, to: end)
         let wellness = try await client.wellness(from: start, to: end)
+        let deleted = try await deletedOnGarmin(
+            store, from: start, to: end, listed: Set(activities.map(\.id)))
+        try store.deleteActivities(ids: deleted.map(\.id))
         // A run imported from a FIT file (IOS-034) or read from Apple Health (IOS-090) gives way to its Garmin copy,
         // so it is never stored twice.
         let imports = try store.importedActivities().map(RecordedActivity.init)
@@ -193,7 +196,30 @@ actor GarminSyncer {
         changes.note(
             dates: activities.map {
                 StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)
-            } + Array(upsert.edited.values), newIds: upsert.added, changedIds: Set(upsert.edited.keys))
+            } + Array(upsert.edited.values) + deleted.map(\.localDate), newIds: upsert.added,
+            changedIds: Set(upsert.edited.keys))
+    }
+
+    /// The stored Garmin activities in the window that the athlete deleted on Garmin (#1141). Missing from the list is
+    /// not enough: a malformed entry is skipped and an activity can sit on a neighbouring day. Only a 404 for the
+    /// activity itself counts.
+    private func deletedOnGarmin(
+        _ store: StrideStore, from start: GarminDay, to end: GarminDay, listed: Set<Int64>
+    ) async throws -> [ActivityRecord] {
+        let missing = try store.garminActivities(from: start.description, to: end.description)
+            .filter { !listed.contains($0.id) }
+        var deleted: [ActivityRecord] = []
+        for activity in missing.prefix(Self.maxDeletionChecks) {
+            try Task.checkCancellation()
+            do throws(GarminError) {
+                _ = try await client.activityDetail(id: activity.id)
+            } catch {
+                if error == .http(code: 404) { deleted.append(activity) }
+                // Throttled or a rejected key: the rest is checked by a later sync.
+                if error.stopsFitDownloads { break }
+            }
+        }
+        return deleted
     }
 
     private func downloadFitFiles(_ store: StrideStore, changes: inout ChangeTracker) async throws {
