@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,7 +47,14 @@ internal fun LogCard(
             val isOpen = entry.id == openId
             LogRow(entry, isOpen, onClick = { onOpen(if (isOpen) null else entry.id) })
             if (isOpen) {
-                FeelChoices(selected = entry.feel, onSelect = { actions.onFeel(entry.id, it) })
+                // Opened from the hero, the entry can be below the fold.
+                val view = remember { BringIntoViewRequester() }
+                LaunchedEffect(entry.id) { view.bringIntoView() }
+                FeelChoices(
+                    selected = entry.feel,
+                    onSelect = { actions.onFeel(entry.id, it) },
+                    modifier = Modifier.bringIntoViewRequester(view)
+                )
                 if (entry.feel == StrengthFeel.HURT) {
                     Text(text = stringResource(R.string.strength_log_hurt), style = MaterialTheme.typography.bodyMedium)
                 }
