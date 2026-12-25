@@ -62,23 +62,12 @@ struct TodayLoader: Sendable {
     /// Miles instead of kilometres (``UnitsSetting``).
     var imperial = false
     var engine: StrideEngine = .shared
-    /// Today's check-in answer, applied to the report; nil ignores it.
+    /// Where today's check-in answer is kept; nil ignores it.
     var checkIns: CheckInMemory?
 
-    /// Today's report, in the display units, after today's check-in. Blocking: call it off the main thread.
+    /// Today's report, in the display units. Blocking: call it off the main thread.
     func load() throws -> TodayReport {
-        let report = try session().report(imperial: imperial)
-        guard let outcome = try checkInOutcome() else { return report }
-        return report.applying(outcome)
-    }
-
-    /// What today's check-in did to the saved plan; nil without an answer today ("I feel fine" changes nothing).
-    private func checkInOutcome() throws -> CheckInResult? {
-        guard let checkIns, let planId = try store.savedPlan()?.planId,
-            let symptom = checkIns.symptom(planId: planId, date: clock.today), symptom != CheckInSymptom.none
-        else { return nil }
-        return try PlanAdaptLoader.checkIn(
-            symptom, store: store, preferences: preferences, clock: clock, engine: engine)
+        try session().report(imperial: imperial)
     }
 
     /// The morning notification's report for today (IOS-105, MVP-027), from the same session. Blocking.
@@ -107,6 +96,7 @@ struct TodayLoader: Sendable {
             let progress = try store.planProgress(planId: saved.planId)
             inputs.progress = progress.entries
             inputs.progressOverrides = progress.overrides
+            inputs.checkIn = checkIns?.symptom(planId: saved.planId, date: clock.today)
         }
         let session = try engine.todaySession(inputs, plan: plan)
         for id in session.streamIds {

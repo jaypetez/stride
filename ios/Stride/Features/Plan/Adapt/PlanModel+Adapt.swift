@@ -102,6 +102,8 @@ extension PlanModel {
         checkIn.running = false
         checkIn.result = result
         checkIn.failed = result == nil
+        // The Today widget follows the answer (#1130).
+        await TodayWidgetPublisher.refresh()
     }
 
     private func announce(_ message: String) {

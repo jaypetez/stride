@@ -132,6 +132,9 @@ public struct TodayInputs: Encodable, Sendable {
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String
+    /// Today's answer to "How do you feel?"; nil without one. The engine applies the illness rules to the plan, the
+    /// suggested workout, the widget, the Siri answer and the morning report.
+    public var checkIn: CheckInSymptom?
 
     public init(today: String, now: String, zone: String) {
         self.today = today

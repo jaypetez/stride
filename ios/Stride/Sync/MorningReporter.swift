@@ -68,13 +68,16 @@ struct StoreMorningReportReader: MorningReportReading, @unchecked Sendable {
     let preferences: SyncPreferences
     let units: UnitsSetting
     let clock: StrideClock
+    /// Where today's check-in answer is kept; nil ignores it.
+    var checkIns: CheckInMemory?
 
     func morningReport() throws -> MorningReport {
         // The mode of the very store that is read: demo mode may be entered or left at any moment.
         let store = holder.current
         guard store.mode == .real else { throw MorningReportUnavailable() }
         return try TodayLoader(
-            store: store, preferences: preferences, clock: clock, imperial: units.units == .imperial
+            store: store, preferences: preferences, clock: clock, imperial: units.units == .imperial,
+            checkIns: checkIns
         )
         .morningReport()
     }

@@ -129,7 +129,7 @@ public enum ManualReplanOutcome: Sendable {
 }
 
 /// The neck-check answers of the illness check-in.
-public enum CheckInSymptom: String, CaseIterable, Sendable {
+public enum CheckInSymptom: String, CaseIterable, Codable, Sendable {
     case none = "NONE"
     case aboveNeck = "ABOVE_NECK"
     case systemic = "SYSTEMIC"
