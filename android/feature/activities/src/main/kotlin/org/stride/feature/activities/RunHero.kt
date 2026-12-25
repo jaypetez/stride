@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.R as DesignR
 import org.stride.core.designsystem.component.HeroNumber
@@ -75,6 +76,16 @@ private val MAP_OVERLAP = 88.dp
 private val BAR_HEIGHT = 64.dp
 private val HeroInsets = RouteInsets(side = 36.dp, top = 112.dp, bottom = 120.dp)
 
+/** On its side the route fits between the buttons, not under them. */
+private val LowHeroInsets = RouteInsets(side = 88.dp, top = 28.dp, bottom = 100.dp)
+
+/** The map's height: less on a short window (a phone on its side), so the numbers still show under the route. */
+@Composable
+private fun heroHeight(): Dp {
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return (window * MAP_SHARE).coerceIn(MAP_MIN_HEIGHT, MAP_HEIGHT)
+}
+
 /** The map moves up at this share of the scroll, so the numbers slide over it. */
 private const val PARALLAX = 0.4f
 
@@ -95,9 +106,8 @@ internal fun RouteHero(
 ) {
     val page = MaterialTheme.colorScheme.background
     val shown = remember(layers) { layers.withMarkersEvery(layers.markerStep(HERO_MARKERS)) }
-    // On its side a phone is short: the numbers must still show under the route.
-    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    val height = (window * MAP_SHARE).coerceIn(MAP_MIN_HEIGHT, MAP_HEIGHT)
+    val height = heroHeight()
+    val insets = if (height < MAP_HEIGHT * 0.8f) LowHeroInsets else HeroInsets
     val still = StrideTheme.motion.isReduced
     val description = stringResource(R.string.run_route_description)
     val open = stringResource(R.string.run_route_open_map_action)
@@ -113,7 +123,7 @@ internal fun RouteHero(
                 layers = shown,
                 // A run in one band has nothing to compare, so its line glows in the brand's colours instead.
                 pace = layers.bands.size > 1,
-                insets = HeroInsets,
+                insets = insets,
                 modifier = Modifier.fillMaxSize(),
                 tiles = tiles,
                 here = here
@@ -130,7 +140,7 @@ internal fun RouteHero(
                 icon = Icons.Outlined.OpenInFull,
                 label = stringResource(R.string.run_route_open_map),
                 onClick = onExpand,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = HeroInsets.bottom + 4.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = insets.bottom + 4.dp)
             )
         }
         Column(
@@ -148,7 +158,7 @@ internal fun RouteHero(
 private val FADE = 72.dp
 private const val HERO_MARKERS = 5
 private const val MAP_SHARE = 0.6f
-private val MAP_MIN_HEIGHT = 240.dp
+private val MAP_MIN_HEIGHT = 280.dp
 
 /** The shared element of a run's route: the list's thumbnail grows into the page's map. */
 internal fun routeElementKey(activityId: Long): String = "run/$activityId/route"
@@ -213,6 +223,7 @@ internal fun PlainHero(state: ActivityDetailUiState, detail: ActivityDetail, mod
 /** Back and the coach on the page itself; the bar's colour and the run's name come in as the hero scrolls away. */
 @Composable
 internal fun RunTopBar(title: String, scrolled: () -> Int, actions: RunDetailActions, modifier: Modifier = Modifier) {
+    val height = heroHeight()
     val solidAt = with(LocalDensity.current) { (height - MAP_OVERLAP - BAR_HEIGHT).toPx() }
     val shown = { ((scrolled() - solidAt / 2) / (solidAt / 2)).coerceIn(0f, 1f) }
     val bar = MaterialTheme.colorScheme.surfaceContainer

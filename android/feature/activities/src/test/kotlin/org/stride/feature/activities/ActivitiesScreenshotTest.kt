@@ -308,6 +308,15 @@ class ActivitiesScreenshotTest {
         snap("detail_pace") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
+    /** On its side the map is lower, so the run's name and distance show without scrolling. */
+    @Test
+    @Config(qualifiers = "en-rGB-w891dp-h411dp-xxhdpi")
+    fun detailLandscape() {
+        val layers = routeMapLayers(RouteMapTest.timedRoute(1L), 0, UnitSystem.METRIC, DEMO_VDOT)!!
+        val state = demoDetail().copy(layers = layers)
+        snap("detail_landscape") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
     @Test
     fun detailRtl() {
         val state = demoDetail()
