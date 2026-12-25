@@ -72,7 +72,8 @@ class ScenarioRaceRows @Inject constructor(@ApplicationContext private val conte
             val done = minOf(race.minusDays(it.daysBefore.toLong()), today.minusDays(1))
             RaceChecklistEntity(race.toString(), it.id, doneAt = "${done}T19:00:00Z")
         }
-        return ticked + RaceChecklistEntity(race.toString(), "own-demo-friends", text = context.getString(R.string.debug_demo_own_item), daysBefore = 2)
+        return ticked +
+            RaceChecklistEntity(race.toString(), "own-demo-friends", text = context.getString(R.string.debug_demo_own_item), daysBefore = 2)
     }
 
     private companion object {
