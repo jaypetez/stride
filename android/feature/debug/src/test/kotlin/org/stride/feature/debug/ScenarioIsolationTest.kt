@@ -367,10 +367,10 @@ class ScenarioIsolationTest {
             WorkoutType.EASY to 2..4, WorkoutType.RECOVERY to 2..4, WorkoutType.LONG to 4..6, WorkoutType.TEMPO to 6..8,
             WorkoutType.THRESHOLD to 6..8, WorkoutType.INTERVAL to 7..9, WorkoutType.REPETITION to 7..9, WorkoutType.RACE to 8..10
         )
-        val demos = DemoScenario.entries.map<DemoScenario, Pair<String, suspend () -> Unit>> { it.id to { env.enter(it) } } +
-            ("try-demo" to { env.demo.enter() })
-        for ((name, enter) in demos) {
-            enter()
+        // null is "Try demo".
+        for (scenario in DemoScenario.entries + null) {
+            if (scenario == null) env.demo.enter() else env.enter(scenario)
+            val name = scenario?.id ?: "try-demo"
             val db = env.holder.db
             val planned = env.plans.current()?.plan?.let(::planSessions).orEmpty().filter { it.index == 0 }.associateBy { it.date }
             val runs = db.activityDao().allChronological().associateBy { it.id }
