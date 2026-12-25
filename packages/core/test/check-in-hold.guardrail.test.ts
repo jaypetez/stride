@@ -6,6 +6,9 @@ import {
   type CheckInAnswer,
   checkInHold,
   ILLNESS_ABOVE_NECK_MAX_MIN,
+  isQualitySession,
+  planDayDate,
+  planInHold,
   recordCheckIn,
   suggestionInHold,
 } from '../src/coach/index';
@@ -172,5 +175,84 @@ describe('recordCheckIn', () => {
   it('never starts a spell in the future after the clock moved back', () => {
     const back = addDays(DAY, -2);
     expect(recordCheckIn(answer('systemic'), 'systemic', back)).toEqual(answer('systemic', back));
+  });
+});
+
+describe('planInHold', () => {
+  const plan = buildPlan(GOALS[0] as RaceGoal, 12, 40, 45) as TrainingPlan;
+  const dated = (p: TrainingPlan) =>
+    p.weeks.flatMap((w) =>
+      w.days.map((d) => ({ date: planDayDate(p, w, d), sessions: d.sessions })),
+    );
+  const race = dated(plan).find((d) => d.sessions.some((s) => s.type === 'race'))?.date as string;
+
+  it('shows no hard session on a held day and never adds load, whatever the day of the answer', () => {
+    for (const symptom of ['systemic', 'above_neck', 'cardiac'] as const) {
+      for (const { date: today } of dated(plan)) {
+        const hold = checkInHold(answer(symptom, today), today);
+        const shown = planInHold(plan, hold, today);
+        const before = dated(plan);
+        for (const [i, d] of dated(shown).entries()) {
+          const held = d.date >= today && (hold?.until == null || d.date <= hold.until);
+          if (!held) {
+            expect(d).toEqual(before[i]);
+            continue;
+          }
+          const rest =
+            symptom === 'cardiac' || (hold?.restUntil != null && d.date <= hold.restUntil);
+          for (const [k, s] of d.sessions.entries()) {
+            const was = before[i]?.sessions[k];
+            expect(isQualitySession(s)).toBe(false);
+            expect(s.type === 'race').toBe(was?.type === 'race');
+            if (rest && s.type !== 'race') expect(s.type).toBe('rest');
+            expect(s.targetTss ?? 0).toBeLessThanOrEqual(was?.targetTss ?? 0);
+            expect(s.targetDurationSec ?? 0).toBeLessThanOrEqual(was?.targetDurationSec ?? 0);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps a race inside the hold in sight, without a target, on every phase', () => {
+    const cases = [
+      [answer('cardiac', addDays(race, -30)), 'Do not race while training is paused.'],
+      [answer('systemic', race), 'Do not race while you are recovering.'],
+      [answer('systemic', addDays(race, -2)), 'Do not race while you are recovering.'],
+      [answer('above_neck', race), 'Do not race while you are recovering.'],
+    ] as const;
+    for (const [kept, why] of cases) {
+      const shown = planInHold(plan, checkInHold(kept, race), race);
+      const s = dated(shown).find((d) => d.date === race)?.sessions[0];
+      expect(s).toMatchObject({ type: 'race', title: 'Race', description: why, rationale: why });
+      expect(s?.targetDistanceM).toBeGreaterThan(0);
+      for (const key of [
+        'targetPaceSecPerKm',
+        'targetDurationSec',
+        'targetHrZone',
+        'targetTss',
+        'steps',
+        'heat',
+      ]) {
+        expect(s).not.toHaveProperty(key);
+      }
+    }
+  });
+
+  it('leaves a race after the hold, and a session already run, as they are', () => {
+    const hold = checkInHold(answer('systemic', addDays(race, -4)), addDays(race, -4));
+    const shown = planInHold(plan, hold, addDays(race, -4));
+    expect(dated(shown).at(-1)).toEqual(dated(plan).at(-1));
+    const hard = dated(plan).find((d) => d.sessions.some(isQualitySession))?.date as string;
+    const day = (p: TrainingPlan) => dated(p).find((d) => d.date === hard);
+    const fever = checkInHold(answer('systemic', hard), hard);
+    expect(day(planInHold(plan, fever, hard, [`${hard}.0`]))).toEqual(day(plan));
+    expect(day(planInHold(plan, fever, hard))).not.toEqual(day(plan));
+  });
+
+  it('changes nothing without a hold, and nothing more the second time', () => {
+    expect(planInHold(plan, null, START)).toBe(plan);
+    const hold = checkInHold(answer('systemic', START), START);
+    const once = planInHold(plan, hold, START);
+    expect(planInHold(once, hold, START)).toEqual(once);
   });
 });

@@ -97,7 +97,7 @@ class RepositoryChatFactsSource @Inject constructor(
             is CoachToolCall.PlanWeek -> withPlan(base) { plan ->
                 val shown = todayAsShown()
                 // Days a check-in still holds are eased here too, or the coach would name a hard session for tomorrow.
-                val week = planWeekFacts(shown.planInHold(plan), today, units, call.week)
+                val week = planWeekFacts(shown.inHold(plan), today, units, call.week)
                     ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // The saved week does not know what the rules changed today.
                 val now = if (week.days.any { it.date == today }) todayFacts(plan, shown, today, units) else null
@@ -107,7 +107,7 @@ class RepositoryChatFactsSource @Inject constructor(
             is CoachToolCall.Day -> {
                 val plan = plans.plan.first()
                 base.copy(
-                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(todayAsShown().planInHold(it), call.date, units) },
+                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(todayAsShown().inHold(it), call.date, units) },
                     today = plan?.takeIf { call.date == today }?.let { todayFacts(it, todayAsShown(), today, units) },
                     activities = recent(units).filter { it.first == call.date }.map { it.second },
                     note = if (plan == null) NO_PLAN else null
@@ -213,6 +213,10 @@ class RepositoryChatFactsSource @Inject constructor(
      */
     private suspend fun todayAsShown(): TodayAdaptation? =
         (adaptation.state.first()?.today ?: adaptation.todayView())?.withoutHealthAnswer()
+
+    /** [saved] with the days a check-in still holds eased, also when today's view is missing. */
+    private suspend fun TodayAdaptation?.inHold(saved: TrainingPlan): TrainingPlan =
+        planInHold(saved, adaptation.holdToday(), clock.today().toString())
 
     /** Every stored activity with its local day, newest first. */
     private suspend fun recent(units: UnitSystem): List<Pair<String, ActivityFacts>> =

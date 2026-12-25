@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.golden.TS_TOLERANCE
@@ -45,6 +46,14 @@ class CheckInHoldTest {
                 ?.let { json.decodeFromJsonElement(CheckInHold.serializer(), it) }
             (hold?.symptom ?: IllnessKind.NONE).suggestionInHold(next, hold?.phase)
                 ?.let { json.encodeToJsonElement(WorkoutSuggestion.serializer(), it) }
+        }
+
+        "planInHold" -> {
+            val plan = json.decodeFromJsonElement(TrainingPlan.serializer(), input.getValue("plan"))
+            val hold = input.getValue("hold").takeUnless { it is JsonNull }
+                ?.let { json.decodeFromJsonElement(CheckInHold.serializer(), it) }
+            val ran = input.getValue("ran").jsonArray.map { it.jsonPrimitive.content }.toSet()
+            json.encodeToJsonElement(TrainingPlan.serializer(), planInHold(plan, hold, input.text("today"), ran))
         }
 
         else -> error("no Kotlin handler for $fn")
