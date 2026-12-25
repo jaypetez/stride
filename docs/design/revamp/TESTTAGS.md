@@ -43,17 +43,19 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 |---|---|
 | `today.ready` | The content, **only once it has loaded**. The benchmarks measure start-up up to it |
 | `today.session` | The session card |
-| `today.checkin` | The check-in entry; after a safety stop, the hero's "Check in again" |
+| `today.checkin` | The check-in entry; not there after a safety stop |
 | `today.session.open`, `.run` | The hero's button: open the session, or the run it was done as |
+| `today.replaced`, `.yes`, `.no` | "Did this replace today's session?" and its two answers |
 | `today.session.change` | What a rule changed today, in the hero |
 | `today.adjust`, `today.adjust.sheet`, `.session`, `.checkin`, `.plan` | Adjust, its sheet and the choices |
 | `today.plan`, `today.plan.unreadable` | Open the plan on a rest day; the card for a plan that cannot be read |
-| `today.readiness`, `today.feel`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
+| `today.readiness.<signal>` | One signal on the readiness card (`resting_hr`, `hrv`, `sleep`, `load`, `self_report`) |
+| `today.readiness`, `today.feel`, `today.strength`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
 | `today.coach`, `today.coach.ask` | The coach, in the bar and as a tile |
 | `today.sync.failed` | The failed sync; it opens Connect |
 | `feel.energy.<1-5>`, `feel.soreness.<1-5>`, `feel.stress.<1-5>` | The self-report's answers (Today, Readiness and the check-in) |
 
-After a safety stop only `today.session` and `today.checkin` are on the page.
+After a safety stop only `today.session` and `checkin.hold` are on the page. A check-in that cannot be read has only `today.session` and `checkin.hold.again`.
 
 ## Session
 

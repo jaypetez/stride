@@ -164,7 +164,9 @@ data class TodayData(
     /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
     val illness: IllnessKind = IllnessKind.NONE,
     /** Readiness v2, which Android shows in place of [readiness] and its score; null on iOS, which keeps v1. */
-    val recovery: ReadinessV2? = null
+    val recovery: ReadinessV2? = null,
+    /** Where the check-in's hold stands today; null without one. */
+    val checkInPhase: CheckInPhase? = null
 )
 
 /** Form band from TSB (GOAL.md §7; Android core:data `formBand`): race-day form +5..+25, productive 0..−30. */

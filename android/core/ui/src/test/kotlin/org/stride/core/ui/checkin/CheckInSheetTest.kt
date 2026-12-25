@@ -1,11 +1,13 @@
 package org.stride.core.ui.checkin
 
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -165,5 +167,30 @@ class CheckInSheetTest {
         open = true
         compose.waitForIdle()
         compose.onNodeWithText("How do you feel today?").assertIsDisplayed()
+    }
+
+    /** While a cardiac stop holds the sheet offers no answer that could seem to end it. */
+    @Test
+    fun aHeldStopLeavesNoAnswers() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = true) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(0)
+        compose.onAllNodesWithTag(TestTags.checkInOption(CheckInSymptom.NONE.name)).assertCountEquals(0)
+    }
+
+    /** A milder hold is explained above the question. */
+    @Test
+    fun aMilderHoldKeepsTheQuestion() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = false) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(1)
     }
 }

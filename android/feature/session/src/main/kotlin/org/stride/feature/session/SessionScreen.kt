@@ -67,6 +67,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionSource
+import org.stride.core.shared.today.TodaySessionView
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.listContentPadding
@@ -315,7 +316,7 @@ private fun SessionHero(model: SessionScreenModel, index: Int, actions: SessionA
         },
         tag = stringResource(tag(model)),
         title = s.title,
-        supporting = supporting(s.durationText, s.paceText, done),
+        supporting = supporting(s, done),
         number = s.number?.let { n -> { HeroNumber(value = n, unit = s.unit) } },
         visual = s.steps.takeIf { it.isNotEmpty() }?.let { steps -> { SessionBars(steps, spoken = s.description, height = 72.dp) } },
         actions = when {
@@ -353,12 +354,18 @@ private fun SessionHero(model: SessionScreenModel, index: Int, actions: SessionA
 }
 
 @Composable
-private fun supporting(time: String?, pace: String?, done: Boolean): String? = when {
-    done -> listOfNotNull(time, pace).joinToString(", ").ifEmpty { null }
-    time != null && pace != null -> stringResource(R.string.session_supporting, time, pace)
-    time != null -> stringResource(R.string.session_supporting_time, time)
-    pace != null -> stringResource(R.string.session_supporting_pace, pace)
-    else -> null
+private fun supporting(session: TodaySessionView, done: Boolean): String? {
+    val time = session.durationText
+    val pace = session.paceText
+    val work = session.workText
+    return when {
+        done -> listOfNotNull(time, pace).joinToString(", ").ifEmpty { null }
+        time != null && pace != null && work != null -> stringResource(R.string.session_supporting_work, time, work, pace)
+        time != null && pace != null -> stringResource(R.string.session_supporting, time, pace)
+        time != null -> stringResource(R.string.session_supporting_time, time)
+        pace != null -> stringResource(R.string.session_supporting_pace, pace)
+        else -> null
+    }
 }
 
 /** Send to watch while the run is still to come; clear a mark; skip a session ahead. Empty when none applies. */
@@ -392,7 +399,10 @@ private fun StopHero(messages: List<String>) {
         tone = HeroTone.Stop,
         tag = stringResource(R.string.session_tag_stop),
         title = stringResource(CoreUiR.string.checkin_stop_title),
-        content = { messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) } }
+        content = {
+            Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+            messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+        }
     )
 }
 

@@ -114,7 +114,7 @@ class DayCheckInTest {
         assertNull(ill.data.nextWorkout)
         Screens(env).today.checkIn(CheckInSymptom.NONE)
         assertEquals(TodayAnswerKind.REST, Screens(env).settled().answer.kind, "feeling fine does not end its recovery days")
-        assertTrue(Screens(env).adaptation.deleteCheckIn())
+        assertTrue(Screens(env).today.deleteCheckIn())
         assertEquals(IllnessKind.NONE, Screens(env).adaptation.illnessToday())
 
         val report = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, note = "sore since Tuesday")

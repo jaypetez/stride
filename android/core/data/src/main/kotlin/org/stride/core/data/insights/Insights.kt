@@ -96,7 +96,8 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.readiness.RecoveryReadiness
-import org.stride.core.shared.today.allows
+import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.suggestionInHold
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -129,15 +130,24 @@ data class TodayInsights(
     /** Total and running load side by side; null without any load. */
     val load: LoadOverview? = null,
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
-    val runSpike: RunSpike? = null
+    val runSpike: RunSpike? = null,
+    /** The easy days after a fever ([after]). */
+    val recovering: Boolean = false
 ) {
-    /** The same day after a check-in of [illness]: readiness knows of it, and no suggestion is left that it rules out. */
-    fun after(illness: IllnessKind): TodayInsights =
-        copy(
-            nextWorkout = nextWorkout?.takeIf(illness::allows),
-            suggestedWorkout = suggestedWorkout?.takeIf(illness::allows),
-            readinessInput = readinessInput.copy(illness = illness)
+    /**
+     * The same day after a check-in of [illness], in [phase] of its hold: readiness knows of it, and a suggestion it
+     * rules out is eased or gone.
+     */
+    fun after(illness: IllnessKind, phase: CheckInPhase? = null): TodayInsights {
+        // After a fever's rest days come easy ones; "rest until you are better" would no longer be true.
+        val recovering = illness == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY
+        return copy(
+            nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
+            suggestedWorkout = suggestedWorkout?.let { illness.suggestionInHold(it, phase) },
+            readinessInput = readinessInput.copy(illness = if (recovering) IllnessKind.ABOVE_NECK else illness),
+            recovering = recovering
         )
+    }
 }
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */

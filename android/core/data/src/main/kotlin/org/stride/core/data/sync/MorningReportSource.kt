@@ -83,7 +83,8 @@ fun TodayInsights.toTodayData(
     hasPlan = view != null,
     // A stop holds without a plan, and before the plan's view has caught up with it.
     plan = if (illness == IllnessKind.CARDIAC && view?.halted != true) stoppedToday(today) else view?.let(::planTodayView),
-    illness = illness
+    illness = illness,
+    checkInPhase = phase
 )
 
 private fun WeeklyVolume.toShared() = TodayVolume(distanceM, durationSec, load, runs)

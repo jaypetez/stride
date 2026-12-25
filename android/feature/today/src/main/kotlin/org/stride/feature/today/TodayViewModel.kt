@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -19,6 +21,8 @@ import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.readiness.ReadinessRepository
+import org.stride.core.data.strength.StrengthRepository
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.data.today.TodayRepository
@@ -34,7 +38,8 @@ class TodayViewModel @Inject constructor(
     private val today: TodayRepository,
     private val sync: SyncController,
     private val clock: StrideClock,
-    private val readiness: ReadinessRepository
+    private val readiness: ReadinessRepository,
+    private val strength: StrengthRepository
 ) : ViewModel() {
     private val retryable = Retryable()
     private val checkIn = MutableStateFlow(CheckInState())
@@ -44,8 +49,9 @@ class TodayViewModel @Inject constructor(
     private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
-        val content = today.observe().map { it.settings to todayContent(it) }
-        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (settings, content), progress, c, p, failed ->
+        val content = combine(today.observe(), strengthToday()) { now, strength -> now to todayContent(now, strength) }
+        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (now, content), progress, c, p, failed ->
+            val settings = now.settings
             TodayUiState(
                 isLoading = false,
                 content = content,
@@ -55,11 +61,18 @@ class TodayViewModel @Inject constructor(
                 units = settings.unitSystem,
                 demoMode = settings.demoMode,
                 checkIn = c,
+                hold = now.hold,
                 pain = p,
                 selfReportFailed = failed
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState())
+
+    /** An extra on Today: the screen does not wait for it, or fail with it. */
+    private fun strengthToday(): Flow<StrengthToday?> = strength.observeToday().onStart { emit(null) }.catch { e ->
+        StrideLog.w("Today", "today's strength session failed", e)
+        emit(null)
+    }
 
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
@@ -75,14 +88,36 @@ class TodayViewModel @Inject constructor(
     }
 
     /**
-     * PLAN-064: the illness check-in. Read-only: today's session follows the illness rules on this screen and the plan
-     * screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
+     * PLAN-064: the illness check-in. It never changes the plan: today's session follows the illness rules on this screen and
+     * the plan screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
      */
     fun checkIn(symptom: CheckInSymptom) {
         viewModelScope.launch {
             checkIn.update { it.copy(running = true, selected = symptom) }
             val outcome = runCatching { today.checkIn(symptom) }.getOrNull()
             checkIn.update { it.copy(running = false, outcome = outcome, failed = outcome == null) }
+        }
+    }
+
+    /** "I tapped this by mistake": what was kept before the last answer is back. */
+    fun takeBackCheckIn() = changeHold(stayOpen = true) { today.takeBackCheckIn() }
+
+    /** Confirmed in the card's own question: a clinician has cleared the runner. */
+    fun confirmCleared() = changeHold { today.confirmCleared() }
+
+    fun deleteCheckIn() = changeHold { today.deleteCheckIn() }
+
+    @Suppress("TooGenericExceptionCaught") // the hold stays, on screen too; cancellation is rethrown
+    private fun changeHold(stayOpen: Boolean = false, change: suspend () -> Boolean) {
+        viewModelScope.launch {
+            try {
+                // The sheet's last answer no longer holds; after a slip the right one can be given at once.
+                if (change()) setCheckInOpen(stayOpen && checkIn.value.open)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the check-in was not changed", e)
+            }
         }
     }
 
@@ -131,6 +166,20 @@ class TodayViewModel @Inject constructor(
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the plan was not eased", e)
                 PainState(failed = true)
+            }
+        }
+    }
+
+    /** Whether today's run replaced the planned session. */
+    @Suppress("TooGenericExceptionCaught") // the question stays on screen; cancellation is rethrown
+    fun answerRunReplacedSession(replaced: Boolean) {
+        viewModelScope.launch {
+            try {
+                today.runReplacedSession(replaced)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "today's session was not marked", e)
             }
         }
     }

@@ -1,11 +1,14 @@
 package org.stride.feature.today
 
 import androidx.compose.runtime.Immutable
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.TodayAnswer
@@ -35,7 +38,9 @@ data class TodayUiState(
     /** The pain part of the check-in sheet. */
     val pain: PainState = PainState(),
     /** The self-report could not be saved. */
-    val selfReportFailed: Boolean = false
+    val selfReportFailed: Boolean = false,
+    /** The check-in that still counts, with data or without. */
+    val hold: CheckInHoldState = CheckInHoldState()
 ) {
     val isRefreshing: Boolean get() = sync is SyncProgress.Running
 }
@@ -58,17 +63,22 @@ data class TodayContent(
     /** A plan is saved but cannot be read; Plan says what can be done. */
     val planUnreadable: Boolean,
     /** There is a run today already: a suggestion is for the next one. */
-    val ranToday: Boolean
+    val ranToday: Boolean,
+    /** Today's strength session, still to do or done; null when there is none or a check-in rules it out. */
+    val strength: StrengthToday? = null,
+    /** Ask whether today's run replaced the session, instead of offering a second run. */
+    val askIfDone: Boolean = false
 ) {
     val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
     val selfReport: SelfReport? get() = readiness.selfReport
 }
 
 /** Today's content; null when there is nothing to show yet. */
-internal fun todayContent(now: TodaySnapshot): TodayContent? {
+internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): TodayContent? {
     val data = now.data
-    if (data.isEmpty) return null
     val halted = now.answer.kind == TodayAnswerKind.HALTED
+    // A stop is shown even before there is any run.
+    if (data.isEmpty && !halted) return null
     // The demo season is not the athlete's: their own race would be out of place in it.
     val profileGoal = now.settings.profile.raceGoal.takeIf { !now.settings.demoMode }
     val lastRunId = data.lastRun?.activity?.id?.toString()
@@ -76,11 +86,13 @@ internal fun todayContent(now: TodaySnapshot): TodayContent? {
         screen = todayScreen(data, now.imperial),
         answer = now.answer,
         readiness = now.readiness,
-        week = todayWeek(data, now.answer, now.plan, now.progress, now.imperial),
+        week = todayWeek(data, now.answer, now.shownPlan, now.progress, now.imperial),
         race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted),
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,
         planUnreadable = now.saved is SavedPlan.Unreadable,
-        ranToday = data.ranToday
+        ranToday = data.ranToday,
+        askIfDone = now.askIfDone,
+        strength = strength?.takeIf { !halted && (it.day.status == StrengthStatus.PLANNED || it.day.status == StrengthStatus.DONE) }
     )
 }

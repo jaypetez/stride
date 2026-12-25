@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -278,6 +279,13 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it.remove(UNREADABLE_FITS) }
     }
 
+    /** The run the athlete said did not replace that day's session, so Today does not ask about it again. */
+    val stillToDoFor: Flow<Long?> = dataStore.data.map { it[STILL_TO_DO_FOR] }.distinctUntilChanged()
+
+    suspend fun setStillToDoFor(runId: Long) {
+        dataStore.edit { it[STILL_TO_DO_FOR] = runId }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -304,6 +312,7 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
+        private val STILL_TO_DO_FOR = longPreferencesKey("still_to_do_for_run")
         private val UNREADABLE_FITS = stringSetPreferencesKey("unreadable_fits")
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"

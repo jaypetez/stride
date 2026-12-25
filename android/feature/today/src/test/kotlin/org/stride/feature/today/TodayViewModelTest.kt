@@ -4,8 +4,10 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -17,6 +19,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
@@ -31,7 +34,12 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.wellness.ReadinessVerdict
+import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.session.SessionScreens
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule
 import org.stride.core.ui.checkin.PainDuration
@@ -45,7 +53,7 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness)
+    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness, strength)
 
     private suspend fun ReceiveTurbine<TodayUiState>.awaitUntil(done: (TodayUiState) -> Boolean): TodayUiState {
         var state = awaitItem()
@@ -111,6 +119,46 @@ class TodayViewModelTest {
         }
     }
 
+    @Test
+    fun anUnmatchedRunAsksBeforeASecondOneIsOffered() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(ranToday = true, wanted = ::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertEquals(TodayAnswerKind.SESSION, awaitUntil { it.content?.askIfDone == true }.content?.answer?.kind)
+            vm.answerRunReplacedSession(replaced = false)
+            val kept = awaitUntil { it.content?.askIfDone == false }
+            assertEquals(TodayAnswerKind.SESSION, kept.content?.answer?.kind, "still to do")
+            vm.answerRunReplacedSession(replaced = true)
+            val done = assertNotNull(awaitUntil { it.content?.answer?.kind == TodayAnswerKind.DONE }.content)
+            assertFalse(done.askIfDone)
+            assertEquals(done.screen.lastRun?.activityId, done.answer.session?.runId, "done as today's run")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The day's strength session is offered, and a check-in for illness, pain or a stop takes it away like the run. */
+    @Test
+    fun strengthFollowsTheCheckIns() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openStrengthDay()
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertEquals(StrengthStatus.PLANNED, awaitUntil { it.content?.strength != null }.content?.strength?.day?.status)
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), PainDuration.TODAY)
+            awaitUntil { it.content != null && it.content.strength == null }
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.NONE, changesStride = false), PainDuration.TODAY)
+            awaitUntil { it.content?.strength != null }
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
+            awaitUntil { it.content != null && it.content.strength == null }
+            vm.deleteCheckIn()
+            awaitUntil { it.content?.strength != null }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.content?.halted == true && it.content.strength == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** "Do not run" is today's answer at once; the plan changes only when the athlete says so. */
     @Test
     fun painRestsTodayAndEasesThePlanOnConfirmation() = runTest {
@@ -153,8 +201,8 @@ class TodayViewModelTest {
                 if (withPlan) {
                     assertTrue(assertNotNull(fx.adaptation.state.first()?.today).halted, "the plan, the widget and the coach stop too")
                     vm.checkIn(CheckInSymptom.NONE)
-                    assertTrue(fx.adaptation.holdToday().stopped, "feeling fine is not clearance")
-                    assertTrue(fx.adaptation.confirmClearedByClinician())
+                    assertTrue(fx.settled().hold.stopped, "feeling fine is not clearance")
+                    vm.confirmCleared()
                     awaitUntil { it.content?.answer?.session != null }
                 }
                 cancelAndIgnoreRemainingEvents()
@@ -263,6 +311,139 @@ class TodayViewModelTest {
             assertTrue(answer.others.isEmpty())
             assertTrue(answer.messages.any { it.contains("clinician") })
             assertNull(state.content?.race?.goalTimeText)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1134: feeling fine does not end a cardiac stop; clearance, or taking a slip back, does. */
+    @Test
+    fun aStopEndsOnlyWithClearanceOrAsAMistake() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            assertTrue(awaitUntil { it.content?.halted == true }.hold.stopped)
+            vm.checkIn(CheckInSymptom.NONE)
+            vm.deleteCheckIn()
+            assertTrue(fx.settled().hold.stopped, "still stopped")
+            vm.takeBackCheckIn()
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.content?.halted == true }
+            vm.confirmCleared()
+            val cleared = awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            assertNull(cleared.hold.hold)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * The same hard day as a fever's last rest day, its first and last easy day and the day after: Today, the readiness
+     * page and the session page agree, and nothing asks for more than the day allows.
+     */
+    @Test
+    fun aFeversDaysAreRestThenEasyThenThePlanAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        val morning = fx.clock.instant
+        val hard = assertNotNull(fx.settled().answer.session).title
+        for (since in 1L..4L) {
+            fx.clock.instant = morning.minus(since, ChronoUnit.DAYS)
+            fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            fx.clock.instant = morning
+            fx.adaptation.todayView()
+            val now = fx.settled()
+            val why = "$since days on: ${now.answer}"
+            val session = now.answer.session
+            val page = SessionScreens.build(
+                date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, now.hold.hold?.until
+            )
+            val until = now.hold.hold?.until ?: ""
+            val held = assertNotNull(todayContent(now)).week.days.filter { it.date in date..until }
+            assertTrue(held.none { it.isHard }, "$why: the week shows no hard day while the check-in holds, $held")
+            when (since) {
+                1L -> {
+                    assertEquals(TodayAnswerKind.REST, now.answer.kind, why)
+                    assertNull(session, why)
+                    assertIs<SessionScreenState.None>(page, why)
+                    assertEquals(CheckInPhase.REST, now.hold.hold?.phase)
+                    assertEquals(ReadinessVerdict.EASE, now.readiness.verdict)
+                }
+
+                2L, 3L -> {
+                    assertEquals(WorkoutType.EASY, assertNotNull(session, why).session.type, why)
+                    assertFalse(session.isHard, why)
+                    assertTrue(now.answer.others.none { it.isHard }, why)
+                    val model = assertIs<SessionScreenState.Session>(page, why).model
+                    assertEquals(WorkoutType.EASY, model.session.session.type)
+                    assertTrue(model.moveDays.isEmpty() && model.shorterMinutes.isEmpty(), "the eased session is not the plan's to edit")
+                    assertEquals(CheckInPhase.EASY, now.hold.hold?.phase)
+                    assertEquals(ReadinessVerdict.EASE, now.readiness.verdict)
+                }
+
+                else -> {
+                    assertEquals(hard, session?.title, why)
+                    assertNull(now.hold.hold, why)
+                    assertIs<SessionScreenState.Session>(page, why)
+                }
+            }
+            fx.adaptation.deleteCheckIn()
+        }
+    }
+
+    /**
+     * Another plan under the same id and revision (an edit after an undo, another demo): the hero, the week and the session
+     * page leave the old plan's day behind.
+     */
+    @Test
+    fun anotherPlanWithTheSameRevisionReplacesTodaysSession() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        fx.settled()
+        val stored = assertNotNull(fx.plans.current())
+        val weeks = stored.plan.weeks.map { week ->
+            week.copy(
+                days = week.days.map { day ->
+                    if (day.date == date) day.copy(sessions = day.sessions.map { it.copy(title = "Another run") }) else day
+                }
+            )
+        }
+        fx.plans.save(stored.copy(plan = stored.plan.copy(weeks = weeks)))
+        val now = fx.settled()
+        assertEquals("Another run", now.answer.session?.title)
+        val shown = assertNotNull(now.shownPlan).weeks.flatMap { it.days }.single { it.date == date }
+        assertEquals("Another run", shown.sessions.first().title)
+    }
+
+    /** An answer that cannot be read stops training until the runner answers again. */
+    @Test
+    fun anUnreadableCheckInStopsUntilItIsAnsweredAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        fx.checkIns.write(KeptCheckIn.Unreadable, demo = fx.holder.isDemo)
+        fx.adaptation.todayView()
+        val now = fx.settled()
+        assertTrue(now.hold.unreadable)
+        assertEquals(TodayAnswerKind.HALTED, now.answer.kind)
+        assertNull(now.answer.session)
+        assertEquals(SessionChangeKind.STOPPED, now.readiness.change.kind)
+        val page = SessionScreens.build(date, 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan)
+        assertIs<SessionScreenState.Halted>(page)
+        fx.adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(TodayAnswerKind.SESSION, fx.settled().answer.kind)
+    }
+
+    /** A check-in before the first sync stops training too: Today says so instead of "no runs yet". */
+    @Test
+    fun aStopIsShownWithoutAnyData() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertNull(awaitLoaded().content)
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.content?.halted == true && it.hold.stopped }
             cancelAndIgnoreRemainingEvents()
         }
     }

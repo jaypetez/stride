@@ -36,6 +36,7 @@ import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodayRepository
@@ -126,6 +127,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
 
     val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
     val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
+    val strength = StrengthRepository(holder, prefs, plans, adaptation, insights, clock, dispatcher)
     val today = todayRepository()
 
     /** Today's one answer, reading its settings from [prefs]. */
@@ -202,11 +204,19 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         )
     }
 
+    /** [openPlanDay] before the day's run. */
+    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String = openPlanDay(ranToday = false, wanted = wanted)
+
+    private suspend fun deleteRunsOf(date: String) {
+        val dao = holder.db.activityDao()
+        dao.observeBetween(date, date).first().forEach { dao.delete(it.id) }
+    }
+
     /**
      * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
-     * out) [wanted] accepts, at 7 in the morning. Returns that day.
+     * out) [wanted] accepts, at 7 in the morning, before the day's run unless [ranToday]. Returns that day.
      */
-    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+    suspend fun openPlanDay(ranToday: Boolean, wanted: (List<WorkoutSuggestion>) -> Boolean): String {
         loadDemo()
         val start = clock.today()
         plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))
@@ -218,6 +228,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         clock.instant = Instant.parse("${date}T07:00:00Z")
         holder.db.clearAllTables()
         loadDemo()
+        if (!ranToday) deleteRunsOf(date)
         return date
     }
 

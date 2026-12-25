@@ -12,12 +12,16 @@ import org.stride.core.science.plan.NO_RETURN_UNTIL_CLEARED
 import org.stride.core.shared.plan.checkInNote
 
 /** The rule an illness check-in puts on today, in plain words; null when it puts none. With a plan its own reasons say more. */
-internal fun IllnessKind.rule(): String? = when (this) {
+internal fun IllnessKind.rule(phase: CheckInPhase? = null): String? = when (this) {
     IllnessKind.NONE -> null
     IllnessKind.CARDIAC -> stopMessages().first()
-    IllnessKind.SYSTEMIC -> "No running while you are ill. Rest until the symptoms are gone, then start with easy running."
+    IllnessKind.SYSTEMIC -> if (phase == CheckInPhase.EASY) EASY_AFTER_FEVER else REST_WHILE_ILL
     IllnessKind.ABOVE_NECK -> "With a head cold, only easy running, up to $ILLNESS_ABOVE_NECK_MAX_MIN minutes."
 }
+
+private const val REST_WHILE_ILL =
+    "No running while you are ill. Rest until the symptoms are gone, then start with easy running."
+private const val EASY_AFTER_FEVER = "Only easy running for now, while you get over your illness."
 
 private fun stopMessages(): List<String> =
     detectRedFlags(RedFlagInput(text = checkInNote(CheckInSymptom.CARDIAC)))
@@ -28,13 +32,16 @@ private fun stopMessages(): List<String> =
 fun stoppedToday(date: String): TodayPlan =
     TodayPlan(date, emptyList(), emptyList(), deferredTitle = null, deferredTo = null, reasons = stopMessages(), halted = true)
 
-/** What an illness check-in leads to without a plan to change. */
-fun checkInWithoutPlan(symptom: CheckInSymptom): CheckInOutcome {
+/** Today when a saved check-in cannot be read: nothing to run until the runner answers again. */
+fun unreadableToday(date: String): TodayPlan = stoppedToday(date).copy(reasons = listOf(CHECK_IN_UNREADABLE))
+
+/** What the illness check-in in force, [symptom] in its [phase], leads to without a plan to change. */
+fun checkInWithoutPlan(symptom: CheckInSymptom, phase: CheckInPhase? = null): CheckInOutcome {
     val illness = classifyIllness(checkInNote(symptom))
     return CheckInOutcome(
         symptom = symptom,
         halted = illness == IllnessKind.CARDIAC,
-        reasons = if (illness == IllnessKind.CARDIAC) stopMessages() else listOfNotNull(illness.rule()),
+        reasons = if (illness == IllnessKind.CARDIAC) stopMessages() else listOfNotNull(illness.rule(phase)),
         changes = emptyList(),
         today = emptyList()
     )

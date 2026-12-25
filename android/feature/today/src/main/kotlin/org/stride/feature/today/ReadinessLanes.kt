@@ -63,13 +63,13 @@ internal val ReadinessVerdict.tone: StrideTone
 
 /** One signal as a lane: its value, and where that sits in the runner's own normal band. */
 @Composable
-internal fun SignalLane(signal: ReadinessSignalModel, modifier: Modifier = Modifier) {
+internal fun SignalLane(signal: ReadinessSignalModel, modifier: Modifier = Modifier, showRange: Boolean = false) {
     val position = signal.trackPosition
     val progress = signal.progress
     RangeLane(
         label = stringResource(signal.id.shortLabel),
-        valueText = signal.value?.substringBefore(" of ") ?: stringResource(R.string.today_no_reading),
-        status = if (progress != null) stringResource(R.string.readiness_learning, progress) else signal.statusWord,
+        valueText = signal.value?.substringBefore(" (") ?: stringResource(R.string.today_no_reading),
+        status = if (progress != null) stringResource(R.string.readiness_learning, progress) else statusText(signal, showRange),
         // The engine places the value on its own track; the lane draws the same band and dot.
         scale = position?.let { RangeLaneScale(it, ReadinessScreenModel.BAND_START, ReadinessScreenModel.BAND_END) },
         modifier = modifier,
@@ -79,6 +79,12 @@ internal fun SignalLane(signal: ReadinessSignalModel, modifier: Modifier = Modif
             ReadinessSignalStatus.NO_DATA -> StrideTone.Neutral
         }
     )
+}
+
+@Composable
+private fun statusText(signal: ReadinessSignalModel, showRange: Boolean): String {
+    val normal = signal.normal?.takeIf { showRange } ?: return signal.statusWord
+    return stringResource(R.string.readiness_status_range, signal.statusWord, normal)
 }
 
 /** The verdict in words, with its colour as the second cue. */
@@ -102,5 +108,10 @@ internal fun VerdictRow(model: ReadinessScreenModel, modifier: Modifier = Modifi
     }
 }
 
-/** The signals of the Today card, in its order. */
-internal val BODY_SIGNALS = listOf(ReadinessSignalId.RESTING_HR, ReadinessSignalId.HRV, ReadinessSignalId.SLEEP)
+/** The signals of the Today card: all that are outside the runner's range, whatever they are, then last night's others. */
+internal val ReadinessScreenModel.cardSignals: List<ReadinessSignalModel>
+    get() = signals.filter { it.isOut || (it.id in BODY_SIGNALS && (it.value != null || it.progress != null)) }
+
+internal val ReadinessSignalModel.isOut: Boolean get() = status == ReadinessSignalStatus.STRAINED
+
+private val BODY_SIGNALS = listOf(ReadinessSignalId.RESTING_HR, ReadinessSignalId.HRV, ReadinessSignalId.SLEEP)
