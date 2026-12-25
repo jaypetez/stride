@@ -509,4 +509,30 @@ class CoachViewModelTest {
         gate.complete(Unit)
         assertEquals(CoachFacts.SUBJECT_PLAN, vm.uiState.first { it.facts != null }.facts!!.subject)
     }
+
+    /** A one-tap explanation keeps to the hold as a chat answer does, or it is not shown. */
+    @Test
+    fun anExplanationBeyondTheHoldIsNotShown() = runTest(main.testDispatcher) {
+        val cases = listOf(
+            Triple(ChatHold.REST, "Your fitness is 52.4. Run easy today.", R.string.coach_error_over_rest),
+            Triple(ChatHold.EASY, "Your fitness is 52.4. Do your intervals today.", R.string.coach_error_over_easy),
+            Triple(ChatHold.REST, "Your fitness is 52.4. Rest today.", null),
+            Triple(ChatHold.EASY, "Your fitness is 52.4. Run easy today.", null),
+            Triple(ChatHold.NONE, "Your fitness is 52.4. Do your intervals today.", null)
+        )
+        for ((hold, reply, error) in cases) {
+            val env = Env(CoachLlmResult.Ok(reply))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.setCoachEnabled(true)
+            val vm = env.vm(object : Facts() {
+                override suspend fun hold() = hold
+            })
+            vm.setSubject(activityId = null)
+            vm.uiState.first { it.enabled && it.facts != null }
+            vm.onEvent(CoachEvent.Ask)
+            advanceUntilIdle()
+            assertEquals(error, vm.uiState.value.error?.res, "$hold: $reply")
+            assertEquals(reply.takeIf { error == null }, vm.uiState.value.answer?.text, "$hold: $reply")
+        }
+    }
 }

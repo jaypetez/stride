@@ -1,5 +1,6 @@
 package org.stride.feature.coach
 
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -12,10 +13,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import org.stride.core.shared.coach.CHAT_SYSTEM_PROMPT
+import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
+import org.stride.core.shared.coach.PaceFact
+import org.stride.core.shared.coach.PaceFacts
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.coach.TrainingLimit
 
 /** The tool loop (RVP): what is sent, what the model can do with it, and what reaches the screen. */
 class ChatEngineTest {
@@ -145,5 +150,38 @@ class ChatEngineTest {
         ChatEngine(llm, FakeChatFacts(facts = null)).ask(ask).toList()
         val result = llm.bodies.last().messages().last().getValue("content").jsonArray.single().jsonObject
         assertEquals("true", result.text("is_error"))
+    }
+
+    /** Sentence by sentence: nothing that may go beyond the hold is ever passed on, nor anything after it. */
+    @Test
+    fun underAHoldOnlyWordsThatKeepToItAreShown() = runTest {
+        val written = listOf("Your fitness ", "is 52.4. Do your inter", "vals today. ", "Then rest well. ")
+        val said = says(written.joinToString(""))
+        val stream = listOf(said.first()) + written.map { ChatLlmEvent.Text(it) } + said.last()
+        for (limit in TrainingLimit.entries) {
+            val progress = ChatEngine(FakeChatLlm(stream), FakeChatFacts()).ask(ask.copy(context = listOf(FITNESS), limit = limit)).toList()
+            assertEquals(listOf("Your fitness is 52.4.", ""), progress.filterIsInstance<ChatProgress.Writing>().map { it.text }, "$limit")
+            assertEquals(ChatProgress.OverLimit(listOf(FITNESS)), progress.last(), "$limit")
+        }
+        val free = ChatEngine(FakeChatLlm(stream), FakeChatFacts()).ask(ask.copy(context = listOf(FITNESS))).toList()
+        assertContains(assertIs<ChatProgress.Answered>(free.last()).reply.text, "intervals", message = "without a hold")
+    }
+
+    /** The easy pace is read once, and only when the answer has a pace in it. */
+    @Test
+    fun anEasyDaysPacesAreComparedWithTheEasyOne() = runTest {
+        val e = PaceFacts("/km", listOf(PaceFact("E", "6:03–5:23", "2:25–2:09")))
+        val paces = ChatFacts("get_training_paces", CHAT_TODAY, "km", paces = e)
+        suspend fun answer(text: String, facts: ChatFacts?): Pair<ChatProgress, Int> {
+            val source = FakeChatFacts(facts)
+            val easy = ask.copy(context = listOf(paces, FITNESS), limit = TrainingLimit.EASY)
+            return ChatEngine(FakeChatLlm(says(text)), source).ask(easy).toList().last() to source.calls.size
+        }
+        assertEquals(0, answer("Your fitness is 52.4.", paces).second)
+        val (easy, reads) = answer("Keep it easy at 5:23 /km. Take the 6:03 /km if you like.", paces)
+        assertIs<ChatProgress.Answered>(easy)
+        assertEquals(1, reads)
+        assertIs<ChatProgress.OverLimit>(answer("Keep it easy at 5:22 /km.", paces).first)
+        assertIs<ChatProgress.OverLimit>(answer("Keep it easy at 5:23 /km.", null).first, "the easy pace cannot be read")
     }
 }
