@@ -297,7 +297,13 @@ data class IllnessOptions(
 )
 
 /** Mirrors disruptions.ts#IllnessAdaptation. */
-data class IllnessAdaptation(val result: DisruptionResult, val kind: IllnessKind, val qualityFrom: String?)
+data class IllnessAdaptation(
+    val result: DisruptionResult,
+    val kind: IllnessKind,
+    val qualityFrom: String?,
+    /** The days this illness rests or eases: no later step may add work to them. Null when it holds none. */
+    val held: HeldDays? = null
+)
 
 /** A day's readiness: only the level is used. Mirrors disruptions.ts#DayReadiness. */
 @Serializable
@@ -309,7 +315,12 @@ data class ReadinessPlanOptions(
     /** Readiness by date for the days of the current week up to asOf; missing days are not low. */
     val readiness: Map<String, DayReadiness?>,
     /** Turn the rest of the week into a deload for this reason (a checkpoint deload). Still suspended in the taper. */
-    val deload: String? = null
+    val deload: String? = null,
+    /**
+     * Days an illness rests or eases ([IllnessAdaptation.held]): a deferred session never lands on them. It goes to a
+     * later day that fits, or is dropped.
+     */
+    val held: List<HeldDays> = emptyList()
 )
 
 /** The deferral the readiness rules made today. */
@@ -1263,6 +1274,16 @@ private fun formatTime(sec: Long): String {
 /** A plan day is hard for spacing when it holds a planned Q, run or not (the guardrails see the plan as stored). */
 private fun hardOn(at: DayAt?): Boolean = at?.day?.sessions?.any(::isPlannedQuality) ?: false
 
+/** A run of days that must stay as easy as they are, first and last day included. Mirrors disruptions.ts#HeldDays. */
+data class HeldDays(val from: String, val to: String)
+
+/**
+ * True when no step may add work to [date] or move a session onto it: it lies in one of [held] (the days an illness
+ * check-in rests or eases) or in one of the plan's own holds (time off, pain). Mirrors disruptions.ts#isHeld.
+ */
+private fun isHeld(plan: TrainingPlan, held: List<HeldDays>, date: String): Boolean =
+    plan.holds.orEmpty().any { date >= it.from && date <= it.to } || held.any { date >= it.from && date <= it.to }
+
 /** A day that can take a moved Q: one E/recovery run. */
 private fun easySlot(sessions: List<WorkoutSuggestion>): Boolean =
     sessions.size == 1 && (sessions[0].type == WorkoutType.EASY || sessions[0].type == WorkoutType.RECOVERY)
@@ -1291,6 +1312,7 @@ private fun rescheduleMissedQ(plan: TrainingPlan, gap: TrainingGap, asOf: String
     for ((date, at) in days.entries.sortedBy { it.key }) {
         if (date < asOf || at.week.weekNumber != missedQ.week.weekNumber) continue
         if (!editable(date, at.day, asOf, ran) || !easySlot(at.day.sessions)) continue
+        if (isHeld(plan, emptyList(), date)) continue
         var spaced = true
         var k = 1
         while (k < Q_SPACING_DAYS && spaced) {
@@ -1406,7 +1428,9 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
         return IllnessAdaptation(unchanged(plan, listOf("Symptom-free long enough: back to the plan.")), kind, qualityFrom)
     }
     val adapted = applyEdits(plan, edits, asOf, ran)
-    return IllnessAdaptation(finish(plan, adapted, progress, asOf, opts.base, reasons, dayReasons), kind, qualityFrom)
+    val first = DateKeys.toDateKey(opts.sickSince ?: free ?: asOf)
+    val held = HeldDays(from = minOf(first, asOf), to = easyUntil)
+    return IllnessAdaptation(finish(plan, adapted, progress, asOf, opts.base, reasons, dayReasons), kind, qualityFrom, held)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1484,6 +1508,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
             // A past target only carries the replay: the athlete must not have run there.
             if (if (t >= asOf) !editable(t, tDay, asOf, ran) else ranOn(t)) continue
             if (!easySlot(tSessions)) continue
+            if (isHeld(plan, opts.held, t)) continue
             val before = DateKeys.addDays(t, -1)
             val after = DateKeys.addDays(t, 1)
             // From today on, the guardrails see past days as planned (a missed Q counts).
@@ -1690,7 +1715,8 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
         ReadinessPlanOptions(
             input.gap.base.copy(asOf = asOf),
             input.readiness,
-            deload = if (cp?.action == CheckpointAction.DELOAD) cp.reason else null
+            deload = if (cp?.action == CheckpointAction.DELOAD) cp.reason else null,
+            held = listOfNotNull(ill.held)
         )
     )
     merge(r.result)
