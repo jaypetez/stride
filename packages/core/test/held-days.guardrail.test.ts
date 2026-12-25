@@ -1,7 +1,7 @@
 /**
- * Held days stay held. An illness check-in rests or eases days, and so do the
- * holds a plan carries (pain, time off); no later rule may put work back on
- * them. A sweep over fevers and head colds, breaks of every length, low
+ * Held days stay held (#1142). An illness check-in rests or eases days, and so
+ * do a return from a break and the holds a plan carries (pain, time off); no
+ * later rule may put work back on them. A sweep over fevers and head colds, breaks of every length, low
  * readiness on every earlier day of the week, pain holds, re-plans and heat:
  *
  * - a held day has no hard session, and a rest day no run;
@@ -13,10 +13,14 @@
 import type { Readiness, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import { checkInHold } from '../src/coach/check-in-hold';
+import { heldAfterGap } from '../src/coach/disruptions';
 import {
+  adaptForGap,
   adaptPlanForToday,
   applyHeatToWorkout,
   applyReadinessToPlan,
+  detectGap,
+  gapReturnDays,
   isQualitySession,
   neverAddsLoad,
   painCheckIn,
@@ -155,6 +159,69 @@ function sweep(plan: TrainingPlan, seed: number, totals: Totals) {
   }
 }
 
+/** The three ways a break meets the readiness rule. */
+type Break =
+  | 'new'
+  /** On a plan that a pain check-in holds too. */
+  | 'with a saved hold'
+  /** The break is in the saved plan already, so only the readiness rule runs (`settledGaps` in the Kotlin engine). */
+  | 'settled';
+
+/** Every day of week 2 after a break of 3 to 14 days, with some and with all earlier days of the week low. */
+function sweepBreaks(kind: Break): { heldDays: number; landed: string[] } {
+  const landed: string[] = [];
+  let heldDays = 0;
+  for (const w of WEEKS) {
+    const hand = handPlan([w, w, w, w, w, 'REEEERX']);
+    const plan = kind === 'with a saved hold' ? saved(hand, 'pain, mild', PAIN_FROM) : hand;
+    if (!plan) throw new Error(`${w}: no plan`);
+    for (let a = 7; a < 14; a++) {
+      const asOf = addDays(START, a);
+      for (let missed = 3; missed <= 14; missed++) {
+        const lived = live(plan, 40, asOf, missed);
+        const opts = {
+          asOf,
+          profile: PROFILE,
+          runs: lived.runs,
+          currentVdot: { vdot: 50, source: 'race' as const },
+        };
+        const gap = detectGap(lived.progress, lived.dailyLoads, asOf);
+        const held = heldAfterGap(gap);
+        const eased = adaptForGap(plan, lived.progress, gap, opts).plan as TrainingPlan;
+        const afterBreak = byDate(eased);
+        for (const back of [[1], [0, 1], [1, 2], [0, 1, 2, 3, 4, 5, 6]]) {
+          const low = back.filter((i) => i <= a % 7).map((i) => addDays(asOf, -i));
+          const readiness = Object.fromEntries(low.map((d) => [d, LOW]));
+          const out =
+            kind === 'settled'
+              ? applyReadinessToPlan(eased, lived.progress, {
+                  ...opts,
+                  readiness,
+                  held: held ? [held] : [],
+                })
+              : adaptPlanForToday({
+                  ...opts,
+                  plan,
+                  progress: lived.progress,
+                  dailyLoads: lived.dailyLoads,
+                  readiness,
+                });
+          const label = JSON.stringify({ kind, w, asOf, missed, low });
+          expect(held, label).not.toBeNull();
+          const adapted = out.plan as TrainingPlan;
+          expect(neverAddsLoad(plan, adapted, lived.progress, asOf), label).toBe(true);
+          for (const [date, sessions] of byDate(adapted)) {
+            if (!held || date < asOf || date < held.from || date > held.to) continue;
+            heldDays++;
+            if (hard(sessions) && !hard(afterBreak.get(date))) landed.push(`${date} ${label}`);
+          }
+        }
+      }
+    }
+  }
+  return { heldDays, landed };
+}
+
 describe('held days stay held', () => {
   const variants: Variant[] = [
     'plain',
@@ -178,6 +245,34 @@ describe('held days stay held', () => {
     expect(totals.heldDays).toBeGreaterThan(1000);
     // The rules still move sessions on days that are free.
     if (variant === 'plain') expect(totals.moved).toBeGreaterThan(0);
+  });
+
+  it.each(['new', 'with a saved hold', 'settled'] as const)(
+    'no hard session lands on the easy days of a return from a break: %s',
+    { timeout: 120_000 },
+    (kind) => {
+      const { heldDays, landed } = sweepBreaks(kind);
+      expect(landed).toEqual([]);
+      expect(heldDays).toBeGreaterThan(500);
+    },
+  );
+
+  it('holds the easy days of each kind of break', () => {
+    const gap = (days: number, band: 'none' | 'carry_on' | 'resume' | 'return_short') => ({
+      days,
+      band,
+      firstDay: '2026-03-01',
+      lastDay: '2026-03-10',
+      ongoing: true,
+      missedKeys: [],
+    });
+    expect(heldAfterGap(gap(0, 'none'))).toBeNull();
+    expect(heldAfterGap(gap(2, 'carry_on'))).toBeNull();
+    expect(heldAfterGap(gap(4, 'resume'))).toEqual({ from: '2026-03-11', to: '2026-03-12' });
+    expect(heldAfterGap(gap(9, 'return_short'))).toEqual({
+      from: '2026-03-11',
+      to: addDays('2026-03-10', gapReturnDays(9)),
+    });
   });
 
   it('the day the sweep first found: low readiness on both rest days of a fever', () => {
