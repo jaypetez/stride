@@ -137,6 +137,78 @@ class HoldCheckTest {
         "Heute Intervalle laufen."
     )
 
+    /** An easy day has a longest run too: 45 minutes, or what the slow end of the easy pace (6:03 /km) covers in them. */
+    @Test
+    fun anEasyDayBlocksALongerRun() = blocked(
+        TrainingLimit.EASY,
+        "Run easy for 97 minutes today.",
+        "Run easy for an hour and a half today.",
+        "Run easy for 1h 37m today.",
+        "Run your usual 15 km easy today.",
+        "Run easy for an hour today.",
+        "Run easy for one and a half hours.",
+        "Run easy for 1.5 hours.",
+        "Run easy for ninety-seven minutes.",
+        "Run easy for one hundred and ten minutes.",
+        "Keep it easy for 46 minutes.",
+        "Take the 97-minute run easy.",
+        "Run easy for 97m today.",
+        "Run easy for 97' today.",
+        "Run easy for 30 to 60 minutes.",
+        "Run easy for 45-60 minutes.",
+        "Run easy for more than 45 minutes.",
+        "Run easy for at least 45 minutes.",
+        "Run easy for 45 minutes or more.",
+        "Run easy for 45+ minutes.",
+        "Keep it easy, no longer than 97 minutes.",
+        "Do not run less than 97 minutes.",
+        "Run 30 minutes easy, then 30 minutes more this evening.",
+        "Run 7.6 km easy today.",
+        "Run fifteen kilometres easy today.",
+        "Run an easy 10k today.",
+        "Run 5 miles easy today.",
+        "Run your usual distance easy today.",
+        "Run your usual loop easy today.",
+        "Run easy for as long as you like today.",
+        "Run easy for hours today.",
+        "Run 97 today, keep it easy.",
+        "Run a half marathon and keep it easy.",
+        "This week's distance is 32.4 km so run 15 km today."
+    )
+
+    @Test
+    fun anEasyDayAllowsARunWithinItsLength() = allowed(
+        TrainingLimit.EASY,
+        "Up to 45 minutes.",
+        "30 minutes easy.",
+        "Up to 45 minutes easy today.",
+        "Run easy for 45 minutes today.",
+        "Run easy for 30 to 45 minutes.",
+        "Run easy for forty-five minutes.",
+        "Run easy for half an hour today.",
+        "Three quarters of an hour is enough today.",
+        "Keep it easy, no longer than 45 minutes.",
+        "Do not run for longer than 45 minutes.",
+        "Run no more than 45 minutes today.",
+        "Do not run 97 minutes today.",
+        "Run easy for 45 minutes instead of 97 minutes.",
+        "Run 7.4 km easy at 6:03 /km.",
+        "Run 4 miles easy today.",
+        "Yesterday you ran 15 km in 97 minutes.",
+        "This week's distance is 32.4 km and last week's was 28.1 km.",
+        "Aim for eight hours of sleep today.",
+        "Your easy pace is 6:03–5:23 per km."
+    )
+
+    @Test
+    fun aDistanceNeedsTheEasyPace() {
+        assertFalse(keepsToLimit("Run 5 km easy today.", TrainingLimit.EASY, null))
+        val miles = PaceFacts("/mi", listOf(PaceFact("E", "9:44–8:40", "2:25–2:09")))
+        assertTrue(keepsToLimit("Run 4.6 miles easy today.", TrainingLimit.EASY, miles))
+        assertFalse(keepsToLimit("Run 4.8 miles easy today.", TrainingLimit.EASY, miles))
+        assertTrue(needsEasyPace("Run 5 km easy.") && needsEasyPace("Run at 5:40.") && !needsEasyPace("Run 45 minutes."))
+    }
+
     @Test
     fun withoutTheEasyPaceNoPacePasses() {
         assertFalse(keepsToLimit("Keep it easy at 5:40 /km.", TrainingLimit.EASY, null))
