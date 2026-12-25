@@ -1,6 +1,11 @@
 package org.stride.feature.race
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyDescendant
@@ -10,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -38,6 +44,7 @@ import org.stride.core.testing.variantPath
 
 private const val TALL = "en-rGB-w411dp-h2700dp-hdpi"
 private const val SHORT = "en-rGB-w411dp-h1200dp-hdpi"
+private const val FORM = "en-rGB-w312dp-h480dp-xhdpi"
 private const val DIALOG_FRAMES = 5
 private const val TALL_LARGE_TEXT = "en-rGB-w411dp-h5000dp-hdpi"
 
@@ -294,7 +301,7 @@ class RaceScreenshotTest {
                 setContent { StrideTheme(darkTheme = dark) { content() } }
                 mainClock.advanceTimeBy(1_000)
                 onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-                // Never idle: a text field's cursor blinks for ever.
+                // The dialog composes in its own window, a few frames after the tap.
                 repeat(DIALOG_FRAMES) {
                     mainClock.advanceTimeByFrame()
                     waitForIdle()
@@ -327,22 +334,33 @@ class RaceScreenshotTest {
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun fuelEntryDialogFont200() = fuelDialog("dialog_fuel_entry", "fuel.log.manual", ScreenshotVariant.FONT_200)
 
+    /**
+     * The forms of the dialogs with text fields, on a dialog's width: with a text field in a dialog window, Compose never
+     * reports idle under Robolectric.
+     */
+    private fun form(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) =
+        snap(name, variant) { Surface { Box(Modifier.width(312.dp).padding(24.dp)) { content() } } }
+
     @Test
-    @Config(qualifiers = ScreenshotDefaults.PHONE)
-    fun checklistItemDialogFont200() {
-        val state = week()
-        dialog("dialog_item", RaceTags.DAY_ADD, ScreenshotVariant.FONT_200) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    @Config(qualifiers = FORM)
+    fun itemForm() = form("form_item") { ItemForm("Meet the running club at the statue", day = 1, onText = {}, onDay = {}, onRemove = {}) }
+
+    @Test
+    @Config(qualifiers = FORM)
+    fun itemFormFont200() = form("form_item", ScreenshotVariant.FONT_200) {
+        ItemForm("Meet the running club at the statue", day = 1, onText = {}, onDay = {}, onRemove = {})
     }
 
     @Test
-    @Config(qualifiers = ScreenshotDefaults.PHONE)
-    fun productDialog() = fuelDialog("dialog_product", RaceTags.FUEL_ADD_PRODUCT)
+    @Config(qualifiers = FORM)
+    fun productForm() = form("form_product") {
+        ProductForm("Citrus gel", "25", valid = true, onName = {}, onGrams = {}, onDelete = {})
+    }
 
     @Test
-    @Config(qualifiers = ScreenshotDefaults.PHONE)
-    fun checklistItemDialog() {
-        val state = week()
-        dialog("dialog_item", RaceTags.DAY_ADD) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    @Config(qualifiers = FORM)
+    fun productFormError() = form("form_product_error") {
+        ProductForm("Citrus gel", "500", valid = false, onName = {}, onGrams = {}, onDelete = null)
     }
 
     @Test

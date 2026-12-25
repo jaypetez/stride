@@ -334,39 +334,18 @@ private fun ItemDialog(item: RaceChecklistItem?, onSave: (String?, Int) -> Unit,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (item == null) R.string.raceday_add else R.string.raceday_edit)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.raceday_item_label)) },
-                    modifier = Modifier.fillMaxWidth().testTag("raceday.item.text")
-                )
-                Stepper(
-                    label = stringResource(R.string.raceday_when),
-                    value = if (day ==
-                        0
-                    ) {
-                        stringResource(R.string.raceday_on_day)
-                    } else {
-                        pluralStringResource(R.plurals.raceday_days_before, day, day)
-                    },
-                    lessLabel = stringResource(R.string.raceday_later),
-                    moreLabel = stringResource(R.string.raceday_earlier),
-                    onLess = { day-- },
-                    onMore = { day++ },
-                    lessEnabled = day > 0,
-                    moreEnabled = day < RACE_WEEK_DAYS
-                )
-                if (onRemove != null) {
-                    StrideTextButton(
-                        text = stringResource(R.string.raceday_remove),
-                        onClick = {
-                            onRemove()
-                            onDismiss()
-                        }
-                    )
+            ItemForm(
+                text = text,
+                day = day,
+                onText = { text = it },
+                onDay = { day = it },
+                onRemove = onRemove?.let {
+                    {
+                        it()
+                        onDismiss()
+                    }
                 }
-            }
+            )
         },
         confirmButton = {
             StrideTextButton(
@@ -383,6 +362,33 @@ private fun ItemDialog(item: RaceChecklistItem?, onSave: (String?, Int) -> Unit,
         },
         dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
     )
+}
+
+/** The words and the day of a checklist item. */
+@Composable
+internal fun ItemForm(text: String, day: Int, onText: (String) -> Unit, onDay: (Int) -> Unit, onRemove: (() -> Unit)?) {
+    val onRaceDay = stringResource(R.string.raceday_on_day)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = onText,
+            label = { Text(stringResource(R.string.raceday_item_label)) },
+            modifier = Modifier.fillMaxWidth().testTag("raceday.item.text")
+        )
+        Stepper(
+            label = stringResource(R.string.raceday_when),
+            value = if (day == 0) onRaceDay else pluralStringResource(R.plurals.raceday_days_before, day, day),
+            lessLabel = stringResource(R.string.raceday_later),
+            moreLabel = stringResource(R.string.raceday_earlier),
+            onLess = { onDay(day - 1) },
+            onMore = { onDay(day + 1) },
+            lessEnabled = day > 0,
+            moreEnabled = day < RACE_WEEK_DAYS
+        )
+        if (onRemove != null) {
+            StrideTextButton(text = stringResource(R.string.raceday_remove), onClick = onRemove)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

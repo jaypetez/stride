@@ -520,34 +520,19 @@ private fun ProductDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (product == null) R.string.fuel_product_add else R.string.fuel_product_edit)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.fuel_product_name)) },
-                    modifier = Modifier.fillMaxWidth().testTag("fuel.product.name")
-                )
-                OutlinedTextField(
-                    value = grams,
-                    onValueChange = { grams = it },
-                    singleLine = true,
-                    isError = grams.isNotBlank() && !valid && name.isNotBlank(),
-                    label = { Text(stringResource(R.string.fuel_product_carbs)) },
-                    supportingText = { Text(stringResource(R.string.fuel_product_carbs_help)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth().testTag("fuel.product.carbs")
-                )
-                if (product != null) {
-                    StrideTextButton(
-                        text = stringResource(R.string.fuel_delete),
-                        onClick = {
-                            onDelete(product.id)
-                            onDismiss()
-                        }
-                    )
+            ProductForm(
+                name = name,
+                grams = grams,
+                valid = valid,
+                onName = { name = it },
+                onGrams = { grams = it },
+                onDelete = product?.let {
+                    {
+                        onDelete(it.id)
+                        onDismiss()
+                    }
                 }
-            }
+            )
         },
         confirmButton = {
             StrideTextButton(
@@ -562,4 +547,36 @@ private fun ProductDialog(
         },
         dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
     )
+}
+
+/** A product: its name and the carbs printed on the pack. */
+@Composable
+internal fun ProductForm(
+    name: String,
+    grams: String,
+    valid: Boolean,
+    onName: (String) -> Unit,
+    onGrams: (String) -> Unit,
+    onDelete: (() -> Unit)?
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = onName,
+            singleLine = true,
+            label = { Text(stringResource(R.string.fuel_product_name)) },
+            modifier = Modifier.fillMaxWidth().testTag("fuel.product.name")
+        )
+        OutlinedTextField(
+            value = grams,
+            onValueChange = onGrams,
+            singleLine = true,
+            isError = grams.isNotBlank() && !valid && name.isNotBlank(),
+            label = { Text(stringResource(R.string.fuel_product_carbs)) },
+            supportingText = { Text(stringResource(R.string.fuel_product_carbs_help)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth().testTag("fuel.product.carbs")
+        )
+        if (onDelete != null) StrideTextButton(text = stringResource(R.string.fuel_delete), onClick = onDelete)
+    }
 }
