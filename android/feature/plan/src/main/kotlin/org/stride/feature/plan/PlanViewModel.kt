@@ -133,7 +133,8 @@ class PlanViewModel @Inject constructor(
         }.distinctUntilChanged()
         combine(content, adaptation.state.onStart { emit(null) }, adaptUi) { state, a, ui ->
             state.copy(
-                adaptation = a?.takeIf { it.planId == state.plan?.id },
+                // Of the version shown: the two arrive one after the other when a change is saved or undone.
+                adaptation = a?.takeIf { it.planId == state.plan?.id && it.revision == (state.plan?.revision ?: 1) },
                 replanning = ui.replanning,
                 checkIn = ui.checkIn
             )
