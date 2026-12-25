@@ -223,7 +223,8 @@ class PlanEditViewModel @Inject constructor(
     /** Only what the athlete changed is asked for; the rest of the race stays as it is. */
     fun previewRace() {
         val state = uiState.value
-        val f = state.form
+        // Not the state's copy: that one can still be the form from before the last change.
+        val f = form.value
         val typedGoal = f.goalTime?.trim()
         val goal = typedGoal?.let(::parseGoalTime)
         val distance = f.distance ?: state.distance

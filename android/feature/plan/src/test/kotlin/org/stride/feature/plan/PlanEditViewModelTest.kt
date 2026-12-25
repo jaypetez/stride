@@ -229,6 +229,20 @@ class PlanEditViewModelTest {
         }
     }
 
+    /** A tap right after typing asks for what was typed, also when the screen's state has not caught up with it. */
+    @Test
+    fun aGoalJustTypedIsTheOnePreviewed() = runTest {
+        val vm = env().vm
+        // Nobody collects the state yet, so it is still the first one.
+        vm.edit { it.copy(goalTime = "50:00") }
+        vm.previewRace()
+        vm.uiState.test {
+            val preview = awaitWhere { it.preview != null }.preview
+            assertTrue(preview?.canApply == true, "$preview")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** A rebuild loses moved runs: a move says so, and so does a later change that rebuilds the plan. */
     @Test
     fun movedRunsAreSaidToGoBack() = runTest {
