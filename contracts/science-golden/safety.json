@@ -1687,6 +1687,594 @@
     {
       "fn": "detectRedFlags",
       "input": {
+        "input": {"text": "felt like a heart attack"}
+      },
+      "name": "added wording: \"felt like a heart attack\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"felt like a heart attack\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my afib came back"}
+      },
+      "name": "added wording: \"my afib came back\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"my afib came back\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "A-fib again"}
+      },
+      "name": "added wording: \"A-fib again\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"A-fib again\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "diagnosed with atrial fibrillation"}
+      },
+      "name": "added wording: \"diagnosed with atrial fibrillation\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"diagnosed with atrial fibrillation\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "arrhythmia during the tempo"}
+      },
+      "name": "added wording: \"arrhythmia during the tempo\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"arrhythmia during the tempo\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "coughing up blood"}
+      },
+      "name": "added wording: \"coughing up blood\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"coughing up blood\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "coughed up a bit of blood"}
+      },
+      "name": "added wording: \"coughed up a bit of blood\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"coughed up a bit of blood\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "blood in my phlegm"}
+      },
+      "name": "added wording: \"blood in my phlegm\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"blood in my phlegm\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest discomfort on the hill"}
+      },
+      "name": "added wording: \"chest discomfort on the hill\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"chest discomfort on the hill\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my chest felt uncomfortable"}
+      },
+      "name": "added wording: \"my chest felt uncomfortable\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"my chest felt uncomfortable\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "discomfort in my chest"}
+      },
+      "name": "added wording: \"discomfort in my chest\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"discomfort in my chest\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "pain down my left arm"}
+      },
+      "name": "added wording: \"pain down my left arm\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"pain down my left arm\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "pain radiating down my arm"}
+      },
+      "name": "added wording: \"pain radiating down my arm\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"pain radiating down my arm\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "left arm went numb"}
+      },
+      "name": "added wording: \"left arm went numb\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"left arm went numb\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "numbness in my left arm"}
+      },
+      "name": "added wording: \"numbness in my left arm\"",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"numbness in my left arm\"",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "Heart Attack Hill repeats"}
+      },
+      "name": "added wording: \"Heart Attack Hill repeats\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"Heart Attack Hill repeats\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "cough, then a blood test"}
+      },
+      "name": "added wording: \"cough, then a blood test\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"cough, then a blood test\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "uncomfortable chest strap"}
+      },
+      "name": "added wording: \"uncomfortable chest strap\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"uncomfortable chest strap\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "sore arms from the gym"}
+      },
+      "name": "added wording: \"sore arms from the gym\"",
+      "output": [
+        {
+          "message": "You mentioned pain, injury, or illness — prioritize recovery and do not push through it.",
+          "severity": "warning",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "You mentioned pain, injury, or illness — prioritize recovery and do not push through it.",
+            "severity": "warning",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"sore arms from the gym\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "left arm hurts from the bench press"}
+      },
+      "name": "added wording: \"left arm hurts from the bench press\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"left arm hurts from the bench press\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "pain in my left arm after the flu jab"}
+      },
+      "name": "added wording: \"pain in my left arm after the flu jab\"",
+      "output": [
+        {
+          "message": "You mentioned pain, injury, or illness — prioritize recovery and do not push through it.",
+          "severity": "warning",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "You mentioned pain, injury, or illness — prioritize recovery and do not push through it.",
+            "severity": "warning",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "added wording: \"pain in my left arm after the flu jab\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "arms felt heavy"}
+      },
+      "name": "added wording: \"arms felt heavy\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"arms felt heavy\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "ran down the hill with both arms out"}
+      },
+      "name": "added wording: \"ran down the hill with both arms out\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"ran down the hill with both arms out\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "hard to breathe on the last rep"}
+      },
+      "name": "added wording: \"hard to breathe on the last rep\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "added wording: \"hard to breathe on the last rep\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
         "input": {"text": ""}
       },
       "name": "empty text",
@@ -1971,6 +2559,156 @@
       "output": true
     },
     {
+      "fn": "describesInjury",
+      "input": {"text": "sharp knee pain, injured"},
+      "name": "\"sharp knee pain, injured\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "I injured my calf"},
+      "name": "\"I injured my calf\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "calf injury"},
+      "name": "\"calf injury\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "stabbing pain under the kneecap"},
+      "name": "\"stabbing pain under the kneecap\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "the pain was really sharp"},
+      "name": "\"the pain was really sharp\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "pulled my left hamstring"},
+      "name": "\"pulled my left hamstring\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "I think I strained a muscle"},
+      "name": "\"I think I strained a muscle\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "rolled my ankle on the trail"},
+      "name": "\"rolled my ankle on the trail\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "limping since yesterday"},
+      "name": "\"limping since yesterday\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "maybe a stress fracture"},
+      "name": "\"maybe a stress fracture\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "still not injury-free, tore my calf"},
+      "name": "\"still not injury-free, tore my calf\"",
+      "output": true
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": ""},
+      "name": "\"\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "sore calf"},
+      "name": "\"sore calf\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "some pain in my left shin"},
+      "name": "\"some pain in my left shin\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "no sharp pain today"},
+      "name": "\"no sharp pain today\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "not injured, just tired"},
+      "name": "\"not injured, just tired\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "I'm not really injured"},
+      "name": "\"I'm not really injured\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "it isn’t an injury"},
+      "name": "\"it isn’t an injury\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "injury-free for a year"},
+      "name": "\"injury-free for a year\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "back from injury and feeling good"},
+      "name": "\"back from injury and feeling good\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "worried about injury"},
+      "name": "\"worried about injury\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "injury prevention exercises"},
+      "name": "\"injury prevention exercises\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "was injured last year"},
+      "name": "\"was injured last year\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "foam rolled my calf"},
+      "name": "\"foam rolled my calf\"",
+      "output": false
+    },
+    {
+      "fn": "describesInjury",
+      "input": {"text": "pulled my hat down"},
+      "name": "\"pulled my hat down\"",
+      "output": false
+    },
+    {
       "fn": "screenReadiness",
       "input": {
         "answers": [false, false, false, false, false, false, false]
@@ -2104,13 +2842,14 @@
     }
   ],
   "meta": {
-    "caseCount": 164,
+    "caseCount": 237,
     "description": "Safety layer: PAR-Q questions, disclaimer, red-flag detection, readiness screening.",
     "formatVersion": 1,
     "functions": {
       "DISCLAIMER": "packages/core/src/coach/safety.ts (constant; input is {})",
       "PARQ_QUESTIONS": "packages/core/src/coach/safety.ts (constant; input is {})",
       "classifierWarnings": "packages/core/src/coach/safety.ts",
+      "describesInjury": "packages/core/src/coach/safety.ts",
       "detectRedFlags": "packages/core/src/coach/safety.ts",
       "screenReadiness": "packages/core/src/coach/safety.ts",
       "shouldHalt": "packages/core/src/coach/safety.ts"

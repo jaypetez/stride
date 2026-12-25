@@ -20,6 +20,7 @@ import {
   formatDanielsPlanFacts,
   formatGoalAssessment,
   generatePlan,
+  INJURY_REST_REASON,
   materializeSlotChoice,
   planVdot,
   SYSTEM_PROMPT,
@@ -73,6 +74,23 @@ describe('coach LLM path (injected fake LLM)', () => {
       deps: { llm: fake },
     });
     expect(suggestion.rationale).toBe('FAKE-COACH-PROSE');
+  });
+
+  it('rests an injured athlete, and never asks the LLM to argue for the session', async () => {
+    const context = buildCoachContext({
+      activities: demoHistory(),
+      profile: DEMO_PROFILE,
+      asOfDate: '2026-07-08',
+    });
+    const r = await suggestNextWorkout({
+      context,
+      profile: DEMO_PROFILE,
+      note: 'sharp knee pain, injured',
+      deps: { llm: fake },
+    });
+    expect(r.type).toBe('rest');
+    expect(r.rationale).toBe(INJURY_REST_REASON);
+    expect(r.flags.some((f) => /injury/.test(f))).toBe(true);
   });
 
   it('uses the LLM prose for the plan summary', async () => {

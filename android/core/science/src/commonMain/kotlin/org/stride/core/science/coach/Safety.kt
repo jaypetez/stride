@@ -80,13 +80,20 @@ private const val PLACE = "(?:(?:my|the|left|right|upper|lower|middle|center|cen
 
 /** Not the gym: chest strap, chest press, chest day. */
 private const val NOT_GYM = "(?![- ](?:straps?|press|presses|day|days|workout|fly|flys|flies)(?![A-Za-z0-9_]))"
+
+/** Arm pain that spreads or sits on the left; a bare "sore arm" is not one. */
+private const val ARM = "(?:pains?|painful|hurts?|hurting|numb(?:ness)?|tingling)"
+
+/** Not the gym or a jab: "left arm hurts from the bench press". */
+private const val NOT_LIFTING =
+    "(?![^.,;!?]{0,60} (?:gym|weights|lifting|bench|push-?ups|press-?ups|pull-?ups|vaccine|vaccination|jab)(?![A-Za-z0-9_]))"
 private const val AT_REST =
     "(?:(?:just|even|when|while|from|simply) ){0,2}" +
         "(?:at rest|resting|walking|sitting|lying|(?:on|climbing|going up|walking up) (?:the )?stairs)"
 
 /**
  * Other wordings of the symptoms in [STOP_KEYWORDS] (#1062): plurals, tenses and word order. They only ever
- * add stops, and add no new symptom. Mirrors safety.ts#STOP_VARIANTS.
+ * add stops. The last three groups add the symptoms the maintainer chose on 2026-12-24. Mirrors safety.ts#STOP_VARIANTS.
  */
 private val STOP_VARIANTS = listOf(
     // Chest pain, tightness and heaviness.
@@ -122,7 +129,25 @@ private val STOP_VARIANTS = listOf(
     keyword("(?:unable|not able) to (?:breathe|catch my breath)"),
     keyword("(?:breathless(?:ness)?|out of breath) $AT_REST"),
     keyword("(?:breathless(?:ness)?|out of breath) out of (?:all )?proportion"),
-    keyword("(?:disproportionately|unusually) out of breath")
+    keyword("(?:disproportionately|unusually) out of breath"),
+    // Heart conditions named outright.
+    keyword("heart attacks?(?! hill)"),
+    keyword("cardiac arrest"),
+    keyword("(?:a-?fib|atrial fib(?:rillation)?|atrial flutter|arrhythmias?|angina)"),
+    // Coughing up blood.
+    keyword("cough(?:s|ed|ing)? (?:up )?(?:(?:a|some|little|bit|of|bright|red|fresh|specks|flecks) ){0,4}blood(?! (?:tests?|work))"),
+    keyword("blood (?:in|with|when|after) (?:(?:my|the|i|a) ){0,2}(?:cough(?:s|ed|ing)?|phlegm|sputum|mucus)"),
+    // Chest discomfort, and pain that spreads down an arm. A sore arm from the gym is neither.
+    keyword("chest discomfort"),
+    keyword("chest $ADV$VERB${ADV}uncomfortable"),
+    keyword("uncomfortable chest$NOT_GYM"),
+    keyword("discomfort (?:in|on|across|around) ${PLACE}chest$NOT_GYM"),
+    keyword(
+        "$ARM (?:(?:spreading|radiating|shooting|going|running|travelling|traveling|all|right) ){0,2}(?:down|into|" +
+            "through) (?:(?:my|the|one|both|left|right) ){0,2}arms?$NOT_LIFTING"
+    ),
+    keyword("$ARM in (?:my |the )?left arm$NOT_LIFTING"),
+    keyword("left arm $ADV(?:$VERB)?$ADV$ARM$NOT_LIFTING")
 )
 
 /**
@@ -154,6 +179,47 @@ private val WARN_KEYWORDS = listOf(
     keyword("sick"),
     keyword("fever")
 )
+
+private const val BODY =
+    "(?:hamstring|calf|calves|groin|quad|ankle|achilles|knee|back|hip|foot|shin|glute|shoulder|muscle|tendon|ligament)s?"
+
+/** Talk about injuries that is not an injury today: "no sharp pain", "back from injury". Mirrors safety.ts#NOT_INJURED. */
+private val NOT_INJURED = listOf(
+    keyword(
+        "(?:no|not|never|without|[a-z]{2,6}n't|avoid|avoiding|prevent|preventing|old|past|previous|back from|returning " +
+            "from|return from|recovered from) (?:(?:a|an|any|my|the|been|being|getting|got|have|had|longer|real|serious|" +
+            "previous|old|new|more|actual|signs|of|really|badly|seriously|actually) ){0,3}(?:injur(?:y|ies|ed)|sharp|" +
+            "stabbing|shooting|stress fractures?|limping)"
+    ),
+    keyword("injur(?:y|ies)[- ](?:free|prevention|risk|risks|history|proof)"),
+    keyword("(?:risk|chance|fear|worried) (?:of|about) (?:an? |any )?injur(?:y|ies)"),
+    keyword("injured (?:last|years|months|a year|in (?:19|20)[0-9]{2})")
+)
+
+/** An injury, or pain that suggests one. Soreness and plain "pain" only warn. Mirrors safety.ts#INJURY. */
+private val INJURY = listOf(
+    keyword("injur(?:y|ies|ed)"),
+    keyword("(?:sharp|stabbing|shooting) (?:[a-z]+ ){0,3}pains?"),
+    keyword("pains? $ADV$VERB$ADV(?:sharp|stabbing|shooting)"),
+    keyword("(?:pulled|strained|sprained|tore|torn|hurt) (?:my |a |an |the )?(?:left |right )?$BODY"),
+    keyword("(?:twisted|rolled) (?:my |an |the )?(?:left |right )?(?:ankle|knee|foot)"),
+    keyword("limping"),
+    keyword("stress fractures?")
+)
+
+/** What the athlete reads when an injury turns today into rest. Mirrors safety.ts#INJURY_REST_REASON. */
+const val INJURY_REST_REASON: String =
+    "You mentioned an injury, so today is rest. " +
+        "If it still hurts in a few days or gets worse, see a doctor or a physio before you run again."
+
+/**
+ * True when the note describes an injury today: running is off for the day. A STOP red flag is checked first by the
+ * callers. Mirrors safety.ts#describesInjury.
+ */
+fun describesInjury(text: String?): Boolean {
+    val note = NOT_INJURED.fold(normalizeNote(text ?: "")) { t, re -> t.replace(re, ";") }
+    return INJURY.any { it.containsMatchIn(note) }
+}
 
 /** Input to [detectRedFlags]. Mirrors safety.ts#RedFlagInput. */
 @Serializable

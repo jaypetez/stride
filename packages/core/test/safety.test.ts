@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifierWarnings,
   classifyIllness,
+  describesInjury,
   detectRedFlags,
   INCOMPLETE_SCREENING_FLAG,
   PARQ_QUESTIONS,
@@ -282,6 +283,68 @@ describe('classifierWarnings', () => {
 
   it('returns nothing for no labels', () => {
     expect(classifierWarnings([])).toEqual([]);
+  });
+});
+
+describe('symptoms added on 2026-12-24', () => {
+  it.each([
+    'felt like a heart attack',
+    'my afib came back',
+    'atrial fibrillation again',
+    'coughing up blood',
+    'coughed up a bit of blood',
+    'blood in my phlegm',
+    'chest discomfort on the hill',
+    'my chest felt uncomfortable',
+    'pain down my left arm',
+    'pain radiating down my arm',
+    'my left arm hurts',
+    'numbness in my left arm',
+  ])('%s halts', (text) => {
+    expect(stopFor(text)).toBe(true);
+  });
+
+  it.each([
+    'Heart Attack Hill repeats',
+    'cough, then a blood test',
+    'uncomfortable chest strap',
+    'sore arms from the gym',
+    'left arm hurts from the bench press',
+    'pain in my left arm after the flu jab',
+    'arms felt heavy',
+    'hard to breathe on the last rep',
+  ])('%s does not', (text) => {
+    expect(stopFor(text)).toBe(false);
+  });
+});
+
+describe('describesInjury', () => {
+  it.each([
+    'sharp knee pain, injured',
+    'I injured my calf',
+    'the pain was really sharp',
+    'pulled my left hamstring',
+    'rolled my ankle on the trail',
+    'limping since yesterday',
+    'maybe a stress fracture',
+  ])('%s is an injury', (text) => {
+    expect(describesInjury(text)).toBe(true);
+  });
+
+  it.each([
+    '',
+    'sore calf',
+    'some pain in my left shin',
+    'no sharp pain today',
+    'not injured, just tired',
+    'it isn’t an injury',
+    'injury-free for a year',
+    'back from injury and feeling good',
+    'worried about injury',
+    'was injured last year',
+    'foam rolled my calf',
+  ])('%s is not', (text) => {
+    expect(describesInjury(text)).toBe(false);
   });
 });
 

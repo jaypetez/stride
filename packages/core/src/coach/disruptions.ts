@@ -61,7 +61,13 @@ import {
   thresholdFromSession,
 } from './planner';
 import { planDayDate, REPLAN_REASON_MAX, ReplanError, type ReplanOptions, replan } from './replan';
-import { classifyIllness, detectRedFlags, type IllnessKind } from './safety';
+import {
+  classifyIllness,
+  describesInjury,
+  detectRedFlags,
+  type IllnessKind,
+  INJURY_REST_REASON,
+} from './safety';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -1459,6 +1465,35 @@ export function adaptForIllness(
   };
 }
 
+/**
+ * Rest today when the note describes an injury ({@link describesInjury}). Only
+ * today changes: the athlete says each day how it is. A session already run
+ * and a race are left alone. A STOP red flag is handled by `adaptForIllness`.
+ */
+export function adaptForInjury(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: DisruptionOptions & { note?: string },
+): DisruptionResult {
+  const asOf = toDateKey(opts.asOf);
+  const ran = ranEntries(plan, progress);
+  const day = daysByDate(plan).get(asOf)?.day;
+  if (
+    !day ||
+    !describesInjury(opts.note) ||
+    !editable(asOf, day, asOf, ran) ||
+    !day.sessions.some(isRun)
+  ) {
+    return unchanged(plan);
+  }
+  const why = 'Rest: you mentioned an injury.';
+  const edits: Edits = new Map([
+    [asOf, { sessions: day.sessions.map((s) => restInstead(s, INJURY_REST_REASON)), reason: why }],
+  ]);
+  const adapted = applyEdits(plan, edits, asOf, ran);
+  return finish(plan, adapted, progress, asOf, opts, [INJURY_REST_REASON], new Map([[asOf, why]]));
+}
+
 // ---------------------------------------------------------------------------
 // Readiness: defer, never add
 // ---------------------------------------------------------------------------
@@ -1721,7 +1756,8 @@ function todaySessions(plan: TrainingPlan | null, date: string): WorkoutSuggesti
 /**
  * The disruption rules in order, as the surfaces apply them for today: a
  * break first (it may re-plan), then illness (the safety layer can halt),
- * then readiness. Each step only reduces or defers. Read-only.
+ * then readiness, then an injury (rest today). Each step only reduces or
+ * defers. Read-only.
  */
 export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
   const asOf = toDateKey(input.asOf);
@@ -1779,6 +1815,10 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   });
   merge(r);
   plan = r.plan as TrainingPlan;
+  // Last, so no earlier rule can put a run back on the day.
+  const injury = adaptForInjury(plan, input.progress, { ...input, asOf });
+  merge(injury);
+  plan = injury.plan as TrainingPlan;
   return {
     date: asOf,
     planned,
