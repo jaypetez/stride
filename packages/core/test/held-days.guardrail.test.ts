@@ -36,6 +36,7 @@ import {
   neverAddsLoad,
   painCheckIn,
   planDayDate,
+  plannedWeekLoads,
   replan,
   validatePlan,
 } from '../src/coach/index';
@@ -806,6 +807,34 @@ describe('held days stay held', () => {
       const moved = editPlan(eased, progress, request, opts).plan as TrainingPlan;
       expect(acceptedFindings(moved, progress, asOf, {}), name).not.toBeNull();
       expect(runMinutes(byDate(moved).get(race)), name).toBeGreaterThan(0);
+    }
+  });
+
+  it('the weeks after a hold keep their volume when a held week keeps its own runs', () => {
+    const marathon = GOALS.find((g) => g.distance === 'marathon') as (typeof GOALS)[number];
+    const plan = buildPlan(marathon, 12, 40, 45) as TrainingPlan;
+    const asOf = addDays(START, 45);
+    const { progress, runs } = live(plan, 40, asOf, 0);
+    const opts = {
+      asOf,
+      runs,
+      profile: PROFILE,
+      currentVdot: { vdot: 45, source: 'race' as const },
+    };
+    const last = addDays(asOf, 9);
+    for (const longRunDay of [2, 3, 6]) {
+      const request = { kind: 'days', longRunDay } as const;
+      const km = (held: { from: string; to: string }[]) =>
+        plannedWeekLoads(
+          editPlan(plan, progress, request, { ...opts, held }).plan as TrainingPlan,
+        ).map((l) => l.km);
+      const free = km([]);
+      const eased = km([{ from: asOf, to: last }]);
+      const after = free.map((_, i) => i).filter((i) => addDays(START, i * 7) > last);
+      expect(after.length).toBeGreaterThan(2);
+      for (const i of after)
+        expect(eased[i], `day ${longRunDay}, week ${i + 1}`).toBeCloseTo(free[i], 0);
+      expect(eased.every((x) => x > 0)).toBe(true);
     }
   });
 

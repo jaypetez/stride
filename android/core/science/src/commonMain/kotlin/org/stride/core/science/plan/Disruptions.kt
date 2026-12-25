@@ -849,7 +849,7 @@ internal fun finalize(
     known: TrainingPlan = baseline
 ): Finalized {
     val ran = ranEntries(adapted, progress)
-    var plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf))
+    var plan = markLighterWeeks(known, capToBaseline(baseline, adapted, progress, asOf))
     val already = validatePlan(known, ctx).violations
         .filter { it.severity == ERROR }
         .map(::findingKey)

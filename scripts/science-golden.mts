@@ -9484,6 +9484,11 @@ function planEditFile(): GoldenFile {
     { kind: 'time_off', from: D(60), to: D(64) },
   ]);
 
+  // The held weeks keep their own runs and count as recovery, so the weeks after them keep their volume.
+  edit('long runs on Saturday after days off', 'daniels', D(32), { kind: 'days', longRunDay: 6 }, [
+    { kind: 'time_off', from: D(32), to: D(36) },
+  ]);
+
   /** `earlier` is a report given and saved the day before. */
   const pain = (
     name: string,

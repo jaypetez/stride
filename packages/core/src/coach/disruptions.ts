@@ -878,7 +878,7 @@ function finalize(
   known: TrainingPlan = baseline,
 ): { plan: TrainingPlan; validation: PlanValidation } {
   const ran = ranEntries(adapted, progress);
-  let plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf));
+  let plan = markLighterWeeks(known, capToBaseline(baseline, adapted, progress, asOf));
   const already = new Set(
     validatePlan(known, ctx)
       .violations.filter((v) => v.severity === 'error')
