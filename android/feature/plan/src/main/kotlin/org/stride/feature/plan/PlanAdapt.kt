@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
@@ -241,10 +242,11 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
 
 /** One changed day: what it was, and what it is now. */
 @Composable
-internal fun ChangedDay(day: String, before: String, after: String, modifier: Modifier = Modifier) {
+internal fun ChangedDay(day: String, before: String, after: String, modifier: Modifier = Modifier, reason: String? = null) {
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
         Text(text = day, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         MutedText(stringResource(R.string.plan_change_before, before))
         Text(text = stringResource(R.string.plan_change_after, after), style = MaterialTheme.typography.bodyMedium)
+        reason?.let { MutedText(plainWords(it)) }
     }
 }

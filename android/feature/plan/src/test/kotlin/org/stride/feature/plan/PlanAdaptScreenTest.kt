@@ -101,6 +101,28 @@ class PlanAdaptScreenTest {
         assertTrue(compose.onAllNodesWithText("Not this run").fetchSemanticsNodes().isEmpty())
     }
 
+    /** A rebuild does not keep moved runs, so it asks first when there are some. */
+    @Test
+    fun rebuildingAsksFirstWhenRunsWereMoved() {
+        var replans = 0
+        val moved = state.copy(adaptation = AdaptSamples.adaptation.copy(movedDays = listOf("2026-11-25")))
+        compose.setContent {
+            StrideTheme {
+                PlanScreen(
+                    state = moved,
+                    paces = pacesFor(AdaptSamples.plan, AdaptSamples.TODAY),
+                    actions = PlanActions(onReplan = { replans++ }),
+                    paceActions = PaceActions()
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.PLAN_REPLAN).performScrollTo().performClick()
+        assertEquals(0, replans)
+        compose.onNodeWithText("The runs you moved go back", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("plan.replan.confirm").performClick()
+        assertEquals(1, replans)
+    }
+
     @Test
     fun aRowOpensItsSessionAndTheArrowsTurnTheWeek() {
         val opened = mutableListOf<Pair<String, Int>>()

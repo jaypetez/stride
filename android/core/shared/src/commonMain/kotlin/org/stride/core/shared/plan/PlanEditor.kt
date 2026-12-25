@@ -126,7 +126,8 @@ object PlanEditor {
         val edited = result.plan ?: return PreparedEdit(preview(stored.plan, result, alternative, imperial), null)
         val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
-        return PreparedEdit(preview(stored.plan, result, alternative, imperial), logged(stored, next, result.summary, today, moved(stored, request, today)))
+        val saved = logged(stored, next, result.summary, today, moved(stored, request, today))
+        return PreparedEdit(preview(stored.plan, result, alternative, imperial), saved)
     }
 
     /** Works out a pain check-in on the [stored] plan as of [today]. The advice stands even when nothing can be saved. */
@@ -146,7 +147,8 @@ object PlanEditor {
             weeks = if (next == null) emptyList() else weeks(r.weeks, imperial),
             canApply = next != null
         )
-        return PreparedPain(checkIn, next?.let { logged(stored, it, it.plan.replanReason ?: "Pain check-in", today, stored.log?.movedFrom(today).orEmpty()) })
+        val moved = stored.log?.movedFrom(today).orEmpty()
+        return PreparedPain(checkIn, next?.let { logged(stored, it, it.plan.replanReason ?: "Pain check-in", today, moved) })
     }
 
     /** The advice for [report] when there is no plan to change. */

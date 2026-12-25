@@ -346,6 +346,18 @@ class PlanScreenshotTest {
         }
     }
 
+    /** The plan changed under the preview, and moving is lost in a rebuild: both are said before confirming. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun previewNotes() {
+        val p = assertNotNull(previews()[PlanEditStatus.ADJUSTED])
+        capture("preview_notes") {
+            Sheet {
+                PreviewContent(p, applying = false, actions = PlanEditActions(), movedNote = MovedNote.UNTIL_REBUILD, isNew = true)
+            }
+        }
+    }
+
     @Test
     @Config(qualifiers = TALL)
     fun previewFont200() {

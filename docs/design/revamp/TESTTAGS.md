@@ -68,6 +68,7 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | `plan.notice`, `plan.notice.undo` | What the plan changed by itself, and its undo |
 | `plan.changes` | The card about changes to the plan |
 | `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
+| `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
 | `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
 | `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
 | `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |

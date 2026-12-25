@@ -25,7 +25,12 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.shared.coach.PendingPlanPreview
+import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.plan.moveRequest
 import org.stride.core.testing.MainDispatcherRule
 
 /** Every change is previewed, saved only on confirmation, and undone. */
@@ -44,15 +49,25 @@ class PlanEditViewModelTest {
         return item
     }
 
+    private fun DemoDataFixture.editViewModel(proposal: PlanProposal? = null) = PlanEditViewModel(
+        plans,
+        planEditing(),
+        planProgress,
+        prefs,
+        clock,
+        planAdaptation(),
+        PendingPlanPreview().apply { proposal?.let(::offer) }
+    )
+
     private class Env(val fx: DemoDataFixture, val plan: TrainingPlan, val vm: PlanEditViewModel)
 
     /** A 13-week 10K plan on its third Wednesday. */
-    private suspend fun TestScope.env(): Env {
+    private suspend fun TestScope.env(proposal: PlanProposal? = null): Env {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val plan = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31")))).plan
         fx.clock.instant = Instant.parse("2026-11-18T07:00:00Z")
-        return Env(fx, plan, PlanEditViewModel(fx.plans, fx.planEditing(), fx.planProgress, fx.prefs, fx.clock))
+        return Env(fx, plan, fx.editViewModel(proposal))
     }
 
     @Test
@@ -169,9 +184,76 @@ class PlanEditViewModelTest {
     @Test
     fun withoutAPlanThereIsNothingToChange() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = PlanEditViewModel(fx.plans, fx.planEditing(), fx.planProgress, fx.prefs, fx.clock)
+        val vm = fx.editViewModel()
         vm.uiState.test {
             assertFalse(awaitWhere { !it.isLoading }.hasPlan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The coach only suggests: its change opens as a preview, and nothing is saved until the athlete applies it. */
+    @Test
+    fun aCoachSuggestionIsOnlyAPreview() = runTest {
+        val env = env(PlanProposal(PlanProposalKind.BLOCK_DAY, "2026-11-28"))
+        env.vm.uiState.test {
+            val preview = assertNotNull(awaitWhere { it.preview != null }.preview)
+            assertTrue(preview.canApply, preview.message)
+            assertEquals(env.plan, env.fx.plans.current()?.plan)
+            env.vm.apply()
+            assertIs<PlanEditEffect.Applied>(env.vm.effects.first())
+            assertTrue(env.plan != env.fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Saved elsewhere since the preview: nothing is overwritten, and a new preview says so. */
+    @Test
+    fun aPlanThatChangedMeanwhileGetsANewPreview() = runTest {
+        val env = env()
+        env.vm.uiState.test {
+            awaitWhere { it.hasPlan }
+            env.vm.edit { it.copy(timeOffFrom = LocalDate.parse("2026-12-05"), timeOffTo = LocalDate.parse("2026-12-06")) }
+            env.vm.previewTimeOff()
+            assertFalse(awaitWhere { it.preview != null }.previewIsNew)
+
+            val other = env.fx.planEditing()
+            other.apply(assertNotNull(other.preview(PlanEditRequest.TimeOff("2026-12-12", "2026-12-12"))))
+            val between = env.fx.plans.current()?.plan
+            env.vm.apply()
+            val again = awaitWhere { it.previewIsNew }
+            assertNotNull(again.preview)
+            assertEquals(between, env.fx.plans.current()?.plan, "nothing was saved by itself")
+            env.vm.apply()
+            assertIs<PlanEditEffect.Applied>(env.vm.effects.first())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A rebuild loses moved runs: a move says so, and so does a later change that rebuilds the plan. */
+    @Test
+    fun movedRunsAreSaidToGoBack() = runTest {
+        val env = env()
+        val vm = env.vm
+        vm.uiState.test {
+            val week = assertNotNull(awaitWhere { it.week != null }.week)
+            val days = week.days.filter { it.canEdit }
+            val pairs = days.flatMap { a -> days.map { b -> a.date to b.date } }.filter { it.first != it.second }
+            val editing = env.fx.planEditing()
+            val (from, to) = pairs.first { (a, b) -> editing.preview(moveRequest(env.plan, a, b))?.preview?.canApply == true }
+            vm.move(from, to)
+            assertEquals(MovedNote.UNTIL_REBUILD, awaitWhere { it.preview != null }.movedNote)
+            vm.apply()
+            assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            assertTrue(assertNotNull(env.fx.planAdaptation().state.first()).movedDays.contains(to))
+
+            awaitWhere { it.preview == null && !it.applying }
+            vm.edit { it.copy(goalTime = "50:00") }
+            vm.previewRace()
+            assertEquals(MovedNote.GOES_BACK, awaitWhere { it.preview?.canApply == true }.movedNote)
+            vm.cancel()
+            vm.undo()
+            assertEquals(PlanEditEffect.Undone, vm.effects.first())
+            assertTrue(assertNotNull(env.fx.planAdaptation().state.first()).movedDays.isEmpty(), "undone, so nothing is moved")
             cancelAndIgnoreRemainingEvents()
         }
     }

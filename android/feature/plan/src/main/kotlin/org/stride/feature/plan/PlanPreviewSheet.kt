@@ -168,7 +168,9 @@ private fun PreviewDays(preview: PlanEditPreview) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FieldLabel(stringResource(R.string.plan_preview_days))
         val shown = if (all) preview.changes else preview.changes.take(SHOWN_DAYS)
-        shown.forEach { ChangedDay(Format.day(it.date), it.before, it.after) }
+        // With some easing, each day says why it changes: the move itself, or eased to make room for it.
+        val eased = preview.status == PlanEditStatus.ADJUSTED
+        shown.forEach { ChangedDay(Format.day(it.date), it.before, it.after, reason = it.reason.takeIf { eased }) }
         if (!all && preview.changes.size > SHOWN_DAYS) {
             StrideTextButton(
                 text = stringResource(R.string.plan_preview_all_days, preview.changes.size),

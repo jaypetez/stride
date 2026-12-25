@@ -33,7 +33,7 @@ fun proposalRequest(plan: TrainingPlan, proposal: PlanProposal): PlanEditRequest
     PlanProposalKind.EASE_SESSION -> {
         val minutes = plan.runsOn(proposal.date).sumOf { it.targetDurationSec ?: 0.0 } / SECONDS_PER_MINUTE
         val eased = floor(minutes * PAIN_EASE_SHARE / EASE_STEP_MIN) * EASE_STEP_MIN
-        PlanEditRequest.Shorten(proposal.date, max(eased, DISRUPTION_MIN_SESSION_MIN.toDouble()))
+        PlanEditRequest.Shorten(proposal.date, max(eased, DISRUPTION_MIN_SESSION_MIN))
     }
 }
 
