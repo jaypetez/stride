@@ -231,7 +231,8 @@ class PlanAdaptation @Inject constructor(
             try {
                 holds.answer(classifyIllness(checkInNote(symptom)))
             } finally {
-                // An answer that could not be saved still holds until the app closes.
+                // An answer that could not be saved still holds until the app closes. The view from before it must not.
+                lastToday.value = null
                 answers.emit(symptom)
             }
             readToday(note = null)?.toCheckInOutcome(symptom)
@@ -340,6 +341,7 @@ class PlanAdaptation @Inject constructor(
     /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). */
     private fun view(stored: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation =
         PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.now().toString(), spell.hold)
+            .inHold(spell.hold, inputs.progress)
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
