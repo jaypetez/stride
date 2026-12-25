@@ -208,8 +208,10 @@ class ChatViewModel @Inject constructor(
     /** The chat whose own stop was already given to the check-in, once. */
     private var handedOver: ChatSpace? = null
 
-    /** The chat whose check-in was last seen stopped. */
-    private var stoppedIn: ChatSpace? = null
+    /** The chat's own stop that was seen while the check-in was stopped too: it ends with that one. */
+    private var stoppedWith: OwnStop? = null
+
+    private data class OwnStop(val space: ChatSpace, val day: String, val clearances: Int?)
 
     private class Loaded(
         val demo: Boolean,
@@ -271,23 +273,24 @@ class ChatViewModel @Inject constructor(
 
     /**
      * A stop only the chat kept, because the check-in could not take it. Only the check-in can end a stop, so it is given
-     * to it again, once; and when a stop it did hold ends there, the chat's own ends too.
+     * to it again, once; and when a stop it did hold ends there, or a clearance was confirmed after this one was typed, the
+     * chat's own ends too. When it is not known which came first, the stop stays.
      */
     private suspend fun settle(loaded: Loaded) {
         if (!loaded.sameSide) return
         val space = loaded.stored.space(loaded.demo)
-        val marked = loaded.stored.of(space).haltedOn != null
+        val own = loaded.stored.of(space).let { kept -> kept.haltedOn?.let { OwnStop(space, it, kept.haltedAfter) } }
         val hold = loaded.checkIn.chatHold()
-        val ended = stoppedIn == space && !hold.closed
+        val ended = own != null && own == stoppedWith && !hold.closed
         if (hold == ChatHold.STOPPED) {
-            stoppedIn = space
+            stoppedWith = own
         } else if (!hold.closed) {
-            stoppedIn = null
+            stoppedWith = null
         }
         when {
-            !marked -> Unit
+            own == null -> Unit
 
-            ended -> store.setHaltedOn(null, space)
+            ended || clearedSince(own) -> store.setHaltedOn(null, space)
 
             handedOver != space -> {
                 handedOver = space
@@ -296,6 +299,13 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** A clearance was confirmed on Today after [own] was typed. */
+    private suspend fun clearedSince(own: OwnStop): Boolean {
+        val typedAfter = own.clearances ?: return false
+        val now = quietly("clearances") { checkIn.clearances() } ?: return false
+        return now > typedAfter && sameSide(own.space)
     }
 
     /** Whatever was typed, asked, opened or suggested belongs to the data it was about: another space starts without it. */
@@ -477,7 +487,11 @@ class ChatViewModel @Inject constructor(
     private suspend fun stop(question: String, screen: ChatScreen, space: ChatSpace) {
         if (screen.result == ChatScreening.HALT) {
             if (sameSide(space)) handedOver = space
-            store.setHaltedOn(today(), space)
+            val day = today()
+            store.setHaltedOn(day, space)
+            // Then what tells a later clearance from an earlier one; without it the stop stays.
+            val clearances = if (sameSide(space)) quietly("clearances") { checkIn.clearances() } else null
+            if (clearances != null && sameSide(space)) store.setHaltedOn(day, space, clearances)
         }
         // The halt above stands when the check-in fails or is the other side's; once it has the answer, only it decides.
         val reasons = screen.symptom?.takeIf { sameSide(space) }?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }

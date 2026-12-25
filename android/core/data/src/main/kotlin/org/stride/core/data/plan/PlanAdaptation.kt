@@ -245,6 +245,9 @@ class PlanAdaptation @Inject constructor(
     /** The runner confirmed, in its own dialog, that a clinician has cleared them: ends a cardiac hold. */
     suspend fun confirmClearedByClinician(): Boolean = changeHold { holds.clearedByClinician() }
 
+    /** How often [confirmClearedByClinician] was used, null when unknown: tells whether a stop kept elsewhere came before one. */
+    suspend fun clearances(): Int? = withContext(dispatcher) { mutex.withLock { holds.clearances() } }
+
     /** Deletes the saved answer ([CheckInHoldState.canDelete]); false for a cardiac one, which only clearance ends. */
     suspend fun deleteCheckIn(): Boolean = changeHold { holds.delete() }
 

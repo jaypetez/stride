@@ -106,6 +106,9 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
     val real = MutableStateFlow(WELL)
     val inDemo = MutableStateFlow(WELL)
     val side = MutableStateFlow(false)
+
+    /** How often Today confirmed a clearance; null when it cannot be read. */
+    var clearances: Int? = 0
     private var before = WELL
     private val now get() = if (demo) inDemo else real
     override val demo get() = side.value
@@ -113,6 +116,8 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
     override val hold = combine(side, real, inDemo) { demo, r, d -> if (demo) d else r }
 
     override suspend fun current() = now.value
+
+    override suspend fun clearances() = clearances
 
     override suspend fun report(symptom: CheckInSymptom): List<String> {
         reported += symptom

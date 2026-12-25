@@ -660,4 +660,75 @@ class ChatViewModelTest {
         assertTrue(CoachToolCall.Simple(CoachTool.TRAINING_LOAD) in env.source.calls)
         assertTrue(env.llm.bodies.isEmpty())
     }
+
+    /** An answer beyond the hold becomes Stride's own: never shown, kept, or sent with the next question. */
+    @Test
+    fun anAnswerBeyondTheHoldBecomesStridesOwn() = runTest(main.testDispatcher) {
+        val phases = listOf(
+            checkedIn(IllnessKind.SYSTEMIC) to "Run easy today.",
+            checkedIn(IllnessKind.SYSTEMIC, answeredOn = "2026-10-30") to "Do your intervals today.",
+            checkedIn(IllnessKind.ABOVE_NECK) to "You can push a little today."
+        )
+        for ((state, wrong) in phases) {
+            val move = calls("propose_plan_change", """{"kind":"skip_session","date":"2026-11-03"}""")
+            val llm = FakeChatLlm(calls("get_training_load"), move, says(wrong), says("Your fitness is 52.4."))
+            val env = Env(llm, preview = PendingPlanPreview()).turnedOn()
+            env.fakeCheckIn.real.value = state
+            val hold = state.chatHold()
+            val vm = env.vm()
+            ask(vm, "How is my fitness?")
+            val turn = vm.uiState.value.turns.single()
+            assertEquals(ReplyKind.FACTS, turn.kind, "$hold")
+            assertContains(turn.answer, context.getString(checkNotNull(heldRes(hold))))
+            assertContains(turn.answer, "52.4", message = "with the facts it asked for")
+            assertNull(turn.proposal, "its suggestion goes with it")
+            assertFalse(wrong in env.realFile().toString(), "$hold")
+
+            ask(vm, "And my form?")
+            assertFalse(wrong in env.llm.bodies.last().toString(), "$hold")
+            assertEquals(ReplyKind.COACH, vm.uiState.value.turns.last().kind, "$hold")
+        }
+    }
+
+    /** The chat's own unsaved stop against a clearance on Today: only one confirmed after it ends it. */
+    @Test
+    fun aClearanceAfterAnUnsavedStopEndsItAndAnEarlierOneDoesNot() = runTest(main.testDispatcher) {
+        val cases = listOf(
+            Triple(0, 1, true) to "typed, then cleared",
+            Triple(2, 3, true) to "typed after two clearances, then a third",
+            Triple(1, 1, false) to "cleared, then typed",
+            Triple(null, 1, false) to "not known when it was typed",
+            Triple(0, null, false) to "clearances cannot be read now",
+            Triple(3, 1, false) to "the count was lost in between"
+        )
+        for ((order, case) in cases) {
+            val (typedAfter, now, ends) = order
+            val env = Env(checkIn = FakeCheckIn(fails = true).also { it.clearances = typedAfter }).turnedOn()
+            ask(env.vm(), "I fainted")
+            assertEquals(CHAT_TODAY to typedAfter, env.store.stored.first().real.let { it.haltedOn to it.haltedAfter }, case)
+
+            // The app starts again; Today may have been used in between.
+            val works = FakeCheckIn().also { it.clearances = now }
+            val vm = env.copy(works).vm()
+            vm.uiState.first { !it.loading }
+            advanceUntilIdle()
+            assertNull(env.store.stored.first().real.haltedOn, case)
+            assertEquals(if (ends) emptyList() else listOf(CheckInSymptom.CARDIAC), works.reported, case)
+            assertEquals(if (ends) ChatHold.NONE else ChatHold.STOPPED, vm.uiState.value.hold, case)
+        }
+    }
+
+    /** While the check-in still cannot take it, a stop typed after the last clearance stays on, start after start. */
+    @Test
+    fun aStopOfUnknownOrderStaysWhileTheCheckInFails() = runTest(main.testDispatcher) {
+        val env = Env().turnedOn()
+        // As an earlier version kept it: the day only.
+        env.store.setHaltedOn(CHAT_TODAY, ChatSpace.Real)
+        repeat(2) {
+            val vm = env.copy(FakeCheckIn(fails = true).also { it.clearances = 5 }).vm()
+            vm.uiState.first { !it.loading }
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.halted)
+        }
+    }
 }

@@ -21,6 +21,9 @@ interface CoachCheckIn {
     /** [hold], read now. */
     suspend fun current(): CheckInHoldState
 
+    /** How often the runner has confirmed on Today that a clinician cleared them; null when that cannot be read. */
+    suspend fun clearances(): Int? = null
+
     /** Runs the check-in, as the Today screen does, and returns why today changed (empty without a plan). */
     suspend fun report(symptom: CheckInSymptom): List<String>
 
@@ -34,6 +37,8 @@ class PlanCoachCheckIn @Inject constructor(private val adaptation: PlanAdaptatio
     override val hold: Flow<CheckInHoldState> = adaptation.hold
 
     override suspend fun current(): CheckInHoldState = adaptation.holdToday()
+
+    override suspend fun clearances(): Int? = adaptation.clearances()
 
     override suspend fun report(symptom: CheckInSymptom): List<String> = adaptation.checkIn(symptom)?.reasons.orEmpty()
 

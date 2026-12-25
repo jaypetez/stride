@@ -67,7 +67,9 @@ sealed interface ChatSpace {
 data class ChatConversation(
     val turns: List<ChatTurn> = emptyList(),
     /** The day a red flag stopped this chat before the check-in had it; closed until the check-in has it and decides. */
-    val haltedOn: String? = null
+    val haltedOn: String? = null,
+    /** How many clearances had been confirmed when that was typed ([CoachCheckIn.clearances]); null when unknown. */
+    val haltedAfter: Int? = null
 )
 
 /** Everything the chat keeps, apart from the API key (SecretStore). Consent, style and cost are the runner's own only. */
@@ -129,8 +131,10 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         store.edit { it[STYLE] = style.name }
     }
 
-    suspend fun setHaltedOn(day: String?, space: ChatSpace) = edit(space) {
+    /** Keeps a stop typed on [day] after [clearances] confirmed ones, or with null ends it. */
+    suspend fun setHaltedOn(day: String?, space: ChatSpace, clearances: Int? = null) = edit(space) {
         if (day == null) it.remove(HALTED_ON) else it[HALTED_ON] = day
+        if (day == null || clearances == null) it.remove(HALTED_AFTER) else it[HALTED_AFTER] = clearances
     }
 
     /** Adds one request's cost; [firstOfQuestion] counts the question once however many requests it takes. */
@@ -153,7 +157,8 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         demoStore.edit { it.clear() }
     }
 
-    private fun conversation(p: Preferences) = ChatConversation(turns = decode(p[TURNS]), haltedOn = p[HALTED_ON])
+    private fun conversation(p: Preferences) = 
+        ChatConversation(turns = decode(p[TURNS]), haltedOn = p[HALTED_ON], haltedAfter = p[HALTED_AFTER])
 
     private fun decode(json: String?): List<ChatTurn> = try {
         json?.let { JSON.decodeFromString(SERIALIZER, it) }.orEmpty()
@@ -177,6 +182,7 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         private val SPENT = longPreferencesKey("spent_nano_usd")
         private val QUESTIONS = intPreferencesKey("questions")
         private val HALTED_ON = stringPreferencesKey("halted_on")
+        private val HALTED_AFTER = intPreferencesKey("halted_after")
         private val TURNS = stringPreferencesKey("turns")
         private val DEMO_ID = intPreferencesKey("demo_id")
     }
