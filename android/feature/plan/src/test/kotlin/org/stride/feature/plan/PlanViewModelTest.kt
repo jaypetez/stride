@@ -101,7 +101,7 @@ class PlanViewModelTest {
         vm.uiState.test {
             val before = awaitWhere { it.plan != null }
             assertTrue(before.held.watchSessions().keys.any { it.startsWith(hard) })
-            fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
             val eased = awaitWhere { it.held?.until != null }
             val day = eased.weeks[week].days.single { it.date == hard }
             assertTrue(day.sessions.all { it.state == SessionState.REST } && !day.canEdit)
@@ -111,7 +111,7 @@ class PlanViewModelTest {
             vm.takeBackCheckIn()
             assertEquals(before.weeks, awaitWhere { it.held?.until == null }.weeks)
 
-            fx.adaptation.checkIn(CheckInSymptom.CARDIAC)
+            vm.checkIn(CheckInSymptom.CARDIAC)
             val paused = awaitWhere { it.paused }
             assertTrue(paused.held.watchSessions().isEmpty())
             assertNull(vm.calendarIcs(assertNotNull(paused.held), UnitSystem.METRIC))

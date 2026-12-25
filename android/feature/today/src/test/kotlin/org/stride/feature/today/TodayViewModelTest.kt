@@ -363,8 +363,8 @@ class TodayViewModelTest {
                 date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held
             )
             val until = now.hold.hold?.until ?: ""
-            val held = assertNotNull(todayContent(now)).week.days.filter { it.date in date..until }
-            assertTrue(held.none { it.isHard }, "$why: the week shows no hard day while the check-in holds, $held")
+            val heldDays = assertNotNull(todayContent(now)).week.days.filter { it.date in date..until }
+            assertTrue(heldDays.none { it.isHard }, "$why: the week shows no hard day while the check-in holds, $heldDays")
             when (since) {
                 1L -> {
                     assertEquals(TodayAnswerKind.REST, now.answer.kind, why)
