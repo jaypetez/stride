@@ -23,7 +23,7 @@ the research and sources.
   - Hilt for dependency injection
   - Navigation 3 with modular entry providers
   - Retrofit, OkHttp and kotlinx.serialization (OkHttp WebSocket for chat)
-  - Coil 3 for images and Vico for charts
+  - Coil 3 for images; charts were Vico, and are now drawn on a Compose Canvas in `core/designsystem`
   - Credential Manager for Sign in with Google
   - the Health Connect client
 - **Build:**
