@@ -134,6 +134,7 @@
     <string name="plan_status_missed">Missed</string>
     <string name="plan_status_skipped">Skipped</string>
     <string name="plan_status_pending">Planned</string>
+    <string name="plan_status_unmatched">Not matched yet</string>
     <string name="plan_mark_done">Mark done</string>
     <string name="plan_mark_skipped">Skip it</string>
     <string name="plan_mark_unlink">Not this run</string>

@@ -411,7 +411,7 @@ class ExportAndWipeTest {
             ),
             env.lock,
             dispatcher,
-            checkIns
+            checkIns = checkIns
         ).clearSyncedData()
 
         assertEquals(0, env.db.activityDao().count())

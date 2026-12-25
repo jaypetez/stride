@@ -53,11 +53,11 @@ internal object ActivitySamples {
 @ThemePreviews
 @Composable
 private fun ActivitiesPreview() {
-    StrideTheme { ActivitiesScreen(state = ActivitySamples.list, onOpenActivity = {}) }
+    StrideTheme { ActivitiesScreen(state = ActivitySamples.list, actions = ActivitiesActions()) }
 }
 
 @ThemePreviews
 @Composable
 private fun ActivityDetailPreview() {
-    StrideTheme { ActivityDetailScreen(state = ActivitySamples.detail, onBack = {}, onAskCoach = {}) }
+    StrideTheme { ActivityDetailScreen(state = ActivitySamples.detail, actions = RunDetailActions()) }
 }

@@ -1,5 +1,6 @@
 package org.stride.feature.strength
 
+import org.stride.core.data.strength.StrengthDemoRows
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlin.test.assertEquals
@@ -85,7 +86,7 @@ class StrengthOverviewViewModelTest {
     @Test
     fun demoShowsAnEstablishedWeek() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo()
+        fx.loadDemo(setOf(StrengthDemoRows()))
         StrengthOverviewViewModel(fx.strength()).uiState.test {
             val state = awaitStrength { true }
             assertTrue(state.isOn)

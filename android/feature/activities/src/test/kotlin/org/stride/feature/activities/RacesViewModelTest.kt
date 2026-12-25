@@ -67,7 +67,7 @@ class RacesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val raceIds = fx.races.observeRaces().first().filter { it.isRace }.map { it.activityId }.toSet()
-        ActivitiesViewModel(fx.activities, fx.races, fx.prefs).uiState.test {
+        fx.listViewModel().uiState.test {
             assertEquals(raceIds, awaitWhere { !it.isLoading && it.raceIds.isNotEmpty() }.raceIds)
             cancelAndIgnoreRemainingEvents()
         }

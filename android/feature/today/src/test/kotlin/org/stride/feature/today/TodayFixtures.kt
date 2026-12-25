@@ -36,7 +36,7 @@ internal fun todayState(dir: File, prepare: suspend DemoDataFixture.() -> Unit =
         val now = fx.settled()
         lastData = now.data
         val strength = fx.strength.observeToday().first()
-        state = TodayUiState(isLoading = false, content = todayContent(now, strength), demoMode = true)
+        state = TodayUiState(isLoading = false, content = todayContent(now, strength), demoMode = true, hold = now.hold)
     }
     return state
 }

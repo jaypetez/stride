@@ -47,7 +47,7 @@ class CoachInDemoTest {
 
     @Inject lateinit var demoMode: DemoMode
 
-    @Inject lateinit var switch: DemoSwitch
+    @Inject lateinit var scenarios: DemoSwitch
 
     @Inject lateinit var prefs: UserPreferences
 
@@ -85,7 +85,7 @@ class CoachInDemoTest {
     @Test
     fun inAScenario() {
         hilt.inject()
-        runBlocking { switch.enter(DemoScenario.LOADED).join() }
+        runBlocking { scenarios.enter(DemoScenario.LOADED).join() }
         theCoachAnswersFromTheDemo()
     }
 }
