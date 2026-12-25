@@ -35,8 +35,10 @@ class WidgetTriggers @Inject constructor(
     private val prefs: UserPreferences
 ) {
     /** Emits after each change. Reads the database, so it is collected only while a widget is placed. */
-    fun changes(): Flow<Unit> =
-        combine(insights.observeToday(), combine(adaptation.state, adaptation.illness) { _, _ -> }, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> }
+    fun changes(): Flow<Unit> {
+        val today = combine(adaptation.state, adaptation.illness) { _, _ -> }
+        return combine(insights.observeToday(), today, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> }
+    }
 }
 
 /**
