@@ -38,10 +38,12 @@ tags:
 - scrollUntilVisible:
     element:
       id: "run.load"
+    timeout: 45000 # a long page on a short, slow screen
 - setOrientation: PORTRAIT
 - scrollUntilVisible:
     element:
       id: "run.load"
+    timeout: 45000 # a long page on a short, slow screen
 
 # Deep back navigation: detail → Progress, Runs → Today.
 - back

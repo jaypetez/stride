@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.stride.core.designsystem.chart.ZoneBarRow
 import org.stride.core.designsystem.chart.ZoneBars
 import org.stride.core.designsystem.component.LeanShape
@@ -78,6 +79,7 @@ import org.stride.core.shared.runs.RunSplitRow
 import org.stride.core.shared.runs.RunStepRow
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.labelRes
 
 const val RUN_EXECUTION_TAG = "run.execution"
@@ -394,7 +396,8 @@ internal fun HrZonesCard(shares: List<Double>, seconds: List<Double>, modifier: 
                 )
             },
             contentDescription = shares.mapIndexed { i, s -> res.getString(R.string.run_zone_description, i + 1, Format.percent(s)) }
-                .joinToString(prefix = "$title: ")
+                .joinToString(prefix = "$title: "),
+            valueWidth = with(LocalDensity.current) { ZONE_VALUE.toDp() }
         )
     }
 }
@@ -427,7 +430,8 @@ internal fun LoadDetailsCard(metrics: ActivityMetrics, modifier: Modifier = Modi
         Explained(
             label = stringResource(R.string.run_training_load),
             value = Format.number(metrics.load, 0),
-            text = stringResource(metrics.loadMethod.explanationRes())
+            text = stringResource(metrics.loadMethod.explanationRes()),
+            modifier = Modifier.testTag(TestTags.RUN_LOAD)
         )
         metrics.intensityFactor?.let {
             Explained(
@@ -487,3 +491,6 @@ private fun LoadMethod.explanationRes(): Int = when (this) {
     LoadMethod.TRIMP -> R.string.run_load_trimp_explanation
     LoadMethod.DURATION -> R.string.run_load_duration_explanation
 }
+
+/** Room for "100% · 1h 59m", growing with the text size. */
+private val ZONE_VALUE = 92.sp

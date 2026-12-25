@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -94,6 +95,9 @@ internal fun RouteHero(
 ) {
     val page = MaterialTheme.colorScheme.background
     val shown = remember(layers) { layers.withMarkersEvery(layers.markerStep(HERO_MARKERS)) }
+    // On its side a phone is short: the numbers must still show under the route.
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val height = (window * MAP_SHARE).coerceIn(MAP_MIN_HEIGHT, MAP_HEIGHT)
     val still = StrideTheme.motion.isReduced
     val description = stringResource(R.string.run_route_description)
     val open = stringResource(R.string.run_route_open_map_action)
@@ -101,7 +105,7 @@ internal fun RouteHero(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(MAP_HEIGHT)
+                .height(height)
                 .graphicsLayer { translationY = if (still) 0f else scrolled() * PARALLAX }
                 .strideSharedElement(routeElementKey(detail.activity.id))
         ) {
@@ -132,7 +136,7 @@ internal fun RouteHero(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MAP_HEIGHT - MAP_OVERLAP)
+                .padding(top = height - MAP_OVERLAP)
                 .drawBehind { drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), endY = FADE.toPx())) }
                 .padding(start = 16.dp, end = 16.dp, top = FADE)
         ) {
@@ -143,6 +147,8 @@ internal fun RouteHero(
 
 private val FADE = 72.dp
 private const val HERO_MARKERS = 5
+private const val MAP_SHARE = 0.6f
+private val MAP_MIN_HEIGHT = 240.dp
 
 /** The shared element of a run's route: the list's thumbnail grows into the page's map. */
 internal fun routeElementKey(activityId: Long): String = "run/$activityId/route"
@@ -207,7 +213,7 @@ internal fun PlainHero(state: ActivityDetailUiState, detail: ActivityDetail, mod
 /** Back and the coach on the page itself; the bar's colour and the run's name come in as the hero scrolls away. */
 @Composable
 internal fun RunTopBar(title: String, scrolled: () -> Int, actions: RunDetailActions, modifier: Modifier = Modifier) {
-    val solidAt = with(LocalDensity.current) { (MAP_HEIGHT - MAP_OVERLAP - BAR_HEIGHT).toPx() }
+    val solidAt = with(LocalDensity.current) { (height - MAP_OVERLAP - BAR_HEIGHT).toPx() }
     val shown = { ((scrolled() - solidAt / 2) / (solidAt / 2)).coerceIn(0f, 1f) }
     val bar = MaterialTheme.colorScheme.surfaceContainer
     Row(

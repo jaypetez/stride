@@ -1,5 +1,6 @@
 package org.stride.feature.activities
 
+import androidx.compose.ui.geometry.Offset
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlin.test.assertEquals
@@ -87,6 +88,13 @@ class RouteMapTest {
         assertTrue(untimed.segments.isEmpty() && untimed.markers.isEmpty())
         val short = ActivityRoute(1L, SHORT_LINE, null, null, size = 3)
         assertNull(routeMapLayers(short, 500, UnitSystem.METRIC, 50.0), "shorter than twice the trim: no map")
+    }
+
+    @Test
+    fun `marks that would cover another mark or the finish are left out`() {
+        val circles = listOf(0f, 100f, 105f, 200f).map { Offset(it, 0f) to 10f }
+        assertEquals(listOf(1, 3), clearMarks(circles, taken = listOf(Offset(4f, 0f) to 6f)))
+        assertEquals(listOf(0, 1, 3), clearMarks(circles, taken = emptyList()))
     }
 
     @Test

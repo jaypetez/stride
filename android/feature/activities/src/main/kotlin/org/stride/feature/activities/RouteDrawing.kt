@@ -91,6 +91,10 @@ internal fun GlowingRoute(
             val length = PathMeasure().apply { setPath(whole, false) }.length
             val marks = if (markers) layers.markers.map { frame.point(it.position) to measurer.measure(it.label, label) } else emptyList()
             val ends = frame.point(layers.route.start) to frame.point(layers.route.finish)
+            val clear = clearMarks(
+                circles = marks.map { (at, text) -> at to markRadius(text) },
+                taken = listOf(ends.first to 8.dp.toPx(), ends.second to 6.dp.toPx())
+            )
             val dots = dotGrid(size, 22.dp.toPx())
             val light = Brush.radialGradient(
                 listOf(colors.fitness.copy(alpha = if (dark) 0.20f else 0.16f), Color.Transparent),
@@ -124,7 +128,7 @@ internal fun GlowingRoute(
                         drawPath(stroke.path, stroke.color, style = lineStroke(5.dp.toPx()))
                     }
                 }
-                marks.forEach { (at, text) -> drawMark(at, text, field, scheme.onSurface) }
+                clear.forEach { drawMark(marks[it].first, marks[it].second, field, scheme.onSurface) }
                 drawEnds(ends.first, ends.second, colors, field, scheme.onSurface)
                 here()?.let { drawHere(frame.point(it), scheme.onSurface, scheme.surface) }
             }
@@ -194,8 +198,24 @@ internal fun DrawScope.drawFinish(at: Offset, radius: Float, light: Color, dark:
     drawArc(dark, 180f, 90f, useCenter = true, topLeft = corner, size = box)
 }
 
+private fun Density.markRadius(text: TextLayoutResult): Float = max(9.dp.toPx(), text.size.width / 2f + 3.dp.toPx())
+
+/**
+ * The indices of the [circles] (centre and radius) that cover neither an earlier one kept nor a [taken] place. On an
+ * out-and-back route the marks of the way back land on those of the way out, and two numbers on top of each other say nothing.
+ */
+internal fun clearMarks(circles: List<Pair<Offset, Float>>, taken: List<Pair<Offset, Float>>): List<Int> {
+    val kept = taken.toMutableList()
+    return circles.indices.filter { i ->
+        val (at, radius) = circles[i]
+        val free = kept.none { (other, size) -> (at - other).getDistance() < radius + size }
+        if (free) kept += circles[i]
+        free
+    }
+}
+
 private fun DrawScope.drawMark(at: Offset, text: TextLayoutResult, fill: Color, ink: Color) {
-    val radius = max(9.dp.toPx(), text.size.width / 2f + 3.dp.toPx())
+    val radius = markRadius(text)
     drawCircle(ink.copy(alpha = 0.7f), radius + 1.dp.toPx(), at)
     drawCircle(fill, radius, at)
     drawText(text, topLeft = Offset(at.x - text.size.width / 2f, at.y - text.size.height / 2f))

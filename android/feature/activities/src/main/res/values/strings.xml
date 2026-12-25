@@ -79,7 +79,7 @@
     <string name="run_feel_save">Save</string>
     <string name="run_feel_remove">Remove</string>
     <string name="run_traces_title">How the run went</string>
-    <string name="run_traces_hint">Drag across the charts to follow the run</string>
+    <string name="run_traces_hint">Drag to follow the run</string>
     <string name="run_trace_description">%1$s from %2$s to %3$s %4$s</string>
     <string name="run_fade_title">Did you hold up?</string>
     <string name="run_ask_coach">Ask the coach about this run</string>

@@ -177,7 +177,7 @@ private fun ColumnScope.RunBody(
     }
     model?.fade?.let { FadeCard(it) }
     if (state.zoneShares.isNotEmpty()) HrZonesCard(state.zoneShares, detail.metrics?.hrZoneSeconds.orEmpty())
-    detail.metrics?.let { LoadDetailsCard(it, Modifier.testTag(TestTags.RUN_LOAD)) }
+    detail.metrics?.let { LoadDetailsCard(it) }
     StrideOutlinedButton(
         text = stringResource(R.string.run_ask_coach),
         onClick = actions.onAskCoach,
