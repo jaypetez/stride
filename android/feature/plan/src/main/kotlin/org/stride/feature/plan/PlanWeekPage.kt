@@ -178,23 +178,24 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
                     else -> stringResource(R.string.plan_hero_starts, Format.day(state.weeks.first().startDate))
                 }
             ) {
-                when {
-                days == 0 -> HeroNumber(value = stringResource(R.string.plan_hero_race_day), size = HeroNumberSize.Metric)
-
-                days != null -> HeroNumber(
-                    value = "$days",
-                    unit = pluralStringResource(R.plurals.plan_hero_days, days),
-                    size = HeroNumberSize.Metric
-                )
-
-                !over -> {
-                    val left = now.weekCount - now.weekNumber + 1
-                    HeroNumber(value = "$left", unit = pluralStringResource(R.plurals.plan_hero_weeks, left), size = HeroNumberSize.Metric)
-                }
-                }
+                if (!over) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
             }
         }
     )
+}
+
+/** The days to the race, or the weeks left of a plan without one. */
+@Composable
+private fun CountdownNumber(days: Int?, weeksLeft: Int) = when (days) {
+    0 -> HeroNumber(value = stringResource(R.string.plan_hero_race_day), size = HeroNumberSize.Metric)
+
+    null -> HeroNumber(
+        value = "$weeksLeft",
+        unit = pluralStringResource(R.plurals.plan_hero_weeks, weeksLeft),
+        size = HeroNumberSize.Metric
+    )
+
+    else -> HeroNumber(value = "$days", unit = pluralStringResource(R.plurals.plan_hero_days, days), size = HeroNumberSize.Metric)
 }
 
 /** The week on show with an arrow either side; its distance planned and done under it. */

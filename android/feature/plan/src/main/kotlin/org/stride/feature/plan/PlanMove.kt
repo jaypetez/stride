@@ -111,6 +111,7 @@ private fun MoveList(week: PlanWeekModel, enabled: Boolean, onMove: (String, Str
     val slots = remember(week.weekNumber) { mutableStateMapOf<String, Slot>() }
     var dragged by remember(week.weekNumber) { mutableStateOf<String?>(null) }
     var by by remember(week.weekNumber) { mutableFloatStateOf(0f) }
+
     // The day under the middle of the row being dragged. Read again on drop: the last move may not have been drawn.
     fun target(): String? = dragged?.let { from ->
         slots[from]?.let { s -> (s.top + s.height / 2f + by).let { y -> slots.entries.firstOrNull { y in it.value }?.key } }
