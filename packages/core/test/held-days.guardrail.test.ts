@@ -94,6 +94,17 @@ describe('held days stay held', () => {
     expect(cases).toBeGreaterThan(1000);
   });
 
+  it('an injury note leaves no run today, whatever the other rules moved', {
+    timeout: 60_000,
+  }, () => {
+    sweep(['sharp knee pain, injured'], [0, 1, 4, 8], ({ label, asOf, days }) => {
+      expect(
+        days.get(asOf)?.map((s) => s.type),
+        label,
+      ).toEqual(['rest']);
+    });
+  });
+
   it('nor on the easy days of a return from a break', { timeout: 60_000 }, () => {
     let heldDays = 0;
     sweep([undefined], [3, 4, 5, 8, 14], ({ label, asOf, out, days, afterBreak }) => {

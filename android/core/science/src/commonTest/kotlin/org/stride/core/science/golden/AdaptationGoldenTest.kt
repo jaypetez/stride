@@ -34,6 +34,7 @@ import org.stride.core.science.plan.IllnessOptions
 import org.stride.core.science.plan.ReadinessPlanOptions
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptForIllness
+import org.stride.core.science.plan.adaptForInjury
 import org.stride.core.science.plan.applyReadinessToPlan
 import org.stride.core.science.plan.checkpointFor
 import org.stride.core.science.plan.checkpointVdot
@@ -240,7 +241,8 @@ class AdaptationGoldenTest {
                     val asOf: String = c.arg("asOf")
                     val plan = disruptionHandPlan(HAND)
                     val lived = disruptionLived(plan, 40.0, asOf, c.arg("missed"))
-                    summary(adaptForInjury(plan, lived.progress, DisruptionOptions(asOf), c.arg("note")), lived.progress, asOf)
+                    val r = adaptForInjury(plan, lived.progress, DisruptionOptions(asOf), c.arg("note"))
+                    obj(summary(r, lived.progress, asOf))
                 },
                 "applyReadinessToPlan" runs { c ->
                     val asOf: String = c.arg("asOf")
