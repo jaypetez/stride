@@ -159,7 +159,7 @@ class PlanEditViewModelTest {
             assertEquals(listOf(TuneUpRow("2026-12-27", "Park 5K", 5_000.0)), awaitWhere { it.tuneUps.isNotEmpty() }.tuneUps)
 
             vm.previewRemoveTuneUp("2026-12-27")
-            awaitWhere { it.preview?.canApply == true }
+            awaitWhere { it.preview?.canApply == true && it.preview?.title != preview.title }
             vm.apply()
             assertIs<PlanEditEffect.Applied>(vm.effects.first())
             assertTrue(awaitWhere { it.tuneUps.isEmpty() }.tuneUps.isEmpty())
@@ -194,7 +194,7 @@ class PlanEditViewModelTest {
     /** The coach only suggests: its change opens as a preview, and nothing is saved until the athlete applies it. */
     @Test
     fun aCoachSuggestionIsOnlyAPreview() = runTest {
-        val env = env(PlanProposal(PlanProposalKind.BLOCK_DAY, "2026-11-28"))
+        val env = env(PlanProposal(PlanProposalKind.BLOCK_DAY, "2026-11-29"))
         env.vm.uiState.test {
             val preview = assertNotNull(awaitWhere { it.preview != null }.preview)
             assertTrue(preview.canApply, preview.message)
@@ -217,7 +217,7 @@ class PlanEditViewModelTest {
             assertFalse(awaitWhere { it.preview != null }.previewIsNew)
 
             val other = env.fx.planEditing()
-            other.apply(assertNotNull(other.preview(PlanEditRequest.TimeOff("2026-12-12", "2026-12-12"))))
+            other.apply(assertNotNull(other.preview(PlanEditRequest.TimeOff("2026-12-13", "2026-12-13"))))
             val between = env.fx.plans.current()?.plan
             env.vm.apply()
             val again = awaitWhere { it.previewIsNew }
