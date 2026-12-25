@@ -17,15 +17,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.testing.ScreenshotDefaults
-import org.stride.feature.widget.SafetyStops
 
 /** The morning report's buttons: what they open, and that a safety stop leaves no workout and no way to one. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ScreenshotDefaults.SDK], application = Application::class)
 class MorningReportNotificationTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val stops = SafetyStops(app)
-    private val notifier = AndroidMorningReportNotifier(app, stops)
+    private val notifier = AndroidMorningReportNotifier(app)
     private val report = MorningReport("2026-12-24", true, "Readiness 82 · High", "7h 12m sleep. Today: Tempo 6 km.", planSession = true)
 
     @Before
@@ -77,19 +75,5 @@ class MorningReportNotificationTest {
         assertEquals(listOf("Check in"), halted.links().map { it.first })
         assertTrue("Coaching is paused today" in halted.text())
         assertFalse("Readiness" in halted.text())
-    }
-
-    @Test
-    fun aStopFromEarlierTodayWinsOverAReportThatNamesTheWorkout() {
-        stops.record("2026-12-24", demo = false)
-        val posted = post(report)
-        assertEquals(listOf("Check in"), posted.links().map { it.first })
-        assertFalse("Tempo" in posted.text(), posted.text())
-
-        // Yesterday's stop, or one from demo mode, does not pause today.
-        stops.clear()
-        stops.record("2026-12-23", demo = false)
-        stops.record("2026-12-24", demo = true)
-        assertTrue("Tempo" in post(report).text())
     }
 }

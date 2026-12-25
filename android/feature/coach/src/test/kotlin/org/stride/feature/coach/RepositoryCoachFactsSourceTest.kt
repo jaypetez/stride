@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
@@ -38,7 +39,7 @@ class RepositoryCoachFactsSourceTest {
 
     private val ranges = MetricRangeStore()
 
-    private fun DemoDataFixture.adapter() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+    private fun DemoDataFixture.adapter() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, PrefsCheckInStore(prefs))
 
     private fun DemoDataFixture.source(adaptation: PlanAdaptation = adapter()) =
         RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges, adaptation)

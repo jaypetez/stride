@@ -79,6 +79,7 @@ class DatabaseHolder(
             RUN_FEEL_MIGRATION_10_11
         )
 
+        @Suppress("SpreadOperator") // copied once, when the database opens
         fun forContext(context: Context, initialDemo: Boolean, closeScope: CoroutineScope? = null): DatabaseHolder = DatabaseHolder(
             factory = { demo ->
                 Room.databaseBuilder(context, StrideDatabase::class.java, if (demo) StrideDatabase.DEMO_NAME else StrideDatabase.NAME)

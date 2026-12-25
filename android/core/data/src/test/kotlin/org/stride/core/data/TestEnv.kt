@@ -12,6 +12,7 @@ import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.GarminSyncer
@@ -55,7 +56,7 @@ class TestEnv(
     )
     val progress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
 
-    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher)
+    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, PrefsCheckInStore(prefs))
 
     fun syncer(client: GarminClient) =
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)

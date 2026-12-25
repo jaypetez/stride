@@ -16,6 +16,7 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
@@ -73,7 +74,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val sync = FakeSyncController()
-    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, PrefsCheckInStore(prefs))
     val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
     val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
     val today = todayRepository()

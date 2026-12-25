@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -42,6 +43,7 @@ import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayLastRun
+import org.stride.core.shared.today.allows
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.planAfterCheckIns
@@ -95,11 +97,11 @@ class TodayRepository @Inject constructor(
     }.onStart { emit(null) }
 
     // Worked out again from the stored answer, so it holds through a sync and a restart.
-    private val pain: Flow<PainDraft?> = combine(plans.stored, plans.checkIn) { _, checkIn -> checkIn }.mapLatest { checkIn ->
-        val report = checkIn?.pain ?: return@mapLatest null
-        val advice by lazy { PainDraft(PlanEditor.painWithoutPlan(report, checkIn.date), null, null) }
+    private val pain: Flow<PainDraft?> = combine(plans.stored, plans.pain) { _, given -> given }.mapLatest { given ->
+        val report = given?.report ?: return@mapLatest null
+        val advice by lazy { PainDraft(PlanEditor.painWithoutPlan(report, given.date), null, null) }
         when {
-            !checkIn.painApplied -> runCatching { editing.previewPain(report) }.getOrElse { e ->
+            !given.applied -> runCatching { editing.previewPain(report) }.getOrElse { e ->
                 if (e is CancellationException) throw e else advice
             }
 
@@ -122,7 +124,11 @@ class TodayRepository @Inject constructor(
     ) { today, all, latest, settings, plan ->
         val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
-        val data = today.toTodayData(adapted, latest).copy(
+        // Read here, not from [today]: the insights take a moment to follow an answer.
+        val illness = adaptation.illnessToday()
+        val data = today.toTodayData(adapted, latest, illness).copy(
+            // Unlike the widget and the morning report, Today says what the check-in still allows, and why.
+            nextWorkout = today.nextWorkout?.takeIf(illness::allows),
             isEmpty = all.isEmpty() && today.form == null,
             // Known before today's session is, so a plan is never passed over for the suggestion.
             hasPlan = plan.saved is SavedPlan.Ready,
@@ -155,14 +161,14 @@ class TodayRepository @Inject constructor(
         if (draft.checkIn.level == PainLevel.HALT) {
             adaptation.checkIn(CheckInSymptom.CARDIAC)
         } else {
-            plans.checkIn { it.copy(pain = report.copy(note = null), painApplied = false) }
+            plans.keepPain(report)
         }
         return draft
     }
 
     /** Saves the eased plan of a pain check-in; today's session then comes from it. */
     suspend fun applyPain(draft: PainDraft): PlanSaveResult = editing.apply(draft).also { saved ->
-        if (saved is PlanSaveResult.Saved) plans.checkIn { it.copy(painApplied = true) }
+        if (saved is PlanSaveResult.Saved) plans.pain.first()?.let { plans.keepPain(it.report, applied = true) }
     }
 
     /**

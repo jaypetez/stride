@@ -42,7 +42,7 @@ class RoomMorningReportSource @Inject constructor(
         val view = adaptation.todayView()
         val db = holder.db
         val date = clock.today().toString()
-        val data = today.toTodayData(view, db.wellnessDao().observeLatest().first()?.toModel())
+        val data = today.toTodayData(view, db.wellnessDao().observeLatest().first()?.toModel(), adaptation.illnessToday())
         val lastNight = db.wellnessDao().between(date, date).map { it.toModel() }
         return morningReport(data, lastNight, imperial = prefs.current().unitSystem == UnitSystem.IMPERIAL)
     }
@@ -51,8 +51,12 @@ class RoomMorningReportSource @Inject constructor(
 /**
  * core:shared's Today data from what Android's Today reads, for the shared texts built on it (the morning report, the
  * home-screen widget). [view] is today's adapted session, null without a plan. The last run is left out: neither reads it.
+ *
+ * [illness] is today's check-in ([PlanAdaptation.illnessToday]). The plan's view already follows it; the suggestion comes
+ * from the training data alone and the readiness score knows nothing of the answer ("High" would invite an ill runner
+ * out), so any illness drops both, and a cardiac stop halts the day even without a plan.
  */
-fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?): TodayData = TodayData(
+fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?, illness: IllnessKind): TodayData = TodayData(
     today = today,
     isEmpty = form == null && thisWeek.runs == 0 && lastWeek.runs == 0,
     form = form,
@@ -63,8 +67,8 @@ fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?):
     thisWeek = thisWeek.toShared(),
     lastWeek = lastWeek.toShared(),
     wellness = wellness,
-    nextWorkout = nextWorkout,
-    readiness = readiness,
+    nextWorkout = nextWorkout.takeIf { illness == IllnessKind.NONE },
+    readiness = readiness.takeIf { illness == IllnessKind.NONE },
     hasPlan = view != null,
     // A stop holds without a plan, and before the plan's view has caught up with it.
     plan = if (illness == IllnessKind.CARDIAC && view?.halted != true) stoppedToday(today) else view?.let(::planTodayView),

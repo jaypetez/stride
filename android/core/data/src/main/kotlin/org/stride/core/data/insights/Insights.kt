@@ -28,6 +28,8 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PrefsCheckInStore
+import org.stride.core.data.plan.illness
 import org.stride.core.data.readiness.recoverySources
 import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.repository.observeRaceEdits
@@ -43,7 +45,6 @@ import org.stride.core.model.FormBand
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
@@ -182,6 +183,8 @@ class InsightsRepository @Inject constructor(
     private val plans: PlanRepository,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
+    private val checkIns = PrefsCheckInStore(prefs)
+
     /**
      * Today's insights, recomputed when activities, the daily series or settings change, and
      * when the local date changes (a screen left open past midnight, AUD-031). A sync writes
@@ -194,7 +197,7 @@ class InsightsRepository @Inject constructor(
             db.activityDao().observeAll(),
             db.wellnessDao().observeLatest(),
             prefs.settings,
-            combine(clock.dates(), db.selfReportDao().observeLatest(), plans.checkIn) { _, _, _ -> }
+            combine(clock.dates(), db.selfReportDao().observeLatest()) { _, _ -> }
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { today(db) }
     }.flowOn(dispatcher)
@@ -337,7 +340,7 @@ class InsightsRepository @Inject constructor(
             )
             proposeNextWorkout(context, profile)
         }
-        val illness = classifyIllness(plans.checkIn.first()?.illness)
+        val illness = checkIns.illness(holder.isDemo, today.toString())
         return TodayInsights(
             today = today.toString(),
             form = latest,

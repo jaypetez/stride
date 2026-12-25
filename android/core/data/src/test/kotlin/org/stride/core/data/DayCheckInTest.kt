@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.WellnessRepository
@@ -27,6 +28,7 @@ import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -43,7 +45,7 @@ class DayCheckInTest {
     /** The repositories a new process builds over the same files: nothing in memory is carried over. */
     private inner class Process(val env: TestEnv) {
         private val dispatcher = UnconfinedTestDispatcher(env.scheduler)
-        val adaptation = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher)
+        val adaptation = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher, PrefsCheckInStore(env.prefs))
         private val insights = env.insights()
         val today = TodayRepository(
             insights,
@@ -88,7 +90,7 @@ class DayCheckInTest {
         assertTrue(without.answer.messages.isNotEmpty())
 
         env.clock.instant = env.clock.instant.plusSeconds(SECONDS_PER_DAY)
-        assertNull(env.plans.checkIn.first(), "an answer is for its day only")
+        assertEquals(IllnessKind.NONE, Process(env).adaptation.illnessToday(), "an answer is for its day only")
     }
 
     @Test
@@ -99,12 +101,12 @@ class DayCheckInTest {
         assertEquals(TodayAnswerKind.REST, ill.answer.kind)
         assertNull(ill.data.nextWorkout)
         Process(env).today.checkIn(CheckInSymptom.NONE)
-        assertNull(env.plans.checkIn.first()?.illness)
+        assertEquals(IllnessKind.NONE, Process(env).adaptation.illnessToday())
 
         val report = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, note = "sore since Tuesday")
         val before = env.plans.current()?.plan
         Process(env).today.checkInPain(report)
-        val kept = assertNotNull(env.plans.checkIn.first()?.pain)
+        val kept = assertNotNull(env.plans.pain.first()?.report)
         assertNull(kept.note, "the athlete's own words are never stored")
         val sore = Process(env).settled()
         assertEquals(TodayAnswerKind.REST, sore.answer.kind)

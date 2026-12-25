@@ -11,7 +11,6 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
@@ -77,8 +76,7 @@ class RepositoryCoachFactsSource @Inject constructor(
     override suspend fun safetyStop(): String? {
         val stopped = todayView()?.takeIf { it.halted }?.reasons
             // A cardiac check-in stops the coach without a plan too.
-            ?: clock.today().toString().takeIf { classifyIllness(plans.checkIn.first()?.illness) == IllnessKind.CARDIAC }
-                ?.let { stoppedToday(it).reasons }
+            ?: stoppedToday(clock.today().toString()).reasons.takeIf { adaptation.illnessToday() == IllnessKind.CARDIAC }
         return stopped?.joinToString(" ")
     }
 

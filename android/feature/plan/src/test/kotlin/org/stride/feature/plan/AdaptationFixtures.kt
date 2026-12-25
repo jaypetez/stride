@@ -4,6 +4,7 @@ import java.time.LocalDate
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.model.PlanCheckpoint
@@ -21,7 +22,7 @@ import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.buildDanielsPlan
 
 /** The plan adaptation loop (PLAN-063) over the fixture's real repositories. */
-internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, PrefsCheckInStore(prefs))
 
 /**
  * A deterministic adapted plan (PLAN-064) for screenshots and the a11y tests: a 12-week half plan on Saturday of week 3,

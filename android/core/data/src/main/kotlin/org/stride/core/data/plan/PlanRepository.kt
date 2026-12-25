@@ -107,16 +107,15 @@ sealed interface SavedPlan {
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
 
 /**
- * How the athlete said they feel, for [date] only. It outlives a sync and a restart, so a session a check-in ruled out
- * never comes back the same day. [illness] is the check-in's own phrase, never the athlete's words; so [pain] has no note.
+ * Today's pain check-in (RVP-055), kept through a sync and a restart so the session it rules out never comes back the
+ * same day. [report] has no note: the athlete's own words are never stored. An illness is in [CheckInStore].
  */
 @Serializable
-data class DayCheckIn(
+data class DayPain(
     val date: String,
-    val illness: String? = null,
-    val pain: PainReport? = null,
-    /** The eased plan of [pain] was saved. */
-    val painApplied: Boolean = false
+    val report: PainReport,
+    /** The eased plan of [report] was saved. */
+    val applied: Boolean = false
 )
 
 /** What [PlanRepository.undo] did. */
@@ -211,27 +210,27 @@ class PlanRepository @Inject constructor(
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
 
-    /** The demo athlete's check-in; the real one is never touched by it. */
-    private val demoCheckIn = MutableStateFlow<DayCheckIn?>(null)
+    /** The demo athlete's answer; the real one is never touched by it. */
+    private val demoPain = MutableStateFlow<DayPain?>(null)
 
-    /** Today's check-in, with a plan or without; null when none was given today. */
-    val checkIn: Flow<DayCheckIn?> = combine(dataStore.data, holder.current, demoCheckIn, clock.dates()) { p, _, demo, _ ->
-        val given = if (holder.isDemo) demo else p[CHECK_IN]?.let(::readCheckIn)
+    /** Today's pain check-in, with a plan or without; null when none was given today. */
+    val pain: Flow<DayPain?> = combine(dataStore.data, holder.current, demoPain, clock.dates()) { p, _, demo, _ ->
+        val given = if (holder.isDemo) demo else p[PAIN]?.let(::readPain)
         given?.takeIf { it.date == clock.today().toString() }
     }.distinctUntilChanged()
 
-    private fun readCheckIn(raw: String): DayCheckIn? =
-        runCatching { json.decodeFromString(DayCheckIn.serializer(), raw) }
-            .onFailure { StrideLog.w(TAG, "today's check-in does not decode", it) }
+    private fun readPain(raw: String): DayPain? =
+        runCatching { json.decodeFromString(DayPain.serializer(), raw) }
+            .onFailure { StrideLog.w(TAG, "today's pain check-in does not decode", it) }
             .getOrNull()
 
-    /** Changes today's check-in. */
-    suspend fun checkIn(change: (DayCheckIn) -> DayCheckIn) = writes.withLock {
-        val next = change(checkIn.first() ?: DayCheckIn(clock.today().toString()))
+    /** Keeps today's [report], without its note; [applied] once the eased plan is saved. */
+    suspend fun keepPain(report: PainReport, applied: Boolean = false) {
+        val next = DayPain(clock.today().toString(), report.copy(note = null), applied)
         if (holder.isDemo) {
-            demoCheckIn.value = next
+            demoPain.value = next
         } else {
-            dataStore.edit { it[CHECK_IN] = json.encodeToString(DayCheckIn.serializer(), next) }
+            dataStore.edit { it[PAIN] = json.encodeToString(DayPain.serializer(), next) }
         }
     }
 
@@ -454,7 +453,7 @@ class PlanRepository @Inject constructor(
         const val FILE_NAME = "stride_plan"
         private const val TAG = "PlanRepository"
         private val PLAN = stringPreferencesKey("plan_json")
-        private val CHECK_IN = stringPreferencesKey("day_check_in")
+        private val PAIN = stringPreferencesKey("day_pain")
 
         /** The raw text of a plan that could not be read. */
         private val UNREADABLE = stringPreferencesKey("plan_unreadable")
