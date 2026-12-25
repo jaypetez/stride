@@ -175,7 +175,9 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(res.status).toBe(200);
     const { plan } = (await res.json()) as any;
     expect(plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
-    expect(plan.weeks[0].days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+    // 6 is Saturday, whatever weekday the plan starts on (#1162).
+    const saturday = plan.weeks[0].days.find((d: any) => new Date(d.date).getUTCDay() === 6);
+    expect(saturday?.sessions[0]?.type).toBe('long');
     expect((await store.loadGoal())?.preferences).toMatchObject({ runDaysPerWeek: 4 });
     // A later request without preferences keeps them.
     const again = (await (await post({ weeks: 8 })).json()) as any;
