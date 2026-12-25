@@ -26,26 +26,36 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.fuel.FuelRepository
+import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
+import org.stride.core.data.readiness.ReadinessRepository
+import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
+import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.pacing.ElevationPoint
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.science.plan.RecoveryStatus
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceTargetSource
+import org.stride.core.shared.today.TodayAnswerKind
 
 /** The race hub over the demo store: no race, before it, race day and after it; and the stored race plan. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,7 +65,13 @@ class RaceHubRepositoryTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private class Setup(val env: TestEnv, val racePlans: RacePlanRepository, val hub: RaceHubRepository, val exporter: DataExporter) {
+    private class Setup(
+        val env: TestEnv,
+        val today: TodayRepository,
+        val racePlans: RacePlanRepository,
+        val hub: RaceHubRepository,
+        val exporter: DataExporter
+    ) {
         suspend fun ahead() = assertIs<RaceHub.Ahead>(hub.observe().first())
 
         suspend fun passed() = assertIs<RaceHub.Passed>(hub.observe().first())
@@ -81,6 +97,19 @@ class RaceHubRepositoryTest {
             d
         )
         val races = RaceRepository(env.holder, env.clock, d)
+        val insights = env.insights(d)
+        val today = TodayRepository(
+            insights,
+            ActivityRepository(env.holder),
+            WellnessRepository(env.holder),
+            env.prefs,
+            env.adaptation,
+            env.plans,
+            env.progress,
+            ReadinessRepository(env.holder, env.clock, insights, env.adaptation, d),
+            PlanEditing(env.plans, env.adaptation, env.progress, env.prefs, env.clock, d),
+            d
+        )
         val hub = RaceHubRepository(
             env.holder,
             env.prefs,
@@ -90,13 +119,14 @@ class RaceHubRepositoryTest {
             cockpits,
             racePlans,
             races,
-            env.insights(d),
+            insights,
             fuel,
             fuelHub,
             env.adaptation,
+            today,
             d
         )
-        return Setup(env, racePlans, hub, DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, d))
+        return Setup(env, today, racePlans, hub, DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, d))
     }
 
     private suspend fun Setup.marathon(goalSec: Double = 12_600.0) =
@@ -252,6 +282,30 @@ class RaceHubRepositoryTest {
         s.on(RACE)
         assertNull(s.ahead().hold, "over on race morning")
         assertNotNull(s.ahead().pacing)
+    }
+
+    /** Pain that rules out running rests race week too, before the runner has confirmed the eased plan and after. */
+    @Test
+    fun raceWeekFollowsAPainCheckInAsTodayDoes() = runTest(UnconfinedTestDispatcher()) {
+        val s = demo()
+        s.marathon()
+        val week = planSessions(assertNotNull(s.env.plans.current()).plan).filter { it.date < RACE }.takeLast(3)
+        val day = week.first().date
+        s.on(day)
+        fun runs(hub: RaceHub.Ahead) = hub.sessions.getValue(day).filter { it.totalsText != null }
+        val before = s.ahead()
+        assertTrue(runs(before).isNotEmpty(), "a run is planned on $day")
+
+        val report = PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = true)
+        val draft = s.today.checkInPain(report)
+        assertEquals(TodayAnswerKind.REST, s.today.observe().first { it.answer.kind != TodayAnswerKind.WAITING }.answer.kind)
+        val sore = s.ahead()
+        assertEquals(emptyList(), runs(sore))
+        assertNotNull(sore.todayWas, "it says what was planned")
+        assertTrue(!sore.halted)
+
+        s.today.applyPain(draft)
+        assertEquals(emptyList(), runs(s.ahead()))
     }
 
     @Test

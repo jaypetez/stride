@@ -109,6 +109,11 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
     private val cockpits = RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher)
     val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, cockpits, adaptation, dispatcher)
+
+    val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+    val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
+    val strength = StrengthRepository(holder, prefs, plans, adaptation, insights, clock, dispatcher)
+    val today = todayRepository()
     val raceHub = RaceHubRepository(
         holder,
         prefs,
@@ -122,13 +127,9 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         fuel,
         fuelHub,
         adaptation,
+        today,
         dispatcher
     )
-
-    val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
-    val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
-    val strength = StrengthRepository(holder, prefs, plans, adaptation, insights, clock, dispatcher)
-    val today = todayRepository()
 
     /** Today's one answer, reading its settings from [prefs]. */
     fun todayRepository(prefs: UserPreferences = this.prefs) =

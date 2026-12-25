@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -30,6 +31,8 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
+import org.stride.core.data.today.TodayRepository
+import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.localDate
 import org.stride.core.database.toModel
@@ -40,11 +43,13 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.RECOVERY_MAX_DAYS
 import org.stride.core.science.plan.RecoveryRun
 import org.stride.core.science.plan.RecoverySignal
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.fuel.RaceWeekModel
 import org.stride.core.shared.fuel.RaceWeekScreens
@@ -62,6 +67,7 @@ import org.stride.core.shared.race.RaceHolds
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceTarget
+import org.stride.core.shared.today.TodayAnswerKind
 
 /** Where the runner stands with their goal race. */
 sealed interface RaceHub {
@@ -78,7 +84,7 @@ sealed interface RaceHub {
         val outcome: RaceDayOutcome?,
         /** The time the splits and the fuel are for, and where it comes from. */
         val target: RaceTarget?,
-        /** Race week's sessions by date, in plain words: the plan as Today adapts it, not as it was saved. */
+        /** Race week's sessions by date, in plain words: the plan as Today shows it after every check-in, not as saved. */
         val sessions: Map<String, List<SessionModel>>,
         /** What the saved plan had for today, when Today eased it or ruled it out. */
         val todayWas: String?,
@@ -125,10 +131,17 @@ class RaceHubRepository @Inject constructor(
     private val fuel: FuelRepository,
     private val fuelHub: FuelHubRepository,
     private val adaptation: PlanAdaptation,
+    today: TodayRepository,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    /** The plan's day, as the check-in and today's rules leave it. */
-    private class Now(val progress: PlanProgress?, val imperial: Boolean, val kept: CheckInHoldState, val today: TodayAdaptation?)
+    /** The plan's day, as the check-in and today's rules leave it. [plan] has the pain check-in in it too. */
+    private class Now(
+        val progress: PlanProgress?,
+        val imperial: Boolean,
+        val kept: CheckInHoldState,
+        val today: TodayAdaptation?,
+        val plan: TrainingPlan?
+    )
 
     /**
      * Today's view of the plan, the one Today shows; worked out here when no screen has asked for it yet. Nothing is
@@ -147,6 +160,12 @@ class RaceHubRepository @Inject constructor(
         StrideLog.w("RaceHub", "today's adapted session failed", e)
         false
     }
+
+    /** [adapted] with the plan as Today shows it. Today is a moment behind: until it is there, the saved session would show. */
+    private val shownNow: Flow<Pair<TodayAdaptation?, TrainingPlan?>> = combine(adapted, today.observe(), ::Pair)
+        .filter { (view, snapshot) -> view == null || snapshot.answer.kind != TodayAnswerKind.WAITING }
+        .map { (view, snapshot) -> view to snapshot.planToRun() }
+        .distinctUntilChanged()
 
     fun observe(): Flow<RaceHub> = combine(plans.plan, clock.dates()) { plan, today -> plan to today.toString() }
         .distinctUntilChanged()
@@ -174,9 +193,11 @@ class RaceHubRepository @Inject constructor(
         val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
         val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
-        val now = combine(progress.progress, units, adaptation.hold, adapted, ::Now)
+        val now = combine(progress.progress, units, adaptation.hold, shownNow) { done, imperial, kept, (view, shown) ->
+            Now(done, imperial, kept, view, shown)
+        }
         return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), n ->
-            val shown = n.today?.plan ?: plan
+            val shown = n.plan?.takeIf { it.id == plan.id } ?: n.today?.plan ?: plan
             val week = RaceWeekScreens.build(today, shown, edits, fuelNow.model)
             val halted = n.kept.illness == IllnessKind.CARDIAC
             val hold = RaceHolds.of(n.kept.hold, raceDate, today)
@@ -195,7 +216,10 @@ class RaceHubRepository @Inject constructor(
                     // Without today's view the saved session might be one it rules out: better none than a wrong one.
                     sessions = RaceWeekScreens.sessions(shown, n.progress, week.week, today, n.imperial)
                         .filterKeys { it != today || n.today != null },
-                    todayWas = n.today?.let { RaceWeekScreens.changedFrom(it, n.imperial) },
+                    todayWas = n.today?.let { view ->
+                        val now = view.today?.let { shown.sessionsOn(today) }
+                        RaceWeekScreens.changedFrom(view.copy(today = now), n.imperial)
+                    },
                     halted = halted,
                     hold = hold
                 )
@@ -276,6 +300,25 @@ class RaceHubRepository @Inject constructor(
         const val SECONDS_PER_MINUTE = 60.0
     }
 }
+
+/** What Today may offer to run, with a rest day where its answer is one: a pain check-in can rest a day it cannot re-plan. */
+private fun TodaySnapshot.planToRun(): TrainingPlan? {
+    val shown = shownPlan ?: return null
+    if (answer.kind != TodayAnswerKind.REST) return shown
+    return shown.copy(
+        weeks = shown.weeks.map { w ->
+            w.copy(
+                days = w.days.map { d ->
+                    val race = d.sessions.any { it.type == WorkoutType.RACE }
+                    if (race || planDayDate(shown, w, d) != data.today) d else d.copy(sessions = emptyList())
+                }
+            )
+        }
+    )
+}
+
+private fun TrainingPlan.sessionsOn(date: String): List<WorkoutSuggestion> =
+    weeks.flatMap { w -> w.days.filter { planDayDate(this, w, it) == date } }.flatMap { it.sessions }
 
 /** The entries the splits depend on: ticking "splits ready" or setting a start time never recomputes them. */
 private val RacePlanInputs.paces get() = listOf(targetSec, negativeSplit, mileSplits, conditions, course)
