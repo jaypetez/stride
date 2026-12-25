@@ -43,6 +43,7 @@ import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.ui.Format
@@ -218,10 +219,10 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
         title = stringResource(change?.headlineRes() ?: R.string.plan_adapt_pending),
         subtitle = change?.let { Format.day(it.date) }
     ) {
-        change?.reasons?.forEach { Text(text = plainWords(it), style = MaterialTheme.typography.bodyMedium) }
+        change?.reasons?.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
         if (open) change?.changes?.forEach { ChangedDay(Format.day(it.date), it.before, it.after) }
         if (change != null && pending.isNotEmpty()) FieldLabel(stringResource(R.string.plan_adapt_pending))
-        pending.forEach { Text(text = plainWords(it), style = MaterialTheme.typography.bodyMedium) }
+        pending.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (change != null && state.canUndo) {
                 StrideTextButton(
@@ -246,9 +247,9 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
 @Composable
 internal fun ChangedDay(day: String, before: String, after: String, modifier: Modifier = Modifier, reason: String? = null) {
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Text(text = day, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(text = isolated(day), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         MutedText(stringResource(R.string.plan_change_before, before))
-        Text(text = stringResource(R.string.plan_change_after, after), style = MaterialTheme.typography.bodyMedium)
+        Text(text = isolated(stringResource(R.string.plan_change_after, after)), style = MaterialTheme.typography.bodyMedium)
         reason?.let { MutedText(plainWords(it)) }
     }
 }

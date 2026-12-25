@@ -61,6 +61,7 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
@@ -356,7 +357,7 @@ private fun DaysFields(state: PlanEditUiState, actions: PlanEditActions) {
 private fun ErrorText(state: PlanEditUiState) {
     val error = state.error ?: return
     Text(
-        text = error.resolve(),
+        text = isolated(error.resolve()),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -402,7 +403,7 @@ private fun RaceFields(state: PlanEditUiState, actions: PlanEditActions) {
             value = f.customDistance ?: state.customDistance,
             onValueChange = { v -> actions.onEdit { it.copy(customDistance = v) } },
             label = { Text(stringResource(R.string.plan_custom_distance)) },
-            suffix = { Text(Format.distanceUnit(state.units)) },
+            suffix = { Text(isolated(Format.distanceUnit(state.units))) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth().testTag("plan.race.customDistance")
@@ -458,7 +459,7 @@ private fun TuneUpLine(race: TuneUpRow, onRemove: () -> Unit) {
     val name = race.name?.takeIf { it.isNotBlank() } ?: distance
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            Text(text = name, style = MaterialTheme.typography.titleSmall)
+            Text(text = isolated(name), style = MaterialTheme.typography.titleSmall)
             MutedText(listOf(Format.day(race.date), distance).filter { it != name }.joinToString(" · "))
         }
         IconButton(onClick = onRemove, modifier = Modifier.testTag("plan.tuneUp.remove.${race.date}")) {

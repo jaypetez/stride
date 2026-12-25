@@ -39,6 +39,7 @@ import org.stride.core.designsystem.component.SeasonBar
 import org.stride.core.designsystem.component.SeasonBarKind
 import org.stride.core.designsystem.component.SeasonBars
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.shared.plan.PlanWeekModel
@@ -151,12 +152,12 @@ private fun FitnessChanges(checkpoints: List<StripCheckpoint>) {
     StrideCard(title = stringResource(R.string.plan_season_checkpoints)) {
         checkpoints.forEach {
             Text(
-                text = stringResource(
+                text = isolated(stringResource(
                     if (it.to > it.from) R.string.plan_season_faster else R.string.plan_season_easier,
                     it.weekNumber,
                     Format.number(it.from, 1),
                     Format.number(it.to, 1)
-                ),
+                )),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -184,7 +185,7 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = stringResource(
+                    text = isolated(stringResource(
                         when {
                             week.isCurrent -> R.string.plan_season_week_now
                             week.isRaceWeek -> R.string.plan_season_week_race
@@ -192,15 +193,15 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
                             else -> R.string.plan_season_week
                         },
                         week.weekNumber
-                    ),
+                    )),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(text = weekDates(week), style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(text = isolated(weekDates(week)), style = MaterialTheme.typography.bodySmall, color = muted)
                 val totals = week.totals
                 if (totals.doneRuns > 0) {
                     Text(
-                        text = stringResource(R.string.plan_week_done_of, totals.doneText, totals.plannedText),
+                        text = isolated(stringResource(R.string.plan_week_done_of, totals.doneText, totals.plannedText)),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -213,7 +214,7 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
                     )
                 }
             }
-            if (week.totals.doneRuns == 0) Text(text = week.totals.plannedText, style = StrideTheme.numerals.row)
+            if (week.totals.doneRuns == 0) Text(text = isolated(week.totals.plannedText), style = StrideTheme.numerals.row)
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = muted)
         }
     }

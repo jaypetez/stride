@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.textColor
 import org.stride.core.science.plan.PlanEditStatus
@@ -98,13 +99,13 @@ internal fun PreviewContent(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = stringResource(
+                text = isolated(stringResource(
                     when (preview.status) {
                         PlanEditStatus.READY -> R.string.plan_preview_ready
                         PlanEditStatus.ADJUSTED -> R.string.plan_preview_adjusted
                         PlanEditStatus.REFUSED -> R.string.plan_preview_refused
                     }
-                ),
+                )),
                 style = MaterialTheme.typography.labelLarge,
                 color = when (preview.status) {
                     PlanEditStatus.READY -> StrideTone.Positive.textColor()
@@ -112,15 +113,15 @@ internal fun PreviewContent(
                 }
             )
             Text(
-                text = preview.title,
+                text = isolated(preview.title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }
             )
         }
-        Text(text = preview.message, style = MaterialTheme.typography.bodyLarge)
+        Text(text = isolated(preview.message), style = MaterialTheme.typography.bodyLarge)
         // The message already carries a lone reason.
-        preview.limits.filter { it != preview.message }.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+        preview.limits.filter { it != preview.message }.forEach { Text(text = isolated(it), style = MaterialTheme.typography.bodyMedium) }
         if (!refused) {
             PreviewWeeks(preview)
             PreviewDays(preview)
@@ -144,9 +145,9 @@ private fun PreviewWeeks(preview: PlanEditPreview) {
         FieldLabel(stringResource(R.string.plan_preview_weeks))
         preview.weeks.take(SHOWN_WEEKS).forEach { w ->
             Row(modifier = Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = w.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(text = isolated(w.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(
-                    text = stringResource(R.string.plan_preview_from_to, w.beforeText ?: none, w.afterText ?: none),
+                    text = isolated(stringResource(R.string.plan_preview_from_to, w.beforeText ?: none, w.afterText ?: none)),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )

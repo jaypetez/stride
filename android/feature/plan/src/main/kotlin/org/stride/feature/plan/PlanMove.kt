@@ -51,6 +51,7 @@ import androidx.compose.ui.zIndex
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.PlanWeekModel
@@ -84,7 +85,7 @@ private fun WeekPicker(week: PlanWeekModel, range: IntRange, onWeek: (Int) -> Un
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = if (week.isCurrent) stringResource(R.string.plan_segment_week) else week.title,
+                text = isolated(if (week.isCurrent) stringResource(R.string.plan_segment_week) else week.title),
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center
             )
@@ -190,12 +191,12 @@ private fun MoveRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
             Text(
-                text = if (day.isToday) stringResource(R.string.plan_day_today, Format.day(date)) else Format.day(date),
+                text = isolated(if (day.isToday) stringResource(R.string.plan_day_today, Format.day(date)) else Format.day(date)),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (target) scheme.onSecondaryContainer else scheme.onSurfaceVariant
             )
             Text(
-                text = words,
+                text = isolated(words),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (day.canMove) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (target) scheme.onSecondaryContainer else scheme.onSurface
@@ -236,7 +237,7 @@ private fun MoveMenu(date: String, words: String, others: List<PlanWeekDay>, ena
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(text = Format.day(day.date), style = MaterialTheme.typography.titleSmall)
+                            Text(text = isolated(Format.day(day.date)), style = MaterialTheme.typography.titleSmall)
                             MutedText(day.words())
                         }
                     },

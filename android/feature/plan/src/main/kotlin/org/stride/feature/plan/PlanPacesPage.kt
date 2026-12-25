@@ -65,6 +65,7 @@ import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideTheme
@@ -158,10 +159,10 @@ private fun PaceLine(row: PaceRow, unit: String, byFeel: Boolean) {
         BandLetter(row.zone.name, row.zone.zoneIndex)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = row.zone.label(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.alignByBaseline())
+                Text(text = isolated(row.zone.label()), style = MaterialTheme.typography.titleSmall, modifier = Modifier.alignByBaseline())
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.alignByBaseline()) {
                     Text(
-                        text = if (byFeel) stringResource(R.string.plan_pace_by_feel) else row.inHeat ?: row.range,
+                        text = isolated(if (byFeel) stringResource(R.string.plan_pace_by_feel) else row.inHeat ?: row.range),
                         style = StrideTheme.numerals.row,
                         modifier = Modifier.alignByBaseline()
                     )
@@ -249,8 +250,8 @@ private fun HeatCard(state: PlanPacesUiState, actions: PaceActions) {
         MutedText(stringResource(R.string.plan_heat_dew_hint))
         state.heat?.let {
             Column(modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                Text(text = it.statusText, style = MaterialTheme.typography.titleSmall)
-                Text(text = it.note, style = MaterialTheme.typography.bodyMedium)
+                Text(text = isolated(it.statusText), style = MaterialTheme.typography.titleSmall)
+                Text(text = isolated(it.note), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -292,7 +293,7 @@ private fun TrialRow(trial: VdotTimeTrial, onRemove: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(
-                text = stringResource(R.string.plan_trial_line, distance, Format.duration(trial.timeSec)),
+                text = isolated(stringResource(R.string.plan_trial_line, distance, Format.duration(trial.timeSec))),
                 style = StrideTheme.numerals.row
             )
             MutedText(day)
@@ -364,7 +365,7 @@ internal fun TrialContent(form: TrialForm, today: LocalDate, actions: PaceAction
                 value = form.customDistance,
                 onValueChange = { v -> actions.onTrialEdit { it.copy(customDistance = v) } },
                 label = { Text(stringResource(R.string.plan_custom_distance)) },
-                suffix = { Text(Format.distanceUnit(units)) },
+                suffix = { Text(isolated(Format.distanceUnit(units))) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().testTag("plan.trial.distance")
@@ -390,7 +391,7 @@ internal fun TrialContent(form: TrialForm, today: LocalDate, actions: PaceAction
         TrialTemperature(form.tempC, onChange = { t -> actions.onTrialEdit { it.copy(tempC = t) } })
         form.error?.let {
             Text(
-                text = it.resolve(),
+                text = isolated(it.resolve()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

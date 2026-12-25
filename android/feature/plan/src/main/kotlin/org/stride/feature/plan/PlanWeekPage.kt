@@ -69,6 +69,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.science.model.PlanMethodology
@@ -218,7 +219,7 @@ private fun WeekSwitcher(week: PlanWeekModel, range: IntRange, onWeek: (Int) -> 
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (week.isCurrent) stringResource(R.string.plan_segment_week) else week.title,
+                    text = isolated(if (week.isCurrent) stringResource(R.string.plan_segment_week) else week.title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -245,7 +246,12 @@ private fun WeekSwitcher(week: PlanWeekModel, range: IntRange, onWeek: (Int) -> 
                 totals.plannedTimeText
             )
         }
-        Text(text = line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Text(
+            text = isolated(line),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
         if (totals.doneRuns > 0) {
             LinearProgressIndicator(
                 progress = { totals.doneFraction.toFloat() },
@@ -349,7 +355,7 @@ private fun RestRow(day: PlanWeekDay, muted: Color) {
         DateColumn(day, muted)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.plan_rest_day), style = MaterialTheme.typography.bodyMedium, color = muted)
-            day.note?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = muted) }
+            day.note?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
         if (day.isToday) {
             Text(
@@ -373,8 +379,8 @@ private fun DateColumn(day: PlanWeekDay, muted: Color) {
             .clearAndSetSemantics { this.text = AnnotatedString(spoken) },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = Format.weekday(date), style = MaterialTheme.typography.labelMedium, color = muted)
-        Text(text = "${date.dayOfMonth}", style = StrideTheme.numerals.row)
+        Text(text = isolated(Format.weekday(date)), style = MaterialTheme.typography.labelMedium, color = muted)
+        Text(text = isolated("${date.dayOfMonth}"), style = StrideTheme.numerals.row)
     }
 }
 
@@ -403,13 +409,13 @@ private fun SessionRow(
     ) {
         if (showDate) DateColumn(day, muted) else Column(modifier = Modifier.defaultMinSize(minWidth = 44.dp)) {}
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = s.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(text = isolated(s.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = s.totalsText.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = muted)
+                Text(text = isolated(s.totalsText.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = muted)
                 StateMark(s.state, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
             }
             if (s.bars.isNotEmpty()) {
@@ -425,7 +431,7 @@ private fun SessionRow(
                         .clearAndSetSemantics { }
                 )
             }
-            day.note?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = muted) }
+            day.note?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
         SessionActions(
             title = s.title,
@@ -471,7 +477,7 @@ private fun StateMark(state: SessionState, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         StatusGlyph(state.status)
         Text(
-            text = stringResource(if (state == SessionState.TODAY) R.string.plan_today else state.status.labelRes()),
+            text = isolated(stringResource(if (state == SessionState.TODAY) R.string.plan_today else state.status.labelRes())),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (state == SessionState.TODAY) FontWeight.Bold else null
         )

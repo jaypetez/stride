@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.plan.CapStatus
 import org.stride.core.science.plan.VisualZone
@@ -95,7 +96,7 @@ private const val METRES_PER_KM = 1_000.0
 private fun CapRow(name: String, value: String, status: String, fraction: Double?, color: Color) {
     Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = name, style = MaterialTheme.typography.titleSmall)
+            Text(text = isolated(name), style = MaterialTheme.typography.titleSmall)
             MutedText(stringResource(R.string.plan_caps_row, value, status))
         }
         LinearProgressIndicator(

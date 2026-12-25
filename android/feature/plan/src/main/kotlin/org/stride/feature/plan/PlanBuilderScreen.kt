@@ -48,6 +48,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
@@ -143,7 +144,7 @@ private fun CreateBar(state: PlanBuilderUiState, onCreate: () -> Unit) {
         ) {
             state.error?.let {
                 Text(
-                    text = it.resolve(),
+                    text = isolated(it.resolve()),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -243,7 +244,7 @@ private fun GoalCard(state: PlanBuilderUiState, actions: PlanBuilderActions) {
                 value = form.customDistance,
                 onValueChange = actions.onCustomDistance,
                 label = { Text(stringResource(R.string.plan_custom_distance)) },
-                suffix = { Text(Format.distanceUnit(units)) },
+                suffix = { Text(isolated(Format.distanceUnit(units))) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().testTag("plan.customDistance")
@@ -341,13 +342,13 @@ private const val SECONDS_PER_MINUTE = 60.0
 private fun UnreadablePlanCard(reason: UnreadablePlanReason, onSaveCopy: () -> Unit, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag(PLAN_UNREADABLE_TAG), title = stringResource(R.string.plan_unreadable_title)) {
         Text(
-            text = stringResource(
+            text = isolated(stringResource(
                 when (reason) {
                     UnreadablePlanReason.DAMAGED_FILE -> R.string.plan_unreadable_damaged
                     UnreadablePlanReason.UNDECODABLE -> R.string.plan_unreadable_undecodable
                     UnreadablePlanReason.FAILS_GUARDRAILS -> R.string.plan_unreadable_guardrails
                 }
-            ),
+            )),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(text = stringResource(R.string.plan_unreadable_next), style = MaterialTheme.typography.bodyMedium)
@@ -363,7 +364,7 @@ private fun UnreadablePlanCard(reason: UnreadablePlanReason, onSaveCopy: () -> U
 @Composable
 private fun RefusedCard(reasons: List<String>, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("plan.refused"), title = stringResource(R.string.plan_not_saved)) {
-        reasons.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+        reasons.forEach { Text(text = isolated(it), style = MaterialTheme.typography.bodyMedium) }
         Text(
             text = stringResource(R.string.plan_not_saved_hint),
             style = MaterialTheme.typography.bodyMedium,

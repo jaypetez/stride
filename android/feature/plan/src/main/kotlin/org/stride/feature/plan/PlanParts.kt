@@ -60,6 +60,7 @@ import java.time.format.TextStyle
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StepBar
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
@@ -126,7 +127,7 @@ internal fun BandLetter(letter: String, zoneIndex: Int, modifier: Modifier = Mod
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = letter,
+            text = isolated(letter),
             style = StrideTheme.numerals.row,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -138,7 +139,7 @@ internal fun BandLetter(letter: String, zoneIndex: Int, modifier: Modifier = Mod
 @Composable
 internal fun FieldLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = text,
+        text = isolated(text),
         style = MaterialTheme.typography.titleSmall,
         modifier = modifier.semantics { heading() }
     )
@@ -146,7 +147,12 @@ internal fun FieldLabel(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun MutedText(text: String, modifier: Modifier = Modifier) {
-    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    Text(
+        text = isolated(text),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
 }
 
 /** One option of a [ChoiceTiles] grid. */
@@ -178,7 +184,7 @@ internal fun <T> ChoiceTiles(choices: List<Choice<T>>, selected: T?, onSelect: (
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = choice.title,
+                            text = isolated(choice.title),
                             style = StrideTheme.numerals.stat,
                             color = if (on) scheme.onSecondaryContainer else scheme.onSurface,
                             maxLines = 1,
@@ -186,7 +192,7 @@ internal fun <T> ChoiceTiles(choices: List<Choice<T>>, selected: T?, onSelect: (
                             modifier = Modifier.shrinkToFit()
                         )
                         Text(
-                            text = choice.supporting,
+                            text = isolated(choice.supporting),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant
                         )
@@ -216,7 +222,7 @@ private fun RoundChoice(text: String, spoken: String, on: Boolean, press: Modifi
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = text,
+            text = isolated(text),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
@@ -337,7 +343,7 @@ internal fun Stepper(
             Icon(imageVector = Icons.Outlined.Remove, contentDescription = less)
         }
         Text(
-            text = text,
+            text = isolated(text),
             style = StrideTheme.numerals.stat,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
@@ -372,7 +378,7 @@ internal fun OpenRow(
         ) {
             if (icon != null) Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                Text(text = isolated(title), style = MaterialTheme.typography.titleSmall)
                 if (supporting != null) MutedText(supporting)
             }
             Icon(
