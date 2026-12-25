@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -22,12 +23,17 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.repository.RaceInputsRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.database.entity.ActivityMetricsEntity
 import org.stride.core.database.toEntity
 import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.run.DurabilityReason
+import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.runs.RunDetails
 
 /** The run page, the week review, the durability trend and post-run feel over Room. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -111,6 +117,57 @@ class RunReviewRepositoryTest {
         assertNull(detail.session, "no plan")
         assertNull(detail.execution)
     }
+
+    @Test
+    fun recordedWeatherDecidesWhatIsSaidAboutHeat() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        val reviews = env.reviews(dispatcher)
+        val inputs = RaceInputsRepository(env.holder, env.clock, dispatcher)
+        suspend fun trend() = reviews.durabilityTrend("2020-01-01", "2030-01-01")
+        val id = trend().points.last().activityId
+        suspend fun fade() = assertNotNull(assertNotNull(reviews.observeRunDetail(id.toLong()).first()).fade)
+
+        assertTrue(RunDetails.HEAT_UNKNOWN in fade().text, "no weather recorded")
+
+        inputs.setConditions(id.toLong(), RaceConditions(tempC = 10.0, dewPointC = 4.0))
+        assertTrue(fade().comparable)
+        assertFalse(RunDetails.HEAT_UNKNOWN in fade().text)
+
+        inputs.setConditions(id.toLong(), RaceConditions(tempC = 30.0, dewPointC = 22.0))
+        assertEquals(DurabilityReason.HOT.text, fade().text)
+        assertEquals(DurabilityReason.HOT, trend().leftOut.single { it.activityId == id }.reason)
+    }
+
+    @Test
+    fun theWeekReviewCountsOnlyRunsAsRunningLoad() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        env.weekOneRun()
+        val run = env.db.activityDao().allChronological().last { it.localDate <= "2026-11-08" }
+        env.db.activityDao().upsert(listOf(run.copy(id = 77, name = "Ride", sport = "CYCLE")))
+        env.db.metricsDao().upsertActivityMetrics(listOf(metrics(run.id, 40.0), metrics(77, 60.0)))
+
+        val tiles = env.reviews(dispatcher).observeWeekReview(LocalDate.parse("2026-11-02")).first().tiles
+        assertEquals("100", tiles.single { it.label == "Training load" }.valueText)
+        assertEquals("40", tiles.single { it.label == "Running load" }.valueText)
+    }
+
+    private fun metrics(id: Long, load: Double) = ActivityMetricsEntity(
+        activityId = id,
+        load = load,
+        loadMethod = "trimp",
+        ngpMps = null,
+        intensityFactor = null,
+        trimp = null,
+        hrZoneSeconds = null,
+        efficiencyFactor = null,
+        decouplingPct = null,
+        vdot = null,
+        engineVersion = 1,
+        anchorsHash = ""
+    )
 
     @Test
     fun feelIsSavedReplacedAndRemoved() = runTest(UnconfinedTestDispatcher()) {
