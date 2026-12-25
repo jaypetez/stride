@@ -6,12 +6,14 @@
  * Method, sources and evidence: docs/science/daniels.md#readiness. General
  * information, not medical advice.
  */
-import type { ReadinessLevel, WellnessDay } from '@stride/schemas';
+import type { AcwrFlag, ReadinessLevel, RhrTrend, WellnessDay } from '@stride/schemas';
 import { addDays, toDateKey } from './dates';
 import {
+  isLowReadiness,
   RHR_BASELINE_DAYS,
   RHR_MIN_BASELINE_READINGS,
   RHR_RECENT_DAYS,
+  readiness,
   restingHrTrend,
 } from './readiness';
 import { clamp, mean } from './util';
@@ -110,7 +112,14 @@ export interface ReadinessSignal {
 export type ReadinessVerdict = 'ready' | 'watch' | 'ease' | 'unknown';
 /** The rule that gave the verdict, in the order they are tried. */
 export type ReadinessRule =
-  'illness' | 'self_report' | 'several_signals' | 'one_signal' | 'all_normal' | 'not_enough_data';
+  | 'illness'
+  | 'self_report'
+  | 'several_signals'
+  | 'resting_hr'
+  | 'form_and_load'
+  | 'one_signal'
+  | 'all_normal'
+  | 'not_enough_data';
 /** The illness check-in's answer (same words as `classifyIllness`). */
 export type ReadinessIllness = 'none' | 'above_neck' | 'systemic' | 'cardiac';
 
@@ -129,6 +138,17 @@ export interface ReadinessV2 {
   judged: number;
   /** Signals outside their band. */
   strained: number;
+  /**
+   * `readiness` (v1) is low too: a raised resting HR, or a poor form together with a high load
+   * ratio. The day always eases, and a suggested run gets v1's shortest one.
+   */
+  backOff: boolean;
+}
+
+/** Form (TSB) and the load ratio (ACWR) on `asOf`, from total load, as `readiness` (v1) reads them. */
+export interface ReadinessForm {
+  tsb?: number;
+  acwrFlag?: AcwrFlag;
 }
 
 export interface ReadinessV2Input {
@@ -138,6 +158,7 @@ export interface ReadinessV2Input {
   loads: readonly LoadDay[];
   selfReports?: readonly SelfReport[];
   illness?: ReadinessIllness;
+  form?: ReadinessForm;
 }
 
 // --- Helpers ---
@@ -208,12 +229,15 @@ function windows(rows: Array<{ date: string; value: number }>, asOf: string) {
 
 // --- Signals ---
 
-function restingHrSignal(days: readonly RecoveryDay[], asOf: string): ReadinessSignal {
+function rhrTrend(days: readonly RecoveryDay[], asOf: string): RhrTrend {
   const wellness: WellnessDay[] = readingsOf(days, (d) => d.restingHr).map((r) => ({
     date: r.date,
     restingHr: r.value,
   }));
-  const t = restingHrTrend(wellness, asOf);
+  return restingHrTrend(wellness, asOf);
+}
+
+function restingHrSignal(t: RhrTrend): ReadinessSignal {
   if (t.flag === 'insufficient_data' || t.bandLow === null || t.bandHigh === null) {
     return noData('resting_hr', t.reason, t.baselineCount, RHR_MIN_BASELINE_READINGS, t.latest);
   }
@@ -462,15 +486,21 @@ const ILLNESS_HEADLINE: Record<Exclude<ReadinessIllness, 'none'>, string> = {
  * 1. Any illness reported: ease (the illness rules decide the session).
  * 2. The self-report alone is clearly bad ({@link selfReportIsClear}): ease.
  * 3. {@link READINESS_EASE_SIGNALS} or more signals outside their band: ease.
- * 4. Exactly one: watch. The session stays; one odd reading is often noise.
- * 5. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
- * 6. Else unknown: the plan stays as it is.
+ * 4. `readiness` (v1) is low: ease, so v2 is never less careful than v1. By v1's own limits that is
+ *    a raised resting HR on its own (it can be a sign of illness), or with a normal resting HR a
+ *    poor form (TSB) together with a high load ratio (ACWR). Either of those two alone is not enough.
+ * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
+ * 6. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
+ * 7. Else unknown: the plan stays as it is.
  */
 export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
   const asOf = toDateKey(input.asOf);
   const self = selfReportSignal(input.selfReports ?? [], asOf);
+  const trend = rhrTrend(input.days, asOf);
+  const v1 = readiness({ rhr: trend, tsb: input.form?.tsb, acwrFlag: input.form?.acwrFlag });
+  const backOff = isLowReadiness(v1);
   const signals = [
-    restingHrSignal(input.days, asOf),
+    restingHrSignal(trend),
     hrvSignal(input.days, asOf),
     sleepSignal(input.days, asOf),
     loadSignal(input.loads, asOf),
@@ -485,16 +515,18 @@ export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
     rule: ReadinessRule,
     headline: string,
     why: ReadinessSignal[],
+    first: string[] = [],
   ): ReadinessV2 => ({
     asOf,
     verdict,
     level: LEVEL[verdict],
     rule,
     headline,
-    reasons: why.map((s) => s.sentence),
+    reasons: [...first, ...why.map((s) => s.sentence)],
     signals,
     judged: judged.length,
     strained: strained.length,
+    backOff,
   });
 
   if (illness !== 'none') return result('ease', 'illness', ILLNESS_HEADLINE[illness], strained);
@@ -508,6 +540,15 @@ export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
   if (strained.length >= READINESS_EASE_SIGNALS) {
     const headline = `${strained.length} signals are outside your normal range. Take it easy today.`;
     return result('ease', 'several_signals', headline, strained);
+  }
+  if (trend.flag === 'elevated') {
+    const headline = 'Your resting heart rate is clearly raised. Take it easy today.';
+    return result('ease', 'resting_hr', headline, strained);
+  }
+  if (backOff) {
+    const headline = 'Your form and your load ratio are both poor. Take it easy today.';
+    // v1's sentences for the two; its first one is about the (normal) resting HR.
+    return result('ease', 'form_and_load', headline, strained, v1.reasons.slice(1));
   }
   if (strained.length === 1) {
     const headline =

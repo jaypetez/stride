@@ -12,11 +12,21 @@ import org.stride.core.science.wellness.RecoveryDay
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.plan.AdaptLoadRow
+import org.stride.core.shared.plan.PlanAdapt
 
-/** The stored rows readiness v2 reads. [loads] is TOTAL load, every sport. */
-class RecoverySources(val days: List<RecoveryDay>, val loads: List<LoadDay>, val selfReports: List<SelfReport>) {
-    /** The engine's input as of [asOf]. */
-    fun input(asOf: String, illness: IllnessKind = IllnessKind.NONE) = ReadinessV2Input(asOf, days, loads, selfReports, illness)
+/** The stored rows readiness v2 reads. [rows] is the whole TOTAL load series, every sport, sorted by date. */
+class RecoverySources(val days: List<RecoveryDay>, private val rows: List<AdaptLoadRow>, val selfReports: List<SelfReport>) {
+    private val loads = rows.map { LoadDay(it.date, it.load) }
+
+    /** The engine's input as of [asOf]. [withForm]: with that day's form and load ratio, as readiness v1 reads them. */
+    fun input(asOf: String, illness: IllnessKind = IllnessKind.NONE, withForm: Boolean = true) = ReadinessV2Input(
+        asOf = asOf,
+        days = days,
+        loads = loads,
+        selfReports = selfReports,
+        illness = illness,
+        form = if (withForm) PlanAdapt.readinessForm(rows, DateKeys.toDateKey(asOf)) else null
+    )
 }
 
 /**
@@ -32,7 +42,7 @@ object RecoveryReadiness {
 
     fun sources(wellness: List<DailyWellness>, loads: List<AdaptLoadRow>, selfReports: List<SelfReport>) = RecoverySources(
         days = wellness.map(::recoveryDay),
-        loads = loads.map { LoadDay(it.date, it.load) },
+        rows = loads,
         selfReports = selfReports
     )
 
@@ -43,15 +53,17 @@ object RecoveryReadiness {
         sleepHours = w.sleepSec?.let { it / SECONDS_PER_HOUR }
     )
 
-    fun day(sources: RecoverySources, asOf: String): ReadinessV2 = readinessV2(sources.input(asOf))
+    fun day(sources: RecoverySources, asOf: String, withForm: Boolean = true): ReadinessV2 =
+        readinessV2(sources.input(asOf, withForm = withForm))
 
     /**
      * The plan rules' readiness for the 7 days ending [asOf], each judged on what was known that day. A day Stride
-     * cannot judge has no entry, so it never changes the plan.
+     * cannot judge has no entry, so it never changes the plan. Form and load ratio count for [asOf] only, as in
+     * [PlanAdapt.readinessByDate]: a past day's stored form already holds the run of that day.
      */
     fun byDate(sources: RecoverySources, asOf: String): Map<String, DayReadiness?> {
         val end = DateKeys.toDateKey(asOf)
-        return (PLAN_DAYS - 1 downTo 0).map { day(sources, DateKeys.addDays(end, -it)) }
+        return (PLAN_DAYS - 1 downTo 0).map { day(sources, DateKeys.addDays(end, -it), withForm = it == 0) }
             .filter { it.verdict != ReadinessVerdict.UNKNOWN }
             .associate { it.asOf to DayReadiness(it.level) }
     }
