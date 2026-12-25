@@ -1,6 +1,7 @@
 package org.stride.core.data
 
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -25,6 +26,7 @@ import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanProgressSource
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.seasonStrip
 
 /** PLAN-062: plan progress in Room, matched by core:science, with user overrides that beat the matcher. */
@@ -44,6 +46,25 @@ class PlanProgressRepositoryTest {
         assertTrue(runs.size >= 3, "week 1 has runs")
         db.activityDao().upsert(runs.map { it.toEntity(clock.zone()) })
         return plan
+    }
+
+    /** An evening in California is already tomorrow in UTC: today's session is still to do, not missed. */
+    @Test
+    fun aSessionIsMissedOnlyWhenItsDayIsOverWhereTheRunnerIs() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val zone = ZoneId.of("America/Los_Angeles")
+        env.clock.zoneId = zone
+        env.clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8))).plan
+        val day = planSessions(plan).first().date
+        suspend fun entries() = assertNotNull(env.progress.progress.first()).entries.filter { it.date == day }
+
+        env.clock.instant = LocalDate.parse(day).atTime(22, 0).atZone(zone).toInstant()
+        assertEquals(day, assertNotNull(env.progress.refresh()).asOf)
+        assertTrue(entries().isEmpty(), "${entries()}")
+        env.clock.instant = LocalDate.parse(day).plusDays(1).atTime(0, 1).atZone(zone).toInstant()
+        env.progress.refresh()
+        assertTrue(entries().isNotEmpty() && entries().all { it.status == PlanSessionStatus.MISSED }, "${entries()}")
     }
 
     @Test

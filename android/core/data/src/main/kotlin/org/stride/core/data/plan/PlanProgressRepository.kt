@@ -102,7 +102,7 @@ class PlanProgressRepository @Inject constructor(
         mutex.withLock {
             val plan = plans.plan.first() ?: return@withLock null
             val stored = rematch(holder.db, plan, extra = null)
-            summarizeProgress(plan, stored, clock.now().toString())
+            summarizeProgress(plan, stored, clock.nowLocalIso())
         }
     }
 
@@ -128,7 +128,7 @@ class PlanProgressRepository @Inject constructor(
             overrides = storedOverrides.map { it.toModel() }
         )
         val overrides = prior.overrides.filter { it.key != extra?.key } + listOfNotNull(extra)
-        val asOf = clock.now().toString()
+        val asOf = clock.nowLocalIso()
         val progress = matchPlan(
             plan,
             activities(db, plan),

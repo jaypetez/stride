@@ -2,6 +2,8 @@ package org.stride.core.data
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -197,6 +199,77 @@ class RaceHubRepositoryTest {
         val passed = s.passed()
         assertEquals(RaceOutcome.FINISHED, passed.outcome)
         assertNull(passed.recovery, "the block starts tomorrow")
+    }
+
+    // ---- Race week by the phone's own calendar (#1091) ----
+
+    private suspend fun Setup.at(local: String, zone: String) {
+        env.clock.zoneId = ZoneId.of(zone)
+        env.clock.instant = LocalDateTime.parse(local).atZone(env.clock.zoneId).toInstant()
+    }
+
+    /** The phase the race page shows, with the days to the race. */
+    private suspend fun Setup.stage(): Pair<RaceWeekPhase, Int?> = when (val now = hub.observe().first()) {
+        is RaceHub.Ahead -> now.week.week.let { it.phase to it.daysToRace }
+        is RaceHub.Passed -> RaceWeekPhase.AFTER to null
+        is RaceHub.NoRace -> error("the plan has a race")
+    }
+
+    /** Race week starts as the day seven days out does, and ends with the race day, by the clock on the wall in [zone]. */
+    private suspend fun Setup.assertRaceWeek(race: String, zone: String) {
+        val day = LocalDate.parse(race)
+        val expected = listOf(
+            "${day.minusDays(8)}T23:59" to (RaceWeekPhase.BEFORE to 8),
+            "${day.minusDays(7)}T00:01" to (RaceWeekPhase.RACE_WEEK to 7),
+            "${day.minusDays(1)}T23:59" to (RaceWeekPhase.RACE_WEEK to 1),
+            "${day}T00:01" to (RaceWeekPhase.RACE_DAY to 0),
+            "${day}T23:59" to (RaceWeekPhase.RACE_DAY to 0),
+            "${day.plusDays(1)}T00:01" to (RaceWeekPhase.AFTER to null)
+        )
+        for ((local, stage) in expected) {
+            at(local, zone)
+            assertEquals(stage, stage(), "$local in $zone")
+        }
+    }
+
+    @Test
+    fun raceWeekFollowsTheDayInTheRunnersOwnTimeZone() = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
+        val s = demo()
+        s.marathon()
+        for (zone in listOf("Pacific/Kiritimati", "Asia/Kolkata", "America/Los_Angeles", "Pacific/Pago_Pago")) s.assertRaceWeek(RACE, zone)
+    }
+
+    /** The clocks change on race day itself (Berlin forward, Auckland back) or six days before it (New York). */
+    @Test
+    fun aClockChangeNeitherAddsNorDropsADayOfRaceWeek() = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
+        val s = demo()
+        val start = s.env.clock.instant
+        val races = listOf("2027-03-28" to "Europe/Berlin", "2027-04-04" to "Pacific/Auckland", "2027-03-20" to "America/New_York")
+        for ((race, zone) in races) {
+            s.env.clock.instant = start
+            s.env.clock.zoneId = ZoneId.of(zone)
+            s.env.plans.delete()
+            s.env.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse(race), goalTimeSec = 12_600.0))
+            s.assertRaceWeek(race, zone)
+        }
+    }
+
+    /** A flight over the date line moves the phone's date, and race week with it, both ways. */
+    @Test
+    fun raceWeekFollowsARunnerAcrossTheDateLine() = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
+        val s = demo()
+        s.marathon()
+        s.at("2027-01-24T08:00", "Pacific/Auckland")
+        assertEquals(RaceWeekPhase.RACE_WEEK to 7, s.stage())
+        s.env.clock.zoneId = ZoneId.of("America/Los_Angeles")
+        assertEquals(RaceWeekPhase.BEFORE to 8, s.stage(), "landed the day before")
+        s.at("2027-01-24T00:01", "America/Los_Angeles")
+        assertEquals(RaceWeekPhase.RACE_WEEK to 7, s.stage())
+
+        s.at("2027-01-30T18:00", "America/Los_Angeles")
+        assertEquals(RaceWeekPhase.RACE_WEEK to 1, s.stage())
+        s.env.clock.zoneId = ZoneId.of("Pacific/Auckland")
+        assertEquals(RaceWeekPhase.RACE_DAY to 0, s.stage(), "landed on race day")
     }
 
     @Test

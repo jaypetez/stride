@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -485,6 +486,22 @@ class PlanAdaptationTest {
         assertEquals(legacy, stored.plan)
         assertNull(stored.previous)
         assertEquals("2026-12-10", stored.adaptation?.checkedOn)
+    }
+
+    /** 22:00 in Los Angeles is tomorrow in UTC, 06:00 in Auckland is yesterday: Today shows the phone's day, and settles. */
+    @Test
+    fun todayIsThePhonesDayWhereUtcHasAnother() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        val session = planSessions(plan).first { it.date > plan.startDate }
+        for ((zone, hour) in listOf("America/Los_Angeles" to 22, "Pacific/Auckland" to 6)) {
+            env.clock.zoneId = ZoneId.of(zone)
+            env.clock.instant = LocalDate.parse(session.date).atTime(hour, 0).atZone(env.clock.zoneId).toInstant()
+            env.runPlanBefore(plan, session.date)
+            val today = assertNotNull(env.adaptation.todayView(), zone)
+            assertEquals(session.date, today.date, zone)
+            assertEquals(today, assertNotNull(env.adaptation.state.first()).today, "the screens get it in $zone")
+        }
     }
 
     @Test
