@@ -3,6 +3,7 @@ package org.stride.feature.widget
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
@@ -30,7 +31,10 @@ class WidgetContentTest {
             setAppWidgetSize(size)
             provideComposable(content)
             for (text in present) onAllNodes(hasText(text)).assertCountEquals(1)
-            for (text in absent) onAllNodes(hasText(text)).assertCountEquals(0)
+            for (text in absent) {
+                onAllNodes(hasText(text)).assertCountEquals(0)
+                onAllNodes(hasContentDescription(text)).assertCountEquals(0)
+            }
         }
 
     private fun today(snapshot: WidgetSnapshot?, size: DpSize, present: List<String>, absent: List<String> = emptyList()) =

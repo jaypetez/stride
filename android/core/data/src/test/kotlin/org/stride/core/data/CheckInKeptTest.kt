@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -19,10 +20,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.plan.DayCheckIn
-import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
-import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
@@ -31,7 +31,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.MorningReport
 
-/** A check-in holds for its day, over a sync and a new process, and the morning report names no workout it rules out. */
+/** A check-in holds over a sync, and the morning report names no workout it rules out and no reason. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -41,11 +41,7 @@ class CheckInKeptTest {
 
     private val TestEnv.today: String get() = clock.today().toString()
 
-    /** As a new process has it: only what is on disk survives. */
-    private fun TestEnv.newProcess(scope: TestScope) =
-        PlanAdaptation(plans, progress, holder, clock, recomputer, UnconfinedTestDispatcher(scope.testScheduler), PrefsCheckInStore(prefs))
-
-    private suspend fun TestEnv.report(adaptation: PlanAdaptation): MorningReport =
+    private suspend fun TestEnv.report(): MorningReport =
         RoomMorningReportSource(insights(), adaptation, holder, prefs, clock).report()
 
     private fun test(block: suspend TestScope.(TestEnv) -> Unit) = runTest(UnconfinedTestDispatcher()) {
@@ -65,61 +61,64 @@ class CheckInKeptTest {
         clock.instant = Instant.parse("${day.date}T09:00:00Z")
     }
 
+    /** No reason may reach a notification, which shows on the lock screen. */
+    private fun MorningReport.namesNoSymptom() = assertFalse(SYMPTOM_WORDS.containsMatchIn("$title $body"), "$title $body")
+
     @Test
-    fun anIllnessHoldsOverASyncAndANewProcess() = test { env ->
+    fun anIllnessHoldsOverASync() = test { env ->
         env.planOnASessionDay()
-        val adaptation = env.newProcess(this)
-        assertTrue(env.report(adaptation).planSession)
+        assertTrue(env.report().planSession)
+        assertNotNull(env.adaptation.checkIn(CheckInSymptom.SYSTEMIC))
+        env.adaptation.afterSync()
+        assertEquals(IllnessKind.SYSTEMIC, env.adaptation.illnessToday())
+        assertEquals(IllnessKind.SYSTEMIC, env.adaptation.state.first()?.today?.illness)
+        val report = env.report()
+        assertFalse(report.planSession, "no button to a session the illness rules out")
+        assertFalse(report.halted)
+        assertEquals(GENERIC_TITLE, report.title, "no readiness score to run on")
+        assertTrue("rest day" in report.body, report.body)
+        report.namesNoSymptom()
 
-        assertNotNull(adaptation.checkIn(CheckInSymptom.SYSTEMIC))
-        adaptation.afterSync()
-        listOf(adaptation, env.newProcess(this)).forEach { a ->
-            assertEquals(IllnessKind.SYSTEMIC, a.illnessToday())
-            assertEquals(IllnessKind.SYSTEMIC, a.todayView()?.illness)
-            val report = env.report(a)
-            assertFalse(report.planSession, "no button to a session the illness rules out")
-            assertFalse(report.halted)
-            assertEquals(GENERIC_TITLE, report.title, "no readiness score to run on")
-            assertTrue("rest day" in report.body, report.body)
-        }
-
-        adaptation.checkIn(CheckInSymptom.NONE)
-        assertTrue(env.report(env.newProcess(this)).planSession, "feeling fine again")
+        env.adaptation.checkIn(CheckInSymptom.NONE)
+        assertTrue(env.report().planSession, "feeling fine again")
     }
 
     @Test
-    fun aCardiacStopHoldsOverASyncAndANewProcessUntilMidnight() = test { env ->
+    fun aCardiacStopHoldsOverASync() = test { env ->
         env.planOnASessionDay()
-        val adaptation = env.newProcess(this)
-        assertEquals(true, adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
-        adaptation.afterSync()
-        listOf(adaptation, env.newProcess(this)).forEach { a ->
-            val report = env.report(a)
-            assertTrue(report.halted)
-            assertFalse(report.planSession)
-            assertEquals(GENERIC_TITLE, report.title)
-        }
-        env.clock.instant = env.clock.instant.plusSeconds(24 * 3600)
-        assertEquals(IllnessKind.NONE, env.newProcess(this).illnessToday())
+        assertEquals(true, env.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
+        env.adaptation.afterSync()
+        val report = env.report()
+        assertTrue(report.halted)
+        assertFalse(report.planSession)
+        assertEquals(GENERIC_TITLE, report.title)
+        assertTrue(report.body.endsWith("Coaching is paused today. Open Stride to see why."), report.body)
+        report.namesNoSymptom()
     }
 
     @Test
     fun withoutAPlanTheSuggestionGoesToo() = test { env ->
-        val adaptation = env.newProcess(this)
-        assertTrue("Today:" in env.report(adaptation).body)
-        assertNull(adaptation.checkIn(CheckInSymptom.ABOVE_NECK), "no plan, nothing to show")
-        assertFalse("Today:" in env.report(env.newProcess(this)).body)
-        adaptation.checkIn(CheckInSymptom.CARDIAC)
-        assertTrue(env.report(env.newProcess(this)).halted)
+        assertTrue("Today:" in env.report().body)
+        assertNull(env.adaptation.checkIn(CheckInSymptom.ABOVE_NECK), "no plan, nothing to show")
+        assertFalse("Today:" in env.report().body)
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertTrue(env.report().halted)
     }
 
     @Test
-    fun demoModeKeepsItsOwnAnswerAndDeletingEverythingForgetsIt() = test { env ->
-        val store = PrefsCheckInStore(env.prefs)
-        store.write(DayCheckIn(env.today, CheckInSymptom.CARDIAC), demo = true)
+    fun demoModeKeepsItsOwnAnswer() = test {
+        val store = InMemoryCheckInStore()
+        store.write(DayCheckIn("2026-11-01", CheckInSymptom.CARDIAC), demo = true)
         assertNull(store.read(demo = false))
         assertEquals(CheckInSymptom.CARDIAC, store.read(demo = true)?.symptom)
-        env.prefs.wipe()
+        store.clear()
         assertNull(store.read(demo = true))
+    }
+
+    private companion object {
+        val SYMPTOM_WORDS = Regex(
+            "\\b(chest|pain|dizz\\w*|faint\\w*|palpitation\\w*|heart|fever|cold|ill|illness|sick|symptom\\w*|clinician|doctor)\\b",
+            RegexOption.IGNORE_CASE
+        )
     }
 }

@@ -10,5 +10,4 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.vico.compose)
 }
