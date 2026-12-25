@@ -24,6 +24,7 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.planFuelRuns
 import org.stride.core.science.plan.planRaceMinutes
+import org.stride.core.shared.race.RaceHold
 
 /** One logged fuelled run, as stored and exported. */
 @Serializable
@@ -58,6 +59,8 @@ data class FuelInputs(
     val hasHealthFlags: Boolean = false,
     /** A STOP red flag halts coaching right now. */
     val halted: Boolean = false,
+    /** A fever hold: practice waits until it ends, and a race inside it has no fuel targets. */
+    val hold: RaceHold? = null,
     /** The predicted race time, when the caller has one; default the goal time, else the plan's race session. */
     val raceDurationMin: Double? = null,
     /** The race rate the runner chose, g/h; null for the low end of the range. */
@@ -99,7 +102,7 @@ object FuelScreens {
         val racePlan = inputs.plan?.takeIf { it.kind != PlanKind.BUILD }
         val raceMinutes = inputs.raceDurationMin ?: racePlan?.let(::planRaceMinutes)
         val practice = inputs.logs.map { it.toPractice() }
-        val race = raceMinutes?.let {
+        val race = raceMinutes?.takeIf { inputs.hold?.coversRace != true }?.let {
             raceFuel(RaceFuelParams(it, inputs.chosenGPerHour, toleratedGPerHour(practice, inputs.today)))
         }
         val training = if (race == null || inputs.plan == null) null else gutTraining(inputs, practice, race.goalGPerHour)
@@ -129,7 +132,8 @@ object FuelScreens {
         inputs.plan?.let { plan ->
             // A run logged today is done: practice starts again tomorrow.
             val logged = inputs.logs.mapNotNull { it.sessionKey }.toSet()
-            val runs = planFuelRuns(plan, inputs.today).filter { it.key !in logged }
+            val runs = planFuelRuns(plan, inputs.today)
+                .filter { it.key !in logged && (inputs.hold == null || it.date > inputs.hold.until) }
             gutTrainingPlan(GutTrainingParams(runs, goalGPerHour, practice, inputs.today, plan.goal.date))
         }
 }

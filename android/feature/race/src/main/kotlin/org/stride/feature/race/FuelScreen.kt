@@ -130,8 +130,12 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
     ) {
         val hub = state.hub ?: return@RacePage
         val model = hub.model
+        val held = hub.hold?.takeIf { it.coversRace && model.visibility != FuelVisibility.STOP }
+        if (held == null && model.visibility != FuelVisibility.STOP) hub.hold?.let { HoldNotice(it) }
         when {
             model.visibility == FuelVisibility.STOP -> HealthStop()
+
+            held != null -> HoldStop(held)
 
             model.seeProfessional -> StrideHero(
                 modifier = Modifier.testTag(RaceTags.FUEL_HERO),
@@ -150,7 +154,7 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
 
             else -> NextRunHero(model.nextRun, model.products.isEmpty())
         }
-        if (!model.seeProfessional) {
+        if (!model.seeProfessional && held == null) {
             hub.draft?.let { draft -> LogCard(draft, actions.onLog, onAmount = { entry = draft.toEntry(StomachComfort.GOOD) }) }
             Progression(hub)
             model.race?.let { RaceCard(it, model.raceSchedule, actions.onRate) }

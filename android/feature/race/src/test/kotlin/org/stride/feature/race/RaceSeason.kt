@@ -54,6 +54,15 @@ internal class RaceSeason(val data: DemoDataFixture) {
         data.checkIns.checkIn(CheckInSymptom.CARDIAC)
     }
 
+    /** Today's check-in reports a fever. */
+    suspend fun fever() {
+        data.checkIns.checkIn(CheckInSymptom.SYSTEMIC)
+    }
+
+    suspend fun headCold() {
+        data.checkIns.checkIn(CheckInSymptom.ABOVE_NECK)
+    }
+
     /** The goal, picked although it is rated too fast. */
     suspend fun pickGoal() = data.racePlans.update(RACE_DATE) { it.copy(targetSec = GOAL_SEC) }
 

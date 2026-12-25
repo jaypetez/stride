@@ -155,10 +155,18 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
                     onAction = actions.onRace
                 )
 
-                is RaceHub.Ahead -> if (hub.halted) {
-                    HealthStop()
-                } else {
-                    RaceWeek(hub, actions, { pickingTime = true }, { editing = it }, { adding = true })
+                is RaceHub.Ahead -> {
+                    val hold = hub.hold
+                    when {
+                        hub.halted -> HealthStop()
+
+                        hold?.coversRace == true -> HoldStop(hold)
+
+                        else -> {
+                            hold?.let { HoldNotice(it) }
+                            RaceWeek(hub, actions, { pickingTime = true }, { editing = it }, { adding = true })
+                        }
+                    }
                 }
             }
         }
@@ -250,7 +258,16 @@ private fun RaceWeek(
     }
     // Each kind of run is explained once, on its first day.
     val explained = week.days.flatMap { hub.sessions[it.date].orEmpty() }.distinctBy { it.type }.map { it.key }.toSet()
-    week.days.forEach { DayCard(it, hub.sessions[it.date].orEmpty(), actions.onTick, explained = explained, onEdit = onEdit) }
+    week.days.forEach { day ->
+        DayCard(
+            day,
+            hub.sessions[day.date].orEmpty(),
+            actions.onTick,
+            explained = explained,
+            was = hub.todayWas.takeIf { day.isToday },
+            onEdit = onEdit
+        )
+    }
     StrideOutlinedButton(
         text = stringResource(R.string.raceday_add),
         onClick = onAdd,
@@ -267,6 +284,7 @@ internal fun DayCard(
     onTick: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     explained: Set<String> = emptySet(),
+    was: String? = null,
     onEdit: ((RaceChecklistItem) -> Unit)? = null
 ) {
     if (day.items.isEmpty() && sessions.isEmpty()) return
@@ -278,6 +296,7 @@ internal fun DayCard(
     }
     val planned = sessions.joinToString(" + ") { listOfNotNull(it.title, it.totalsText).joinToString(" · ") }
     StrideCard(modifier = modifier, title = title, subtitle = planned.ifEmpty { null }) {
+        if (was != null) BodyText(stringResource(R.string.raceday_changed, was), muted = false)
         sessions.forEach { SessionDetail(it, explain = it.key in explained) }
         if (day.items.isNotEmpty()) {
             Column {

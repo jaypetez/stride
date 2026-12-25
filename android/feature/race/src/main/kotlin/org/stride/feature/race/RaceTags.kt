@@ -15,6 +15,12 @@ object RaceTags {
 
     /** The health stop that replaces every target. */
     const val STOP = "race.stop"
+
+    /** Race day falls inside a fever hold: no targets. */
+    const val HOLD_STOP = "race.hold.stop"
+
+    /** A fever hold that ends before race day. */
+    const val HOLD_NOTICE = "race.hold.notice"
     const val NEXT_GOAL = "race.nextGoal"
 
     const val PACING_TARGET = "pacing.target"

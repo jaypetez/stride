@@ -6,6 +6,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.fuel.FuelProduct
 import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.fuel.StomachComfort
@@ -20,6 +21,9 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFixtures
+import org.stride.core.shared.race.RaceHolds
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.checkInHold
 
 /** The Fuel, race week and recovery screen models over the demo season's 24-week marathon plan. */
 class FuelModelsTest {
@@ -79,6 +83,25 @@ class FuelModelsTest {
             assertNull(week.fuel)
             assertTrue(week.seeProfessional)
         }
+    }
+
+    @Test
+    fun aFeverPausesPracticeOnTheHeldDaysAndHidesARaceInsideThem() {
+        val steps = assertNotNull(FuelScreens.build(inputs).training).steps
+        val answer = CheckInAnswer(IllnessKind.SYSTEMIC, steps[0].date, steps[0].date)
+        val today = steps[0].date
+        val kept = checkInHold(answer, today)
+        val hold = assertNotNull(RaceHolds.of(kept, RACE, today))
+        val held = FuelScreens.build(inputs.copy(today = today, hold = hold))
+        val left = assertNotNull(held.training).steps
+        assertEquals(steps.map { it.date }.filter { it > hold.until }, left.map { it.date })
+        assertTrue(left.size < steps.size)
+        assertNotNull(held.race)
+        val covered = FuelScreens.build(inputs.copy(today = today, hold = RaceHolds.of(kept, hold.until, today)))
+        assertNull(covered.race)
+        assertNull(covered.raceSchedule)
+        assertNull(covered.training)
+        assertNull(covered.nextRun)
     }
 
     @Test

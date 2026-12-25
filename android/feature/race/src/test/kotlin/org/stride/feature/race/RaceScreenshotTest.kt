@@ -127,6 +127,33 @@ class RaceScreenshotTest {
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun pacingStop() = pacing("pacing_stop", midway { warningSign() })
 
+    /** Three days out: the recovery days reach race day. */
+    private fun covered(): RaceHub = season(tmp.root) {
+        marathon()
+        products()
+        until("2027-01-28")
+        fever()
+        hub()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pageHoldStop() = race("page_hold_stop", covered())
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1300dp-hdpi")
+    fun pageHoldStopFont200() = race("page_hold_stop", covered(), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun pageHoldNotice() = race("page_hold_notice", midway { fever() })
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pacingHoldStop() = pacing("pacing_hold_stop", covered())
+
+    @Test
+    fun pacingHoldNotice() = pacing("pacing_hold_notice", midway { fever() })
+
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun pageNoRace() = race("page_no_race", RaceHub.NoRace(hasPlan = false))
@@ -209,6 +236,33 @@ class RaceScreenshotTest {
     private fun raceDay(name: String, state: RaceDayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
         snap(name, variant) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
 
+    /** The hard day of race week after [checkIn]. */
+    private fun hardDay(checkIn: suspend RaceSeason.() -> Unit): RaceDayUiState {
+        val hub = season(tmp.root) {
+            marathon()
+            products()
+            until("2027-01-26")
+            data.racePlans.update(RACE_DATE) { it.copy(startTime = "09:30") }
+            checkIn()
+            hub()
+        }
+        return RaceDayUiState(RaceUiState(isLoading = false, hub = hub))
+    }
+
+    @Test
+    fun raceWeekEased() = raceDay("week_eased", hardDay { headCold() })
+
+    @Test
+    fun raceWeekHoldNotice() = raceDay("week_hold_notice", hardDay { fever() })
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun raceWeekHoldNoticeFont200() = raceDay("week_hold_notice", hardDay { fever() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceWeekHoldStop() = raceDay("week_hold_stop", RaceDayUiState(RaceUiState(isLoading = false, hub = covered())))
+
     private fun week(): RaceDayUiState {
         val hub = season(tmp.root) {
             marathon()
@@ -280,6 +334,14 @@ class RaceScreenshotTest {
 
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceDayHoldStop() = raceDay("day_hold_stop", live("10:41") { fever() })
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1300dp-hdpi")
+    fun raceDayHoldStopFont200() = raceDay("day_hold_stop", live("10:41") { fever() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun correctStartDialog() {
         val state = live("10:41")
         dialog("dialog_correct_start", RaceTags.DAY_CORRECT) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
@@ -335,6 +397,23 @@ class RaceScreenshotTest {
         marathon()
         practice("2026-10-25" to 40.0)
         warningSign()
+    }
+
+    @Test
+    fun fuelHoldNotice() = fuel("fuel_hold_notice") {
+        marathon()
+        products()
+        until("2026-12-20")
+        fever()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun fuelHoldStop() = fuel("fuel_hold_stop") {
+        marathon()
+        products()
+        until("2027-01-28")
+        fever()
     }
 
     private suspend fun UserPreferences.flagHealth() = completeOnboarding(AthleteProfile(), parqFlagged = true)

@@ -158,6 +158,12 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
         HealthStop()
         return
     }
+    val hold = hub.hold
+    if (hold?.coversRace == true) {
+        HoldStop(hold)
+        return
+    }
+    hold?.let { HoldNotice(it) }
     val model = hub.pacing
     TargetHero(hub, model, actions)
     (hub.outcome as? RaceDayOutcome.Invalid)?.let { BodyText(it.message, muted = false) }

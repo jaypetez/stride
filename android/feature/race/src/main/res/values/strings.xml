@@ -14,6 +14,9 @@
     <string name="race_stop_title">Training is paused. Do not run for now.</string>
     <string name="race_stop_message">Your health check-in paused your training. If you have chest pain, feel faint or cannot breathe well now, call your local emergency number. See a doctor before you run again.</string>
     <string name="race_stop_kept">Everything you set up for your race is kept.</string>
+    <string name="race_hold_stop_title">Do not race while you are recovering.</string>
+    <string name="race_hold_stop_message">You reported %1$s. Your recovery days run until the end of %2$s, and your race is inside them. Racing with a fever is not safe. If you are unsure, ask a doctor.</string>
+    <string name="race_hold_notice">Your race comes after these recovery days. Fuel practice waits until they are over.</string>
     <string name="race_none_title">No race yet</string>
     <string name="race_none_message">Make a plan for a race and this page shows how you are getting on, what is left to do, and how to pace and fuel the day.</string>
     <string name="race_none_build">Your plan builds fitness without a race. Start a race plan when you have a date in mind.</string>
@@ -167,6 +170,7 @@
     <string name="raceday_earlier">One day earlier</string>
     <string name="raceday_later">One day later</string>
     <string name="raceday_remove">Remove from my list</string>
+    <string name="raceday_changed">Changed for today. Your plan had: %1$s.</string>
     <string name="raceday_overdue">Still open</string>
     <string name="raceday_today">Today, %1$s</string>
     <string name="raceday_race_day">Race day, %1$s</string>

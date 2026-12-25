@@ -205,6 +205,55 @@ class RaceHubRepositoryTest {
         assertNotNull(s.ahead().pacing, "cleared, they are back")
     }
 
+    private suspend fun Setup.on(day: String) {
+        env.clock.instant = Instant.parse("${day}T07:00:00Z")
+    }
+
+    /** Answered on the 28th, the hold's last day is race day itself. */
+    @Test
+    fun aFeverHoldThatReachesRaceDayTakesEveryTargetAway() = runTest(UnconfinedTestDispatcher()) {
+        val s = demo()
+        s.marathon()
+        s.on("2027-01-28")
+        assertNotNull(s.ahead().target)
+        s.env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val kept = assertNotNull(s.env.adaptation.hold.first().hold)
+        for (day in listOf("2027-01-28", RACE)) {
+            s.on(day)
+            val ahead = s.ahead()
+            val hold = assertNotNull(ahead.hold, day)
+            assertEquals(RACE to true, hold.until to hold.coversRace)
+            assertEquals(kept.until, hold.until, "the check-in's own date")
+            assertTrue(!ahead.halted)
+            assertNull(ahead.outcome)
+            assertNull(ahead.target)
+            assertNull(ahead.week.fuel)
+            assertNull(ahead.fuel.model.race)
+            assertEquals(hold, ahead.fuel.hold)
+        }
+        s.env.adaptation.deleteCheckIn()
+        assertNotNull(s.ahead().target, "the answer deleted, they are back")
+    }
+
+    /** Answered a day earlier, it ends the evening before the race. */
+    @Test
+    fun aFeverHoldThatEndsBeforeRaceDayKeepsThePagesWithANotice() = runTest(UnconfinedTestDispatcher()) {
+        val s = demo()
+        s.marathon()
+        s.on("2027-01-27")
+        s.env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        for (day in listOf("2027-01-27", "2027-01-30")) {
+            s.on(day)
+            val ahead = s.ahead()
+            assertEquals("2027-01-30" to false, ahead.hold?.let { it.until to it.coversRace }, day)
+            assertNotNull(ahead.target)
+            assertNotNull(ahead.pacing)
+        }
+        s.on(RACE)
+        assertNull(s.ahead().hold, "over on race morning")
+        assertNotNull(s.ahead().pacing)
+    }
+
     @Test
     fun anOpenRacePageStopsAsSoonAsTheCheckInIsAnswered() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()

@@ -87,6 +87,10 @@ internal fun LiveRaceDay(
                     LiveHealthStop()
                     return@Column
                 }
+                hub.hold?.takeIf { it.coversRace }?.let {
+                    LiveHoldStop(it)
+                    return@Column
+                }
                 when (clock.phase) {
                     RaceClockPhase.RUNNING -> Running(hub, clock, actions, onPickTime)
                     else -> BeforeStart(hub, clock, actions, onPickTime)

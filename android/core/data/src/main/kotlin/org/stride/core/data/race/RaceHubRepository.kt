@@ -3,6 +3,7 @@ package org.stride.core.data.race
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -14,12 +15,15 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.transform
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.common.StrideLog
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
@@ -40,6 +44,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.RECOVERY_MAX_DAYS
 import org.stride.core.science.plan.RecoveryRun
 import org.stride.core.science.plan.RecoverySignal
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.fuel.RaceWeekModel
 import org.stride.core.shared.fuel.RaceWeekScreens
@@ -52,6 +57,8 @@ import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceFinish
 import org.stride.core.shared.race.RaceFinishes
+import org.stride.core.shared.race.RaceHold
+import org.stride.core.shared.race.RaceHolds
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceTarget
@@ -71,10 +78,14 @@ sealed interface RaceHub {
         val outcome: RaceDayOutcome?,
         /** The time the splits and the fuel are for, and where it comes from. */
         val target: RaceTarget?,
-        /** Race week's planned sessions by date, in plain words. */
+        /** Race week's sessions by date, in plain words: the plan as Today adapts it, not as it was saved. */
         val sessions: Map<String, List<SessionModel>>,
+        /** What the saved plan had for today, when Today eased it or ruled it out. */
+        val todayWas: String?,
         /** The check-in stops training (`PlanAdaptation.illness`): no target, split or serving is shown, only the stop. */
-        val halted: Boolean
+        val halted: Boolean,
+        /** A fever hold (the check-in's own dates). When it covers race day no target is shown, as with [halted]. */
+        val hold: RaceHold?
     ) : RaceHub {
         val pacing: RaceDayModel? get() = (outcome as? RaceDayOutcome.Ready)?.model
     }
@@ -116,6 +127,27 @@ class RaceHubRepository @Inject constructor(
     private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
+    /** The plan's day, as the check-in and today's rules leave it. */
+    private class Now(val progress: PlanProgress?, val imperial: Boolean, val kept: CheckInHoldState, val today: TodayAdaptation?)
+
+    /**
+     * Today's view of the plan, the one Today shows; worked out here when no screen has asked for it yet. Nothing is
+     * emitted before it is known, so the saved session never shows first. Null when it cannot be worked out.
+     */
+    private val adapted: Flow<TodayAdaptation?> = adaptation.state.transform { s ->
+        if (s?.today != null || s == null || !readToday()) emit(s?.today)
+    }
+
+    @Suppress("TooGenericExceptionCaught") // race week then leaves today's session out; cancellation is rethrown
+    private suspend fun readToday(): Boolean = try {
+        adaptation.todayView() != null
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        StrideLog.w("RaceHub", "today's adapted session failed", e)
+        false
+    }
+
     fun observe(): Flow<RaceHub> = combine(plans.plan, clock.dates()) { plan, today -> plan to today.toString() }
         .distinctUntilChanged()
         .flatMapLatest { (plan, today) ->
@@ -142,12 +174,13 @@ class RaceHubRepository @Inject constructor(
         val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
         val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
-        val now = combine(progress.progress, units, adaptation.illness) { done, imperial, illness ->
-            Triple(done, imperial, illness)
-        }
-        return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), (done, imperial, illness) ->
-            val week = RaceWeekScreens.build(today, plan, edits, fuelNow.model)
-            val halted = illness == IllnessKind.CARDIAC
+        val now = combine(progress.progress, units, adaptation.hold, adapted, ::Now)
+        return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), n ->
+            val shown = n.today?.plan ?: plan
+            val week = RaceWeekScreens.build(today, shown, edits, fuelNow.model)
+            val halted = n.kept.illness == IllnessKind.CARDIAC
+            val hold = RaceHolds.of(n.kept.hold, raceDate, today)
+            val noTargets = halted || hold?.coversRace == true
             // The plan flow moves first when a plan is deleted; keep the last state until the outer flow follows.
             if (c == null || week == null) {
                 null
@@ -157,10 +190,14 @@ class RaceHubRepository @Inject constructor(
                     inputs = entered,
                     week = week,
                     fuel = fuelNow,
-                    outcome = paced?.outcome.takeUnless { halted },
-                    target = paced?.target.takeUnless { halted },
-                    sessions = RaceWeekScreens.sessions(plan, done, week.week, today, imperial),
-                    halted = halted
+                    outcome = paced?.outcome.takeUnless { noTargets },
+                    target = paced?.target.takeUnless { noTargets },
+                    // Without today's view the saved session might be one it rules out: better none than a wrong one.
+                    sessions = RaceWeekScreens.sessions(shown, n.progress, week.week, today, n.imperial)
+                        .filterKeys { it != today || n.today != null },
+                    todayWas = n.today?.let { RaceWeekScreens.changedFrom(it, n.imperial) },
+                    halted = halted,
+                    hold = hold
                 )
             }
         }.filterNotNull()

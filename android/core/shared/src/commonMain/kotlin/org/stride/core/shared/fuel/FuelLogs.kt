@@ -66,7 +66,8 @@ object FuelLogs {
             .filter { it.durationMin >= GUT_MIN_RUN_MIN && it.date in from..inputs.today }
             .filter { it.activityId !in logged && it.sessionKey !in loggedKeys }
             .maxByOrNull { it.date } ?: return null
-        val then = FuelScreens.build(inputs.copy(today = run.date, logs = inputs.logs.filter { it.date < run.date }))
+        // What was planned that morning, whatever is on hold now.
+        val then = FuelScreens.build(inputs.copy(today = run.date, logs = inputs.logs.filter { it.date < run.date }, hold = null))
         val step = then.nextRun ?: return FuelLogDraft(run, 0.0)
         val planned = if (step.step.date == run.date && step.schedule.plannedG > 0) {
             step.schedule.plannedG

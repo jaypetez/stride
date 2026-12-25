@@ -131,7 +131,13 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)) { HealthStop() }
         return
     }
+    val hold = hub.hold
+    if (hold?.coversRace == true) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)) { HoldStop(hold) }
+        return
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)) {
+        hold?.let { HoldNotice(it) }
         CountdownHero(cockpit, hub.week.isRaceWeek, actions)
         GoalCard(cockpit)
         BuildCard(hub, actions)
