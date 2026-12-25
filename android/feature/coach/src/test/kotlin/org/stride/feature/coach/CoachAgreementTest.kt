@@ -117,7 +117,7 @@ class CoachAgreementTest {
         val trial = app.sameVdotEverywhere()
         assertNotEquals(before, trial)
         assertEquals("time_trial", app.facts(CoachTool.TRAINING_PACES).vdot?.source)
-        assertEquals(trial, planVdot(app.createPlan()), 0.051, "a new plan starts from it")
+        assertEquals(trial, assertNotNull(planVdot(app.createPlan())), 0.051, "a new plan starts from it")
         assertEquals(trial, app.sameVdotEverywhere())
 
         // The same effort at altitude and in heat is worth more.

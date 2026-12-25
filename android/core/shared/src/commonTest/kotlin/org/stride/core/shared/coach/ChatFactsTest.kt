@@ -95,7 +95,8 @@ class ChatFactsTest {
                 )
             )
         )
-        val checked = checkChatReply("You have 3 signals outside your range. Resting heart rate is 9 bpm above normal. Sleep 11 hours.", facts)
+        val checked =
+            checkChatReply("You have 3 signals outside your range. Resting heart rate is 9 bpm above normal. Sleep 11 hours.", facts)
         assertEquals("You have 3 signals outside your range. Resting heart rate is 9 bpm above normal.", checked.text)
         assertEquals(listOf("Sleep 11 hours."), checked.removed)
     }

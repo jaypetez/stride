@@ -170,7 +170,8 @@ class RepositoryChatFactsSource @Inject constructor(
 
     /** At the same current VDOT as Fitness, the pace ladder and the plan (as [RepositoryCoachFactsSource.plan]). */
     private suspend fun trainingPaces(base: ChatFacts, units: UnitSystem): ChatFacts {
-        val vdot = currentVdotFacts(insights.currentVdot()) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
+        val vdot =
+            currentVdotFacts(insights.currentVdot()) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
         return base.copy(vdot = vdot, paces = paceFactsAt(vdot.value, units))
     }
 
