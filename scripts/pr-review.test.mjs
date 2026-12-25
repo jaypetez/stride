@@ -143,6 +143,7 @@ test('a refuted finding never swallows a survivor on the same line', () => {
     f({ verdict: 'refuted', confidence: 95, summary: 'Refuted claim' }),
     f({ confidence: 60, summary: 'Goal deletes the plan' }),
   ]);
+  assert.equal(out.length, 2);
   const { posted } = dropRaised(out);
   assert.deepEqual(
     posted.map((x) => x.summary),
@@ -194,8 +195,23 @@ test('a declined off-diff finding stays quiet; a fixed one that is found again i
       trusted: (who) => who === 'maintainer',
     });
   assert.deepEqual(quiet('In reply to review 7: Declined, guarded in b.ts:4'), ['k1']);
+  assert.deepEqual(quiet('Answered: In reply to review 7: Declined by the owner'), ['k1']);
   assert.deepEqual(quiet('In reply to review 7: fixed in abc'), []);
   assert.deepEqual(quiet('In reply to review 70: Declined'), []);
+});
+
+test('declining quiets nothing in a summary with two important findings', () => {
+  const mark = (key) => `<!-- pr-review:sha=a key=${key} severity=important verdict=confirmed -->`;
+  const reviews = [
+    { id: 7, user: { login: 'maintainer' }, body: `a ${mark('k1')}\nb ${mark('k2')}` },
+  ];
+  const comments = [
+    {
+      user: { login: 'maintainer' },
+      body: 'In reply to review 7: Declined the first; the second is fixed.\n<!-- pr-respond -->',
+    },
+  ];
+  assert.deepEqual(quietKeys({ reviews, comments, trusted: () => true }), []);
 });
 
 test("a marker quoted from the PR's own code never stands in for the real one", () => {
@@ -830,6 +846,30 @@ test('post holds auto-merge, posts one review, then sets pr-review on the head; 
     new RegExp(`repos/o/r/statuses/${SHA} -f state=failure -f context=pr-review `),
   );
   assert.equal(writes.length, 3);
+  // A new finding on the line of a declined one is posted, not folded into it.
+  const declined = f({ confidence: 99 });
+  const thread = {
+    id: 't',
+    path: declined.file,
+    line: declined.line,
+    isResolved: true,
+    resolvedBy: { login: 'maintainer' },
+    comments: {
+      nodes: [
+        {
+          author: { login: 'maintainer' },
+          body: `x <!-- pr-review:sha=a key=${findingKey(declined)} severity=important verdict=confirmed -->`,
+        },
+        { author: { login: 'maintainer' }, body: 'Declined: local only.\n<!-- pr-respond -->' },
+      ],
+    },
+  };
+  const unrelated = f({ summary: 'The plan is deleted on rotation' });
+  writeFileSync(file, JSON.stringify({ headSha: SHA, findings: [declined, unrelated] }));
+  const again = recorder({ replyFrom: 'maintainer' });
+  again.io.fetchThreadNodes = () => [thread];
+  assert.equal(main(['post', '5', file], again.io), 0);
+  assert.match(again.writes.at(-1), /state=failure .*1 important finding/);
   const moved = recorder({ head: 'b'.repeat(40) });
   assert.equal(main(['post', '5', file], moved.io), 1);
   assert.deepEqual(moved.writes, []);

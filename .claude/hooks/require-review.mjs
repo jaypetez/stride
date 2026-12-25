@@ -19,19 +19,22 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+// Read left to right, so a quote inside a comment, or `<<` inside quotes, is no quote or
+// heredoc. A heredoc counts only when its terminator line is there.
+const QUIET_RE =
+  /\\[\s\S]|(?<heredoc>(?<!<)<<-?[ \t]*(["']?)([A-Za-z_]\w*)\2)(?<rest>[^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\3(?=\n|$)|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<comment>(?<=^|\s)#[^\n]*)/g;
+
 /**
- * The command with quoted strings, comments and heredoc bodies overwritten by `x`, at
- * the same length: text that only mentions a merge is not one.
+ * The command at the same length, with quoted strings as `x` and comments and heredoc
+ * bodies blank: text that only mentions a merge is not one.
  */
 export function mask(text) {
-  const heredoc = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n[\s\S]*?(?:\n[ \t]*\2(?=\n|$)|$)/g;
-  const bodies = text.replace(heredoc, (all, _q, _w, rest) => {
-    const head = all.indexOf('\n') + 1;
-    return all.slice(0, head - 1 - rest.length) + rest + 'x'.repeat(all.length - head + 1);
+  return text.replace(QUIET_RE, (all, ...args) => {
+    const { heredoc, rest, comment } = args.at(-1);
+    if (comment) return ' '.repeat(all.length);
+    if (heredoc) return ('x'.repeat(heredoc.length) + mask(rest)).padEnd(all.length);
+    return 'x'.repeat(all.length);
   });
-  return bodies.replace(/\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<=^|\s)#[^\n]*/g, (quoted) =>
-    'x'.repeat(quoted.length),
-  );
 }
 
 // `gh` as a command of its own: at the start or after a separator or shell keyword,
@@ -54,27 +57,37 @@ const TAKES_VALUE = new Set([
 export function merges(command = '') {
   const text = command.replace(/\\\r?\n/g, ' ');
   const masked = mask(text);
-  const at = (span) => text.slice(...span);
   const out = [];
   for (const { indices } of masked.matchAll(MERGE_RE)) {
-    const words = (`${at(indices[1])} ${at(indices[2])}`.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(
-      (w) => w.replace(/^(["'])(.*)\1$/, '$2'),
+    // Split by the masked text, so a quoted value stays one word; flags count only unquoted.
+    const words = [indices[1], indices[2]].flatMap(([from, to]) =>
+      [...masked.slice(from, to).matchAll(/\S+/g)].map((m) => ({
+        flag: m[0],
+        value: text
+          .slice(from + m.index, from + m.index + m[0].length)
+          .replace(/^(["'])([\s\S]*)\1$/, '$2'),
+      })),
     );
-    words.splice(words.indexOf('pr'), 1);
-    if (words.includes('--disable-auto') || words.includes('--help')) continue;
+    words.splice(
+      words.findIndex((w) => w.flag === 'pr'),
+      1,
+    );
+    if (words.some((w) => w.flag === '--disable-auto' || w.flag === '--help')) continue;
     let pr = null;
     let repo = null;
     for (let i = 0; i < words.length; i++) {
-      const w = words[i];
-      if (w === '-R' || w === '--repo') repo = words[i + 1] ?? null;
-      if (w.startsWith('--repo=')) repo = w.slice('--repo='.length);
-      if (TAKES_VALUE.has(w)) i++;
-      else if (!w.startsWith('-') && !/^\d?>/.test(w)) pr ??= w;
+      const { flag, value } = words[i];
+      if (flag === '-R' || flag === '--repo') repo = words[i + 1]?.value ?? null;
+      if (flag.startsWith('--repo=')) repo = value.slice('--repo='.length);
+      if (TAKES_VALUE.has(flag)) i++;
+      else if (!flag.startsWith('-') && !/^\d*[<>]/.test(value)) pr ??= value;
     }
     out.push({ pr, repo });
   }
   for (const { indices } of masked.matchAll(API_RE)) {
-    const m = /\brepos\/([^/\s'"]+\/[^/\s'"]+)\/pulls\/([^/\s'"]+)\/merge\b/.exec(at(indices[1]));
+    const m = /\brepos\/([^/\s'"]+\/[^/\s'"]+)\/pulls\/([^/\s'"]+)\/merge\b/.exec(
+      text.slice(...indices[1]),
+    );
     if (m) out.push({ pr: m[2], repo: /[{$]/.test(m[1]) ? null : m[1] });
   }
   return out;

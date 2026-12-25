@@ -146,9 +146,7 @@ export function dedupe(findings = []) {
   const refuted = findings.filter((f) => f.verdict === 'refuted');
   const kept = [];
   for (const f of findings.filter((x) => x.verdict !== 'refuted').sort(better)) {
-    const twin = kept.find(
-      (k) => near(k, f) && (k.line === f.line || similarity(k.summary, f.summary) >= 0.4),
-    );
+    const twin = kept.find((k) => near(k, f) && similarity(k.summary, f.summary) >= 0.4);
     if (twin) twin.lenses = [...new Set([...(twin.lenses ?? [twin.lens]), f.lens].filter(Boolean))];
     else kept.push({ ...f, lenses: [f.lens].filter(Boolean) });
   }
@@ -410,8 +408,9 @@ export function postedMarkers(comments = [], reviews = []) {
 /**
  * The keys of important findings that need no second post: those of a trusted account
  * that are still open (the status counts them), or that a trusted reply declined. A
- * reply that declines one starts "Declined"; in a summary's case it comes right after
- * "In reply to review <id>:".
+ * reply that declines one starts "Declined", or "Answered: Declined" for the owner's
+ * decision. For a summary it comes right after "In reply to review <id>:", and counts
+ * only when that summary holds one important finding: it can't say which it means.
  */
 export function quietKeys({ threads = [], reviews = [], waiting = [], comments = [], trusted }) {
   const yes = (who) => trusted(who) === true;
@@ -420,7 +419,10 @@ export function quietKeys({ threads = [], reviews = [], waiting = [], comments =
   const declinedReviews = new Set(
     comments
       .filter((c) => c.body?.includes(RESPOND_MARKER) && yes(c.user?.login))
-      .map((c) => /^\s*in reply to review (\d+)[:,.\s]*\**declined\b/i.exec(c.body)?.[1])
+      .map(
+        (c) =>
+          /^\s*(?:answered:\s*)?in reply to review (\d+)[:,.\s]*\**declined\b/i.exec(c.body)?.[1],
+      )
       .filter(Boolean)
       .map(Number),
   );
@@ -433,19 +435,19 @@ export function quietKeys({ threads = [], reviews = [], waiting = [], comments =
           !t.isResolved ||
           t.comments.some(
             (c) =>
-              c.body.includes(RESPOND_MARKER) && /^\W*declined\b/i.test(c.body) && yes(c.author),
+              c.body.includes(RESPOND_MARKER) &&
+              /^\W*(?:answered:\s*)?declined\b/i.test(c.body) &&
+              yes(c.author),
           ),
       )
       .flatMap((t) => important([t.marker])),
     ...reviews
-      .filter((r) => yes(r.user?.login) && (waits.has(r.id) || declinedReviews.has(r.id)))
-      .flatMap((r) =>
-        important(
-          [...(r.body ?? '').matchAll(new RegExp(REVIEW_MARKER_RE, 'g'))].map((m) =>
-            parseMarker(m[0]),
-          ),
-        ),
-      ),
+      .filter((r) => yes(r.user?.login))
+      .flatMap((r) => {
+        const marks = [...(r.body ?? '').matchAll(new RegExp(REVIEW_MARKER_RE, 'g'))];
+        const keys = important(marks.map((m) => parseMarker(m[0])));
+        return waits.has(r.id) || (declinedReviews.has(r.id) && keys.length === 1) ? keys : [];
+      }),
   ];
 }
 
@@ -648,11 +650,13 @@ export function main(argv = process.argv.slice(2), io = IO) {
     );
     return 1;
   }
-  const { posted, skipped } = dropRaised(dedupe(doc.findings), {
+  // dropRaised first: a finding that is already settled must not absorb a new one.
+  const { posted: fresh, skipped } = dropRaised(doc.findings, {
     existingKeys: ctx.existingKeys,
     quietKeys: ctx.quietKeys,
     threads: ctx.threads,
   });
+  const posted = dedupe(fresh);
   const hold = !o.keepAuto && !!ctx.pr.autoMergeRequest;
   const review = buildReview({
     sha: ctx.pr.headRefOid,

@@ -36,6 +36,13 @@ test('a merge is found wherever it is a command of its own', () => {
     '! gh pr merge 7',
     'env A=b gh pr merge 7',
     'GH_TOKEN="$(gh auth token)" gh pr merge "7"',
+    'gh pr merge 7 --squash # not --disable-auto',
+    "gh pr merge 7 --squash -F - <<'EOF'\nTurns it off with --disable-auto first.\nEOF",
+    'gh pr merge 7 --body "$(cat <<\'EOF\'\nThe "hold" step: --disable-auto runs first.\nEOF\n)"',
+    'grep -c x <<< x\ngh pr merge 7',
+    "grep -rn '<<<<<<< HEAD' src\ngh pr merge 7",
+    'echo $((1<<2)) "<<EOF"\ngh pr merge 7',
+    "echo # don't\ngh pr merge 7",
   ])
     assert.deepEqual(merges(command), seven, command);
   assert.deepEqual(merges('gh pr merge --squash'), [{ pr: null, repo: null }]);
@@ -52,6 +59,7 @@ test('anything else passes', () => {
     'gh pr merge 7 --disable-auto',
     'echo "then run gh pr merge 7"',
     'git merge origin/main',
+    'cat <<E | cat\ngh pr merge 7\nE',
     'grep -rnE "gh pr view|gh pr merge" docs',
     'git commit -m "fix: guard merges (gh pr merge needs a review)"',
     "cat > notes.md <<'E'\ngh pr merge 7\nE\nls",

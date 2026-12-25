@@ -70,7 +70,9 @@ node scripts/pr-respond.mjs comment <N> --body-file reply.md                # a 
 For a top-level item, start the reply with "In reply to review <id>" or "In
 reply to comment <id>", so the script knows it was answered. The script adds
 the hidden `pr-respond` marker itself. A reply that declines starts with
-`Declined` (for a top-level item: "In reply to review <id>: Declined, ...").
+`Declined` (for a top-level item: "In reply to review <id>: Declined, ..."). When the
+owner decided to leave it as it is, write "Answered: Declined, ..." (or "Answered: In
+reply to review <id>: Declined, ...").
 An answer that says `needs-owner` holds the merge until the item is marked
 answered: a reply from an account with write access whose
 first line starts `Answered:` (any case). In a thread, reply in that thread. For
