@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 import org.stride.core.data.insights.MetricSpark
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
@@ -213,10 +214,10 @@ private fun durabilityTile(trend: DurabilityTrend?): ProgressTile {
         val why = trend?.text ?: stringResource(R.string.durability_reading)
         return ProgressTile(MetricDetailRoute.DURABILITY, name, listOf(name, why).joinToString(", "), empty = why)
     }
-    val value = Format.number(last.lossPct, 1)
+    val value = Format.number(abs(last.lossPct), 1)
     val percent = stringResource(R.string.metric_unit_percent)
     val word = durabilityWord(trend.direction)
-    val detail = stringResource(R.string.durability_tile_detail)
+    val detail = stringResource(if (last.lossPct < 0) R.string.durability_tile_gained else R.string.durability_tile_detail)
     return ProgressTile(
         pageId = MetricDetailRoute.DURABILITY,
         name = name,

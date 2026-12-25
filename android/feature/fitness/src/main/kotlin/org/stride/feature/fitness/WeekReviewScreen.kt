@@ -209,13 +209,16 @@ private fun KeptBar(fraction: Float) {
     }
 }
 
+/** Numbers side by side before a new row starts. */
+private const val FIGURES_IN_ROW = 3
+
 /** Planned against done for what the plan asked for, then the week's other numbers. */
 @Composable
 private fun Figures(tiles: List<ReviewTile>) {
     val (planned, others) = tiles.partition { it.plannedText != null }
     StrideCard(title = stringResource(if (planned.isEmpty()) R.string.week_figures else R.string.week_planned_done)) {
         planned.forEach { PlannedRow(it) }
-        if (others.isNotEmpty()) StatRow(others.map { StatItem(it.label, it.valueText) })
+        others.chunked(FIGURES_IN_ROW).forEach { row -> StatRow(row.map { StatItem(it.label, it.valueText) }) }
     }
 }
 
@@ -226,21 +229,7 @@ private fun PlannedRow(tile: ReviewTile) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(text = tile.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeroNumber(
-                value = tile.valueText,
-                size = HeroNumberSize.Metric,
-                color = MaterialTheme.colorScheme.onSurface,
-                animateChanges = false,
-                modifier = Modifier.weight(1f, fill = false).alignByBaseline()
-            )
-            Text(
-                text = stringResource(R.string.week_of_planned, tile.plannedText.orEmpty()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline()
-            )
-        }
+        NumberWithNote(tile.valueText, stringResource(R.string.week_of_planned, tile.plannedText.orEmpty()))
         tile.fraction?.let { share ->
             Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(share.toFloat()).clip(CircleShape).background(StrideTheme.colors.fitness))
@@ -306,21 +295,7 @@ private fun Vitals(vitals: List<ReviewVitalRow>) {
         vitals.forEach { v ->
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = v.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroNumber(
-                        value = v.valueText,
-                        size = HeroNumberSize.Metric,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        animateChanges = false,
-                        modifier = Modifier.weight(1f, fill = false).alignByBaseline()
-                    )
-                    Text(
-                        text = stringResource(R.string.week_your_normal, v.normalText),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                }
+                NumberWithNote(v.valueText, stringResource(R.string.week_your_normal, v.normalText))
                 Text(text = v.text, style = MaterialTheme.typography.bodyMedium)
             }
         }

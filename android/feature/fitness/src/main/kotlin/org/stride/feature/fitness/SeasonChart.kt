@@ -41,8 +41,8 @@ private class SeasonScale(
     val rtl: Boolean
 ) {
     private val last = (points.size - 1).coerceAtLeast(1)
-    private val low = points.minOf { minOf(it.fitness, it.fatigue) }
-    private val span = (points.maxOf { maxOf(it.fitness, it.fatigue) } - low).coerceAtLeast(1.0)
+    private val low = points.minOf { minOf(it.fitnessTrend, it.fatigueTrend) }
+    private val span = (points.maxOf { maxOf(it.fitnessTrend, it.fatigueTrend) } - low).coerceAtLeast(1.0)
 
     fun x(index: Int): Float = (width * index / last).let { if (rtl) width - it else it }
 
@@ -56,8 +56,11 @@ internal fun dayAt(x: Float, width: Float, count: Int, rtl: Boolean): Int {
     return (along * (count - 1)).roundToInt()
 }
 
+/** What is written under the chart: the first day, what the lines are, and the last day. */
+internal data class SeasonLabels(val start: String, val lines: String, val end: String)
+
 /**
- * The hero's chart on the brand gradient: fitness as a solid line, fatigue as a dashed one, and the space between them
+ * The hero's chart on the brand gradient, as 7-day averages: fitness as a solid line, fatigue as a dashed one, and the space between them
  * (your form) shaded lighter while fitness leads and darker while fatigue does. Pressing or dragging sideways picks a
  * day with a haptic tick; pressing the picked day lets it go. The values are written in the hero, not here.
  */
@@ -66,7 +69,7 @@ internal fun SeasonChart(
     points: List<SeasonPoint>,
     picked: Int?,
     onPick: (Int?) -> Unit,
-    labels: Pair<String, String>,
+    labels: SeasonLabels,
     description: String,
     modifier: Modifier = Modifier,
     height: Dp = 148.dp
@@ -106,8 +109,9 @@ internal fun SeasonChart(
                 }
             }
     ) {
-        val start = measurer.measure(labels.first, labelStyle)
-        val end = measurer.measure(labels.second, labelStyle)
+        val start = measurer.measure(labels.start, labelStyle)
+        val end = measurer.measure(labels.end, labelStyle)
+        val middle = measurer.measure(labels.lines, labelStyle)
         val bottom = size.height - start.size.height - 10.dp.toPx()
         val scale = SeasonScale(points, size.width, 8.dp.toPx(), bottom, rtl)
         drawForm(points, scale)
@@ -118,24 +122,28 @@ internal fun SeasonChart(
         }
         val inset = 5.dp.toPx()
         val dotX = scale.x(marked).coerceIn(inset, size.width - inset)
-        drawCircle(colors.onHeroMuted, 3.5.dp.toPx(), Offset(dotX, scale.y(points[marked].fatigue)))
-        drawCircle(colors.onHero, 5.dp.toPx(), Offset(dotX, scale.y(points[marked].fitness)))
+        drawCircle(colors.onHeroMuted, 3.5.dp.toPx(), Offset(dotX, scale.y(points[marked].fatigueTrend)))
+        drawCircle(colors.onHero, 5.dp.toPx(), Offset(dotX, scale.y(points[marked].fitnessTrend)))
         val labelTop = size.height - start.size.height
         val far = size.width - (if (rtl) start else end).size.width
         drawText(start, topLeft = Offset(if (rtl) far else 0f, labelTop))
         drawText(end, topLeft = Offset(if (rtl) 0f else far, labelTop))
+        // At large fonts the dates need the whole line; the key still tells the lines apart.
+        val sides = maxOf(start.size.width, end.size.width)
+        val centred = (size.width - middle.size.width) / 2
+        if (centred > sides + 8.dp.toPx()) drawText(middle, topLeft = Offset(centred, labelTop))
     }
 }
 
 /** The space between the lines, split where they cross so each part has its own shade. */
 private fun DrawScope.drawForm(points: List<SeasonPoint>, scale: SeasonScale) {
     points.zipWithNext().forEachIndexed { i, (a, b) ->
-        val fitnessLeads = a.fitness + b.fitness >= a.fatigue + b.fatigue
+        val fitnessLeads = a.fitnessTrend + b.fitnessTrend >= a.fatigueTrend + b.fatigueTrend
         val shade = Path().apply {
-            moveTo(scale.x(i), scale.y(a.fitness))
-            lineTo(scale.x(i + 1), scale.y(b.fitness))
-            lineTo(scale.x(i + 1), scale.y(b.fatigue))
-            lineTo(scale.x(i), scale.y(a.fatigue))
+            moveTo(scale.x(i), scale.y(a.fitnessTrend))
+            lineTo(scale.x(i + 1), scale.y(b.fitnessTrend))
+            lineTo(scale.x(i + 1), scale.y(b.fatigueTrend))
+            lineTo(scale.x(i), scale.y(a.fatigueTrend))
             close()
         }
         drawPath(shade, if (fitnessLeads) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.22f))
@@ -147,6 +155,6 @@ private fun DrawScope.drawLines(points: List<SeasonPoint>, scale: SeasonScale, s
         points.forEachIndexed { i, p -> if (i == 0) moveTo(scale.x(i), scale.y(value(p))) else lineTo(scale.x(i), scale.y(value(p))) }
     }
     val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-    drawPath(line { it.fatigue }, quiet, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round, pathEffect = dash))
-    drawPath(line { it.fitness }, solid, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(line { it.fatigueTrend }, quiet, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round, pathEffect = dash))
+    drawPath(line { it.fitnessTrend }, solid, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

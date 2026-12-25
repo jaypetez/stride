@@ -100,7 +100,7 @@ internal fun FitnessHero(
                     points = season,
                     picked = picked,
                     onPick = { picked = it },
-                    labels = shortDate(season.first().date) to stringResource(R.string.hero_today),
+                    labels = SeasonLabels(shortDate(season.first().date), stringResource(R.string.metric_trend), stringResource(R.string.hero_today)),
                     description = stringResource(
                         R.string.hero_chart_description,
                         shortDate(season.first().date),
@@ -170,7 +170,7 @@ private fun HeroStat(tile: MetricTile, dayValue: Double?, units: UnitSystem, onO
                 LineKey(tile.id)
                 Text(text = text.name, style = MaterialTheme.typography.labelMedium, color = colors.onHeroMuted)
             }
-            HeroNumber(value = value ?: NO_VALUE, size = HeroNumberSize.Metric, animateChanges = false)
+            HeroNumber(value = value ?: NO_VALUE, size = HeroNumberSize.Metric, animateChanges = false, modifier = Modifier.fullIntrinsicHeight())
             // The word belongs to today, so it steps back while another day is picked.
             Text(
                 text = metricStatusWord(tile.id, tile.statusKey).orEmpty(),

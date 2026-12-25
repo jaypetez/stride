@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -72,8 +74,9 @@ import org.stride.core.ui.LocalUnitSystem
 private val LEVEL_MIX = listOf(0f, 0.3f, 0.55f, 0.8f, 1f)
 
 private val CELL_GAP = 3.dp
-private val LABEL_WIDTH = 18.dp
-private val MONTH_ROW = 16.dp
+/** In sp, as the text in it. */
+private val LABEL_WIDTH = 18.sp
+private val MONTH_ROW = 18.sp
 
 /** Heatmap colours from Night track tokens: rest days on the raised surface, load levels as accent mixes. */
 @Composable
@@ -248,10 +251,11 @@ private fun CalendarGrid(
     val weekdays = listOf(0, 2, 4).associateWith { DayOfWeek.MONDAY.plus(it.toLong()).getDisplayName(TextStyle.NARROW, locale) }
     val columns = heatmap.weeks.size.coerceAtLeast(1)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cell: Dp = ((maxWidth - LABEL_WIDTH - CELL_GAP * columns) / columns).coerceIn(2.dp, MAX_CELL)
-        val height = MONTH_ROW + cell * 7 + CELL_GAP * 6
+        val (labels, months) = with(LocalDensity.current) { LABEL_WIDTH.toDp() to MONTH_ROW.toDp() }
+        val cell: Dp = ((maxWidth - labels - CELL_GAP * columns) / columns).coerceIn(2.dp, MAX_CELL)
+        val height = months + cell * 7 + CELL_GAP * 6
         fun cells(density: Density, width: Float) =
-            with(density) { CalendarCells(cell.toPx(), CELL_GAP.toPx(), LABEL_WIDTH.toPx(), MONTH_ROW.toPx(), width, rtl) }
+            with(density) { CalendarCells(cell.toPx(), CELL_GAP.toPx(), labels.toPx(), months.toPx(), width, rtl) }
         val current by rememberUpdatedState(picked)
         val touch = if (onPick == null) {
             Modifier

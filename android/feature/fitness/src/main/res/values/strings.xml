@@ -135,6 +135,7 @@
     <string name="metric_not_found">This metric does not exist.</string>
 
     <string name="metric_each_day">Each day</string>
+    <string name="metric_latest_day">Latest day</string>
     <string name="metric_trend">7-day average</string>
     <string name="metric_picked_day">On this day. Tap the chart again to go back.</string>
     <string name="metric_target">Target</string>
@@ -145,7 +146,7 @@
     <string name="hero_form_fresh">You are fresh</string>
     <string name="hero_form_fresh_means">Your fitness is above your fatigue: a good time for a race or a hard session.</string>
     <string name="hero_form_neutral">You are in balance</string>
-    <string name="hero_form_neutral_means">Fatigue is close to your fitness. Train as planned.</string>
+    <string name="hero_form_neutral_means">You started today neither rested nor worn down. Train as planned.</string>
     <string name="hero_form_building">You are building fitness</string>
     <string name="hero_form_building_means">Fatigue is above your fitness, as it should be in the middle of training.</string>
     <string name="hero_form_tired">You are carrying a lot of fatigue</string>
@@ -188,6 +189,9 @@
     <string name="durability_not_enough">No trend yet</string>
     <string name="durability_reading">Reading your long runs…</string>
     <string name="durability_tile_detail">lost late in your last long run</string>
+    <string name="durability_tile_gained">gained late in your last long run</string>
+    <string name="durability_gained_on">gained late in your long run on %1$s</string>
+    <string name="durability_gained">%1$s%% gained late on</string>
     <string name="durability_lost_on">lost late in your long run on %1$s</string>
     <string name="durability_lost">%1$s%% lost late on</string>
     <string name="durability_series">Lost late in the run</string>

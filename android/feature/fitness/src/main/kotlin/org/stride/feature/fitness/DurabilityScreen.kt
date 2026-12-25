@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 import org.stride.core.data.insights.DURABILITY_BLOCK_WEEKS
+import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.LineChart
 import org.stride.core.designsystem.chart.LineSeries
@@ -120,9 +122,9 @@ fun DurabilityScreen(
 
 @Composable
 private fun DurabilityHeadline(trend: DurabilityTrend, point: DurabilityPoint) {
-    val value = Format.number(point.lossPct, 1)
+    val value = Format.number(abs(point.lossPct), 1)
     val word = durabilityWord(trend.direction)
-    val detail = stringResource(R.string.durability_lost_on, shortDate(point.date))
+    val detail = stringResource(if (point.lossPct < 0) R.string.durability_gained_on else R.string.durability_lost_on, shortDate(point.date))
     val spoken = listOf(stringResource(R.string.metric_spoken_percent, value), detail, word).joinToString(", ")
     val tone = if (trend.direction == DurabilityDirection.IMPROVING) MetricTone.ACCENT2 else MetricTone.NEUTRAL
     PageHeadline(value, stringResource(R.string.metric_unit_percent), word, toneColors(tone).first, detail, spoken)
@@ -134,8 +136,9 @@ private fun DurabilityChart(points: List<DurabilityPoint>, picked: Int?, onPick:
     val colors = StrideTheme.colors
     val name = stringResource(R.string.durability_series)
     val losses = points.map { it.lossPct }
-    val best = minOf(losses.min(), 0.0)
-    val worst = maxOf(losses.max(), DURABILITY_FADED_PCT)
+    val axis = ChartMath.scale(losses, listOf(0.0, DURABILITY_FADED_PCT), targetTicks = 3)
+    val best = axis.min
+    val worst = axis.max
     val bands = listOf(
         HorizontalBand(best, DURABILITY_HELD_PCT, colors.positive, stringResource(R.string.durability_held)),
         HorizontalBand(DURABILITY_HELD_PCT, DURABILITY_FADED_PCT, colors.neutral, stringResource(R.string.durability_some_fade)),
@@ -156,13 +159,18 @@ private fun DurabilityChart(points: List<DurabilityPoint>, picked: Int?, onPick:
     )
 }
 
+/** "4.0% lost late on", or gained when the last third was the better one. */
+@Composable
+private fun lossText(lossPct: Double): String =
+    stringResource(if (lossPct < 0) R.string.durability_gained else R.string.durability_lost, Format.number(abs(lossPct), 1))
+
 /** Every run behind the page: the compared ones with their loss, then the left-out ones with the reason. */
 @Composable
 private fun RunList(trend: DurabilityTrend, onOpenRun: (Long) -> Unit) {
     if (trend.points.isNotEmpty()) {
         StrideCard(title = stringResource(R.string.durability_compared)) {
             trend.points.asReversed().forEach { p ->
-                RunRow(shortDate(p.date), stringResource(R.string.durability_lost, Format.number(p.lossPct, 1)), p.activityId, onOpenRun)
+                RunRow(shortDate(p.date), lossText(p.lossPct), p.activityId, onOpenRun)
             }
         }
     }

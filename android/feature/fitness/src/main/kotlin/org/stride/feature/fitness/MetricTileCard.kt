@@ -229,7 +229,8 @@ private fun TileWords(tile: ProgressTile) {
             unit = tile.unit,
             size = HeroNumberSize.Metric,
             color = MaterialTheme.colorScheme.onSurface,
-            animateChanges = false
+            animateChanges = false,
+            modifier = Modifier.fullIntrinsicHeight()
         )
     }
     tile.status?.let {

@@ -21,6 +21,7 @@ import org.stride.core.data.insights.FRESH_MIN_TSB
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.NEUTRAL_MIN_TSB
 import org.stride.core.data.insights.PRODUCTIVE_MIN_TSB
+import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.LineChart
 import org.stride.core.designsystem.chart.LineSeries
@@ -29,7 +30,6 @@ import org.stride.core.designsystem.chart.StackedBarChart
 import org.stride.core.designsystem.chart.ThresholdLine
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.SkeletonScreen
-import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
@@ -127,7 +127,7 @@ fun MetricDetailScreen(
                     state.explanation?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
                         ?: detail.headline.emptyReason?.let { EmptyReason(METRIC_EMPTY_TEXT[it].orEmpty()) }
                     if (metric == MetricId.LOAD_RATIO || metric == MetricId.FATIGUE) {
-                        StrideTextButton(text = stringResource(R.string.metric_see_running_load), onClick = onOpenRunningLoad)
+                        InlineLink(stringResource(R.string.metric_see_running_load), onOpenRunningLoad)
                     }
                     state.fitness?.let { FitnessCardsFor(metric, it, onOpenWeek) }
                     MethodSection(metricMethod(detail), detail.methodsAnchor, onOpenMethods)
@@ -201,7 +201,9 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
         } else {
             listOf(
                 LineSeries(stringResource(R.string.metric_trend), trend.map { it.value ?: Double.NaN }, color),
-                LineSeries(stringResource(R.string.metric_each_day), values, color, faint = true)
+                LineSeries(stringResource(R.string.metric_each_day), values, StrideTheme.colors.neutral, faint = true),
+                // The headline's number, which the average is not.
+                LineSeries(stringResource(R.string.metric_latest_day), latestOnly(values), MaterialTheme.colorScheme.onSurface)
             )
         },
         contentDescription = description,
@@ -211,6 +213,7 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
         zeroLine = detail.id == MetricId.FORM,
         invertY = unit == MetricUnit.SECONDS || unit == MetricUnit.SEC_PER_KM,
         showLegend = trend != null,
+        directLabels = false,
         height = CHART_HEIGHT,
         selectedIndex = picked,
         onSelectedIndexChange = onPick,
@@ -229,6 +232,12 @@ private fun seriesColor(id: MetricId): Color = with(StrideTheme.colors) {
     }
 }
 
+/** [values] with only the last reading left: a dot of its own on the chart. */
+internal fun latestOnly(values: List<Double>): List<Double> {
+    val last = values.indexOfLast { it.isFinite() }
+    return values.mapIndexed { i, v -> if (i == last) v else Double.NaN }
+}
+
 /** The normal range, named as the runner knows it. */
 @Composable
 private fun normalBand(state: MetricDetailUiState, id: MetricId): List<HorizontalBand> {
@@ -236,13 +245,15 @@ private fun normalBand(state: MetricDetailUiState, id: MetricId): List<Horizonta
     return listOfNotNull(state.normal?.let { HorizontalBand(it.start, it.endInclusive, StrideTheme.colors.normalBand, name) })
 }
 
-/** Form's zones, each cut to what the chart shows, with the engine's status words. */
+/** Form's zones, each cut to the chart's axis, with the engine's status words. */
 @Composable
 private fun formBands(values: List<Double>): List<HorizontalBand> {
     val colors = StrideTheme.colors
     val shown = values.filter { it.isFinite() }
-    val low = minOf(shown.min(), 0.0)
-    val high = maxOf(shown.max(), 0.0)
+    // To the edges of the plot, so no zone stops half way.
+    val axis = ChartMath.scale(shown, listOf(0.0), targetTicks = 3)
+    val low = axis.min
+    val high = axis.max
     return listOf(
         HorizontalBand(FRESH_MIN_TSB, high, colors.fresh, metricStatusWord(MetricId.FORM, "fresh")),
         HorizontalBand(NEUTRAL_MIN_TSB, FRESH_MIN_TSB, colors.neutral, metricStatusWord(MetricId.FORM, "neutral")),
@@ -278,7 +289,7 @@ private fun axisLabel(unit: MetricUnit, v: Double, units: UnitSystem): String = 
     MetricUnit.SECONDS -> Format.duration(v)
     MetricUnit.SEC_PER_KM -> Format.paceFromSecPerKm(v, units)
     MetricUnit.KM -> Format.distance(v * METRES_PER_KM, units, 0)
-    MetricUnit.RATIO -> Format.number(v, 1)
+    MetricUnit.RATIO, MetricUnit.HOURS -> Format.number(v, 1)
     else -> Format.number(v, 0)
 }
 

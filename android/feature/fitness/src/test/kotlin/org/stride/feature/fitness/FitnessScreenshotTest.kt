@@ -32,7 +32,6 @@ import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.review.ReviewPlanChange
-import org.stride.core.shared.review.ReviewRecordRow
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
@@ -292,7 +291,7 @@ class FitnessScreenshotTest {
     /** Enough comparable long runs for a trend. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
-    fun durabilityImproving() = durability("durability_improving", trendOf(9.4, 11.2, 7.9, 8.3, 6.1, 5.2, 4.0))
+    fun durabilityImproving() = durability("durability_improving", trendOf(9.4, 11.2, 7.9, 8.3, 6.1, 5.2, -1.3))
 
     /** Two comparable runs: shown as they are, and no trend is claimed. */
     @Test
@@ -333,7 +332,7 @@ class FitnessScreenshotTest {
     @Test
     fun weekEmpty() = week("week_empty", weekState(demo(demo = false).week))
 
-    /** A week with a record and a raised pace, as the engine words them. */
+    /** A week whose plan paces went up, as the engine words them. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2400dp-xxhdpi")
     fun weekRecord() = week("week_record", weekState(recordWeek()))
@@ -346,7 +345,6 @@ class FitnessScreenshotTest {
     }
 
     private fun recordWeek(): WeekReviewModel = demo(withPlan = true).week.copy(
-        records = listOf(ReviewRecordRow("2026-10-28", "5 km", "22:41", "18 s faster than before")),
         planChanges = listOf(
             ReviewPlanChange("2026-10-28", "Your race was faster than your plan's fitness level, so your paces went up a little.")
         )

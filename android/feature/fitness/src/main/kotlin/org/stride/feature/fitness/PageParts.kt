@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,11 +16,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroNumber
@@ -80,6 +89,50 @@ internal fun EmptyReason(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/**
+ * Lets a [HeroNumber] sit in a row as tall as its tallest child: asked for its height at a given width, its shrinking
+ * layout answers next to nothing, so this answers with the height at full size instead.
+ */
+internal fun Modifier.fullIntrinsicHeight(): Modifier = this then FullIntrinsicHeight
+
+private object FullIntrinsicHeight : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.minIntrinsicHeight(Constraints.Infinity)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.maxIntrinsicHeight(Constraints.Infinity)
+}
+
+/** A big number with a note on its baseline, or under it when both do not fit on one line. */
+@Composable
+internal fun NumberWithNote(value: String, note: String) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HeroNumber(
+            value = value,
+            size = HeroNumberSize.Metric,
+            color = MaterialTheme.colorScheme.onSurface,
+            animateChanges = false,
+            modifier = Modifier.alignByBaseline()
+        )
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.alignByBaseline()
+        )
+    }
+}
+
+/** A text button whose words, not its padding, line up with the text above. */
+@Composable
+internal fun InlineLink(text: String, onClick: () -> Unit) =
+    StrideTextButton(text = text, onClick = onClick, modifier = Modifier.offset(x = (-12).dp))
+
 /** A section heading, a heading for assistive tech. */
 @Composable
 internal fun SectionTitle(text: String) {
@@ -113,7 +166,7 @@ internal fun labelEvery(bars: Int): Int = ((bars + 3) / 4).coerceAtLeast(1)
 internal fun MethodSection(text: String, anchor: String?, onOpenMethods: (String) -> Unit) {
     SectionTitle(stringResource(R.string.metric_section_method))
     Text(text = text, style = MaterialTheme.typography.bodyLarge)
-    if (anchor != null) StrideTextButton(text = stringResource(R.string.metric_read_method), onClick = { onOpenMethods(anchor) })
+    if (anchor != null) InlineLink(text = stringResource(R.string.metric_read_method), onClick = { onOpenMethods(anchor) })
 }
 
 /** "Ask the coach about this", full width. */

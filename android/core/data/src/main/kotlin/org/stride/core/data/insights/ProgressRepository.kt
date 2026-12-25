@@ -76,8 +76,15 @@ fun MetricDetail.normalRange(): ClosedFloatingPointRange<Double>? {
     }
 }
 
-/** One day of the hero chart. */
-data class SeasonPoint(val date: String, val fitness: Double, val fatigue: Double, val form: Double)
+/** One day of the hero chart: the day's numbers, and the 7-day averages its lines are drawn from. */
+data class SeasonPoint(
+    val date: String,
+    val fitness: Double,
+    val fatigue: Double,
+    val form: Double,
+    val fitnessTrend: Double,
+    val fatigueTrend: Double
+)
 
 /** A tile's small line: the trend where the metric is noisy, with the normal range to draw behind it. */
 data class MetricSpark(val values: List<Double?>, val normal: ClosedFloatingPointRange<Double>? = null)
@@ -189,10 +196,15 @@ class ProgressRepository @Inject constructor(
         fun values(id: MetricId) = pages.getValue(id).series.associate { it.date to it.value }
         val fatigue = values(MetricId.FATIGUE)
         val form = values(MetricId.FORM)
+        val fitnessTrend = metricTrend(pages.getValue(MetricId.FITNESS).series).associate { it.date to it.value }
+        val fatigueTrend = metricTrend(pages.getValue(MetricId.FATIGUE).series).associate { it.date to it.value }
         return values(MetricId.FITNESS).mapNotNull { (date, fitness) ->
             val tired = fatigue[date]
             val fresh = form[date]
-            if (fitness == null || tired == null || fresh == null) null else SeasonPoint(date, fitness, tired, fresh)
+            // The first days have no average yet, so the chart starts after them.
+            val steady = fitnessTrend[date] ?: return@mapNotNull null
+            val heavy = fatigueTrend[date] ?: return@mapNotNull null
+            if (fitness == null || tired == null || fresh == null) null else SeasonPoint(date, fitness, tired, fresh, steady, heavy)
         }
     }
 }
