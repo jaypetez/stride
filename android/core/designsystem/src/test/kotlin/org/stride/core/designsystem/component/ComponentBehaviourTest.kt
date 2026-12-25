@@ -1,6 +1,7 @@
 package org.stride.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -26,6 +28,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -113,6 +117,44 @@ class ComponentBehaviourTest {
     @Test
     fun digitsSwapAtOnceWithReducedMotion() {
         assertEquals(true to true, frames(still = true))
+    }
+
+    /** The box is trimmed to the numerals, but the unit's "g" and the digits' tops keep room inside it. */
+    @Test
+    fun theTrimmedNumberIsNotClipped() {
+        compose.setContent {
+            Column {
+                Setting { HeroNumber(value = "26", unit = "kg", modifier = Modifier.testTag("normal")) }
+                Setting(fontScale = 2f) { HeroNumber(value = "26", unit = "kg", modifier = Modifier.testTag("large")) }
+            }
+        }
+        for (tag in listOf("normal", "large")) {
+            val map = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            val inked = (0 until map.height).filter { y -> (0 until map.width).any { x -> map[x, y] != map[0, 0] } }
+            assertTrue(inked.isNotEmpty(), "$tag draws")
+            assertTrue(inked.first() > 0 && inked.last() < map.height - 1, "$tag: ink in rows $inked of ${map.height}")
+        }
+    }
+
+    @Test
+    fun textThatStartsWithANumberKeepsItsOrderRightToLeft() {
+        val words = "16 km at 4:58 /km"
+        compose.setContent { Setting(rtl = true) { StrideHero(title = "26 km easy", supporting = words) } }
+        for (shown in listOf(words, "26 km easy")) {
+            val results = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(shown, substring = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val layout = results.single()
+            val start = layout.layoutInput.text.text.indexOf(shown)
+            val first = layout.getBoundingBox(start)
+            val last = layout.getBoundingBox(start + shown.length - 1)
+            assertTrue(first.left < last.left, "$shown: $first then $last")
+        }
+    }
+
+    @Test
+    fun textIsLeftAloneLeftToRight() {
+        compose.setContent { Setting { StrideHero(supporting = "16 km at 4:58 /km") } }
+        compose.onNodeWithText("16 km at 4:58 /km").assertExists()
     }
 
     @Test

@@ -80,14 +80,14 @@ fun RangeLane(
 @Composable
 private fun LaneLabel(label: String, status: String, tone: StrideTone, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
-        Text(text = status, style = MaterialTheme.typography.labelMedium, color = tone.textColor())
+        Text(text = isolated(label), style = MaterialTheme.typography.bodyMedium)
+        Text(text = isolated(status), style = MaterialTheme.typography.labelMedium, color = tone.textColor())
     }
 }
 
 @Composable
 private fun LaneValue(text: String, modifier: Modifier = Modifier) {
-    Text(text = text, modifier = modifier, style = StrideTheme.numerals.row, textAlign = TextAlign.End)
+    Text(text = isolated(text), modifier = modifier, style = StrideTheme.numerals.row, textAlign = TextAlign.End)
 }
 
 @Composable

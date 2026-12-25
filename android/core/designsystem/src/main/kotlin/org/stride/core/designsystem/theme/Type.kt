@@ -6,7 +6,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import org.stride.core.designsystem.R
@@ -91,22 +90,21 @@ private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    // Tight: a line height below the font's own is otherwise ignored on a single line.
-    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Tight),
     fontFeatureSettings = TABULAR,
     textDirection = TextDirection.ContentOrLtr
 )
 
 /**
  * The numeral scale (Floodlit): if a number is the answer it is in Barlow Condensed, and it is big. Draw [hero] and
- * [display] with `HeroNumber`, which keeps them on screen at a 200% font; the smaller ones are plain text styles.
+ * [display] with `HeroNumber`, which trims the empty space of their line and keeps them on screen at a 200% font; the
+ * smaller ones are plain text styles.
  */
 @Immutable
 data class StrideNumerals(
     /** The one answer on a screen. */
-    val hero: TextStyle = numeral(88, 76),
+    val hero: TextStyle = numeral(88, 106),
     /** A hero that shares its row, e.g. a predicted time. */
-    val display: TextStyle = numeral(64, 56),
+    val display: TextStyle = numeral(64, 77),
     val metric: TextStyle = MetricTextStyle,
     val stat: TextStyle = StatValueTextStyle,
     /** Numbers at the end of a list row. */
