@@ -5,8 +5,15 @@ import { READINESS_EASY_MAX_MIN } from './disruptions';
 import { carryPaceAnchors, makeSession, QUALITY_TYPES, thresholdFromSession } from './planner';
 
 /**
+ * Engineering default: where readiness v1 is low too (`backOff`), the suggested run is a recovery run
+ * of at most this many minutes, the shortest run v1 gave.
+ */
+export const READINESS_RECOVERY_MAX_MIN = 30;
+
+/**
  * On an `ease` day a hard or long session becomes easy running of at most 40
  * minutes (and never longer than it was); an easy run is cut to 40 minutes.
+ * With a raised resting HR, or a poor form and load ratio (`backOff`), the run is a recovery run of at most 30 minutes.
  * With a fever or a cardiac symptom it becomes rest. Any other verdict returns
  * the suggestion unchanged.
  */
@@ -23,14 +30,17 @@ export function easeWorkout(
   }
   const minutes = (suggestion.targetDurationSec ?? READINESS_EASY_MAX_MIN * 60) / 60;
   const hard = QUALITY_TYPES.has(suggestion.type) || suggestion.type === 'long';
-  if (!hard && minutes <= READINESS_EASY_MAX_MIN) return suggestion;
+  const most = readiness.backOff ? READINESS_RECOVERY_MAX_MIN : READINESS_EASY_MAX_MIN;
+  if (!hard && minutes <= most) return suggestion;
+  const run = readiness.backOff ? 'recovery' : 'easy';
+  const type = hard || suggestion.type === 'easy' ? run : suggestion.type;
   const build = (min: number) =>
-    makeSession(hard ? 'easy' : suggestion.type, min, threshold, {
+    makeSession(type, min, threshold, {
       date: suggestion.date,
       ...(suggestion.vdot !== undefined ? { vdot: suggestion.vdot } : {}),
       rationale: why,
     });
-  const capped = Math.min(minutes, READINESS_EASY_MAX_MIN);
+  const capped = Math.min(minutes, most);
   let eased = build(capped);
   // Easy pace can be quicker than long-run pace: cut the time so the distance never grows.
   const before = suggestion.targetDistanceM ?? 0;
