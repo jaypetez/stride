@@ -57,6 +57,9 @@ class WidgetUpdater @Inject constructor(
     /** The check-in answers [latest] was worked out with. */
     private var drawnWith: List<Any?>? = null
 
+    /** This process has refreshed once: until then a widget can still show what an earlier process drew. */
+    private var refreshed = false
+
     /** What the widgets draw; a running Glance session follows it. */
     val snapshots: StateFlow<WidgetSnapshot?> = latest.asStateFlow()
 
@@ -101,9 +104,17 @@ class WidgetUpdater @Inject constructor(
         }
     }
 
-    /** Reads everything again and draws the widgets when something changed. */
+    /**
+     * Reads everything again and draws the widgets when something changed. A first read that fails draws them once too:
+     * another day's text from an earlier process, or one from before a check-in, must not stay.
+     */
     suspend fun refresh() {
-        if (mutex.withLock { update() }) host.redraw()
+        val draw = mutex.withLock {
+            val first = !refreshed
+            refreshed = true
+            update() || (first && latest.value == null)
+        }
+        if (draw) host.redraw()
     }
 
     /**

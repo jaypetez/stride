@@ -111,8 +111,40 @@ class WidgetUpdaterTest {
         val (unread, _) = flakyPreferences(InMemoryDataStore(), failures = Int.MAX_VALUE)
         val updater = WidgetUpdater(env.source(unread), env.triggers, env.host, env.data.clock)
         updater.refresh()
+        assertNull(updater.current(), "neutral, not the set-up text")
+        assertEquals(1, env.host.redraws, "what an earlier process drew is cleared")
+        updater.refresh()
         assertNull(updater.current())
-        assertEquals(0, env.host.redraws, "the widget keeps what it shows")
+        assertEquals(1, env.host.redraws, "once")
+    }
+
+    /** The home screen can still show yesterday's session, or one from before a check-in, that an earlier process drew. */
+    @Test
+    fun aNewProcessThatCannotReadTheDayClearsTheWidgetsOnce() = test { env ->
+        env.loadAsOwn()
+        env.updater.refresh()
+        assertEquals(1, env.host.redraws, "the earlier process")
+
+        var reads = 0
+        val updater = WidgetUpdater(
+            {
+                reads++
+                error("no view")
+            },
+            env.triggers,
+            env.host,
+            env.data.clock
+        )
+        updater.start(backgroundScope)
+        eventually("cleared") { env.host.redraws == 2 }
+        // Glance asks for the text of each widget it draws.
+        assertNull(updater.current())
+        val before = reads
+        env.savePlan()
+        eventually("the next change is read") { reads > before }
+        updater.refresh()
+        assertNull(updater.snapshots.value)
+        assertEquals(2, env.host.redraws, "only once")
     }
 
     @Test
@@ -242,7 +274,7 @@ class WidgetUpdaterTest {
         updater.start(backgroundScope)
         eventually("the first read") { reads > 0 }
         env.savePlan()
-        eventually("the next change is drawn") { updater.snapshots.value?.race != null && env.host.redraws > 0 }
+        eventually("the next change is drawn") { updater.snapshots.value?.race != null && env.host.redraws > 1 }
     }
 
     @Test
