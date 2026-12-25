@@ -172,7 +172,8 @@ private fun what(hold: CheckInHold): String {
     val restUntil = hold.restUntil
     return when {
         hold.phase == CheckInPhase.STOPPED -> stringResource(R.string.checkin_hold_what_stopped)
-        hold.phase == CheckInPhase.REST && restUntil != null -> 
+
+        hold.phase == CheckInPhase.REST && restUntil != null ->
             stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil), hold.symptom.easyMaxMin)
 
         else -> stringResource(R.string.checkin_hold_what_easy, hold.symptom.easyMaxMin)

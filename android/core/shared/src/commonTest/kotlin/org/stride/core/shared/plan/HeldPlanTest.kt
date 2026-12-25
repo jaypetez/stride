@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.makeSession
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanProgressSource
@@ -15,6 +16,7 @@ import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.ILLNESS_SYSTEMIC_EASY_MAX_MIN
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.util.DateKeys
@@ -79,6 +81,23 @@ class HeldPlanTest {
             }
             assertFalse(SYMPTOMS.containsMatchIn(assertNotNull(event)), event)
         }
+    }
+
+    /** An easy run stays an easy run, so the page says how long it was. */
+    @Test
+    fun aLongerEasyRunIsShortenedAndSaysFromWhat() {
+        val easy = makeSession(WorkoutType.EASY, 57.0, 3.5, date = hard)
+        val long = plan.copy(
+            weeks = plan.weeks.map { w ->
+                w.copy(days = w.days.map { d -> if (planDayDate(plan, w, d) == hard) d.copy(sessions = listOf(easy)) else d })
+            }
+        )
+        val answered = DateKeys.addDays(hard, -2)
+        val h = heldPlan(long, null, hold(IllnessKind.SYSTEMIC, answered, hard), stopped = false, today = hard)
+        val now = h.plan.byDate().getValue(hard).single()
+        assertEquals(WorkoutType.EASY, now.type)
+        assertTrue(assertNotNull(now.targetDurationSec) <= ILLNESS_SYSTEMIC_EASY_MAX_MIN * 60)
+        assertEquals("Planned: Easy run, 57 minutes. Up to 45 minutes for now.", now.rationale)
     }
 
     @Test

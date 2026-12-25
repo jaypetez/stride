@@ -81,10 +81,13 @@ class CheckInHoldTest {
 
     @Test
     fun aFeversEasyDaysAllowOnlyEasyRunning() {
-        fun run(type: WorkoutType) = WorkoutSuggestion(type = type, title = "", description = "", rationale = "")
+        fun run(type: WorkoutType, minutes: Double? = 45.0) =
+            WorkoutSuggestion(type = type, title = "", description = "", rationale = "", targetDurationSec = minutes?.times(60))
         assertFalse(IllnessKind.SYSTEMIC.allows(run(WorkoutType.EASY)))
         assertFalse(IllnessKind.SYSTEMIC.allows(run(WorkoutType.EASY), CheckInPhase.REST))
         assertTrue(IllnessKind.SYSTEMIC.allows(run(WorkoutType.EASY), CheckInPhase.EASY))
+        assertFalse(IllnessKind.SYSTEMIC.allows(run(WorkoutType.EASY, 46.0), CheckInPhase.EASY), "longer than the first runs back may be")
+        assertFalse(IllnessKind.SYSTEMIC.allows(run(WorkoutType.EASY, null), CheckInPhase.EASY), "a run of unknown length may be too long")
         assertFalse(IllnessKind.SYSTEMIC.allows(run(WorkoutType.THRESHOLD), CheckInPhase.EASY))
         for (phase in CheckInPhase.entries) assertFalse(IllnessKind.CARDIAC.allows(run(WorkoutType.REST), phase))
     }
