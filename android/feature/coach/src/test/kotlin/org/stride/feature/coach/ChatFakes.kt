@@ -2,6 +2,7 @@ package org.stride.feature.coach
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -86,14 +87,21 @@ internal class FakeChatFacts(
 
 internal class FakeCheckIn(private val reasons: List<String> = emptyList(), private val fails: Boolean = false) : CoachCheckIn {
     val reported = mutableListOf<CheckInSymptom>()
-    override val hold = MutableStateFlow(IllnessKind.NONE)
 
-    override suspend fun current() = hold.value
+    /** The runner's own hold, and the demo's. */
+    val real = MutableStateFlow(IllnessKind.NONE)
+    val inDemo = MutableStateFlow(IllnessKind.NONE)
+    val side = MutableStateFlow(false)
+    override val demo get() = side.value
+
+    override val hold = combine(side, real, inDemo) { demo, r, d -> if (demo) d else r }
+
+    override suspend fun current() = (if (demo) inDemo else real).value
 
     override suspend fun report(symptom: CheckInSymptom): List<String> {
         reported += symptom
         check(!fails) { "no check-in" }
-        hold.value = IllnessKind.valueOf(symptom.name)
+        (if (demo) inDemo else real).value = IllnessKind.valueOf(symptom.name)
         return reasons
     }
 }

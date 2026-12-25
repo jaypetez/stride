@@ -21,7 +21,9 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.MetricRangeStore
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
@@ -60,7 +62,8 @@ class CoachAgreementTest {
     val main = MainDispatcherRule()
 
     private class App(val fx: DemoDataFixture) {
-        val adaptation = PlanAdaptation(fx.plans, fx.planProgress, fx.holder, fx.clock, fx.recomputer, fx.dispatcher)
+        val checkIns = InMemoryCheckInStore()
+        val adaptation = PlanAdaptation(fx.plans, fx.planProgress, fx.holder, fx.clock, fx.recomputer, fx.dispatcher, checkIns)
         val readiness = ReadinessRepository(fx.holder, fx.clock, fx.insights, adaptation, fx.dispatcher)
         val inputs = RaceInputsRepository(fx.holder, fx.clock, fx.dispatcher)
         private val ranges = MetricRangeStore()
@@ -158,7 +161,7 @@ class CoachAgreementTest {
     @Test
     fun noTrainingAndNoPlanChangeWhileACheckInHolds() = runTest(main.testDispatcher) {
         val app = demo()
-        val checkIn = PlanCoachCheckIn(app.adaptation)
+        val checkIn = PlanCoachCheckIn(app.adaptation, app.fx.holder)
         app.fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
         val skip = PlanProposal(PlanProposalKind.SKIP_SESSION, "2026-11-14")
         for (planned in listOf(false, true)) {
@@ -180,6 +183,42 @@ class CoachAgreementTest {
         assertNotEquals(RepositoryChatFactsSource.HELD, app.chat.proposalProblem(skip))
     }
 
+    /** The app's own demo switch: each demo starts without a check-in or a conversation, and the runner's own stay. */
+    @Test
+    fun everyDemoStartsWithoutAStopAndLeavesTheRealOne() = runTest(main.testDispatcher) {
+        val app = App(DemoDataFixture(this, tmp.root))
+        val fx = app.fx
+        val chat = ChatStore(InMemoryPreferences(), InMemoryPreferences())
+        val reset = ChatDemoReset(chat, app.checkIns)
+        val demo = DemoMode(fx.context, fx.holder, fx.prefs, fx.clock, fx.recomputer, fx.dispatcher, setOf(reset))
+        val checkIn = PlanCoachCheckIn(app.adaptation, fx.holder)
+        val turn = ChatTurn(day = CHAT_TODAY, question = "q", answer = "a", kind = ReplyKind.DEMO)
+        suspend fun stop() {
+            checkIn.report(CheckInSymptom.CARDIAC)
+            chat.stored.first().let { chat.add(turn, it.space(checkIn.demo)) }
+            assertEquals(IllnessKind.CARDIAC, checkIn.hold.first())
+        }
+
+        demo.enter()
+        stop()
+        demo.exit()
+        assertEquals(IllnessKind.NONE, checkIn.hold.first(), "a demo's stop is not the runner's")
+        assertTrue(chat.stored.first().real.turns.isEmpty())
+
+        stop()
+        repeat(2) {
+            demo.enter()
+            assertTrue(checkIn.demo)
+            assertEquals(IllnessKind.NONE, checkIn.hold.first(), "each demo starts without one")
+            assertTrue(chat.stored.first().demo.turns.isEmpty())
+            stop()
+        }
+        checkIn.report(CheckInSymptom.NONE)
+        demo.exit()
+        assertEquals(IllnessKind.CARDIAC, checkIn.hold.first(), "the runner's own still holds")
+        assertEquals(1, chat.stored.first().real.turns.size)
+    }
+
     private fun App.vm(llm: ChatLlm, preview: PendingPlanPreview, secrets: SecretStore, store: ChatStore): ChatViewModel {
         val context: Context = fx.context
         return ChatViewModel(
@@ -188,7 +227,7 @@ class CoachAgreementTest {
             store,
             chat,
             ChatEngine(llm, chat),
-            PlanCoachCheckIn(adaptation),
+            PlanCoachCheckIn(adaptation, fx.holder),
             ChatAnswers(context),
             Optional.of(preview),
             fx.clock
@@ -199,7 +238,10 @@ class CoachAgreementTest {
     @Test
     fun aProposalOpensAPreviewAndNeverSaves() = runTest(main.testDispatcher) {
         for (demo in listOf(true, false)) {
-            val app = App(DemoDataFixture(this, tmp.newFolder()).also { it.loadDemo() })
+            val fx = DemoDataFixture(this, tmp.newFolder())
+            fx.holder.switchTo(demo)
+            fx.loadDemo()
+            val app = App(fx)
             app.createPlan()
             app.fx.prefs.setDemoMode(demo)
             app.fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
@@ -213,7 +255,7 @@ class CoachAgreementTest {
                 says("Here is a change to look at.")
             )
             val secrets = SecretStore(InMemoryPreferences(), Cipher).also { it.saveAnthropicKey("sk-ant-1") }
-            val store = ChatStore(InMemoryPreferences()).also { it.setConsent(true) }
+            val store = ChatStore(InMemoryPreferences(), InMemoryPreferences()).also { it.setConsent(true) }
             val preview = PendingPlanPreview()
             val vm = app.vm(llm, preview, secrets, store)
             vm.uiState.first { !it.loading }

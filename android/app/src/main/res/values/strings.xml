@@ -6,6 +6,9 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_you">You</string>
     <string name="nav_tab">%1$s tab</string>
+    <string name="demo_locked_title">You are in demo mode</string>
+    <string name="demo_locked_text">Exit the demo to delete your own data.</string>
+    <string name="demo_locked_exit">Exit the demo</string>
     <string name="demo_exit_failed">Couldn\'t leave demo mode. Please try again.</string>
     <string name="morning_report_channel">Morning report</string>
     <string name="morning_report_channel_description">Readiness and today\'s session once last night\'s sleep is in</string>

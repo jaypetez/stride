@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -28,6 +29,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.demo.DemoGuard
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.LocalDataCleaner
@@ -42,6 +44,7 @@ import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.entity.FuelProductEntity
 import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.datastore.DemoLockedException
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
@@ -244,6 +247,52 @@ class ExportAndWipeTest {
         assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))
         assertEquals(1, morning.jobsCancelled)
         assertEquals(1, morning.notificationsCancelled)
+    }
+
+    /** At startup the setting can say "demo" before the demo database is open: that already protects the real data. */
+    @Test
+    fun nothingIsDeletedWhileTheDemoSettingIsOn() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "s5.preferences_pb") }
+        val secrets = SecretStore(store, ReversingCipher, demoLock = DemoGuard(env.holder, env.prefs))
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        secrets.saveGarminKey(GARMIN_KEY, null)
+        secrets.saveAnthropicKey(ANTHROPIC_KEY)
+        env.prefs.setDemoMode(true)
+        val rows = env.db.activityDao().count()
+        val sync = FakeSync()
+        val morning = FakeMorning()
+        val eraser = RoomDataEraser(
+            env.context,
+            env.holder,
+            env.prefs,
+            secrets,
+            sync,
+            FakeHealthScheduling(),
+            morning.scheduling,
+            morning.notifier,
+            env.plans,
+            env.lock,
+            dispatcher
+        )
+        assertFailsWith<DemoLockedException> { eraser.wipeEverything() }
+        assertFailsWith<DemoLockedException> { eraser.clearSyncedData() }
+        assertFailsWith<DemoLockedException> { secrets.wipe() }
+        assertFailsWith<DemoLockedException> { secrets.clearGarminKey() }
+        assertFailsWith<DemoLockedException> { secrets.clearAnthropicKey() }
+        assertEquals(rows, env.db.activityDao().count())
+        assertEquals(GARMIN_KEY, secrets.apiKey())
+        assertEquals(ANTHROPIC_KEY, secrets.anthropicKey())
+        assertEquals(0, sync.cancelled)
+        assertEquals(0, morning.jobsCancelled)
+
+        env.prefs.setDemoMode(false)
+        secrets.clearAnthropicKey()
+        assertNull(secrets.anthropicKey())
+        eraser.wipeEverything()
+        assertEquals(0, env.db.activityDao().count())
+        assertNull(secrets.apiKey())
     }
 
     /**

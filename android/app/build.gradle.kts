@@ -111,6 +111,8 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.profileinstaller)
 
+    // Demo scenarios (docs/design/revamp/DEMO.md): debug builds only, checked by checkReleaseModules.
+    debugImplementation(project(":feature:debug"))
     debugImplementation(libs.leakcanary.android)
 
     testImplementation(project(":core:testing"))

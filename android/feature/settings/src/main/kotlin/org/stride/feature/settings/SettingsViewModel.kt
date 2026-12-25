@@ -206,11 +206,13 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.ExitDemo -> busy(UiText(R.string.settings_demo_removed)) { demo.exit() }
 
             SettingsEvent.TurnOffCoach -> launch {
-                secrets.clearAnthropicKey()
-                prefs.setCoachEnabled(false)
+                if (secrets.mayDelete()) {
+                    secrets.clearAnthropicKey()
+                    prefs.setCoachEnabled(false)
+                }
             }
 
-            SettingsEvent.DeleteClicked -> state.update { it.copy(confirmDelete = true) }
+            SettingsEvent.DeleteClicked -> launch { if (secrets.mayDelete()) state.update { it.copy(confirmDelete = true) } }
 
             SettingsEvent.DeleteDismissed -> state.update { it.copy(confirmDelete = false) }
 

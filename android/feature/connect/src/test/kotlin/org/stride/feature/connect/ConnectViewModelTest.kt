@@ -9,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -16,6 +17,7 @@ import org.junit.Test
 import org.stride.core.common.StrideResult
 import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.data.testing.flakyPreferences
+import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminError
@@ -31,12 +33,23 @@ class ConnectViewModelTest {
     private val clock = FakeStrideClock() // 2026-11-01
     private val today = LocalDate.of(2026, 11, 1)
 
-    private inner class Env {
+    /** A demo is on: every deletion is refused, and counted. */
+    private class DemoOn : DemoLock {
+        var refused = 0
+        override val refusals = emptyFlow<Unit>()
+
+        override suspend fun allowsDeleting(): Boolean {
+            refused++
+            return false
+        }
+    }
+
+    private inner class Env(lock: DemoLock? = null) {
         val garmin = FakeGarminClient()
         val sync = FakeSync()
         val eraser = FakeEraser()
         val secretsStore = InMemoryPreferences()
-        val secrets = SecretStore(secretsStore, TestCipher)
+        val secrets = SecretStore(secretsStore, TestCipher, demoLock = lock)
         val prefs = UserPreferences(InMemoryPreferences())
 
         fun vm(saved: SavedStateHandle = SavedStateHandle()) = ConnectViewModel(garmin, secrets, prefs, sync, eraser, clock, saved)
@@ -222,6 +235,26 @@ class ConnectViewModelTest {
         assertEquals(1, env.sync.cancelCalls)
         assertEquals(1, env.garmin.tokenCleared)
         assertEquals(1, env.eraser.cleared)
+    }
+
+    /** In a demo the key stays, no dialog opens, and a dialog left over from before deletes nothing either. */
+    @Test
+    fun disconnectIsRefusedInADemo() = runTest(main.testDispatcher) {
+        val lock = DemoOn()
+        val env = Env(lock)
+        env.secrets.saveGarminKey("k", today.plusDays(100))
+        val vm = env.vm()
+        vm.uiState.first { it.connected }
+        vm.onEvent(ConnectEvent.DisconnectClicked)
+        assertFalse(vm.uiState.value.showDisconnect)
+        vm.onEvent(ConnectEvent.DeleteSyncedDataChanged(true))
+        vm.onEvent(ConnectEvent.DisconnectConfirmed)
+        val state = vm.uiState.first { !it.disconnecting }
+        assertNull(state.error)
+        assertEquals(2, lock.refused)
+        assertEquals("k", env.secrets.apiKey())
+        assertEquals(0, env.sync.cancelCalls)
+        assertEquals(0, env.eraser.cleared)
     }
 
     /** AUD-032: disconnecting clears the persisted sync failure, since no sync will run to clear it. */

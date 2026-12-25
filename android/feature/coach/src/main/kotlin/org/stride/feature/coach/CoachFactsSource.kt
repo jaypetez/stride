@@ -97,7 +97,7 @@ class RepositoryCoachFactsSource @Inject constructor(
         }
     }
 
-    override fun holds(): Flow<IllnessKind> = adaptation.hold()
+    override fun holds(): Flow<IllnessKind> = adaptation.illness
 
     /**
      * The current VDOT is the one Fitness, the pace ladder and the plan resolve ([InsightsRepository.currentVdot]).

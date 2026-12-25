@@ -8,5 +8,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.application")
         configureApplication()
         configureQuality()
+        configureReleaseModuleCheck()
     }
 }

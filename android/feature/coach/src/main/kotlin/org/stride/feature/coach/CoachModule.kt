@@ -1,6 +1,8 @@
 package org.stride.feature.coach
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Binds
 import dagger.BindsOptionalOf
@@ -18,6 +20,7 @@ import okhttp3.OkHttpClient
 import org.stride.core.common.ApplicationScope
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.demo.DemoRows
 import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.datastore.resilientPreferencesDataStore
 import org.stride.core.navigation.CoachRoute
@@ -48,7 +51,10 @@ object CoachModule {
     @Provides
     @Singleton
     fun chatStore(@ApplicationContext context: Context, @ApplicationScope scope: CoroutineScope): ChatStore =
-        ChatStore(resilientPreferencesDataStore(scope, ChatStore.FILE_NAME) { context.preferencesDataStoreFile(ChatStore.FILE_NAME) })
+        ChatStore(file(context, scope, ChatStore.FILE_NAME), file(context, scope, ChatStore.DEMO_FILE_NAME))
+
+    private fun file(context: Context, scope: CoroutineScope, name: String): DataStore<Preferences> =
+        resilientPreferencesDataStore(scope, name) { context.preferencesDataStoreFile(name) }
 
     /** "Delete all data" deletes the conversations too. */
     @Provides
@@ -64,6 +70,10 @@ abstract class CoachBindings {
 
     @Binds
     abstract fun chatFactsSource(impl: RepositoryChatFactsSource): ChatFactsSource
+
+    @Binds
+    @IntoSet
+    abstract fun chatDemoReset(impl: ChatDemoReset): DemoRows
 
     @Binds
     abstract fun coachCheckIn(impl: PlanCoachCheckIn): CoachCheckIn

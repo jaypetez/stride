@@ -24,9 +24,12 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.stride.app.navigation.DeepLink
 import org.stride.app.navigation.NavigationTarget
+import org.stride.app.ui.DemoLockedDialog
 import org.stride.app.ui.StrideApp
+import org.stride.core.datastore.DemoLock
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
+import org.stride.core.navigation.LinkInterceptor
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.checkin.CheckInSheet
@@ -35,6 +38,12 @@ import org.stride.core.ui.checkin.CheckInSheet
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var entryProviderInstallers: Set<@JvmSuppressWildcards EntryProviderInstaller>
+
+    @Inject
+    lateinit var linkInterceptors: Set<@JvmSuppressWildcards LinkInterceptor>
+
+    @Inject
+    lateinit var demoLock: DemoLock
 
     private val viewModel: MainActivityViewModel by viewModels()
     private val checkIn: CheckInViewModel by viewModels()
@@ -82,6 +91,7 @@ class MainActivity : ComponentActivity() {
                             )
                             val sheet by checkIn.state.collectAsStateWithLifecycle()
                             CheckInSheet(state = sheet, onCheckIn = checkIn::checkIn, onDismiss = checkIn::close)
+                            DemoLockedDialog(refusals = demoLock.refusals, onExitDemo = viewModel::exitDemo)
                         }
                     }
                 }
@@ -106,6 +116,9 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(AndroidMorningReportNotifier.EXTRA_DISMISS, false)) {
             NotificationManagerCompat.from(this).cancel(AndroidMorningReportNotifier.NOTIFICATION_ID)
         }
+        // Reopened from Recents, Android replays the first intent: an interceptor must not act on it a second time.
+        val replayed = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!replayed && linkInterceptors.any { it.intercept(data.toString()) }) return NavigationTarget.Home
         return DeepLink.target(data.toString())
     }
 }

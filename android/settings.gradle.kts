@@ -57,3 +57,6 @@ include(":feature:connect")
 include(":feature:settings")
 include(":feature:coach")
 include(":feature:widget")
+
+// Debug builds only (debugImplementation in :app): demo scenarios and their switch.
+include(":feature:debug")

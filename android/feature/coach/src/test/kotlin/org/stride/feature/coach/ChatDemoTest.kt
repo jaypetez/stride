@@ -126,7 +126,7 @@ class ChatDemoTest {
         // Inside the plan, which starts on the next Monday.
         fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
         val adaptation = fx.adaptation()
-        val checkIn = PlanCoachCheckIn(adaptation)
+        val checkIn = PlanCoachCheckIn(adaptation, fx.holder)
         val source = fx.source(adaptation)
         suspend fun today() = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.TODAY))?.today)
         assertFalse(today().halted)
