@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { type WeekReviewInput, weekReview } from '../src/coach/week-review';
+import { REVIEW_PLAN, reviewProgress, reviewRun, reviewWellness } from './run-fixtures';
+
+const FULL = {
+  '2026-06-30': 'completed',
+  '2026-07-01': 'completed',
+  '2026-07-02': 'completed',
+  '2026-07-04': 'completed',
+  '2026-07-05': 'completed',
+} as const;
+const RUNS = [
+  reviewRun('2026-06-24', 10),
+  reviewRun('2026-06-30', 8),
+  reviewRun('2026-07-01', 9.4),
+  reviewRun('2026-07-02', 6),
+  reviewRun('2026-07-04', 6),
+  reviewRun('2026-07-05', 18),
+];
+const input = (over: Partial<WeekReviewInput> = {}): WeekReviewInput => ({
+  weekStart: '2026-06-29',
+  asOf: '2026-07-06',
+  plan: REVIEW_PLAN,
+  progress: reviewProgress(FULL),
+  activities: RUNS,
+  ...over,
+});
+
+describe('week review', () => {
+  it('counts rest days as something done', () => {
+    const r = weekReview(input());
+    expect(r.kept).toEqual({ done: 7, of: 7 });
+    expect(r.sessions).toMatchObject({ planned: 5, done: 5, restDaysPlanned: 2, restDaysTaken: 2 });
+    expect(r.headline).toBe('You did the whole week as planned.');
+    expect(r.lines[0]).toContain('2 rest days taken as planned');
+    expect(r.running).toMatchObject({ count: 5, distanceM: 47_400, plannedDistanceM: 47_500 });
+    expect(r.load.previousWeek).toBe(55);
+    expect(r.load.running).toBeUndefined();
+  });
+
+  it('names key sessions with their execution, and the three that matter next week', () => {
+    const r = weekReview(
+      input({
+        execution: {
+          '2026-07-01.0': { status: 'on_target', summary: 'All 5 faster parts were on target.' },
+        },
+      }),
+    );
+    expect(r.keySessions.map((s) => s.date)).toEqual(['2026-07-01', '2026-07-05']);
+    expect(r.keySessions[0].executionStatus).toBe('on_target');
+    expect(r.nextWeek?.sessions.map((s) => [s.date, s.why])).toEqual([
+      ['2026-07-07', 'easy_running'],
+      ['2026-07-08', 'faster_running'],
+      ['2026-07-12', 'race'],
+    ]);
+  });
+
+  it('compares sleep and resting heart rate with the runner, and needs enough days', () => {
+    const r = weekReview(input({ wellness: reviewWellness(50, 7.5, 54, 6.6) }));
+    expect(r.sleep).toMatchObject({ word: 'lower', normal: 7.5 });
+    expect(r.restingHr).toMatchObject({ word: 'higher', days: 7 });
+    expect(weekReview(input({ wellness: reviewWellness(50, 7.5, 50, 7.5).slice(-9) })).sleep).toBe(
+      undefined,
+    );
+  });
+
+  it('stops at today in a running week', () => {
+    const r = weekReview(
+      input({
+        asOf: '2026-07-01',
+        progress: reviewProgress({ '2026-06-30': 'completed' }),
+        activities: RUNS.slice(0, 2),
+      }),
+    );
+    expect(r.inProgress).toBe(true);
+    expect(r.kept).toEqual({ done: 2, of: 2 });
+    expect(r.sessions.toCome).toBe(4);
+    expect(r.headline).toBe('Everything planned so far is done.');
+  });
+
+  it('works without a plan, and carries a separate running load when there is one', () => {
+    const r = weekReview(
+      input({
+        plan: null,
+        progress: null,
+        activities: [
+          reviewRun('2026-06-30', 8, { runningLoad: 40 }),
+          reviewRun('2026-07-01', 20, { isRun: false }),
+        ],
+      }),
+    );
+    expect(r.hasPlan).toBe(false);
+    expect(r.otherActivities).toBe(1);
+    expect(r.load).toMatchObject({ total: 154, running: 40 });
+    expect(r.headline).toBe('1 run this week.');
+    expect(r.nextWeek).toBeUndefined();
+  });
+});
+
+describe('week review before the runs are matched', () => {
+  it('claims nothing about the plan', () => {
+    const r = weekReview(input({ progress: null }));
+    expect(r.headline).toBe('This week is not lined up with your plan yet.');
+    expect(r.sessions.toCome).toBe(5);
+  });
+});

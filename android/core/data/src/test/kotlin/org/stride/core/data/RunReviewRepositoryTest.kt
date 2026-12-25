@@ -1,0 +1,139 @@
+package org.stride.core.data
+
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.repository.RaceRepository
+import org.stride.core.data.repository.RunFeelRepository
+import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.database.toEntity
+import org.stride.core.model.RunFeel
+import org.stride.core.science.model.PlanSessionStatus
+
+/** The run page, the week review, the durability trend and post-run feel over Room. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RunReviewRepositoryTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private fun TestEnv.feels(d: CoroutineDispatcher) = RunFeelRepository(holder, clock, d)
+
+    private fun TestEnv.reviews(d: CoroutineDispatcher) = RunReviewRepository(
+        ActivityRepository(holder),
+        RaceRepository(holder, clock, d),
+        feels(d),
+        plans,
+        progress,
+        holder,
+        prefs,
+        clock,
+        d
+    )
+
+    /** A saved build plan whose first week was run in full; the clock is on week 2's Monday. */
+    private suspend fun TestEnv.weekOneRun() {
+        clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest.build(8))).plan
+        clock.instant = AFTER_WEEK_ONE
+        db.activityDao().upsert(planRuns(plan, before = LocalDate.parse("2026-11-09")).map { it.toEntity(clock.zone()) })
+        progress.refresh()
+    }
+
+    @Test
+    fun aRunAndItsPlannedSessionLinkToEachOther() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        env.weekOneRun()
+        val before = assertNotNull(env.progress.progress.first())
+        val reviews = env.reviews(dispatcher)
+
+        for (entry in before.entries.filter { it.activityId != null }) {
+            val id = entry.activityId!!.toLong()
+            val detail = assertNotNull(reviews.observeRunDetail(id).first())
+            assertEquals(entry.key, detail.session?.key)
+            assertEquals(id, reviews.observeRunOf(entry.key).first())
+            assertNotNull(detail.execution, "a matched run says how it went, here from its totals")
+        }
+        assertNull(reviews.observeRunDetail(-1).first())
+        assertNull(reviews.observeRunOf("2030-01-01.0").first())
+        assertEquals(before, env.progress.progress.first(), "reading never changes the matching")
+    }
+
+    @Test
+    fun theWeekReviewReadsTheStoredWeek() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        env.weekOneRun()
+        val review = env.reviews(dispatcher).observeWeekReview(LocalDate.parse("2026-11-02")).first()
+
+        assertEquals("You did the whole week as planned.", review.headline)
+        assertEquals(1.0, review.keptFraction)
+        assertTrue(review.nextSessions.size in 1..3)
+        val done = assertNotNull(env.progress.progress.first()).entries.count { it.status == PlanSessionStatus.COMPLETED }
+        assertTrue(done > 0)
+        assertEquals("2026-11-08", review.weekEnd)
+    }
+
+    @Test
+    fun theDemoSeasonHasADurabilityTrendAndSplits() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        val reviews = env.reviews(dispatcher)
+
+        val trend = reviews.durabilityTrend("2026-05-01", "2026-11-01")
+        assertTrue(trend.points.isNotEmpty() || trend.leftOut.isNotEmpty(), "the demo has long runs")
+        val run = env.db.activityDao().allChronological().last { it.hasStreams }
+        val detail = assertNotNull(reviews.observeRunDetail(run.id).first())
+        assertTrue(detail.splits.isNotEmpty())
+        assertTrue(detail.splits.all { it.fraction in 0.0..1.0 })
+        assertNull(detail.session, "no plan")
+        assertNull(detail.execution)
+    }
+
+    @Test
+    fun feelIsSavedReplacedAndRemoved() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val feels = env.feels(dispatcher)
+        assertNull(feels.observe(1).first())
+
+        feels.save(1, 7, "  Heavy legs  ")
+        assertEquals(RunFeel(1, 7, "Heavy legs", env.clock.now().toString()), feels.observe(1).first())
+        feels.save(1, null, "x".repeat(600))
+        val long = assertNotNull(feels.observe(1).first())
+        assertNull(long.effort)
+        assertEquals(RunFeel.MAX_NOTE_LENGTH, long.note?.length)
+
+        assertFailsWith<IllegalArgumentException> { feels.save(1, 11, null) }
+        assertFailsWith<IllegalArgumentException> { feels.save(1, 0, null) }
+        assertEquals(long, feels.observe(1).first(), "a refused entry changes nothing")
+
+        feels.save(1, null, "   ")
+        assertNull(feels.observe(1).first(), "an empty entry is removed")
+        feels.save(2, 3, null)
+        feels.delete(2)
+        assertNull(feels.observe(2).first())
+    }
+}

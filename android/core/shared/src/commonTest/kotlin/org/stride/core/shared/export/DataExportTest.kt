@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalDate
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.LoadMethod
+import org.stride.core.model.RunFeel
 import org.stride.core.shared.demo.DemoDataGenerator
 
 /** The export both apps write (MVP-021, IOS-050): one schema, built from the stored rows. */
@@ -34,7 +35,8 @@ class DataExportTest {
         laps = season.activities.flatMap { it.laps }.reversed(),
         wellness = season.wellness,
         dailyLoads = listOf(DailyLoadPoint("2026-11-01", 64.5, 40.0, 50.0, -10.0, acwr = 1.1)),
-        raceOverrides = listOf(ExportedRaceOverride(firstRun.activity.id, "confirmed", "2026-11-01T10:00:00Z"))
+        raceOverrides = listOf(ExportedRaceOverride(firstRun.activity.id, "confirmed", "2026-11-01T10:00:00Z")),
+        runFeels = listOf(RunFeel(firstRun.activity.id, effort = 7, note = "Heavy legs", updatedAt = "2026-11-01T10:00:00Z"))
     )
 
     @Test
@@ -69,6 +71,7 @@ class DataExportTest {
         assertEquals(season.wellness.size, summary.wellnessCount)
         assertEquals(1, summary.dailyLoadCount)
         assertEquals(1, summary.raceOverrideCount)
+        assertEquals(1, summary.runFeelCount)
         assertTrue(summary.demo)
         assertEquals(DataExport.build(request()), DataExport.JSON.decodeFromString(StrideExport.serializer(), json))
     }

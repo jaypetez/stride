@@ -1027,3 +1027,23 @@ that its value matches the code.
 | `LONG_RUN_WINDOW_WEEKS` | 12 weeks | coach/long-runs.ts | Long runs are counted over this many weeks |
 | `LONG_RUN_TOLERANCE` | 99% | coach/long-runs.ts | Share of the threshold a run needs to count as long (watch error) |
 | `WALK_HIKE_EASY_IF` | 0.5 | load.ts | Assumed intensity of a walk or hike without heart rate |
+| `DURABILITY_MIN_SEC` | 4,500 s | durability.ts | Shortest run checked for how it held up (75 min) |
+| `DURABILITY_SETTLE_SEC` | 600 s | durability.ts | Opening minutes left out, while heart rate still rises |
+| `DURABILITY_HOT_PCT` | 2% | durability.ts | A run slowed this much by heat is not comparable |
+| `DURABILITY_STOPPED_SHARE` | 10% | durability.ts | Share of time standing still that makes a run stop-start |
+| `DURABILITY_LONG_STOP_SEC` | 300 s | durability.ts | One stop this long lets heart rate recover |
+| `DURABILITY_SPEED_CV` | 0.1 | durability.ts | Minute-to-minute pace variation of a workout |
+| `DURABILITY_TREND_MIN_RUNS` | 4 runs | durability.ts | Comparable runs a trend needs |
+| `DURABILITY_TREND_POINTS` | 1.5 points | durability.ts | Smallest change that counts as a trend |
+| `MIN_MOVING_MPS` | 0.5 m/s | run-track.ts | Slower than this is standing still |
+| `MAX_RUN_MPS` | 8 m/s | run-track.ts | Faster than this is a GPS jump |
+| `GRADE_WINDOW_M` | 100 m | run-track.ts | Distance over which grade is measured |
+| `HILLY_GAIN_M_PER_KM` | 20 m/km | run-track.ts | Climb from which a long run counts as hilly |
+| `SPLIT_BAR_SPAN` | 0.5 | run-track.ts | How much slower than the fastest split gives the shortest bar |
+| `SPLIT_MIN_PART` | 5% | run-track.ts | A last split shorter than this share of the unit is dropped |
+| `SPLIT_LAP_TOLERANCE` | 2% | run-track.ts | Laps this close to the unit are used as splits |
+| `REVIEW_NORMAL_DAYS` | 28 days | coach/week-review.ts | Days before the week that make up "your normal" |
+| `REVIEW_NORMAL_MIN` | 7 readings | coach/week-review.ts | Readings "normal" needs |
+| `REVIEW_WEEK_MIN` | 3 readings | coach/week-review.ts | Readings the week needs |
+| `REVIEW_SLEEP_HOURS` | 0.5 h | coach/week-review.ts | Change in sleep worth a word |
+| `REVIEW_RESTING_HR_BPM` | 3 bpm | coach/week-review.ts | Change in resting heart rate worth a word |
