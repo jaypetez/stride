@@ -21,6 +21,7 @@ import {
   formatGoalAssessment,
   generatePlan,
   materializeSlotChoice,
+  PROPOSAL_MAX_TOKENS,
   PROSE_MAX_TOKENS,
   planVdot,
   SYSTEM_PROMPT,
@@ -97,6 +98,7 @@ describe('coach LLM path (injected fake LLM)', () => {
 describe('prose output cap', () => {
   it('leaves room to think: every prose call asks for the shared cap', async () => {
     const caps: Record<string, number> = {};
+    let proposalCap = 0;
     const message = {
       content: [{ type: 'text', text: 'PROSE' }],
       stop_reason: 'end_turn',
@@ -105,7 +107,10 @@ describe('prose output cap', () => {
     const client: AnthropicLike = {
       messages: {
         create: async () => ({ ...message, content: [{ type: 'text', text: '[]' }] }),
-        parse: async () => ({ stop_reason: 'refusal', content: [], usage: {} }),
+        parse: async (params) => {
+          proposalCap = params.max_tokens;
+          return { stop_reason: 'refusal', content: [], usage: {} };
+        },
         stream: (params) => {
           expect(params.thinking).toEqual({ type: 'adaptive' });
           caps[Object.keys(caps).length] = params.max_tokens;
@@ -135,6 +140,9 @@ describe('prose output cap', () => {
     });
     expect([next.rationale, plan.summary]).toEqual(['PROSE', 'PROSE']);
     expect(Object.values(caps)).toEqual([PROSE_MAX_TOKENS, PROSE_MAX_TOKENS, PROSE_MAX_TOKENS]);
+    // A 24-week plan's JSON alone is about 16,500 characters.
+    expect(proposalCap).toBe(PROPOSAL_MAX_TOKENS);
+    expect(proposalCap).toBeGreaterThan(2 * (16_500 / 3));
   });
 });
 
