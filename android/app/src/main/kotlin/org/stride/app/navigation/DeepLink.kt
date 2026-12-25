@@ -194,12 +194,18 @@ object DeepLink {
     private fun you(segments: List<String>): NavigationTarget? {
         val route: NavKey? = when (segments.firstOrNull()) {
             null -> return NavigationTarget(TopLevelDestination.You)
+
             "profile" -> ProfileEditRoute.takeIf { segments.size == 1 }
+
             "licences" -> LicencesRoute.takeIf { segments.size == 1 }
+
             "garmin" -> ConnectGarminRoute.takeIf { segments.size == 1 }
+
             "health" -> return NavigationTarget(TopLevelDestination.You, path = listOf(ConnectionsRoute, ConnectHealthRoute))
                 .takeIf { segments.size == 1 }
+
             "methods" -> methods(segments.drop(1))
+
             else -> youPage(segments[0]).takeIf { segments.size == 1 }
         }
         return route?.let { NavigationTarget(TopLevelDestination.You, path = listOf(it)) }

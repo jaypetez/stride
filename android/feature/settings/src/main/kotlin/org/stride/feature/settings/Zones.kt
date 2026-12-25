@@ -86,7 +86,9 @@ internal fun ZoneTable(zones: Zones, units: UnitSystem, modifier: Modifier = Mod
                         stringResource(R.string.settings_zones_pace, Format.paceUnit(units)),
                         style = MaterialTheme.typography.titleSmall
                     )
-                    zones.pace.forEach { ZoneRow(it.label.name, it.name, it.range(units, last = it == zones.pace.last()), colors[it.zone - 1]) }
+                    zones.pace.forEach {
+                        ZoneRow(it.label.name, it.name, it.range(units, last = it == zones.pace.last()), colors[it.zone - 1])
+                    }
                 }
             }
         }
@@ -107,7 +109,9 @@ private fun PaceZone.range(units: UnitSystem, last: Boolean): String {
     return when {
         // The engine closes the fastest zone with a speed nobody runs at.
         last -> stringResource(R.string.settings_zones_faster, slow)
+
         minSpeedMps <= NO_LOWER_SPEED -> stringResource(R.string.settings_zones_slower, fast)
+
         else -> stringResource(R.string.settings_zones_between, slow, fast)
     }
 }

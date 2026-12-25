@@ -35,7 +35,13 @@ class CheckInViewModel @Inject constructor(private val adaptation: PlanAdaptatio
 
     fun open() {
         viewModelScope.launch {
-            if (adaptation.state.first() == null) messageChannel.send(R.string.checkin_needs_plan) else sheet.value = CheckInState(open = true)
+            if (adaptation.state.first() ==
+                null
+            ) {
+                messageChannel.send(R.string.checkin_needs_plan)
+            } else {
+                sheet.value = CheckInState(open = true)
+            }
         }
     }
 
