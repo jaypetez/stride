@@ -20,8 +20,9 @@ fun IllnessKind.allows(next: WorkoutSuggestion, phase: CheckInPhase? = null): Bo
 
     IllnessKind.CARDIAC -> false
 
-    IllnessKind.SYSTEMIC -> next.type == WorkoutType.REST ||
-        (phase == CheckInPhase.EASY && (next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY))
+    IllnessKind.SYSTEMIC ->
+        next.type == WorkoutType.REST ||
+            (phase == CheckInPhase.EASY && (next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY))
 
     IllnessKind.ABOVE_NECK -> when (next.type) {
         WorkoutType.REST -> true

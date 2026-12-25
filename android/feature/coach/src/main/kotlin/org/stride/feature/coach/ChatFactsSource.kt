@@ -198,9 +198,10 @@ class RepositoryChatFactsSource @Inject constructor(
 
     /**
      * Today as the Today screen shows it. The last check-in counts: a fresh [PlanAdaptation.todayView] would publish a
-     * view without it, and so lift a halt or an illness the runner reported.
+     * view without it, and so lift a halt or an illness the runner reported. What was reported is left out.
      */
-    private suspend fun todayAsShown(): TodayAdaptation? = (adaptation.state.first()?.today ?: adaptation.todayView())?.withoutHealthAnswer()
+    private suspend fun todayAsShown(): TodayAdaptation? =
+        (adaptation.state.first()?.today ?: adaptation.todayView())?.withoutHealthAnswer()
 
     /** Every stored activity with its local day, newest first. */
     private suspend fun recent(units: UnitSystem): List<Pair<String, ActivityFacts>> =
