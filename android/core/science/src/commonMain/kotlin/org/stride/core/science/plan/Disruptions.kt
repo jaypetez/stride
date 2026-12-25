@@ -763,14 +763,18 @@ internal class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
 private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
     val week = p.weeks.find { it.weekNumber == v.weekNumber } ?: return false
     fun kept(d: PlanDay) = !editable(planDayDate(p, week, d), d, asOf, ran)
-    if (week.days.all(::kept)) return true
     val at = findingDay(v.message)
-    if (at != null) return week.days.find { it.day == at }?.let(::kept) ?: false
-    if (v.rule != RULE_LONG) return false
-    // The first of the longest runs, as in the TS loop.
-    return week.days.flatMap { d -> d.sessions.map { d to it } }
-        .maxByOrNull { (_, s) -> if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0) }
-        ?.let { (d, _) -> kept(d) } ?: false
+    val about = when {
+        at != null -> week.days.find { it.day == at }
+
+        // The first of the longest runs, as in the TS loop.
+        v.rule == RULE_LONG -> week.days.flatMap { d -> d.sessions.map { d to it } }
+            .maxByOrNull { (_, s) -> if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0) }
+            ?.first
+
+        else -> null
+    }
+    return week.days.all(::kept) || (about != null && kept(about))
 }
 
 /**

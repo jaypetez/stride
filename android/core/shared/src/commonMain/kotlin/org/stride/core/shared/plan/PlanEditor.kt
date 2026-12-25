@@ -249,7 +249,10 @@ object PlanEditor {
             title = r.summary,
             message = when (r.status) {
                 PlanEditStatus.READY -> "This fits your plan."
-                PlanEditStatus.ADJUSTED -> "On its own this would be too much, so some running is eased to make it safe."
+
+                PlanEditStatus.ADJUSTED ->
+                    "As asked, this would break a training limit, so some other running is eased to keep the plan safe."
+
                 PlanEditStatus.REFUSED -> r.reason ?: CANNOT_KEEP
             },
             limits = r.broken.map(::limitText),
