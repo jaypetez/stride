@@ -240,7 +240,7 @@ tags:
 - openLink: "stride://debug/demo/race-day"
 - tapOn:
     id: "nav.plan"
-# The plan tab keeps the page that was open, and the tour left it on Paces.
+# The Plan tab keeps the part that was open, which is the paces since the photographs above.
 - extendedWaitUntil:
     visible:
       id: "plan.segment.week"
