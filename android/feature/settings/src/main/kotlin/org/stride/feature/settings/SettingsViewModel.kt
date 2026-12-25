@@ -173,7 +173,7 @@ sealed interface SettingsEffect {
 @Suppress("LongParameterList") // one injected collaborator per Settings section
 class SettingsViewModel @Inject constructor(
     private val prefs: UserPreferences,
-    secrets: SecretStore,
+    private val secrets: SecretStore,
     private val sync: SyncScheduler,
     private val morningReport: MorningReportScheduling,
     private val demo: DemoController,

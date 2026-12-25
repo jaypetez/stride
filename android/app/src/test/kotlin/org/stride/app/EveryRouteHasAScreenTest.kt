@@ -79,7 +79,9 @@ class EveryRouteHasAScreenTest {
     @Test
     fun theListIsComplete() {
         val source = File("../core/navigation/src/main/kotlin/org/stride/core/navigation/StrideRoutes.kt").readText()
-        val declared = Regex("""^data (?:object|class) (\w+Route)\b""", RegexOption.MULTILINE).findAll(source).map { it.groupValues[1] }.toSet()
+        val declared = Regex("""^data (?:object|class) (\w+Route)\b""", RegexOption.MULTILINE).findAll(source).map {
+            it.groupValues[1]
+        }.toSet()
         assertEquals(declared, routes.map { it::class.simpleName }.toSet())
     }
 }
