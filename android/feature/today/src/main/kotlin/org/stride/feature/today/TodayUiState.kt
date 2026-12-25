@@ -1,7 +1,6 @@
 package org.stride.feature.today
 
-import org.stride.core.shared.metrics.localDate
-import kotlinx.datetime.TimeZone
+import org.stride.core.shared.today.ranToday
 import androidx.compose.runtime.Immutable
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.sync.SyncProgress
@@ -82,6 +81,6 @@ internal fun todayContent(now: TodaySnapshot): TodayContent? {
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,
         planUnreadable = now.saved is SavedPlan.Unreadable,
-        ranToday = data.lastRun?.activity?.localDate(TimeZone.currentSystemDefault()) == data.today
+        ranToday = data.ranToday
     )
 }

@@ -1,5 +1,7 @@
 package org.stride.core.shared.today
 
+import org.stride.core.shared.metrics.localDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import org.stride.core.science.model.PlanProgress
@@ -117,6 +119,9 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
         else -> suggestion(data, changed, imperial)
     }
 }
+
+/** The last run was today: a suggestion is then for the next one. */
+val TodayData.ranToday: Boolean get() = lastRun?.activity?.localDate(TimeZone.currentSystemDefault()) == today
 
 private fun suggestion(data: TodayData, change: SessionChange?, imperial: Boolean): TodayAnswer {
     // What the check-in allows today, said beside whatever stays; what it rules out is never named.
