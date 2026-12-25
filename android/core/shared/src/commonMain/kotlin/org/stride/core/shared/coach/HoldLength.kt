@@ -58,8 +58,10 @@ private val VAGUE = Regex(
 private val RUN_VERB = Regex("""\b(?:run|jog|cover)\b""")
 
 /** Past the length it is written with. "No more than 45 minutes" is not. */
-private val OR_MORE = Regex("""\b(?:over|at least|above|beyond|past|minimum|another|twice|again|each way|or more|plus)\b|\d ?\+|""" +
-    """\b(?:no|not|never|don't)(?: \w+){0,3} (?:less than|under)\b""")
+private val OR_MORE = Regex(
+    """\b(?:over|at least|above|beyond|past|minimum|another|twice|again|each way|or more|plus)\b|\d ?\+|""" +
+        """\b(?:no|not|never|don't)(?: \w+){0,3} (?:less than|under)\b"""
+)
 private val MORE_THAN = Regex("""\bmore than\b""")
 private val NO_MORE_THAN = Regex("""\b(?:no|(?:not|never|avoid|don't)(?: \w+){0,3}) more than\b""")
 

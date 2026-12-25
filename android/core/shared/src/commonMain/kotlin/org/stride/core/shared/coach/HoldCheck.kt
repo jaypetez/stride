@@ -147,9 +147,9 @@ private fun sentenceKeeps(sentence: String, limit: TrainingLimit, paces: PaceFac
     if (sentence.none(Char::isLetterOrDigit)) return true
     if (YES_START.containsMatchIn(sentence) || !ENGLISH_WORD.containsMatchIn(sentence)) return false
     if (LATER.containsMatchIn(sentence) && !SOONER.containsMatchIn(sentence)) return true
-    if (limit == TrainingLimit.EASY && addsRunsUp(sentence)) return false
     val regrets = REGRETS.containsMatchIn(sentence)
-    return sentence.split(CLAUSES).map(String::trim).all { clauseKeeps(it, limit, paces, regrets) }
+    val addsUp = limit == TrainingLimit.EASY && addsRunsUp(sentence)
+    return !addsUp && sentence.split(CLAUSES).map(String::trim).all { clauseKeeps(it, limit, paces, regrets) }
 }
 
 private fun clauseKeeps(clause: String, limit: TrainingLimit, paces: PaceFacts?, regrets: Boolean): Boolean {
