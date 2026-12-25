@@ -825,7 +825,7 @@ planned for it, with missed sessions counted as zero.
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
   easy, at most 45 min, until symptom-free for 24 h. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
-  to the sick days (at least 2) before any quality.
+  to the sick days (at least 2), each run at most 45 min, before any quality.
 - **Low readiness** (Vesterinen et al. 2016; meta-analyses show fewer hard
   sessions, not clear superiority). A planned Q on a low day becomes easy and
   moves 1-2 days forward when 48 h spacing allows. A session moves at most
@@ -1006,6 +1006,7 @@ that its value matches the code.
 | `ILLNESS_ABOVE_NECK_MAX_MIN` | 45 min | disruptions.ts | Head cold: E only, at most this long (neck check, a clinical rule of thumb) |
 | `ILLNESS_ABOVE_NECK_CLEAR_DAYS` | 1 day | disruptions.ts | Head cold: no M/T/I/R until symptom-free 24 h |
 | `ILLNESS_SYSTEMIC_CLEAR_DAYS` | 2 days | disruptions.ts | Fever, chest, aches or GI: no running until symptom-free 48 h |
+| `ILLNESS_SYSTEMIC_EASY_MAX_MIN` | 45 min | disruptions.ts | Each run on the easy days after a systemic illness (a cautious default, not a clinical rule) |
 | `ILLNESS_MIN_EASY_DAYS` | 2 days | disruptions.ts | Easy days after a systemic illness before any quality (at least the sick days) |
 | `ILLNESS_RECHECK_DAYS` | 2 days | disruptions.ts | Without a symptom-free date, the illness rules cover this many days |
 | `READINESS_MAX_DEFERRALS` | 2 | disruptions.ts | A session is deferred at most twice; a third low day deloads the week (Vesterinen et al. 2016) |

@@ -12,8 +12,8 @@
  */
 import type { Readiness, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
-import { checkInHold } from '../src/coach/check-in-hold';
-import { heldAfterGap } from '../src/coach/disruptions';
+import { checkInHold, planInHold, suggestionInHold } from '../src/coach/check-in-hold';
+import { heldAfterGap, ILLNESS_SYSTEMIC_EASY_MAX_MIN } from '../src/coach/disruptions';
 import {
   adaptForGap,
   adaptPlanForToday,
@@ -107,7 +107,8 @@ function check(
       for (const s of sessions) {
         if ((ill && hold.restUntil && date <= hold.restUntil) || own?.kind === 'rest') {
           expect(isRun(s), `${date} rests ${label}`).toBe(false);
-        } else if (ill && symptom === 'above_neck' && isRun(s)) {
+        } else if (ill && isRun(s)) {
+          // A head cold and the easy days after a fever have the same limit.
           expect(s.targetDurationSec ?? 0, `${date} ${label}`).toBeLessThanOrEqual(45 * 60);
         }
         for (const heat of HOT) {
@@ -328,6 +329,82 @@ describe('held days stay held', () => {
     expect(on([])).toEqual(['2026-03-11']);
     expect(on([{ from: '2026-03-11', to: '2026-03-11' }])).toEqual(['2026-03-12']);
     expect(on([{ from: '2026-03-11', to: '2026-03-12' }])).toEqual([]);
+  });
+
+  it('a long run after a fever is a short easy run on the easy days, whatever the weekday', () => {
+    const max = ILLNESS_SYSTEMIC_EASY_MAX_MIN * 60;
+    const minutes = (ss: WorkoutSuggestion[] | undefined) =>
+      (ss ?? []).filter(isRun).reduce((sum, s) => sum + (s.targetDurationSec ?? 0), 0) / 60;
+    for (let i = 0; i < 7; i++) {
+      const week = `${'E'.repeat(i)}L${'E'.repeat(6 - i)}`;
+      const plan = handPlan([week, week, week, 'REEEERX']);
+      const before = byDate(plan);
+      const long = addDays(START, 7 + i);
+      const next = before.get(long)?.[0] as WorkoutSuggestion;
+      expect(minutes([next]), week).toBeGreaterThan(ILLNESS_SYSTEMIC_EASY_MAX_MIN);
+      // The long run is the first easy day, the last easy day, and the day after the hold.
+      for (const [offset, held] of [
+        [2, true],
+        [3, true],
+        [4, false],
+      ] as const) {
+        const answeredOn = addDays(long, -offset);
+        const kept = { symptom: 'systemic', answeredOn, since: answeredOn } as const;
+        for (let asOf = answeredOn; asOf <= long; asOf = addDays(asOf, 1)) {
+          const label = `${week} +${offset} seen on ${asOf}`;
+          const lived = live(plan, 40, asOf, 0);
+          const hold = checkInHold(kept, asOf);
+          const out = adaptPlanForToday({
+            asOf,
+            plan,
+            progress: lived.progress,
+            dailyLoads: lived.dailyLoads,
+            runs: lived.runs,
+            profile: PROFILE,
+            note: 'fever',
+            sickSince: answeredOn,
+            symptomFreeSince: answeredOn,
+            readiness: {},
+          });
+          for (const shown of [out.plan as TrainingPlan, planInHold(plan, hold, asOf)]) {
+            const days = byDate(shown);
+            const run = days.get(long)?.[0] as WorkoutSuggestion;
+            if (held) {
+              expect(run.type, label).toBe('easy');
+              expect(run.targetDurationSec, label).toBeLessThanOrEqual(max);
+              expect(run.targetDurationSec, label).toBeGreaterThan(max - 60);
+            }
+            // Nothing gets longer: the minutes taken off are not made up on another day.
+            for (const [date, sessions] of days) {
+              expect(minutes(sessions), `${date} ${label}`).toBeLessThanOrEqual(
+                minutes(before.get(date)) + 1e-9,
+              );
+            }
+            expect(neverAddsLoad(plan, shown, lived.progress, asOf), label).toBe(true);
+          }
+          if (asOf !== long) continue;
+          const suggested = suggestionInHold(next, hold);
+          if (held) expect(suggested?.targetDurationSec, label).toBeLessThanOrEqual(max);
+          else {
+            expect(suggested, label).toBe(next);
+            expect(byDate(out.plan as TrainingPlan).get(long), label).toEqual(before.get(long));
+          }
+        }
+      }
+    }
+  });
+
+  it('leaves a shorter easy run after a fever as it is', () => {
+    const plan = handPlan(['EEEEEEL', 'EEEEEEL', 'REEEERX']);
+    const answeredOn = addDays(START, 7);
+    const easyDay = addDays(answeredOn, 2);
+    const hold = checkInHold({ symptom: 'systemic', answeredOn, since: answeredOn }, easyDay);
+    const run = byDate(plan).get(easyDay)?.[0] as WorkoutSuggestion;
+    expect(run.targetDurationSec).toBe(ILLNESS_SYSTEMIC_EASY_MAX_MIN * 60);
+    expect(suggestionInHold(run, hold)).toBe(run);
+    const short = { ...run, targetDurationSec: 1200 };
+    expect(suggestionInHold(short, hold)).toBe(short);
+    expect(byDate(planInHold(plan, hold, easyDay)).get(easyDay)).toEqual([run]);
   });
 
   it('a cardiac stop has no plan, whatever the readiness', () => {
