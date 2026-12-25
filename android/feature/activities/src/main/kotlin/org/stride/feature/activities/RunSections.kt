@@ -282,7 +282,7 @@ private fun SplitRow(split: SplitView, unit: String, modifier: Modifier = Modifi
     val motion = StrideTheme.motion
     var grown by remember { mutableStateOf(motion.isReduced) }
     LaunchedEffect(Unit) { grown = true }
-    val length by animateFloatAsState(if (grown) row.fraction.toFloat() else 0f, motion.timed(StrideMotion.CHART_MILLIS), label = "split")
+    val length by animateFloatAsState(if (grown) row.fraction.toFloat() else 0f, motion.timed(StrideMotion.CHART_MILLIS))
     val spoken = listOfNotNull("${row.label} $unit", "${row.paceText} /$unit", band, row.heartRateText).joinToString(", ")
     Row(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
