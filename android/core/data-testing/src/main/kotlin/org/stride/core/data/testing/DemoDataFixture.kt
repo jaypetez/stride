@@ -65,7 +65,6 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val runReviews = RunReviewRepository(
         activities,
-        wellness,
         races,
         RunFeelRepository(holder, clock, dispatcher),
         plans,
