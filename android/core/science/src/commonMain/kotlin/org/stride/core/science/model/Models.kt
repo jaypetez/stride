@@ -1,5 +1,7 @@
 package org.stride.core.science.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -354,7 +356,42 @@ data class TrainingPlan(
     /** PLAN-031: why the plan was last re-planned (free text, at most 500 chars). */
     val replanReason: String? = null,
     /** PLAN-032: every change of the training VDOT during the plan, oldest first; null = none yet. Modelled only. */
-    val checkpoints: List<PlanCheckpoint>? = null
+    val checkpoints: List<PlanCheckpoint>? = null,
+    /** Races inside the plan, oldest first; every re-plan keeps them. Null = none. */
+    val tuneUps: List<TuneUpRace>? = null,
+    /** Days off and easy days a re-plan must keep. Null = none. */
+    val holds: List<PlanHold>? = null
+)
+
+/** A race inside a plan, run before the goal race (never the goal race itself). Mirrors coach.ts#TuneUpRace. */
+@Serializable
+data class TuneUpRace(
+    /** Race day (YYYY-MM-DD). */
+    val date: String,
+    val distanceM: Double,
+    val name: String? = null
+)
+
+/**
+ * Days a plan must keep off, easy or shorter, whatever a later re-plan builds there: time off the athlete asked for,
+ * or the days after a pain check-in. A hold only ever takes running away. Mirrors coach.ts#PlanHold.
+ */
+@Serializable
+data class PlanHold(
+    /** First and last day (YYYY-MM-DD), both included. */
+    val from: String,
+    val to: String,
+    val kind: PlanHoldKind,
+    /** The share of each planned run that stays (easy and light); null = all of it. */
+    val share: Double? = null,
+    val cause: PlanHoldCause,
+    /**
+     * True once the runner deleted the answer behind it: the hold works as before, and no text says its cause. Null
+     * otherwise. Only on the phone; the TypeScript schema has no such field.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val unnamed: Boolean? = null
 )
 
 /**

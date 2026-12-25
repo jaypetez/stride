@@ -1,7 +1,9 @@
 package org.stride.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,14 +14,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.stride.core.data.healthconnect.HealthConnectAccess
-import org.stride.core.data.healthconnect.HealthConnectAvailability
 import org.stride.core.data.healthconnect.HealthConnectFailure
-import org.stride.core.data.healthconnect.HealthConnectPermission
+import org.stride.core.datastore.UserSettings
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.Sex
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.Zones
+import org.stride.core.science.zones.computeHrZones
+import org.stride.core.science.zones.computePaceZones
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -43,96 +47,113 @@ class SettingsScreenshotTest {
         version = "0.1.0-mvp"
     )
 
-    @Test fun connected() = snap("settings_connected", false) {
-        SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {}, healthConnect = {
-            HealthConnectCard(HealthConnectUiState(loaded = true, access = access()), onToggle = {}, onOpen = {}, onGet = {})
-        })
-    }
+    private val goal = youGoal(LocalDate.of(2026, 11, 1), UserSettings(profile = profile), plan = null)
 
-    @Test
-    fun demoAndCoach() = snap("settings_demo", true) {
-        SettingsScreen(state.copy(garminConnected = false, demoMode = true, coachEnabled = true), onEvent = {
-        }, onNavigate = {}, onExport = {})
-    }
+    @Test fun you() = hub("you", state, dark = true)
 
-    @Test
-    fun keyRejected() = snap("settings_rejected", false) {
-        SettingsScreen(state.copy(garminKeyRejected = true), onEvent = {}, onNavigate = {}, onExport = {})
-    }
+    @Test fun youLight() = hub("you_light", state)
 
-    @Test
-    fun deleteDialog() = snap("settings_delete", false) {
-        SettingsScreen(state.copy(confirmDelete = true), onEvent = {}, onNavigate = {}, onExport = {})
-    }
+    @Test fun youNoGoal() = hub(
+        "you_no_goal",
+        SettingsUiState(loading = false, profile = AthleteProfile(name = "Ada", birthYear = 1990)),
+        goal = YouGoal(loaded = true)
+    )
 
-    @Test
-    fun profileEdit() = snap("profile_edit", false) {
-        ProfileEditScreen(
-            ProfileEditUiState(loading = false, form = ProfileFormState.from(profile).copy(raceDate = LocalDate.of(2027, 3, 14))),
-            onChange = {},
-            onSave = {},
-            onBack = {}
-        )
-    }
+    @Test fun youDemo() = hub("you_demo", state.copy(demoMode = true, coachEnabled = true), dark = true)
+
+    @Test fun youKeyRejected() = hub("you_rejected", state.copy(garminKeyRejected = true))
+
+    @Test fun youKeyExpiring() = hub("you_expiring", state.copy(garminKeyDaysLeft = 9), dark = true)
 
     /** AUD-032: settings could not be read. */
-    @Test fun error() = snap("settings_error", false) {
-        SettingsScreen(SettingsUiState(loading = false, loadFailed = true), onEvent = {}, onNavigate = {}, onExport = {})
-    }
+    @Test fun youError() = hub("you_error", SettingsUiState(loading = false, loadFailed = true))
 
     /** AUD-035: large text and right-to-left. */
-    @Test fun connectedFont150() = snap("settings_connected_font150", false, ScreenshotVariant.FONT_150) {
-        SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {})
+    @Test fun youFont200() = hub("you_font200", state, variant = ScreenshotVariant.FONT_200)
+
+    @Test fun youRtl() = hub("you_rtl", state, variant = ScreenshotVariant.RTL)
+
+    @Test fun appearance() = snap("you_appearance", true) { AppearanceScreen(state, onEvent = {}, onBack = {}) }
+
+    @Test fun appearanceFont200() = snap("you_appearance_font200", false, ScreenshotVariant.FONT_200) {
+        AppearanceScreen(state, onEvent = {}, onBack = {})
     }
 
-    @Test fun connectedRtl() = snap("settings_connected_rtl", false, ScreenshotVariant.RTL) {
-        SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {})
+    @Test fun notifications() = snap("you_notifications", false) {
+        NotificationsScreen(state.copy(morningReportEnabled = true), onEvent = {}, onPhoneSettings = {}, onBack = {})
     }
 
-    /** INTEG-015: Health Connect in You: everything allowed, some parts refused, missing, and off after a refusal. */
-    @Test fun healthConnectOn() = healthSnap("health_connect_on", health)
+    @Test fun connections() = connections("you_connections", healthy, dark = true)
 
-    @Test fun healthConnectPartlyAllowed() = healthSnap(
-        "health_connect_partly_allowed",
-        health.copy(access = access(HealthConnectPermission.RUNS, HealthConnectPermission.DISTANCE, HealthConnectPermission.RESTING_HR))
+    @Test fun connectionsNone() = connections("you_connections_none", SettingsUiState(loading = false))
+
+    @Test fun connectionsTrouble() = connections(
+        "you_connections_trouble",
+        healthy.copy(garminKeyRejected = true, healthConnectFailure = HealthConnectFailure.NO_PERMISSION)
     )
 
-    /** An older Health Connect: no past data or background access to allow. */
-    @Test fun healthConnectWithoutExtras() = healthSnap(
-        "health_connect_without_extras",
-        health.copy(access = health.access.let { it.copy(requested = it.requested - extras, granted = it.granted - extras) })
-    )
+    @Test fun connectionsRtl() = connections("you_connections_rtl", healthy, variant = ScreenshotVariant.RTL)
 
-    private val extras = setOf(HealthConnectPermission.HISTORY, HealthConnectPermission.BACKGROUND)
+    @Test fun connectionsFont200() = connections("you_connections_font200", healthy, variant = ScreenshotVariant.FONT_200)
 
-    @Test fun healthConnectUpdate() = healthSnap(
-        "health_connect_update",
-        HealthConnectUiState(loaded = true, access = HealthConnectAccess(HealthConnectAvailability.UPDATE_REQUIRED))
-    )
+    @Test fun data() = data("you_data", state, dark = true)
 
-    @Test fun healthConnectRefused() = healthSnap(
-        "health_connect_refused",
-        HealthConnectUiState(loaded = true, access = access(), noticeRes = R.string.health_connect_nothing_allowed)
-    )
+    @Test fun dataLight() = data("you_data_light", state)
 
-    @Test fun healthConnectFailed() = healthSnap("health_connect_failed", health.copy(failure = HealthConnectFailure.UNEXPECTED))
+    @Test fun deleteDialog() = data("you_delete", state.copy(confirmDelete = true))
 
-    private val health = HealthConnectUiState(
-        loaded = true,
-        enabled = true,
-        access = access(*HealthConnectPermission.entries.toTypedArray()),
-        lastRead = Instant.parse("2026-11-01T07:00:00Z"),
-        zone = ZoneOffset.UTC
-    )
+    @Test fun about() = snap("you_about", true) { AboutScreen(state, onEvent = {}, onNavigate = {}, onBack = {}) }
 
-    private fun access(vararg granted: HealthConnectPermission) =
-        HealthConnectAccess(HealthConnectAvailability.AVAILABLE, HealthConnectPermission.entries.toSet(), granted.toSet())
-
-    private fun healthSnap(name: String, health: HealthConnectUiState) = snap(name, false) {
-        Box(Modifier.padding(16.dp)) { HealthConnectCard(health, onToggle = {}, onOpen = {}, onGet = {}) }
-    }
+    @Test fun aboutLight() = snap("you_about_light", false) { AboutScreen(state, onEvent = {}, onNavigate = {}, onBack = {}) }
 
     @Test fun licences() = snap("licences", false) { LicencesScreen(onBack = {}) }
+
+    private val edit = ProfileEditUiState(loading = false, form = ProfileFormState.from(profile))
+    private val zones = Zones(computeHrZones(168.0, 188.0), computePaceZones(3.8))
+
+    @Test fun profileEdit() = snap("profile_edit", false) {
+        ProfileEditScreen(edit, onChange = {}, onSave = {}, onBack = {}, zones = zones)
+    }
+
+    @Test fun zones() = snap("profile_zones", true) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { ZoneTable(zones, UnitSystem.METRIC) }
+    }
+
+    @Test fun zonesNone() = snap("profile_zones_none", false) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { ZoneTable(Zones(), UnitSystem.METRIC) }
+    }
+
+    @Test fun goalRace() = snap("you_goal", true) {
+        GoalScreen(edit, planHasRace = false, onChange = {}, onSave = {}, onBack = {})
+    }
+
+    @Test fun goalRaceWithPlan() = snap("you_goal_plan", false) {
+        GoalScreen(edit, planHasRace = true, onChange = {}, onSave = {}, onBack = {})
+    }
+
+    private val healthy = state.copy(
+        garminKeyDaysLeft = 120,
+        healthConnectOn = true,
+        healthConnectLastRead = Instant.parse("2026-11-01T06:45:00Z")
+    )
+
+    private fun hub(
+        name: String,
+        state: SettingsUiState,
+        goal: YouGoal = this.goal,
+        dark: Boolean = false,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT
+    ) = snap(name, dark, variant) { YouScreen(state, goal, onNavigate = {}, onRetry = {}) }
+
+    private fun connections(
+        name: String,
+        state: SettingsUiState,
+        dark: Boolean = false,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT
+    ) = snap(name, dark, variant) { ConnectionsScreen(state, onEvent = {}, onNavigate = {}, onBack = {}) }
+
+    private fun data(name: String, state: SettingsUiState, dark: Boolean = false) =
+        snap(name, dark) { DataPrivacyScreen(state, onEvent = {}, onExport = {}, onBack = {}) }
 
     private fun snap(
         name: String,

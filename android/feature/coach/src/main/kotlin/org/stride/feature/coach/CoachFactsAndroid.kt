@@ -2,6 +2,7 @@ package org.stride.feature.coach
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.data.insights.TodayInsights
@@ -10,6 +11,8 @@ import org.stride.core.model.ActivityDetail
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.MetricFacts
+import org.stride.core.shared.coach.PlanFacts
+import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.TrendInputs
 import org.stride.core.shared.coach.VdotFacts
 import org.stride.core.shared.coach.WeekFacts
@@ -17,6 +20,7 @@ import org.stride.core.shared.coach.WeekTotals
 import org.stride.core.shared.coach.buildActivityFacts as sharedActivityFacts
 import org.stride.core.shared.coach.buildTrendFacts as sharedTrendFacts
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.ui.Format
 import org.stride.core.ui.progress.metricNameRes
 
 /*
@@ -45,13 +49,16 @@ internal fun TodayInsights.toTrendInputs() = TrendInputs(
 
 private fun WeeklyVolume.toTotals() = WeekTotals(distanceM, durationSec, load, runs)
 
+/** A date key in the phone's date format. */
+private fun String.shown(): String = runCatching { Format.dayWithYear(LocalDate.parse(this)) }.getOrDefault(this)
+
 /** Human-readable lines of what will be sent, for the "What Stride sends" card (labels from [res], AUD-034). */
 fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList {
     fun add(@StringRes label: Int, value: Any?) {
         if (value != null) add(res.getString(label) to value.toString())
     }
     activity?.let { a ->
-        add(R.string.coach_fact_date, a.date)
+        add(R.string.coach_fact_date, a.date.shown())
         add(R.string.coach_fact_sport, a.sport)
         add(R.string.coach_fact_distance, "${a.distance} $distanceUnit")
         add(R.string.coach_fact_duration, res.getString(R.string.coach_fact_minutes, a.durationMin.toString()))
@@ -65,7 +72,7 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_decoupling, a.decouplingPct?.let { "$it%" })
     }
     fitness?.let { f ->
-        add(R.string.coach_fact_date, f.date)
+        add(R.string.coach_fact_date, f.date.shown())
         add(R.string.coach_fact_ctl, f.ctl)
         add(R.string.coach_fact_atl, f.atl)
         add(R.string.coach_fact_tsb, f.tsb?.let { t -> "$t${f.formBand?.let { " · $it" }.orEmpty()}" })
@@ -77,17 +84,32 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_last_week, week(f.lastWeek))
         add(R.string.coach_fact_vdot, f.vdot)
     }
-    plan?.let { p ->
-        add(R.string.coach_fact_date, p.date)
-        add(R.string.coach_fact_plan_week, res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
-        add(R.string.coach_fact_vdot, p.vdot?.let { v -> describeVdot(res, v) })
-        p.paces?.let { paces ->
-            add(R.string.coach_fact_paces, paces.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${paces.unit}")
-        }
-        p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
-        if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
+    readiness?.let { r ->
+        val signals = r.signals.joinToString("; ") { "${it.signal}: ${it.status}" }
+        add(
+            R.string.coach_fact_readiness,
+            (listOf("${r.status}.", r.headline) + r.reasons + signals).filter {
+                it.isNotEmpty()
+            }.joinToString(" ")
+        )
     }
+    plan?.let { p -> describePlan(res, p).forEach { (label, value) -> add(label, value) } }
     metric?.let { m -> describeMetric(res, m).forEach { (label, value) -> add(label, value) } }
+}
+
+/** The plan's lines (PLAN-066): the week, VDOT and paces, then today, what was planned instead and why. */
+private fun describePlan(res: Resources, p: PlanFacts): List<Pair<Int, String?>> {
+    fun titled(s: SessionFacts) = listOfNotNull(s.title, s.steps).joinToString(": ")
+    return buildList {
+        add(R.string.coach_fact_date to p.date)
+        add(R.string.coach_fact_plan_week to res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
+        add(R.string.coach_fact_vdot to p.vdot?.let { v -> describeVdot(res, v) })
+        add(R.string.coach_fact_paces to p.paces?.let { l -> l.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${l.unit}" })
+        p.today.forEach { add(R.string.coach_fact_today to titled(it)) }
+        p.plannedToday?.forEach { add(R.string.coach_fact_planned_today to titled(it)) }
+        add(R.string.coach_fact_today_reasons to p.todayReasons?.joinToString(" "))
+        add(R.string.coach_fact_adaptations to p.adaptations.joinToString("; ").ifEmpty { null })
+    }
 }
 
 /** The metric's lines (NAV-022): its name, then each value as sent, with the unit key it is sent in. */

@@ -45,6 +45,16 @@ object PlanCalendar {
         PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial))
     )
 
+    /**
+     * [ics] while a check-in holds some days: the plan as it is shown, and an event on each day whose run became rest, so
+     * a run exported before is replaced in the calendar instead of staying there. Null while training is stopped.
+     */
+    fun heldIcs(held: HeldPlan, timeZone: String?, now: String, imperial: Boolean): String? {
+        if (held.stopped) return null
+        val rests = held.days.values.filter { it.rests }.map { it.date }.toSet()
+        return planToIcs(held.plan.withoutPainWords(), PlanToIcsOptions(tz = timeZone, now = now, units = units(imperial), restOn = rests))
+    }
+
     /** Every session [ics] writes a VEVENT for (rest days skipped), in the same order, with the same text. */
     fun events(plan: TrainingPlan, imperial: Boolean): List<PlanCalendarEvent> {
         val units = units(imperial)

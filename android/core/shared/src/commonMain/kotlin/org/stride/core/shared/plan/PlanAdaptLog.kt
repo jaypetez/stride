@@ -1,5 +1,7 @@
 package org.stride.core.shared.plan
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.CheckInChange
@@ -48,6 +50,15 @@ data class AppliedAdaptation(
     val changes: List<DisruptionChange> = emptyList()
 )
 
+/** The days whose run the athlete moved. A rebuild does not keep them, unlike days off, tune-up races and pain rest. */
+@Serializable
+data class MovedRuns(
+    /** YYYY-MM-DD, oldest first. */
+    val days: List<String> = emptyList(),
+    /** [days] before the last change, for its undo. */
+    val before: List<String> = emptyList()
+)
+
 /**
  * What the adaptation loop has done to the saved plan (PLAN-063), stored with it. Every field is optional, so plans
  * stored before PLAN-063 load unchanged.
@@ -65,8 +76,46 @@ data class AdaptationLog(
     /** The change that made the current revision; null once undone. */
     val lastChange: AppliedAdaptation? = null,
     /** Changes that wait for a later day (one re-plan per day) or could not be applied, as plain sentences. */
-    val pending: List<String> = emptyList()
-)
+    val pending: List<String> = emptyList(),
+    /** Null until the athlete moves a run. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val moved: MovedRuns? = null,
+    /** The changes before [lastChange], newest first: the plan's history. Left out while there are none. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val history: List<AppliedAdaptation> = emptyList()
+) {
+    /** The moved runs that still lie ahead of [today]. */
+    fun movedFrom(today: String): List<String> = moved?.days.orEmpty().filter { it >= today }
+}
+
+private const val HISTORY_MAX = 20
+
+/** This log saved over [before]: the change it replaces goes into the history. */
+fun AdaptationLog.keeping(before: AdaptationLog?): AdaptationLog {
+    val old = before?.lastChange?.takeIf { it.key != lastChange?.key } ?: return this
+    return copy(history = (listOf(old) + history.filter { it.key != old.key }).take(HISTORY_MAX))
+}
+
+/** How many days after it was made a change is still shown first and can be undone. */
+const val CHANGE_NEWS_DAYS = 7
+
+/**
+ * True while a change is worth showing first: for [CHANGE_NEWS_DAYS] days, and in any plan week with a day it changed.
+ * After that it is history, and undoing it is refused: it would bring back days that are over.
+ */
+fun AppliedAdaptation.isNews(planStart: String, today: String): Boolean {
+    val start = DateKeys.toDateKey(planStart)
+    fun week(date: String) = DateKeys.daysBetween(start, DateKeys.toDateKey(date)).floorDiv(DAYS_PER_WEEK)
+    return DateKeys.daysBetween(date, today) <= CHANGE_NEWS_DAYS || changes.any { week(it.date) == week(today) }
+}
+
+/** The log once a change left the runs of [days] moved. */
+internal fun AdaptationLog.withMoved(days: List<String>): AdaptationLog {
+    val before = moved?.days.orEmpty()
+    return if (moved == null && days.isEmpty()) this else copy(moved = MovedRuns(days.distinct().sorted(), before))
+}
 
 /**
  * The saved plan as the adaptation loop reads and writes it (IOS-047): the plan, the guardrail context it passed and
@@ -83,8 +132,9 @@ data class AdaptState(val context: PlanGuardrailContext? = null, val adaptation:
  * is marked dismissed (so the next sync does not apply it again) and there is no last change any more.
  */
 fun AdaptationLog.afterUndo(): AdaptationLog {
-    val undone = lastChange ?: return copy(lastChange = null)
-    return copy(lastChange = null, dismissed = (dismissed + undone.key).distinct())
+    val back = moved?.let { MovedRuns(it.before, it.before) }
+    val undone = lastChange ?: return copy(lastChange = null, moved = back)
+    return copy(lastChange = null, moved = back, dismissed = (dismissed + undone.key).distinct())
 }
 
 /**
@@ -124,6 +174,13 @@ fun gapOfKey(key: String): TrainingGap? {
 }
 
 private const val GAP_KEY_PREFIX = "gap:"
+
+/** An edit or a pain check-in of the athlete; with [REBUILT_KEY_SUFFIX] one that rebuilt the plan. */
+internal const val EDIT_KEY_PREFIX = "edit:"
+internal const val REBUILT_KEY_SUFFIX = ":rebuilt"
+
+/** This change worked the days ahead out again (a re-plan, a raise, a break, new days or a new race), beyond the ones it names. */
+val AppliedAdaptation.rebuilt: Boolean get() = !key.startsWith(EDIT_KEY_PREFIX) || key.endsWith(REBUILT_KEY_SUFFIX)
 
 /** True when [asOf] falls in a taper week of [plan]. */
 fun inTaper(plan: TrainingPlan, asOf: String): Boolean {

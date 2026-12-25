@@ -6,8 +6,8 @@
  * issue bodies and by exact Project/field/option names. It never deletes issues,
  * never removes human-added labels/links, and never moves an item's Status out
  * of In progress / In review / Done. Project items are converged both ways in
- * the stage Projects (`projects.ts`): a factory issue that moved to another stage
- * leaves the old one. The old per-workstream Projects are listed, and only
+ * the stage and workstream Projects (`projects.ts`): a factory issue that moved to
+ * another stage or workstream leaves the old one. The old per-workstream Projects are listed, and only
  * closed with `closeStaleProjects` (`--close-stale-projects`).
  */
 import { FOCUS_PHASE } from './focus.ts';
@@ -399,14 +399,13 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
       }
     }
     const pid = project.id;
-    const readme = renderProjectReadme(t.stage, backlogs);
-    const shortDescription = t.stage
-      ? t.stage.description.slice(0, 250)
-      : 'All Stride factory work.';
+    const readme = renderProjectReadme(t, backlogs);
+    const part = t.stage ?? t.workstream; // null for the Orchestrator, which holds everything
+    const shortDescription = part?.description.slice(0, 250) ?? 'All Stride factory work.';
     syncProjectMeta(gh, pid, readme, shortDescription, opts.publicProjects ?? true, act);
 
     const fields = ensureFields(gh, pid, projectFieldSpecs(backlogs), act, dryRun);
-    ensureViews(gh, pid, t.stage === null, act);
+    ensureViews(gh, pid, part === null, act);
 
     // Items
     let items = loadItems(gh, pid);
@@ -430,9 +429,9 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
     }
     if (missing.length && !dryRun) items = loadItems(gh, pid);
 
-    // A stage Project drops factory issues that now belong to another stage (or
-    // left the backlog); items that are not factory issues are left alone.
-    if (t.stage) {
+    // A stage or workstream Project drops factory issues that now belong elsewhere
+    // (or left the backlog); items that are not factory issues are left alone.
+    if (part) {
       const wanted = new Set(t.keys.map((k) => byKey.get(k)?.id).filter(Boolean));
       const stale = [...items].filter(([id]) => factoryIds.has(id) && !wanted.has(id));
       for (let i = 0; i < stale.length; i += 10) {

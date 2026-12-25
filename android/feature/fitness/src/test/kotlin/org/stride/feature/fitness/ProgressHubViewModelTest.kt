@@ -18,9 +18,11 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.toEntity
+import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
+import org.stride.core.science.run.DurabilityDirection
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricGroup
@@ -38,6 +40,9 @@ class ProgressHubViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    private fun hub(fx: DemoDataFixture, prefs: UserPreferences = fx.prefs) =
+        ProgressHubViewModel(fx.insights, fx.progress, fx.runReviews, prefs, fx.clock)
+
     private suspend fun <T> ReceiveTurbine<T>.awaitWhere(predicate: (T) -> Boolean): T {
         var item = awaitItem()
         while (!predicate(item)) item = awaitItem()
@@ -49,7 +54,7 @@ class ProgressHubViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val expected = fx.insights.metrics().tiles.tiles
-        ProgressHubViewModel(fx.insights, fx.prefs).uiState.test {
+        hub(fx).uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertEquals(MetricGroup.entries, state.groups.map { it.group })
             assertEquals(METRIC_CATALOGUE.map { it.id }, state.groups.flatMap { g -> g.tiles.map { it.id } })
@@ -66,7 +71,7 @@ class ProgressHubViewModelTest {
     @Test
     fun noDataShowsEveryTileWithItsEmptyReason() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        ProgressHubViewModel(fx.insights, fx.prefs).uiState.test {
+        hub(fx).uiState.test {
             val state = awaitWhere { !it.isLoading }
             val tiles = state.groups.flatMap { it.tiles }
             assertEquals(METRIC_CATALOGUE.size, tiles.size, "groups and tiles never hide")
@@ -101,7 +106,7 @@ class ProgressHubViewModelTest {
             source = DataSource.GARMIN
         )
         fx.holder.db.activityDao().upsert(listOf(run.toEntity()))
-        ProgressHubViewModel(fx.insights, fx.prefs).uiState.test {
+        hub(fx).uiState.test {
             assertTrue(awaitWhere { !it.isLoading && it.isCalculating }.isCalculating)
             cancelAndIgnoreRemainingEvents()
         }
@@ -112,7 +117,7 @@ class ProgressHubViewModelTest {
     fun incompleteBackfillShowsTheImportingNote() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        ProgressHubViewModel(fx.insights, fx.prefs).uiState.test {
+        hub(fx).uiState.test {
             assertFalse(awaitWhere { !it.isLoading }.showImportingNote)
             fx.holder.db.syncStateDao().upsert(
                 SyncStateEntity(
@@ -135,7 +140,7 @@ class ProgressHubViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = ProgressHubViewModel(fx.insights, flaky)
+        val vm = hub(fx, flaky)
         vm.uiState.test {
             assertTrue(awaitWhere { it.loadFailed }.groups.isEmpty())
             vm.retry()
@@ -149,7 +154,7 @@ class ProgressHubViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val ranges = MetricRangeStore()
-        val vm = MetricDetailViewModel("form", fx.insights, fx.prefs, ranges)
+        val vm = MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges)
         vm.uiState.test {
             val opened = awaitWhere { !it.isLoading }
             assertEquals(MetricRange.THREE_MONTHS, opened.range, "pages open on 3 months")
@@ -158,7 +163,9 @@ class ProgressHubViewModelTest {
             assertEquals(fx.insights.metrics().detail(MetricId.FORM, MetricRange.THREE_MONTHS), detail)
             assertEquals(listOf(MetricId.FITNESS, MetricId.FATIGUE, MetricId.LOAD_RATIO), opened.related.map { it.id })
             assertNotNull(opened.explanation)
-            assertNotNull(opened.fitness, "form reuses the PMC card")
+            assertNull(opened.fitness, "form has one chart and no second one under it")
+            assertEquals(detail.series.size, opened.trend?.size, "a noisy metric has its trend")
+            assertEquals(opened.related.map { it.id }.toSet(), opened.sparks.keys)
 
             vm.selectRange(MetricRange.FOUR_WEEKS)
             val month = awaitWhere { it.range == MetricRange.FOUR_WEEKS && it.detail?.range == MetricRange.FOUR_WEEKS }
@@ -167,11 +174,11 @@ class ProgressHubViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         // Reopening the page keeps its range; another metric opens on the default.
-        MetricDetailViewModel("form", fx.insights, fx.prefs, ranges).uiState.test {
+        MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges).uiState.test {
             assertEquals(MetricRange.FOUR_WEEKS, awaitWhere { !it.isLoading }.range)
             cancelAndIgnoreRemainingEvents()
         }
-        MetricDetailViewModel("hrv", fx.insights, fx.prefs, ranges).uiState.test {
+        MetricDetailViewModel("hrv", fx.insights, fx.progress, fx.prefs, ranges).uiState.test {
             val hrv = awaitWhere { !it.isLoading }
             assertEquals(MetricRange.THREE_MONTHS, hrv.range)
             assertNull(hrv.fitness, "HRV reuses no Fitness card")
@@ -182,10 +189,55 @@ class ProgressHubViewModelTest {
     @Test
     fun anUnknownMetricIsNotFound() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        MetricDetailViewModel("nope", fx.insights, fx.prefs, MetricRangeStore()).uiState.test {
+        MetricDetailViewModel("nope", fx.insights, fx.progress, fx.prefs, MetricRangeStore()).uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertNull(state.metric)
             assertNull(state.detail)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The hub does not wait for the long runs or the week; they arrive on their own. */
+    @Test
+    fun theHeroTheLoadAndTheWeekComeFromTheEngine() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        hub(fx).uiState.test {
+            val state = awaitWhere { it.durability != null && it.week != null }
+            assertEquals("2026-11-01", state.season.last().date)
+            assertEquals(state.tiles.getValue(MetricId.FITNESS).value, state.season.last().fitness)
+            assertEquals(METRIC_CATALOGUE.map { it.id }.toSet(), state.sparks.keys)
+            assertNotNull(state.sparks.getValue(MetricId.RESTING_HR).normal, "the demo has enough mornings for a normal range")
+            val load = assertNotNull(state.load)
+            assertEquals(load.total7, load.running7 + load.other7, 0.11)
+            assertEquals(load.running7, state.loadWeeks.last().running, 0.11)
+            assertEquals("2026-10-26", state.week?.weekStart)
+            assertTrue(assertNotNull(state.calendar).activeDays > 0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theRunningLoadPageFollowsItsRange() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val vm = RunningLoadViewModel(fx.progress)
+        vm.uiState.test {
+            assertEquals(13, awaitWhere { !it.isLoading }.load?.weeks?.size)
+            vm.selectRange(MetricRange.FOUR_WEEKS)
+            val month = awaitWhere { it.range == MetricRange.FOUR_WEEKS && it.load?.weeks?.size == 4 }
+            assertTrue(assertNotNull(month.load).weeks.all { it.running <= it.total })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun durabilityWithoutLongRunsSaysThereIsNotEnough() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        DurabilityViewModel(fx.progress).uiState.test {
+            val trend = assertNotNull(awaitWhere { !it.isLoading }.trend)
+            assertEquals(DurabilityDirection.NOT_ENOUGH, trend.direction)
+            assertTrue(trend.points.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }

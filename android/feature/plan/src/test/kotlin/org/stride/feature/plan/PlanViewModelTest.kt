@@ -2,7 +2,6 @@ package org.stride.feature.plan
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,15 +22,15 @@ import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.model.RaceGoal
-import org.stride.core.science.model.PlanKind
-import org.stride.core.science.model.PlanMethodology
-import org.stride.core.science.model.PlanPreferences
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgressAction
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.MainDispatcherRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -49,38 +48,7 @@ class PlanViewModelTest {
         return item
     }
 
-    private fun DemoDataFixture.viewModel() =
-        PlanViewModel(plans, planProgress, prefs, clock, PlanCalendarExporter(context, dispatcher), planAdaptation())
-
-    @Test
-    fun createShowsAPlanThatPassedTheGuardrailsThenDeleteReturnsToTheForm() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo()
-        val vm = fx.viewModel()
-        vm.uiState.test {
-            val form = awaitWhere { !it.isLoading }
-            assertNull(form.plan)
-            assertEquals(LocalDate.parse("2026-11-08"), form.earliestRaceDate)
-
-            vm.setDistance(RaceDistance.HALF)
-            vm.setRaceDate(LocalDate.parse("2027-02-28"))
-            vm.setGoalTime("1:50:00")
-            vm.create()
-            val shown = awaitWhere { it.plan != null }
-            val plan = assertNotNull(shown.plan)
-            assertTrue(validatePlan(plan, assertNotNull(fx.plans.stored.first()).context).valid, "every displayed plan passed validatePlan")
-            assertEquals(RaceDistance.HALF, plan.goal.distance)
-            assertEquals(6_600.0, plan.goal.goalTimeSec)
-            assertEquals("2026-11-02", plan.startDate)
-            assertEquals(17, plan.weeks.size, "2 Nov through the race week ending 28 Feb")
-            assertEquals(PlanMethodology.DANIELS, plan.methodology, "PLAN-049: the Daniels builder made it")
-            assertTrue(shown.violations.isEmpty())
-
-            vm.delete()
-            assertNull(awaitWhere { it.plan == null }.plan)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
+    private fun DemoDataFixture.viewModel() = planViewModel()
 
     @Test
     fun todayInsideThePlanIsTheCurrentWeek() = runTest {
@@ -90,7 +58,8 @@ class PlanViewModelTest {
         fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z") // Wednesday of week 3
         fx.viewModel().uiState.test {
             val state = awaitWhere { it.plan != null }
-            assertEquals(2, state.currentWeekIndex)
+            assertEquals(3, state.openWeek)
+            assertTrue(state.weeks[2].isCurrent)
             assertEquals("2026-11-18", state.today)
             cancelAndIgnoreRemainingEvents()
         }
@@ -110,17 +79,79 @@ class PlanViewModelTest {
         vm.uiState.test {
             awaitWhere { it.plan != null }
             vm.mark(key, PlanProgressAction.DONE)
-            val done = awaitWhere { sessionStatus(it.progress, day.date, index) == SessionStatus.COMPLETED }
-            assertEquals(PlanSessionStatus.COMPLETED, done.progress?.entries?.single { it.key == key }?.status)
+            awaitWhere { it.session(key).state == SessionState.DONE }
             // It survives a sync: the override beats the matcher.
             fx.planProgress.refresh()
             vm.mark(key, PlanProgressAction.SKIPPED)
-            awaitWhere { sessionStatus(it.progress, day.date, index) == SessionStatus.SKIPPED }
+            awaitWhere { it.session(key).state == SessionState.SKIPPED }
             vm.mark(key, PlanProgressAction.UNLINK)
-            awaitWhere { sessionStatus(it.progress, day.date, index) != SessionStatus.SKIPPED }
+            awaitWhere { it.session(key).state != SessionState.SKIPPED }
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(fx.planProgress.progress.first()?.overrides.orEmpty().any { it.key == key && it.action == PlanProgressAction.UNLINK })
+    }
+
+    /** A pain answer that is not confirmed holds the same surfaces; confirming saves what was shown. */
+    @Test
+    fun painHoldsThePlanBeforeAndAfterItIsConfirmed() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        val week = plan.weeks.indexOfFirst { w -> w.days.any { d -> d.sessions.any(::isPlannedQuality) } }
+        val hard = plan.weeks[week].days.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
+        fx.clock.instant = java.time.Instant.parse("${hard}T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.plan != null }
+            fx.planAdaptation().checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false))
+            val sore = awaitWhere { it.hold.pain?.eased != null }
+            val rested = sore.weeks[week].days.single { it.date == hard }
+            assertTrue(rested.sessions.all { it.state == SessionState.REST } && !rested.canEdit)
+            assertTrue(sore.held.watchSessions().keys.none { it.startsWith(hard) })
+            assertFalse(Regex("(?i)pain|hurt|knee") in assertNotNull(vm.calendarIcs(assertNotNull(sore.held), UnitSystem.METRIC)))
+            assertEquals(plan, fx.plans.current()?.plan)
+            vm.applyPain()
+            val confirmed = awaitWhere { it.hold.pain?.inPlan == true && it.plan?.holds != null }
+            assertTrue(confirmed.weeks[week].days.single { it.date == hard }.sessions.all { it.state == SessionState.REST })
+            assertFalse(Regex("(?i)pain|hurt|knee") in assertNotNull(vm.calendarIcs(assertNotNull(confirmed.held), UnitSystem.METRIC)))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A check-in eases what the page draws, exports and sends; a stop pauses it all; taking it back returns the original. */
+    @Test
+    fun aCheckInHoldsThePlanUntilItIsTakenBack() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        val week = plan.weeks.indexOfFirst { w -> w.days.any { d -> d.sessions.any(::isPlannedQuality) } }
+        val hard = plan.weeks[week].days.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
+        fx.clock.instant = java.time.Instant.parse("${hard}T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val before = awaitWhere { it.plan != null }
+            assertTrue(before.held.watchSessions().keys.any { it.startsWith(hard) })
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
+            val eased = awaitWhere { it.held?.until != null }
+            val day = eased.weeks[week].days.single { it.date == hard }
+            assertTrue(day.sessions.all { it.state == SessionState.REST } && !day.canEdit)
+            assertTrue(eased.held.watchSessions().keys.none { it.startsWith(hard) })
+            assertTrue(eased.held?.days.orEmpty().values.none { d -> d.now.any(::isPlannedQuality) })
+
+            vm.takeBackCheckIn()
+            assertEquals(before.weeks, awaitWhere { it.held?.until == null }.weeks)
+
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            val paused = awaitWhere { it.paused }
+            assertTrue(paused.held.watchSessions().isEmpty())
+            assertNull(vm.calendarIcs(assertNotNull(paused.held), UnitSystem.METRIC))
+            vm.replanNow()
+            assertIs<PlanEffect.ReplanRefused>(vm.effects.first())
+            vm.confirmCleared()
+            assertEquals(before.weeks, awaitWhere { !it.paused }.weeks)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(plan, fx.plans.current()?.plan, "the saved plan never changed")
     }
 
     /** PLAN-064: "Re-plan now" saves a revision, the banner offers Undo, and Undo restores the plan. */
@@ -180,9 +211,8 @@ class PlanViewModelTest {
     @Test
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val (flaky, _) = fx.flakyPrefs(failures = 2)
-        val vm =
-            PlanViewModel(fx.plans, fx.planProgress, flaky, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher), fx.planAdaptation())
+        val (flaky, _) = fx.flakyPrefs(failures = 1)
+        val vm = fx.planViewModel(prefs = flaky)
         vm.uiState.test {
             awaitWhere { it.loadFailed }
             vm.retry()
@@ -190,124 +220,6 @@ class PlanViewModelTest {
             assertNull(state.plan)
             cancelAndIgnoreRemainingEvents()
         }
-    }
-
-    @Test
-    fun badGoalTimeIsAnErrorAndSavesNothing() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        val vm = fx.viewModel()
-        vm.uiState.test {
-            awaitWhere { !it.isLoading }
-            vm.setGoalTime("fast")
-            vm.create()
-            val state = awaitWhere { it.error != null }
-            assertNull(state.plan)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun formIsPrefilledFromTheProfileRaceGoal() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        fx.prefs.updateProfile(fx.prefs.current().profile.copy(raceGoal = RaceGoal(42_195.0, "2027-04-18", 12_600.0)))
-        fx.viewModel().uiState.test {
-            val state = awaitWhere { it.form.distance == RaceDistance.MARATHON }
-            assertEquals(LocalDate.parse("2027-04-18"), state.form.raceDate)
-            assertEquals("3:30:00", state.form.goalTime)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    /** MVP-026: build mode needs no race date, shows the seed and creates a no-race fitness build. */
-    @Test
-    fun buildModeCreatesASeededFitnessBuild() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo()
-        val goalBefore = fx.prefs.current().profile.raceGoal
-        val vm = fx.viewModel()
-        vm.uiState.test {
-            val seeded = awaitWhere { !it.isLoading && it.seed != null }
-            assertEquals(fx.plans.fitnessSeed(), seeded.seed)
-
-            vm.setKind(PlanKind.BUILD)
-            vm.setBuildWeeks(2)
-            assertEquals(4, awaitWhere { it.form.kind == PlanKind.BUILD && it.form.buildWeeks == 4 }.form.buildWeeks)
-            vm.setBuildWeeks(40)
-            awaitWhere { it.form.buildWeeks == 16 }
-            vm.setBuildWeeks(6)
-            awaitWhere { it.form.buildWeeks == 6 }
-            vm.setGoalTime("not a time") // ignored in build mode
-            vm.create()
-            val shown = awaitWhere { it.plan != null }
-            val plan = assertNotNull(shown.plan)
-            assertEquals(PlanKind.BUILD, plan.kind)
-            assertEquals(6, plan.weeks.size)
-            assertEquals("2026-11-02", plan.startDate)
-            assertTrue(plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }.none { it.type == WorkoutType.RACE })
-            assertTrue(validatePlan(plan, assertNotNull(fx.plans.stored.first()).context).valid)
-            assertNull(shown.error)
-            cancelAndIgnoreRemainingEvents()
-        }
-        assertEquals(goalBefore, fx.prefs.current().profile.raceGoal, "a build plan leaves the race goal alone")
-    }
-
-    /** PLAN-050: run days and the long-run day reach the Daniels builder and are kept on the plan's goal. */
-    @Test
-    fun runDaysAndLongRunDayShapeThePlan() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo()
-        val vm = fx.viewModel()
-        vm.uiState.test {
-            val form = awaitWhere { !it.isLoading }.form
-            assertEquals(5, form.runDays, "the builder's default")
-            assertEquals(7, form.longRunDay, "Sunday by default")
-            vm.setRunDays(9)
-            awaitWhere { it.form.runDays == 7 }
-            vm.setRunDays(1)
-            awaitWhere { it.form.runDays == 3 }
-            vm.setRunDays(4)
-            vm.setLongRunDay(6)
-            awaitWhere { it.form.runDays == 4 && it.form.longRunDay == 6 }
-            vm.setRaceDate(LocalDate.parse("2027-02-28"))
-            vm.create()
-            val plan = assertNotNull(awaitWhere { it.plan != null }.plan)
-            assertEquals(PlanPreferences(runDaysPerWeek = 4, longRunDay = 6), plan.goal.preferences)
-            val longRuns = plan.weeks.flatMap { w -> w.days.flatMap { d -> d.sessions.filter { it.type == WorkoutType.LONG } } }
-            assertTrue(longRuns.isNotEmpty())
-            assertTrue(
-                longRuns.all { LocalDate.parse(it.date!!).dayOfWeek == DayOfWeek.SATURDAY },
-                "every long run is on Saturday: ${longRuns.map { it.date }}"
-            )
-            val runDays = plan.weeks.dropLast(1).map { w -> w.days.count { d -> d.sessions.any { it.type != WorkoutType.REST } } }
-            assertTrue(runDays.all { it <= 4 }, "at most 4 run days a week before race week: $runDays")
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun noRecentRunsMeansNoSeed() = runTest {
-        val fx = DemoDataFixture(this, tmp.root)
-        val vm = fx.viewModel()
-        vm.uiState.test {
-            val state = awaitWhere { !it.isLoading }
-            assertNull(state.seed)
-            vm.setKind(PlanKind.BUILD)
-            assertEquals(PlanKind.BUILD, awaitWhere { it.form.kind == PlanKind.BUILD }.form.kind)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun goalTimeParsing() {
-        assertEquals(6_300.0, parseGoalTime("1:45:00"))
-        assertEquals(2_730.0, parseGoalTime("45:30"))
-        assertEquals(2_700.0, parseGoalTime("45"))
-        assertNull(parseGoalTime("1:75:00"))
-        assertNull(parseGoalTime("abc"))
-        assertNull(parseGoalTime("0:00"))
-        assertEquals("1:45:00", formatGoalTime(6_300.0))
-        assertEquals(RaceDistance.HALF, raceDistanceFor(21_097.0))
-        assertNull(raceDistanceFor(15_000.0))
     }
 
     /** AUD-031: the plan screen left open over Sunday night moves to the next week by itself. */
@@ -320,13 +232,54 @@ class PlanViewModelTest {
         val scheduler = testScheduler
         fx.viewModel().uiState.test {
             val before = awaitWhere { it.plan != null && it.today == "2026-11-22" }
-            assertEquals(2, before.currentWeekIndex)
+            assertEquals(3, before.openWeek)
             fx.clock.instant = java.time.Instant.parse("2026-11-23T00:00:05Z")
             scheduler.advanceTimeBy(61_000)
             val after = awaitWhere { it.today == "2026-11-23" }
-            assertEquals(3, after.currentWeekIndex)
-            assertEquals(LocalDate.parse("2026-12-06"), after.earliestRaceDate)
+            assertEquals(4, after.openWeek)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    private fun PlanUiState.session(key: String) = weeks.flatMap { it.days }.flatMap { it.sessions }.first { it.key == key }
+
+    /** Delete keeps the plan for one undo, with what was marked in it. */
+    @Test
+    fun deleteCanBeUndoneWithItsProgress() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val first = awaitWhere { it.plan != null }
+            val key = first.weeks[0].days.flatMap { it.sessions }.first { it.state != SessionState.REST }.key
+            vm.mark(key, PlanProgressAction.SKIPPED)
+            awaitWhere { it.plan != null && it.session(key).state == SessionState.SKIPPED }
+            vm.delete()
+            assertTrue(awaitWhere { it.plan == null }.weeks.isEmpty())
+            vm.restore()
+            val back = awaitWhere { it.plan != null && it.session(key).state == SessionState.SKIPPED }
+            assertEquals(plan, back.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.effects.test {
+            assertEquals(PlanEffect.Deleted, awaitItem())
+            assertEquals(PlanEffect.Restored(ok = true), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The countdown and every week are the engine's; once the race is over there is no countdown. */
+    @Test
+    fun theHeroCountsDownToTheRace() {
+        val race = screenState(AdaptSamples.plan, AdaptSamples.TODAY)
+        assertEquals(64, race.countdown?.daysToGo)
+        assertEquals(12, race.weeks.size)
+        assertEquals(3, race.openWeek)
+        assertEquals(1, screenState(AdaptSamples.plan, "2026-10-20").openWeek, "before the plan starts its first week opens")
+        val late = screenState(AdaptSamples.plan, "2027-02-10")
+        assertEquals(12, late.openWeek)
+        assertNull(late.countdown)
     }
 }

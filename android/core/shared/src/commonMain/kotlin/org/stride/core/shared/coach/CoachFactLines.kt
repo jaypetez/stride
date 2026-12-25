@@ -71,6 +71,12 @@ object CoachFactKey {
     /** values: one per adaptation. */
     const val ADAPTATIONS = "adaptations"
 
+    /** values: the planned session's title, then its steps, when today shows another one. */
+    const val PLANNED_TODAY = "planned_today"
+
+    /** values: one per reason. */
+    const val TODAY_REASONS = "today_reasons"
+
     /** values: the metric id (`form`, `loadRatio`…); each app shows the metric's own name (NAV-033). */
     const val METRIC = "metric"
 
@@ -138,6 +144,8 @@ fun coachFactLines(facts: CoachFacts): List<CoachFactLine> = buildList {
             add(CoachFactLine(CoachFactKey.PACES, paces.paces.map { "${it.zone} ${it.pace}" } + paces.unit))
         }
         p.today.forEach { s -> line(CoachFactKey.TODAY, s.title, s.steps) }
+        p.plannedToday?.forEach { s -> line(CoachFactKey.PLANNED_TODAY, s.title, s.steps) }
+        p.todayReasons?.let { add(CoachFactLine(CoachFactKey.TODAY_REASONS, it)) }
         if (p.adaptations.isNotEmpty()) add(CoachFactLine(CoachFactKey.ADAPTATIONS, p.adaptations))
     }
     facts.metric?.let { m ->

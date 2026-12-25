@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RVP: only the week pictures' folder in the cache dir is shareable. -->
+<paths>
+    <cache-path name="week-images" path="week-images/" />
+</paths>

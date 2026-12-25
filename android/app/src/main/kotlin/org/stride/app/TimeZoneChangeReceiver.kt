@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.stride.core.common.ApplicationScope
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.datastore.UserSettings
 
 /**
  * Moves the scheduled morning report (MVP-028) to the chosen time in the new zone. Its run waits a fixed delay, so after
@@ -29,10 +30,15 @@ class TimeZoneChangeReceiver : BroadcastReceiver() {
         val pending = goAsync()
         appScope.launch {
             try {
-                prefs.current().takeIf { it.morningReportEnabled }?.let { morningReport.schedule(it.morningReportMinute) }
+                morningReport.moveToNewZone(prefs.currentOrNull())
             } finally {
                 pending?.finish()
             }
         }
     }
+}
+
+/** While the settings cannot be read ([settings] is null) the scheduled run stays as it is: neither switched off nor moved to the default time. */
+internal fun MorningReportScheduling.moveToNewZone(settings: UserSettings?) {
+    settings?.takeIf { it.morningReportEnabled }?.let { schedule(it.morningReportMinute) }
 }

@@ -1,6 +1,7 @@
-# Delete all data (AUD-039): demo → You → "Delete all data" → cancel once, then
-# confirm → the app is back at onboarding, and stays there after a relaunch.
+# Delete all data (AUD-039): demo → You → "Delete all data" is refused and offers to
+# exit the demo → outside it, cancel once, then confirm → the app is back at onboarding, and stays there after a relaunch.
 # Run: maestro test android/maestro/wipe.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Delete all data
 tags:
@@ -8,30 +9,59 @@ tags:
 ---
 - runFlow: common/onboard-demo.yaml
 
-- tapOn: "You tab"
+- tapOn:
+    id: "nav.you"
+- scrollUntilVisible:
+    element:
+      id: "you.data"
+- tapOn:
+    id: "you.data"
+- scrollUntilVisible:
+    element:
+      id: "you.delete"
+    centerElement: true
+
+# In a demo nothing of the runner's own can be deleted: only a message and a way out.
+- tapOn: "Delete all data"
+- extendedWaitUntil:
+    visible: "You are in demo mode"
+    timeout: 5000
+- assertNotVisible: 'Delete all data\?'
+- takeScreenshot: wipe-refused-in-demo
+- tapOn: "Exit the demo"
+- extendedWaitUntil:
+    notVisible: "Exit demo"
+    timeout: 20000
 - scrollUntilVisible:
     element: "Delete all data"
     centerElement: true
 
 # Cancel keeps everything.
-- tapOn: "Delete all data"
+- tapOn:
+    id: "you.delete"
 - extendedWaitUntil:
-    visible: 'Delete all data\?'
+    visible:
+      id: "you.delete.cancel"
     timeout: 5000
-- tapOn: "Cancel"
-# Maestro matches text as a regex, so the "?" is escaped: an unescaped one also
-# matches the "Delete all data" row behind the dialog.
-- assertNotVisible: 'Delete all data\?'
-- assertVisible: "Delete all data"
+- tapOn:
+    id: "you.delete.cancel"
+- assertNotVisible:
+    id: "you.delete.confirm"
+- assertVisible:
+    id: "you.delete"
 
 # Confirm wipes the databases, preferences and secrets.
-- tapOn: "Delete all data"
+- tapOn:
+    id: "you.delete"
 - extendedWaitUntil:
-    visible: 'Delete all data\?'
+    visible:
+      id: "you.delete.confirm"
     timeout: 5000
-- tapOn: "Delete everything"
+- tapOn:
+    id: "you.delete.confirm"
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000
 - takeScreenshot: wiped
 
@@ -39,6 +69,8 @@ tags:
 - killApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000
-- assertNotVisible: "Exit demo"
+- assertNotVisible:
+    id: "demo.banner"

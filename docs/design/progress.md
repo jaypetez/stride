@@ -476,6 +476,29 @@ Attribution: views showing Strava data keep "Powered by Strava" and "View on
 Strava" on the run detail; HRV and sleep pages show the existing Garmin
 attribution line.
 
+## 8. The Android revamp (RVP)
+
+Android's Progress tab departs from the sections above; web and iOS do not. The
+engine, the metric ids, the tile test tags and the spoken labels are the same.
+
+- **Hub.** One hero comes first: a sentence about form, a chart of fitness
+  against fatigue for three months, and the three numbers, which are the form,
+  fitness and fatigue tiles. Then the week review card and four groups: Load,
+  Body, Race fitness and Consistency. The training calendar is the streak tile.
+  A group never leaves a hole in its last row.
+- **Lines.** A metric that jumps from day to day (form, fatigue, load ratio,
+  resting HR, HRV, sleep) shows the engine's 7-day average (`metricTrend`), over
+  the normal range where the engine has one. Tiles for paces and race times are
+  flipped: up is faster.
+- **Metric page.** One chart. Pressing or dragging picks a day and the headline
+  shows it. The second form chart is gone.
+- **Two pages outside the catalogue**, opened by `MetricDetailRoute` with
+  `runningLoad` or `durability`: running load beside total load (Methods section
+  `load-series`), and long-run durability with its left-out runs and its caveat.
+- **Week review** (`WeekRoute`). A week off or a session that did not happen is
+  stated once, without blame. The shared picture is drawn on the phone and holds
+  distance, time, runs, plan kept and records only.
+
 ## Open questions for the maintainer
 
 1. **Tone from the engine.** This spec asks `metricTiles` to return a `tone`

@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -20,9 +21,11 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.sync.RoomMorningReportSource
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.RecentRun
+import org.stride.core.science.wellness.readinessV2
 
 /**
  * The morning report Android posts (MVP-028) against contracts/science-golden/morning-report.json (MVP-027): the demo
@@ -54,7 +57,7 @@ class MorningReportParityTest {
         env.plans.save(StoredPlan(plan, PlanGuardrailContext(recentRuns = runs)))
         env.progress.refresh()
 
-        val report = RoomMorningReportSource(env.insights(), env.adaptation, env.holder, env.prefs, env.clock).report()
+        val report = RoomMorningReportSource(env.today(), env.holder, env.clock).report()
         val golden = cases("morning-report.json").map { it.jsonObject }
             .first { c ->
                 c["input"]!!.jsonObject.let { it["sleep"]!!.jsonPrimitive.content == "arrived" && it["plan"].toString() == "true" }
@@ -62,7 +65,10 @@ class MorningReportParityTest {
         val expected = golden["output"]!!.jsonObject["metric"] as JsonObject
         assertEquals(expected["date"]!!.jsonPrimitive.content, report.date)
         assertEquals(expected["sleepArrived"]!!.jsonPrimitive.content.toBoolean(), report.sleepArrived)
-        assertEquals(expected["title"]!!.jsonPrimitive.content, report.title)
+        // The golden's title has readiness v1's score, as iOS posts it; Android names v2's level, as its Today does.
+        val level = readinessV2(env.insights().today().readinessInput).level
+        assertNotEquals(ReadinessLevel.UNKNOWN, level)
+        assertEquals("Readiness · ${level.name.lowercase().replaceFirstChar { it.uppercase() }}", report.title)
         assertEquals(expected["body"]!!.jsonPrimitive.content, report.body)
     }
 }

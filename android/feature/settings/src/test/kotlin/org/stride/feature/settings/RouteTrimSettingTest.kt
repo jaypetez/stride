@@ -29,11 +29,11 @@ class RouteTrimSettingTest {
         val events = mutableListOf<SettingsEvent>()
         compose.setContent {
             StrideTheme {
-                SettingsScreen(
+                DataPrivacyScreen(
                     state = SettingsUiState(loading = false, routeTrimM = 200),
                     onEvent = { events += it },
-                    onNavigate = {},
-                    onExport = {}
+                    onExport = {},
+                    onBack = {}
                 )
             }
         }

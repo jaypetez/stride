@@ -6,12 +6,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.stride.core.database.dao.ActivityDao
 import org.stride.core.database.dao.BestEffortDao
+import org.stride.core.database.dao.FuelDao
 import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
+import org.stride.core.database.dao.RaceInputDao
+import org.stride.core.database.dao.RacePlanDao
 import org.stride.core.database.dao.RouteDao
+import org.stride.core.database.dao.RunFeelDao
+import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.StreamDao
+import org.stride.core.database.dao.StrengthDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
 import org.stride.core.database.entity.ActivityEntity
@@ -19,14 +25,26 @@ import org.stride.core.database.entity.ActivityMetricsEntity
 import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
+import org.stride.core.database.entity.FuelLogEntity
+import org.stride.core.database.entity.FuelProductEntity
+import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.LapEntity
 import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
+import org.stride.core.database.entity.RaceChecklistEntity
+import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RacePlanEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
+import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
+import org.stride.core.database.entity.StrengthLogEntity
+import org.stride.core.database.entity.StrengthPreferencesEntity
+import org.stride.core.database.entity.StrengthRecordedEntity
 import org.stride.core.database.entity.SyncStateEntity
+import org.stride.core.database.entity.TimeTrialEntity
 
 @Database(
     entities = [
@@ -42,9 +60,21 @@ import org.stride.core.database.entity.SyncStateEntity
         BestEffortEntity::class,
         PlanProgressEntity::class,
         PlanProgressOverrideEntity::class,
-        RouteEntity::class
+        RouteEntity::class,
+        FuelProductEntity::class,
+        FuelLogEntity::class,
+        FuelSettingsEntity::class,
+        RaceChecklistEntity::class,
+        SelfReportEntity::class,
+        TimeTrialEntity::class,
+        RaceConditionsEntity::class,
+        RunFeelEntity::class,
+        StrengthPreferencesEntity::class,
+        StrengthLogEntity::class,
+        StrengthRecordedEntity::class,
+        RacePlanEntity::class
     ],
-    version = 7,
+    version = 13,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -68,6 +98,18 @@ abstract class StrideDatabase : RoomDatabase() {
 
     abstract fun routeDao(): RouteDao
 
+    abstract fun fuelDao(): FuelDao
+
+    abstract fun selfReportDao(): SelfReportDao
+
+    abstract fun raceInputDao(): RaceInputDao
+
+    abstract fun runFeelDao(): RunFeelDao
+
+    abstract fun strengthDao(): StrengthDao
+
+    abstract fun racePlanDao(): RacePlanDao
+
     companion object {
         const val NAME = "stride.db"
 
@@ -76,7 +118,7 @@ abstract class StrideDatabase : RoomDatabase() {
 
         /**
          * v1 → v2 (RACE-010): the source race flag; existing rows are not races.
-         * Register every migration in [DatabaseHolder.forContext].
+         * Register every migration in [DatabaseHolder.MIGRATIONS].
          */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -131,6 +173,32 @@ abstract class StrideDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE daily_wellness ADD COLUMN `health_connect_fields` TEXT")
             }
         }
+
+        /** v8 → v9 (revamp): the daily "how do you feel" answers readiness v2 reads. The table starts empty. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `self_report` (`date` TEXT NOT NULL, `energy` INTEGER NOT NULL, " +
+                        "`soreness` INTEGER NOT NULL, `stress` INTEGER NOT NULL, `recorded_at` TEXT NOT NULL, PRIMARY KEY(`date`))"
+                )
+            }
+        }
+
+        /** v9 → v10: the athlete's time trials and race conditions, for the VDOT resolver. Both start empty. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_9_10_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statements from the exported 10.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_9_10_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `time_trial` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `distance_m` REAL NOT NULL, " +
+                "`time_sec` REAL NOT NULL, `altitude_m` REAL, `temp_c` REAL, `dew_point_c` REAL, `created_at` TEXT NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `race_conditions` (`activity_id` INTEGER NOT NULL, `altitude_m` REAL, `temp_c` REAL, " +
+                "`dew_point_c` REAL, `set_at` TEXT NOT NULL, PRIMARY KEY(`activity_id`))"
+        )
 
         /** The create statement from the exported 5.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_4_5_SQL = listOf(

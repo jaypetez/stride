@@ -66,14 +66,62 @@ Rationale:
   runs, wellness and the PAR-Q flag. This is the accepted residual risk and is
   recorded on the MASVS L1 checklist (SEC-003) as MASVS-STORAGE-1 "accepted".
 - A device-to-device transfer carries non-secret preferences (onboarding done,
-  profile, units) but no database and no secrets, so the user reconnects Garmin
-  and runs re-sync. If they were in demo mode, the demo database is recreated
+  profile, units) and the training plan, but no database and no secrets, so the
+  user reconnects Garmin and runs re-sync. If they were in demo mode, the demo database is recreated
   empty until they leave and re-enter demo mode.
 - Revisit this ADR if the app starts storing data that Garmin does not hold
   (for example free-text notes or medical history), if it ships on the Play
   Store to a wider audience, or if Room gains first-party encryption support.
   Moving to SQLCipher later means a new ADR that supersedes this one and a
   plaintext-to-encrypted migration.
+
+## Health check-in note (#1134, #1135)
+
+Since the Android revamp the phone also keeps the runner's last illness
+check-in: a symptom group and two dates, which Garmin does not hold. The user
+decided to save it on the phone only. It is in its own app-private DataStore
+file (`stride_checkin`), unencrypted like the wellness data here, and left out
+of backups and device transfer. It is one answer, not a medical history, so the
+decision above stands; keeping more than the last one would reopen it.
+
+Beside it the file keeps the first and last day of the illnesses before that
+answer, for up to eight weeks and without what they were: the recovery block
+after a race has to count them. They go with the answer when the runner deletes
+it, and with a wipe, and they are never exported. An answer that cannot be read
+stays, because it may have been a stop, but the dates before it can be deleted.
+
+The same file also keeps the last pain check-in: where it hurts, how much, since
+when, whether it changes how the runner runs, and the day of the answer. The
+runner's own note is never kept, only whether it asked for a stop. The next
+answer replaces it, and the runner can delete it.
+
+With the pain answer the phone keeps the days on which earlier answers said it
+hurt: dates only, never where or how much. "No pain" works like "I feel fine"
+after an illness, unless its note names a warning sign: the answer goes, what
+the plan says of it becomes neutral, and the first and last day of each period
+that hurt stay, without the area, the severity, the side or the note. The dates
+are kept because the recovery block after a race counts the days that
+hurt: without them the block would jump ahead as soon as the runner feels
+better. They pause or ease no other day. This is more than the last answer. The
+reasons above still hold for it: the dates are in the same file, so they stay
+out of backups and device transfer, and the JSON export leaves them out.
+Deleting the answers, also when only dates are left, and "Delete all data"
+remove them. Keeping where or how much it hurt, or dates for longer, would
+reopen the decision.
+
+The limit of eight weeks (56 days) holds for the dates of both without a new
+answer: the app drops what is older when it is opened, after each sync and with
+each answer. An app that is never opened and never syncs drops nothing.
+
+The answer itself never leaves the phone, but a plan the runner eased after a
+pain check-in shows its effect. The plan file is not in backups, and a
+phone-to-phone transfer does move it: with its eased days, the holds and their
+cause, and the reason ("Knee pain check-in"). Deleting the answer makes the
+reason and the session texts in the stored plan neutral; the eased days and the
+holds stay, because the engine needs them to keep easing. The holds are marked,
+so no screen and no later re-plan names their cause again. The JSON export holds
+the plan with its eased days and the dates of the holds. It says "Check-in" for
+the reason and leaves out the cause, whether or not the answer was deleted.
 
 ## iOS note (IOS-024)
 

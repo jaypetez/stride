@@ -1,5 +1,8 @@
 package org.stride.core.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -21,6 +24,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -38,8 +46,12 @@ import org.stride.core.data.healthconnect.HealthSyncOutcome
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncProgress
+import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
+import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
@@ -134,6 +146,29 @@ class HealthConnectSyncerTest {
 
     private suspend fun TestEnv.read() = assertIs<HealthSyncOutcome.Success>(healthSyncer.sync())
 
+    // Strength (RVP)
+
+    @Test
+    fun strengthSessionsAreRecordedAndAreNoRuns() = test { env, client ->
+        val recent = Instant.parse("2026-10-30T18:00:00Z")
+        client.put(
+            session("gym-1", recent, type = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING),
+            session("old-gym", Instant.parse("2026-10-05T18:00:00Z"), type = ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING),
+            session("yoga", recent, type = ExerciseSessionRecord.EXERCISE_TYPE_YOGA)
+        )
+        env.read()
+        val recorded = env.db.strengthDao().observeRecordedSince("2026-01-01").first()
+        assertEquals(listOf("gym-1"), recorded.map { it.recordId }, "this week and last week only")
+        assertEquals("2026-10-30" to 1800, recorded.single().let { it.date to it.durationSec })
+        // As activities they count towards total load, as strength; yoga is no strength session.
+        assertEquals("STRENGTH", env.runs().single { it.id == HealthImport.activityId("gym-1") }.sport)
+        assertTrue(env.runs().none { it.sport == "RUN" })
+
+        client.delete("gym-1")
+        env.read()
+        assertTrue(env.db.strengthDao().observeRecordedSince("2026-01-01").first().isEmpty())
+    }
+
     // Turned off, demo mode, availability
 
     @Test
@@ -177,7 +212,7 @@ class HealthConnectSyncerTest {
     @Test
     fun aRunIsStoredWithItsStreamsAndTheSameMetricsAGarminRunGets() = test { env, client ->
         client.putRun()
-        client.put(session("ride", monday.plusSeconds(7200), type = ExerciseSessionRecord.EXERCISE_TYPE_BIKING))
+        client.put(session("golf", monday.plusSeconds(7200), type = ExerciseSessionRecord.EXERCISE_TYPE_GOLF))
         assertEquals(1, env.read().newRuns)
         val stored = env.runs().single()
         assertEquals(run, stored.id)
@@ -205,8 +240,11 @@ class HealthConnectSyncerTest {
         assertEquals(first, env.runs())
         assertEquals(2, client.tokenRequests.size, "one token for runs and one for wellness, both from the first read")
         assertFalse(client.reads.any { it.first == HeartRateRecord::class || it.first == SleepSessionRecord::class })
-        // Only yesterday's and today's runs are looked at again.
-        assertEquals(listOf(Instant.parse("2026-10-31T00:00:00Z")), client.reads.map { it.second })
+        // Only yesterday's and today's runs are looked at again, and the strength days of the last two weeks (RVP).
+        assertEquals(
+            listOf(Instant.parse("2026-10-31T00:00:00Z"), Instant.parse("2026-10-19T00:00:00Z")),
+            client.reads.map { it.second }
+        )
     }
 
     @Test
@@ -226,21 +264,86 @@ class HealthConnectSyncerTest {
         client.putRun()
         env.read()
         env.db.raceDao().upsertOverride(RaceOverrideEntity(run, "confirmed", "2026-10-27T08:00:00Z"))
+        env.db.runFeelDao().upsert(RunFeelEntity(run, 5, "Fine", "2026-10-27T08:00:00Z"))
         client.delete("run-1")
         env.read()
         assertTrue(env.runs().isEmpty())
         assertTrue(env.db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(env.db.metricsDao().allDailyLoads().all { it.load == 0.0 })
         assertTrue(env.db.raceDao().allOverrides().isEmpty())
+        assertTrue(env.db.runFeelDao().all().isEmpty(), "how it felt goes with the run")
     }
 
     @Test
-    fun aRunChangedToAnotherSportIsRemoved() = test { env, client ->
+    fun aRunChangedToAnotherSportFollowsAndToAnUnreadSportIsRemoved() = test { env, client ->
         client.putRun()
         env.read()
         client.put(session("run-1", type = ExerciseSessionRecord.EXERCISE_TYPE_HIKING))
         env.read()
+        assertEquals("HIKE", env.runs().single().sport)
+        client.put(session("run-1", type = ExerciseSessionRecord.EXERCISE_TYPE_GOLF))
+        env.read()
         assertTrue(env.runs().isEmpty())
+    }
+
+    @Test
+    fun otherSportsAreReadForTotalLoadOnly() = test { env, client ->
+        val types = mapOf(
+            ExerciseSessionRecord.EXERCISE_TYPE_WALKING to "WALK",
+            ExerciseSessionRecord.EXERCISE_TYPE_HIKING to "HIKE",
+            ExerciseSessionRecord.EXERCISE_TYPE_BIKING to "CYCLE",
+            ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL to "SWIM",
+            ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING to "STRENGTH",
+            ExerciseSessionRecord.EXERCISE_TYPE_YOGA to "OTHER"
+        )
+        types.keys.forEachIndexed { i, type ->
+            val start = monday.plus(Duration.ofHours(2L * i))
+            client.put(session("s$i", start, type = type), heartRate("hr$i", bpm = 120, start = start))
+        }
+        client.put(session("golf", monday.minus(Duration.ofDays(1)), type = ExerciseSessionRecord.EXERCISE_TYPE_GOLF))
+        assertEquals(0, env.read().newRuns, "only runs are counted as new runs")
+        assertEquals(types.values.toList(), env.runs().map { it.sport })
+        assertEquals("Yoga", env.runs().last().name)
+        val load = assertNotNull(env.insights().today().load)
+        assertTrue(load.total7 > 0)
+        assertEquals(0.0, load.running7)
+    }
+
+    @Test
+    fun aSessionGarminAlsoRecordedIsStoredOnceInEitherOrder() = test { env, client ->
+        // The phone's walk starts 10 minutes into Garmin's hike and has another name for the sport.
+        val hike = garminRun(monday).copy(id = 78, name = "Garmin hike", sport = SportType.HIKE, durationSec = 3600.0)
+        client.put(session("walk", monday.plusSeconds(600), type = ExerciseSessionRecord.EXERCISE_TYPE_WALKING))
+        env.read()
+        assertEquals("WALK", env.runs().single().sport)
+        env.syncer(FakeGarminClient(listOf(hike))).sync()
+        assertEquals(listOf(78L), env.runs().map { it.id })
+        env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor())
+        env.read()
+        assertEquals(listOf(78L), env.runs().map { it.id })
+    }
+
+    @Test
+    fun aWalkRecordedDuringARunIsLeftOut() = test { env, client ->
+        client.put(session("phone-walk", monday.plusSeconds(300), "phone.app", ExerciseSessionRecord.EXERCISE_TYPE_WALKING))
+        env.read()
+        client.putRun()
+        env.read()
+        assertEquals(listOf(run), env.runs().map { it.id })
+    }
+
+    @Test
+    fun anUpdateReadsTheWindowOnceMoreForTheOtherSports() = test { env, client ->
+        client.putRun()
+        client.put(session("ride", monday.plus(Duration.ofDays(1)), type = ExerciseSessionRecord.EXERCISE_TYPE_BIKING))
+        env.read()
+        val cursor = env.prefs.healthConnectCursor(HealthConnectData.RUNS)
+        // As a version that read only runs left it: no ride, and a scope without the marker.
+        env.db.activityDao().delete(HealthImport.activityId("ride"))
+        env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, cursor.copy(scope = cursor.scope?.substringBefore('+')))
+        env.read()
+        assertEquals(listOf("RUN", "CYCLE"), env.runs().map { it.sport })
+        assertEquals(cursor.scope, env.prefs.healthConnectCursor(HealthConnectData.RUNS).scope)
     }
 
     @Test
@@ -282,21 +385,54 @@ class HealthConnectSyncerTest {
         env.read()
         val phoneId = HealthImport.activityId("phone")
         env.db.raceDao().upsertOverride(RaceOverrideEntity(phoneId, "confirmed", "2026-10-27T08:00:00Z"))
+        env.db.runFeelDao().upsert(RunFeelEntity(phoneId, 7, null, "2026-10-27T08:00:00Z"))
+        env.db.fuelDao().upsertLog(FuelLogEntity("f", "2026-10-26", 30.0, 20.0, 20.0, "good", null, phoneId, null, null))
         client.putRun()
         client.put(heartRateSpeed("speed-1"))
         assertEquals(0, env.read().newRuns, "it was already there")
         assertEquals(listOf(run), env.runs().map { it.id })
         assertEquals(listOf(run), env.db.raceDao().allOverrides().map { it.activityId }, "the user's answer moves over")
+        assertEquals(listOf(run to 7), env.db.runFeelDao().all().map { it.activityId to it.effort }, "and so does how it felt")
+        assertEquals(run, env.db.fuelDao().observeLog().first().single().activityId, "and what was taken on it")
 
         // Both again, as after an expired token: still the same one.
         client.expireTokens()
         env.read()
         assertEquals(listOf(run), env.runs().map { it.id })
 
-        // The kept one is deleted: the other app's record takes its place.
+        // The kept one is deleted: the other app's record takes its place, with everything the runner entered.
         client.delete("run-1")
-        env.read()
+        assertEquals(0, env.read().newRuns, "it is the same run")
         assertEquals(listOf(phoneId), env.runs().map { it.id })
+        env.assertEntered(phoneId)
+    }
+
+    /** As above when the deletion is only found by reading the whole window again. */
+    @Test
+    fun whatTheRunnerEnteredMovesToTheOtherRecordAfterAnExpiredTokenToo() = test { env, client ->
+        val phone = monday.plusSeconds(15)
+        client.put(session("phone", phone, "phone.app"), distance("d-phone", 4_950.0, phone, "phone.app"))
+        client.putRun()
+        client.put(heartRateSpeed("speed-1"))
+        env.read()
+        assertEquals(listOf(run), env.runs().map { it.id })
+        env.db.raceDao().upsertOverride(RaceOverrideEntity(run, "confirmed", "2026-10-27T08:00:00Z"))
+        env.db.runFeelDao().upsert(RunFeelEntity(run, 7, null, "2026-10-27T08:00:00Z"))
+        env.db.fuelDao().upsertLog(FuelLogEntity("f", "2026-10-26", 30.0, 20.0, 20.0, "good", null, run, null, null))
+
+        client.delete("run-1")
+        client.expireTokens()
+        env.read()
+        val phoneId = HealthImport.activityId("phone")
+        assertEquals(listOf(phoneId), env.runs().map { it.id })
+        env.assertEntered(phoneId)
+    }
+
+    /** The race answer, how it felt and the fuel log belong to [id]. */
+    private suspend fun TestEnv.assertEntered(id: Long) {
+        assertEquals(listOf(id), db.raceDao().allOverrides().map { it.activityId })
+        assertEquals(listOf(id to 7), db.runFeelDao().all().map { it.activityId to it.effort })
+        assertEquals(id, db.fuelDao().observeLog().first().single().activityId)
     }
 
     private fun heartRateSpeed(id: String) = SpeedRecord(
@@ -367,6 +503,42 @@ class HealthConnectSyncerTest {
         assertEquals(listOf(77L), env.runs().map { it.id })
         assertIs<SyncProgress.Succeeded>(env.status.progress.value)
         assertNull(env.prefs.current().lastSyncFailure)
+    }
+
+    /** Settings that cannot be read until [readable]. */
+    private class UnreadStore : DataStore<Preferences> {
+        var readable = false
+        var writes = 0
+        private val stored = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = flow {
+            if (!readable) throw IOException("preferences unreadable")
+            emitAll(stored)
+        }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            writes++
+            return transform(stored.value).also { stored.value = it }
+        }
+    }
+
+    @Test
+    fun unreadableSettingsSkipBothSourcesAndWriteNothing() = test { env, client ->
+        client.putRun()
+        env.secrets.saveGarminKey("key", null)
+        val garmin = FakeGarminClient(listOf(garminRun()))
+        val store = UnreadStore()
+        val unread = UserPreferences(store)
+
+        env.sources(garmin, unread).all()
+        assertIs<SyncOutcome.Retry>(env.sources(garmin, unread).garmin(), "WorkManager tries again later")
+        assertTrue(garmin.activityCalls.isEmpty() && env.runs().isEmpty())
+        assertEquals(SyncProgress.Idle, env.status.progress.value)
+        assertEquals(0, store.writes)
+
+        store.readable = true
+        unread.setHealthConnectEnabled(true)
+        env.sources(garmin, unread).all()
+        assertTrue(env.runs().isNotEmpty(), "the next run syncs again")
     }
 
     @Test

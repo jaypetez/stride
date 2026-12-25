@@ -18,6 +18,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,26 +33,28 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.designsystem.component.StrideCard
-import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.TestTags
+import org.stride.core.ui.plainWords
 import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
 
 /*
- * The adaptive plan on Android (PLAN-064): each session's status mark and its actions, and the banner that says what
- * the adaptation loop changed and why, what waits for tomorrow, with Undo, "Re-plan now" and the illness check-in.
- * Every status is a glyph plus a word, never colour alone.
+ * The adaptive plan (PLAN-064): a session's status glyph and its actions, and the notice that says what changed the
+ * plan and why. Every status is a glyph plus a word, never colour alone.
  */
 
 @StringRes
@@ -61,19 +67,6 @@ internal fun SessionStatus.labelRes(): Int = when (this) {
 }
 
 private val MarkSize = 16.dp
-
-/** A session's status: its glyph and its word. Inside the day row, TalkBack reads the word with the session. */
-@Composable
-internal fun StatusMark(status: SessionStatus, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        StatusGlyph(status)
-        Text(
-            text = stringResource(status.labelRes()),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (status == SessionStatus.PENDING) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
 
 /**
  * The status glyph (decorative; the word says the same): completed a lime check, partial a half-filled lane, missed a
@@ -128,7 +121,7 @@ internal fun StatusGlyph(status: SessionStatus, modifier: Modifier = Modifier) {
 
 /**
  * A session's actions (PLAN-064): mark it done or skipped, or unlink the run matched to it. A 48 dp overflow button
- * that TalkBack names with the session and its day; the same menu opens on a long press of the session.
+ * that TalkBack names with the session and its day.
  */
 @Composable
 internal fun SessionActions(
@@ -139,22 +132,32 @@ internal fun SessionActions(
     onExpanded: (Boolean) -> Unit,
     onMark: ((PlanProgressAction) -> Unit)?,
     modifier: Modifier = Modifier,
+    onMove: (() -> Unit)? = null,
     onSendToWatch: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
-        IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(48.dp).testTag(TestTags.sessionActions(date))) {
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.plan_session_actions, title, Format.day(date))
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpanded(false) },
+            // A window of its own: its tags are resource ids only when it says so too.
+            modifier = Modifier.semantics { testTagsAsResourceId = true }
+        ) {
             val choose = { action: PlanProgressAction ->
                 onExpanded(false)
                 onMark?.invoke(action)
             }
             if (onMark != null) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.plan_mark_done)) }, onClick = { choose(PlanProgressAction.DONE) })
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plan_mark_done)) },
+                    onClick = { choose(PlanProgressAction.DONE) },
+                    modifier = Modifier.testTag(TestTags.PLAN_MARK_DONE)
+                )
                 DropdownMenuItem(text = {
                     Text(stringResource(R.string.plan_mark_skipped))
                 }, onClick = { choose(PlanProgressAction.SKIPPED) })
@@ -164,6 +167,16 @@ internal fun SessionActions(
                         onClick = { choose(PlanProgressAction.UNLINK) }
                     )
                 }
+            }
+            if (onMove != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plan_move_session)) },
+                    onClick = {
+                        onExpanded(false)
+                        onMove()
+                    },
+                    modifier = Modifier.testTag("plan.session.move")
+                )
             }
             if (onSendToWatch != null) {
                 DropdownMenuItem(
@@ -180,87 +193,92 @@ internal fun SessionActions(
 }
 
 @StringRes
-private fun AdaptationKind.headlineRes(): Int = when (this) {
+private fun AppliedAdaptation.headlineRes(): Int = when (kind) {
     AdaptationKind.CHECKPOINT_RAISE -> R.string.plan_adapt_raise
+
     AdaptationKind.GAP -> R.string.plan_adapt_gap
-    AdaptationKind.MANUAL -> R.string.plan_adapt_manual
+
+    // The reasons name an edit; a rebuild may have none.
+    AdaptationKind.MANUAL -> if (key.startsWith("edit:")) R.string.plan_adapt_manual else R.string.plan_adapt_rebuilt
 }
 
-/** The banner's callbacks. */
-internal data class AdaptActions(
-    val onReplan: () -> Unit = {},
-    val onUndo: () -> Unit = {},
-    val onCheckIn: () -> Unit = {}
-)
+/** True when something changed the plan lately, or is waiting to. An older change is in the [ChangeHistory]. */
+internal fun PlanAdaptationState?.hasNews(): Boolean = this != null && (news != null || pending.isNotEmpty())
 
 /**
- * The re-plan banner above the current week (PLAN-064): the change behind this revision with its reasons and per-day
- * changes, the changes waiting for tomorrow, then Undo (one level), "Re-plan now" (Daniels plans only) and the illness
- * check-in. Every fact is a sentence; nothing relies on colour.
+ * What changed the plan and why, with Undo in reach (one level), and what waits for another day (PLAN-064). The days it
+ * changed open on demand. Every fact is a sentence; nothing relies on colour.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AdaptationBanner(
-    state: PlanAdaptationState?,
-    canReplan: Boolean,
-    replanning: Boolean,
-    actions: AdaptActions,
-    modifier: Modifier = Modifier
-) {
-    val change = state?.lastChange
+internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val change = state?.news
     val pending = state?.pending.orEmpty()
+    var open by rememberSaveable(change?.key) { mutableStateOf(false) }
     StrideCard(
-        modifier = modifier,
-        title = stringResource(R.string.plan_adapt_title),
-        subtitle = if (change == null && pending.isEmpty()) stringResource(R.string.plan_adapt_none) else null
+        modifier = modifier.testTag("plan.notice"),
+        title = stringResource(change?.headlineRes() ?: R.string.plan_adapt_pending),
+        subtitle = change?.let { Format.day(it.date) }
     ) {
-        if (change != null) {
-            Text(
-                text = stringResource(change.kind.headlineRes(), change.revision, Format.day(change.date)),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() }
-            )
-            change.reasons.forEach { reason ->
-                Text(text = stringResource(R.string.plan_adapt_reason, reason), style = MaterialTheme.typography.bodyMedium)
+        change?.reasons?.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
+        if (open) change?.changes?.forEach { ChangedDay(Format.day(it.date), it.before, it.after) }
+        if (change != null && pending.isNotEmpty()) FieldLabel(stringResource(R.string.plan_adapt_pending))
+        pending.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (change != null && state.canUndo) {
+                StrideTextButton(
+                    text = stringResource(R.string.plan_undo),
+                    onClick = onUndo,
+                    enabled = !busy,
+                    modifier = Modifier.testTag("plan.notice.undo")
+                )
             }
-            change.changes.forEach { c ->
-                Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                    Text(text = Format.day(c.date), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(text = stringResource(R.string.plan_adapt_change, c.before, c.after), style = MaterialTheme.typography.bodySmall)
-                }
+            if (!change?.changes.isNullOrEmpty()) {
+                StrideTextButton(
+                    text = stringResource(if (open) R.string.plan_adapt_hide else R.string.plan_adapt_show),
+                    onClick = { open = !open },
+                    modifier = Modifier.testTag("plan.notice.more")
+                )
             }
-        }
-        if (pending.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.plan_adapt_pending),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() }
-            )
-            pending.forEach { p -> Text(text = p, style = MaterialTheme.typography.bodyMedium) }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (canReplan) {
-                StrideOutlinedButton(text = stringResource(R.string.plan_replan_now), onClick = actions.onReplan, enabled = !replanning)
-            }
-            if (state?.canUndo == true) {
-                StrideTextButton(text = stringResource(R.string.plan_undo), onClick = actions.onUndo, enabled = !replanning)
-            }
-            StrideTextButton(text = stringResource(R.string.plan_check_in), onClick = actions.onCheckIn)
         }
     }
 }
 
-/** A key entry for the checkpoint ticks on the season strip: the tick glyph and its word. */
+/** The changes that are over, newest first: what changed the plan, when and why. */
 @Composable
-internal fun CheckpointKey(modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        StatusGlyph(SessionStatus.COMPLETED)
-        Text(
-            text = stringResource(R.string.plan_strip_key_checkpoint),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+internal fun ChangeHistory(changes: List<AppliedAdaptation>, modifier: Modifier = Modifier) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    StrideCard(modifier = modifier.testTag("plan.history"), title = stringResource(R.string.plan_history)) {
+        changes.take(if (all) changes.size else HISTORY_SHOWN).forEach { c ->
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = isolated(stringResource(c.headlineRes())),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                MutedText(Format.day(c.date))
+                c.reasons.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+        if (changes.size > HISTORY_SHOWN) {
+            StrideTextButton(
+                text = stringResource(if (all) R.string.plan_history_less else R.string.plan_history_all),
+                onClick = { all = !all },
+                modifier = Modifier.testTag("plan.history.more")
+            )
+        }
+    }
+}
+
+private const val HISTORY_SHOWN = 3
+
+/** One changed day: what it was, and what it is now. */
+@Composable
+internal fun ChangedDay(day: String, before: String, after: String, modifier: Modifier = Modifier, reason: String? = null) {
+    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Text(text = isolated(day), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        MutedText(stringResource(R.string.plan_change_before, before))
+        Text(text = isolated(stringResource(R.string.plan_change_after, after)), style = MaterialTheme.typography.bodyMedium)
+        reason?.let { MutedText(plainWords(it)) }
     }
 }

@@ -17,7 +17,7 @@ object ActivitiesEntries {
     @Provides
     @IntoSet
     fun activities(): EntryProviderInstaller = {
-        entry<ActivitiesRoute> { ActivitiesRoute() }
+        entry<ActivitiesRoute> { ActivitiesFlow() }
         // Must call the *screen* (ActivityDetailFlow): `ActivityDetailRoute(...)` would build the route key and render nothing.
         entry<ActivityDetailRoute> { key -> ActivityDetailFlow(activityId = key.activityId) }
         entry<ActivityRouteMapRoute> { key -> RouteMapFlow(activityId = key.activityId) }

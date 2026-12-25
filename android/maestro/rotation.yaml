@@ -2,6 +2,7 @@
 # Runs → activity detail → rotate both ways → back out of the detail → Runs →
 # Today → kill and relaunch (demo mode and onboarding survive).
 # Run: maestro test android/maestro/rotation.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Rotation, process death and back navigation
 tags:
@@ -10,34 +11,65 @@ tags:
 - runFlow: common/onboard-demo.yaml
 
 # Deep in the back stack: Progress → Runs → first activity detail.
-- tapOn: "Progress tab"
+- tapOn:
+    id: "nav.progress"
 - tapOn:
     id: "progress.segment.runs"
 - extendedWaitUntil:
-    visible: ".*run.*"
+    visible:
+      id: "progress.runs.row"
     timeout: 10000
 - tapOn:
-    text: ".*(Easy run|Long run|Tempo run|intervals|Recovery jog).*"
+    id: "progress.runs.row"
     index: 0
 - extendedWaitUntil:
-    visible: "Training load"
+    visible:
+      id: "run.detail"
     timeout: 15000
 
+# The route is drawn offline; with a network the map tiles replace the drawing, and their
+# attribution comes with them. Optional, so the journey needs no network.
+- extendedWaitUntil:
+    visible:
+      id: "route-attribution"
+    timeout: 20000
+    optional: true
+- takeScreenshot: detail-hero
+- tapOn:
+    id: "route-expand"
+- extendedWaitUntil:
+    visible:
+      id: "route-map-pace"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "route-attribution"
+    timeout: 20000
+    optional: true
+- takeScreenshot: detail-map
+- back
+- extendedWaitUntil:
+    visible:
+      id: "run.detail"
+    timeout: 10000
+
 # Configuration change: the detail is still shown in landscape and back in portrait.
-# In landscape the second card ("Training load") is below the fold, so scroll to it;
-# the title proves the same detail survived the recreation.
+# In landscape the load card is below the fold, so scroll to it.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
-    visible: ".*(Easy run|Long run|Tempo run|intervals|Recovery jog).*"
+    visible:
+      id: "run.detail"
     timeout: 10000
 - takeScreenshot: detail-landscape
 - scrollUntilVisible:
-    element: "Training load"
-    timeout: 15000
+    element:
+      id: "run.load"
+    timeout: 45000 # a long page on a short, slow screen
 - setOrientation: PORTRAIT
 - scrollUntilVisible:
-    element: "Training load"
-    timeout: 15000
+    element:
+      id: "run.load"
+    timeout: 45000 # a long page on a short, slow screen
 
 # Deep back navigation: detail → Progress, Runs → Today.
 - back
@@ -46,10 +78,12 @@ tags:
       id: "progress.segment.runs"
       selected: true
     timeout: 5000
-- assertNotVisible: "Training load"
+- assertNotVisible:
+    id: "run.detail"
 - back
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "today.ready"
     timeout: 10000
 
 # Process death: kill and relaunch without clearing state. Onboarding stays done
@@ -57,15 +91,21 @@ tags:
 - killApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "today.ready"
     timeout: 60000
-- assertNotVisible: "Welcome to Stride"
-- assertVisible: "Exit demo"
+- assertNotVisible:
+    id: "onboarding.step.welcome"
+- assertVisible:
+    id: "demo.banner"
 
 # Rotating Today keeps its content.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
-    visible: "Exit demo"
+    visible:
+      id: "demo.banner"
     timeout: 10000
+- assertVisible:
+    id: "today.ready"
 - setOrientation: PORTRAIT
 - takeScreenshot: today-after-relaunch

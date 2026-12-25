@@ -186,7 +186,8 @@ class GarminSyncer @Inject constructor(
         }
 
         // 3. FIT files for runs without streams (newest first).
-        val missing = db.activityDao().idsMissingStreams(RUN_SPORTS)
+        val givenUp = prefs.unreadableFits().filterValues { it >= MAX_UNREADABLE_FIT_TRIES }.keys
+        val missing = db.activityDao().idsMissingStreams(RUN_SPORTS).filterNot { it in givenUp }
         missing.forEachIndexed { i, id ->
             status.update(SyncProgress.Running(SyncPhase.DETAILS, i, missing.size))
             when (val fit = client.fitFile(id)) {
@@ -209,7 +210,10 @@ class GarminSyncer @Inject constructor(
                         }
 
                         // An unparseable FIT is skipped: summary-level metrics still work.
-                        is StrideResult.Err -> StrideLog.w(TAG, "skipped an unreadable FIT file: ${parsed.error}")
+                        is StrideResult.Err -> {
+                            StrideLog.w(TAG, "skipped an unreadable FIT file: ${parsed.error}")
+                            prefs.noteUnreadableFit(id)
+                        }
                     }
                 }
             }
@@ -251,6 +255,8 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
         }
+        // Before the look-up too: it reads the database, which closes soon after a switch.
+        ensureStillOn(db)
         val deleted = deletedOnGarmin(db, start, end, activities.map { it.id }.toSet())
         ensureStillOn(db)
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()
@@ -407,6 +413,12 @@ class GarminSyncer @Inject constructor(
         private const val TAG = "GarminSyncer"
         const val WINDOW_DAYS = 28
         const val INCREMENTAL_DAYS = 7
+
+        /**
+         * Downloads of a FIT file that cannot be read before the sync stops asking for it. More than one, because a
+         * download can be cut short. An engineering default.
+         */
+        const val MAX_UNREADABLE_FIT_TRIES = 3
 
         /** Requests one window may spend on finding deleted activities, so an odd answer cannot flood Garmin. */
         const val MAX_DELETION_CHECKS = 20

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_name">Today\'s session</string>
+    <string name="widget_today_description">Today\'s run, its pace and how ready you are</string>
+    <string name="widget_race_name">Race countdown</string>
+    <string name="widget_race_description">Days left until your race</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_date">Today, %1$s</string>
+    <string name="widget_suggested">Suggested</string>
+    <!-- The word first: a narrow widget may cut the rest. -->
+    <string name="widget_readiness_high">High readiness</string>
+    <string name="widget_readiness_moderate">Moderate readiness</string>
+    <string name="widget_readiness_low">Low readiness</string>
+    <string name="widget_rest_title">Rest day</string>
+    <string name="widget_rest_message">No run planned today.</string>
+    <string name="widget_paused_title">Coaching is paused today</string>
+    <string name="widget_paused_message">Open Stride to see why.</string>
+    <string name="widget_empty_title">Nothing planned yet</string>
+    <string name="widget_empty_message">Open Stride to sync your runs or make a plan.</string>
+    <string name="widget_setup_title">Set up Stride</string>
+    <string name="widget_setup_message">Open the app to get started.</string>
+    <string name="widget_loading_title">Stride</string>
+    <string name="widget_loading_message">Open Stride to see today.</string>
+    <string name="widget_and_more">and %1$s</string>
+    <string name="widget_week">Week %1$d</string>
+    <string name="widget_this_week">This week</string>
+    <string name="widget_week_progress">%1$s of %2$s</string>
+    <string name="widget_demo">Demo</string>
+    <string name="widget_race">Race</string>
+    <plurals name="widget_race_days">
+        <item quantity="one">day to go</item>
+        <item quantity="other">days to go</item>
+    </plurals>
+    <string name="widget_race_day">Race day</string>
+    <string name="widget_race_held">No racing today</string>
+    <string name="widget_race_week">Week %1$d of %2$d</string>
+    <string name="widget_race_goal">Goal %1$s</string>
+    <string name="widget_race_none_title">No race set</string>
+    <string name="widget_race_none_message">Pick a race in Stride to count down to it.</string>
+    <string name="widget_race_custom">Race</string>
+    <!-- The still picture the widget picker shows. -->
+    <string name="widget_preview_title">Easy run</string>
+    <string name="widget_preview_details">45m · 8.0 km</string>
+    <string name="widget_preview_days">42</string>
+    <string name="widget_race_days_preview">days to go</string>
+</resources>

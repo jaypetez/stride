@@ -9,6 +9,8 @@ import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.wellness.ReadinessV2Input
+import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayPlan
 import org.stride.core.shared.today.TodayRequest
@@ -67,11 +69,14 @@ class MorningReportTest {
     fun thePlanWinsOverTheSuggestion() {
         val report = morningReport(data(plan = plan(listOf("Tempo 6 km", "Strides"))), listOf(lastNight), imperial = true)
         assertEquals("7h 12m sleep. Today: Tempo 6 km + Strides.", report.body)
+        assertTrue(report.planSession)
+        assertFalse(report.halted)
     }
 
     @Test
     fun restDays() {
         assertEquals("7h 12m sleep. Today: rest day.", morningReport(data(plan = plan(emptyList())), listOf(lastNight), false).body)
+        assertFalse(morningReport(data(plan = plan(emptyList())), listOf(lastNight), false).planSession)
         val rest = WorkoutSuggestion(type = WorkoutType.REST, title = "Rest day", description = "", rationale = "")
         assertEquals("7h 12m sleep. Today: rest day.", morningReport(data(next = rest), listOf(lastNight), false).body)
     }
@@ -80,6 +85,8 @@ class MorningReportTest {
     fun haltedCoachingSaysSo() {
         val report = morningReport(data(plan = plan(emptyList(), halted = true)), listOf(lastNight), false)
         assertEquals("7h 12m sleep. Coaching is paused today. Open Stride to see why.", report.body)
+        assertTrue(report.halted)
+        assertFalse(report.planSession)
     }
 
     @Test
@@ -90,6 +97,11 @@ class MorningReportTest {
         val low = Readiness(31, ReadinessLevel.LOW, emptyList(), insufficientData = false)
         assertEquals("Readiness 31 · Low", morningReport(data(readiness = low), listOf(lastNight), false).title)
         assertEquals("7h 12m sleep.", morningReport(data(next = null), listOf(lastNight), false).body)
+        val nothingKnown = readinessV2(ReadinessV2Input("2026-12-10", emptyList(), emptyList()))
+        val v2 = data(readiness = null).copy(recovery = nothingKnown)
+        assertEquals(GENERIC_TITLE, morningReport(v2, listOf(lastNight), false).title)
+        val ease = v2.copy(recovery = nothingKnown.copy(level = ReadinessLevel.LOW))
+        assertEquals("Readiness · Low", morningReport(ease, listOf(lastNight), false).title)
     }
 
     @Test

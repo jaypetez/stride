@@ -248,6 +248,17 @@ public struct AthleteGuardrailContext: Codable, Sendable, Equatable {
     }
 }
 
+/// A run of days that must stay as easy as they are, first and last day included (`disruptions.ts#HeldDays`).
+public struct HeldDays: Codable, Sendable, Equatable {
+    public var from: String
+    public var to: String
+
+    public init(from: String, to: String) {
+        self.from = from
+        self.to = to
+    }
+}
+
 /// A training break a re-plan starts from (`replan.ts#ReplanGap`).
 public struct ReplanGap: Codable, Sendable, Equatable {
     public var days: Int

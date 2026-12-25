@@ -22,11 +22,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.orLastFailure
+import org.stride.core.database.entity.FuelLogEntity
+import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.StrengthLogEntity
+import org.stride.core.database.toEntity
 import org.stride.core.database.toModel
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
@@ -34,6 +40,8 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.science.route.Polyline
+
+private const val TYPED_AT = "2026-10-30T08:00:00Z"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -372,7 +380,6 @@ class GarminSyncerTest {
         assertEquals(after.load, env.db.metricsDao().allDailyLoads().single { it.date == today.toString() }.load)
     }
 
-    /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
     @Test
     fun aRunDeletedOnGarminIsRemovedWithItsLoad() = runTest(UnconfinedTestDispatcher()) {
         // #1141: the sync only added and updated runs, so a deleted one kept its load for good.
@@ -399,7 +406,11 @@ class GarminSyncerTest {
             org.stride.core.common.StrideResult.Ok(run),
             org.stride.core.common.StrideResult.Err(GarminError.Http(403)),
             org.stride.core.common.StrideResult.Err(GarminError.Server(500)),
-            org.stride.core.common.StrideResult.Err(GarminError.Network("IOException"))
+            org.stride.core.common.StrideResult.Err(GarminError.Network("IOException")),
+            org.stride.core.common.StrideResult.Err(GarminError.RateLimited(60)),
+            org.stride.core.common.StrideResult.Err(GarminError.KeyInvalid),
+            org.stride.core.common.StrideResult.Err(GarminError.KeyMissing),
+            org.stride.core.common.StrideResult.Err(GarminError.Parse("not JSON"))
         )
         for (answer in answers) {
             val client = FakeGarminClient(history - run, wellness).apply { unlistedDetail = answer }
@@ -408,6 +419,47 @@ class GarminSyncerTest {
         }
     }
 
+    /** What the runner typed about a run goes with it, as when Health Connect deletes one; what stands on its own date stays. */
+    @Test
+    fun aRunDeletedOnGarminTakesWhatWasTypedAboutItAndNothingElse() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        val gone = history[1]
+        val kept = history[0]
+        val day = env.db.activityDao().get(gone.id)!!.localDate
+        for (id in listOf(gone.id, kept.id)) {
+            env.db.raceDao().upsertOverride(RaceOverrideEntity(id, "confirmed", TYPED_AT))
+            env.db.runFeelDao().upsert(RunFeelEntity(id, 5, "Fine", TYPED_AT))
+        }
+        env.db.strengthDao().insertLog(StrengthLogEntity(0, day, "a", 1_200, completed = true, feel = null, loggedAt = TYPED_AT))
+        env.db.fuelDao().upsertLog(FuelLogEntity("log", day, 50.0, 30.0, 25.0, "good", null, gone.id, null, null))
+
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history - gone, wellness)).sync())
+        assertNull(env.db.activityDao().get(gone.id))
+        assertEquals(listOf(kept.id), env.db.raceDao().allOverrides().map { it.activityId })
+        assertEquals(listOf(kept.id), env.db.runFeelDao().all().map { it.activityId })
+        assertEquals(listOf(day), env.db.strengthDao().allLogs().map { it.date }, "a strength session is its own")
+        assertEquals(listOf("log"), env.db.fuelDao().observeLog().first().map { it.id }, "a fuel log outlives its run")
+    }
+
+    /** Only Garmin's own rows are looked up: a copy from Health Connect or a file is another record of the run. */
+    @Test
+    fun aRunFromHealthConnectOrAFileStaysWhenGarminDoesNotKnowIt() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val gone = history[1]
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        // Not at the same time as a Garmin run: those are one run, and Garmin's copy wins.
+        val others = DataSource.entries.filter { it != DataSource.GARMIN }.mapIndexed { i, source ->
+            gone.copy(id = 9_000L + i, startEpochSec = gone.startEpochSec + (i + 2) * 7_200L, source = source)
+        }
+        env.db.activityDao().upsert(others.map { it.toEntity(ZoneOffset.UTC) })
+
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history - gone, wellness)).sync())
+        assertNull(env.db.activityDao().get(gone.id))
+        others.forEach { assertNotNull(env.db.activityDao().get(it.id), "${it.source}") }
+    }
+
+    /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
     @Test
     fun aFailedWellnessEndpointKeepsTheStoredValues() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
@@ -658,6 +710,24 @@ class GarminSyncerTest {
         assertTrue(summaryOnly.metrics() != clean.metrics(), "streams refine the summary-level metrics")
         assertEquals(clean.metrics(), env.metrics())
         assertEquals(clean.efforts(), env.efforts())
+    }
+
+    @Test
+    fun anUnreadableFitFileIsNotDownloadedOnEverySync() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val (broken, good) = history.filter { it.sport.isRun }.take(2)
+        val client = FakeGarminClient(listOf(broken, good), wellness).apply {
+            fitFiles = mapOf(broken.id to ByteArray(64) { 7 }, good.id to garminFit("easy-run-30min.fit"))
+        }
+        repeat(5) { assertIs<SyncOutcome.Success>(env.syncer(client).sync()) }
+        assertEquals(GarminSyncer.MAX_UNREADABLE_FIT_TRIES, client.fitRequests.count { it == broken.id })
+        assertEquals(1, client.fitRequests.count { it == good.id })
+        assertNotNull(env.db.metricsDao().activityMetricsFor(listOf(broken.id)).singleOrNull(), "summary metrics still work")
+
+        // Clearing the synced data starts over.
+        env.eraser().clearSyncedData()
+        env.syncer(client).sync()
+        assertEquals(GarminSyncer.MAX_UNREADABLE_FIT_TRIES + 1, client.fitRequests.count { it == broken.id })
     }
 
     /** AUD-029: a run recorded in another time zone keeps its local date, whatever the phone's zone. */

@@ -239,6 +239,8 @@ public struct ReplanOptions: Codable, Sendable, Equatable {
     public var trainingVdot: Double?
     public var athleteContext: AthleteGuardrailContext?
     public var gap: ReplanGap?
+    /// Days a check-in holds: the rebuild gives none of them more than the plan had, and nothing hard.
+    public var held: [HeldDays] = []
 
     public init(asOf: String) {
         self.asOf = asOf
@@ -254,6 +256,7 @@ public struct ReplanOptions: Codable, Sendable, Equatable {
         trainingVdot = try c.decodeIfPresent(Double.self, forKey: .trainingVdot)
         athleteContext = try c.decodeIfPresent(AthleteGuardrailContext.self, forKey: .athleteContext)
         gap = try c.decodeIfPresent(ReplanGap.self, forKey: .gap)
+        held = try c.decodeIfPresent([HeldDays].self, forKey: .held) ?? []
     }
 }
 

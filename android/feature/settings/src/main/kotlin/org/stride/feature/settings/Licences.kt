@@ -36,7 +36,6 @@ val LICENCES = listOf(
     OpenSourceLicence("Hilt and Dagger", "Apache License 2.0", "https://dagger.dev/hilt/"),
     OpenSourceLicence("OkHttp and Okio", "Apache License 2.0", "https://square.github.io/okhttp/"),
     OpenSourceLicence("Tink", "Apache License 2.0", "https://developers.google.com/tink"),
-    OpenSourceLicence("Vico charts", "Apache License 2.0", "https://github.com/patrykandpatrick/vico"),
     // Route map (MAP-011): the map library, its renderer and the map data shown under the route.
     OpenSourceLicence("MapLibre Compose", "BSD 3-Clause License", "https://github.com/maplibre/maplibre-compose"),
     OpenSourceLicence("MapLibre Native (FFI build)", "BSD 2-Clause License", "https://github.com/maplibre/maplibre-native"),

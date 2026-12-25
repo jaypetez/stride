@@ -36,6 +36,7 @@ import type {
 import { addDays, daysBetween, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
 import { danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
+import { type HeldDays, planEditKit as kit } from './disruptions';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import { LOAD_RULES, type RecentRun, repairDanielsLoad } from './guardrail-daniels';
 import { sessionKey } from './matching';
@@ -45,6 +46,7 @@ import {
   danielsPlanInputs,
   type PlanHistoryRun,
 } from './plan-inputs';
+import { keepOnReplan } from './plan-keep';
 import { BUILD_MIN_WEEKS, makeSession, thresholdFromSession } from './planner';
 import type { DanielsAllocationOptions } from './season';
 
@@ -97,6 +99,17 @@ export interface ReplanOptions {
    * before the rest is rebuilt; pass 1 when the resolver already applied it.
    */
   gap?: ReplanGap;
+  /**
+   * Days a check-in holds: the rebuild gives none of them more than `plan` had,
+   * and nothing hard. The holds saved in `plan` always count, without being
+   * passed here.
+   */
+  held?: readonly HeldDays[];
+  /**
+   * The plan as the athlete has it, when `plan` was regrouped for another race
+   * date: only its days say how much a held day had. Default: `plan`.
+   */
+  before?: TrainingPlan;
 }
 
 /** A training break a re-plan starts from (PLAN-033). */
@@ -293,10 +306,39 @@ export function replan(
       chosen.errors,
     );
   }
+  // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
+  const limits = {
+    asOf,
+    runs: opts.runs,
+    experienceLevel: opts.athleteContext?.experienceLevel,
+  };
+  const joined = keepOnReplan(plan, chosen.plan, progress, limits);
+  const kept =
+    joined && !joined.validation.valid
+      ? joined
+      : (kit.easeHeldDays(
+          joined?.plan ?? chosen.plan,
+          opts.before ?? plan,
+          opts.held,
+          progress,
+          asOf,
+          kit.guardCtx(limits, asOf),
+        ) ?? joined);
+  if (kept && !kept.validation.valid) {
+    const errors = kept.validation.violations.filter((v) => v.severity === 'error');
+    throw new ReplanError(
+      'guardrail-failed',
+      `The re-planned weeks do not pass the guardrails:\n${errors.map((v) => `${v.rule}: ${v.message}`).join('\n')}`,
+      errors,
+    );
+  }
   return {
-    plan: chosen.plan,
+    plan: kept?.plan ?? chosen.plan,
     progress: replanProgress(chosen.plan, progress, chosen.regenerated),
-    validation: { ...chosen.validation, repaired: chosen.repairs.length > 0 },
+    validation: {
+      ...(kept?.validation ?? chosen.validation),
+      repaired: chosen.repairs.length > 0,
+    },
     inputs: chosen.inputs,
     replannedFrom: chosen.plan.replannedFrom ?? asOf,
     fromWeek: chosen.fromWeek,

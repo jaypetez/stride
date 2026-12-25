@@ -26,6 +26,7 @@ import {
 import { buildCoachContext } from './coach/context';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
+import { painHoldAhead } from './coach/plan-keep';
 import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
 import { detectRedFlags } from './coach/safety';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
@@ -84,12 +85,15 @@ interface ReplanState {
 /** Days of wellness history read for readiness flags: the unproven window plus slack. */
 const CHECKPOINT_FLAG_LOOKBACK_DAYS = 56;
 
-/** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). */
+/** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan. */
 function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
   const day = toDateKey(nowIso);
-  return evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
+  const evaluated = evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
+  return evaluated.action === 'raise' && painHoldAhead(state.plan, day)
+    ? { action: 'none', from: evaluated.from, reason: 'The VDOT raise waits for now.' }
+    : evaluated;
 }
 
 /** The refusal when the athlete's reason describes a STOP symptom, else null. */

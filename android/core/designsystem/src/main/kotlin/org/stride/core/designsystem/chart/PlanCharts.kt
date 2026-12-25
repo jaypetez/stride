@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextLayoutResult
@@ -38,12 +39,11 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import org.stride.core.designsystem.component.LEAN
 import org.stride.core.designsystem.theme.StrideTheme
 
 /*
- * "Lanes and splits" plan charts (PLAN-050): the season strip and the pace ladder. Drawn on a Canvas rather than Vico:
- * the strip overlays a hollow planned column with a solid completed one, prints quality letters under each week and
- * shades phase bands behind them, none of which Vico 3's column layer draws. Like every chart here they only draw what
+ * "Lanes and splits" plan charts (PLAN-050): the season strip and the pace ladder. Like every chart here they only draw what
  * they are given (core:science computes the values) and expose one TalkBack node built by [ChartSummary].
  */
 
@@ -52,12 +52,14 @@ private val StripMaxBarWidth = 28.dp
 private val LabelGap = 4.dp
 
 /**
- * The season strip: one column per week ([columns]), planned hollow (cyan outline) and completed solid (lime), over
+ * The season strip: one column per week ([columns]), planned as a quiet slate bar and completed in lime
+ * rising inside it, both with the logo's slope on top, over
  * shaded [bands] (Daniels phases) labelled at the top, with the week label and its quality letters under each column, a
  * solid "today" rule at [todayIndex] and a dashed "race" rule at [raceIndex]. Columns share the 0..[maxValue] scale.
  * Each column in [checkpoints] (a VDOT checkpoint, PLAN-064) gets a lime tick mark just above its bar: a shape, so it reads
  * without colour; the caller names the checkpoints in [contentDescription]. Mirrored in RTL; columns grow in on entry
- * unless motion is reduced.
+ * unless motion is reduced. With [onSelectedIndexChange], pressing or dragging picks a week (haptic tick) and
+ * [selectedIndex] is marked with a lit column behind it; keep another way to change week for TalkBack.
  */
 @Composable
 fun SeasonStripChart(
@@ -70,7 +72,9 @@ fun SeasonStripChart(
     raceIndex: Int? = null,
     todayLabel: String = "",
     raceLabel: String = "",
-    checkpoints: List<Int> = emptyList()
+    checkpoints: List<Int> = emptyList(),
+    selectedIndex: Int? = null,
+    onSelectedIndexChange: ((Int) -> Unit)? = null
 ) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, columns, bands, phrases) {
@@ -92,7 +96,22 @@ fun SeasonStripChart(
     val bottomPx = (1 + maxLetters) * lineHeightPx + 2 * gapPx
     val height = with(density) { StripBarsHeight + (topPx + bottomPx).toDp() }
     val bandFills = listOf(scheme.surfaceContainerHigh, scheme.surfaceContainerLow)
-    Canvas(modifier = modifier.fillMaxWidth().height(height).clearAndSetSemantics { this.contentDescription = description }) {
+    val rtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val pick = if (onSelectedIndexChange == null) {
+        Modifier
+    } else {
+        // A week is always picked, so letting go of the current one keeps it.
+        Modifier.scrub(columns.size, selectedIndex, { it?.let(onSelectedIndexChange) }) { x, width ->
+            PlotArea(width, 1f, PlotInsets(0f, 0f, 0f, 0f), rtlLayout).slotAt(x, columns.size)
+        }
+    }
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clearAndSetSemantics { this.contentDescription = description }
+            .then(pick)
+    ) {
         val n = columns.size
         if (n == 0) return@Canvas
         val slot = size.width / n
@@ -113,23 +132,17 @@ fun SeasonStripChart(
                 drawText(text, topLeft = Offset(if (rtl) right - gapPx - text.size.width else left + gapPx, 0f))
             }
         }
+        selectedIndex?.takeIf { it in columns.indices }?.let { i ->
+            val lit = Size(slot, size.height - barsTop)
+            drawRoundRect(scheme.secondaryContainer, Offset(xOf(i) - slot / 2, barsTop), lit, CornerRadius(6.dp.toPx()))
+        }
         // Lanes, not gridlines: one hairline at the base, like a track lane.
         drawLine(colors.grid, Offset(0f, barsBottom), Offset(size.width, barsBottom), strokeWidth = 1.dp.toPx())
         val barWidth = min(slot * 0.6f, StripMaxBarWidth.toPx())
-        val stroke = 1.5.dp.toPx()
         columns.forEachIndexed { i, c ->
             val cx = xOf(i)
-            val planned = (c.planned.toFloat() * scale * progress)
-            val done = (c.done.toFloat() * scale * progress)
-            if (planned > 0f) {
-                drawRect(
-                    colors.fitness,
-                    Offset(cx - barWidth / 2 + stroke / 2, barsBottom - planned + stroke / 2),
-                    Size(barWidth - stroke, max(0f, planned - stroke)),
-                    style = Stroke(stroke)
-                )
-            }
-            if (done > 0f) drawRect(colors.form, Offset(cx - barWidth / 2, barsBottom - done), Size(barWidth, done))
+            slopedBar(scheme.outline, cx, barWidth, barsBottom - c.planned.toFloat() * scale * progress, barsBottom)
+            slopedBar(colors.form, cx, barWidth, barsBottom - c.done.toFloat() * scale * progress, barsBottom)
         }
         val labelRow = lineHeightPx + gapPx
         todayIndex?.takeIf { it in columns.indices }?.let {
@@ -156,6 +169,21 @@ fun SeasonStripChart(
             }
         }
     }
+}
+
+/** An upright bar centred on [cx] whose top slopes 12°, rising the way the text runs. */
+private fun DrawScope.slopedBar(color: Color, cx: Float, width: Float, top: Float, bottom: Float) {
+    if (bottom <= top) return
+    val drop = min(width * LEAN, bottom - top)
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val path = Path().apply {
+        moveTo(cx - width / 2, bottom)
+        lineTo(cx - width / 2, if (rtl) top else top + drop)
+        lineTo(cx + width / 2, if (rtl) top + drop else top)
+        lineTo(cx + width / 2, bottom)
+        close()
+    }
+    drawPath(path, color)
 }
 
 private fun DrawScope.centered(text: TextLayoutResult, cx: Float, top: Float) {

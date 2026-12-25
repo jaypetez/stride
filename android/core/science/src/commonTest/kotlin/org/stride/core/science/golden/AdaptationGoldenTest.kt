@@ -32,9 +32,11 @@ import org.stride.core.science.plan.GapOptions
 import org.stride.core.science.plan.HAND
 import org.stride.core.science.plan.IllnessOptions
 import org.stride.core.science.plan.ReadinessPlanOptions
+import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptForIllness
 import org.stride.core.science.plan.adaptForInjury
+import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyReadinessToPlan
 import org.stride.core.science.plan.checkpointFor
 import org.stride.core.science.plan.checkpointVdot
@@ -46,6 +48,7 @@ import org.stride.core.science.plan.effectiveWeekLoads
 import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.gapBand
 import org.stride.core.science.plan.gapReturnDays
+import org.stride.core.science.plan.illnessHeld
 import org.stride.core.science.plan.planTrainingVdot
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.util.DateKeys
@@ -236,6 +239,38 @@ class AdaptationGoldenTest {
                         mapOf("kind" to encode(r.kind), "qualityFrom" to encode(r.qualityFrom)),
                         summary(r.result, lived.progress, asOf)
                     )
+                },
+                "adaptPlanForToday" runs { c ->
+                    val asOf: String = c.arg("asOf")
+                    val plan = disruptionHandPlan(c.arg("spec"), easyMin = c.arg("easyMin"))
+                    val lived = disruptionLived(plan, 40.0, asOf, c.arg("missed"))
+                    val r = adaptPlanForToday(
+                        TodayAdaptationInput(
+                            plan = plan,
+                            progress = lived.progress,
+                            gap = GapOptions(
+                                DisruptionOptions(asOf, lived.runs),
+                                AthleteProfile(),
+                                GapCurrentVdot(45.0, VdotSource.RACE)
+                            ),
+                            dailyLoads = lived.dailyLoads,
+                            note = c.arg("note"),
+                            readiness = emptyMap(),
+                            sickSince = c.arg("since"),
+                            symptomFreeSince = c.arg("since")
+                        )
+                    )
+                    obj(mapOf("reasons" to encode(r.reasons), "changes" to encode(r.changes), "today" to encode(r.today)))
+                },
+                "illnessHeld" runs { c ->
+                    val base = DisruptionOptions(c.arg<String>("asOf"))
+                    val opts = IllnessOptions(
+                        base,
+                        note = c.arg("note"),
+                        sickSince = c.arg("sickSince"),
+                        symptomFreeSince = c.arg("symptomFreeSince")
+                    )
+                    encode(illnessHeld(opts))
                 },
                 "adaptForInjury" runs { c ->
                     val asOf: String = c.arg("asOf")

@@ -47,4 +47,36 @@ internal val Danger800 = Color(0xFF991B1B)
 internal val Pink400 = Color(0xFFF472B6)
 internal val Pink600 = Color(0xFFDB2777)
 
+// "Floodlit" (docs/design/revamp, tokens.json `floodlit`): the Night track hues on a deeper canvas with visible
+// tonal steps, so cards need no outline. Android-only until web and iOS adopt it.
+internal val Flood950 = Color(0xFF05080F)
+internal val Flood900 = Color(0xFF0E1524)
+internal val Flood850 = Color(0xFF161F33)
+internal val Flood800 = Color(0xFF1F2A44)
+internal val FloodText = Color(0xFFF2F5FA)
+internal val FloodMuted = Color(0xFF9FB0C8)
+internal val FloodOutline = Color(0xFF6075A0)
+internal val FloodPageLight = Color(0xFFF1F3F7)
+
+/** Tiles inside white cards (light): the light chart colours keep 3:1 on it. */
+internal val FloodTileLight = Color(0xFFEBEEF4)
+
+/** Segment tracks and action tiles (light): a step below both the page and a card. */
+internal val FloodControlLight = Color(0xFFDDE4EE)
+
+/** Selected chips and segments (dark). */
+internal val Teal700 = Color(0xFF0B5568)
+
+/** The plan's today row (dark): muted text on it reaches 5.1:1. */
+internal val Teal800 = Color(0xFF08404F)
+
+// Hero gradients. White text and HeroMuted reach 4.5:1 on both ends of each.
+internal val HeroMuted = Color(0xFFDCEBF2)
+internal val HeroGoStart = Color(0xFF0A7085)
+internal val HeroGoEnd = Color(0xFF2B7535)
+internal val HeroCautionStart = Color(0xFF8A4B08)
+internal val HeroCautionEnd = Color(0xFF5C3A12)
+internal val HeroStopStart = Color(0xFFA61B1B)
+internal val HeroStopEnd = Color(0xFF6B1A2E)
+
 internal val White = Color(0xFFFFFFFF)

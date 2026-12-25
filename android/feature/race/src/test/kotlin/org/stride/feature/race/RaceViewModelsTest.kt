@@ -1,0 +1,206 @@
+package org.stride.feature.race
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.IOException
+import java.time.LocalTime
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.stride.core.data.race.RaceHub
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.plan.RACE_CHECKLIST
+import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.race.ExpectedConditions
+import org.stride.core.shared.race.RaceClockPhase
+import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.race.RaceTargetSource
+import org.stride.core.testing.MainDispatcherRule
+
+/** The race view models over the real repositories. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
+class RaceViewModelsTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private fun test(block: suspend TestScope.(RaceSeason) -> Unit) = runTest(main.testDispatcher) {
+        val data = DemoDataFixture(this, tmp.root)
+        data.loadDemo()
+        block(RaceSeason(data))
+    }
+
+    /** Keeps the state flowing for the test; [until] waits for a state on real Room threads. */
+    private fun <T> CoroutineScope.keep(
+        state: StateFlow<T>
+    ) = launch(UnconfinedTestDispatcher(main.testDispatcher.scheduler)) { state.collect { } }
+
+    private suspend fun <T> StateFlow<T>.until(wanted: (T) -> Boolean): T = first(wanted)
+
+    @Test
+    fun theRacePageAsksHowItWentAndKeepsTheAnswer() = test { s ->
+        s.marathon()
+        s.until("2027-02-02")
+        val vm = RaceViewModel(s.data.raceHub, s.data.racePlans)
+        backgroundScope.keep(vm.state)
+        assertNull(assertIs<RaceHub.Passed>(vm.state.until { it.hub != null }.hub).outcome)
+        vm.setOutcome(RaceOutcome.FINISHED)
+        assertNotNull(vm.state.until { (it.hub as? RaceHub.Passed)?.recovery != null })
+        vm.setRecovery(false)
+        vm.state.until { (it.hub as? RaceHub.Passed)?.recovery == null }
+    }
+
+    @Test
+    fun pacingKeepsTheTargetWeatherAndCourse() = test { s ->
+        s.marathon(RaceSeason.TOO_FAST_SEC)
+        val vm = PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
+        backgroundScope.keep(vm.state)
+        // The goal is too fast for now, so it is not used until the runner picks it.
+        val likely = vm.state.until { it.race.ahead?.pacing != null }.race.ahead
+        assertEquals(RaceTargetSource.PREDICTION, likely?.target?.source)
+        vm.setTarget(RaceSeason.TOO_FAST_SEC)
+        vm.state.until { it.race.ahead?.target?.source == RaceTargetSource.GOAL }
+        vm.stepTarget(-1)
+        vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.TOO_FAST_SEC - 60 }
+        vm.setConditions(ExpectedConditions(tempC = 10.0, dewPointC = 20.0))
+        vm.setConditions(ExpectedConditions(tempC = 37.0, dewPointC = 31.0))
+        vm.state.until { it.race.ahead?.pacing?.byEffort == true }
+        vm.setConditions(null)
+        vm.setReady(true)
+        val ready = vm.state.until { it.race.ahead?.inputs?.splitsReady == true && it.race.ahead?.pacing?.byEffort == false }
+        assertNull(ready.race.ahead?.inputs?.conditions)
+        vm.state.until { state ->
+            state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }.any { it.id == "pace_plan" && it.done }
+        }
+
+        vm.importCourse("half.gpx") { gpx(points = 211).byteInputStream() }
+        val wrong = vm.state.until { it.courseError != null }
+        assertTrue(assertNotNull(wrong.courseError).args.single().toString().startsWith("This course is"))
+        assertNull(wrong.race.ahead?.inputs?.course)
+        vm.importCourse("race.gpx") { gpx(points = 422).byteInputStream() }
+        val used = vm.state.until { it.race.ahead?.inputs?.course != null && it.race.ahead?.pacing?.course != null }
+        assertEquals("race.gpx", used.race.ahead?.inputs?.courseName)
+        vm.removeCourse()
+        vm.state.until { it.race.ahead?.inputs?.course == null }
+        vm.importCourse("gone.gpx") { throw IOException("gone") }
+        assertEquals(R.string.pacing_course_unopened, vm.state.until { it.courseError != null }.courseError?.res)
+        vm.importCourse("no.txt") { "not a course".byteInputStream() }
+        assertEquals(R.string.race_verbatim, vm.state.until { it.courseError?.res == R.string.race_verbatim }.courseError?.res)
+    }
+
+    private fun pacing(s: RaceSeason) =
+        PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
+
+    /** The app was closed behind the file picker: the file comes back to a new view model before the race is loaded. */
+    @Test
+    fun aCourseThatArrivesBeforeTheRaceIsUsed() = test { s ->
+        s.marathon()
+        val vm = pacing(s)
+        assertNull(vm.state.value.race.hub)
+        vm.importCourse("race.gpx") { gpx(points = 422).byteInputStream() }
+        backgroundScope.keep(vm.state)
+        val used = vm.state.until { it.race.ahead?.inputs?.course != null && !it.isImporting }
+        assertEquals("race.gpx", used.race.ahead?.inputs?.courseName)
+        assertNull(used.courseError)
+    }
+
+    @Test
+    fun aCourseWithoutARaceSaysSo() = test { s ->
+        val vm = pacing(s)
+        vm.importCourse("race.gpx") { gpx(points = 422).byteInputStream() }
+        backgroundScope.keep(vm.state)
+        val shown = vm.state.until { it.courseError != null }
+        assertIs<RaceHub.NoRace>(shown.race.hub)
+        assertEquals(R.string.pacing_course_no_race, shown.courseError?.res)
+    }
+
+    /** A straight line north with a gentle hill, a point every 100 m. */
+    private fun gpx(points: Int): String {
+        val track = (0 until points).joinToString("") { i ->
+            "<trkpt lat=\"${10 + i * 100 / 111_195.0}\" lon=\"5\"><ele>${20 + i % 40}</ele></trkpt>"
+        }
+        return "<?xml version=\"1.0\"?><gpx version=\"1.1\"><trk><trkseg>$track</trkseg></trk></gpx>"
+    }
+
+    @Test
+    fun raceDayTicksStartsAndFinishes() = test { s ->
+        s.marathon()
+        s.until(RACE_DATE)
+        val vm = RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock)
+        backgroundScope.keep(vm.state)
+        assertEquals(RaceClockPhase.UNSET, vm.state.until { it.isRaceDay }.clock.phase)
+        vm.setStartTime(LocalTime.of(9, 30))
+        assertEquals("2 h 30 min", vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }.clock.toStartText)
+        vm.start()
+        assertEquals("0:00", vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }.clock.elapsedText)
+        vm.undoStart()
+        vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
+        vm.start()
+        vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }
+        vm.setStartTime(LocalTime.of(6, 30))
+        assertEquals("30:00", vm.state.until { it.race.ahead?.inputs?.startTime == "06:30" }.clock.elapsedText, "typed beats tapped")
+        vm.setStartTime(LocalTime.of(9, 30))
+        vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
+
+        fun items(state: RaceDayUiState) = state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }
+        vm.tick("bib", true)
+        vm.addItem("Meet the others", 0)
+        val own = vm.state.until { state ->
+            items(state).any { it.text == "Meet the others" } &&
+                items(state).any { it.id == "bib" && it.done }
+        }
+        vm.removeItem(items(own).first { it.text == "Meet the others" }.id, own = true)
+        vm.removeItem("travel", own = false)
+        vm.state.until { state -> items(state).none { it.text == "Meet the others" || it.id == "travel" } }
+        vm.finish()
+        vm.state.until { it.race.hub is RaceHub.Passed }
+    }
+
+    @Test
+    fun theFuelLogTakesTheAnswerOnceAndCanBeChanged() = test { s ->
+        s.marathon()
+        s.products()
+        s.until("2026-12-21")
+        val vm = FuelViewModel(s.data.fuelHub, s.data.fuel)
+        backgroundScope.keep(vm.state)
+        val planned = assertNotNull(vm.state.until { it.hub?.draft != null }.hub?.draft).plannedG
+        vm.log(StomachComfort.MILD)
+        vm.log(StomachComfort.GOOD)
+        val logged = vm.state.until { it.justLogged != null && it.hub?.model?.log?.isNotEmpty() == true }
+        val entry = assertNotNull(logged.hub).model.log.single()
+        assertEquals(planned, entry.takenG)
+        vm.saveEntry(entry.copy(takenG = 10.0))
+        vm.state.until { it.hub?.model?.log?.singleOrNull()?.takenG == 10.0 }
+        vm.saveEntry(FuelLogEntry("", "2026-12-01", 90.0, 0.0, 30.0, StomachComfort.GOOD))
+        vm.state.until { state -> state.hub?.model?.log.orEmpty().any { it.date == "2026-12-01" && it.takenG == 30.0 } }
+        vm.deleteEntry(vm.state.value.hub?.model?.log.orEmpty().first { it.date == "2026-12-01" }.id)
+        vm.deleteEntry(entry.id)
+        vm.state.until { it.hub?.model?.log?.isEmpty() == true }
+        vm.setRate(75.0)
+        vm.state.until { it.hub?.model?.race?.goalGPerHour == 75.0 }
+    }
+
+    @Test
+    fun everyDefaultChecklistItemHasItsWords() {
+        assertEquals(emptyList(), RACE_CHECKLIST.map { it.id }.filterNot(::hasWording))
+    }
+}

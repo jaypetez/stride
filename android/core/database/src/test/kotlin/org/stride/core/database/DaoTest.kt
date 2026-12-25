@@ -18,8 +18,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
+import org.stride.core.database.entity.FuelLogEntity
+import org.stride.core.database.entity.FuelProductEntity
+import org.stride.core.database.entity.FuelSettingsEntity
+import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RacePlanEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.database.entity.StrengthLogEntity
+import org.stride.core.database.entity.StrengthPreferencesEntity
+import org.stride.core.database.entity.StrengthRecordedEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
@@ -210,6 +220,25 @@ class DaoTest {
         assertEquals(2, dao.count())
     }
 
+    /** How a run felt: stored per run without a foreign key, replaced, moved to the run's other record and deleted. */
+    @Test
+    fun runFeelRoundTripsMovesAndDeletes() = runTest {
+        val dao = db.runFeelDao()
+        assertNull(dao.observe(2).first())
+        dao.upsert(RunFeelEntity(2, effort = 7, note = "Heavy legs", updatedAt = "2026-11-09T00:00:00Z"))
+        dao.upsert(RunFeelEntity(2, effort = 6, note = null, updatedAt = "2026-11-09T01:00:00Z"))
+        assertEquals(RunFeelEntity(2, 6, null, "2026-11-09T01:00:00Z"), dao.observe(2).first(), "saving again replaces it")
+
+        dao.move(fromId = 2, toId = 3)
+        assertEquals(listOf(3L), dao.all().map { it.activityId }, "it follows the run's other record")
+        dao.upsert(RunFeelEntity(4, effort = 2, note = null, updatedAt = "2026-11-09T02:00:00Z"))
+        dao.move(fromId = 4, toId = 3)
+        assertEquals(6, dao.get(3)?.effort, "one already on the target wins")
+
+        dao.delete(3)
+        assertNull(dao.get(3))
+    }
+
     /** INTEG-015: a day's Health Connect fields round-trip, and a day can be deleted. */
     @Test
     fun wellnessHealthConnectFieldsRoundTripAndDayDeletes() = runTest {
@@ -282,5 +311,126 @@ class DaoTest {
             )
         )
         assertEquals("2026-10-01", dao.get()!!.backfillCursorDate)
+    }
+
+    @Test
+    fun aSelfReportIsOneRowPerDay() = runTest {
+        val dao = db.selfReportDao()
+        dao.upsert(SelfReportEntity("2026-11-01", 3, 3, 3, "2026-11-01T06:00:00Z"))
+        val answer = SelfReportEntity("2026-11-01", 4, 2, 1, "2026-11-01T07:00:00Z")
+        dao.upsert(answer)
+        dao.upsert(SelfReportEntity("2026-10-20", 2, 4, 4, "2026-10-20T06:00:00Z"))
+        assertEquals(answer, dao.observe("2026-11-01").first())
+        assertEquals(answer, dao.observeLatest().first())
+        assertEquals(listOf("2026-10-20", "2026-11-01"), dao.all().map { it.date })
+        assertEquals(listOf(answer), dao.between("2026-10-25", "2026-11-01"))
+        dao.delete("2026-11-01")
+        assertNull(dao.observe("2026-11-01").first())
+    }
+
+    @Test
+    fun fuelProductsLogAndSettingsRoundTrip() = runTest {
+        val dao = db.fuelDao()
+        val gel = FuelProductEntity("gel", "Gel", carbsG = 25.0, createdAt = "2026-11-02T08:00:00Z")
+        val drink = FuelProductEntity("drink", "Drink", carbsG = 40.0, createdAt = "2026-11-01T08:00:00Z")
+        dao.upsertProduct(gel)
+        dao.upsertProduct(drink)
+        dao.upsertProduct(gel.copy(carbsG = 30.0))
+        assertEquals(listOf(drink, gel.copy(carbsG = 30.0)), dao.observeProducts().first(), "in the order they were added")
+        dao.deleteProduct("drink")
+        assertNull(dao.product("drink"))
+        assertEquals(30.0, dao.product("gel")?.carbsG)
+
+        fun entry(id: String, date: String, activityId: Long?) = FuelLogEntity(
+            id = id,
+            date = date,
+            durationMin = 120.0,
+            plannedG = 100.0,
+            takenG = 90.0,
+            comfort = "good",
+            note = null,
+            activityId = activityId,
+            sessionKey = null,
+            sweatLossMlPerHour = 700
+        )
+        dao.upsertLog(entry("a", "2026-10-25", 1))
+        dao.upsertLog(entry("b", "2026-11-01", 2))
+        dao.moveLog(1, 9)
+        assertEquals(listOf(entry("b", "2026-11-01", 2), entry("a", "2026-10-25", 9)), dao.observeLog().first(), "newest first")
+        dao.deleteLog("b")
+        assertEquals(listOf("a"), dao.observeLog().first().map { it.id })
+
+        assertNull(dao.observeSettings().first())
+        dao.upsertSettings(FuelSettingsEntity(goalGPerHour = 60.0))
+        dao.upsertSettings(FuelSettingsEntity(goalGPerHour = 70.0))
+        assertEquals(70.0, dao.observeSettings().first()?.goalGPerHour)
+    }
+
+    @Test
+    fun aChecklistBelongsToItsRaceAndATickKeepsARename() = runTest {
+        val dao = db.fuelDao()
+        dao.upsertChecklistItem(RaceChecklistEntity("2027-04-18", "travel", text = "Book the train", daysBefore = 30))
+        dao.upsertChecklistItem(RaceChecklistEntity("2026-10-04", "travel"))
+        dao.updateChecklistItem("2027-04-18", "travel") { it.copy(doneAt = "2027-03-01T10:00:00Z") }
+        dao.updateChecklistItem("2027-04-18", "kit") { it.copy(hidden = true) }
+        val travel = RaceChecklistEntity("2027-04-18", "travel", "Book the train", 30, doneAt = "2027-03-01T10:00:00Z")
+        val kit = RaceChecklistEntity("2027-04-18", "kit", hidden = true)
+        assertEquals(setOf(travel, kit), dao.observeChecklist("2027-04-18").first().toSet())
+        assertEquals("2026-10-04", dao.allChecklists().first().raceDate)
+        dao.deleteChecklistItem("2027-04-18", "kit")
+        assertNull(dao.checklistItem("2027-04-18", "kit"))
+        assertEquals(travel, dao.checklistItem("2027-04-18", "travel"))
+    }
+
+    @Test
+    fun strengthPreferencesLogAndRecordedSessionsRoundTrip() = runTest {
+        val dao = db.strengthDao()
+        assertNull(dao.preferences())
+        val preferences = StrengthPreferencesEntity(
+            sessionsPerWeek = 2,
+            equipment = "light",
+            minutes = 20,
+            avoidDays = "1,7",
+            startedOn = "2026-10-01"
+        )
+        dao.upsertPreferences(preferences.copy(sessionsPerWeek = 1))
+        dao.upsertPreferences(preferences)
+        assertEquals(preferences, dao.preferences())
+        assertEquals(preferences, dao.observePreferences().first())
+
+        fun log(date: String) = StrengthLogEntity(
+            date = date,
+            sessionId = "mobility.hips",
+            durationSec = 600,
+            completed = true,
+            feel = null,
+            loggedAt = "${date}T18:00:00Z"
+        )
+        val id = dao.insertLog(log("2026-11-01"))
+        dao.insertLogs(listOf(log("2026-10-20"), log("2026-11-02")))
+        dao.updateFeel(id, "hurt")
+        assertEquals(listOf("2026-10-20", "2026-11-01", "2026-11-02"), dao.allLogs().map { it.date })
+        assertEquals(listOf(null, "hurt"), dao.observeLogsSince("2026-11-01").first().map { it.feel }, "newest first")
+        dao.deleteLog(id)
+        assertEquals(listOf("2026-11-02"), dao.observeLogsSince("2026-11-01").first().map { it.date })
+
+        val old = StrengthRecordedEntity("old", "2026-10-10", 1800)
+        dao.upsertRecorded(listOf(old, StrengthRecordedEntity("gone", "2026-10-30", 1800)))
+        val found = StrengthRecordedEntity("new", "2026-10-31", 2400)
+        dao.replaceRecordedSince("2026-10-25", listOf(found))
+        assertEquals(listOf(old, found), dao.observeRecordedSince("2026-01-01").first(), "older days are left alone")
+    }
+
+    @Test
+    fun aRacePlanIsOneRowPerRaceAndAnUpdateKeepsTheRest() = runTest {
+        val dao = db.racePlanDao()
+        assertNull(dao.observe("2027-04-18").first())
+        val plan = RacePlanEntity("2027-04-18", targetSec = 12_600.0, startTime = "09:00", courseName = "Course", course = "0.0,10.0")
+        dao.upsert(plan)
+        dao.update("2027-04-18") { it.copy(splitsReady = true) }
+        dao.update("2026-10-04") { it.copy(outcome = "good") }
+        assertEquals(plan.copy(splitsReady = true), dao.get("2027-04-18"))
+        assertEquals(plan.copy(splitsReady = true), dao.observe("2027-04-18").first())
+        assertEquals(listOf("2026-10-04", "2027-04-18"), dao.all().map { it.raceDate })
     }
 }

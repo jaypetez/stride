@@ -4,8 +4,13 @@
     <string name="coach_setup_title">Turn on the AI coach</string>
     <string name="coach_setup_subtitle">Optional. Off by default. Uses your own Anthropic API key.</string>
     <!-- The Garmin-terms caveat shown before the coach can be enabled (ADR 0010, docs/garmin/personal-api.md). -->
-    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, and your training plan\'s paces and sessions) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
+    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, today\'s readiness with your resting heart rate, HRV and sleep, and your training plan\'s paces and sessions) to Anthropic, using your own API key. Your answers about energy, soreness and stress stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
     <string name="coach_caveat_accept">I have read this and want to use the coach</string>
+    <!-- Asked of runners who accepted the note above before it named readiness. -->
+    <string name="coach_readiness_title">Send today\'s readiness too?</string>
+    <string name="coach_readiness_text">The coach can now explain your trend and your plan with today\'s readiness: the result, and how your resting heart rate, HRV and sleep compare with your normal. It can also explain those three metrics on their own pages. These numbers would go to Anthropic with the other numbers. Your answers about energy, soreness and stress stay on this phone. Until you agree, none of this is sent, and the other explanations work without it.</string>
+    <string name="coach_readiness_note">The full note</string>
+    <string name="coach_readiness_accept">I have read this. Send readiness too</string>
     <string name="coach_key_label">Anthropic API key</string>
     <string name="coach_key_hint">Create one at console.anthropic.com. It is stored encrypted on this phone.</string>
     <string name="coach_turn_on">Turn on coach</string>
@@ -32,6 +37,8 @@
     <string name="coach_error_key_empty">Paste your Anthropic API key.</string>
     <string name="coach_error_key_characters">That key has characters an Anthropic API key can\'t contain. Copy it again from the Anthropic Console.</string>
     <string name="coach_error_key_missing">Add your Anthropic API key again.</string>
+    <string name="coach_error_over_rest">Claude\'s explanation may not have fitted your check-in, so it is not shown. Rest today. Missed sessions do not need to be made up.</string>
+    <string name="coach_error_over_easy">Claude\'s explanation may not have fitted your check-in, so it is not shown. Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
     <string name="coach_error_numbers">The coach\'s answer quoted numbers Stride didn\'t compute, so it was hidden. Try asking again.</string>
     <string name="coach_error_invalid_key">Anthropic rejected your API key. Check it in the coach settings.</string>
     <string name="coach_error_rate_limited">Anthropic is rate-limiting your key. Try again in a minute.</string>
@@ -71,6 +78,9 @@
     <string name="coach_fact_vdot_plan_only">Plan paced at %1$s</string>
     <string name="coach_fact_paces">Paces</string>
     <string name="coach_fact_today">Today</string>
+    <string name="coach_fact_planned_today">Planned for today</string>
+    <string name="coach_fact_today_reasons">Why today changed</string>
+    <string name="coach_fact_readiness">Readiness today</string>
     <string name="coach_fact_adaptations">Plan changes</string>
     <string name="coach_fact_metric">Metric</string>
     <string name="coach_fact_metric_value">Value</string>
@@ -84,4 +94,159 @@
     <string name="coach_fact_metric_series_value">%1$s to %2$s: first %3$s, last %4$s, low %5$s, high %6$s</string>
     <string name="coach_fact_metric_no_data">No value</string>
     <string name="coach_fact_metric_meaning">What it means</string>
+
+    <!-- The coach chat (RVP). -->
+    <string name="chat_open">Chat</string>
+    <string name="chat_open_explain">Open one-tap explanations</string>
+    <string name="chat_intro">Ask about your training, your plan, a run or a race. Claude answers from the numbers Stride has already worked out.</string>
+    <string name="chat_intro_demo">This is demo mode. The answers are written by Stride from the demo runner\'s numbers. Nothing is sent, and no AI is used.</string>
+    <string name="chat_input_label">Ask your coach</string>
+    <string name="chat_send">Send question</string>
+    <string name="chat_stop">Stop answer</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_reading">Reading your numbers…</string>
+    <string name="chat_retry">Try again</string>
+    <string name="chat_edit_question">Edit question</string>
+    <string name="chat_error_unexpected">Something went wrong. Your question was not answered.</string>
+    <plurals name="chat_error_wait">
+        <item quantity="one">Anthropic is rate-limiting your key. Try again in %1$d second.</item>
+        <item quantity="other">Anthropic is rate-limiting your key. Try again in %1$d seconds.</item>
+    </plurals>
+
+    <string name="chat_source_coach">Written by Claude from your numbers</string>
+    <string name="chat_source_facts">From Stride</string>
+    <string name="chat_source_demo">Demo answer</string>
+    <string name="chat_source_safety">Safety message</string>
+    <string name="chat_facts_sent">See what was sent</string>
+    <string name="chat_facts_used">See the numbers used</string>
+    <string name="chat_facts_hide">Hide numbers</string>
+    <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, and with today\'s earlier questions and answers.</string>
+
+    <string name="chat_halted_title">Coaching is paused</string>
+    <string name="chat_halted_message">You reported a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
+    <string name="chat_halted_ends">This does not end here. It ends on Today, when you confirm that a clinician has cleared you to train.</string>
+    <string name="chat_take_back">That was a mistake</string>
+    <string name="chat_open_today">Open Today</string>
+    <string name="chat_hold_ask">You can still ask about your training.</string>
+    <string name="chat_hold_rest">No running for now. Rest comes first.</string>
+    <string name="chat_hold_easy">Easy running only for now.</string>
+    <string name="chat_safety_halt">Your question was not sent to anyone. If this is an emergency, call your local emergency number.</string>
+    <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor. You can still ask about your training here.</string>
+    <string name="chat_safety_pain">Your question was not sent to anyone. The coach can\'t judge pain or injuries. If it changes how you run, or it doesn\'t pass, see a doctor or physiotherapist.</string>
+
+    <string name="chat_optin_title">Chat with an AI coach</string>
+    <string name="chat_optin_intro">Optional, and off until you turn it on. It uses your own Anthropic key.</string>
+    <string name="chat_garmin_title">First: Garmin\'s terms</string>
+    <string name="chat_garmin_text">Garmin\'s developer terms reportedly limit using Garmin data with AI. Nobody at Stride has confirmed what that clause allows, so we can\'t promise that this chat is within the terms. Stride\'s numbers are worked out from your Garmin data. Decide for yourself whether you are comfortable with that.</string>
+    <string name="chat_sent_title">What is sent, and to whom</string>
+    <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today\'s readiness (with your resting heart rate, HRV and sleep). Anthropic\'s own terms cover how it handles them.</string>
+    <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, raw Garmin files, or your check-in answers about energy, soreness and stress. If you mention warning signs such as chest pain, or an illness or injury Stride recognises, the question stays on this phone.</string>
+    <string name="chat_example_show">See an example with your numbers</string>
+    <string name="chat_accept">I have read this and want to use the chat</string>
+    <string name="chat_key_saved">Your saved Anthropic key will be used.</string>
+    <string name="chat_turn_on">Turn on chat</string>
+    <string name="chat_turn_off">Turn off chat</string>
+
+    <string name="chat_cost_title">What it costs</string>
+    <string name="chat_cost_estimate">About US$%1$s per question. This is an estimate.</string>
+    <string name="chat_cost_average">About US$%1$s per question, from your average so far.</string>
+    <plurals name="chat_cost_total">
+        <item quantity="one">US$%1$s so far, for %2$d question.</item>
+        <item quantity="other">US$%1$s so far, for %2$d questions.</item>
+    </plurals>
+    <string name="chat_cost_note">Anthropic bills your key directly. Worked out from the tokens it reports for Claude Haiku 5.5, at %1$s prices. A stopped answer can cost a little more than shown.</string>
+
+    <string name="chat_settings_title">Chat settings</string>
+    <string name="chat_style_title">Answer length</string>
+    <string name="chat_style_brief">Brief</string>
+    <string name="chat_style_normal">Normal</string>
+    <string name="chat_style_detailed">Detailed</string>
+    <string name="chat_history_title">Conversation</string>
+    <string name="chat_history_text">Kept on this phone only.</string>
+    <string name="chat_history_delete">Delete conversation</string>
+    <string name="chat_history_confirm_title">Delete conversation?</string>
+    <string name="chat_history_confirm_text">All questions and answers are removed from this phone.</string>
+    <string name="chat_history_confirm">Delete</string>
+    <string name="chat_history_keep">Keep</string>
+
+    <string name="chat_card_title">Suggested change</string>
+    <string name="chat_card_move">Move the session on %1$s to %2$s</string>
+    <string name="chat_card_skip">Skip the session on %1$s</string>
+    <string name="chat_card_ease">Make the session on %1$s easier</string>
+    <string name="chat_card_block">Keep %1$s free</string>
+    <string name="chat_card_note">Nothing has changed yet. You see the new plan first and decide.</string>
+    <string name="chat_card_open">Preview change</string>
+    <string name="chat_card_gone">That change no longer fits your plan.</string>
+
+    <!-- Suggested questions. None may trip the safety screen (ChatAnswersTest). -->
+    <string name="chat_q_today">What is today\'s session for?</string>
+    <string name="chat_q_easy">Should I take it easy today?</string>
+    <string name="chat_q_long_run">How should I run my long run?</string>
+    <string name="chat_q_race_week">What matters most in race week?</string>
+    <string name="chat_q_last_run">How did my last run go?</string>
+    <string name="chat_q_this_run">What does this run tell me?</string>
+    <string name="chat_q_this_metric">What does my %1$s number mean?</string>
+    <string name="chat_q_this_session">What is this session for?</string>
+    <string name="chat_q_week">What does my week look like?</string>
+    <string name="chat_q_race_goal">Am I on track for my race?</string>
+    <string name="chat_q_fitness">How is my fitness?</string>
+    <string name="chat_q_too_much">Am I doing too much?</string>
+    <string name="chat_q_paces">What are my training paces?</string>
+    <string name="chat_q_records">What are my best times?</string>
+    <string name="chat_q_move_long_run">Can I move my long run?</string>
+
+    <!-- The coaching point of each scripted answer. No numbers. -->
+    <string name="chat_a_today">Run it as written. The pace matters more than the feeling that you could do more.</string>
+    <string name="chat_a_easy">Fitness grows while you recover. If today feels heavy, an easier day costs you nothing.</string>
+    <string name="chat_a_long_run">Start slower than feels natural and stay able to talk in full sentences. Take water and something to eat.</string>
+    <string name="chat_a_race_week">The training is done. Sleep, eat as usual, and keep the short sessions light. Try nothing new.</string>
+    <string name="chat_a_run">One run says little on its own. Look at how the pace and heart rate compare over several weeks.</string>
+    <string name="chat_a_metric">Watch the trend over weeks, not one day.</string>
+    <string name="chat_a_week">Keep the easy days easy, so the harder ones count.</string>
+    <string name="chat_a_race_goal">An estimate is a range, not a promise. Steady weeks move it more than any single session.</string>
+    <string name="chat_a_fitness">Form is fitness minus fatigue. A little below zero is normal while you build.</string>
+    <string name="chat_a_too_much">Sudden jumps are the thing to avoid. Let the easy days stay easy, and keep the rest days.</string>
+    <string name="chat_a_paces">Easy pace is for most of your running. The faster ones belong only in the sessions that ask for them.</string>
+    <string name="chat_a_records">Best times come from good weeks in a row. Let them happen in races and planned hard sessions.</string>
+    <string name="chat_a_move">Keep an easy day on either side of the long run. The plan editor checks a move before you confirm it.</string>
+    <string name="chat_a_held_rest">Rest today. Missed sessions do not need to be made up.</string>
+    <string name="chat_a_held_easy">Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
+    <string name="chat_demo_unmatched">The demo can only answer set questions. Try one about today\'s session, your week, your last run, your fitness, your paces, your best times or your race.</string>
+    <string name="chat_unverified">Claude\'s answer used numbers Stride couldn\'t verify, so here are the facts instead.</string>
+    <string name="chat_over_limit">Claude\'s answer may not have fitted your check-in, so here is Stride\'s own.</string>
+    <string name="chat_unverified_no_facts">Claude\'s answer used numbers Stride couldn\'t verify, so it is not shown. Try asking in another way.</string>
+
+    <!-- Facts in sentences. Every number is the engine's. -->
+    <string name="chat_say_nothing">Stride has no data for this yet.</string>
+    <string name="chat_say_today">Today: %1$s.</string>
+    <string name="chat_say_today_rest">Today is a rest day.</string>
+    <string name="chat_say_halted">Training is paused today.</string>
+    <string name="chat_say_rest">rest</string>
+    <string name="chat_say_day">%1$s: %2$s.</string>
+    <string name="chat_say_session">%1$s, %2$s</string>
+    <plurals name="chat_say_race_in">
+        <item quantity="one">Goal race: %1$s, in %2$d day.</item>
+        <item quantity="other">Goal race: %1$s, in %2$d days.</item>
+    </plurals>
+    <string name="chat_say_goal_time">Goal time: %1$s.</string>
+    <string name="chat_say_plan_week">Plan week %1$d of %2$d: %3$s.</string>
+    <string name="chat_say_readiness">Readiness today: %1$s.</string>
+    <string name="chat_say_fitness">Your fitness is %1$s, your fatigue %2$s and your form %3$s.</string>
+    <string name="chat_say_weeks">You ran %1$s this week and %2$s last week.</string>
+    <string name="chat_say_activity">%1$s: %2$s.</string>
+    <string name="chat_say_activity_pace">%1$s: %2$s at %3$s.</string>
+    <string name="chat_say_activity_hr">%1$s: %2$s at %3$s, average heart rate %4$s.</string>
+    <string name="chat_say_vdot">Your current VDOT is %1$s.</string>
+    <string name="chat_say_paces">Your training paces (%1$s):</string>
+    <string name="chat_say_pace">%1$s pace: %2$s</string>
+    <string name="chat_say_prediction">%1$s: about %2$s (%3$s to %4$s)</string>
+    <string name="chat_say_race">Race over %1$s: %2$s</string>
+    <string name="chat_say_metric">%1$s: %2$s.</string>
+    <string name="chat_say_metric_status">%1$s: %2$s (%3$s).</string>
+    <string name="chat_say_metric_none">%1$s has no value yet.</string>
+    <string name="chat_say_hr_zone">Zone %1$d: %2$s to %3$s bpm</string>
+    <string name="chat_race_5k">5K</string>
+    <string name="chat_race_10k">10K</string>
+    <string name="chat_race_half">Half marathon</string>
+    <string name="chat_race_marathon">Marathon</string>
 </resources>

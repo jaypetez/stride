@@ -18,21 +18,26 @@ import org.stride.core.data.healthconnect.HealthConnectController
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 
-/** Settings the shell needs before it can draw anything: [Loading] until DataStore's first value. */
+/** Settings the shell needs before it can draw anything: [Loading] until DataStore's first value or failure. */
 sealed interface MainUiState {
     data object Loading : MainUiState
 
     data class Ready(val settings: UserSettings) : MainUiState
+
+    /** The settings file could not be read; [again] once a retry has failed too. */
+    data class Unreadable(val again: Boolean) : MainUiState
 }
 
 @HiltViewModel
 class MainActivityViewModel @Inject constructor(
-    prefs: UserPreferences,
+    private val prefs: UserPreferences,
     private val demo: DemoController,
     private val healthConnect: HealthConnectController
 ) : ViewModel() {
-    val uiState: StateFlow<MainUiState> = prefs.settings
-        .map<UserSettings, MainUiState> { MainUiState.Ready(it) }
+    private var retried = false
+
+    val uiState: StateFlow<MainUiState> = prefs.settingsOrNull
+        .map<UserSettings?, MainUiState> { settings -> settings?.let(MainUiState::Ready) ?: MainUiState.Unreadable(again = retried) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState.Loading)
 
     /** The system splash screen stays up while this is true (AUD-037). */
@@ -48,6 +53,13 @@ class MainActivityViewModel @Inject constructor(
     /** The app came on screen: read what is new in Health Connect, while it may (INTEG-015). */
     fun onOpened() {
         viewModelScope.launch { healthConnect.onAppOpened() }
+    }
+
+    /** "Try again" after the settings could not be read. */
+    fun retrySettings() {
+        retried = true
+        prefs.readAgain()
+        onOpened()
     }
 
     /**
