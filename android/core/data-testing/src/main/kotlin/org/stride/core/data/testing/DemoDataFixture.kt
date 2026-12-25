@@ -1,6 +1,5 @@
 package org.stride.core.data.testing
 
-import org.stride.core.data.strength.StrengthRepository
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -37,6 +36,7 @@ import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodayRepository

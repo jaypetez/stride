@@ -1,6 +1,5 @@
 package org.stride.core.shared.readiness
 
-import org.stride.core.science.wellness.ReadinessSignalStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,6 +21,7 @@ import org.stride.core.science.plan.easeWorkout
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.ReadinessSignalId
+import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2

@@ -1,7 +1,5 @@
 package org.stride.core.shared.today
 
-import org.stride.core.science.coach.makeSession
-import org.stride.core.science.vdot.danielsPaces
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,6 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.makeSession
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
@@ -31,6 +30,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.plan.PlanEditor

@@ -1,18 +1,13 @@
 package org.stride.feature.today
 
-import org.stride.core.shared.readiness.SessionChangeKind
-import org.stride.core.data.plan.KeptCheckIn
-import org.stride.core.shared.today.CheckInPhase
-import org.stride.core.shared.session.SessionScreenState
-import org.stride.core.shared.session.SessionScreens
-import kotlin.test.assertIs
-import java.time.temporal.ChronoUnit
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -24,6 +19,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
@@ -40,6 +36,10 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.wellness.ReadinessVerdict
+import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.session.SessionScreens
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule
 import org.stride.core.ui.checkin.PainDuration
