@@ -104,6 +104,7 @@
     <string name="checkin_hold_ends_cleared">This does not end by itself. It ends when you confirm that a clinician has cleared you to train.</string>
     <string name="checkin_hold_ends_date">This ends after %1$s. If you are still ill, check in again.</string>
     <string name="checkin_hold_unreadable_title">Please check in again</string>
+    <string name="checkin_unreadable_emergency">If you have chest pain, dizziness, fainting or a racing heart now, call your local emergency number.</string>
     <string name="checkin_hold_unreadable">Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again.</string>
     <string name="checkin_cleared">A clinician has cleared me</string>
     <string name="checkin_cleared_title">Has a clinician cleared you?</string>

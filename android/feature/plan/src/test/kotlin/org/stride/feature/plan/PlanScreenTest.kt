@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +31,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.UnreadablePlanReason
@@ -95,6 +98,16 @@ class PlanScreenTest {
         assertEquals(Intent.ACTION_VIEW, view.action)
         assertEquals("text/calendar", view.type)
         assertEquals(uri, view.data)
+    }
+
+    /** The lost answer may have been a warning sign, so the paused plan says when to call for help. */
+    @Test
+    fun aCheckInThatCannotBeReadSaysWhenToCallForHelpOnce() {
+        val state = screenState(AdaptSamples.plan, "2026-11-23", hold = CheckInHoldState(unreadable = true))
+        compose.setContent { StrideTheme { PlanScreen(state, PlanPacesUiState(), PlanActions(), PaceActions()) } }
+        compose.onNodeWithText("Please check in again").assertIsDisplayed()
+        compose.onNodeWithText("If you have chest pain, dizziness, fainting or a racing heart now", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
     }
 
     @Test

@@ -141,6 +141,9 @@ class TodayScreenTest {
         var opened = 0
         show(stopped.copy(hold = CheckInHoldState(unreadable = true)), TodayActions(onCheckInOpen = { opened++ }))
         compose.onNodeWithText("Please check in again").assertIsDisplayed()
+        // The lost answer may have been a warning sign.
+        compose.onNodeWithText("If you have chest pain, dizziness, fainting or a racing heart now", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
         compose.onNodeWithTag(TestTags.CHECK_IN_AGAIN).performClick()
         assertEquals(1, opened)
         compose.onAllNodesWithTag(OPEN_SESSION_TAG).assertCountEquals(0)

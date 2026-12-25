@@ -53,6 +53,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.Emergency
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
 
@@ -193,6 +194,7 @@ private fun CoachSafetyStop(stop: SafetyStop, onEvent: (CoachEvent) -> Unit) {
             modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG),
             title = stringResource(if (stop.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title)
         ) {
+            if (stop.unreadable) Emergency(CoreUiR.string.checkin_unreadable_emergency)
             Text(stop.message, style = MaterialTheme.typography.bodyLarge)
         }
         StrideTextButton(text = stringResource(R.string.coach_turn_off), onClick = { onEvent(CoachEvent.Disable) })

@@ -58,6 +58,8 @@ fun CheckInHoldCard(
 ) {
     if (unreadable) {
         StrideCard(modifier = modifier.testTag(TestTags.CHECK_IN_HOLD), title = stringResource(R.string.checkin_hold_unreadable_title)) {
+            // The answer that is lost may have been a warning sign.
+            Emergency(R.string.checkin_unreadable_emergency)
             Body(stringResource(R.string.checkin_hold_unreadable))
             StrideButton(
                 text = stringResource(R.string.checkin_submit),
@@ -85,10 +87,10 @@ fun CheckInHoldCard(
     }
 }
 
-/** First on every cardiac stop. No number: it differs per country. */
+/** First on every cardiac stop, and where one may be hidden ([text] then names the signs). No number: it differs per country. */
 @Composable
-internal fun Emergency() = Text(
-    text = stringResource(R.string.checkin_emergency),
+fun Emergency(@StringRes text: Int = R.string.checkin_emergency) = Text(
+    text = stringResource(text),
     style = MaterialTheme.typography.bodyLarge,
     fontWeight = FontWeight.Bold,
     color = MaterialTheme.colorScheme.onSurface

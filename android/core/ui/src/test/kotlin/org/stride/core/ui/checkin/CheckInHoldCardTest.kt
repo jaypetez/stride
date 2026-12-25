@@ -9,10 +9,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -121,6 +124,11 @@ class CheckInHoldCardTest {
     fun anUnreadableAnswerAsksAgain() {
         show(symptom = null)
         compose.onNodeWithText("Please check in again").assertIsDisplayed()
+        // It may hide a warning sign: when to call for help comes first, once.
+        val help = compose.onNodeWithText("If you have chest pain, dizziness, fainting or a racing heart now", substring = true)
+        val text = compose.onNodeWithText("could not read your last health check-in", substring = true)
+        assertTrue(help.getUnclippedBoundsInRoot().top < text.getUnclippedBoundsInRoot().top)
+        compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
         compose.onNodeWithTag(TestTags.CHECK_IN_AGAIN).performClick()
         assertEquals(listOf("again"), done)
         gone(TestTags.CHECK_IN_DELETE)

@@ -265,6 +265,7 @@ private fun StopHero(messages: List<String>, actions: TodayHeroActions, modifier
         },
         content = {
             if (actions.unreadable) {
+                Text(text = stringResource(CoreUiR.string.checkin_unreadable_emergency), style = MaterialTheme.typography.titleMedium)
                 // Also says which answer to give again.
                 Text(text = stringResource(CoreUiR.string.checkin_hold_unreadable), style = MaterialTheme.typography.bodyLarge)
             } else {

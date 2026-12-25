@@ -62,6 +62,7 @@ import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.Emergency
 import org.stride.core.ui.checkin.holdWords
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
@@ -326,6 +327,7 @@ private fun HaltCard(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenTod
         modifier = modifier.testTag("coach.halted"),
         title = stringResource(if (unreadable) CoreUiR.string.checkin_hold_unreadable_title else R.string.chat_halted_title)
     ) {
+        if (unreadable) Emergency(CoreUiR.string.checkin_unreadable_emergency)
         Text(
             stringResource(if (unreadable) CoreUiR.string.checkin_hold_unreadable else R.string.chat_halted_message),
             style = MaterialTheme.typography.bodyMedium
