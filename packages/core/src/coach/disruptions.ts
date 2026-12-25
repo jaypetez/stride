@@ -1263,6 +1263,24 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
   return at?.day.sessions.some(isQualitySession) ?? false;
 }
 
+/** A run of days that must stay as easy as they are (an illness or a return from a break), first and last day included. */
+export interface HeldDays {
+  from: string;
+  to: string;
+}
+
+/** True when no step may move a session onto `date`. */
+function isHeld(held: readonly HeldDays[] | undefined, date: string): boolean {
+  return (held ?? []).some((h) => date >= h.from && date <= h.to);
+}
+
+/** The easy-only days after a break of 3 days or more; null when the break holds none. */
+export function heldAfterGap(gap: TrainingGap): HeldDays | null {
+  if (gap.lastDay === null || gap.band === 'none' || gap.band === 'carry_on') return null;
+  const easyDays = gap.band === 'resume' ? GAP_RESUME_EASY_DAYS : gapReturnDays(gap.days);
+  return { from: addDays(gap.lastDay, 1), to: addDays(gap.lastDay, easyDays) };
+}
+
 /** A day that can take a moved Q: editable, one E/recovery run, not the long run. */
 function easySlot(day: PlanDay): boolean {
   return (
@@ -1338,6 +1356,8 @@ export interface IllnessAdaptation extends DisruptionResult {
   kind: IllnessKind;
   /** First day quality (M/T/I/R) may come back, when known. */
   qualityFrom: string | null;
+  /** The days this illness rests or eases: no later step may add work to them. Null when it holds none. */
+  held: HeldDays | null;
 }
 
 /** The "neck check" label every illness reason carries. */
@@ -1380,9 +1400,10 @@ export function adaptForIllness(
       validation: null,
       kind,
       qualityFrom: null,
+      held: null,
     };
   }
-  if (kind === 'none') return { ...unchanged(plan), kind, qualityFrom: null };
+  if (kind === 'none') return { ...unchanged(plan), kind, qualityFrom: null, held: null };
 
   const ran = ranEntries(plan, progress);
   const days = daysByDate(plan);
@@ -1449,13 +1470,16 @@ export function adaptForIllness(
       ...unchanged(plan, ['Symptom-free long enough: back to the plan.']),
       kind,
       qualityFrom,
+      held: null,
     };
   }
   const adapted = applyEdits(plan, edits, asOf, ran);
+  const first = toDateKey(opts.sickSince ?? free ?? asOf);
   return {
     ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
     kind,
     qualityFrom,
+    held: { from: [first, asOf].sort()[0] as string, to: easyUntil },
   };
 }
 
@@ -1478,6 +1502,11 @@ export interface ReadinessPlanOptions extends DisruptionOptions {
    * low readiness or illness around it). Still suspended in the taper.
    */
   deload?: string;
+  /**
+   * Days that stay easy after an illness or a break: a deferred session never
+   * lands on them. It goes to a later day that fits, or is dropped.
+   */
+  held?: readonly HeldDays[];
 }
 
 export interface ReadinessAdaptation extends DisruptionResult {
@@ -1568,6 +1597,7 @@ export function applyReadinessToPlan(
       // A past target only carries the replay: the athlete must not have run there.
       if (t >= asOf ? !editable(t, tDay, asOf, ran) : ranOn(t)) continue;
       if (!easySlot({ ...tDay, sessions: tSessions })) continue;
+      if (isHeld(opts.held, t)) continue;
       const before = addDays(t, -1);
       const after = addDays(t, 1);
       // From today on, the guardrails see past days as planned (a missed Q counts).
@@ -1776,6 +1806,7 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     ...input,
     asOf,
     ...(cp?.action === 'deload' ? { deload: cp.reason } : {}),
+    held: [ill.held, heldAfterGap(gap)].filter((h) => h !== null),
   });
   merge(r);
   plan = r.plan as TrainingPlan;
