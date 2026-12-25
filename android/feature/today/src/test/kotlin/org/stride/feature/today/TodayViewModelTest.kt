@@ -414,7 +414,7 @@ class TodayViewModelTest {
         }
         fx.plans.save(stored.copy(plan = stored.plan.copy(weeks = weeks)))
         val now = fx.settled()
-        assertEquals("Another run", now.answer.session?.title)
+        assertEquals("Another run", now.answer.session?.session?.title)
         val shown = assertNotNull(now.shownPlan).weeks.flatMap { it.days }.single { it.date == date }
         assertEquals("Another run", shown.sessions.first().title)
     }
