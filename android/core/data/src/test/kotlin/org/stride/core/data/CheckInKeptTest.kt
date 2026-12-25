@@ -58,7 +58,8 @@ class CheckInKeptTest {
     /** A plan, on its first day with a session. */
     private suspend fun TestEnv.planOnASessionDay() {
         val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest(RaceDistance.HALF, clock.today().plusWeeks(10)))).plan
-        val day = plan.weeks.flatMap { it.days }.first { d -> d.sessions.any { it.type != WorkoutType.REST } && assertNotNull(d.date) > today }
+        val day = plan.weeks.flatMap { it.days }
+            .first { d -> d.sessions.any { it.type != WorkoutType.REST } && assertNotNull(d.date) > today }
         clock.instant = Instant.parse("${day.date}T09:00:00Z")
     }
 

@@ -34,7 +34,10 @@ class WidgetTriggers @Inject constructor(
     private val progress: PlanProgressRepository,
     private val prefs: UserPreferences
 ) {
-    /** Emits after each change; a check-in is one of the preferences, so it counts without a plan too. Reads the database, so it is collected only while a widget is placed. */
+    /**
+     * Emits after each change; a check-in is one of the preferences, so it counts without a plan too. Reads the
+     * database, so it is collected only while a widget is placed.
+     */
     fun changes(): Flow<Unit> =
         combine(insights.observeToday(), adaptation.state, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> }
 }

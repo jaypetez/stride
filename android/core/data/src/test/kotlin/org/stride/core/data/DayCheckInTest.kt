@@ -45,7 +45,15 @@ class DayCheckInTest {
     /** The repositories a new process builds over the same files: nothing in memory is carried over. */
     private inner class Process(val env: TestEnv) {
         private val dispatcher = UnconfinedTestDispatcher(env.scheduler)
-        val adaptation = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher, PrefsCheckInStore(env.prefs))
+        val adaptation = PlanAdaptation(
+            env.plans,
+            env.progress,
+            env.holder,
+            env.clock,
+            env.recomputer,
+            dispatcher,
+            PrefsCheckInStore(env.prefs)
+        )
         private val insights = env.insights()
         val today = TodayRepository(
             insights,
