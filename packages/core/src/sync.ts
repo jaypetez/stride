@@ -394,7 +394,8 @@ async function runSync(
 
   // (6b) Race detection (RACE-011). Score every still-retained run and persist
   // the compact RaceResult records durably BEFORE their raw data expires, the
-  // same ordering argument as the daily loads. Re-scored ids are authoritative;
+  // same ordering argument as the daily loads. Every retained id is
+  // authoritative, runs or not: a run changed to a ride has no result (#1152);
   // records for pruned activities are kept; reconciled deletions are dropped.
   // User overrides live in their own file and are never written here.
   const priorResults = await store.loadRaceResults();
@@ -409,7 +410,7 @@ async function runSync(
       },
       fetchedAt,
     ),
-    retained.filter((a) => RUN_TYPES.has(a.sportType)).map((a) => a.id),
+    retained.map((a) => a.id),
     deletedIds,
   );
   const resolvedRaces = resolveRaceResults(raceResults, overrides);
@@ -418,24 +419,26 @@ async function runSync(
   // segment efforts durably before the raw streams expire, then fold the PR
   // table before/after to report which distances got a new PR this pass.
   // Skipped entirely (no file I/O) when nothing could have changed: no
-  // streamed runs, no deletions and an unchanged race-result set.
+  // streamed runs, no other sport (it may have been a run before, #1152), no
+  // deletions and an unchanged race-result set.
   const streamed = retained.filter((a) => RUN_TYPES.has(a.sportType) && a.streams?.distance);
+  const notRuns = retained.filter((a) => !RUN_TYPES.has(a.sportType));
+  const effortsChanged = streamed.length > 0 || notRuns.length > 0 || deletedIds.size > 0;
   const racesChanged = JSON.stringify(priorResults) !== JSON.stringify(raceResults);
   let newPrs: PrDistance[] = [];
-  if (streamed.length > 0 || deletedIds.size > 0 || racesChanged) {
+  if (effortsChanged || racesChanged) {
     const priorEfforts = await store.loadBestEfforts();
     const prsBefore = buildPersonalRecords(
       [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
       todayIso,
     );
-    const efforts =
-      streamed.length > 0 || deletedIds.size > 0
-        ? await store.upsertBestEfforts(
-            streamed.flatMap(activitySegmentEfforts),
-            streamed.map((a) => a.id),
-            deletedIds,
-          )
-        : priorEfforts;
+    const efforts = effortsChanged
+      ? await store.upsertBestEfforts(
+          streamed.flatMap(activitySegmentEfforts),
+          [...streamed, ...notRuns].map((a) => a.id),
+          deletedIds,
+        )
+      : priorEfforts;
     const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], todayIso);
     newPrs = newPersonalRecords(prsBefore, prsAfter);
   }

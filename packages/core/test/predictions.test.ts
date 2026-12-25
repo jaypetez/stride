@@ -160,6 +160,34 @@ describe('predictRaces: source preference', () => {
     expect(preds.source?.ageDays).toBe(PREDICTION_RACE_WINDOW_DAYS);
   });
 
+  it('uses a time trial like a race, without lowering a race in the window (#1153)', () => {
+    const trial = (date: string, timeSec: number) => ({ id: date, date, distanceM: 5000, timeSec });
+    const source = (raceResults: PredictionRace[], ...timeTrials: ReturnType<typeof trial>[]) =>
+      predictRaces({ profile: vdotProfile(40), raceResults, timeTrials, asOfDate: AS_OF }).source;
+
+    // Beats an old profile value, and works without one.
+    expect(source([], trial('2026-07-05', 1200))).toMatchObject({
+      kind: 'time_trial',
+      vdot: 49.8,
+      distanceM: 5000,
+      timeSec: 1200,
+      ageDays: 4,
+    });
+    const alone = predictRaces({
+      profile: EMPTY,
+      timeTrials: [trial('2026-07-05', 1200)],
+      asOfDate: AS_OF,
+    });
+    expect(at(alone, '5k').vdotTimeSec).toBe(1200);
+    // FIVE_K is 20:00 on 06-13: a slower trial or an older one leaves it in place.
+    expect(source([FIVE_K], trial('2026-07-05', 1230))?.kind).toBe('race');
+    expect(source([FIVE_K], trial('2026-06-01', 1100))?.kind).toBe('race');
+    expect(source([FIVE_K], trial('2026-07-05', 1180))?.kind).toBe('time_trial');
+    // Too old or in the future: not used.
+    expect(source([], trial('2026-01-05', 1200))?.kind).toBe('anchor');
+    expect(source([], trial('2026-07-10', 1200))?.kind).toBe('anchor');
+  });
+
   it('falls back to the VDOT anchor (10k equivalent as the effort)', () => {
     const preds = predictRaces({ profile: vdotProfile(50, '2026-06-01'), asOfDate: AS_OF });
     expect(preds.source).toMatchObject({

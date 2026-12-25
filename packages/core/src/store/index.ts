@@ -469,6 +469,19 @@ export class LocalStore {
     await this.writeJson('plan.json', plan);
   }
 
+  /**
+   * Save a newly made plan. Its ID is only its start and length, so a plan made
+   * for another race on the same day can have the old one's: the old plan's
+   * matches and marks are dropped with it (#1167).
+   */
+  async saveNewPlan(plan: TrainingPlan): Promise<void> {
+    await this.enqueueWrite(async () => {
+      const progress = await this.loadPlanProgress();
+      await this.writeJsonUnqueued('plan.json', plan);
+      if (progress?.planId === plan.id) await rm(this.file('plan-progress.json'), { force: true });
+    });
+  }
+
   async loadPlan(): Promise<TrainingPlan | null> {
     const raw = await this.readJson('plan.json');
     return raw ? TrainingPlan.parse(raw) : null;

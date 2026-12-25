@@ -52,6 +52,7 @@ const CLI_GOAL_ERRORS: Record<PlanGoalErrorCode, string> = {
   'build-has-no-race': 'A --build plan has no race; drop --goal-time/--distance-m.',
   'distance-needs-custom': '--distance-m needs --race custom.',
   'custom-needs-distance': 'A custom race needs --distance-m <meters> (e.g. --distance-m 15000).',
+  'race-in-the-past': '--date is in the past; give the date of a race that is still to come.',
   'invalid-preferences':
     'Invalid availability: --run-days is 3-7 and at least 3 days must be free.',
 };
@@ -194,10 +195,12 @@ export async function planCommand(opts: {
 
   // PLAN-025: one shared rule folds the flags into the stored goal, so a stored
   // goal time / custom distance is kept when the flags are left out.
+  const today = refNowIso(app.config, opts.demo).slice(0, 10);
   const resolved = resolvePlanGoal(storedGoal, {
     build,
     race: opts.race as RaceDistance | undefined,
     date: opts.date,
+    today,
     goalTimeSec,
     customDistanceM,
     ...(Object.keys(preferences).length > 0 ? { preferences } : {}),
@@ -281,7 +284,7 @@ export async function planCommand(opts: {
   // goal, or a calendar or workout files exported earlier (#1060).
   const saved = !opts.demo && !halted;
   if (saved) {
-    await app.store.savePlan(plan);
+    await app.store.saveNewPlan(plan);
     if (!build) await app.store.saveGoal(goal);
   }
 

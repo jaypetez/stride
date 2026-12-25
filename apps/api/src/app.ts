@@ -696,6 +696,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         build,
         race: body.race,
         date: body.date,
+        today: (demo ? demoNow() : localNowIso()).slice(0, 10),
         goalTimeSec: body.goalTimeSec,
         customDistanceM: body.customDistanceM,
         ...(body.preferences ? { preferences: body.preferences } : {}),
@@ -749,7 +750,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const halted = result.halted === true;
       const saved = !demo && !halted;
       if (saved) {
-        await store.savePlan(result.plan);
+        await store.saveNewPlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
       // PLAN-043: the new plan's view (additive). Demo plans have no progress.

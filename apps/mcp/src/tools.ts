@@ -264,6 +264,7 @@ export async function toolPlan(
     build,
     race: args.race,
     date: args.date,
+    today: refNowIso(state, args.demo).slice(0, 10),
     goalTimeSec: args.goalTimeSec,
     customDistanceM: args.customDistanceM,
     ...(args.preferences ? { preferences: args.preferences } : {}),

@@ -220,9 +220,10 @@ export async function loadPacePlanView(
   asOfDate: string,
   request: PacePlanRequest = {},
 ): Promise<PacePlanView> {
-  const [profile, raceResults, goal, plan, dailyLoads] = await Promise.all([
+  const [profile, raceResults, timeTrials, goal, plan, dailyLoads] = await Promise.all([
     store.loadProfile(),
     store.loadResolvedRaceResults(),
+    store.loadTimeTrials(),
     store.loadGoal(),
     store.loadPlan(),
     store.loadDailyLoads(),
@@ -230,6 +231,7 @@ export async function loadPacePlanView(
   const predictions = predictRaces({
     profile: profile ?? AthleteProfile.parse({}),
     raceResults,
+    timeTrials,
     asOfDate,
   });
   return pacePlanView({
