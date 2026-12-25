@@ -183,6 +183,7 @@ class FitnessScreenshotTest {
 
     /** RACE-024: resting HR elevated above the baseline (a warn tone). */
     @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
     fun hubRestingHrElevated() = hub("hub_rhr_elevated", hubState(demo(elevatedRestingHr = true)))
 
     /** MVP-024: the backfill is still running; the tiles so far plus a note. */

@@ -149,7 +149,9 @@ class ProgressRepository @Inject constructor(
     }
 
     private fun sparkOf(tile: MetricTile, page: MetricDetail): MetricSpark {
-        val line = page.trend()?.takeLast(TREND_TILE_DAYS) ?: tile.sparkline
+        // Fitness is smooth over months, but over a tile's four weeks its daily steps look like a saw.
+        val trend = page.trend() ?: if (page.id == MetricId.FITNESS) metricTrend(page.series) else null
+        val line = trend?.takeLast(TREND_TILE_DAYS) ?: tile.sparkline
         return MetricSpark(line.map { it.value }, page.normalRange())
     }
 

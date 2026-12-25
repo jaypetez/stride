@@ -59,7 +59,6 @@ import java.util.Locale
 import org.stride.core.designsystem.component.StatItem
 import org.stride.core.designsystem.component.StatRow
 import org.stride.core.designsystem.component.StrideCard
-import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.model.UnitSystem
@@ -204,7 +203,7 @@ internal fun CalendarCard(
                 Text(text = Format.day(day.date), style = MaterialTheme.typography.titleSmall)
                 Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            StrideTextButton(
+            InlineLink(
                 text = stringResource(R.string.fitness_calendar_see_week),
                 onClick = { onOpenWeek(mondayOf(LocalDate.parse(day.date)).toString()) }
             )
