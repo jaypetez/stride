@@ -114,6 +114,24 @@ extension StrideStore {
         }
     }
 
+    /// The stored Garmin activities on the days `from` to `to` (YYYY-MM-DD), oldest first.
+    func garminActivities(from start: String, to end: String) throws -> [ActivityRecord] {
+        try read { db in
+            try ActivityRecord
+                .filter(Column("source") == "GARMIN" && Column("local_date") >= start && Column("local_date") <= end)
+                .order(Column("start_epoch_sec"), Column("id")).fetchAll(db)
+        }
+    }
+
+    /// Deletes activities with everything stored for them; `race_override` has no foreign key.
+    func deleteActivities(ids: [Int64]) throws {
+        guard !ids.isEmpty else { return }
+        try write { db in
+            _ = try RaceOverrideRecord.deleteAll(db, keys: ids)
+            _ = try ActivityRecord.deleteAll(db, keys: ids)
+        }
+    }
+
     /// Every activity imported from a FIT file (IOS-034), oldest first.
     func importedActivities() throws -> [ActivityRecord] {
         try read { db in

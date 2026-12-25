@@ -374,6 +374,41 @@ class GarminSyncerTest {
 
     /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
     @Test
+    fun aRunDeletedOnGarminIsRemovedWithItsLoad() = runTest(UnconfinedTestDispatcher()) {
+        // #1141: the sync only added and updated runs, so a deleted one kept its load for good.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        val run = history[1]
+        val day = env.db.activityDao().get(run.id)!!.localDate
+        assertTrue(env.db.metricsDao().allDailyLoads().single { it.date == day }.load > 0)
+        val before = env.db.activityDao().count()
+
+        assertEquals(SyncOutcome.Success(0), env.syncer(FakeGarminClient(history - run, wellness)).sync())
+        assertEquals(null, env.db.activityDao().get(run.id))
+        assertEquals(before - 1, env.db.activityDao().count())
+        assertTrue(env.db.metricsDao().activityMetricsFor(listOf(run.id)).isEmpty())
+        assertEquals(0.0, env.db.metricsDao().allDailyLoads().singleOrNull { it.date == day }?.load ?: 0.0)
+    }
+
+    @Test
+    fun aRunMissingFromTheListStaysUnlessGarminSaysItIsGone() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        val run = history[1]
+        val answers = listOf(
+            org.stride.core.common.StrideResult.Ok(run),
+            org.stride.core.common.StrideResult.Err(GarminError.Http(403)),
+            org.stride.core.common.StrideResult.Err(GarminError.Server(500)),
+            org.stride.core.common.StrideResult.Err(GarminError.Network("IOException"))
+        )
+        for (answer in answers) {
+            val client = FakeGarminClient(history - run, wellness).apply { unlistedDetail = answer }
+            assertIs<SyncOutcome.Success>(env.syncer(client).sync())
+            assertTrue(env.db.activityDao().get(run.id) != null, "$answer")
+        }
+    }
+
+    @Test
     fun aFailedWellnessEndpointKeepsTheStoredValues() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val full = wellness.map { it.copy(steps = 9000, bodyBatteryHigh = 80, sleepSec = 27000, hrvLastNightMs = 60.0) }

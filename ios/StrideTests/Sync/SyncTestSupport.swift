@@ -14,6 +14,8 @@ actor StubGarminClient: GarminClient {
     var fit: Data?
     /// Thrown by the next ranged calls (activities and wellness).
     var failure: GarminError?
+    /// Thrown for the detail of an activity that is not listed.
+    private var unlistedDetail = GarminError.http(code: 404)
     /// Thrown by FIT downloads.
     var fitFailure: GarminError?
     private(set) var calls: [String] = []
@@ -39,6 +41,12 @@ actor StubGarminClient: GarminClient {
     /// Replaces a served activity (an edit in Garmin Connect).
     func replace(_ activity: RecordedActivity) {
         activities = activities.map { $0.id == activity.id ? activity : $0 }
+    }
+
+    /// Stops listing an activity; its detail is then a 404 (deleted in Garmin Connect) or `answer`.
+    func remove(_ id: Int64, detail answer: GarminError = .http(code: 404)) {
+        activities.removeAll { $0.id == id }
+        unlistedDetail = answer
     }
 
     /// The next ranged call waits until ``release()``.
@@ -84,7 +92,8 @@ actor StubGarminClient: GarminClient {
     }
 
     func activityDetail(id: Int64) async throws(GarminError) -> RecordedActivity {
-        throw GarminError.http(code: 404)
+        guard let activity = activities.first(where: { $0.id == id }) else { throw unlistedDetail }
+        return activity
     }
 
     func fitFile(activityID: Int64) async throws(GarminError) -> Data {

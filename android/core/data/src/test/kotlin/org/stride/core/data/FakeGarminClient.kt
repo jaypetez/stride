@@ -64,7 +64,11 @@ class FakeGarminClient(
         )
     }
 
-    override suspend fun activityDetail(activityId: Long): GarminResult<Activity> = StrideResult.Err(GarminError.Http(404))
+    /** What `activityDetail` answers for an activity this client does not list. */
+    var unlistedDetail: GarminResult<Activity> = StrideResult.Err(GarminError.Http(404))
+
+    override suspend fun activityDetail(activityId: Long): GarminResult<Activity> =
+        activities.firstOrNull { it.id == activityId }?.let { StrideResult.Ok(it) } ?: unlistedDetail
 
     /** When set, every `fitFile` call suspends until it completes (a slow FIT download). */
     var fitGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null

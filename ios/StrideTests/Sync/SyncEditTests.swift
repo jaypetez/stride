@@ -43,6 +43,31 @@ struct SyncEditTests {
         #expect(after < before, "the VDOT follows the edited distance")
     }
 
+    @Test(
+        "A run deleted in Garmin Connect goes with its metrics, but only when Garmin says it is gone (#1141)",
+        arguments: [404, 403])
+    func deletedActivityIsRemoved(code: Int) async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("the first sync should succeed")
+            return
+        }
+        let (history, _) = try SyncHarness.garminHistory()
+        let run = try #require(
+            history.first {
+                StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: .gmt)
+                    >= "2026-12-05"
+            })
+        #expect(try Self.row(harness, run.id) != nil)
+
+        await harness.client.remove(run.id, detail: .http(code: code))
+        #expect(await harness.syncer.sync() == .success(newActivities: 0))
+        let gone = code == 404
+        #expect(try (Self.row(harness, run.id) == nil) == gone)
+        #expect(try (Self.metrics(harness, run.id) == nil) == gone)
+    }
+
     private static func row(_ harness: SyncHarness, _ id: Int64) throws -> ActivityRecord? {
         try harness.store.read { db in try ActivityRecord.fetchOne(db, key: id) }
     }
