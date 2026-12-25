@@ -94,7 +94,7 @@ class DatabaseHolder(
         fun forContext(context: Context, initialDemo: Boolean, closeScope: CoroutineScope? = null): DatabaseHolder = DatabaseHolder(
             factory = { demo ->
                 Room.databaseBuilder(context, StrideDatabase::class.java, if (demo) StrideDatabase.DEMO_NAME else StrideDatabase.NAME)
-                    .addMigrations(*MIGRATIONS)
+                    .apply { MIGRATIONS.forEach { addMigrations(it) } }
                     .build()
             },
             initialDemo = initialDemo,
