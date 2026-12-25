@@ -2,6 +2,7 @@ package org.stride.app
 
 import app.cash.turbine.test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -9,7 +10,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.testing.InMemoryDataStore
+import org.stride.core.data.testing.flakyPreferences
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.AthleteProfile
 import org.stride.core.testing.MainDispatcherRule
 
 /** The shell's gate state and the demo banner's exit action (AUD-038). */
@@ -43,6 +46,40 @@ class MainActivityViewModelTest {
             assertTrue(assertIs<MainUiState.Ready>(awaitItem()).settings.demoMode)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aFailedReadAsksToTryAgainAndAGoodOneOpensTheApp() = runTest {
+        val real = InMemoryDataStore()
+        UserPreferences(real).completeOnboarding(AthleteProfile(name = "Sam"), parqFlagged = false)
+        val (prefs, store) = flakyPreferences(real, failures = 2)
+        val vm = MainActivityViewModel(prefs, FakeDemo(), FakeHealthConnect())
+        vm.uiState.test {
+            assertEquals(MainUiState.Unreadable(again = false), awaitItem(), "never onboarding, which the defaults would open")
+            assertFalse(vm.keepSplashOnScreen)
+
+            vm.retrySettings()
+            assertEquals(MainUiState.Unreadable(again = true), awaitItem())
+
+            vm.retrySettings()
+            val ready = assertIs<MainUiState.Ready>(awaitItem())
+            assertTrue(ready.settings.onboardingComplete)
+            assertEquals("Sam", ready.settings.profile.name)
+            assertEquals(0, store.writes, "nothing was written meanwhile")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aReadThatKeepsFailingNeverCrashesOrWrites() = runTest {
+        val (prefs, store) = flakyPreferences(InMemoryDataStore(), failures = Int.MAX_VALUE)
+        val vm = MainActivityViewModel(prefs, FakeDemo(), FakeHealthConnect())
+        vm.uiState.test {
+            repeat(5) { vm.retrySettings() }
+            assertEquals(MainUiState.Unreadable(again = true), expectMostRecentItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, store.writes)
     }
 
     @Test

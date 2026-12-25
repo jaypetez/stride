@@ -1,5 +1,8 @@
 package org.stride.core.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -21,7 +24,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -44,6 +51,7 @@ import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
+import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
@@ -466,6 +474,42 @@ class HealthConnectSyncerTest {
         assertEquals(listOf(77L), env.runs().map { it.id })
         assertIs<SyncProgress.Succeeded>(env.status.progress.value)
         assertNull(env.prefs.current().lastSyncFailure)
+    }
+
+    /** Settings that cannot be read until [readable]. */
+    private class UnreadStore : DataStore<Preferences> {
+        var readable = false
+        var writes = 0
+        private val stored = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = flow {
+            if (!readable) throw IOException("preferences unreadable")
+            emitAll(stored)
+        }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            writes++
+            return transform(stored.value).also { stored.value = it }
+        }
+    }
+
+    @Test
+    fun unreadableSettingsSkipBothSourcesAndWriteNothing() = test { env, client ->
+        client.putRun()
+        env.secrets.saveGarminKey("key", null)
+        val garmin = FakeGarminClient(listOf(garminRun()))
+        val store = UnreadStore()
+        val unread = UserPreferences(store)
+
+        env.sources(garmin, unread).all()
+        assertIs<SyncOutcome.Retry>(env.sources(garmin, unread).garmin(), "WorkManager tries again later")
+        assertTrue(garmin.activityCalls.isEmpty() && env.runs().isEmpty())
+        assertEquals(SyncProgress.Idle, env.status.progress.value)
+        assertEquals(0, store.writes)
+
+        store.readable = true
+        unread.setHealthConnectEnabled(true)
+        env.sources(garmin, unread).all()
+        assertTrue(env.runs().isNotEmpty(), "the next run syncs again")
     }
 
     @Test

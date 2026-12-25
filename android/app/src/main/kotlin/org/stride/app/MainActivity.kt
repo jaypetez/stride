@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
                 // Hidden behind the splash screen, unless the settings take too long.
                 MainUiState.Loading -> StrideTheme { LoadingShell() }
 
+                is MainUiState.Unreadable -> StrideTheme { SettingsUnreadable(current.again, onRetry = viewModel::retrySettings) }
+
                 is MainUiState.Ready -> {
                     val settings = current.settings
                     val dark = settings.theme.isDark()

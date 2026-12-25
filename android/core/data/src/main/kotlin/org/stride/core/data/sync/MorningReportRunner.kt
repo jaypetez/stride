@@ -1,7 +1,9 @@
 package org.stride.core.data.sync
 
+import java.io.IOException
 import java.time.Instant
 import org.stride.core.common.StrideClock
+import org.stride.core.common.StrideLog
 import org.stride.core.datastore.UserSettings
 import org.stride.core.shared.morning.MorningReport
 
@@ -37,6 +39,9 @@ enum class MorningRunResult {
     /** No sleep yet: another try in 30 minutes. */
     RETRY,
 
+    /** The settings could not be read: nothing synced, posted or stored, and another try is scheduled. */
+    UNREAD,
+
     /** No sleep by the end of the 3-hour window: nothing posted, the next morning is scheduled. */
     WINDOW_OVER
 }
@@ -46,6 +51,7 @@ enum class MorningRunResult {
  * in the shared report, notify once a day, and schedule what comes next (a retry or the next morning).
  */
 class MorningReportRunner(
+    /** The settings now; fails with an IOException while they cannot be read. */
     private val settings: suspend () -> UserSettings,
     private val markNotified: suspend (date: String) -> Unit,
     private val sync: suspend () -> Unit,
@@ -57,7 +63,12 @@ class MorningReportRunner(
 ) {
     /** Runs the try of the window that started at [windowStart]. */
     suspend fun run(windowStart: Instant): MorningRunResult {
-        val before = settings()
+        val before = try {
+            settings()
+        } catch (e: IOException) {
+            StrideLog.w("MorningReport", "the settings could not be read; skipping this run", e)
+            return skipUnread(windowStart)
+        }
         return when {
             !before.morningReportEnabled -> MorningRunResult.OFF
             demo(before) -> nextMorning(before, MorningRunResult.DEMO)
@@ -106,6 +117,21 @@ class MorningReportRunner(
             markNotified(report.date)
             MorningRunResult.NOTIFIED
         }
+    }
+
+    /**
+     * Skips a run whose settings could not be read, and keeps the chain alive without guessing them: a retry in this
+     * window, else tomorrow at the time this window started.
+     */
+    fun skipUnread(windowStart: Instant): MorningRunResult {
+        val retry = MorningSchedule.nextRetry(windowStart, clock.now())
+        if (retry != null) {
+            scheduler.scheduleNext(retry, windowStart)
+        } else {
+            val at = MorningSchedule.nextOccurrence(windowStart.atZone(clock.zone()).toLocalTime(), clock.now(), clock.zone())
+            scheduler.scheduleNext(at, at)
+        }
+        return MorningRunResult.UNREAD
     }
 
     /** Schedules the next occurrence of the chosen time (tomorrow's, as today's has passed) and returns [result]. */

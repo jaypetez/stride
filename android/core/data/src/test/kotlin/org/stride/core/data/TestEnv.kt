@@ -65,7 +65,7 @@ class TestEnv(
 
     /** The Health Connect side (INTEG-015), over [FakeHealthConnectClient]. */
     val health = FakeHealthGateway()
-    val healthSyncer = HealthConnectSyncer(health, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+    val healthSyncer = newHealthSyncer(prefs)
     val secrets = SecretStore(
         PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-secrets.preferences_pb") },
         object : SecretCipher {
@@ -75,7 +75,12 @@ class TestEnv(
         }
     )
 
-    fun sources(client: GarminClient) = SyncSources(syncer(client), healthSyncer, secrets, prefs)
+    private fun newHealthSyncer(prefs: UserPreferences) =
+        HealthConnectSyncer(health, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+
+    /** The background jobs' sources, reading their settings from [settings]. */
+    fun sources(client: GarminClient, settings: UserPreferences = prefs) =
+        SyncSources(syncer(client), newHealthSyncer(settings), secrets, settings)
 
     val db: StrideDatabase get() = holder.db
 

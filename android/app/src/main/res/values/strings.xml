@@ -6,6 +6,9 @@
     <string name="nav_progress">Progress</string>
     <string name="nav_you">You</string>
     <string name="nav_tab">%1$s tab</string>
+    <string name="settings_unread_title">Stride couldn\'t read its settings</string>
+    <string name="settings_unread_text">Your runs and settings are still on this phone. Nothing has been changed.</string>
+    <string name="settings_unread_again">It still didn\'t work. Restart your phone, then open Stride again. Nothing has been changed.</string>
     <string name="demo_locked_title">You are in demo mode</string>
     <string name="demo_locked_text">Exit the demo to delete your own data.</string>
     <string name="demo_locked_exit">Exit the demo</string>

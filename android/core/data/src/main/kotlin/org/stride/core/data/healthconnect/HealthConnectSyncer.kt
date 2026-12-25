@@ -120,7 +120,8 @@ class HealthConnectSyncer @Inject constructor(
     @Suppress("TooGenericExceptionCaught") // any failure must be reported; cancellation is rethrown
     suspend fun sync(): HealthSyncOutcome = lock.withLock {
         withContext(io) {
-            val settings = prefs.current()
+            // Settings that cannot be read: nothing is read or stored on a guess, and WorkManager tries again later.
+            val settings = prefs.currentOrNull() ?: return@withContext HealthSyncOutcome.Failed(HealthConnectFailure.UNEXPECTED)
             if (!settings.healthConnectEnabled || settings.demoMode || holder.isDemo) return@withContext HealthSyncOutcome.Off
             try {
                 read(settings)
