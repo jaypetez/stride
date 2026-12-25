@@ -324,7 +324,7 @@ class TodayViewModelTest {
         vm.uiState.test {
             awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
             vm.checkIn(CheckInSymptom.CARDIAC)
-            assertTrue(awaitUntil { it.content?.halted == true && it.hold.canTakeBack }.hold.stopped)
+            assertTrue(awaitUntil { it.content?.halted == true }.hold.stopped)
             vm.checkIn(CheckInSymptom.NONE)
             vm.deleteCheckIn()
             assertTrue(fx.settled().hold.stopped, "still stopped")
@@ -416,7 +416,7 @@ class TodayViewModelTest {
         vm.uiState.test {
             assertNull(awaitLoaded().content)
             vm.checkIn(CheckInSymptom.CARDIAC)
-            assertTrue(awaitUntil { it.content?.halted == true && it.hold.stopped }.hold.canTakeBack)
+            awaitUntil { it.content?.halted == true && it.hold.stopped }
             cancelAndIgnoreRemainingEvents()
         }
     }

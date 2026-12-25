@@ -173,6 +173,10 @@ class TodayScreenshotTest {
     @Test
     fun haltedRtl() = today("halted", state { stopped() }, ScreenshotVariant.RTL)
 
+    /** Right after the answer: a slip can still be taken back. */
+    @Test
+    fun haltedJustNow() = today("halted_just_now", state { stopped() }.justAnswered())
+
     private suspend fun DemoDataFixture.stopped() {
         openPlanDay(::isQuality)
         adaptation.checkIn(CheckInSymptom.CARDIAC)

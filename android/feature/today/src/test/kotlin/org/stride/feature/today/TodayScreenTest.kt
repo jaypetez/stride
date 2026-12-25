@@ -51,7 +51,7 @@ class TodayScreenTest {
             openPlanDay(::isQuality)
             title = assertNotNull(settled().answer.session).title
             adaptation.checkIn(CheckInSymptom.CARDIAC)
-        }
+        }.justAnswered()
         assertEquals(TodayAnswerKind.HALTED, state.content?.answer?.kind)
         val done = mutableListOf<String>()
         show(state, TodayActions(onCleared = { done += "cleared" }, onTakeBack = { done += "back" }))

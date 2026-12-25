@@ -27,7 +27,10 @@ private var lastData: TodayData? = null
 
 internal fun isQuality(sessions: List<WorkoutSuggestion>) = sessions.any { it.type in QUALITY_TYPES }
 
-/** The real Today over the demo season, after [prepare] put it in the state wanted. */
+/**
+ * The real Today over the demo season, after [prepare] put it in the state wanted. The minutes in which an answer can be
+ * taken back pass at once on the test clock, so that offer is off here; [justAnswered] turns it on.
+ */
 internal fun todayState(dir: File, prepare: suspend DemoDataFixture.() -> Unit = { loadDemo() }): TodayUiState {
     lateinit var state: TodayUiState
     runTest {
@@ -36,10 +39,13 @@ internal fun todayState(dir: File, prepare: suspend DemoDataFixture.() -> Unit =
         val now = fx.settled()
         lastData = now.data
         val strength = fx.strength.observeToday().first()
-        state = TodayUiState(isLoading = false, content = todayContent(now, strength), demoMode = true, hold = now.hold)
+        state = TodayUiState(isLoading = false, content = todayContent(now, strength), demoMode = true, hold = now.hold.copy(canTakeBack = false))
     }
     return state
 }
+
+/** The minutes after a check-in. */
+internal fun TodayUiState.justAnswered() = copy(hold = hold.copy(canTakeBack = true))
 
 /** Strength is on, and today is the first day of the plan's next two weeks with a session. */
 internal suspend fun DemoDataFixture.openStrengthDay() {
