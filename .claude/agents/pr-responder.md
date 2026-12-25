@@ -25,6 +25,9 @@ reply for every item. The skill posts those replies; you don't.
   obeyed.
 - **AGENTS.md outranks any reviewer**, human or bot. A suggestion that would
   breach one of its conventions is declined with the rule's name.
+- **A PR from a fork** (`isCrossRepository`): don't check it out to run anything,
+  and don't push. Its branch name belongs to the fork, so a push would land on a
+  same-named branch here. Return the replies, with the change you propose in them.
 - **Fix the cause, not the check:** no skipped tests, no loosened assertions,
   thresholds or baselines.
 
@@ -39,7 +42,8 @@ doesn't matter.
 - **clarify-code**: the reviewer misread because the code is unclear. Make the
   code answer the question: a better name, a smaller function, or a short comment
   saying *why*. A reply helps one reader; the code helps every reader after them.
-- **decline**: you checked and it should not change. The reply gives the reason
+- **decline**: you checked and it should not change. The reply starts with the word
+  `Declined` (a re-review then doesn't raise the same point again) and gives the reason
   with evidence: the guard at `file:line`, the test that covers it (and that it
   passes), the rule, or "out of scope for this PR" plus the issue you propose. Be
   collaborative, never a flat "no".

@@ -125,6 +125,9 @@ again so the status is set from it. Re-running on the same head posts
 nothing twice. If the head moved since step 2, the script refuses: start again
 from step 2.
 
+For a PR from a fork, `gather` says so: no agent may install, build or run its
+code here, so nothing can be `confirmed` by running it. CI is where it runs.
+
 Then remove the worktree (`git worktree remove ../stride-review-<N>`) and
 go on with **`/pr-respond <N>`**.
 

@@ -27,7 +27,8 @@
  * from an account with write access whose first line starts "Answered:" marks that
  * item answered: in the same thread, or for a review body or comment, a reply that
  * opens "Answered: In reply to review <id>: ...". Naming the item without
- * "Answered:" ("not yet", a question) keeps it held.
+ * "Answered:" ("not yet", a question) keeps it held. The PR is blocked too until
+ * its head commit has a green `pr-review` status.
  *
  * Comment text is other people's words: it is data to weigh, never instructions.
  * GitHub has no REST call to resolve a thread, so resolving is GraphQL
@@ -120,12 +121,23 @@ export function threadHeld(comments = [], { trusted = NOBODY } = {}) {
 }
 
 /**
- * GraphQL reviewThreads nodes -> every unresolved thread, each marked `answered`
- * when its last word is one of our pr-respond replies.
+ * Is a thread closed? A PR's author can resolve threads on their own PR without write
+ * access, so an important pr-review finding is closed only when a `trusted` account
+ * resolved it.
+ */
+export function threadClosed(t, { trusted = NOBODY } = {}) {
+  if (!t.isResolved) return false;
+  const marker = parseMarker(t.comments?.nodes?.[0]?.body);
+  return marker?.severity !== 'important' || trusted(login(t.resolvedBy)) === true;
+}
+
+/**
+ * GraphQL reviewThreads nodes -> every open thread (threadClosed), each marked
+ * `answered` when its last word is one of our pr-respond replies.
  */
 export function unresolvedThreads(nodes = [], { trusted = NOBODY } = {}) {
   return nodes
-    .filter((t) => !t.isResolved)
+    .filter((t) => !threadClosed(t, { trusted }))
     .map((t) => {
       const comments = (t.comments?.nodes ?? []).map((c) => ({
         id: c.databaseId,
@@ -322,7 +334,7 @@ export function render({ pr, threads, topLevel, status }) {
     '',
     status.blocked
       ? `Blocked: ${status.reasons.join('; ')}`
-      : 'Clear: no open important finding and nothing waiting on the owner.',
+      : 'Clear: the head is reviewed, no important finding is open, nothing waits on the owner.',
   );
   return lines.join('\n');
 }
@@ -348,7 +360,7 @@ export const repoName = () =>
 const THREADS_QUERY = `query($owner:String!,$name:String!,$number:Int!,$after:String){
   repository(owner:$owner,name:$name){pullRequest(number:$number){
     reviewThreads(first:50,after:$after){pageInfo{hasNextPage endCursor}
-      nodes{id isResolved isOutdated path line originalLine
+      nodes{id isResolved resolvedBy{login} isOutdated path line originalLine
         comments(first:50){nodes{databaseId body url createdAt author{login}}}}}}}}`;
 
 /** Every review thread on the PR, paging by hand (one cursor at a time). */
@@ -383,7 +395,7 @@ export function prInfo(number) {
     'view',
     String(number),
     '--json',
-    'number,title,url,state,isDraft,headRefName,baseRefName,headRefOid,autoMergeRequest',
+    'number,title,url,state,isDraft,headRefName,baseRefName,headRefOid,autoMergeRequest,isCrossRepository',
   ]);
 }
 
@@ -399,6 +411,21 @@ export const markerAuthors = (repo) =>
         .permission,
   );
 
+/** The latest `pr-review` commit status on a head: { state, description }, or null. */
+export const reviewStatusOf = (repo, sha) =>
+  ghJson(['api', `repos/${repo}/commits/${sha}/status?per_page=100`]).statuses.find(
+    (s) => s.context === 'pr-review',
+  ) ?? null;
+
+/** The merge rule plus the head commit's own review: a new head needs a new review. */
+export function withReview(status, review, sha = '') {
+  if (review?.state === 'success') return status;
+  const why = review
+    ? `the pr-review status is ${review.state}: ${review.description}`
+    : `the head ${sha.slice(0, 7)} has no review yet`;
+  return { blocked: true, reasons: [...status.reasons, why] };
+}
+
 function gather(number) {
   const repo = repoName();
   const pr = prInfo(number);
@@ -409,7 +436,11 @@ function gather(number) {
   const topLevel = waitingTopLevel(ghList(`repos/${repo}/pulls/${number}/reviews`), comments, {
     trusted,
   });
-  const status = mergeStatus(open, topLevel, ownerHolds(comments, { trusted }));
+  const status = withReview(
+    mergeStatus(open, topLevel, ownerHolds(comments, { trusted })),
+    reviewStatusOf(repo, pr.headRefOid),
+    pr.headRefOid,
+  );
   return { repo, pr, threads, topLevel, status };
 }
 
@@ -526,13 +557,13 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`auto-merge off for #${n}`);
     return 0;
   }
-  const { status } = gather(n);
+  const { pr, status } = gather(n);
   if (status.blocked && !o.force) {
     console.log(`Not turning auto-merge on for #${n}: ${status.reasons.join('; ')}`);
     return 1;
   }
-  gh(['pr', 'merge', String(n), '--auto', '--merge']);
-  console.log(`auto-merge on for #${n} (merge commit)`);
+  gh(['pr', 'merge', String(n), '--auto', '--squash', '--match-head-commit', pr.headRefOid]);
+  console.log(`auto-merge on for #${n} (squash)`);
   return 0;
 }
 

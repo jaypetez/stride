@@ -69,7 +69,8 @@ node scripts/pr-respond.mjs comment <N> --body-file reply.md                # a 
 
 For a top-level item, start the reply with "In reply to review <id>" or "In
 reply to comment <id>", so the script knows it was answered. The script adds
-the hidden `pr-respond` marker itself.
+the hidden `pr-respond` marker itself. A reply that declines starts with
+`Declined` (for a top-level item: "In reply to review <id>: Declined, ...").
 An answer that says `needs-owner` holds the merge until the item is marked
 answered: a reply from an account with write access whose
 first line starts `Answered:` (any case). In a thread, reply in that thread. For
@@ -97,11 +98,12 @@ not release it. Once the owner has decided, release it with one more
 whole number, and must leave the hold word out in every spelling
 (needs-owner, needs owner, needs_owner, any case: even "no longer needs
 owner" reads as a hold) (`heldReviewIds` in `scripts/pr-review.mjs`). Then
-re-run `/pr-review <N>` so the status is set again.
+run `node scripts/pr-review.mjs status <N>`, or `/pr-review <N>` when the head moved.
 
-## 4. Re-review the new head (when anything was pushed)
+## 4. Re-review the new head, or set the status again
 
-Fixes are new code. Run **`/pr-review <N>`** on the new head; it skips
+If nothing was pushed, only set the status again from what is still open:
+`node scripts/pr-review.mjs status <N>`. Otherwise fixes are new code: run **`/pr-review <N>`** on the new head; it skips
 everything already raised. If it posts new important findings, go back to step
 1. Stop after **two** rounds and hand the rest to the person, since a loop that
 doesn't converge needs a human.

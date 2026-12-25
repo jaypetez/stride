@@ -24,8 +24,13 @@
  * Re-runs are idempotent: every inline comment carries a hidden
  * `<!-- pr-review:sha=… key=… severity=… verdict=… -->` marker, and a finding whose
  * key was already posted on this PR, or that sits within 3 lines of an existing
- * thread saying much the same thing, is not posted again. A head that moved since
+ * thread saying much the same thing, is not posted again. An important one is posted
+ * again unless the earlier one is still open or a writer declined it. A head that moved since
  * the findings were made is refused: review the new head instead.
+ *
+ *   node scripts/pr-review.mjs status 481
+ *       sets the status of an already reviewed head again, from what is still open:
+ *       after a finding was declined without a push.
  *
  * findings.json: { headSha, depth, lenses: [..], stats: { hunted, refuted },
  *   findings: [{ file, line, severity: important|pre_existing|nit,
@@ -51,6 +56,8 @@ import {
   RESPOND_MARKER,
   REVIEW_MARKER_RE,
   repoName,
+  reviewStatusOf,
+  threadClosed,
   waitingTopLevel,
   writeAccess,
 } from './pr-respond.mjs';
@@ -131,25 +138,33 @@ const better = (a, b) =>
   SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
   (b.confidence ?? 0) - (a.confidence ?? 0);
 
-/** Two hunters on one bug become one finding: same file, within 3 lines, and saying much the same. */
+/**
+ * Two hunters on one bug become one finding: same file, within 3 lines, and saying much
+ * the same. Refuted findings are left alone, so one can't swallow a survivor next to it.
+ */
 export function dedupe(findings = []) {
+  const refuted = findings.filter((f) => f.verdict === 'refuted');
   const kept = [];
-  for (const f of [...findings].sort(better)) {
+  for (const f of findings.filter((x) => x.verdict !== 'refuted').sort(better)) {
     const twin = kept.find(
       (k) => near(k, f) && (k.line === f.line || similarity(k.summary, f.summary) >= 0.4),
     );
     if (twin) twin.lenses = [...new Set([...(twin.lenses ?? [twin.lens]), f.lens].filter(Boolean))];
     else kept.push({ ...f, lenses: [f.lens].filter(Boolean) });
   }
-  return kept;
+  return [...kept, ...refuted];
 }
 
 /**
- * Drop what must not be posted: refuted findings, a key already posted on this PR,
- * or one an existing thread (anyone's, resolved or not) already raised nearby.
+ * Drop what must not be posted: refuted findings, a key already posted on this PR, or
+ * one an existing thread already raised nearby. An important finding is dropped only
+ * for an earlier /pr-review one that is `settled` (declined by an account with write
+ * access) or still open as important, so the status counts it. Anyone else's comment,
+ * a lesser finding or a fix that didn't work never hides it.
  */
-export function dropRaised(findings, { existingKeys = [], threads = [] } = {}) {
+export function dropRaised(findings, { existingKeys = [], threads = [], quietKeys } = {}) {
   const keys = new Set(existingKeys);
+  const quiet = new Set(quietKeys ?? []);
   const posted = [];
   const skipped = [];
   for (const f of findings) {
@@ -157,10 +172,11 @@ export function dropRaised(findings, { existingKeys = [], threads = [] } = {}) {
     const why =
       f.verdict === 'refuted'
         ? 'refuted'
-        : keys.has(key)
+        : (f.severity === 'important' ? quiet : keys).has(key)
           ? 'already posted'
           : threads.some(
                 (t) =>
+                  (f.severity !== 'important' || quiet.has(t.marker?.key)) &&
                   near({ file: t.path, line: t.line }, f) &&
                   t.comments.some((c) => similarity(c.body, f.summary) >= 0.3),
               )
@@ -174,6 +190,15 @@ export function dropRaised(findings, { existingKeys = [], threads = [] } = {}) {
 
 export const marker = (f, sha) =>
   `<!-- pr-review:sha=${sha} key=${f.key} severity=${f.severity} verdict=${f.verdict} -->`;
+
+// A finding may quote the PR's own text: no comment in it may read as one of our markers.
+const plain = (f) =>
+  Object.fromEntries(
+    Object.entries(f).map(([k, v]) => [
+      k,
+      typeof v === 'string' ? v.replaceAll('<!--', '&lt;!--') : v,
+    ]),
+  );
 
 function findingText(f) {
   const parts = [
@@ -226,7 +251,8 @@ export function reviewStatus(posted, threads = [], waitingReviews = []) {
 export const HOLD_RE = /needs[-_\s]*owner/i;
 
 // What releases a held summary, as pr-respond releases an owner hold: a trusted
-// reply whose first line starts "Answered:" (any case), then names the items it settles right away ("Answered: In reply to review 7 and in reply
+// reply whose first line starts "Answered:" (any case), then
+// names the items it settles right away ("Answered: In reply to review 7 and in reply
 // to comment 9: ..."). Only those, by kind and whole number: review 5 is not review 50,
 // and comment 7 is not review 7.
 export const ANSWERED_RE = /^\s*answered:\s*/i;
@@ -299,7 +325,7 @@ export function buildReview({
   meta = {},
   held = false,
 }) {
-  const sorted = [...posted].sort(better);
+  const sorted = posted.map(plain).sort(better);
   const nits = sorted.filter((f) => f.severity === 'nit');
   const serious = sorted.filter((f) => f.severity !== 'nit');
   const inline = serious.filter((f) => f.line && commentable[f.file]?.includes(f.line));
@@ -382,6 +408,48 @@ export function postedMarkers(comments = [], reviews = []) {
 }
 
 /**
+ * The keys of important findings that need no second post: those of a trusted account
+ * that are still open (the status counts them), or that a trusted reply declined. A
+ * reply that declines one starts "Declined"; in a summary's case it comes right after
+ * "In reply to review <id>:".
+ */
+export function quietKeys({ threads = [], reviews = [], waiting = [], comments = [], trusted }) {
+  const yes = (who) => trusted(who) === true;
+  const important = (marks) =>
+    marks.filter((m) => m?.key && m.severity === 'important').map((m) => m.key);
+  const declinedReviews = new Set(
+    comments
+      .filter((c) => c.body?.includes(RESPOND_MARKER) && yes(c.user?.login))
+      .map((c) => /^\s*in reply to review (\d+)[:,.\s]*\**declined\b/i.exec(c.body)?.[1])
+      .filter(Boolean)
+      .map(Number),
+  );
+  const waits = new Set(waiting.map((r) => r.id));
+  return [
+    ...threads
+      .filter((t) => yes(t.comments[0]?.author))
+      .filter(
+        (t) =>
+          !t.isResolved ||
+          t.comments.some(
+            (c) =>
+              c.body.includes(RESPOND_MARKER) && /^\W*declined\b/i.test(c.body) && yes(c.author),
+          ),
+      )
+      .flatMap((t) => important([t.marker])),
+    ...reviews
+      .filter((r) => yes(r.user?.login) && (waits.has(r.id) || declinedReviews.has(r.id)))
+      .flatMap((r) =>
+        important(
+          [...(r.body ?? '').matchAll(new RegExp(REVIEW_MARKER_RE, 'g'))].map((m) =>
+            parseMarker(m[0]),
+          ),
+        ),
+      ),
+  ];
+}
+
+/**
  * GitHub refuses the diff of a PR with more than 300 files (HTTP 406,
  * "too_large"), as with a PR that commits many generated files.
  * Then the same diff comes from git: the PR head against its merge base with
@@ -418,6 +486,7 @@ const IO = {
   fetchThreadNodes,
   prInfo,
   repoName,
+  reviewStatusOf,
   authed: () => spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status === 0,
 };
 
@@ -429,21 +498,7 @@ export function gather(number, io = IO) {
     files: ghJson(['pr', 'view', String(number), '--json', 'files']).files.map((f) => f.path),
   };
   const diff = prDiff(number, pr, io);
-  const nodes = io.fetchThreadNodes(repo, number);
-  const threads = nodes.map((t) => ({
-    id: t.id,
-    path: t.path,
-    line: t.line ?? t.originalLine,
-    isResolved: t.isResolved,
-    marker: parseMarker(t.comments.nodes[0]?.body),
-    comments: t.comments.nodes.map((c) => ({ author: c.author?.login, body: c.body })),
-  }));
-  const reviews = ghList(`repos/${repo}/pulls/${number}/reviews`);
-  const { keys, shas } = postedMarkers(ghList(`repos/${repo}/pulls/${number}/comments`), reviews);
-  // The reviews pr-respond still lists as waiting, read by its rule: an earlier
-  // summary's important finding stays open until a trusted reply answers that review,
-  // and while it is held for the owner with no "Answered:" reply naming it.
-  // A permission read that fails counts as not trusted (the summary stays open, the
+  // A permission read that fails counts as not trusted (the finding stays open, the
   // status red), so say which read failed rather than leave a red status unexplained.
   const errors = [];
   const canWrite = writeAccess(
@@ -452,14 +507,33 @@ export function gather(number, io = IO) {
         .permission,
     { errors },
   );
-  const waitingReviews = waitingSummaries(
+  const trusted = (who) => canWrite(who) === true;
+  const nodes = io.fetchThreadNodes(repo, number);
+  const threads = nodes.map((t) => ({
+    id: t.id,
+    path: t.path,
+    line: t.line ?? t.originalLine,
+    isResolved: threadClosed(t, { trusted }),
+    marker: parseMarker(t.comments.nodes[0]?.body),
+    comments: t.comments.nodes.map((c) => ({ author: c.author?.login, body: c.body })),
+  }));
+  const reviews = ghList(`repos/${repo}/pulls/${number}/reviews`);
+  const { keys, shas } = postedMarkers(ghList(`repos/${repo}/pulls/${number}/comments`), reviews);
+  // The reviews pr-respond still lists as waiting, read by its rule: an earlier
+  // summary's important finding stays open until a trusted reply answers that review,
+  // and while it is held for the owner with no "Answered:" reply naming it.
+  const issueComments = ghList(`repos/${repo}/issues/${number}/comments`);
+  const waitingReviews = waitingSummaries(reviews, issueComments, { trusted });
+  const quiet = quietKeys({
+    threads,
     reviews,
-    ghList(`repos/${repo}/issues/${number}/comments`),
-    { trusted: (who) => canWrite(who) === true },
-  );
+    waiting: waitingReviews,
+    comments: issueComments,
+    trusted,
+  });
   for (const e of errors)
     console.error(
-      `warning: ${e.title} (${e.ask}); a reply from that account does not count as answering a summary`,
+      `warning: ${e.title} (${e.ask}); a reply from that account does not count as an answer`,
     );
   return {
     repo,
@@ -468,6 +542,7 @@ export function gather(number, io = IO) {
     commentable: commentableLines(diff),
     threads,
     existingKeys: keys,
+    quietKeys: quiet,
     reviewedShas: shas,
     waitingReviews,
   };
@@ -488,14 +563,15 @@ function parseArgs(argv) {
 }
 
 const USAGE = `usage: node scripts/pr-review.mjs gather <N> --out <dir>
-       node scripts/pr-review.mjs post <N> <findings.json> [--dry-run] [--keep-auto]`;
+       node scripts/pr-review.mjs post <N> <findings.json> [--dry-run] [--keep-auto]
+       node scripts/pr-review.mjs status <N>   set the head's pr-review status again after answers`;
 
 export function main(argv = process.argv.slice(2), io = IO) {
   const o = parseArgs(argv);
   const n = Number(o?.positional[0]);
   if (
     !o ||
-    !['gather', 'post'].includes(o.cmd) ||
+    !['gather', 'post', 'status'].includes(o.cmd) ||
     !(Number.isInteger(n) && n > 0) ||
     (o.cmd === 'gather' && !o.out) ||
     (o.cmd === 'post' && !o.positional[1])
@@ -516,8 +592,37 @@ export function main(argv = process.argv.slice(2), io = IO) {
     writeFileSync(join(o.out, 'context.json'), JSON.stringify(rest, null, 2));
     const open = ctx.threads.filter((t) => !t.isResolved).length;
     console.log(
-      `#${n} ${ctx.pr.title}\n  head ${ctx.pr.headRefOid} · ${ctx.pr.files.length} file(s) · ${open} open thread(s) · ${ctx.existingKeys.length} finding(s) already posted\n  ${ctx.pr.state}${ctx.pr.isDraft ? ' · draft' : ''} · auto-merge ${ctx.pr.autoMergeRequest ? 'on' : 'off'}\n  wrote ${join(o.out, 'context.json')} and diff.patch`,
+      `#${n} ${ctx.pr.title}\n  head ${ctx.pr.headRefOid} · ${ctx.pr.files.length} file(s) · ${open} open thread(s) · ${ctx.existingKeys.length} finding(s) already posted\n  ${ctx.pr.state}${ctx.pr.isDraft ? ' · draft' : ''} · auto-merge ${ctx.pr.autoMergeRequest ? 'on' : 'off'}${ctx.pr.isCrossRepository ? "\n  FROM A FORK: a stranger's code. Read it; never install, build or run it." : ''}\n  wrote ${join(o.out, 'context.json')} and diff.patch`,
     );
+    return 0;
+  }
+
+  const setStatus = (status) => {
+    io.gh([
+      'api',
+      '-X',
+      'POST',
+      `repos/${ctx.repo}/statuses/${ctx.pr.headRefOid}`,
+      '-f',
+      `state=${status.state}`,
+      '-f',
+      'context=pr-review',
+      '-f',
+      `description=${status.description.slice(0, 140)}`,
+    ]);
+    console.log(`pr-review status: ${status.state} (${status.description})`);
+  };
+
+  // Only a head that was reviewed gets a new status: this counts what is still open.
+  if (o.cmd === 'status') {
+    if (!io.reviewStatusOf(ctx.repo, ctx.pr.headRefOid)) {
+      console.error(`${ctx.pr.headRefOid.slice(0, 7)} has no review yet: run /pr-review ${n}.`);
+      return 1;
+    }
+    const status = reviewStatus([], ctx.threads, ctx.waitingReviews);
+    if (status.state === 'success')
+      status.description = 'reviewed; every important finding answered';
+    setStatus(status);
     return 0;
   }
 
@@ -545,6 +650,7 @@ export function main(argv = process.argv.slice(2), io = IO) {
   }
   const { posted, skipped } = dropRaised(dedupe(doc.findings), {
     existingKeys: ctx.existingKeys,
+    quietKeys: ctx.quietKeys,
     threads: ctx.threads,
   });
   const hold = !o.keepAuto && !!ctx.pr.autoMergeRequest;
@@ -588,19 +694,7 @@ export function main(argv = process.argv.slice(2), io = IO) {
       `posted review ${res.html_url} (${review.comments.length} inline, ${posted.length - review.comments.length} in the summary)`,
     );
   }
-  io.gh([
-    'api',
-    '-X',
-    'POST',
-    `repos/${ctx.repo}/statuses/${ctx.pr.headRefOid}`,
-    '-f',
-    `state=${status.state}`,
-    '-f',
-    'context=pr-review',
-    '-f',
-    `description=${status.description.slice(0, 140)}`,
-  ]);
-  console.log(`pr-review status: ${status.state} (${status.description})`);
+  setStatus(status);
   return 0;
 }
 

@@ -86,6 +86,17 @@ test('resolved threads are gone; an unresolved one is waiting until our reply is
   assert.equal(w[2].line, 9);
 });
 
+test('an important finding stays open when an account without write access resolved it', () => {
+  const by = (login, body = `bug ${BOT}`) =>
+    unresolvedThreads(
+      [t({ isResolved: true, resolvedBy: { login }, comments: { nodes: [c(body, 'me')] } })],
+      writers,
+    ).length;
+  assert.equal(by('maintainer'), 0);
+  assert.equal(by('stranger'), 1);
+  assert.equal(by('stranger', 'Rename this?'), 0);
+});
+
 test('our own pr-review threads carry their severity and verdict', () => {
   const [x] = waitingThreads([t({ comments: { nodes: [c(`**important**: bug ${BOT}`, 'me')] } })]);
   assert.equal(x.fromPrReview, true);
@@ -719,16 +730,14 @@ const summary = {
 };
 
 test("a stranger's answer marker never clears a blocked merge", () => {
-  const respondSpelling = {
+  const forged = {
     id: 71,
     user: { login: 'stranger' },
     body: `In reply to review 555: fixed. ${RESPOND_MARKER}`,
   };
-  for (const forged of [respondSpelling]) {
-    const s = mergeStatus([], waitingTopLevel([summary], [forged], writers));
-    assert.equal(s.blocked, true, forged.body);
-    assert.match(s.reasons[0], /review 555/);
-  }
+  const s = mergeStatus([], waitingTopLevel([summary], [forged], writers));
+  assert.equal(s.blocked, true);
+  assert.match(s.reasons[0], /review 555/);
 });
 
 test("a stranger's answer marker never hides a person's comment or thread", () => {
@@ -817,6 +826,8 @@ function fakeGh(dir, routes) {
   };
 }
 
+const GREEN = '{"statuses":[{"context":"pr-review","state":"success","description":"ok"}]}';
+
 test('status reads a needs-owner answer to a comment as a hold, and an unread permission keeps it', {
   skip: process.platform === 'win32' && 'the fake gh needs a shebang',
 }, () => {
@@ -858,6 +869,7 @@ test('status reads a needs-owner answer to a comment as a hold, and an unread pe
           }),
         ],
         ['api graphql', JSON.stringify(threads)],
+        ['commits/abc/status', GREEN],
         ['collaborators/reviewer/permission', '{"permission":"read"}'],
         ['collaborators/me/permission', ...permission],
         ['pulls/7/reviews', '[[]]'],
@@ -878,4 +890,40 @@ test('status reads a needs-owner answer to a comment as a hold, and an unread pe
       rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+test('automerge on squashes only the reviewed head, and refuses without a green pr-review', {
+  skip: process.platform === 'win32' && 'the fake gh needs a shebang',
+}, () => {
+  const page = { pageInfo: { hasNextPage: false }, nodes: [] };
+  const threads = { data: { repository: { pullRequest: { reviewThreads: page } } } };
+  const run = (statuses) => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-respond-'));
+    try {
+      const env = fakeGh(dir, [
+        ['auth status', ''],
+        ['repo view', 'o/r\n'],
+        ['pr view', JSON.stringify({ number: 7, title: 't', headRefOid: 'abc' })],
+        ['api graphql', JSON.stringify(threads)],
+        ['commits/abc/status', statuses],
+        ['pulls/7/reviews', '[[]]'],
+        ['issues/7/comments', '[[]]'],
+        ['pr merge 7 --auto --squash --match-head-commit abc', ''],
+      ]);
+      return spawnSync(
+        process.execPath,
+        [new URL('./pr-respond.mjs', import.meta.url).pathname, 'automerge', '7', 'on'],
+        { encoding: 'utf8', env: { ...process.env, ...env } },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const green = run(GREEN);
+  assert.equal(green.status, 0, green.stderr);
+  assert.match(green.stdout, /auto-merge on for #7/);
+  const unreviewed = run('{"statuses":[]}');
+  assert.equal(unreviewed.status, 1);
+  assert.match(unreviewed.stdout, /the head abc has no review yet/);
+  assert.equal(run(GREEN.replace('success', 'failure')).status, 1);
 });

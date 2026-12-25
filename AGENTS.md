@@ -117,11 +117,11 @@ scripts/smoke.mjs the pnpm verify harness
 
 1. **`/pr-review <N>`** (`.claude/skills/pr-review/`): an adversarial self-review. Hunters on different Claude tiers search the diff through separate lenses (correctness, safety, security and privacy, rules, tests, platforms). A refuter on another tier tries to kill each finding. Only survivors are posted, as one review with inline comments, never an approval, and a `pr-review` commit status that is red while an `important` finding is open.
 2. **`/pr-respond <N>`** (`.claude/skills/pr-respond/`): answers every review item still waiting, from the self-review, a person or a bot. Each is **fixed** on the PR branch, **clarified** in the code, **declined** with evidence, **asked** about, or marked **needs-owner**. Settled threads are resolved; other people's disagreements stay open for them.
-3. Repeat, at most two rounds, until `node scripts/pr-respond.mjs status <N>` says **Clear** and the `pr-review` status is green on the head commit. New commits need a new review. An item marked `needs-owner` waits for the repo owner.
+3. Repeat, at most two rounds, until `node scripts/pr-respond.mjs status <N>` says **Clear** (it checks the `pr-review` status of the head commit too). New commits need a new review; answers without a commit only need `node scripts/pr-review.mjs status <N>`. An item marked `needs-owner` waits for the repo owner.
 
 `--depth quick` suits a docs-only or one-file PR. Use `--depth deep` before a release, and when safety rules, health data, sign-in or keys, or a database migration change.
 
-In Claude Code, the hook `.claude/hooks/require-review.mjs` refuses `gh pr merge` until that status is green. Don't work around it. **Without these skills** (another tool, or no subagents), do the same by hand: review the full diff through each lens, try to disprove each finding, post the survivors with `node scripts/pr-review.mjs post <N> findings.json` (the file's header has the format), and answer them with `node scripts/pr-respond.mjs` (`threads`, `reply`, `comment`, `resolve`).
+In Claude Code, the hook `.claude/hooks/require-review.mjs` refuses `gh pr merge` until that status is green. It guards against forgetting and doesn't see every form of a merge, so don't rely on it or work around it. **Never run a fork PR's code on this machine;** review it by reading. **Without these skills** (another tool, or no subagents), do the same by hand: review the full diff through each lens, try to disprove each finding, post the survivors with `node scripts/pr-review.mjs post <N> findings.json` (the file's header has the format), and answer them with `node scripts/pr-respond.mjs` (`threads`, `reply`, `comment`, `resolve`).
 
 ## Stop conditions (don't retry into bankruptcy)
 

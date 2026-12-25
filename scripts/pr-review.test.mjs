@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parseMarker } from './pr-respond.mjs';
 import {
   buildReview,
   commentableLines,
@@ -18,6 +19,7 @@ import {
   isTooLarge,
   main,
   postedMarkers,
+  quietKeys,
   reviewStatus,
   similarity,
   validateFindings,
@@ -95,7 +97,7 @@ test('two hunters on one bug become one finding that keeps the stronger severity
 
 test('different claims on nearby lines are both kept', () => {
   assert.equal(
-    dedupe([f, f({ line: 14, summary: 'Missing CSRF header on the plan endpoint' })]).length,
+    dedupe([f(), f({ line: 14, summary: 'Missing CSRF header on the plan endpoint' })]).length,
     2,
   );
 });
@@ -106,11 +108,16 @@ test('refuted, already posted, and already raised in a thread are not posted aga
     [
       f({ verdict: 'refuted', summary: 'refuted thing here' }),
       posted,
-      f({ line: 50, summary: 'Token compared with equals, not constant time' }),
+      f({
+        line: 50,
+        severity: 'pre_existing',
+        summary: 'Token compared with equals, not constant time',
+      }),
       f({ line: 80, summary: 'brand new problem with export credentials' }),
     ],
     {
       existingKeys: [findingKey(posted)],
+      quietKeys: [findingKey(posted)],
       threads: [
         {
           path: 'packages/core/src/a.ts',
@@ -129,6 +136,77 @@ test('refuted, already posted, and already raised in a thread are not posted aga
     [80],
   );
   assert.match(out[0].key, /^[0-9a-f]{12}$/);
+});
+
+test('a refuted finding never swallows a survivor on the same line', () => {
+  const out = dedupe([
+    f({ verdict: 'refuted', confidence: 95, summary: 'Refuted claim' }),
+    f({ confidence: 60, summary: 'Goal deletes the plan' }),
+  ]);
+  const { posted } = dropRaised(out);
+  assert.deepEqual(
+    posted.map((x) => x.summary),
+    ['Goal deletes the plan'],
+  );
+  assert.equal(reviewStatus(posted).state, 'failure');
+});
+
+test('only an open or declined finding of a writer quiets an important one found again', () => {
+  const found = f();
+  const key = findingKey(found);
+  const trusted = (who) => who === 'maintainer';
+  const thread = (over = {}, reply = null, by = 'maintainer') => ({
+    path: found.file,
+    line: found.line,
+    isResolved: false,
+    marker: { key, severity: 'important' },
+    comments: [
+      { author: 'maintainer', body: found.summary },
+      ...(reply ? [{ author: by, body: `${reply}\n\n<!-- pr-respond -->` }] : []),
+    ],
+    ...over,
+  });
+  const postedWith = (t) =>
+    dropRaised([found], {
+      existingKeys: [key],
+      threads: [t],
+      quietKeys: quietKeys({ threads: [t], trusted }),
+    }).posted.length;
+  const resolved = { isResolved: true };
+  assert.equal(postedWith(thread()), 0, 'still open: the status counts the thread');
+  assert.equal(postedWith(thread(resolved, 'Declined: guarded in b.ts:4')), 0, 'declined');
+  assert.equal(postedWith(thread(resolved, 'Declined: no', 'stranger')), 1, 'by a stranger');
+  assert.equal(postedWith(thread(resolved, 'Fixed in abc.')), 1, 'the fix did not work');
+  // A comment that is no /pr-review finding, or only a nit, never hides an important one.
+  assert.equal(postedWith(thread({ marker: null })), 1);
+  assert.equal(postedWith(thread({ marker: { key, severity: 'nit' } })), 1);
+  const forged = thread();
+  forged.comments[0].author = 'stranger';
+  assert.equal(postedWith(forged), 1, 'a marker typed by a stranger');
+});
+
+test('a declined off-diff finding stays quiet; a fixed one that is found again is posted', () => {
+  const body = `x <!-- pr-review:sha=a key=k1 severity=important verdict=confirmed -->`;
+  const quiet = (text) =>
+    quietKeys({
+      reviews: [{ id: 7, user: { login: 'maintainer' }, body }],
+      comments: [{ user: { login: 'maintainer' }, body: `${text}\n<!-- pr-respond -->` }],
+      trusted: (who) => who === 'maintainer',
+    });
+  assert.deepEqual(quiet('In reply to review 7: Declined, guarded in b.ts:4'), ['k1']);
+  assert.deepEqual(quiet('In reply to review 7: fixed in abc'), []);
+  assert.deepEqual(quiet('In reply to review 70: Declined'), []);
+});
+
+test("a marker quoted from the PR's own code never stands in for the real one", () => {
+  const quoted = '<!-- pr-review:sha=x key=y severity=nit verdict=plausible -->';
+  const r = buildReview({
+    sha: SHA,
+    posted: [f({ key: 'k1', evidence: quoted }), f({ key: 'k2', line: 300, summary: quoted })],
+    commentable: commentableLines(DIFF),
+  });
+  assert.equal(parseMarker(r.comments[0].body).severity, 'important');
+  assert.deepEqual(postedMarkers([], [r]).keys, ['k2']);
 });
 
 test('the review is always COMMENT, inline only on diff lines, off-diff and nits in the body with markers', () => {
@@ -186,6 +264,11 @@ test('a re-run keeps the status red while an important finding from an earlier s
   // The re-run finds it again: it is skipped as already posted, and there is no thread for it.
   const { posted } = dropRaised([again], {
     existingKeys: postedMarkers([], [{ body: first.body }]).keys,
+    quietKeys: quietKeys({
+      reviews: [{ id: 7, user: { login: 'maintainer' }, body: first.body }],
+      waiting: [{ id: 7 }],
+      trusted: (who) => who === 'maintainer',
+    }),
   });
   assert.deepEqual(posted, []);
   // pr-respond still lists that summary as waiting, so the status must stay red.
@@ -705,4 +788,63 @@ test('a diff GitHub refuses as too large is recognised, so gather reads it from 
     false,
   );
   assert.equal(isTooLarge(undefined), false);
+});
+
+// ----- what post and status write, on a recording fake -----
+
+function recorder({ head = SHA, reviewed = true, ...over } = {}) {
+  const writes = [];
+  const io = fakeIo(over);
+  const { ghJson, prInfo, gh } = io;
+  return {
+    writes,
+    io: {
+      ...io,
+      prInfo: () => ({ ...prInfo(), headRefOid: head, autoMergeRequest: {} }),
+      reviewStatusOf: () => (reviewed ? { state: 'failure', description: 'x' } : null),
+      gh: (args) => (args[1] === 'diff' ? gh(args) : writes.push(args.join(' '))),
+      ghJson: (args, input) => {
+        if (args[2] !== 'POST') return ghJson(args);
+        writes.push(`${args[3]} ${JSON.parse(input).event}`);
+        return { html_url: 'u' };
+      },
+    },
+  };
+}
+
+test('post holds auto-merge, posts one review, then sets pr-review on the head; a moved head writes nothing', (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const dir = mkdtempSync(join(tmpdir(), 'pr-review-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'findings.json');
+  writeFileSync(file, JSON.stringify({ headSha: SHA, findings: [f()] }));
+  const { writes, io } = recorder({ replyFrom: 'maintainer' });
+  assert.equal(main(['post', '5', file], io), 0);
+  assert.deepEqual(writes.slice(0, 2), [
+    'pr merge 5 --disable-auto',
+    'repos/o/r/pulls/5/reviews COMMENT',
+  ]);
+  assert.match(
+    writes[2],
+    new RegExp(`repos/o/r/statuses/${SHA} -f state=failure -f context=pr-review `),
+  );
+  assert.equal(writes.length, 3);
+  const moved = recorder({ head: 'b'.repeat(40) });
+  assert.equal(main(['post', '5', file], moved.io), 1);
+  assert.deepEqual(moved.writes, []);
+});
+
+test('status is set again from what is still open, only on a head that was reviewed', (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', () => {});
+  const open = recorder();
+  assert.equal(main(['status', '5'], open.io), 0);
+  assert.match(open.writes.join(), /state=failure -f context=pr-review/);
+  const answered = recorder({ replyFrom: 'maintainer' });
+  assert.equal(main(['status', '5'], answered.io), 0);
+  assert.match(answered.writes.join(), /state=success -f context=pr-review/);
+  const unread = recorder({ reviewed: false, replyFrom: 'maintainer' });
+  assert.equal(main(['status', '5'], unread.io), 1);
+  assert.deepEqual(unread.writes, []);
 });
