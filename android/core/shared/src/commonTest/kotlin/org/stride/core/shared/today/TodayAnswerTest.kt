@@ -1,5 +1,7 @@
 package org.stride.core.shared.today
 
+import org.stride.core.science.coach.makeSession
+import org.stride.core.science.vdot.danielsPaces
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -111,6 +113,19 @@ class TodayAnswerTest {
         assertTrue(s.steps.any { it.isWork } && s.steps.any { !it.isWork })
         assertEquals("Why Threshold 3 × 2 km.", a.why)
         assertNull(a.change)
+    }
+
+    /** An easy run shows the whole easy range that Paces shows, not only its slow end. */
+    @Test
+    fun anEasyRunShowsItsWholeRange() {
+        val easyPaces = danielsPaces(45.0).easy
+        val run = makeSession(WorkoutType.LONG, 84.0, 3.7, vdot = 45.0).copy(vdot = 45.0)
+        fun text(s: WorkoutSuggestion, imperial: Boolean) = sessionView(s, 0, null, imperial).paceText
+        fun label(secPerKm: Double) = TodayFormat.paceFromSecPerKm(secPerKm, false)
+        assertEquals("${label(easyPaces.slow.secPerKm)}–${label(easyPaces.fast.secPerKm)} /km", text(run, imperial = false))
+        assertTrue(assertNotNull(text(run, imperial = true)).endsWith(" /mi"))
+        val tempo = makeSession(WorkoutType.TEMPO, 40.0, 3.7)
+        assertFalse("–" in assertNotNull(text(tempo, imperial = false)), "one target pace stays one")
     }
 
     @Test

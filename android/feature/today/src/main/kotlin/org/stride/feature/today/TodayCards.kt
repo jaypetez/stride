@@ -122,8 +122,9 @@ internal fun SyncStatus(sync: SyncProgress, onConnect: () -> Unit, modifier: Mod
 internal fun ReadyCard(model: ReadinessScreenModel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag(READINESS_TAG), onClick = onOpen) {
         VerdictRow(model)
-        // The body's signals; how you feel is the card below, and load is on the page.
-        model.signals.filter { it.id in BODY_SIGNALS && (it.value != null || it.progress != null) }.forEach { SignalLane(it) }
+        model.cardSignals.forEach {
+            SignalLane(it, modifier = Modifier.testTag("$READINESS_TAG.${it.id.name.lowercase()}"), showRange = it.isOut)
+        }
         Text(
             text = stringResource(R.string.readiness_open),
             style = MaterialTheme.typography.labelLarge,

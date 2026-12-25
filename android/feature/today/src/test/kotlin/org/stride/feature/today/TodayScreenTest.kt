@@ -1,5 +1,8 @@
 package org.stride.feature.today
 
+import org.stride.core.science.wellness.ReadinessSignalStatus
+import org.stride.core.science.wellness.ReadinessSignalId
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -85,6 +88,27 @@ class TodayScreenTest {
         compose.onNodeWithTag(ADJUST_TAG).performClick()
         compose.onNodeWithTag("$ADJUST_TAG.plan").performClick()
         assertEquals(listOf("${answer.date}/${answer.session?.index}", "edit"), opened)
+    }
+
+    /** "One signal is outside your range" never stands over signals that are all normal: the one meant is on the card. */
+    @Test
+    fun theSignalThatIsOutIsAlwaysOnTheCard() {
+        val model = assertNotNull(todayState(tmp.root).content).readiness
+        val shown = mutableStateOf(model)
+        compose.setContent { StrideTheme { ReadyCard(shown.value, onOpen = {}) } }
+        for (id in ReadinessSignalId.entries) {
+            val out = model.signals.single { it.id == id }.copy(
+                status = ReadinessSignalStatus.STRAINED,
+                statusWord = "Out",
+                value = "7 of 12 (lower is better)",
+                normal = "0 to 4"
+            )
+            shown.value = model.copy(signals = listOf(out) + model.signals.filter { it.id != id })
+            compose.waitForIdle()
+            assertEquals(id, shown.value.cardSignals.first().id)
+            compose.onNodeWithTag("$READINESS_TAG.${id.name.lowercase()}", useUnmergedTree = true).assertIsDisplayed()
+            compose.onAllNodesWithText("Out, normal 0 to 4", substring = true, useUnmergedTree = true).assertCountEquals(1)
+        }
     }
 
     @Test

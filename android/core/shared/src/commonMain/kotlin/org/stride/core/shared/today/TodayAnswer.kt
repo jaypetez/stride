@@ -1,5 +1,11 @@
 package org.stride.core.shared.today
 
+import org.stride.core.science.model.Units
+import org.stride.core.science.model.StepKind
+import org.stride.core.science.model.StepIntensity
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.plan.sessionPaces
+import org.stride.core.science.plan.easyPaceRange
 import kotlin.math.abs
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -270,6 +276,12 @@ private fun pace(secPerKm: Double, imperial: Boolean) =
     "${TodayFormat.paceFromSecPerKm(secPerKm, imperial)} ${TodayFormat.paceUnit(imperial)}"
 
 private fun paceText(s: WorkoutSuggestion, view: PlanSessionView, imperial: Boolean): String? {
+    // An easy run names one pace; what it asks for is the whole easy range, as on Paces.
+    easyPaceRange(s)?.let { easy ->
+        val step = SimpleStep(StepKind.STEADY, StepIntensity.E, distanceM = s.targetDistanceM, paceRange = easy)
+        val units = if (imperial) Units.IMPERIAL else Units.METRIC
+        sessionPaces(s.copy(steps = listOf(step)), units).firstOrNull()?.let { return "${it.label} ${TodayFormat.paceUnit(imperial)}" }
+    }
     val range = view.paces.firstOrNull { it.letter == view.quality } ?: view.paces.firstOrNull()
     return range?.let { "${it.label} ${TodayFormat.paceUnit(imperial)}" }
         ?: s.targetPaceSecPerKm?.takeIf { it > 0 && isWholeRun(it, s) }?.let { pace(it, imperial) }

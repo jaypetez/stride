@@ -138,4 +138,6 @@
     <string name="today_stress">Stress</string>
     <string name="today_avg">avg</string>
     <string name="today_see_trend">See the trend</string>
+    <!-- A signal's word and the runner's normal range: "High, normal 210 to 350 a week". -->
+    <string name="readiness_status_range">%1$s, normal %2$s</string>
 </resources>

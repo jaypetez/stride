@@ -289,6 +289,16 @@ class TodayScreenshotTest {
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }
 
+    /** One signal out that is not one of last night's: the card shows it first, with its range. */
+    @Test
+    fun oneSignalOut() = today(
+        "signal_out",
+        state {
+            loadDemo()
+            readiness.saveSelfReport(energy = 2, soreness = 3, stress = 4)
+        }
+    )
+
     // --- The readiness page ---
 
     private fun page(name: String, state: TodayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =

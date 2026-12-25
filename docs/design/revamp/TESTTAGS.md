@@ -49,6 +49,7 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | `today.session.change` | What a rule changed today, in the hero |
 | `today.adjust`, `today.adjust.sheet`, `.session`, `.checkin`, `.plan` | Adjust, its sheet and the choices |
 | `today.plan`, `today.plan.unreadable` | Open the plan on a rest day; the card for a plan that cannot be read |
+| `today.readiness.<signal>` | One signal on the readiness card (`resting_hr`, `hrv`, `sleep`, `load`, `self_report`) |
 | `today.readiness`, `today.feel`, `today.strength`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
 | `today.coach`, `today.coach.ask` | The coach, in the bar and as a tile |
 | `today.sync.failed` | The failed sync; it opens Connect |
