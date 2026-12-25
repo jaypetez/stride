@@ -116,11 +116,12 @@ internal suspend fun StrideDatabase.replaceHealthRuns(synced: List<Activity>): L
     return health.filter { it.id in replaced }
 }
 
-/** Deletes activity [from], a second record of [to], and moves the user's race verdict, conditions and how it felt over. */
+/** Deletes activity [from], a second record of [to], and moves the user's race verdict, conditions, how it felt and its fuel log over. */
 internal suspend fun StrideDatabase.replaceActivity(from: Long, to: Long) {
     raceDao().moveOverride(from, to)
     raceInputDao().moveConditions(from, to)
     runFeelDao().move(from, to)
+    fuelDao().moveLog(from, to)
     deleteActivity(from)
 }
 

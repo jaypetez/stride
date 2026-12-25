@@ -36,6 +36,10 @@ interface FuelDao {
     @Query("DELETE FROM fuel_log WHERE id = :id")
     suspend fun deleteLog(id: String)
 
+    /** Follows a run when another record of it replaces [fromId]. */
+    @Query("UPDATE fuel_log SET activity_id = :toId WHERE activity_id = :fromId")
+    suspend fun moveLog(fromId: Long, toId: Long)
+
     @Query("SELECT * FROM fuel_settings WHERE id = ${FuelSettingsEntity.ID}")
     fun observeSettings(): Flow<FuelSettingsEntity?>
 
