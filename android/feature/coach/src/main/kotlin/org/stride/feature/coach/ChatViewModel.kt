@@ -105,6 +105,8 @@ data class ChatUiState(
     val hasKey: Boolean = false,
     /** A red flag stopped training advice today. */
     val halted: Boolean = false,
+    /** The chat itself can end the halt: "that was a mistake", right after the answer. */
+    val canClearHalt: Boolean = true,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
@@ -193,13 +195,28 @@ class ChatViewModel @Inject constructor(
     private val retryable = Retryable()
     private var askJob: Job? = null
 
-    private class Loaded(val demo: Boolean, val explain: Boolean, val hasKey: Boolean, val halted: Boolean, val stored: ChatStored)
+    private class Loaded(
+        val demo: Boolean,
+        val explain: Boolean,
+        val hasKey: Boolean,
+        val halted: Boolean,
+        val canClearHalt: Boolean,
+        val stored: ChatStored
+    )
 
     init {
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
-                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.haltedToday) { settings, hasKey, stored, halted ->
-                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, halted || stored.haltedOn == today(), stored)
+                val halt = combine(checkIn.haltedToday, checkIn.canTakeBack, ::Pair)
+                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, halt) { settings, hasKey, stored, (halted, canTakeBack) ->
+                    Loaded(
+                        demo = settings.demoMode,
+                        explain = settings.coachEnabled,
+                        hasKey = hasKey,
+                        halted = halted || stored.haltedOn == today(),
+                        canClearHalt = !halted || canTakeBack,
+                        stored = stored
+                    )
                 }
             }.collect(::show)
         }
@@ -223,6 +240,7 @@ class ChatViewModel @Inject constructor(
                 explainOnly = loaded.explain && loaded.hasKey && !enabled && !loaded.demo,
                 hasKey = loaded.hasKey,
                 halted = loaded.halted,
+                canClearHalt = loaded.canClearHalt,
                 style = stored.style,
                 spentNanoUsd = stored.spentNanoUsd,
                 questions = stored.questions,
@@ -256,7 +274,7 @@ class ChatViewModel @Inject constructor(
             ChatEvent.DismissError -> state.update { it.copy(pending = null, input = it.input.ifEmpty { it.pending?.question.orEmpty() }) }
 
             ChatEvent.ClearHalt -> viewModelScope.launch {
-                quietly("check-in") { checkIn.report(CheckInSymptom.NONE) }
+                quietly("check-in") { checkIn.takeBack() }
                 store.setHaltedOn(null)
             }
 

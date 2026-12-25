@@ -66,6 +66,9 @@ data class CheckInHold(
     val ends: CheckInEnd
 )
 
+/** Said instead of today's session when a saved answer cannot be read: the app asks again and never just carries on. */
+const val CHECK_IN_UNREADABLE = "Stride could not read your last health check-in, so training is paused. Check in again before you train."
+
 private val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 
 /** [date] itself, or an [IllegalArgumentException]: a date that cannot be read must never count as "no hold". */
