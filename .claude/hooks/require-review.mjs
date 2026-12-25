@@ -20,9 +20,10 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // Read left to right, so a quote inside a comment, or `<<` inside quotes, is no quote or
-// heredoc. A heredoc counts only when its terminator line is there.
+// heredoc. A heredoc counts only when its terminator line is there; one inside
+// "$(cat <<EOF ... )" is a quoted string as a whole, whatever quotes its body holds.
 const QUIET_RE =
-  /\\[\s\S]|(?<heredoc>(?<!<)<<-?[ \t]*(["']?)([A-Za-z_]\w*)\2)(?<rest>[^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\3(?=\n|$)|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<comment>(?<=^|\s)#[^\n]*)/g;
+  /\\[\s\S]|"\$\(cat\s+<<-?[ \t]*["']?(?<end>[A-Za-z_]\w*)["']?[ \t]*\n(?:[\s\S]*?\n)??[ \t]*\k<end>\s*\)"|(?<heredoc>(?<!<)<<-?[ \t]*(?<q>["']?)(?<word>[A-Za-z_]\w*)\k<q>)(?<rest>[^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\k<word>(?=\n|$)|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|(?<comment>(?<=^|\s)#[^\n]*)/g;
 
 /**
  * The command at the same length, with quoted strings as `x` and comments and heredoc
