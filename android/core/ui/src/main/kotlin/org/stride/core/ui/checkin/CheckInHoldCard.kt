@@ -74,7 +74,7 @@ fun CheckInHoldCard(
         }
         Actions(hold, canTakeBack, actions)
         Text(
-            text = stringResource(R.string.checkin_saved),
+            text = stringResource(if (hold.symptom == IllnessKind.CARDIAC) R.string.checkin_saved_stopped else R.string.checkin_saved),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
