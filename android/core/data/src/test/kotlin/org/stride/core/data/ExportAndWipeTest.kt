@@ -30,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
+import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
@@ -200,6 +201,7 @@ class ExportAndWipeTest {
         env.holder.db.fuelDao().upsertProduct(FuelProductEntity("p", "Gel", 25.0, "2026-05-06T08:00:00Z"))
         env.holder.db.fuelDao().upsertChecklistItem(RaceChecklistEntity("2026-06-07", "bib", doneAt = "2026-06-06T08:00:00Z"))
         val morning = FakeMorning()
+        var cleaned = 0
         RoomDataEraser(
             env.context,
             env.holder,
@@ -211,8 +213,10 @@ class ExportAndWipeTest {
             morning.notifier,
             plans,
             env.lock,
-            dispatcher
+            dispatcher,
+            setOf(LocalDataCleaner { cleaned++ })
         ).wipeEverything()
+        assertEquals(1, cleaned, "data other modules own goes too")
         kotlin.test.assertNull(plans.plan.first())
         assertTrue(planStore.data.first().asMap().isEmpty(), "nor a kept copy of an unreadable plan")
 
