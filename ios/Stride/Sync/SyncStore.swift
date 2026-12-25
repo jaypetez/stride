@@ -51,15 +51,15 @@ extension StrideStore {
 
     /// Upserts a window's activities and wellness in one transaction. An activity already stored keeps its
     /// `has_streams` (its FIT file was decoded); a day already stored keeps the wellness fields the new one lacks
-    /// (#931). `replacing` are imported runs (IOS-034) and Apple Health runs (IOS-090) the window's Garmin copies
-    /// replace: they are deleted with their laps, streams, route and metrics. Returns the ids that were new, and the
+    /// (#931). `replacing` maps imported runs (IOS-034) and Apple Health runs (IOS-090) to the Garmin copy replacing
+    /// them (``replaceActivities(_:in:)``). Returns the ids that were new, and the
     /// stored ones whose summary changed (an edit in Garmin Connect, #934) with the day each was on before.
     func upsertWindow(
         _ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone,
-        replacing imports: Set<Int64> = []
+        replacing replaced: [Int64: Int64] = [:]
     ) throws -> WindowUpsert {
         try write { db in
-            _ = try ActivityRecord.deleteAll(db, keys: imports)
+            try Self.replaceActivities(replaced, in: db)
             var upsert = WindowUpsert()
             for activity in activities {
                 var row = ActivityRecord(activity, fallbackZone: fallbackZone)
@@ -103,10 +103,12 @@ extension StrideStore {
     }
 
     /// Stores a FIT file the runner imported (IOS-034) in one transaction: its activity row, laps, streams and route.
-    /// `replacing` are Apple Health copies of the same runs (IOS-090), deleted in the same transaction.
-    func saveImports(_ runs: [FitImportedRun], replacing: [Int64] = [], fallbackZone: TimeZone) throws {
+    /// `replacing` maps Apple Health copies of the same runs (IOS-090) to the import that replaces them.
+    func saveImports(
+        _ runs: [FitImportedRun], replacing replaced: [Int64: Int64] = [:], fallbackZone: TimeZone
+    ) throws {
         try write { db in
-            _ = try ActivityRecord.deleteAll(db, keys: replacing)
+            try Self.replaceActivities(replaced, in: db)
             for run in runs {
                 try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
                 try Self.saveFit(run.fit, activityId: run.activity.id, in: db)
@@ -120,6 +122,17 @@ extension StrideStore {
             try ActivityRecord
                 .filter(Column("source") == "GARMIN" && Column("local_date") >= start && Column("local_date") <= end)
                 .order(Column("start_epoch_sec"), Column("id")).fetchAll(db)
+        }
+    }
+
+    /// Deletes each run that another record of the same run replaces (old id to new id), with its laps, streams, route
+    /// and metrics. The user's race verdict moves to the new record; one already on it wins (as on Android).
+    static func replaceActivities(_ replaced: [Int64: Int64], in db: Database) throws {
+        for (old, new) in replaced {
+            try db.execute(
+                sql: "UPDATE OR IGNORE race_override SET activity_id = ? WHERE activity_id = ?", arguments: [new, old])
+            _ = try RaceOverrideRecord.deleteOne(db, key: old)
+            _ = try ActivityRecord.deleteOne(db, key: old)
         }
     }
 

@@ -190,17 +190,34 @@ actor GarminSyncer {
         // A run imported from a FIT file (IOS-034) or read from Apple Health (IOS-090) gives way to its Garmin copy,
         // so it is never stored twice.
         let imports = try store.importedActivities().map(RecordedActivity.init)
-        let replaced = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
+        let importIds = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
         let health = try store.healthActivities().map(RecordedActivity.init)
-        let healthReplaced = try health.isEmpty ? [] : engine.healthRunsReplaced(by: activities, stored: health)
+        let healthIds = try health.isEmpty ? [] : engine.healthRunsReplaced(by: activities, stored: health)
+        let replaced = try garminCopies(
+            of: imports.filter { importIds.contains($0.id) }, health: health.filter { healthIds.contains($0.id) },
+            among: activities)
         let upsert = try store.upsertWindow(
-            activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced + healthReplaced))
+            activities, wellness: wellness, fallbackZone: clock.zone, replacing: replaced)
         // An edited activity is computed again too, and its daily load rebuilt from the earlier of its days (#934).
         changes.note(
             dates: activities.map {
                 StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)
             } + Array(upsert.edited.values) + deleted.map(\.localDate), newIds: upsert.added,
             changedIds: Set(upsert.edited.keys))
+    }
+
+    /// Which of the window's `activities` replaces each imported or Apple Health run (their ids, old to new).
+    private func garminCopies(
+        of imports: [RecordedActivity], health: [RecordedActivity], among activities: [RecordedActivity]
+    ) throws -> [Int64: Int64] {
+        guard !imports.isEmpty || !health.isEmpty else { return [:] }
+        var copies: [Int64: Int64] = [:]
+        for activity in activities {
+            let importIds = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: [activity], stored: imports)
+            let healthIds = try health.isEmpty ? [] : engine.healthRunsReplaced(by: [activity], stored: health)
+            for id in importIds + healthIds where copies[id] == nil { copies[id] = activity.id }
+        }
+        return copies
     }
 
     /// The stored Garmin activities in the window that the athlete deleted on Garmin (#1141). Missing from the list is

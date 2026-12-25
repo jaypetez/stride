@@ -105,7 +105,7 @@ struct FitImporter: Sendable {
         var report = ImportReport(unreadable: skipped)
         var stored = try store.activitiesChronological().map(RecordedActivity.init)
         var added: [FitImportedRun] = []
-        var replaced: [Int64] = []
+        var replaced: [Int64: Int64] = [:]
         var earliest: String?
         for run in runs {
             // A run read from Apple Health (IOS-090) gives way to the watch's own file, as to its Garmin copy.
@@ -117,7 +117,7 @@ struct FitImporter: Sendable {
                 continue
             }
             stored = others
-            replaced += healthCopies
+            for id in healthCopies { replaced[id] = run.activity.id }
             added.append(run)
             stored.append(run.activity)
             report.added.append(run.activity.id)
