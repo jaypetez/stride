@@ -123,12 +123,17 @@ class RouteMapScreenTest {
     }
 
     @Test
-    fun `tapping the route card or its button opens the full-screen map`() {
-        val route = Polyline.route(DEMO_ROUTE_POLYLINE)!!
+    fun `tapping the route or its button opens the full-screen map`() {
+        val layers = RouteMapLayers(Polyline.route(DEMO_ROUTE_POLYLINE)!!)
+        val state = ActivitySamples.detail.copy(layers = layers)
         var opened = 0
-        compose.setContent { StrideTheme { RouteCard(route = route, tiles = false, onExpand = { opened++ }) } }
+        compose.setContent {
+            StrideTheme {
+                RouteHero(state, state.detail!!, layers, here = { null }, scrolled = { 0 }, onExpand = { opened++ }, tiles = false)
+            }
+        }
         compose.onNodeWithTag(ROUTE_EXPAND_TAG).performClick()
-        compose.onNodeWithText("Full-screen map").performClick()
+        compose.onNodeWithContentDescription("Full-screen map").performClick()
         assertEquals(2, opened)
         compose.onNodeWithContentDescription("Route map of this run, with start and finish marked").assertIsDisplayed()
     }

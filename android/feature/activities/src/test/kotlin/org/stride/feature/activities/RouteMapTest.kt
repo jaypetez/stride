@@ -1,5 +1,6 @@
 package org.stride.feature.activities
 
+import androidx.compose.ui.geometry.Offset
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlin.test.assertEquals
@@ -90,6 +91,23 @@ class RouteMapTest {
     }
 
     @Test
+    fun `marks that would cover another mark or the finish are left out`() {
+        val circles = listOf(0f, 100f, 105f, 200f).map { Offset(it, 0f) to 10f }
+        assertEquals(listOf(1, 3), clearMarks(circles, taken = listOf(Offset(4f, 0f) to 6f)))
+        assertEquals(listOf(0, 1, 3), clearMarks(circles, taken = emptyList()))
+    }
+
+    @Test
+    fun `a long run shows every second or fifth marker, so they never cover the line`() {
+        val layers = assertNotNull(routeMapLayers(timedRoute(1L), 0, UnitSystem.METRIC, 50.0))
+        assertEquals(1, layers.markerStep(12))
+        assertEquals(layers, layers.withMarkersEvery(1))
+        val step = layers.markerStep(5)
+        assertEquals(2, step)
+        assertEquals(listOf(2, 4, 6, 8, 10), layers.withMarkersEvery(step).markers.map { it.n })
+    }
+
+    @Test
     fun `thumbnails are core's trimmed route simplified to a few points`() {
         val full = Polyline.route(DEMO_ROUTE_POLYLINE)!!
         val thumb = assertNotNull(thumbnailRoute(DEMO_ROUTE_POLYLINE, 0))
@@ -107,7 +125,7 @@ class RouteMapTest {
         val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity
         val stored = timedRoute(run.id)
         fx.holder.db.routeDao().upsert(stored.toEntity())
-        val vm = RouteMapViewModel(run.id, fx.activities, fx.insights, fx.prefs)
+        val vm = RouteMapViewModel(run.id, fx.activities, fx.insights, fx.prefs, fx.dispatcher)
         vm.uiState.test {
             val loaded = awaitWhere { it.layers?.segments?.isNotEmpty() == true }
             assertEquals(run.name, loaded.name)
@@ -132,7 +150,7 @@ class RouteMapTest {
         val withoutGps = runs.filter { it.activity.sport.isRun }[1].activity.id
         fx.holder.db.routeDao().upsert(ActivityRoute(withGps, DEMO_ROUTE_POLYLINE, null, null, size = 121).toEntity())
         fx.holder.db.routeDao().delete(withoutGps)
-        ActivitiesViewModel(fx.activities, fx.races, fx.prefs).uiState.test {
+        fx.listViewModel().uiState.test {
             val state = awaitWhere { !it.isLoading && withGps in it.thumbnails }
             assertEquals(thumbnailRoute(DEMO_ROUTE_POLYLINE, 0), state.thumbnails[withGps])
             assertTrue(withoutGps !in state.thumbnails, "a run without GPS has no thumbnail")

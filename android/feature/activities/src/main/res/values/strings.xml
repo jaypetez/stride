@@ -3,7 +3,18 @@
     <string name="runs_empty_title">No runs yet</string>
     <string name="runs_empty_message">Your runs appear here after the first sync.</string>
     <string name="runs_open_run">Open run</string>
-    <string name="runs_load">Load %1$s</string>
+    <string name="runs_filter_all">All</string>
+    <string name="runs_filter_runs">Runs</string>
+    <string name="runs_filter_races">Races</string>
+    <plurals name="runs_month_runs">
+        <item quantity="one">%1$d run</item>
+        <item quantity="other">%1$d runs</item>
+    </plurals>
+    <plurals name="runs_month_activities">
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
+    </plurals>
+    <string name="runs_session">Plan: %1$s</string>
 
     <string name="runs_race_badge">Race</string>
 
@@ -17,22 +28,27 @@
     <string name="races_record_segment">fastest stretch</string>
     <string name="races_record_improvement">%1$s faster than your previous best</string>
     <string name="races_record_new">New PR</string>
+    <string name="races_record_latest">Latest record</string>
     <string name="races_list_title">Races</string>
     <string name="races_list_empty">No races found yet. Runs your watch marks as races appear here.</string>
-    <string name="races_vdot">VDOT %1$s</string>
+    <string name="races_vdot">VDOT (fitness)</string>
     <string name="races_reason">• %1$s</string>
     <string name="races_verdict_detected">Detected as a race · %1$s confidence</string>
-    <string name="races_verdict_possible">Possibly a race · %1$s confidence</string>
     <string name="races_verdict_confirmed">You marked this as a race</string>
     <string name="races_verdict_rejected">You marked this as not a race</string>
     <string name="races_confirm">It was a race</string>
     <string name="races_reject">Not a race</string>
     <string name="races_undo">Undo my choice</string>
-    <plurals name="races_show_possible">
-        <item quantity="one">Show %1$d possible race</item>
-        <item quantity="other">Show %1$d possible races</item>
+    <string name="races_confirm_title">Was this a race?</string>
+    <plurals name="races_confirm_count">
+        <item quantity="one">%1$d run to check</item>
+        <item quantity="other">%1$d runs to check</item>
     </plurals>
-    <string name="races_hide_possible">Hide possible races</string>
+    <plurals name="races_show_rejected">
+        <item quantity="one">Show %1$d run you marked as not a race</item>
+        <item quantity="other">Show %1$d runs you marked as not a race</item>
+    </plurals>
+    <string name="races_hide_rejected">Hide runs that were not a race</string>
     <string name="races_distance_400m">400 m</string>
     <string name="races_distance_1k">1 km</string>
     <string name="races_distance_mile">1 mile</string>
@@ -44,6 +60,28 @@
     <string name="run_title">Run</string>
     <string name="run_not_found_title">Run not found</string>
     <string name="run_not_found_message">This activity is no longer on your device.</string>
+    <string name="run_execution_title">Did you hit it?</string>
+    <string name="run_execution_less">Show only the main parts</string>
+    <plurals name="run_execution_all">
+        <item quantity="one">Show %1$d step</item>
+        <item quantity="other">Show all %1$d steps</item>
+    </plurals>
+    <string name="run_step_asked">Asked: %1$s</string>
+    <string name="run_step_asked_pace">Asked: %1$s at %2$s</string>
+    <string name="run_step_flat">%1$s on the flat</string>
+    <string name="run_session_label">Planned session</string>
+    <string name="run_feel_title">How did it feel?</string>
+    <string name="run_feel_empty">Add your effort and a note</string>
+    <string name="run_feel_effort_hint">Pick your effort, from 1 to 10</string>
+    <string name="run_feel_effort_value">%1$d of 10 · %2$s</string>
+    <string name="run_feel_note">Note</string>
+    <string name="run_feel_note_hint">Private: it stays on your phone.</string>
+    <string name="run_feel_save">Save</string>
+    <string name="run_feel_remove">Remove</string>
+    <string name="run_traces_title">How the run went</string>
+    <string name="run_traces_hint">Drag to follow the run</string>
+    <string name="run_trace_description">%1$s from %2$s to %3$s %4$s</string>
+    <string name="run_fade_title">Did you hold up?</string>
     <string name="run_ask_coach">Ask the coach about this run</string>
     <string name="run_distance">Distance</string>
     <string name="run_time">Time</string>
@@ -51,33 +89,23 @@
     <string name="run_avg_hr">Avg HR</string>
     <string name="run_bpm">bpm</string>
     <string name="run_elevation">Elevation</string>
+    <string name="run_climb">Climb</string>
     <string name="run_cadence">Cadence</string>
     <string name="run_spm">spm</string>
     <string name="run_training_load">Training load</string>
     <string name="run_load">Load</string>
     <string name="run_intensity">Intensity</string>
-    <string name="run_intensity_caption">IF vs threshold</string>
-    <string name="run_load_rtss">rTSS</string>
-    <string name="run_load_trimp">TRIMP</string>
-    <string name="run_load_duration">Duration estimate</string>
+    <string name="run_intensity_text">How hard the run was next to your threshold pace: 1.00 is about the hardest hour you can hold.</string>
+    <string name="run_load_details">How the load is worked out</string>
     <string name="run_load_rtss_explanation">Pace-based: grade-adjusted pace relative to your threshold, weighted by duration. 100 ≈ one hour at threshold.</string>
     <string name="run_load_trimp_explanation">Heart-rate based (Banister TRIMP): no reliable pace, so load comes from heart-rate reserve and duration.</string>
     <string name="run_load_duration_explanation">Estimated from duration only: no usable pace or heart rate for this activity.</string>
     <string name="run_heart_rate">Heart rate</string>
-    <string name="run_heart_rate_subtitle">bpm over time</string>
-    <string name="run_heart_rate_description">Heart rate over time, %1$s</string>
-    <string name="run_pace_subtitle">%1$s pace over time · faster is higher</string>
-    <string name="run_pace_description">Pace over time, %1$s</string>
-    <string name="run_no_data">no data</string>
-    <string name="run_range">from %1$s to %2$s%3$s</string>
     <string name="run_hr_zones">Time in heart-rate zones</string>
     <string name="run_zone_short">Z%1$d</string>
     <string name="run_zone_description">zone %1$d %2$s</string>
-    <string name="run_route">Route</string>
-    <string name="run_route_subtitle">GPS track · drawn offline</string>
-    <string name="run_route_subtitle_map">GPS track · map by OpenFreeMap</string>
     <!-- Required credit for the OpenStreetMap data under the map tiles (ODbL); not translated. -->
-    <string name="run_route_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="run_route_attribution" translatable="false">OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</string>
     <string name="run_route_description">Route map of this run, with start and finish marked</string>
     <string name="run_route_start">Start</string>
     <string name="run_route_finish">Finish</string>
@@ -91,13 +119,12 @@
         <item quantity="one">Full-screen route map of this run, with start, finish and %1$d distance marker</item>
         <item quantity="other">Full-screen route map of this run, with start, finish and %1$d distance markers</item>
     </plurals>
-    <string name="route_map_colours">Line colour</string>
     <string name="route_map_pace">Pace colours</string>
     <string name="route_map_plain">Plain line</string>
     <string name="route_map_markers_km">Markers every kilometre</string>
     <string name="route_map_markers_mi">Markers every mile</string>
+    <string name="route_map_markers_step">Markers every %1$d %2$s</string>
     <string name="route_map_no_pace">Pace colours need a run recorded with time and distance, and a training pace (VDOT).</string>
-    <string name="route_map_legend">Pace bands</string>
     <string name="route_map_recentre">Re-centre on the route</string>
     <string name="route_map_north">Compass: turn the map back to north</string>
     <string name="route_band_slow">Slower than easy</string>
@@ -107,10 +134,12 @@
     <string name="route_band_i">I · Interval</string>
     <string name="route_band_r">R · Repetition</string>
     <string name="run_splits">Splits</string>
-    <string name="run_splits_subtitle">Per lap from the watch</string>
+    <string name="run_splits_subtitle">Laps from the watch</string>
+    <string name="run_splits_bars_subtitle">Longer is faster</string>
+    <string name="run_laps_show">Show laps from the watch</string>
+    <string name="run_laps_hide">Hide laps</string>
     <string name="run_hr">HR</string>
     <string name="run_elev">Elev</string>
-    <string name="run_efficiency">Aerobic efficiency</string>
     <string name="run_efficiency_factor">Efficiency factor</string>
     <string name="run_efficiency_factor_text">Grade-adjusted speed (m/min) per heartbeat. A rising EF at the same effort means your aerobic fitness is improving.</string>
     <string name="run_decoupling">Aerobic decoupling</string>
