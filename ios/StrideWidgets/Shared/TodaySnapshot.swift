@@ -41,7 +41,8 @@ struct TodaySnapshot: Codable, Equatable, Sendable {
     let sessions: [Session]
     /// The planned titles when the adaptation rules changed today.
     let planned: [String]
-    /// The safety layer's message when halted.
+    /// A message under the widget's title; nil: the widget's own words. Nil when halted too, so no symptom is named
+    /// outside the app (#1130).
     let note: String?
     let week: Week
     /// The Siri answer.

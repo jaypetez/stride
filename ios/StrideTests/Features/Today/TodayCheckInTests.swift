@@ -71,7 +71,8 @@ struct TodayCheckInTests {
         let widget = try loader.widget()
         #expect(widget.kind == "halted")
         #expect(widget.sessions.isEmpty)
-        #expect(widget.note?.isEmpty == false)
+        // The widget and its file are visible outside the app: no symptoms there.
+        #expect(widget.note == nil)
         #expect(widget.answer.contains("Coaching is paused today"))
         #expect(try loader.morningReport().body.contains("Coaching is paused today"))
     }

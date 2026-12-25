@@ -5,12 +5,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.metrics.SyncRecomputeGolden
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.shared.widget.widget
 
@@ -42,8 +44,11 @@ class TodayCheckInTest {
         val widget = stopped.widget(imperial = false)
         assertEquals(TodayWidgetKind.HALTED.wire, widget.kind)
         assertTrue(widget.sessions.isEmpty() && widget.planned.isEmpty())
-        assertEquals(plan.reasons.first(), widget.note)
         assertEquals(paused, widget.answer)
+        // The snapshot is on the home and lock screen and in a file: it never says what was answered.
+        val snapshot = Json.encodeToString(TodayWidget.serializer(), widget).lowercase()
+        val symptoms = listOf("symptom", "chest", "pain", "dizz", "faint", "heart", "clinician", "medical", "serious")
+        assertEquals(emptyList(), symptoms.filter { it in snapshot })
         assertTrue(stopped.morningReport(imperial = false).body.endsWith(paused))
     }
 
