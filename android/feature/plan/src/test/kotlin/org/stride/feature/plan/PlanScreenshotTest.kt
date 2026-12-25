@@ -23,6 +23,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.UnreadablePlanReason
@@ -33,6 +34,7 @@ import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
@@ -114,6 +116,41 @@ class PlanScreenshotTest {
     @Test
     @Config(qualifiers = TALL)
     fun adapted() = plan("adapted", adapted)
+
+    /** A fever on Monday of week 4: two rest days, two easy ones, then the plan as it was. */
+    private val fever = screenState(AdaptSamples.plan, "2026-11-23", hold = holdOn(IllnessKind.SYSTEMIC, "2026-11-23"))
+    private val stopped = screenState(AdaptSamples.plan, "2026-11-23", hold = holdOn(IllnessKind.CARDIAC, "2026-11-23"))
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun held() = plan("held", fever)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun heldFont200() = plan("held", fever, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun heldRtl() = plan("held", fever, variant = ScreenshotVariant.RTL)
+
+    @Test
+    fun paused() = plan("paused", stopped)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun pausedFont200() = plan("paused", stopped, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun pausedRtl() = plan("paused", stopped, variant = ScreenshotVariant.RTL)
+
+    @Test
+    fun pausedUnreadable() =
+        plan("paused_unreadable", screenState(AdaptSamples.plan, "2026-11-23", hold = CheckInHoldState(unreadable = true)))
+
+    @Test
+    fun editPaused() = capture("edit_paused") {
+        PlanEditScreen(PlanEditUiState(isLoading = false, hasPlan = true, paused = true), PlanEditActions())
+    }
 
     @Test
     @Config(qualifiers = TALL)

@@ -76,7 +76,11 @@ import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.plan.FitWorkout
+import org.stride.core.shared.plan.HeldDay
+import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.PlanWeekSession
@@ -85,6 +89,7 @@ import org.stride.core.shared.plan.StepBar as PlanStepBar
 import org.stride.core.ui.Format
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
+import org.stride.core.ui.checkin.CheckInHoldCard
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.watch.SendToWatchSheet
 
@@ -93,7 +98,7 @@ import org.stride.core.ui.watch.SendToWatchSheet
 internal fun PlanWeekPage(state: PlanUiState, weekNumber: Int, onWeek: (Int) -> Unit, actions: PlanActions, modifier: Modifier = Modifier) {
     val week = state.weeks.firstOrNull { it.weekNumber == weekNumber } ?: state.weeks.firstOrNull() ?: return
     val list = rememberLazyListState()
-    val sessions = remember(state.plan) { state.plan.watchSessions() }
+    val sessions = remember(state.held) { state.held.watchSessions() }
     ScrollToTopOnReselect(list)
     val first = state.weeks.first().weekNumber
     val last = state.weeks.last().weekNumber
@@ -104,13 +109,18 @@ internal fun PlanWeekPage(state: PlanUiState, weekNumber: Int, onWeek: (Int) -> 
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "hero") { CountdownHero(state, actions) }
+        state.held?.until?.let { until ->
+            if (state.today <= week.endDate && until >= week.startDate) {
+                item(key = "hold") { CheckInHoldCard(state.hold.hold, state.hold.unreadable, state.hold.canTakeBack, actions.hold) }
+            }
+        }
         if (state.adaptation.hasNews()) {
             item(key = "notice") { ChangeNotice(state.adaptation, busy = state.replanning, onUndo = actions.onUndo) }
         }
         item(key = "week") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WeekSwitcher(week, first..last, onWeek)
-                WeekDays(week, sessions, actions)
+                WeekDays(week, sessions, state.held?.days.orEmpty(), actions)
             }
         }
         item(key = "changes") { NeedChangeCard(state, actions) }
@@ -269,7 +279,7 @@ internal fun weekDates(week: PlanWeekModel): String =
 
 /** The week's seven days; turning the week slides them the way the swipe went. */
 @Composable
-private fun WeekDays(week: PlanWeekModel, watch: Map<String, WorkoutSuggestion>, actions: PlanActions) {
+private fun WeekDays(week: PlanWeekModel, watch: Map<String, WorkoutSuggestion>, held: Map<String, HeldDay>, actions: PlanActions) {
     val motion = StrideTheme.motion
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     AnimatedContent(
@@ -283,23 +293,26 @@ private fun WeekDays(week: PlanWeekModel, watch: Map<String, WorkoutSuggestion>,
         }
     ) { shown ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            shown.days.forEach { DayRow(it, watch, actions) }
+            shown.days.forEach { DayRow(it, watch, actions, held = held[it.date]) }
         }
     }
 }
 
 private const val SLIDE_PART = 4
 
-/** The plan's sessions with a workout file, by session key: they can go to the watch. */
-internal fun TrainingPlan?.watchSessions(): Map<String, WorkoutSuggestion> {
-    val plan = this ?: return emptyMap()
-    return plan.weeks.flatMap { it.days }.flatMap { day ->
+/** The shown plan's sessions with a workout file, by session key: they can go to the watch. A held race cannot. */
+internal fun HeldPlan?.watchSessions(): Map<String, WorkoutSuggestion> {
+    val held = this?.takeIf { !it.stopped } ?: return emptyMap()
+    return held.plan.watchSessions().filterKeys { held.days[it.take(DATE_KEY)]?.race != true }
+}
+
+internal fun TrainingPlan.watchSessions(): Map<String, WorkoutSuggestion> =
+    weeks.flatMap { it.days }.flatMap { day ->
         day.sessions.mapIndexedNotNull { i, s ->
             val date = (day.date ?: s.date)?.take(DATE_KEY)
             if (date != null && FitWorkout.hasWorkout(s)) "$date.$i" to s else null
         }
     }.toMap()
-}
 
 private const val DATE_KEY = 10
 
@@ -308,7 +321,13 @@ private const val DATE_KEY = 10
  * quiet line. Today is filled and says so.
  */
 @Composable
-internal fun DayRow(day: PlanWeekDay, watch: Map<String, WorkoutSuggestion>, actions: PlanActions, modifier: Modifier = Modifier) {
+internal fun DayRow(
+    day: PlanWeekDay,
+    watch: Map<String, WorkoutSuggestion>,
+    actions: PlanActions,
+    modifier: Modifier = Modifier,
+    held: HeldDay? = null
+) {
     val colors = StrideTheme.colors
     val scheme = MaterialTheme.colorScheme
     val runs = day.sessions.withIndex().filter { it.value.state != SessionState.REST }
@@ -322,7 +341,7 @@ internal fun DayRow(day: PlanWeekDay, watch: Map<String, WorkoutSuggestion>, act
     CompositionLocalProvider(LocalContentColor provides ink) {
         Column(modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(fill)) {
             if (runs.isEmpty()) {
-                RestRow(day, muted)
+                RestRow(day, muted, held?.words(0))
             } else {
                 runs.forEachIndexed { i, (index, s) ->
                     SessionRow(
@@ -331,6 +350,7 @@ internal fun DayRow(day: PlanWeekDay, watch: Map<String, WorkoutSuggestion>, act
                         muted = muted,
                         showDate = i == 0,
                         watch = watch[s.key],
+                        change = held?.words(index),
                         onOpen = { actions.onOpenSession(day.date, index) },
                         actions = actions
                     )
@@ -340,8 +360,20 @@ internal fun DayRow(day: PlanWeekDay, watch: Map<String, WorkoutSuggestion>, act
     }
 }
 
+/** "Planned: Threshold run. Easy running only for now."; null when the check-in left session [index] as it was. */
 @Composable
-private fun RestRow(day: PlanWeekDay, muted: Color) {
+private fun HeldDay.words(index: Int): String? {
+    val was = planned.getOrNull(index) ?: return null
+    val s = now.getOrNull(index)?.takeIf { it != was } ?: return null
+    return when (s.type) {
+        WorkoutType.RACE -> stringResource(R.string.plan_held_race)
+        WorkoutType.REST -> stringResource(R.string.plan_held_rest, PlanModels.titleOf(was))
+        else -> stringResource(R.string.plan_held_easy, PlanModels.titleOf(was))
+    }
+}
+
+@Composable
+private fun RestRow(day: PlanWeekDay, muted: Color, change: String?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -354,6 +386,7 @@ private fun RestRow(day: PlanWeekDay, muted: Color) {
         DateColumn(day, muted)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.plan_rest_day), style = MaterialTheme.typography.bodyMedium, color = muted)
+            change?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
             day.note?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
         if (day.isToday) {
@@ -391,6 +424,7 @@ private fun SessionRow(
     muted: Color,
     showDate: Boolean,
     watch: WorkoutSuggestion?,
+    change: String?,
     onOpen: () -> Unit,
     actions: PlanActions
 ) {
@@ -430,6 +464,7 @@ private fun SessionRow(
                         .clearAndSetSemantics { }
                 )
             }
+            change?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
             day.note?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
         SessionActions(

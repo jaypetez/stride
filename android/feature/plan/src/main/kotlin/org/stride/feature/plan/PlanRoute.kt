@@ -23,6 +23,7 @@ import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.ui.Format
+import org.stride.core.ui.checkin.CheckInHoldActions
 
 /** Suggested name of the saved copy; it can hold damaged text, so it is not named like an export. */
 private const val UNREADABLE_COPY_FILE_NAME = "stride-plan-copy.json"
@@ -58,7 +59,7 @@ fun PlanRoute(
         if (uri != null) builder.saveUnreadableCopy(uri)
     }
     val chooserTitle = stringResource(R.string.plan_calendar_chooser)
-    if (!state.isLoading && !state.loadFailed && state.plan == null) {
+    if (!state.isLoading && !state.loadFailed && state.plan == null && !state.paused) {
         PlanBuilderScreen(
             state = builderState,
             actions = builder.actions(onSaveUnreadableCopy = { copyLauncher.launch(UNREADABLE_COPY_FILE_NAME) }),
@@ -81,7 +82,13 @@ fun PlanRoute(
                 onReplan = viewModel::replanNow,
                 onUndo = { viewModel.undo() },
                 onCheckInOpen = viewModel::setCheckInOpen,
-                onCheckIn = viewModel::checkIn
+                onCheckIn = viewModel::checkIn,
+                hold = CheckInHoldActions(
+                    onCleared = viewModel::confirmCleared,
+                    onTakeBack = viewModel::takeBackCheckIn,
+                    onDelete = viewModel::deleteCheckIn,
+                    onCheckIn = { viewModel.setCheckInOpen(true) }
+                )
             ),
             paceActions = paces.actions(),
             modifier = modifier,
@@ -142,6 +149,8 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
 
         PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
+
+        PlanEffect.HoldNotChanged -> showSnackbar(context.getString(R.string.plan_hold_failed))
 
         PlanEffect.MarkFailed -> showSnackbar(context.getString(R.string.plan_mark_failed))
 

@@ -146,6 +146,15 @@
     <string name="plan_change_title">Need a change?</string>
     <string name="plan_change_text">Move a run, take days off, change your race, or say how you feel.</string>
     <string name="plan_check_in">How do you feel?</string>
+    <!-- A health check-in holds the plan. The days it changed; %1$s is the planned session. -->
+    <string name="plan_held_rest">Planned: %1$s. No running for now.</string>
+    <string name="plan_held_easy">Planned: %1$s. Easy running only for now.</string>
+    <string name="plan_held_race">Do not race while you are recovering.</string>
+    <string name="plan_hold_failed">That did not work, so nothing changed. Please try again.</string>
+    <string name="plan_paused_title">Your plan waits</string>
+    <string name="plan_paused_text">While training is paused, Stride shows no runs or paces and changes nothing. Your plan is saved and comes back when the pause ends.</string>
+    <string name="plan_paused_none">You can build a plan when the pause ends.</string>
+    <string name="plan_paused_refused">Training is paused, so the plan was not changed.</string>
     <string name="plan_replan_now">Rebuild from today</string>
     <string name="plan_undo_last">Undo the last change</string>
 

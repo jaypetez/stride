@@ -115,6 +115,8 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `plan.mark.done` | Mark done, in that menu |
 | `plan.session.<date>.<status>` | A session's status: `completed`, `partial`, `missed`, `skipped`, `pending` |
 | `plan.notice`, `plan.notice.undo` | What the plan changed by itself, and its undo |
+| `checkin.hold` | The health check-in that holds the plan, on the week it covers |
+| `plan.paused` | In place of the pages (and of the edit page) while a check-in has stopped training |
 | `plan.changes` | The card about changes to the plan |
 | `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
 | `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |

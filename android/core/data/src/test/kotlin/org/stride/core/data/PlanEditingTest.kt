@@ -19,12 +19,14 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.ManualReplanResult
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
 import org.stride.core.database.toEntity
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
@@ -65,6 +67,49 @@ class PlanEditingTest {
     }
 
     private fun TrainingPlan.nextRun() = planSessions(this).first { it.date > TODAY }
+
+    /** A fever: no run goes onto its days, and when it is taken back the week is the saved one again. */
+    @Test
+    fun noRunMovesOntoAHeldDayAndTheOriginalReturns() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val before = editing.week(null).first()
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val until = assertNotNull(env.adaptation.holdToday().hold?.until)
+
+        assertTrue(assertNotNull(editing.week(null).first()).totals != before?.totals, "the week is drawn eased")
+        val later = planSessions(plan).first { it.date > until }.date
+        for (request in listOf(PlanEditRequest.Move(later, until), PlanEditRequest.AddTuneUp(until, 5_000.0))) {
+            val preview = assertNotNull(editing.preview(request)).preview
+            assertEquals(PlanEditStatus.REFUSED, preview.status)
+            assertFalse(preview.canApply)
+        }
+        assertEquals(plan, env.plans.current()?.plan, "the saved plan never changes")
+
+        assertTrue(env.adaptation.takeBackCheckIn())
+        assertEquals(before, editing.week(null).first())
+    }
+
+    /** A cardiac stop: no week, no preview, nothing applied and nothing rebuilt, until a clinician has cleared the runner. */
+    @Test
+    fun aStopPausesEveryChange() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val before = editing.week(null).first()
+        val draft = assertNotNull(editing.preview(PlanEditRequest.Skip(plan.nextRun().date)))
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+
+        assertNull(editing.week(null).first())
+        assertNull(editing.preview(PlanEditRequest.Skip(plan.nextRun().date)))
+        assertEquals(PlanSaveResult.NothingToSave, editing.apply(draft))
+        assertEquals(ManualReplanResult.Paused, env.adaptation.replanNow())
+        assertEquals(plan, env.plans.current()?.plan)
+
+        assertTrue(env.adaptation.confirmClearedByClinician())
+        assertEquals(before, editing.week(null).first())
+    }
 
     @Test
     fun anEditIsSavedOnlyOnConfirmationAndUndone() = runTest(UnconfinedTestDispatcher()) {

@@ -1,10 +1,12 @@
 package org.stride.feature.plan
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
@@ -14,6 +16,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.SkeletonScreen
+import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
@@ -48,7 +52,10 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.TestTags
+import org.stride.core.ui.checkin.CheckInHoldActions
+import org.stride.core.ui.checkin.CheckInHoldCard
 import org.stride.core.ui.checkin.CheckInSheet
+import org.stride.core.ui.listContentPadding
 
 /** Callbacks of the plan screen, bundled to keep signatures short. */
 data class PlanActions(
@@ -72,7 +79,9 @@ data class PlanActions(
     /** PLAN-064: open or close the illness check-in. */
     val onCheckInOpen: (Boolean) -> Unit = {},
     /** PLAN-064: run the illness check-in for an answer. */
-    val onCheckIn: (CheckInSymptom) -> Unit = {}
+    val onCheckIn: (CheckInSymptom) -> Unit = {},
+    /** What the check-in's hold card offers. */
+    val hold: CheckInHoldActions = CheckInHoldActions({}, {}, {}, {})
 )
 
 /** The plan's three pages. */
@@ -106,9 +115,9 @@ internal fun PlanScreen(
             topBar = {
                 StrideLargeTopAppBar(
                     title = state.plan?.let { planName(it) } ?: stringResource(R.string.plan_title),
-                    subtitle = state.plan?.let { planLine(it) },
+                    subtitle = state.plan?.takeIf { !state.paused }?.let { planLine(it) },
                     scrollBehavior = bar,
-                    actions = { if (state.plan != null) PlanBarActions(actions, onDelete = { confirmDelete = true }) }
+                    actions = { if (state.plan != null) PlanBarActions(actions, state.paused, onDelete = { confirmDelete = true }) }
                 )
             }
         ) { padding ->
@@ -119,6 +128,8 @@ internal fun PlanScreen(
                     onRetry = actions.onRetry,
                     modifier = Modifier.padding(padding)
                 )
+
+                state.paused -> PausedPage(state, actions, Modifier.padding(padding))
 
                 state.isLoading || state.plan == null -> SkeletonScreen(modifier = Modifier.padding(padding))
 
@@ -166,6 +177,26 @@ internal fun PlanScreen(
     }
 }
 
+/** A check-in has stopped training: what stopped it and what ends it, and no target, date or workout of the plan. */
+@Composable
+private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize().testTag("plan.paused"),
+        contentPadding = listContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item(key = "hold") { CheckInHoldCard(state.hold.hold, state.hold.unreadable, state.hold.canTakeBack, actions.hold) }
+        item(key = "waits") {
+            StrideCard(title = stringResource(R.string.plan_paused_title)) {
+                Text(
+                    text = stringResource(if (state.plan == null) R.string.plan_paused_none else R.string.plan_paused_text),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
+    }
+}
+
 /** "10K plan", "12-week fitness plan". */
 @Composable
 private fun planName(plan: TrainingPlan): String = if (plan.kind == PlanKind.BUILD) {
@@ -194,11 +225,13 @@ private fun planLine(plan: TrainingPlan): String? {
 }
 
 @Composable
-private fun PlanBarActions(actions: PlanActions, onDelete: () -> Unit) {
+private fun PlanBarActions(actions: PlanActions, paused: Boolean, onDelete: () -> Unit) {
     var menu by rememberSaveable { mutableStateOf(false) }
     Row {
-        IconButton(onClick = actions.onEdit, modifier = Modifier.testTag("plan.edit")) {
-            Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(R.string.plan_edit))
+        if (!paused) {
+            IconButton(onClick = actions.onEdit, modifier = Modifier.testTag("plan.edit")) {
+                Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(R.string.plan_edit))
+            }
         }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.testTag("plan.more")) {
@@ -210,14 +243,16 @@ private fun PlanBarActions(actions: PlanActions, onDelete: () -> Unit) {
                 // A window of its own: its tags are resource ids only when it says so too.
                 modifier = Modifier.semantics { testTagsAsResourceId = true }
             ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.plan_add_to_calendar)) },
-                    onClick = {
-                        menu = false
-                        actions.onShareCalendar()
-                    },
-                    modifier = Modifier.testTag("plan.calendar")
-                )
+                if (!paused) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.plan_add_to_calendar)) },
+                        onClick = {
+                            menu = false
+                            actions.onShareCalendar()
+                        },
+                        modifier = Modifier.testTag("plan.calendar")
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.plan_delete)) },
                     onClick = {

@@ -12,10 +12,12 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.canEditDay
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.SessionAction
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.readiness.SessionChange
+import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodaySessionView
@@ -54,7 +56,9 @@ data class SessionScreenModel(
     /** The lengths it can be cut to, in minutes, longest first; empty when it cannot be shortened. */
     val shorterMinutes: List<Int>,
     /** Long enough, or a race: worth planning what to eat and drink. */
-    val needsFuel: Boolean
+    val needsFuel: Boolean,
+    /** A race on a day a check-in holds has no workout to send. */
+    val canSend: Boolean = true
 )
 
 /** What the session page shows. */
@@ -92,7 +96,8 @@ object SessionScreens {
      * session can be run or skipped, but not moved or shortened, because that would start from the one ruled out.
      *
      * Session [index] of [date] as of [today]. Today's own sessions come from [answer], so this page and Today can never
-     * disagree; other days read the plan. A halted [answer] hides every day's session.
+     * disagree; other days read the plan. A halted [answer] hides every day's session. The days [held] by a check-in come
+     * from it, with what was planned; no run moves onto or off them.
      */
     @Suppress("LongParameterList") // the session asked for, and what is known about it
     fun build(
@@ -103,10 +108,11 @@ object SessionScreens {
         plan: TrainingPlan?,
         progress: PlanProgress?,
         imperial: Boolean,
-        saved: TrainingPlan? = plan
+        saved: TrainingPlan? = plan,
+        held: HeldPlan? = null
     ): SessionScreenState {
-        if (answer.kind == TodayAnswerKind.HALTED) return SessionScreenState.Halted(answer.messages)
-        val asked = Asked(date, index, today, plan, progress, imperial, saved)
+        if (answer.kind == TodayAnswerKind.HALTED || held?.stopped == true) return SessionScreenState.Halted(answer.messages)
+        val asked = Asked(date, index, today, plan?.let { held?.over(it) ?: it }, progress, imperial, saved, held)
         return if (date == today) asked.today(answer) else asked.otherDay()
     }
 
@@ -117,10 +123,15 @@ object SessionScreens {
         val plan: TrainingPlan?,
         val progress: PlanProgress?,
         val imperial: Boolean,
-        val saved: TrainingPlan?
+        val saved: TrainingPlan?,
+        val held: HeldPlan?
     ) {
+        private val heldDay = held?.days?.get(date)
+
         fun today(answer: TodayAnswer): SessionScreenState {
             if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
+            // Today's answer keeps a race's targets; the held day does not.
+            if (heldDay?.race == true) return otherDay()
             val view = (listOfNotNull(answer.session) + answer.others).firstOrNull { it.index == index }
                 ?: return SessionScreenState.None(date)
             val source = if (answer.kind == TodayAnswerKind.SUGGESTED) SessionSource.SUGGESTION else SessionSource.PLAN
@@ -134,7 +145,14 @@ object SessionScreens {
                 return SessionScreenState.None(date, session?.rationale?.takeIf { ruledOut != null && it.isNotBlank() })
             }
             val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
-            return page(sessionView(session, index, entry, imperial), SessionSource.PLAN, null)
+            return page(sessionView(session, index, entry, imperial), SessionSource.PLAN, heldChange(session))
+        }
+
+        /** What the check-in made of the planned session; null when it is as planned. */
+        private fun heldChange(now: WorkoutSuggestion): SessionChange? {
+            val was = heldDay?.planned?.getOrNull(index)?.takeIf { it != now } ?: return null
+            val kind = SessionChangeKind.EASED
+            return SessionChange(kind, kind.word, now.rationale, planned = PlanModels.titleOf(was))
         }
 
         private fun savedSession(day: String) = saved?.on(day)?.sessions?.getOrNull(index)
@@ -149,7 +167,10 @@ object SessionScreens {
             val asSaved = savedSession(date) == s
             val actions = when {
                 planned == null -> emptyList()
-                asSaved -> detail.actions
+                asSaved && heldDay == null -> detail.actions
+
+                asSaved -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP)
+
                 else -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP, SessionAction.SHORTEN)
             }
             return SessionScreenState.Session(
@@ -165,7 +186,8 @@ object SessionScreens {
                     change = change,
                     moveDays = if (planned != null && SessionAction.MOVE in actions) moveDays(planned) else emptyList(),
                     shorterMinutes = if (SessionAction.SHORTEN in actions) shorter(s) else emptyList(),
-                    needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE
+                    needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE,
+                    canSend = heldDay == null || s.type != WorkoutType.RACE
                 )
             )
         }
@@ -175,7 +197,7 @@ object SessionScreens {
             val to = DateKeys.addDays(date, MOVE_WINDOW_DAYS)
             return plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }
                 .filter { (d, day) ->
-                    val open = d != date && d in from..to && canEditDay(plan, progress, d, today)
+                    val open = d != date && held?.holds(d) != true && d in from..to && canEditDay(plan, progress, d, today)
                     // Never onto a day a check-in rests, nor onto a race.
                     open && saved?.on(d)?.sessions == day.sessions && day.sessions.none { it.type == WorkoutType.RACE }
                 }

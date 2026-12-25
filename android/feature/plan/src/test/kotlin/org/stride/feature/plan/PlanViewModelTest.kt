@@ -22,9 +22,11 @@ import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.MainDispatcherRule
 
@@ -84,6 +86,41 @@ class PlanViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(fx.planProgress.progress.first()?.overrides.orEmpty().any { it.key == key && it.action == PlanProgressAction.UNLINK })
+    }
+
+    /** A check-in eases what the page draws, exports and sends; a stop pauses it all; taking it back returns the original. */
+    @Test
+    fun aCheckInHoldsThePlanUntilItIsTakenBack() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        val hard = plan.weeks[2].days.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
+        fx.clock.instant = java.time.Instant.parse("${hard}T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val before = awaitWhere { it.plan != null }
+            assertTrue(before.held.watchSessions().keys.any { it.startsWith(hard) })
+            fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            val eased = awaitWhere { it.held?.until != null }
+            val day = eased.weeks[2].days.single { it.date == hard }
+            assertTrue(day.sessions.all { it.state == SessionState.REST } && !day.canEdit)
+            assertTrue(eased.held.watchSessions().keys.none { it.startsWith(hard) })
+            assertFalse("Threshold" in eased.weeks[2].days.filter { eased.held?.holds(it.date) == true }.toString())
+
+            vm.takeBackCheckIn()
+            assertEquals(before.weeks, awaitWhere { it.held?.until == null }.weeks)
+
+            fx.adaptation.checkIn(CheckInSymptom.CARDIAC)
+            val paused = awaitWhere { it.paused }
+            assertTrue(paused.held.watchSessions().isEmpty())
+            assertNull(vm.calendarIcs(assertNotNull(paused.held), UnitSystem.METRIC))
+            vm.replanNow()
+            assertIs<PlanEffect.ReplanRefused>(vm.effects.first())
+            vm.confirmCleared()
+            assertEquals(before.weeks, awaitWhere { !it.paused }.weeks)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(plan, fx.plans.current()?.plan, "the saved plan never changed")
     }
 
     /** PLAN-064: "Re-plan now" saves a revision, the banner offers Undo, and Undo restores the plan. */

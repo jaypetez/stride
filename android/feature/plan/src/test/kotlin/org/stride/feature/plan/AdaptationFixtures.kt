@@ -3,6 +3,7 @@ package org.stride.feature.plan
 import java.time.LocalDate
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AppliedAdaptation
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.data.plan.PlanEditing
@@ -11,6 +12,7 @@ import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
 import org.stride.core.science.model.PlanProgress
@@ -26,6 +28,8 @@ import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.shared.race.ExpectedConditions
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.checkInHold
 
 /** The plan adaptation loop (PLAN-063) over the fixture's real repositories. */
 internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
@@ -54,9 +58,14 @@ internal fun screenState(
     today: String,
     progress: PlanProgress? = null,
     adaptation: PlanAdaptationState? = null,
-    units: UnitSystem = UnitSystem.METRIC
-): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today))
+    units: UnitSystem = UnitSystem.METRIC,
+    hold: CheckInHoldState = CheckInHoldState()
+): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today), hold)
     .copy(adaptation = adaptation)
+
+/** What [symptom] reported on [answered] holds on [today]. */
+internal fun holdOn(symptom: IllnessKind, answered: String, today: String = answered) =
+    CheckInHoldState(checkInHold(CheckInAnswer(symptom, answered, answered), today), canTakeBack = answered == today, canDelete = true)
 
 /** The paces page's state for [plan] on [today]. */
 internal fun pacesFor(plan: TrainingPlan, today: String, conditions: ExpectedConditions? = null) =

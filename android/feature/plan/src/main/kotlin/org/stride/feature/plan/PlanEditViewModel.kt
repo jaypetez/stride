@@ -28,6 +28,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.over
 import org.stride.core.data.plan.raceDistanceM
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
@@ -38,6 +39,7 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.coach.CoachPlanPreview
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
@@ -78,6 +80,8 @@ data class PlanEditUiState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** False when there is no plan to change. */
     val hasPlan: Boolean = false,
+    /** A check-in has stopped training, so nothing can be changed. */
+    val paused: Boolean = false,
     /** The plan has a race: its date, distance and goal time can change, and it can have a tune-up race. */
     val hasRace: Boolean = false,
     /** The week whose days can move. */
@@ -161,8 +165,8 @@ class PlanEditViewModel @Inject constructor(
     val effects: Flow<PlanEditEffect> = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<PlanEditUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
-        val plan = combine(plans.plan, progress.progress, prefs.settings, clock.dates()) { plan, done, settings, day ->
-            Shown(plan, done, settings.unitSystem, day)
+        val plan = combine(plans.plan, progress.progress, prefs.settings, clock.dates(), adaptation.hold) { plan, done, settings, day, hold ->
+            Shown(plan?.let { hold.over(it, done, day.toString()) }, done, settings.unitSystem, day)
         }
         combine(plan, weekNumber, form, draft) { shown, week, f, d ->
             editState(shown, week, f).copy(
@@ -329,11 +333,13 @@ class PlanEditViewModel @Inject constructor(
         }
     }
 
-    private class Shown(val plan: TrainingPlan?, val progress: PlanProgress?, val units: UnitSystem, val day: LocalDate)
+    private class Shown(val held: HeldPlan?, val progress: PlanProgress?, val units: UnitSystem, val day: LocalDate)
 
     private fun editState(shown: Shown, week: Int?, form: EditForm): PlanEditUiState {
         val state = PlanEditUiState(isLoading = false, today = shown.day, units = shown.units, form = form)
-        val plan = shown.plan ?: return state
+        val held = shown.held ?: return state
+        if (held.stopped) return state.copy(hasPlan = true, paused = true)
+        val plan = held.plan
         val imperial = shown.units == UnitSystem.IMPERIAL
         val today = shown.day.toString()
         val now = PlanModels.week(plan, shown.progress, today, imperial)
@@ -341,7 +347,7 @@ class PlanEditViewModel @Inject constructor(
         return state.copy(
             hasPlan = true,
             hasRace = plan.kind != PlanKind.BUILD && goal.date != null,
-            week = week?.let { PlanModels.week(plan, shown.progress, today, imperial, it) } ?: now,
+            week = (week?.let { PlanModels.week(plan, shown.progress, today, imperial, it) } ?: now)?.under(held),
             firstWeek = now?.weekNumber ?: 1,
             lastWeek = plan.weeks.last().weekNumber,
             preferences = goal.preferences ?: PlanPreferences(),

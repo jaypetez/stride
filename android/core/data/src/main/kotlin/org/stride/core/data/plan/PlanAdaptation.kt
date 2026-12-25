@@ -100,6 +100,9 @@ sealed interface ManualReplanResult {
 
     /** No plan is saved. */
     data object NoPlan : ManualReplanResult
+
+    /** A check-in has stopped training: nothing is rebuilt until it ends. */
+    data object Paused : ManualReplanResult
 }
 
 /** The adaptation state the plan screen and its banner read (PLAN-064). */
@@ -291,6 +294,7 @@ class PlanAdaptation @Inject constructor(
     }
 
     private suspend fun manualReplan(reason: String?): ManualReplanResult {
+        if (holds.now().stopped) return ManualReplanResult.Paused
         val stored = plans.current() ?: return ManualReplanResult.NoPlan
         val today = clock.today().toString()
         return when (val r = PlanAdapt.replanNow(stored.toAdapt(), inputs(stored.plan), reason, today)) {

@@ -182,6 +182,14 @@ internal fun PlanEditScreen(
 
                 state.isLoading -> SkeletonScreen(modifier = Modifier.padding(padding))
 
+                state.paused -> EmptyState(
+                    title = stringResource(R.string.plan_paused_title),
+                    message = stringResource(R.string.plan_paused_text),
+                    actionLabel = stringResource(R.string.plan_edit_none_action),
+                    onAction = actions.onBack,
+                    modifier = Modifier.padding(padding).testTag("plan.paused")
+                )
+
                 !state.hasPlan -> EmptyState(
                     title = stringResource(R.string.plan_edit_none),
                     message = stringResource(R.string.plan_edit_none_text),

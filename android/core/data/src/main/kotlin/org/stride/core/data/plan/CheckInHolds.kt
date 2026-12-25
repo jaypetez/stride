@@ -19,6 +19,8 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.plan.heldPlan
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInEnd
@@ -45,6 +47,10 @@ data class CheckInHoldState(
     /** What surfaces that show a workout must keep to; an unreadable answer counts as the worst one. */
     val illness: IllnessKind get() = if (unreadable) IllnessKind.CARDIAC else hold?.symptom ?: IllnessKind.NONE
 }
+
+/** [saved] as this check-in leaves it on [today]: see core:shared's [heldPlan]. [view] is today's adapted view, when known. */
+fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan =
+    heldPlan(saved, progress, hold, stopped, today, view)
 
 /** The hold to show for: an answer that cannot be read stops training as a cardiac one does; null without one. */
 private fun CheckInHoldState.inForce(today: String): CheckInHold? = if (unreadable) {
