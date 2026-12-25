@@ -421,6 +421,15 @@ class TodayAnswerTest {
     }
 
     @Test
+    fun nothingMovesOntoADayACheckInHolds() {
+        val a = answer(data(planned(tempo)))
+        fun days(until: String) = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false, heldUntil = until)
+            .let { (it as SessionScreenState.Session).model.moveDays }.map { it.date }
+        assertEquals(listOf("2026-12-27"), days("2026-12-26"))
+        assertEquals(emptyList(), days("2026-12-27"))
+    }
+
+    @Test
     fun aSuggestionHasNothingToMark() {
         val a = answer(data(plan = null))
         val page = SessionScreens.build(day, 0, day, a, null, null, imperial = false) as SessionScreenState.Session
