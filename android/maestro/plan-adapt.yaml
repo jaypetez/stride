@@ -70,6 +70,10 @@ tags:
 - assertNotVisible:
     id: "checkin.option.*"
 - takeScreenshot: plan-checkin-stop
+# The hold and how it ends stand between the message and Close.
+- scrollUntilVisible:
+    element:
+      id: "checkin.close"
 - tapOn:
     id: "checkin.close"
 
@@ -98,8 +102,12 @@ tags:
     id: "checkin.hold.confirm"
 - extendedWaitUntil:
     visible:
-      id: "plan.week.1"
+      id: "plan.edit"
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "plan.week.1"
+    direction: UP
 
 # Mark the first session done from its actions menu: its status says so.
 - scrollUntilVisible:
