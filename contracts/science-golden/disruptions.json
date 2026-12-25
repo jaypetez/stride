@@ -1449,6 +1449,93 @@
       }
     },
     {
+      "fn": "adaptForInjury",
+      "input": {"asOf": "2026-03-10", "missed": 0, "note": "sharp knee pain, injured"},
+      "name": "injured on a quality day: rest",
+      "output": {
+        "changed": true,
+        "changes": [
+          {
+            "after": "Rest",
+            "before": "Threshold session (50 min), 11.1 km",
+            "date": "2026-03-10",
+            "reason": "Rest: you mentioned an injury."
+          }
+        ],
+        "flags": [],
+        "halted": false,
+        "phases": ["build", "recovery", "build", "build"],
+        "reasons": ["You mentioned an injury, so today is rest. If it still hurts in a few days or gets worse, see a doctor or a physio before you run again."],
+        "revision": 2,
+        "weekLoads": [
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
+          {"km": 37.859, "quality": 0, "tss": 178, "weekNumber": 2},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
+          {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
+        ]
+      }
+    },
+    {
+      "fn": "adaptForInjury",
+      "input": {"asOf": "2026-03-09", "missed": 0, "note": "pulled my calf"},
+      "name": "injured on a rest day: no change",
+      "output": {
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["build", "build", "build", "build"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 2},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
+          {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
+        ]
+      }
+    },
+    {
+      "fn": "adaptForInjury",
+      "input": {"asOf": "2026-03-29", "missed": 0, "note": "pulled my calf"},
+      "name": "injured on race day: the race is left alone",
+      "output": {
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["build", "build", "build", "build"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 2},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
+          {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
+        ]
+      }
+    },
+    {
+      "fn": "adaptForInjury",
+      "input": {"asOf": "2026-03-10", "missed": 0, "note": "sore calf"},
+      "name": "sore only: no change",
+      "output": {
+        "changed": false,
+        "changes": [],
+        "flags": [],
+        "halted": false,
+        "phases": ["build", "build", "build", "build"],
+        "reasons": [],
+        "revision": null,
+        "weekLoads": [
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 2},
+          {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
+          {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
+        ]
+      }
+    },
+    {
       "fn": "applyReadinessToPlan",
       "input": {
         "asOf": "2026-03-11",
@@ -1652,12 +1739,13 @@
     }
   ],
   "meta": {
-    "caseCount": 49,
+    "caseCount": 53,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
       "adaptForGap": "packages/core/src/coach/disruptions.ts",
       "adaptForIllness": "packages/core/src/coach/disruptions.ts",
+      "adaptForInjury": "packages/core/src/coach/disruptions.ts",
       "applyReadinessToPlan": "packages/core/src/coach/disruptions.ts",
       "classifyIllness": "packages/core/src/coach/safety.ts",
       "detectGap": "packages/core/src/coach/disruptions.ts",

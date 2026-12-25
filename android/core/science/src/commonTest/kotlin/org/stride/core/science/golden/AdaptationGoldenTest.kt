@@ -236,6 +236,12 @@ class AdaptationGoldenTest {
                         summary(r.result, lived.progress, asOf)
                     )
                 },
+                "adaptForInjury" runs { c ->
+                    val asOf: String = c.arg("asOf")
+                    val plan = disruptionHandPlan(HAND)
+                    val lived = disruptionLived(plan, 40.0, asOf, c.arg("missed"))
+                    summary(adaptForInjury(plan, lived.progress, DisruptionOptions(asOf), c.arg("note")), lived.progress, asOf)
+                },
                 "applyReadinessToPlan" runs { c ->
                     val asOf: String = c.arg("asOf")
                     val phases = c.arg<List<PlanPhase>>("phases")
