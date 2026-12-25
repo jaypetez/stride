@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.LeanTag
-import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
@@ -80,7 +80,7 @@ internal fun LiveRaceDay(
                     LeanTag(text = stringResource(R.string.race_today))
                 }
                 when (clock.phase) {
-                    RaceClockPhase.RUNNING -> Running(clock, actions)
+                    RaceClockPhase.RUNNING -> Running(clock, tapped = hub.inputs.startedAt != null, actions)
                     else -> BeforeStart(hub, clock, actions, onPickTime)
                 }
                 ScreenOnRow(screenOn) { screenOn = it }
@@ -148,7 +148,7 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag(RaceTags.DAY_START)
     )
-    if (start != null) StrideTextButton(text = stringResource(R.string.raceday_change_time), onClick = onPickTime)
+    if (start != null) LinkButton(text = stringResource(R.string.raceday_change_time), onClick = onPickTime)
 }
 
 private const val FIRST_SPLIT = 5
@@ -157,7 +157,7 @@ private const val FIRST_SPLIT = 5
 private fun paceUnit(pace: String): String = pace.substringAfterLast('/')
 
 @Composable
-private fun ColumnScope.Running(clock: RaceClock, actions: RaceDayActions) {
+private fun ColumnScope.Running(clock: RaceClock, tapped: Boolean, actions: RaceDayActions) {
     Big(label = stringResource(R.string.raceday_elapsed), value = clock.elapsedText.orEmpty())
     val fuel = clock.nextFuel
     if (fuel != null) {
@@ -168,17 +168,26 @@ private fun ColumnScope.Running(clock: RaceClock, actions: RaceDayActions) {
     clock.nextSplit?.let { split ->
         Medium(stringResource(R.string.raceday_next_split, split.label, paceUnit(split.paceText)), split.cumulativeText, split.paceText)
     }
-    HeroButton(
+    // Quiet, so nothing competes with the numbers; a wrong tap can be put right on the race page.
+    StrideOutlinedButton(
         text = stringResource(R.string.raceday_finish),
         onClick = actions.onFinish,
-        quiet = false,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag(RaceTags.DAY_FINISH)
     )
-    StrideTextButton(
-        text = stringResource(R.string.raceday_undo_start),
-        onClick = actions.onUndoStart,
-        modifier = Modifier.testTag(RaceTags.DAY_UNDO_START)
-    )
+    if (tapped) {
+        LinkButton(
+            text = stringResource(R.string.raceday_undo_start),
+            onClick = actions.onUndoStart,
+            modifier = Modifier.testTag(RaceTags.DAY_UNDO_START)
+        )
+    } else {
+        // Counting from the planned start: a late gun is corrected with one tap.
+        LinkButton(
+            text = stringResource(R.string.raceday_start_now),
+            onClick = actions.onStart,
+            modifier = Modifier.testTag(RaceTags.DAY_START)
+        )
+    }
 }
 
 @Composable

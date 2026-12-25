@@ -23,8 +23,9 @@ import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 import org.stride.core.testing.variantPath
 
-private const val TALL = "en-rGB-w411dp-h2300dp-xxhdpi"
-private const val TALL_LARGE_TEXT = "en-rGB-w411dp-h4200dp-xxhdpi"
+private const val TALL = "en-rGB-w411dp-h2700dp-hdpi"
+private const val SHORT = "en-rGB-w411dp-h1200dp-hdpi"
+private const val TALL_LARGE_TEXT = "en-rGB-w411dp-h5000dp-hdpi"
 
 /** Every race screen and state, from a real marathon season on the demo store. */
 @RunWith(AndroidJUnit4::class)
@@ -114,13 +115,15 @@ class RaceScreenshotTest {
     fun afterAsk() = race("after_ask", after("2027-02-01", raceSec = null))
 
     @Test
+    @Config(qualifiers = SHORT)
     fun afterFinished() = race("after_finished", after("2027-02-05", raceSec = 12_521.0))
 
     @Test
-    @Config(qualifiers = TALL_LARGE_TEXT)
+    @Config(qualifiers = TALL)
     fun afterFinishedFont200() = race("after_finished", after("2027-02-05", raceSec = 12_521.0), ScreenshotVariant.FONT_200)
 
     @Test
+    @Config(qualifiers = SHORT)
     fun afterFinishedRtl() = race("after_finished", after("2027-02-05", raceSec = 12_521.0), ScreenshotVariant.RTL)
 
     @Test
@@ -143,15 +146,15 @@ class RaceScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h3300dp-hdpi")
     fun pacing() = pacing("pacing", midway { course() })
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h5200dp-xhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h5200dp-hdpi")
     fun pacingFont200() = pacing("pacing", midway { course() }, ScreenshotVariant.FONT_200)
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h3300dp-hdpi")
     fun pacingRtl() = pacing("pacing", midway { course() }, ScreenshotVariant.RTL)
 
     @Test
@@ -160,7 +163,7 @@ class RaceScreenshotTest {
     @Test
     fun pacingTooHot() = pacing(
         "pacing_too_hot",
-        midway { data.racePlans.update(RACE_DATE) { it.copy(conditions = ExpectedConditions(33.0, 28.0)) } }
+        midway { data.racePlans.update(RACE_DATE) { it.copy(conditions = ExpectedConditions(37.0, 31.0)) } }
     )
 
     private fun raceDay(name: String, state: RaceDayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
@@ -206,7 +209,7 @@ class RaceScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1500dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h1500dp-hdpi")
     fun raceDayBefore() = raceDay("day_before", live("08:18"))
 
     @Test
@@ -214,7 +217,7 @@ class RaceScreenshotTest {
     fun raceDayRunning() = raceDay("day_running", live("10:41"))
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1300dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h1300dp-hdpi")
     fun raceDayRunningFont200() = raceDay("day_running", live("10:41"), ScreenshotVariant.FONT_200)
 
     @Test

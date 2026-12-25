@@ -29,7 +29,7 @@ data class RaceClock(
     /** The next serving, and "12 min" until it ("now" within the minute). Null when none is left. */
     val nextFuel: FuelIntake? = null,
     val nextFuelInText: String? = null,
-    /** "0:45": when it is due on the race clock. */
+    /** "45 min": when it is due on the race clock. */
     val nextFuelAtText: String? = null,
     /** The next split mark of the pacing plan by its own time. Null past the finish. */
     val nextSplit: RaceDaySplit? = null
@@ -71,14 +71,14 @@ object RaceClocks {
         )
     }
 
-    /** A race minute as "0:45" or "2:10" (hours and minutes). */
-    fun atText(minute: Int): String = "${minute / MINUTE}:${(minute % MINUTE).toString().padStart(2, '0')}"
+    /** A race minute as "45 min" or "2h 10m": beside split times, "0:45" would read as seconds. */
+    fun atText(minute: Int): String = if (minute < MINUTE) "$minute min" else "${minute / MINUTE}h ${minute % MINUTE}m"
 
     /** Whole minutes, rounded up: "in 1 min" is never late. */
     private fun until(seconds: Long): String = if (seconds <= 0) "now" else "${(seconds + MINUTE - 1) / MINUTE} min"
 
     private fun untilStart(seconds: Long): String {
         val minutes = (seconds + MINUTE - 1) / MINUTE
-        return if (minutes < MINUTE) "$minutes min" else "${minutes / MINUTE}h ${minutes % MINUTE}m"
+        return atText(minutes.toInt())
     }
 }

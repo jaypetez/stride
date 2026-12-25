@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -217,6 +218,14 @@ private fun NextRunHero(next: FuelSessionModel?, noProducts: Boolean) {
                 dot = StrideTheme.colors.achievement
             )
             Intakes(schedule.intakes)
+            // Whole servings rarely add up to the target; say so rather than leave two numbers that disagree.
+            if (Format.number(planned, 0) != schedule.targetG.toString()) {
+                Text(
+                    text = stringResource(R.string.fuel_target_near, schedule.targetG),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StrideTheme.colors.onHeroMuted
+                )
+            }
         }
     }
 }
@@ -244,7 +253,7 @@ private fun Intakes(intakes: List<FuelIntake>) {
                 },
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(text = RaceClocks.atText(intake.atMin), style = StrideTheme.numerals.row)
+                Text(text = RaceClocks.atText(intake.atMin), style = StrideTheme.numerals.row, modifier = Modifier.widthIn(min = 56.dp))
                 Text(text = servings(intake), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 intake.atDistanceM?.let { Text(text = Format.distanceWithUnit(it, units, 1), style = StrideTheme.numerals.row) }
             }
@@ -399,10 +408,10 @@ private fun LogHistory(hub: FuelHub, onOpen: (FuelLogEntry) -> Unit) {
         if (!all &&
             log.size > LOG_SHOWN
         ) {
-            StrideTextButton(text = stringResource(R.string.fuel_history_all, log.size), onClick = { all = true })
+            LinkButton(text = stringResource(R.string.fuel_history_all, log.size), onClick = { all = true })
         }
         if (!hub.model.seeProfessional) {
-            StrideTextButton(
+            LinkButton(
                 text = stringResource(R.string.fuel_history_add),
                 onClick = { onOpen(FuelLogEntry("", hub.today, MANUAL_MINUTES, 0.0, 0.0, StomachComfort.GOOD)) },
                 modifier = Modifier.testTag("fuel.log.manual")

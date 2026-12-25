@@ -76,7 +76,7 @@ class RaceViewModelsTest {
         vm.stepTarget(-1)
         vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.GOAL_SEC - 60 }
         vm.setConditions(ExpectedConditions(tempC = 10.0, dewPointC = 20.0))
-        vm.setConditions(ExpectedConditions(tempC = 33.0, dewPointC = 28.0))
+        vm.setConditions(ExpectedConditions(tempC = 37.0, dewPointC = 31.0))
         vm.state.until { it.race.ahead?.pacing?.byEffort == true }
         vm.setConditions(null)
         vm.setReady(true)

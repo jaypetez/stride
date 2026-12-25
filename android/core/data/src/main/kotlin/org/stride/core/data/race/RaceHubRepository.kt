@@ -51,7 +51,6 @@ import org.stride.core.shared.race.RaceFinish
 import org.stride.core.shared.race.RaceFinishes
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
-import org.stride.core.shared.race.raceNameOf
 
 /** Where the runner stands with their goal race. */
 sealed interface RaceHub {
@@ -73,7 +72,8 @@ sealed interface RaceHub {
     /** The race is over, or was called off. */
     data class Passed(
         val raceDate: String,
-        val raceName: String,
+        /** The name the runner gave the race, if any. */
+        val raceName: String?,
         val inputs: RacePlanInputs,
         /** The runner's own run of the race; null when none was found. */
         val finish: RaceFinish?,
@@ -172,7 +172,7 @@ class RaceHubRepository @Inject constructor(
         return model.map { recovery ->
             RaceHub.Passed(
                 raceDate = raceDate,
-                raceName = plan.goal.name ?: raceNameOf(plan.goal),
+                raceName = plan.goal.name,
                 inputs = inputs,
                 finish = finish.takeIf { outcome == RaceOutcome.FINISHED },
                 outcome = outcome,

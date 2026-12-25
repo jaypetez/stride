@@ -44,11 +44,13 @@
     <string name="race_estimate_note">Finish times are estimates from your own runs. They never change your training paces by themselves.</string>
     <!-- After the race -->
     <string name="race_ask_title">How did %1$s go?</string>
+    <string name="race_ask_title_unnamed">How did your race go?</string>
     <string name="race_ask_message">Your next days depend on it.</string>
     <string name="race_ask_finished">I finished</string>
     <string name="race_ask_dnf">I did not finish</string>
     <string name="race_ask_dns">I did not start</string>
     <string name="race_congrats">Congratulations, you finished %1$s!</string>
+    <string name="race_congrats_unnamed">Congratulations, you finished!</string>
     <string name="race_finish_waiting">Your time shows here once the run is on this phone.</string>
     <string name="race_finish_own_time">From your own run. The official time may differ a little.</string>
     <string name="race_dnf_title">Not every race goes to plan</string>
@@ -90,6 +92,8 @@
     <string name="pacing_too_hot">Run by feel, walk when you need to and stay cool.</string>
     <string name="pacing_passed">Your race is over, so there are no splits to plan.</string>
     <string name="pacing_minus">One minute faster</string>
+    <string name="pacing_minus_short">−1 min</string>
+    <string name="pacing_plus_short">+1 min</string>
     <string name="pacing_plus">One minute slower</string>
     <string name="pacing_use_goal">Use my goal</string>
     <string name="pacing_use_prediction">Use the likely time</string>
@@ -173,6 +177,7 @@
     <string name="raceday_first_fuel">First fuel at</string>
     <string name="raceday_start">I have started</string>
     <string name="raceday_undo_start">I have not started yet</string>
+    <string name="raceday_start_now">I am starting now</string>
     <string name="raceday_finish">I have finished</string>
     <string name="raceday_elapsed">Race clock</string>
     <string name="raceday_next_fuel">Next fuel in</string>
@@ -211,6 +216,7 @@
     <string name="fuel_carbs_spoken">%1$s grams of carbohydrate</string>
     <string name="fuel_run_title">%1$s, a run of %2$s</string>
     <string name="fuel_no_products">Add what you use below and Stride shows when to take it.</string>
+    <string name="fuel_target_near">The target is %1$d g. This is as close as whole servings get.</string>
     <string name="fuel_lane_spoken">%1$d servings spread over the run</string>
     <string name="fuel_change_start">A gentle first try</string>
     <string name="fuel_change_up">A little more than last time</string>

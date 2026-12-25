@@ -3,7 +3,6 @@ package org.stride.core.shared.race
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.resolveRaceDistanceM
-import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 
 /** The finished race, from the runner's own run. The official time may differ, and the screen says so. */
@@ -51,6 +50,3 @@ object RaceFinishes {
     private fun goalText(gapSec: Double): String =
         if (abs(gapSec) < 1) "Exactly your goal time" else "${RaceText.gap(gapSec)} your goal"
 }
-
-/** "Marathon", "15 km race": the race by its distance, in km. */
-fun raceNameOf(goal: RaceGoal, imperial: Boolean = false): String = RaceText.raceName(goal, resolveRaceDistanceM(goal), imperial)

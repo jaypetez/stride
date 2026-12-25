@@ -26,7 +26,6 @@ import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
-import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.WorkoutType
@@ -77,9 +76,9 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
         if (hub.outcome != null) NextGoal(recovery, actions.onPlan)
         // A wrong tap, or a run that was not the race, can always be put right.
         if (hub.inputs.outcome != null) {
-            StrideTextButton(text = stringResource(R.string.race_outcome_change), onClick = { actions.onOutcome(null) })
+            LinkButton(text = stringResource(R.string.race_outcome_change), onClick = { actions.onOutcome(null) })
         } else if (hub.outcome != null) {
-            StrideTextButton(
+            LinkButton(
                 text = stringResource(R.string.race_outcome_not_finished),
                 onClick = { actions.onOutcome(RaceOutcome.NOT_FINISHED) }
             )
@@ -92,7 +91,7 @@ private fun AskHero(hub: RaceHub.Passed, onOutcome: (RaceOutcome) -> Unit) {
     StrideHero(
         tone = HeroTone.Calm,
         tag = stringResource(R.string.race_tag),
-        title = stringResource(R.string.race_ask_title, hub.raceName),
+        title = hub.raceName?.let { stringResource(R.string.race_ask_title, it) } ?: stringResource(R.string.race_ask_title_unnamed),
         supporting = stringResource(R.string.race_ask_message),
         modifier = Modifier.testTag(RaceTags.HERO),
         actions = {
@@ -123,7 +122,7 @@ private fun FinishedHero(hub: RaceHub.Passed) {
     StrideHero(
         modifier = Modifier.testTag(RaceTags.HERO),
         tag = stringResource(R.string.race_tag_finished),
-        title = stringResource(R.string.race_congrats, hub.raceName),
+        title = hub.raceName?.let { stringResource(R.string.race_congrats, it) } ?: stringResource(R.string.race_congrats_unnamed),
         supporting = if (finish == null) {
             stringResource(R.string.race_finish_waiting)
         } else {
@@ -176,7 +175,7 @@ private fun RecoveryCard(recovery: RecoveryModel, onStop: () -> Unit) {
         }
         Footnote(stringResource(R.string.race_recovery_basis))
         if (!over) {
-            StrideTextButton(
+            LinkButton(
                 text = stringResource(R.string.race_recovery_off),
                 onClick = onStop,
                 modifier = Modifier.testTag(RaceTags.RECOVERY_OFF)

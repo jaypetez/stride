@@ -37,9 +37,9 @@ class RaceClockTest {
     @Test
     fun theNextFuelAndSplitComeFromThePlan() {
         assertEquals("30 min", at(0).nextFuelInText)
-        assertEquals("0:30", at(0).nextFuelAtText)
+        assertEquals("30 min", at(0).nextFuelAtText)
         assertEquals("now", at(30 * 60 + 60).nextFuelInText, "a serving stays up for a moment after it was due")
-        assertEquals("1:00", at(32 * 60).nextFuelAtText)
+        assertEquals("1h 0m", at(32 * 60).nextFuelAtText)
         assertNull(at(63 * 60).nextFuel)
         assertEquals("1", assertNotNull(at(0).nextSplit).label)
         assertEquals("2", assertNotNull(at(pacing.splits[0].cumulativeSec.toLong() + 1).nextSplit).label)

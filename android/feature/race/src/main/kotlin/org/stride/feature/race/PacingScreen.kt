@@ -50,7 +50,6 @@ import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
-import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.StrideTone
@@ -152,10 +151,12 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
     TargetHero(hub, model, actions)
     (hub.outcome as? RaceDayOutcome.Invalid)?.let { BodyText(it.message, muted = false) }
     if (model == null) return
-    model.notes.filter { it.id != GENERAL_NOTE }.forEach { note ->
+    // Too hot is already the hero's whole message.
+    val cautions = model.notes.filter { it.id != GENERAL_NOTE && it.id != "too_hot" }
+    if (cautions.isNotEmpty()) {
         StrideCard {
             StatusPill(text = stringResource(R.string.pacing_heads_up), color = StrideTone.Caution.markColor())
-            BodyText(note.text, muted = false)
+            cautions.forEach { BodyText(it.text, muted = false) }
         }
     }
     if (!model.byEffort) {
@@ -213,11 +214,19 @@ private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: Pacing
             null
         } else {
             {
-                HeroStep("−1", stringResource(R.string.pacing_minus), RaceTags.PACING_TARGET + ".less") {
+                HeroStep(
+                    stringResource(R.string.pacing_minus_short),
+                    stringResource(R.string.pacing_minus),
+                    RaceTags.PACING_TARGET + ".less"
+                ) {
                     haptics.tick()
                     actions.onStep(-1)
                 }
-                HeroStep("+1", stringResource(R.string.pacing_plus), RaceTags.PACING_TARGET + ".more") {
+                HeroStep(
+                    stringResource(R.string.pacing_plus_short),
+                    stringResource(R.string.pacing_plus),
+                    RaceTags.PACING_TARGET + ".more"
+                ) {
                     haptics.tick()
                     actions.onStep(1)
                 }
@@ -281,7 +290,7 @@ private fun CourseCard(hub: RaceHub.Ahead, model: RaceDayModel, state: PacingUiS
             modifier = Modifier.testTag(RaceTags.PACING_IMPORT)
         )
         if (course != null) {
-            StrideTextButton(
+            LinkButton(
                 text = stringResource(R.string.pacing_course_remove),
                 onClick = actions.onRemoveCourse,
                 modifier = Modifier.testTag(RaceTags.PACING_REMOVE)
@@ -338,7 +347,7 @@ private fun WeatherCard(conditions: ExpectedConditions?, heat: HeatView?, onChan
             BodyText(heat.note)
         }
         Footnote(stringResource(R.string.pacing_dew_help))
-        StrideTextButton(text = stringResource(R.string.pacing_weather_remove), onClick = { onChange(null) })
+        LinkButton(text = stringResource(R.string.pacing_weather_remove), onClick = { onChange(null) })
     }
 }
 
@@ -373,7 +382,7 @@ private fun SplitsCard(hub: RaceHub.Ahead, model: RaceDayModel, actions: PacingA
             }
         }
         if (many) {
-            StrideTextButton(
+            LinkButton(
                 text = if (all) stringResource(R.string.pacing_show_few) else stringResource(R.string.pacing_show_all, model.splits.size),
                 onClick = { all = !all },
                 modifier = Modifier.testTag(RaceTags.PACING_ALL_SPLITS)

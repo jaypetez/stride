@@ -12,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -217,7 +217,7 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
         FactRow(
             label = stringResource(R.string.race_longest),
             value = runs.longestText ?: stringResource(R.string.race_none_yet),
-            caption = "${runs.countText}. ${runs.plannedText}.",
+            caption = if (runs.count + runs.plannedCount > 0) "${runs.countText}. ${runs.plannedText}." else null,
             fraction = share(runs.count, runs.count + runs.plannedCount)
         )
         runs.marathonPaceText?.let { text ->
@@ -373,7 +373,7 @@ private fun TodoRow(todo: Todo) {
 
 private fun CockpitStatus.icon(): ImageVector = when (this) {
     CockpitStatus.DONE -> Icons.Outlined.CheckCircle
-    CockpitStatus.ON_TRACK -> Icons.Outlined.TrendingUp
+    CockpitStatus.ON_TRACK -> Icons.AutoMirrored.Outlined.TrendingUp
     CockpitStatus.TO_DO -> Icons.Outlined.RadioButtonUnchecked
     CockpitStatus.LATER -> Icons.Outlined.Schedule
     CockpitStatus.ATTENTION -> Icons.Outlined.WarningAmber
