@@ -15,11 +15,13 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.insights.dates
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanEditPreview
@@ -137,5 +139,12 @@ class PlanEditing @Inject constructor(
     private suspend fun imperial(): Boolean = prefs.current().unitSystem == UnitSystem.IMPERIAL
 }
 
-/** This stored plan with the edited one in it; everything else stored with it stays. */
-private fun StoredPlan.revised(next: AdaptPlan) = copy(plan = next.plan, context = next.context, adaptation = next.log)
+/** This stored plan with the edited one in it. Marathon facts are measured again, and go when the race distance changes. */
+private fun StoredPlan.revised(next: AdaptPlan) = copy(
+    plan = next.plan,
+    context = next.context,
+    adaptation = next.log,
+    marathon = marathon
+        ?.takeIf { resolveRaceDistanceM(plan.goal) == resolveRaceDistanceM(next.plan.goal) }
+        ?.let { remeasureMarathonInfo(it, next.plan) }
+)

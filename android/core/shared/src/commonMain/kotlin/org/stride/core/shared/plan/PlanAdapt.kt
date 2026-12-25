@@ -443,7 +443,7 @@ object PlanAdapt {
         val adapted = g.result.plan
         if (!g.result.changed || adapted == null || adapted == stored.plan) return Step.Unchanged
         if (g.result.validation?.valid == false) return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
-        val next = revision(stored, adapted, inputs, today)
+        val next = revision(stored, adapted, inputs, today, before = stored.plan)
             ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
         return Step.Saved(
             next,
@@ -456,14 +456,22 @@ object PlanAdapt {
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
      *
-     * A plan with the athlete's own races, days off or pain rest may also keep findings about running already done.
+     * A plan the athlete changed (own races, days off, pain rest, or findings kept by an earlier edit) may also keep
+     * findings about running already done, worked out again here. [before] is the plan only eased here; null after a
+     * rebuild, which starts without anything kept before.
      */
-    private fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
+    private fun revision(
+        stored: AdaptPlan,
+        plan: TrainingPlan,
+        inputs: AdaptInputs,
+        today: String,
+        before: TrainingPlan? = null
+    ): AdaptPlan? {
         val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
         return when {
             ctx != null -> AdaptPlan(plan, ctx)
-            plan.tuneUps == null && plan.holds == null -> null
-            else -> editedRevision(stored, plan, inputs, today, before = null)
+            plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
+            else -> editedRevision(stored, plan, inputs, today, before)
         }
     }
 
@@ -479,19 +487,21 @@ object PlanAdapt {
         today: String,
         before: TrainingPlan?
     ): AdaptPlan? = contexts(stored, inputs, today)
-        .map { it.copy(accepted = null) }
         .mapNotNull { ctx -> acceptedFindings(plan, inputs.progress, today, ctx, before)?.let { ctx.copy(accepted = it.ifEmpty { null }) } }
         .minByOrNull { it.accepted?.size ?: 0 }
         ?.let { AdaptPlan(plan, it) }
 
-    /** The guardrail contexts a revision may pass: the saved one, then the real runs before today. */
+    /**
+     * The guardrail contexts a revision may pass: the saved one, then the real runs before today. Findings kept for the
+     * saved plan are left out: they are worked out again for each revision.
+     */
     private fun contexts(stored: AdaptPlan, inputs: AdaptInputs, today: String): List<PlanGuardrailContext> {
         val real = inputs.runs
             .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < today }
             // Rounded half up, as Android's Math.round.
             .map { RecentRun(DateKeys.toDateKey(it.date), floor(it.distanceM + HALF)) }
             .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
-        return listOf(stored.context, PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
+        return listOf(stored.context.copy(accepted = null), PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
     }
 
     private const val HALF = 0.5

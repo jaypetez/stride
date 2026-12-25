@@ -44,7 +44,9 @@ data class SessionEditState(
     /** The preview is being worked out. */
     val checking: Boolean = false,
     val preview: PlanEditPreview? = null,
-    val applying: Boolean = false
+    val applying: Boolean = false,
+    /** The plan changed since the last preview, so nothing was saved and this one is new. */
+    val planChanged: Boolean = false
 )
 
 @Immutable
@@ -174,7 +176,13 @@ class SessionViewModel @AssistedInject constructor(
                     effectChannel.send(SessionEffect.Edited(d.preview.title))
                 }
 
-                PlanSaveResult.PlanChanged -> effectChannel.send(SessionEffect.PlanChanged)
+                PlanSaveResult.PlanChanged -> {
+                    // Nothing was saved: say so, and show what the same change does to the plan as it is now.
+                    effectChannel.send(SessionEffect.PlanChanged)
+                    edit.value = edit.value?.copy(applying = false, planChanged = true)
+                    if (request != null) preview(request)
+                    return@attempt
+                }
 
                 PlanSaveResult.NothingToSave -> effectChannel.send(SessionEffect.Failed)
             }

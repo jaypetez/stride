@@ -5,7 +5,6 @@ import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
-import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
@@ -29,7 +28,7 @@ internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
     clock,
     recomputer,
     dispatcher,
-    PrefsCheckInStore(prefs)
+    checkIns
 )
 
 /**

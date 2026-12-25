@@ -40,6 +40,7 @@ class TodayViewModel @Inject constructor(
     private val checkIn = MutableStateFlow(CheckInState())
     private val pain = MutableStateFlow(PainState())
     private var painDraft: PainDraft? = null
+    private var painReport: PainReport? = null
     private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
@@ -91,8 +92,10 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch {
             pain.value = PainState(running = true)
             pain.value = try {
-                val draft = today.checkInPain(report.copy(since = clock.today().minusDays(since.days).toString()))
+                val dated = report.copy(since = clock.today().minusDays(since.days).toString())
+                val draft = today.checkInPain(dated)
                 painDraft = draft
+                painReport = dated
                 PainState(advice = draft.checkIn)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -107,17 +110,28 @@ class TodayViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
     fun applyPain() {
         val draft = painDraft ?: return
+        val report = painReport ?: return
         viewModelScope.launch {
-            pain.update { it.copy(applying = true) }
-            val saved = try {
-                today.applyPain(draft) is PlanSaveResult.Saved
+            pain.update { it.copy(applying = true, planChanged = false) }
+            pain.value = try {
+                when (today.applyPain(draft)) {
+                    is PlanSaveResult.Saved -> PainState(advice = draft.checkIn, applied = true)
+
+                    // Nothing was saved: the advice for the plan as it is now, to confirm again.
+                    PlanSaveResult.PlanChanged -> {
+                        val fresh = today.checkInPain(report)
+                        painDraft = fresh
+                        PainState(advice = fresh.checkIn, planChanged = true)
+                    }
+
+                    PlanSaveResult.NothingToSave -> PainState(failed = true)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the plan was not eased", e)
-                false
+                PainState(failed = true)
             }
-            pain.update { if (saved) it.copy(applying = false, applied = true) else PainState(failed = true) }
         }
     }
 

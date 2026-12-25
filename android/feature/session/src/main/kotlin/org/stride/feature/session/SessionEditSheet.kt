@@ -84,7 +84,17 @@ internal fun SessionEditContent(
                 Text(stringResource(R.string.session_edit_checking), style = MaterialTheme.typography.bodyLarge)
             }
 
-            preview != null -> Preview(preview, edit.applying, actions)
+            preview != null -> {
+                if (edit.planChanged) {
+                    Text(
+                        text = stringResource(R.string.session_edit_plan_changed),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = StrideTone.Caution.textColor(),
+                        modifier = Modifier.testTag("session.edit.changed").semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                Preview(preview, edit.applying, moves = edit.kind == SessionEditKind.MOVE, actions)
+            }
 
             edit.kind == SessionEditKind.MOVE -> {
                 Title(stringResource(R.string.session_move_title))
@@ -139,7 +149,7 @@ private fun Pick(title: String, hint: String?, tag: String, onClick: () -> Unit)
 
 /** The change in the engine's words: does it fit, what it touches, and the closest one that fits when it does not. */
 @Composable
-private fun Preview(preview: PlanEditPreview, applying: Boolean, actions: SessionEditActions) {
+private fun Preview(preview: PlanEditPreview, applying: Boolean, moves: Boolean, actions: SessionEditActions) {
     val adjusted = preview.status == PlanEditStatus.ADJUSTED
     Text(
         text = stringResource(
@@ -170,6 +180,7 @@ private fun Preview(preview: PlanEditPreview, applying: Boolean, actions: Sessio
     val more = preview.changes.size - SHOWN_DAYS
     if (more > 0) Hint(stringResource(R.string.session_edit_more, more))
     preview.notes.forEach { Hint(it) }
+    if (moves && preview.canApply) Hint(stringResource(R.string.session_move_lost))
     if (preview.canApply) {
         StrideButton(
             text = stringResource(if (adjusted) R.string.session_edit_apply_eased else R.string.session_edit_apply),

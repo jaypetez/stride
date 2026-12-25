@@ -777,10 +777,53 @@ private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, r
     return week.days.all(::kept) || (about != null && kept(about))
 }
 
+private val NAMED_DAY = Regex("""week (\d+) day (\d)""", RegexOption.IGNORE_CASE)
+private val NAMED_PAIR = Regex("""\((\d) & (\d)\)""")
+
+/** The (week, day) pairs a finding names; empty for one about a whole week. Mirrors disruptions.ts#findingDays. */
+private fun findingDays(v: GuardrailViolation): List<Pair<Int, Int>> {
+    val named = NAMED_DAY.findAll(v.message).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
+    val week = v.weekNumber
+    if (named.isNotEmpty() || week == null) return named
+    return NAMED_PAIR.find(v.message)?.groupValues?.drop(1)?.map { week to it.toInt() }.orEmpty()
+}
+
+/** Which finding it is: its rule, week and days, not its numbers. Mirrors disruptions.ts#findingKey. */
+internal data class FindingKey(val rule: String, val weekNumber: Int?, val days: List<Pair<Int, Int>>)
+
+internal fun findingKey(v: GuardrailViolation) = FindingKey(v.rule, v.weekNumber, findingDays(v))
+
+/** The longest run (s) of a week among the days still ahead. Mirrors disruptions.ts#longestAheadSec. */
+private fun longestAheadSec(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Double {
+    val week = p.weeks.find { it.weekNumber == weekNumber } ?: return 0.0
+    return week.days
+        .filter { editable(planDayDate(p, week, it), it, asOf, ran) }
+        .flatMap { d -> d.sessions.filter(::isCappedSession).map { it.targetDurationSec ?: 0.0 } }
+        .maxOrNull() ?: 0.0
+}
+
+/** Whether a run still ahead is over the long-run share of its week by itself. Mirrors disruptions.ts#longRunAhead. */
+private fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+    val total = p.weeks.find { it.weekNumber == weekNumber }?.let { weekDurationSec(it.days) } ?: 0.0
+    return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION
+}
+
+/** Whether the days a finding is about carry no more than in [before]. Mirrors disruptions.ts#noHeavier. */
+private fun noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolation): Boolean {
+    fun load(p: TrainingPlan, weekNumber: Int?, day: Int?): List<Double> {
+        val days = p.weeks.find { it.weekNumber == weekNumber }?.days.orEmpty().filter { day == null || it.day == day }
+        return listOf(days.sumOf { dayKm(it) }, days.sumOf { dayTss(it) }, days.sumOf { dayQuality(it).toDouble() })
+    }
+    val spots: List<Pair<Int?, Int?>> = findingDays(v).ifEmpty { listOf(v.weekNumber to null) }
+    return spots.all { (week, day) ->
+        load(after, week, day).zip(load(before, week, day)).all { (now, was) -> now <= was + LOAD_EPS }
+    }
+}
+
 /**
  * What a store must accept to keep [plan] under [ctx]: findings about running already done, and those [before] (the
- * plan it was edited from) already had. Null when it breaks a limit in days still ahead, so it must not be saved.
- * Mirrors disruptions.ts#acceptedFindings.
+ * plan it was edited from) already had on the same days, which now carry no more than they did. Null when it breaks a
+ * limit in days still ahead, so it must not be saved. Mirrors disruptions.ts#acceptedFindings.
  */
 fun acceptedFindings(
     plan: TrainingPlan,
@@ -791,11 +834,26 @@ fun acceptedFindings(
 ): List<AcceptedFinding>? {
     val today = DateKeys.toDateKey(asOf)
     val ran = ranEntries(plan, progress)
-    fun errors(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR }
-    fun key(v: GuardrailViolation) = v.rule to v.weekNumber
-    val had = before?.let { errors(it).map(::key).toSet() }.orEmpty()
+    // What an earlier edit had accepted never excuses this one.
+    val fresh = ctx.copy(accepted = null)
+    fun errors(p: TrainingPlan) = validatePlan(p, fresh).violations.filter { it.severity == ERROR }
+    val had = before?.let { errors(it).map(::findingKey).toSet() }.orEmpty()
+
+    fun excused(v: GuardrailViolation): Boolean {
+        val week = v.weekNumber ?: return false
+        val known = before != null && findingKey(v) in had && noHeavier(before, plan, v)
+        return when {
+            !known && !aboutHistory(plan, v, today, ran) -> false
+
+            // A long run already done must not hide one still ahead.
+            v.rule != RULE_LONG || !longRunAhead(plan, week, today, ran) -> true
+
+            else -> before != null &&
+                longestAheadSec(plan, week, today, ran) <= longestAheadSec(before, week, today, ran) + LOAD_EPS
+        }
+    }
     val found = errors(plan)
-    if (found.any { it.weekNumber == null || (key(it) !in had && !aboutHistory(plan, it, today, ran)) }) return null
+    if (!found.all(::excused)) return null
     return found.mapNotNull { v -> v.weekNumber?.let { AcceptedFinding(v.rule, it, findingDay(v.message)) } }
 }
 
@@ -816,11 +874,11 @@ internal fun finalize(
     var plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf))
     val already = validatePlan(baseline, ctx).violations
         .filter { it.severity == ERROR }
-        .map { "${it.rule}|${it.weekNumber ?: ""}" }
+        .map(::findingKey)
         .toSet()
 
     fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean =
-        "${v.rule}|${v.weekNumber ?: ""}" in already || aboutHistory(p, v, asOf, ran)
+        findingKey(v) in already || aboutHistory(p, v, asOf, ran)
 
     fun actionable(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR && !onHistory(p, it) }
 

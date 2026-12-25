@@ -68,6 +68,8 @@
     <string name="session_shorten_title">How long do you have?</string>
     <string name="session_shorten_hint">The key part stays for as long as it fits.</string>
     <string name="session_shorten_to">%1$d minutes</string>
+    <string name="session_move_lost">If your plan is rebuilt later, this move is lost.</string>
+    <string name="session_edit_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the change on the plan as it is now.</string>
     <string name="session_edit_checking">Checking it against your plan…</string>
     <string name="session_edit_fits">It fits</string>
     <string name="session_edit_adjusted">It fits, with some easing</string>
@@ -79,5 +81,5 @@
     <string name="session_edited">Plan changed</string>
     <string name="session_undo">Undo</string>
     <string name="session_undone">Your plan is back as it was</string>
-    <string name="session_plan_changed">Your plan changed in the meantime. Try again.</string>
+    <string name="session_plan_changed">Your plan changed in the meantime. Look at the change again.</string>
 </resources>

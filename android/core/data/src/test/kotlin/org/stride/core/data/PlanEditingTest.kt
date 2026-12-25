@@ -167,6 +167,20 @@ class PlanEditingTest {
     }
 
     @Test
+    fun wipingTheAppDropsTheKeptDeletedPlan() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        env.plan()
+        editing.delete()
+        assertTrue(editing.canRestoreDeleted.first())
+
+        env.plans.wipe()
+        assertFalse(editing.canRestoreDeleted.first())
+        assertNull(editing.restoreDeleted())
+        assertNull(env.plans.current())
+    }
+
+    @Test
     fun theWeekAndSessionFollowThePlan() = runTest(UnconfinedTestDispatcher()) {
         val env = env()
         val editing = editing(env)

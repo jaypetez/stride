@@ -21,6 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -38,6 +39,7 @@ import org.stride.core.data.healthconnect.HealthSyncOutcome
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncProgress
+import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.datastore.HealthConnectCursor
@@ -350,12 +352,14 @@ class HealthConnectSyncerTest {
         val phoneId = HealthImport.activityId("phone")
         env.db.raceDao().upsertOverride(RaceOverrideEntity(phoneId, "confirmed", "2026-10-27T08:00:00Z"))
         env.db.runFeelDao().upsert(RunFeelEntity(phoneId, 7, null, "2026-10-27T08:00:00Z"))
+        env.db.fuelDao().upsertLog(FuelLogEntity("f", "2026-10-26", 30.0, 20.0, 20.0, "good", null, phoneId, null, null))
         client.putRun()
         client.put(heartRateSpeed("speed-1"))
         assertEquals(0, env.read().newRuns, "it was already there")
         assertEquals(listOf(run), env.runs().map { it.id })
         assertEquals(listOf(run), env.db.raceDao().allOverrides().map { it.activityId }, "the user's answer moves over")
         assertEquals(listOf(run to 7), env.db.runFeelDao().all().map { it.activityId to it.effort }, "and so does how it felt")
+        assertEquals(run, env.db.fuelDao().observeLog().first().single().activityId, "and what was taken on it")
 
         // Both again, as after an expired token: still the same one.
         client.expireTokens()

@@ -14,6 +14,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.QUALITY_TYPES
@@ -96,6 +98,31 @@ class SessionViewModelTest {
             assertEquals(title, there.session.title)
             vm.undoEdit()
             assertEquals(title, awaitModel { it.date == date }.session.title)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The plan changed since the preview: nothing is saved, and the same change is shown on the plan as it is now. */
+    @Test
+    fun aPlanChangedMeanwhileShowsAFreshPreview() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.qualityDay()
+        val vm = fx.viewModel(date)
+        vm.uiState.test {
+            val minutes = awaitModel().shorterMinutes
+            vm.openEdit(SessionEditKind.SHORTEN)
+            vm.previewShorter(minutes.last())
+            var state = awaitItem()
+            while (state.edit?.preview == null) state = awaitItem()
+            val other = assertNotNull(fx.planEditing.preview(PlanEditRequest.Shorten(date, minutes.first().toDouble())))
+            assertIs<PlanSaveResult.Saved>(fx.planEditing.apply(other))
+            val changed = fx.plans.current()
+            vm.effects.test {
+                vm.applyEdit()
+                assertEquals(SessionEffect.PlanChanged, awaitItem())
+            }
+            while (state.edit?.planChanged != true || state.edit?.preview == null) state = awaitItem()
+            assertEquals(changed, fx.plans.current(), "never saved without asking again")
             cancelAndIgnoreRemainingEvents()
         }
     }

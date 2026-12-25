@@ -43,7 +43,6 @@ import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayLastRun
-import org.stride.core.shared.today.allows
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.planAfterCheckIns
@@ -87,7 +86,13 @@ class TodayRepository @Inject constructor(
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /** The plan, today's view of it and what is done. */
-    private class PlanNow(val saved: SavedPlan, val today: TodayAdaptation?, val progress: PlanProgress?, val pain: PainDraft?)
+    private class PlanNow(
+        val saved: SavedPlan,
+        val today: TodayAdaptation?,
+        val progress: PlanProgress?,
+        val pain: PainDraft?,
+        val illness: IllnessKind
+    )
 
     // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
     // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
@@ -112,7 +117,8 @@ class TodayRepository @Inject constructor(
         }
     }
 
-    private val planNow: Flow<PlanNow> = combine(plans.saved, adaptedToday, progress.progress, pain, ::PlanNow)
+    private val planNow: Flow<PlanNow> =
+        combine(plans.saved, adaptedToday, progress.progress, pain, adaptation.illness, ::PlanNow)
 
     /** Today, again whenever the data, the plan, a check-in, the settings or the date changes. */
     fun observe(): Flow<TodaySnapshot> = combine(
@@ -121,14 +127,13 @@ class TodayRepository @Inject constructor(
         wellness.observeLatest(),
         prefs.settings,
         planNow
-    ) { today, all, latest, settings, plan ->
+    ) { insight, all, latest, settings, plan ->
+        val today = insight.after(plan.illness)
         val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
-        // Read here, not from [today]: the insights take a moment to follow an answer.
-        val illness = adaptation.illnessToday()
-        val data = today.toTodayData(adapted, latest, illness).copy(
+        val data = today.toTodayData(adapted, latest, plan.illness).copy(
             // Unlike the widget and the morning report, Today says what the check-in still allows, and why.
-            nextWorkout = today.nextWorkout?.takeIf(illness::allows),
+            nextWorkout = today.nextWorkout,
             isEmpty = all.isEmpty() && today.form == null,
             // Known before today's session is, so a plan is never passed over for the suggestion.
             hasPlan = plan.saved is SavedPlan.Ready,
@@ -148,7 +153,7 @@ class TodayRepository @Inject constructor(
         )
     }.flowOn(dispatcher)
 
-    /** The illness check-in (PLAN-064). It holds for the rest of the day, with a plan or without. */
+    /** The illness check-in (PLAN-064). It holds with a plan or without. */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: checkInWithoutPlan(symptom)
 
     /**

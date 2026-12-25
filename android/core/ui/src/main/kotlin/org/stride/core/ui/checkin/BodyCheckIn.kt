@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.theme.StrideTone
+import org.stride.core.designsystem.theme.textColor
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.science.plan.PainArea
@@ -59,7 +61,9 @@ data class PainState(
     val failed: Boolean = false,
     val applying: Boolean = false,
     /** The eased plan was saved. */
-    val applied: Boolean = false
+    val applied: Boolean = false,
+    /** The plan changed since the last advice, so nothing was saved and this advice is new. */
+    val planChanged: Boolean = false
 )
 
 /** How long the pain has been there, as the days before today the engine counts from. */
@@ -174,12 +178,22 @@ private fun PainAdvice(advice: PainCheckIn, state: PainState, onApply: () -> Uni
         when {
             state.applied -> Text(stringResource(R.string.checkin_pain_applied), style = MaterialTheme.typography.labelLarge)
 
-            advice.canApply -> StrideButton(
-                text = stringResource(R.string.checkin_pain_apply),
-                onClick = onApply,
-                loading = state.applying,
-                modifier = Modifier.fillMaxWidth().testTag("checkin.pain.apply")
-            )
+            advice.canApply -> {
+                if (state.planChanged) {
+                    Text(
+                        text = stringResource(R.string.checkin_pain_plan_changed),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = StrideTone.Caution.textColor(),
+                        modifier = Modifier.testTag("checkin.pain.changed").semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+                StrideButton(
+                    text = stringResource(R.string.checkin_pain_apply),
+                    onClick = onApply,
+                    loading = state.applying,
+                    modifier = Modifier.fillMaxWidth().testTag("checkin.pain.apply")
+                )
+            }
         }
     }
 }

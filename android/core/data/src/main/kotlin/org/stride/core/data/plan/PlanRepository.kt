@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -108,10 +109,9 @@ sealed interface SavedPlan {
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
 
 /**
- * Today's pain check-in (RVP-055), kept through a sync and a restart so the session it rules out never comes back the
- * same day. [report] has no note: the athlete's own words are never stored. An illness is in [CheckInStore].
+ * Today's pain check-in (RVP-055), so the session it rules out does not come back with a sync. It is only in memory:
+ * whether a health answer may be saved on the phone is not decided (#1135).
  */
-@Serializable
 data class DayPain(
     val date: String,
     val report: PainReport,
@@ -211,28 +211,18 @@ class PlanRepository @Inject constructor(
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
 
-    /** The demo athlete's answer; the real one is never touched by it. */
-    private val demoPain = MutableStateFlow<DayPain?>(null)
+    /** Today's answers, the demo athlete's apart from the real one's. */
+    private val pains = MutableStateFlow<Map<Boolean, DayPain>>(emptyMap())
 
     /** Today's pain check-in, with a plan or without; null when none was given today. */
-    val pain: Flow<DayPain?> = combine(dataStore.data, holder.current, demoPain, clock.dates()) { p, _, demo, _ ->
-        val given = if (holder.isDemo) demo else p[PAIN]?.let(::readPain)
-        given?.takeIf { it.date == clock.today().toString() }
+    val pain: Flow<DayPain?> = combine(pains, holder.current, clock.dates()) { given, _, _ ->
+        given[holder.isDemo]?.takeIf { it.date == clock.today().toString() }
     }.distinctUntilChanged()
 
-    private fun readPain(raw: String): DayPain? =
-        runCatching { json.decodeFromString(DayPain.serializer(), raw) }
-            .onFailure { StrideLog.w(TAG, "today's pain check-in does not decode", it) }
-            .getOrNull()
-
     /** Keeps today's [report], without its note; [applied] once the eased plan is saved. */
-    suspend fun keepPain(report: PainReport, applied: Boolean = false) {
+    fun keepPain(report: PainReport, applied: Boolean = false) {
         val next = DayPain(clock.today().toString(), report.copy(note = null), applied)
-        if (holder.isDemo) {
-            demoPain.value = next
-        } else {
-            dataStore.edit { it[PAIN] = json.encodeToString(DayPain.serializer(), next) }
-        }
+        pains.update { it + (holder.isDemo to next) }
     }
 
     /**
@@ -371,7 +361,10 @@ class PlanRepository @Inject constructor(
     }
 
     /** Deletes the plan for good, with any copy kept by [deleteForUndo]. */
-    suspend fun delete() = writes.withLock {
+    suspend fun delete() = writes.withLock { erase() }
+
+    /** [delete] without the lock, for callers that hold it. */
+    private suspend fun erase() {
         val db = holder.db
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, null)
@@ -385,9 +378,10 @@ class PlanRepository @Inject constructor(
         db.planProgressDao().clearAll()
     }
 
-    /** "Delete all data": the plan and any kept copy of an unreadable one. */
-    suspend fun wipe() {
-        delete()
+    /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
+    suspend fun wipe() = writes.withLock {
+        erase()
+        pains.value = emptyMap()
         dataStore.edit { it.clear() }
     }
 
@@ -454,7 +448,6 @@ class PlanRepository @Inject constructor(
         const val FILE_NAME = "stride_plan"
         private const val TAG = "PlanRepository"
         private val PLAN = stringPreferencesKey("plan_json")
-        private val PAIN = stringPreferencesKey("day_pain")
 
         /** The raw text of a plan that could not be read. */
         private val UNREADABLE = stringPreferencesKey("plan_unreadable")

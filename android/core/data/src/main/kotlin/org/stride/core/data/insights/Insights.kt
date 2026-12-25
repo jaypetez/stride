@@ -28,8 +28,6 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.PrefsCheckInStore
-import org.stride.core.data.plan.illness
 import org.stride.core.data.readiness.recoverySources
 import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.repository.observeRaceEdits
@@ -116,7 +114,7 @@ data class TodayInsights(
     val acwrFlag: AcwrFlag?,
     val thisWeek: WeeklyVolume,
     val lastWeek: WeeklyVolume,
-    /** The suggestion, null when there is none or today's check-in rules it out ([illness]). */
+    /** The suggestion, null when there is none. Show it only [after] today's check-in. */
     val nextWorkout: WorkoutSuggestion?,
     /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
     val readiness: Readiness? = null,
@@ -126,13 +124,15 @@ data class TodayInsights(
      */
     val readinessInput: ReadinessV2Input = ReadinessV2Input(today, emptyList(), emptyList()),
     val suggestedWorkout: WorkoutSuggestion? = null,
-    /** What today's check-in described; its rules already hold for [nextWorkout] and [suggestedWorkout]. */
-    val illness: IllnessKind = IllnessKind.NONE,
     /** Total and running load side by side; null without any load. */
     val load: LoadOverview? = null,
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
     val runSpike: RunSpike? = null
-)
+) {
+    /** The same day without a suggestion that a check-in of [illness] rules out. */
+    fun after(illness: IllnessKind): TodayInsights =
+        copy(nextWorkout = nextWorkout?.takeIf(illness::allows), suggestedWorkout = suggestedWorkout?.takeIf(illness::allows))
+}
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
 typealias RestingHrInsights = org.stride.core.shared.fitness.RestingHrInsights
@@ -183,8 +183,6 @@ class InsightsRepository @Inject constructor(
     private val plans: PlanRepository,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    private val checkIns = PrefsCheckInStore(prefs)
-
     /**
      * Today's insights, recomputed when activities, the daily series or settings change, and
      * when the local date changes (a screen left open past midnight, AUD-031). A sync writes
@@ -340,7 +338,6 @@ class InsightsRepository @Inject constructor(
             )
             proposeNextWorkout(context, profile)
         }
-        val illness = checkIns.illness(holder.isDemo, today.toString())
         return TodayInsights(
             today = today.toString(),
             form = latest,
@@ -350,11 +347,10 @@ class InsightsRepository @Inject constructor(
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
             // Readiness v2 only keeps or eases the suggestion.
-            nextWorkout = eased(suggested, readinessInput)?.takeIf(illness::allows),
+            nextWorkout = eased(suggested, readinessInput),
             readiness = ready,
             readinessInput = readinessInput,
-            suggestedWorkout = suggested?.takeIf(illness::allows),
-            illness = illness,
+            suggestedWorkout = suggested,
             load = load,
             runSpike = runSpike(sportLoads, profile.units, today.toString())
         )

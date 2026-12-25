@@ -61,6 +61,18 @@ class DatabaseHolder(
         jobs.forEach { it.join() }
     }
 
+    /** Runs [block] on the real database; while demo mode is active that is a second one, closed again afterwards. */
+    suspend fun <T> withReal(block: suspend (StrideDatabase) -> T): T {
+        if (!isDemo) return block(db)
+        awaitRetired()
+        val real = factory(false)
+        return try {
+            block(real)
+        } finally {
+            real.close()
+        }
+    }
+
     companion object {
         /** Long enough for an in-flight query or recompute step to finish on the old database. */
         const val RETIRE_DELAY_MS = 2_000L
@@ -83,7 +95,7 @@ class DatabaseHolder(
         fun forContext(context: Context, initialDemo: Boolean, closeScope: CoroutineScope? = null): DatabaseHolder = DatabaseHolder(
             factory = { demo ->
                 Room.databaseBuilder(context, StrideDatabase::class.java, if (demo) StrideDatabase.DEMO_NAME else StrideDatabase.NAME)
-                    .addMigrations(*MIGRATIONS)
+                    .apply { MIGRATIONS.forEach { addMigrations(it) } }
                     .build()
             },
             initialDemo = initialDemo,

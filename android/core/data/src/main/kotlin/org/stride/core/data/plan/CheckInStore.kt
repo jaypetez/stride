@@ -1,14 +1,10 @@
 package org.stride.core.data.plan
 
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import javax.inject.Singleton
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.classifyIllness
-
-/** What [CheckInStore] holds for [today] in [demo] mode or not, as the safety layer classifies it. */
-suspend fun CheckInStore.illness(demo: Boolean, today: String): IllnessKind =
-    classifyIllness(read(demo)?.takeIf { it.date == today }?.let { checkInNote(it.symptom) })
 
 /** The answer to today's check-in, and the day (YYYY-MM-DD) it was given: it holds for that day only. */
 data class DayCheckIn(val date: String, val symptom: CheckInSymptom)
@@ -21,17 +17,26 @@ interface CheckInStore {
     suspend fun read(demo: Boolean): DayCheckIn?
 
     suspend fun write(checkIn: DayCheckIn, demo: Boolean)
+
+    /** "Delete all data". */
+    suspend fun forget()
 }
 
-/** For tests: lasts as long as the object. */
-class InMemoryCheckInStore : CheckInStore {
-    private val answers = mutableMapOf<Boolean, DayCheckIn>()
+/**
+ * The app's store: an answer lasts as long as the process, so "Your answer is not saved" is true. Saving it, and for how
+ * long it holds, is an open decision (#1135); [PrefsCheckInStore] is ready for it, with the sheet's `checkin_not_saved`.
+ */
+@Singleton
+class InMemoryCheckInStore @Inject constructor() : CheckInStore {
+    private val answers = ConcurrentHashMap<Boolean, DayCheckIn>()
 
     override suspend fun read(demo: Boolean): DayCheckIn? = answers[demo]
 
     override suspend fun write(checkIn: DayCheckIn, demo: Boolean) {
         answers[demo] = checkIn
     }
+
+    override suspend fun forget() = answers.clear()
 }
 
 /**
@@ -48,6 +53,8 @@ class PrefsCheckInStore @Inject constructor(private val prefs: UserPreferences) 
         val value = "${checkIn.date}$SEPARATOR${checkIn.symptom.name}"
         prefs.setCheckIn(value.takeIf { checkIn.symptom != CheckInSymptom.NONE }, demo)
     }
+
+    override suspend fun forget() = listOf(true, false).forEach { prefs.setCheckIn(null, it) }
 
     private companion object {
         const val SEPARATOR = "|"

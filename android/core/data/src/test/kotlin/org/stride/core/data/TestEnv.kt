@@ -14,7 +14,7 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.PrefsCheckInStore
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncSources
@@ -56,7 +56,9 @@ class TestEnv(
     )
     val progress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
 
-    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, PrefsCheckInStore(prefs))
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, checkIns)
 
     fun syncer(client: GarminClient) =
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
