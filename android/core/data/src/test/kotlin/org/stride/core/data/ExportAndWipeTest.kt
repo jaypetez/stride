@@ -1,10 +1,14 @@
 package org.stride.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -26,18 +31,26 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.entity.FuelProductEntity
 import org.stride.core.database.entity.RaceChecklistEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.export.DataExport
+import org.stride.core.shared.export.StrideExport
 import org.stride.core.shared.morning.MorningReport
 
 /** Settings → Export (no key material, everything else present) and Delete all data (MVP-021). */
@@ -107,8 +120,12 @@ class ExportAndWipeTest {
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.put(AccessToken(TOKEN, Long.MAX_VALUE))
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
+        val run = env.db.activityDao().allChronological().first().id
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(run, 7, "Heavy legs")
 
-        val json = DataExporter(env.holder, env.prefs, env.clock, dispatcher).exportJson()
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
+
+        val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
 
         listOf(GARMIN_KEY, TOKEN, ANTHROPIC_KEY, GARMIN_KEY.reversed(), "api_key", "apiKey", "token").forEach {
             assertFalse(json.contains(it, ignoreCase = true), "export must not contain $it")
@@ -121,7 +138,35 @@ class ExportAndWipeTest {
         assertTrue("activity" in first && "metrics" in first && "laps" in first)
         assertTrue(root.getValue("wellness").jsonArray.isNotEmpty())
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
+        val report = root.getValue("selfReports").jsonArray.single().jsonObject
+        assertEquals(listOf("4", "2", "3"), listOf("energy", "soreness", "stress").map { report.getValue(it).toString() })
         assertTrue(json.contains("\"Ada\""))
+        val feel = root.getValue("runFeels").jsonArray.single().jsonObject
+        assertEquals(
+            listOf("$run", "7", "Heavy legs"),
+            listOf("activityId", "effort", "note").map {
+                feel.getValue(it).jsonPrimitive.content
+            }
+        )
+    }
+
+    @Test
+    fun exportHoldsThePlanItsMarksAndAnUnreadablePlansText() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, UnconfinedTestDispatcher(testScheduler))
+        assertFalse(exporter.exportJson().contains("\"plan\""), "no plan, no entry")
+
+        val plan = assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8))).plan
+        val day = plan.weeks.first().days.first { d -> d.sessions.any { it.type != WorkoutType.REST } }
+        val key = "${day.date}.${day.sessions.indexOfFirst { it.type != WorkoutType.REST }}"
+        env.progress.mark(key, PlanProgressAction.DONE)
+
+        val export = DataExport.JSON.decodeFromString(StrideExport.serializer(), exporter.exportJson())
+        val exported = assertNotNull(export.plan)
+        assertEquals(plan, exported.plan)
+        assertEquals(env.plans.current()?.context, exported.context)
+        assertEquals(listOf(key), exported.progress?.overrides?.map { it.key })
+        assertNull(export.unreadablePlan)
     }
 
     @Test
@@ -135,13 +180,17 @@ class ExportAndWipeTest {
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(1, 7, "Heavy legs")
         env.prefs.setCoachEnabled(true)
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
 
+        val planStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "plan.preferences_pb") }
+        planStore.edit { it[stringPreferencesKey("plan_json")] = "not a plan" }
         val plans = org.stride.core.data.plan.PlanRepository(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "plan.preferences_pb") },
+            planStore,
             env.holder,
             env.prefs,
             env.clock,
@@ -165,10 +214,13 @@ class ExportAndWipeTest {
             dispatcher
         ).wipeEverything()
         kotlin.test.assertNull(plans.plan.first())
+        assertTrue(planStore.data.first().asMap().isEmpty(), "nor a kept copy of an unreadable plan")
 
         val db = env.db
         assertEquals(0, db.activityDao().count())
         assertTrue(db.wellnessDao().all().isEmpty())
+        assertTrue(db.selfReportDao().all().isEmpty())
+        assertTrue(db.runFeelDao().all().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.syncStateDao().get())

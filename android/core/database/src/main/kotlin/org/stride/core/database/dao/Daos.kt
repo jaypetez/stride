@@ -14,12 +14,15 @@ import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
 import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
+import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.RoutePolylineRow
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
+import org.stride.core.database.entity.TimeTrialEntity
 
 @Dao
 interface ActivityDao {
@@ -266,6 +269,38 @@ interface RaceDao {
     suspend fun moveOverride(fromId: Long, toId: Long)
 }
 
+/** What the athlete typed in for the VDOT resolver: time trials and race conditions. */
+@Dao
+interface RaceInputDao {
+    @Query("SELECT * FROM time_trial ORDER BY date DESC, created_at DESC")
+    fun observeTimeTrials(): Flow<List<TimeTrialEntity>>
+
+    @Query("SELECT * FROM time_trial ORDER BY date ASC, id ASC")
+    suspend fun allTimeTrials(): List<TimeTrialEntity>
+
+    @Upsert
+    suspend fun upsertTimeTrial(trial: TimeTrialEntity)
+
+    @Query("DELETE FROM time_trial WHERE id = :id")
+    suspend fun deleteTimeTrial(id: String)
+
+    @Query("SELECT * FROM race_conditions")
+    fun observeConditions(): Flow<List<RaceConditionsEntity>>
+
+    @Query("SELECT * FROM race_conditions ORDER BY activity_id ASC")
+    suspend fun allConditions(): List<RaceConditionsEntity>
+
+    @Upsert
+    suspend fun upsertConditions(conditions: RaceConditionsEntity)
+
+    @Query("DELETE FROM race_conditions WHERE activity_id = :activityId")
+    suspend fun deleteConditions(activityId: Long)
+
+    /** Keeps the conditions when another record of the same run replaces [fromId]; those on [toId] itself win. */
+    @Query("UPDATE OR IGNORE race_conditions SET activity_id = :toId WHERE activity_id = :fromId")
+    suspend fun moveConditions(fromId: Long, toId: Long)
+}
+
 /** The PR ledger of per-activity segment efforts (RACE-016). */
 @Dao
 interface BestEffortDao {
@@ -350,3 +385,25 @@ interface PlanProgressDao {
 
 /** SQLite's default bound-parameter limit on older Android versions. */
 private const val MAX_SQL_ARGS = 900
+
+/** The daily "how do you feel" answers (one row per day). */
+@Dao
+interface SelfReportDao {
+    @Upsert
+    suspend fun upsert(report: SelfReportEntity)
+
+    @Query("DELETE FROM self_report WHERE date = :date")
+    suspend fun delete(date: String)
+
+    @Query("SELECT * FROM self_report WHERE date = :date")
+    fun observe(date: String): Flow<SelfReportEntity?>
+
+    @Query("SELECT * FROM self_report ORDER BY date DESC LIMIT 1")
+    fun observeLatest(): Flow<SelfReportEntity?>
+
+    @Query("SELECT * FROM self_report WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun between(from: String, to: String): List<SelfReportEntity>
+
+    @Query("SELECT * FROM self_report ORDER BY date")
+    suspend fun all(): List<SelfReportEntity>
+}

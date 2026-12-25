@@ -1,0 +1,2703 @@
+{
+  "cases": [
+    {
+      "fn": "splitLoads",
+      "input": {
+        "rows": [
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "a0",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 30
+          },
+          {
+            "date": "2026-05-02",
+            "distanceM": 7020,
+            "durationSec": 2410,
+            "id": "a1",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "id": "a2",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 84
+          },
+          {
+            "date": "2026-05-04",
+            "distanceM": 7060,
+            "durationSec": 2430,
+            "id": "a3",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-05-05",
+            "distanceM": 7080,
+            "durationSec": 2440,
+            "id": "a4",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 35
+          },
+          {
+            "date": "2026-05-07",
+            "distanceM": 7120,
+            "durationSec": 2460,
+            "id": "a6",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 49
+          },
+          {
+            "date": "2026-05-08",
+            "distanceM": 7140,
+            "durationSec": 2470,
+            "id": "a7",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 33
+          },
+          {
+            "date": "2026-05-09",
+            "distanceM": 7160,
+            "durationSec": 2480,
+            "id": "a8",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "id": "a9",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 87
+          },
+          {
+            "date": "2026-05-11",
+            "distanceM": 7200,
+            "durationSec": 2500,
+            "id": "a10",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-05-12",
+            "distanceM": 7220,
+            "durationSec": 2510,
+            "id": "a11",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 38
+          },
+          {
+            "date": "2026-05-14",
+            "distanceM": 7260,
+            "durationSec": 2530,
+            "id": "a13",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 52
+          },
+          {
+            "date": "2026-05-15",
+            "distanceM": 7280,
+            "durationSec": 2540,
+            "id": "a14",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 36
+          },
+          {
+            "date": "2026-05-16",
+            "distanceM": 7300,
+            "durationSec": 2550,
+            "id": "a15",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "id": "a16",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 90
+          },
+          {
+            "date": "2026-05-18",
+            "distanceM": 7340,
+            "durationSec": 2570,
+            "id": "a17",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 34
+          },
+          {
+            "date": "2026-05-19",
+            "distanceM": 7360,
+            "durationSec": 2580,
+            "id": "a18",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 41
+          },
+          {
+            "date": "2026-05-21",
+            "distanceM": 7400,
+            "durationSec": 2600,
+            "id": "a20",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 32
+          },
+          {
+            "date": "2026-05-22",
+            "distanceM": 7420,
+            "durationSec": 2610,
+            "id": "a21",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 39
+          },
+          {
+            "date": "2026-05-23",
+            "distanceM": 7440,
+            "durationSec": 2620,
+            "id": "a22",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "id": "a23",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 70
+          },
+          {
+            "date": "2026-05-25",
+            "distanceM": 7480,
+            "durationSec": 2640,
+            "id": "a24",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-26",
+            "distanceM": 7500,
+            "durationSec": 2650,
+            "id": "a25",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 44
+          },
+          {
+            "date": "2026-05-28",
+            "distanceM": 7540,
+            "durationSec": 2670,
+            "id": "a27",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 35
+          },
+          {
+            "date": "2026-05-29",
+            "distanceM": 7560,
+            "durationSec": 2680,
+            "id": "a28",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 42
+          },
+          {
+            "date": "2026-05-30",
+            "distanceM": 7580,
+            "durationSec": 2690,
+            "id": "a29",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "id": "a30",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 73
+          },
+          {
+            "date": "2026-06-01",
+            "distanceM": 7620,
+            "durationSec": 2710,
+            "id": "a31",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-06-02",
+            "distanceM": 7640,
+            "durationSec": 2720,
+            "id": "a32",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 47
+          },
+          {
+            "date": "2026-06-04",
+            "distanceM": 7680,
+            "durationSec": 2740,
+            "id": "a34",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 38
+          },
+          {
+            "date": "2026-06-05",
+            "distanceM": 7700,
+            "durationSec": 2750,
+            "id": "a35",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 45
+          },
+          {
+            "date": "2026-06-06",
+            "distanceM": 7720,
+            "durationSec": 2760,
+            "id": "a36",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          },
+          {
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "id": "a37",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 76
+          },
+          {
+            "date": "2026-06-08",
+            "distanceM": 7760,
+            "durationSec": 2780,
+            "id": "a38",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-06-09",
+            "distanceM": 7780,
+            "durationSec": 2790,
+            "id": "a39",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 50
+          },
+          {
+            "date": "2026-06-11",
+            "distanceM": 7820,
+            "durationSec": 2810,
+            "id": "a41",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 41
+          },
+          {
+            "date": "2026-06-12",
+            "distanceM": 7840,
+            "durationSec": 2820,
+            "id": "a42",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 48
+          },
+          {
+            "date": "2026-06-13",
+            "distanceM": 7860,
+            "durationSec": 2830,
+            "id": "a43",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 32
+          },
+          {
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "id": "a44",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 79
+          },
+          {
+            "date": "2026-06-15",
+            "distanceM": 7900,
+            "durationSec": 2850,
+            "id": "a45",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-06-16",
+            "distanceM": 7920,
+            "durationSec": 2860,
+            "id": "a46",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 30
+          },
+          {
+            "date": "2026-06-18",
+            "distanceM": 7960,
+            "durationSec": 2880,
+            "id": "a48",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 44
+          },
+          {
+            "date": "2026-06-19",
+            "distanceM": 7980,
+            "durationSec": 2890,
+            "id": "a49",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-06-20",
+            "distanceM": 8000,
+            "durationSec": 2900,
+            "id": "a50",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 35
+          },
+          {
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "id": "a51",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 82
+          },
+          {
+            "date": "2026-06-22",
+            "distanceM": 8040,
+            "durationSec": 2920,
+            "id": "a52",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-06-23",
+            "distanceM": 8060,
+            "durationSec": 2930,
+            "id": "a53",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 33
+          },
+          {
+            "date": "2026-06-25",
+            "distanceM": 8100,
+            "durationSec": 2950,
+            "id": "a55",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 47
+          },
+          {
+            "date": "2026-06-26",
+            "distanceM": 8120,
+            "durationSec": 2960,
+            "id": "a56",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-06-27",
+            "distanceM": 8140,
+            "durationSec": 2970,
+            "id": "a57",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 38
+          },
+          {
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "id": "a58",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 85
+          },
+          {
+            "date": "2026-06-29",
+            "distanceM": 8180,
+            "durationSec": 2990,
+            "id": "a59",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          }
+        ]
+      },
+      "name": "60 days of runs, rides and walks",
+      "output": {
+        "running": [
+          {
+            "activityIds": ["a0"],
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "method": "rtss",
+            "tss": 30
+          },
+          {
+            "activityIds": ["a1"],
+            "date": "2026-05-02",
+            "distanceM": 7020,
+            "durationSec": 2410,
+            "method": "rtss",
+            "tss": 37
+          },
+          {
+            "activityIds": ["a3"],
+            "date": "2026-05-04",
+            "distanceM": 7060,
+            "durationSec": 2430,
+            "method": "rtss",
+            "tss": 51
+          },
+          {
+            "activityIds": ["a4"],
+            "date": "2026-05-05",
+            "distanceM": 7080,
+            "durationSec": 2440,
+            "method": "rtss",
+            "tss": 35
+          },
+          {
+            "activityIds": ["a7"],
+            "date": "2026-05-08",
+            "distanceM": 7140,
+            "durationSec": 2470,
+            "method": "rtss",
+            "tss": 33
+          },
+          {
+            "activityIds": ["a8"],
+            "date": "2026-05-09",
+            "distanceM": 7160,
+            "durationSec": 2480,
+            "method": "rtss",
+            "tss": 40
+          },
+          {
+            "activityIds": ["a10"],
+            "date": "2026-05-11",
+            "distanceM": 7200,
+            "durationSec": 2500,
+            "method": "rtss",
+            "tss": 31
+          },
+          {
+            "activityIds": ["a11"],
+            "date": "2026-05-12",
+            "distanceM": 7220,
+            "durationSec": 2510,
+            "method": "rtss",
+            "tss": 38
+          },
+          {
+            "activityIds": ["a14"],
+            "date": "2026-05-15",
+            "distanceM": 7280,
+            "durationSec": 2540,
+            "method": "rtss",
+            "tss": 36
+          },
+          {
+            "activityIds": ["a15"],
+            "date": "2026-05-16",
+            "distanceM": 7300,
+            "durationSec": 2550,
+            "method": "rtss",
+            "tss": 43
+          },
+          {
+            "activityIds": ["a17"],
+            "date": "2026-05-18",
+            "distanceM": 7340,
+            "durationSec": 2570,
+            "method": "rtss",
+            "tss": 34
+          },
+          {
+            "activityIds": ["a18"],
+            "date": "2026-05-19",
+            "distanceM": 7360,
+            "durationSec": 2580,
+            "method": "rtss",
+            "tss": 41
+          },
+          {
+            "activityIds": ["a21"],
+            "date": "2026-05-22",
+            "distanceM": 7420,
+            "durationSec": 2610,
+            "method": "rtss",
+            "tss": 39
+          },
+          {
+            "activityIds": ["a22"],
+            "date": "2026-05-23",
+            "distanceM": 7440,
+            "durationSec": 2620,
+            "method": "rtss",
+            "tss": 46
+          },
+          {
+            "activityIds": ["a24"],
+            "date": "2026-05-25",
+            "distanceM": 7480,
+            "durationSec": 2640,
+            "method": "rtss",
+            "tss": 37
+          },
+          {
+            "activityIds": ["a25"],
+            "date": "2026-05-26",
+            "distanceM": 7500,
+            "durationSec": 2650,
+            "method": "rtss",
+            "tss": 44
+          },
+          {
+            "activityIds": ["a28"],
+            "date": "2026-05-29",
+            "distanceM": 7560,
+            "durationSec": 2680,
+            "method": "rtss",
+            "tss": 42
+          },
+          {
+            "activityIds": ["a29"],
+            "date": "2026-05-30",
+            "distanceM": 7580,
+            "durationSec": 2690,
+            "method": "rtss",
+            "tss": 49
+          },
+          {
+            "activityIds": ["a31"],
+            "date": "2026-06-01",
+            "distanceM": 7620,
+            "durationSec": 2710,
+            "method": "rtss",
+            "tss": 40
+          },
+          {
+            "activityIds": ["a32"],
+            "date": "2026-06-02",
+            "distanceM": 7640,
+            "durationSec": 2720,
+            "method": "rtss",
+            "tss": 47
+          },
+          {
+            "activityIds": ["a35"],
+            "date": "2026-06-05",
+            "distanceM": 7700,
+            "durationSec": 2750,
+            "method": "rtss",
+            "tss": 45
+          },
+          {
+            "activityIds": ["a36"],
+            "date": "2026-06-06",
+            "distanceM": 7720,
+            "durationSec": 2760,
+            "method": "rtss",
+            "tss": 52
+          },
+          {
+            "activityIds": ["a38"],
+            "date": "2026-06-08",
+            "distanceM": 7760,
+            "durationSec": 2780,
+            "method": "rtss",
+            "tss": 43
+          },
+          {
+            "activityIds": ["a39"],
+            "date": "2026-06-09",
+            "distanceM": 7780,
+            "durationSec": 2790,
+            "method": "rtss",
+            "tss": 50
+          },
+          {
+            "activityIds": ["a42"],
+            "date": "2026-06-12",
+            "distanceM": 7840,
+            "durationSec": 2820,
+            "method": "rtss",
+            "tss": 48
+          },
+          {
+            "activityIds": ["a43"],
+            "date": "2026-06-13",
+            "distanceM": 7860,
+            "durationSec": 2830,
+            "method": "rtss",
+            "tss": 32
+          },
+          {
+            "activityIds": ["a45"],
+            "date": "2026-06-15",
+            "distanceM": 7900,
+            "durationSec": 2850,
+            "method": "rtss",
+            "tss": 46
+          },
+          {
+            "activityIds": ["a46"],
+            "date": "2026-06-16",
+            "distanceM": 7920,
+            "durationSec": 2860,
+            "method": "rtss",
+            "tss": 30
+          },
+          {
+            "activityIds": ["a49"],
+            "date": "2026-06-19",
+            "distanceM": 7980,
+            "durationSec": 2890,
+            "method": "rtss",
+            "tss": 51
+          },
+          {
+            "activityIds": ["a50"],
+            "date": "2026-06-20",
+            "distanceM": 8000,
+            "durationSec": 2900,
+            "method": "rtss",
+            "tss": 35
+          },
+          {
+            "activityIds": ["a52"],
+            "date": "2026-06-22",
+            "distanceM": 8040,
+            "durationSec": 2920,
+            "method": "rtss",
+            "tss": 49
+          },
+          {
+            "activityIds": ["a53"],
+            "date": "2026-06-23",
+            "distanceM": 8060,
+            "durationSec": 2930,
+            "method": "rtss",
+            "tss": 33
+          },
+          {
+            "activityIds": ["a56"],
+            "date": "2026-06-26",
+            "distanceM": 8120,
+            "durationSec": 2960,
+            "method": "rtss",
+            "tss": 31
+          },
+          {
+            "activityIds": ["a57"],
+            "date": "2026-06-27",
+            "distanceM": 8140,
+            "durationSec": 2970,
+            "method": "rtss",
+            "tss": 38
+          },
+          {
+            "activityIds": ["a59"],
+            "date": "2026-06-29",
+            "distanceM": 8180,
+            "durationSec": 2990,
+            "method": "rtss",
+            "tss": 52
+          }
+        ],
+        "total": [
+          {
+            "activityIds": ["a0"],
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "method": "rtss",
+            "tss": 30
+          },
+          {
+            "activityIds": ["a1"],
+            "date": "2026-05-02",
+            "distanceM": 7020,
+            "durationSec": 2410,
+            "method": "rtss",
+            "tss": 37
+          },
+          {
+            "activityIds": ["a2"],
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "method": "hrtss",
+            "tss": 84
+          },
+          {
+            "activityIds": ["a3"],
+            "date": "2026-05-04",
+            "distanceM": 7060,
+            "durationSec": 2430,
+            "method": "rtss",
+            "tss": 51
+          },
+          {
+            "activityIds": ["a4"],
+            "date": "2026-05-05",
+            "distanceM": 7080,
+            "durationSec": 2440,
+            "method": "rtss",
+            "tss": 35
+          },
+          {
+            "activityIds": ["a6"],
+            "date": "2026-05-07",
+            "distanceM": 7120,
+            "durationSec": 2460,
+            "method": "duration",
+            "tss": 49
+          },
+          {
+            "activityIds": ["a7"],
+            "date": "2026-05-08",
+            "distanceM": 7140,
+            "durationSec": 2470,
+            "method": "rtss",
+            "tss": 33
+          },
+          {
+            "activityIds": ["a8"],
+            "date": "2026-05-09",
+            "distanceM": 7160,
+            "durationSec": 2480,
+            "method": "rtss",
+            "tss": 40
+          },
+          {
+            "activityIds": ["a9"],
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "method": "hrtss",
+            "tss": 87
+          },
+          {
+            "activityIds": ["a10"],
+            "date": "2026-05-11",
+            "distanceM": 7200,
+            "durationSec": 2500,
+            "method": "rtss",
+            "tss": 31
+          },
+          {
+            "activityIds": ["a11"],
+            "date": "2026-05-12",
+            "distanceM": 7220,
+            "durationSec": 2510,
+            "method": "rtss",
+            "tss": 38
+          },
+          {
+            "activityIds": ["a13"],
+            "date": "2026-05-14",
+            "distanceM": 7260,
+            "durationSec": 2530,
+            "method": "duration",
+            "tss": 52
+          },
+          {
+            "activityIds": ["a14"],
+            "date": "2026-05-15",
+            "distanceM": 7280,
+            "durationSec": 2540,
+            "method": "rtss",
+            "tss": 36
+          },
+          {
+            "activityIds": ["a15"],
+            "date": "2026-05-16",
+            "distanceM": 7300,
+            "durationSec": 2550,
+            "method": "rtss",
+            "tss": 43
+          },
+          {
+            "activityIds": ["a16"],
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "method": "hrtss",
+            "tss": 90
+          },
+          {
+            "activityIds": ["a17"],
+            "date": "2026-05-18",
+            "distanceM": 7340,
+            "durationSec": 2570,
+            "method": "rtss",
+            "tss": 34
+          },
+          {
+            "activityIds": ["a18"],
+            "date": "2026-05-19",
+            "distanceM": 7360,
+            "durationSec": 2580,
+            "method": "rtss",
+            "tss": 41
+          },
+          {
+            "activityIds": ["a20"],
+            "date": "2026-05-21",
+            "distanceM": 7400,
+            "durationSec": 2600,
+            "method": "duration",
+            "tss": 32
+          },
+          {
+            "activityIds": ["a21"],
+            "date": "2026-05-22",
+            "distanceM": 7420,
+            "durationSec": 2610,
+            "method": "rtss",
+            "tss": 39
+          },
+          {
+            "activityIds": ["a22"],
+            "date": "2026-05-23",
+            "distanceM": 7440,
+            "durationSec": 2620,
+            "method": "rtss",
+            "tss": 46
+          },
+          {
+            "activityIds": ["a23"],
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "method": "hrtss",
+            "tss": 70
+          },
+          {
+            "activityIds": ["a24"],
+            "date": "2026-05-25",
+            "distanceM": 7480,
+            "durationSec": 2640,
+            "method": "rtss",
+            "tss": 37
+          },
+          {
+            "activityIds": ["a25"],
+            "date": "2026-05-26",
+            "distanceM": 7500,
+            "durationSec": 2650,
+            "method": "rtss",
+            "tss": 44
+          },
+          {
+            "activityIds": ["a27"],
+            "date": "2026-05-28",
+            "distanceM": 7540,
+            "durationSec": 2670,
+            "method": "duration",
+            "tss": 35
+          },
+          {
+            "activityIds": ["a28"],
+            "date": "2026-05-29",
+            "distanceM": 7560,
+            "durationSec": 2680,
+            "method": "rtss",
+            "tss": 42
+          },
+          {
+            "activityIds": ["a29"],
+            "date": "2026-05-30",
+            "distanceM": 7580,
+            "durationSec": 2690,
+            "method": "rtss",
+            "tss": 49
+          },
+          {
+            "activityIds": ["a30"],
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "method": "hrtss",
+            "tss": 73
+          },
+          {
+            "activityIds": ["a31"],
+            "date": "2026-06-01",
+            "distanceM": 7620,
+            "durationSec": 2710,
+            "method": "rtss",
+            "tss": 40
+          },
+          {
+            "activityIds": ["a32"],
+            "date": "2026-06-02",
+            "distanceM": 7640,
+            "durationSec": 2720,
+            "method": "rtss",
+            "tss": 47
+          },
+          {
+            "activityIds": ["a34"],
+            "date": "2026-06-04",
+            "distanceM": 7680,
+            "durationSec": 2740,
+            "method": "duration",
+            "tss": 38
+          },
+          {
+            "activityIds": ["a35"],
+            "date": "2026-06-05",
+            "distanceM": 7700,
+            "durationSec": 2750,
+            "method": "rtss",
+            "tss": 45
+          },
+          {
+            "activityIds": ["a36"],
+            "date": "2026-06-06",
+            "distanceM": 7720,
+            "durationSec": 2760,
+            "method": "rtss",
+            "tss": 52
+          },
+          {
+            "activityIds": ["a37"],
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "method": "hrtss",
+            "tss": 76
+          },
+          {
+            "activityIds": ["a38"],
+            "date": "2026-06-08",
+            "distanceM": 7760,
+            "durationSec": 2780,
+            "method": "rtss",
+            "tss": 43
+          },
+          {
+            "activityIds": ["a39"],
+            "date": "2026-06-09",
+            "distanceM": 7780,
+            "durationSec": 2790,
+            "method": "rtss",
+            "tss": 50
+          },
+          {
+            "activityIds": ["a41"],
+            "date": "2026-06-11",
+            "distanceM": 7820,
+            "durationSec": 2810,
+            "method": "duration",
+            "tss": 41
+          },
+          {
+            "activityIds": ["a42"],
+            "date": "2026-06-12",
+            "distanceM": 7840,
+            "durationSec": 2820,
+            "method": "rtss",
+            "tss": 48
+          },
+          {
+            "activityIds": ["a43"],
+            "date": "2026-06-13",
+            "distanceM": 7860,
+            "durationSec": 2830,
+            "method": "rtss",
+            "tss": 32
+          },
+          {
+            "activityIds": ["a44"],
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "method": "hrtss",
+            "tss": 79
+          },
+          {
+            "activityIds": ["a45"],
+            "date": "2026-06-15",
+            "distanceM": 7900,
+            "durationSec": 2850,
+            "method": "rtss",
+            "tss": 46
+          },
+          {
+            "activityIds": ["a46"],
+            "date": "2026-06-16",
+            "distanceM": 7920,
+            "durationSec": 2860,
+            "method": "rtss",
+            "tss": 30
+          },
+          {
+            "activityIds": ["a48"],
+            "date": "2026-06-18",
+            "distanceM": 7960,
+            "durationSec": 2880,
+            "method": "duration",
+            "tss": 44
+          },
+          {
+            "activityIds": ["a49"],
+            "date": "2026-06-19",
+            "distanceM": 7980,
+            "durationSec": 2890,
+            "method": "rtss",
+            "tss": 51
+          },
+          {
+            "activityIds": ["a50"],
+            "date": "2026-06-20",
+            "distanceM": 8000,
+            "durationSec": 2900,
+            "method": "rtss",
+            "tss": 35
+          },
+          {
+            "activityIds": ["a51"],
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "method": "hrtss",
+            "tss": 82
+          },
+          {
+            "activityIds": ["a52"],
+            "date": "2026-06-22",
+            "distanceM": 8040,
+            "durationSec": 2920,
+            "method": "rtss",
+            "tss": 49
+          },
+          {
+            "activityIds": ["a53"],
+            "date": "2026-06-23",
+            "distanceM": 8060,
+            "durationSec": 2930,
+            "method": "rtss",
+            "tss": 33
+          },
+          {
+            "activityIds": ["a55"],
+            "date": "2026-06-25",
+            "distanceM": 8100,
+            "durationSec": 2950,
+            "method": "duration",
+            "tss": 47
+          },
+          {
+            "activityIds": ["a56"],
+            "date": "2026-06-26",
+            "distanceM": 8120,
+            "durationSec": 2960,
+            "method": "rtss",
+            "tss": 31
+          },
+          {
+            "activityIds": ["a57"],
+            "date": "2026-06-27",
+            "distanceM": 8140,
+            "durationSec": 2970,
+            "method": "rtss",
+            "tss": 38
+          },
+          {
+            "activityIds": ["a58"],
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "method": "hrtss",
+            "tss": 85
+          },
+          {
+            "activityIds": ["a59"],
+            "date": "2026-06-29",
+            "distanceM": 8180,
+            "durationSec": 2990,
+            "method": "rtss",
+            "tss": 52
+          }
+        ]
+      }
+    },
+    {
+      "fn": "loadOverview",
+      "input": {
+        "asOf": "2026-06-28",
+        "rows": [
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "a0",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 30
+          },
+          {
+            "date": "2026-05-02",
+            "distanceM": 7020,
+            "durationSec": 2410,
+            "id": "a1",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "id": "a2",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 84
+          },
+          {
+            "date": "2026-05-04",
+            "distanceM": 7060,
+            "durationSec": 2430,
+            "id": "a3",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-05-05",
+            "distanceM": 7080,
+            "durationSec": 2440,
+            "id": "a4",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 35
+          },
+          {
+            "date": "2026-05-07",
+            "distanceM": 7120,
+            "durationSec": 2460,
+            "id": "a6",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 49
+          },
+          {
+            "date": "2026-05-08",
+            "distanceM": 7140,
+            "durationSec": 2470,
+            "id": "a7",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 33
+          },
+          {
+            "date": "2026-05-09",
+            "distanceM": 7160,
+            "durationSec": 2480,
+            "id": "a8",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "id": "a9",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 87
+          },
+          {
+            "date": "2026-05-11",
+            "distanceM": 7200,
+            "durationSec": 2500,
+            "id": "a10",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-05-12",
+            "distanceM": 7220,
+            "durationSec": 2510,
+            "id": "a11",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 38
+          },
+          {
+            "date": "2026-05-14",
+            "distanceM": 7260,
+            "durationSec": 2530,
+            "id": "a13",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 52
+          },
+          {
+            "date": "2026-05-15",
+            "distanceM": 7280,
+            "durationSec": 2540,
+            "id": "a14",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 36
+          },
+          {
+            "date": "2026-05-16",
+            "distanceM": 7300,
+            "durationSec": 2550,
+            "id": "a15",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "id": "a16",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 90
+          },
+          {
+            "date": "2026-05-18",
+            "distanceM": 7340,
+            "durationSec": 2570,
+            "id": "a17",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 34
+          },
+          {
+            "date": "2026-05-19",
+            "distanceM": 7360,
+            "durationSec": 2580,
+            "id": "a18",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 41
+          },
+          {
+            "date": "2026-05-21",
+            "distanceM": 7400,
+            "durationSec": 2600,
+            "id": "a20",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 32
+          },
+          {
+            "date": "2026-05-22",
+            "distanceM": 7420,
+            "durationSec": 2610,
+            "id": "a21",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 39
+          },
+          {
+            "date": "2026-05-23",
+            "distanceM": 7440,
+            "durationSec": 2620,
+            "id": "a22",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "id": "a23",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 70
+          },
+          {
+            "date": "2026-05-25",
+            "distanceM": 7480,
+            "durationSec": 2640,
+            "id": "a24",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-26",
+            "distanceM": 7500,
+            "durationSec": 2650,
+            "id": "a25",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 44
+          },
+          {
+            "date": "2026-05-28",
+            "distanceM": 7540,
+            "durationSec": 2670,
+            "id": "a27",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 35
+          },
+          {
+            "date": "2026-05-29",
+            "distanceM": 7560,
+            "durationSec": 2680,
+            "id": "a28",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 42
+          },
+          {
+            "date": "2026-05-30",
+            "distanceM": 7580,
+            "durationSec": 2690,
+            "id": "a29",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "id": "a30",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 73
+          },
+          {
+            "date": "2026-06-01",
+            "distanceM": 7620,
+            "durationSec": 2710,
+            "id": "a31",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-06-02",
+            "distanceM": 7640,
+            "durationSec": 2720,
+            "id": "a32",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 47
+          },
+          {
+            "date": "2026-06-04",
+            "distanceM": 7680,
+            "durationSec": 2740,
+            "id": "a34",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 38
+          },
+          {
+            "date": "2026-06-05",
+            "distanceM": 7700,
+            "durationSec": 2750,
+            "id": "a35",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 45
+          },
+          {
+            "date": "2026-06-06",
+            "distanceM": 7720,
+            "durationSec": 2760,
+            "id": "a36",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          },
+          {
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "id": "a37",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 76
+          },
+          {
+            "date": "2026-06-08",
+            "distanceM": 7760,
+            "durationSec": 2780,
+            "id": "a38",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-06-09",
+            "distanceM": 7780,
+            "durationSec": 2790,
+            "id": "a39",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 50
+          },
+          {
+            "date": "2026-06-11",
+            "distanceM": 7820,
+            "durationSec": 2810,
+            "id": "a41",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 41
+          },
+          {
+            "date": "2026-06-12",
+            "distanceM": 7840,
+            "durationSec": 2820,
+            "id": "a42",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 48
+          },
+          {
+            "date": "2026-06-13",
+            "distanceM": 7860,
+            "durationSec": 2830,
+            "id": "a43",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 32
+          },
+          {
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "id": "a44",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 79
+          },
+          {
+            "date": "2026-06-15",
+            "distanceM": 7900,
+            "durationSec": 2850,
+            "id": "a45",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-06-16",
+            "distanceM": 7920,
+            "durationSec": 2860,
+            "id": "a46",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 30
+          },
+          {
+            "date": "2026-06-18",
+            "distanceM": 7960,
+            "durationSec": 2880,
+            "id": "a48",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 44
+          },
+          {
+            "date": "2026-06-19",
+            "distanceM": 7980,
+            "durationSec": 2890,
+            "id": "a49",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-06-20",
+            "distanceM": 8000,
+            "durationSec": 2900,
+            "id": "a50",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 35
+          },
+          {
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "id": "a51",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 82
+          },
+          {
+            "date": "2026-06-22",
+            "distanceM": 8040,
+            "durationSec": 2920,
+            "id": "a52",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-06-23",
+            "distanceM": 8060,
+            "durationSec": 2930,
+            "id": "a53",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 33
+          },
+          {
+            "date": "2026-06-25",
+            "distanceM": 8100,
+            "durationSec": 2950,
+            "id": "a55",
+            "method": "duration",
+            "sportType": "walk",
+            "tss": 47
+          },
+          {
+            "date": "2026-06-26",
+            "distanceM": 8120,
+            "durationSec": 2960,
+            "id": "a56",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-06-27",
+            "distanceM": 8140,
+            "durationSec": 2970,
+            "id": "a57",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 38
+          },
+          {
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "id": "a58",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 85
+          },
+          {
+            "date": "2026-06-29",
+            "distanceM": 8180,
+            "durationSec": 2990,
+            "id": "a59",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          }
+        ]
+      },
+      "name": "60 days of runs, rides and walks",
+      "output": {
+        "asOf": "2026-06-28",
+        "fatigue": 44.32,
+        "form": -7.91,
+        "other7": 132,
+        "running7": 151,
+        "runningFatigue": 20.56,
+        "runningFitness": 17.42,
+        "runningRatio": {"acuteLoad": 18.34, "acwr": 0.83, "chronicLoad": 22.15, "date": "2026-06-28", "flag": "ok"},
+        "sentence": "Your last 7 days add up to 283 load: 151 from running and 132 from other sports.",
+        "total7": 283
+      }
+    },
+    {
+      "fn": "splitLoads",
+      "input": {
+        "rows": [
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "ride",
+            "method": "rtss",
+            "sportType": "other",
+            "tss": 55
+          },
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "a0",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 30
+          }
+        ]
+      },
+      "name": "a ride and a run on one day",
+      "output": {
+        "running": [
+          {
+            "activityIds": ["a0"],
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "method": "rtss",
+            "tss": 30
+          }
+        ],
+        "total": [
+          {
+            "activityIds": ["ride", "a0"],
+            "date": "2026-05-01",
+            "distanceM": 14000,
+            "durationSec": 4800,
+            "method": "rtss",
+            "tss": 85
+          }
+        ]
+      }
+    },
+    {
+      "fn": "loadOverview",
+      "input": {
+        "asOf": "2026-06-28",
+        "rows": [
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "ride",
+            "method": "rtss",
+            "sportType": "other",
+            "tss": 55
+          },
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "a0",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 30
+          }
+        ]
+      },
+      "name": "a ride and a run on one day",
+      "output": {
+        "asOf": "2026-06-28",
+        "fatigue": 0,
+        "form": 0.51,
+        "other7": 0,
+        "running7": 0,
+        "runningFatigue": 0,
+        "runningFitness": 0.18,
+        "runningRatio": {"acuteLoad": 0, "acwr": 0, "chronicLoad": 0.1, "date": "2026-06-28", "flag": "ok"},
+        "sentence": "No training load in the last 7 days.",
+        "total7": 0
+      }
+    },
+    {
+      "fn": "splitLoads",
+      "input": {
+        "rows": [
+          {
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "id": "a2",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 84
+          },
+          {
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "id": "a9",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 87
+          },
+          {
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "id": "a16",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 90
+          },
+          {
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "id": "a23",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 70
+          },
+          {
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "id": "a30",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 73
+          },
+          {
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "id": "a37",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 76
+          },
+          {
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "id": "a44",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 79
+          },
+          {
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "id": "a51",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 82
+          },
+          {
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "id": "a58",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 85
+          }
+        ]
+      },
+      "name": "rides only: no running load",
+      "output": {
+        "running": [],
+        "total": [
+          {
+            "activityIds": ["a2"],
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "method": "hrtss",
+            "tss": 84
+          },
+          {
+            "activityIds": ["a9"],
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "method": "hrtss",
+            "tss": 87
+          },
+          {
+            "activityIds": ["a16"],
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "method": "hrtss",
+            "tss": 90
+          },
+          {
+            "activityIds": ["a23"],
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "method": "hrtss",
+            "tss": 70
+          },
+          {
+            "activityIds": ["a30"],
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "method": "hrtss",
+            "tss": 73
+          },
+          {
+            "activityIds": ["a37"],
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "method": "hrtss",
+            "tss": 76
+          },
+          {
+            "activityIds": ["a44"],
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "method": "hrtss",
+            "tss": 79
+          },
+          {
+            "activityIds": ["a51"],
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "method": "hrtss",
+            "tss": 82
+          },
+          {
+            "activityIds": ["a58"],
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "method": "hrtss",
+            "tss": 85
+          }
+        ]
+      }
+    },
+    {
+      "fn": "loadOverview",
+      "input": {
+        "asOf": "2026-06-28",
+        "rows": [
+          {
+            "date": "2026-05-03",
+            "distanceM": 0,
+            "durationSec": 2420,
+            "id": "a2",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 84
+          },
+          {
+            "date": "2026-05-10",
+            "distanceM": 0,
+            "durationSec": 2490,
+            "id": "a9",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 87
+          },
+          {
+            "date": "2026-05-17",
+            "distanceM": 0,
+            "durationSec": 2560,
+            "id": "a16",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 90
+          },
+          {
+            "date": "2026-05-24",
+            "distanceM": 0,
+            "durationSec": 2630,
+            "id": "a23",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 70
+          },
+          {
+            "date": "2026-05-31",
+            "distanceM": 0,
+            "durationSec": 2700,
+            "id": "a30",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 73
+          },
+          {
+            "date": "2026-06-07",
+            "distanceM": 0,
+            "durationSec": 2770,
+            "id": "a37",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 76
+          },
+          {
+            "date": "2026-06-14",
+            "distanceM": 0,
+            "durationSec": 2840,
+            "id": "a44",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 79
+          },
+          {
+            "date": "2026-06-21",
+            "distanceM": 0,
+            "durationSec": 2910,
+            "id": "a51",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 82
+          },
+          {
+            "date": "2026-06-28",
+            "distanceM": 0,
+            "durationSec": 2980,
+            "id": "a58",
+            "method": "hrtss",
+            "sportType": "other",
+            "tss": 85
+          }
+        ]
+      },
+      "name": "rides only: no running load",
+      "output": {
+        "asOf": "2026-06-28",
+        "fatigue": 17.54,
+        "form": 0.58,
+        "other7": 85,
+        "running7": 0,
+        "runningFatigue": null,
+        "runningFitness": null,
+        "runningRatio": null,
+        "sentence": "Your last 7 days add up to 85 load: 0 from running and 85 from other sports.",
+        "total7": 85
+      }
+    },
+    {
+      "fn": "splitLoads",
+      "input": {
+        "rows": []
+      },
+      "name": "nothing",
+      "output": {
+        "running": [],
+        "total": []
+      }
+    },
+    {
+      "fn": "loadOverview",
+      "input": {
+        "asOf": "2026-06-28",
+        "rows": []
+      },
+      "name": "nothing",
+      "output": {
+        "asOf": "2026-06-28",
+        "fatigue": null,
+        "form": null,
+        "other7": 0,
+        "running7": 0,
+        "runningFatigue": null,
+        "runningFitness": null,
+        "runningRatio": null,
+        "sentence": "No training load in the last 7 days.",
+        "total7": 0
+      }
+    },
+    {
+      "fn": "loadOverview",
+      "input": {
+        "asOf": "2026-06-25",
+        "rows": [
+          {
+            "date": "2026-05-01",
+            "distanceM": 7000,
+            "durationSec": 2400,
+            "id": "a0",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 30
+          },
+          {
+            "date": "2026-05-02",
+            "distanceM": 7020,
+            "durationSec": 2410,
+            "id": "a1",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-04",
+            "distanceM": 7060,
+            "durationSec": 2430,
+            "id": "a3",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-05-05",
+            "distanceM": 7080,
+            "durationSec": 2440,
+            "id": "a4",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 35
+          },
+          {
+            "date": "2026-05-08",
+            "distanceM": 7140,
+            "durationSec": 2470,
+            "id": "a7",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 33
+          },
+          {
+            "date": "2026-05-09",
+            "distanceM": 7160,
+            "durationSec": 2480,
+            "id": "a8",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-05-11",
+            "distanceM": 7200,
+            "durationSec": 2500,
+            "id": "a10",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-05-12",
+            "distanceM": 7220,
+            "durationSec": 2510,
+            "id": "a11",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 38
+          },
+          {
+            "date": "2026-05-15",
+            "distanceM": 7280,
+            "durationSec": 2540,
+            "id": "a14",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 36
+          },
+          {
+            "date": "2026-05-16",
+            "distanceM": 7300,
+            "durationSec": 2550,
+            "id": "a15",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-05-18",
+            "distanceM": 7340,
+            "durationSec": 2570,
+            "id": "a17",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 34
+          },
+          {
+            "date": "2026-05-19",
+            "distanceM": 7360,
+            "durationSec": 2580,
+            "id": "a18",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 41
+          },
+          {
+            "date": "2026-05-22",
+            "distanceM": 7420,
+            "durationSec": 2610,
+            "id": "a21",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 39
+          },
+          {
+            "date": "2026-05-23",
+            "distanceM": 7440,
+            "durationSec": 2620,
+            "id": "a22",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-05-25",
+            "distanceM": 7480,
+            "durationSec": 2640,
+            "id": "a24",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 37
+          },
+          {
+            "date": "2026-05-26",
+            "distanceM": 7500,
+            "durationSec": 2650,
+            "id": "a25",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 44
+          },
+          {
+            "date": "2026-05-29",
+            "distanceM": 7560,
+            "durationSec": 2680,
+            "id": "a28",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 42
+          },
+          {
+            "date": "2026-05-30",
+            "distanceM": 7580,
+            "durationSec": 2690,
+            "id": "a29",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-06-01",
+            "distanceM": 7620,
+            "durationSec": 2710,
+            "id": "a31",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 40
+          },
+          {
+            "date": "2026-06-02",
+            "distanceM": 7640,
+            "durationSec": 2720,
+            "id": "a32",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 47
+          },
+          {
+            "date": "2026-06-05",
+            "distanceM": 7700,
+            "durationSec": 2750,
+            "id": "a35",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 45
+          },
+          {
+            "date": "2026-06-06",
+            "distanceM": 7720,
+            "durationSec": 2760,
+            "id": "a36",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          },
+          {
+            "date": "2026-06-08",
+            "distanceM": 7760,
+            "durationSec": 2780,
+            "id": "a38",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 43
+          },
+          {
+            "date": "2026-06-09",
+            "distanceM": 7780,
+            "durationSec": 2790,
+            "id": "a39",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 50
+          },
+          {
+            "date": "2026-06-12",
+            "distanceM": 7840,
+            "durationSec": 2820,
+            "id": "a42",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 48
+          },
+          {
+            "date": "2026-06-13",
+            "distanceM": 7860,
+            "durationSec": 2830,
+            "id": "a43",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 32
+          },
+          {
+            "date": "2026-06-15",
+            "distanceM": 7900,
+            "durationSec": 2850,
+            "id": "a45",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 46
+          },
+          {
+            "date": "2026-06-16",
+            "distanceM": 7920,
+            "durationSec": 2860,
+            "id": "a46",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 30
+          },
+          {
+            "date": "2026-06-19",
+            "distanceM": 7980,
+            "durationSec": 2890,
+            "id": "a49",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 51
+          },
+          {
+            "date": "2026-06-20",
+            "distanceM": 8000,
+            "durationSec": 2900,
+            "id": "a50",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 35
+          },
+          {
+            "date": "2026-06-22",
+            "distanceM": 8040,
+            "durationSec": 2920,
+            "id": "a52",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 49
+          },
+          {
+            "date": "2026-06-23",
+            "distanceM": 8060,
+            "durationSec": 2930,
+            "id": "a53",
+            "method": "rtss",
+            "sportType": "trail_run",
+            "tss": 33
+          },
+          {
+            "date": "2026-06-26",
+            "distanceM": 8120,
+            "durationSec": 2960,
+            "id": "a56",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 31
+          },
+          {
+            "date": "2026-06-27",
+            "distanceM": 8140,
+            "durationSec": 2970,
+            "id": "a57",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 38
+          },
+          {
+            "date": "2026-06-29",
+            "distanceM": 8180,
+            "durationSec": 2990,
+            "id": "a59",
+            "method": "rtss",
+            "sportType": "run",
+            "tss": 52
+          }
+        ]
+      },
+      "name": "runs only this week",
+      "output": {
+        "asOf": "2026-06-25",
+        "fatigue": 20.07,
+        "form": -5.71,
+        "other7": 0,
+        "running7": 168,
+        "runningFatigue": 20.07,
+        "runningFitness": 17.03,
+        "runningRatio": {
+          "acuteLoad": 16.24,
+          "acwr": 0.73,
+          "chronicLoad": 22.12,
+          "date": "2026-06-25",
+          "flag": "low"
+        },
+        "sentence": "All of your last 7 days' load of 168 came from running.",
+        "total7": 168
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-06-22", "distanceM": 17600},
+        "units": "metric"
+      },
+      "name": "at the limit is usual",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 17600,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 10,
+        "runs": 5,
+        "sentence": "This run of 17.6 km is about as long as your longest of the 30 days before (16.0 km).",
+        "status": "usual",
+        "word": "Usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-06-22", "distanceM": 18000},
+        "units": "metric"
+      },
+      "name": "12% longer",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 18000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 13,
+        "runs": 5,
+        "sentence": "This run of 18.0 km is 13% longer than your longest of the 30 days before (16.0 km). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "longer",
+        "word": "Longer than usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-06-22", "distanceM": 21000},
+        "units": "metric"
+      },
+      "name": "31% longer",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 21000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 31,
+        "runs": 5,
+        "sentence": "This run of 21.0 km is 31% longer than your longest of the 30 days before (16.0 km). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "much_longer",
+        "word": "Much longer than usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-06-22", "distanceM": 33000},
+        "units": "metric"
+      },
+      "name": "more than double",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 33000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 106,
+        "runs": 5,
+        "sentence": "This run of 33.0 km is 106% longer than your longest of the 30 days before (16.0 km). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "double",
+        "word": "More than double"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-06-22", "distanceM": 5000},
+        "units": "metric"
+      },
+      "name": "shorter",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 5000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": -69,
+        "runs": 5,
+        "sentence": "This run of 5.0 km is no longer than your longest of the 30 days before (16.0 km).",
+        "status": "usual",
+        "word": "Usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-07-05", "distanceM": 14000},
+        "units": "metric"
+      },
+      "name": "the long runs have left the window",
+      "output": {
+        "date": "2026-07-05",
+        "distanceM": 14000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": -12,
+        "runs": 4,
+        "sentence": "This run of 14.0 km is no longer than your longest of the 30 days before (16.0 km).",
+        "status": "usual",
+        "word": "Usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-07-01", "distanceM": 16000},
+        "units": "metric"
+      },
+      "name": "30 days before still counts",
+      "output": {
+        "date": "2026-07-01",
+        "distanceM": 16000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 0,
+        "runs": 5,
+        "sentence": "This run of 16.0 km is no longer than your longest of the 30 days before (16.0 km).",
+        "status": "usual",
+        "word": "Usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "run": {"date": "2026-07-02", "distanceM": 16000},
+        "units": "metric"
+      },
+      "name": "31 days before does not",
+      "output": {
+        "date": "2026-07-02",
+        "distanceM": 16000,
+        "limitM": 17600,
+        "longestDate": "2026-06-14",
+        "longestM": 16000,
+        "percentLonger": 0,
+        "runs": 4,
+        "sentence": "This run of 16.0 km is no longer than your longest of the 30 days before (16.0 km).",
+        "status": "usual",
+        "word": "Usual"
+      }
+    },
+    {
+      "fn": "runSpike",
+      "input": {
+        "history": [
+          {"date": "2026-06-10", "distanceM": 3000},
+          {"date": "2026-06-11", "distanceM": 4000},
+          {"date": "2026-06-12", "distanceM": 4200}
+        ],
+        "run": {"date": "2026-06-22T07:00:00Z", "distanceM": 5300},
+        "units": "imperial"
+      },
+      "name": "in miles; a datetime; short runs keep the 1 km floor",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 5300,
+        "limitM": 5200,
+        "longestDate": "2026-06-12",
+        "longestM": 4200,
+        "percentLonger": 26,
+        "runs": 3,
+        "sentence": "This run of 3.3 mi is 26% longer than your longest of the 30 days before (2.6 mi). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "longer",
+        "word": "Longer than usual"
+      }
+    },
+    {
+      "fn": "recentRunSpike",
+      "input": {
+        "asOf": "2026-06-25",
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "the biggest spike of the week",
+      "output": {
+        "date": "2026-06-24",
+        "distanceM": 27000,
+        "limitM": 19800,
+        "longestDate": "2026-06-22",
+        "longestM": 18000,
+        "percentLonger": 50,
+        "runs": 6,
+        "sentence": "This run of 27.0 km is 50% longer than your longest of the 30 days before (18.0 km). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "much_longer",
+        "word": "Much longer than usual"
+      }
+    },
+    {
+      "fn": "recentRunSpike",
+      "input": {
+        "asOf": "2026-07-05",
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "none in the last 7 days",
+      "output": null
+    }
+  ],
+  "meta": {
+    "caseCount": 20,
+    "description": "Total and running load series, their overview, and the single-run spike check.",
+    "formatVersion": 1,
+    "functions": {
+      "loadOverview": "packages/core/src/science/load-series.ts",
+      "recentRunSpike": "packages/core/src/coach/run-spike.ts",
+      "runSpike": "packages/core/src/coach/run-spike.ts",
+      "splitLoads": "packages/core/src/science/load-series.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.", "runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

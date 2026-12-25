@@ -67,7 +67,7 @@ sealed interface HealthSyncOutcome {
 }
 
 /**
- * Reads runs, resting HR, HRV and sleep from Health Connect on this phone (INTEG-015) into the same Room rows the
+ * Reads runs, other training sessions (for load), resting HR, HRV and sleep from Health Connect on this phone (INTEG-015) into the same Room rows the
  * Garmin sync writes, then runs the same recompute, plan matching and adaptation. Nothing is written to Health Connect
  * and nothing leaves the phone.
  *
@@ -78,7 +78,7 @@ sealed interface HealthSyncOutcome {
  *   a run's heart rate after the run itself.
  *
  * A record is stored under an id made from its Health Connect id, so reading it again updates its row. A run Garmin or
- * another app also recorded is stored once ([HealthImport.isSameRun], [HealthImport.keepsStored]).
+ * another app also recorded is stored once ([HealthImport.isSameSession], [HealthImport.keepsStored]).
  *
  * It shares [SyncLock] with the Garmin sync, which it neither waits on for data nor affects: each settles its own failure.
  */
@@ -217,11 +217,13 @@ class HealthConnectSyncer @Inject constructor(
 
     private suspend fun readRuns(session: Session) {
         val cursor = prefs.healthConnectCursor(HealthConnectData.RUNS)
-        val scope = scopeOf(session.granted, RUN_PERMISSIONS)
+        val scope = scopeOf(session.granted, RUN_PERMISSIONS) + ALL_SPORTS
         val changes = session.changesSince(cursor, scope)
         if (changes == null) {
             // Different permissions: the runs already stored may gain heart rate, distance or speed.
-            readAllRuns(session, scope, again = cursor.scope != null && cursor.scope != scope)
+            // Before other sports were read, the scope had no marker: the window is read once more, the runs in it are not.
+            val permissions = cursor.scope?.removeSuffix(ALL_SPORTS)
+            readAllRuns(session, scope, again = permissions != null && permissions != scope.removeSuffix(ALL_SPORTS))
         } else {
             readChangedRuns(session, changes)
             ensureStillOn(session.db)
@@ -232,7 +234,7 @@ class HealthConnectSyncer @Inject constructor(
     private suspend fun readAllRuns(session: Session, scope: String, again: Boolean) {
         val token = session.reader.token(HealthConnectReader.RUN_RECORDS)
         val from = startOf(session.from)
-        val found = session.reader.runs(from, session.now)
+        val found = session.reader.sessions(from, session.now)
         val ids = found.map { HealthImport.activityId(it.recordId) }.toSet()
         // Gone from Health Connect while no token was watching. Older rows than were read are left alone.
         session.db.activityDao().startedBetween(DataSource.HEALTH_CONNECT.name, from.epochSecond, session.now.epochSecond)
@@ -247,17 +249,18 @@ class HealthConnectSyncer @Inject constructor(
         val dao = session.db.activityDao()
         val records = changes.records.filterIsInstance<ExerciseSessionRecord>().filter { it.metadata.id !in changes.deletedIds }
         val runs = records.mapNotNull(session.reader::session).associateBy { it.recordId }.toMutableMap()
-        // Deleted, or no longer a run.
+        // Deleted, or changed to a sport that is not read.
         val gone = changes.deletedIds + records.map { it.metadata.id }.filter { it !in runs }
         gone.mapNotNull { dao.get(HealthImport.activityId(it)) }.forEach { stored ->
             remove(session, stored)
-            // Another app's record of the same run was left out because of this one.
+            // Another app's record of the same session was left out because of this one.
             val start = Instant.ofEpochSecond(stored.startEpochSec)
-            session.reader.runs(maxOf(startOf(session.from), start.minus(AROUND)), start.plus(AROUND))
+            val end = start.plusSeconds(stored.durationSec.toLong())
+            session.reader.sessions(maxOf(startOf(session.from), start.minus(AROUND)), maxOf(end, start.plus(AROUND)))
                 .filter { it.recordId !in gone }
                 .forEach { runs.putIfAbsent(it.recordId, it) }
         }
-        session.reader.runs(startOf(maxOf(session.from, clock.today().minusDays(1))), session.now).forEach { runs[it.recordId] = it }
+        session.reader.sessions(startOf(maxOf(session.from, clock.today().minusDays(1))), session.now).forEach { runs[it.recordId] = it }
         importRuns(session, runs.values.filter { it.startMs >= startOf(session.from).toEpochMilli() }, again = true)
     }
 
@@ -301,10 +304,10 @@ class HealthConnectSyncer @Inject constructor(
         // Without heart rate and speed first: a run Garmin already has needs no more reads.
         val summary = HealthImport.read(run, distances, emptyList(), emptyList()).activity
         val others = session.db.activityDao().startedBetween(
-            summary.startEpochSec - FitImport.SAME_START_TOLERANCE_SEC,
-            summary.startEpochSec + FitImport.SAME_START_TOLERANCE_SEC
+            summary.startEpochSec - LONGEST_SESSION_SEC,
+            summary.startEpochSec + maxOf(summary.durationSec.toLong(), FitImport.SAME_START_TOLERANCE_SEC.toLong())
         ).filter { it.id != summary.id }
-        val same = others.map { it.toModel() }.filter { HealthImport.isSameRun(it, summary) }
+        val same = others.map { it.toModel() }.filter { HealthImport.isSameSession(it, summary) }
         val other = same.firstOrNull { it.source != DataSource.HEALTH_CONNECT }
         val full = if (other == null) HealthImport.read(run, distances, reader.heartRate(run), reader.speed(run)) else null
         ensureStillOn(session.db)
@@ -328,7 +331,7 @@ class HealthConnectSyncer @Inject constructor(
         // The day an edited run moved from is rewritten too.
         (weaker + listOfNotNull(stored, entity)).forEach(session::note)
         session.changedIds += entity.id
-        if (stored == null && weaker.isEmpty()) session.newIds += entity.id
+        if (stored == null && weaker.isEmpty() && run.activity.sport.isRun) session.newIds += entity.id
     }
 
     private fun sameSamples(a: StreamEntity?, b: StreamEntity?): Boolean =
@@ -414,6 +417,9 @@ class HealthConnectSyncer @Inject constructor(
 
         /** Days read without the history permission: inside the 30 days, with the night before the first one. */
         const val DAYS_WITHOUT_HISTORY = 29
+
+        /** Marks a cursor whose window was read with every sport, not only runs. */
+        private const val ALL_SPORTS = "+ALL_SPORTS"
 
         private const val LAST_DATE = "9999-12-31"
         private val AROUND: Duration = Duration.ofMinutes(5)

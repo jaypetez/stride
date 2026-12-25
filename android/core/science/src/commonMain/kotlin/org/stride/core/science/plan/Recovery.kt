@@ -16,7 +16,7 @@ import org.stride.core.science.vdot.easyDaysAfterRace
 /*
  * The gentle block after a goal race. Mirrors packages/core/src/coach/recovery.ts, pinned by recovery.json.
  * Convention, weakly evidenced: Daniels' easy days after a race and his return-to-running fractions; every other
- * constant is an engineering default (docs/science/fuelling.md).
+ * constant is an engineering default (docs/evidence/fuelling.md).
  *
  * Only rest and easy running. A check-in with pain or illness, or low readiness on a running day, turns the day into
  * rest and makes the block a day longer. Nothing ever shortens it or adds load (validateRecoveryBlock).

@@ -42,6 +42,7 @@ import {
   gapBand,
   gapReturnDays,
 } from '../packages/core/src/coach/disruptions.ts';
+import { type ExecutionOptions, executionReport } from '../packages/core/src/coach/execution.ts';
 import { fitWorkoutMessages, sessionToFitWorkout } from '../packages/core/src/coach/fit-workout.ts';
 import { planFuelRuns, planRaceMinutes } from '../packages/core/src/coach/fuel-plan.ts';
 import {
@@ -67,6 +68,7 @@ import {
 } from '../packages/core/src/coach/guardrail-daniels.ts';
 import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
 import { describeIcsSession, planToIcs } from '../packages/core/src/coach/ics.ts';
+import { longRunProgress, longRunThresholdM } from '../packages/core/src/coach/long-runs.ts';
 import {
   marathon2QWeek,
   marathonBaseWeeks,
@@ -113,6 +115,7 @@ import {
   thresholdFromSession,
 } from '../packages/core/src/coach/planner.ts';
 import { RACE_CHECKLIST, raceWeekView } from '../packages/core/src/coach/race-week.ts';
+import { easeWorkout } from '../packages/core/src/coach/readiness-workout.ts';
 import {
   type RecoverySignal,
   recoveryBlock,
@@ -130,6 +133,7 @@ import {
   replanProgress,
   replanWeekStart,
 } from '../packages/core/src/coach/replan.ts';
+import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
 import {
   classifierWarnings,
   classifyIllness,
@@ -170,6 +174,7 @@ import {
   taperSummaryOf,
   taperWeekCuts,
 } from '../packages/core/src/coach/taper.ts';
+import { type WeekReviewInput, weekReview } from '../packages/core/src/coach/week-review.ts';
 import {
   qualityCountForRunDays,
   stridesDue,
@@ -242,6 +247,13 @@ import {
   weightAdjustedVdot,
 } from '../packages/core/src/science/daniels-adjust.ts';
 import {
+  type DurabilityOptions,
+  type DurabilityReason,
+  type DurabilityRun,
+  durabilityTrend,
+  runDurability,
+} from '../packages/core/src/science/durability.ts';
+import {
   carbRange,
   type FuelPractice,
   type FuelProduct,
@@ -291,6 +303,7 @@ import {
   vdotFromEffort,
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
+import { loadOverview, splitLoads } from '../packages/core/src/science/load-series.ts';
 import {
   type FusionInput,
   fusePredictions,
@@ -341,6 +354,13 @@ import {
   toRaceResult,
 } from '../packages/core/src/science/race.ts';
 import {
+  type LoadDay,
+  type ReadinessV2Input,
+  type RecoveryDay,
+  readinessV2,
+  type SelfReport,
+} from '../packages/core/src/science/readiness-v2.ts';
+import {
   cleanRouteTrack,
   type RouteTrack,
   routePaceBandLimits,
@@ -349,6 +369,7 @@ import {
   trimmedRouteSplitMarkers,
   trimRouteTrack,
 } from '../packages/core/src/science/route-track.ts';
+import { type RunLap, runSplits } from '../packages/core/src/science/run-track.ts';
 import {
   trainingBreaks,
   vdotHistory,
@@ -360,6 +381,19 @@ import {
   resolveCurrentVdot,
   vdotFreshness,
 } from '../packages/core/src/science/vdot-resolver.ts';
+import {
+  EASY,
+  INTERVALS,
+  LONG,
+  session as plannedSession,
+  REVIEW_PLAN,
+  reps,
+  reviewProgress,
+  reviewRun,
+  reviewWellness,
+  runOf,
+  TEMPO,
+} from '../packages/core/test/run-fixtures.ts';
 import {
   Activity,
   type ActivityStreams,
@@ -397,7 +431,11 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
+  'run-detail-screen.json',
+  'week-review-screen.json',
   'coach-facts.json',
+  'coach-number-check.json',
+  'coach-plan-today.json',
   'demo-season.json',
   'fitness-screen.json',
   'metric-tiles-screen.json',
@@ -406,6 +444,8 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-builder.json',
   'plan-calendar.json',
   'profile-rules.json',
+  'race-cockpit.json',
+  'race-day.json',
   'sync-recompute.json',
   'today-screen.json',
   'today-widget.json',
@@ -912,8 +952,24 @@ function loadFile(): GoldenFile {
       PROFILES.demo,
     ],
     [
-      'walk keeps pace scoring -> rtss (average speed)',
+      'walk with avg hr -> hrtss, never running pace',
       { ...ACT.summaryOnly, id: 'walk', sportType: 'walk', averageSpeed: 1.4, distance: 4200 },
+      PROFILES.demo,
+    ],
+    [
+      'hike with streams -> hrtss from the hr stream',
+      { ...ACT.flat, id: 'hike', sportType: 'hike' },
+      PROFILES.demo,
+    ],
+    [
+      'hike without hr -> duration at the easy walking intensity',
+      {
+        ...ACT.noHrNoPace,
+        id: 'hike-no-hr',
+        sportType: 'hike',
+        trainer: false,
+        averageSpeed: 1.1,
+      },
       PROFILES.demo,
     ],
     ['single-sample streams -> rtss (average speed)', ACT.single, PROFILES.demo],
@@ -2790,6 +2846,330 @@ function readinessFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// readiness-v2.json — five signals and plain rules (revamp)
+// ---------------------------------------------------------------------------
+
+function readinessV2File(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  /** 37 steady days (two alternating readings), then `last` over the newest days (index 0 = asOf). */
+  const days = (last: Array<Partial<RecoveryDay>> = []): RecoveryDay[] =>
+    Array.from({ length: 37 }, (_, n) => ({
+      date: addDays(asOf, -n),
+      restingHr: n % 2 ? 49 : 51,
+      hrvMs: n % 2 ? 58 : 64,
+      sleepHours: n % 2 ? 7.25 : 7.75,
+      ...last[n],
+    }));
+  const bad = (n: number, over: Partial<RecoveryDay>) => Array.from({ length: n }, () => over);
+  /** 50 days of 5 sessions a week; the last 7 finished days scaled by `recent`. */
+  const loads = (recent = 1, history = 49): LoadDay[] =>
+    Array.from({ length: history }, (_, i) => ({
+      date: addDays(asOf, -(i + 1)),
+      load: i % 7 === 2 || i % 7 === 5 ? 0 : (40 + (i % 7) * 5 + (i % 3)) * (i < 7 ? recent : 1),
+    })).filter((l) => l.load > 0);
+  const report = (n: number, energy: number, soreness: number, stress: number): SelfReport => ({
+    date: addDays(asOf, -n),
+    energy,
+    soreness,
+    stress,
+  });
+  const usual = Array.from({ length: 10 }, (_, i) => report(i + 1, 4, 2, i % 2 ? 2 : 3));
+
+  const inputs: Array<[string, ReadinessV2Input]> = [
+    ['everything normal -> ready', { asOf, days: days(), loads: loads() }],
+    [
+      'only resting HR raised, far above the band -> watch, the session stays',
+      { asOf, days: days(bad(3, { restingHr: 66 })), loads: loads() },
+    ],
+    [
+      'resting HR normal today but raised over the week -> the 7-day mean is shown',
+      { asOf, days: days([{ restingHr: 52 }, ...bad(6, { restingHr: 58 })]), loads: loads() },
+    ],
+    ['only HRV low -> watch', { asOf, days: days(bad(7, { hrvMs: 44 })), loads: loads() }],
+    [
+      'HRV above the band is not a strain',
+      { asOf, days: days(bad(7, { hrvMs: 85 })), loads: loads() },
+    ],
+    [
+      'one low HRV night does not move the 7-day mean out of the band',
+      { asOf, days: days([{ hrvMs: 52 }]), loads: loads() },
+    ],
+    ['one short night -> watch', { asOf, days: days([{ sleepHours: 4.4 }]), loads: loads() }],
+    [
+      'a short week with a normal last night -> watch on the week',
+      { asOf, days: days([{ sleepHours: 7 }, ...bad(6, { sleepHours: 6 })]), loads: loads() },
+    ],
+    ['a long night is not a strain', { asOf, days: days([{ sleepHours: 9.6 }]), loads: loads() }],
+    ['only load high -> watch', { asOf, days: days(), loads: loads(1.8) }],
+    ['a light week is not a strain', { asOf, days: days(), loads: loads(0.3) }],
+    [
+      'resting HR raised and HRV low -> ease',
+      { asOf, days: days(bad(7, { restingHr: 60, hrvMs: 44 })), loads: loads() },
+    ],
+    [
+      'load high and a short night -> ease; load counts once',
+      { asOf, days: days([{ sleepHours: 5 }]), loads: loads(1.8) },
+    ],
+    [
+      'all four measured signals out -> ease',
+      { asOf, days: days(bad(7, { restingHr: 60, hrvMs: 40, sleepHours: 5 })), loads: loads(2) },
+    ],
+    [
+      'fine self-report, no history of answers -> ready',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 3, 3, 3)] },
+    ],
+    [
+      'self-report below par alone -> watch',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 2, 4, 3)] },
+    ],
+    [
+      'worse than the usual answers -> watch',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 3, 3, 4)] },
+    ],
+    [
+      'the same answers as usual -> ready',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 4, 2, 3)] },
+    ],
+    [
+      'no energy -> ease on the self-report alone',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 1, 2, 2)] },
+    ],
+    [
+      'very sore -> ease on the self-report alone',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 4, 5, 1)] },
+    ],
+    [
+      'bad all round (9 of 12) -> ease, other strained signals follow',
+      {
+        asOf,
+        days: days([{ sleepHours: 4 }]),
+        loads: loads(),
+        selfReports: [report(0, 2, 4, 4)],
+      },
+    ],
+    [
+      'the last answer of a day wins; an answer after asOf is ignored',
+      {
+        asOf,
+        days: days(),
+        loads: loads(),
+        selfReports: [report(0, 1, 5, 5), report(0, 4, 2, 2), report(-1, 1, 5, 5)],
+      },
+    ],
+    [
+      'illness wins over normal signals',
+      { asOf, days: days(), loads: loads(), illness: 'above_neck' },
+    ],
+    [
+      'systemic illness with raised resting HR',
+      { asOf, days: days(bad(2, { restingHr: 62 })), loads: loads(), illness: 'systemic' },
+    ],
+    ['cardiac symptoms', { asOf, days: days(), loads: loads(), illness: 'cardiac' }],
+    ['no data at all -> unknown', { asOf, days: [], loads: [] }],
+    ['load alone is never "ready"', { asOf, days: [], loads: loads() }],
+    [
+      'a new user: 9 days of readings, 2 weeks of load -> still learning',
+      { asOf, days: days().slice(0, 9), loads: loads(1, 14) },
+    ],
+    [
+      "last night's sleep missing: judged on the week",
+      { asOf, days: days([{ sleepHours: null }]), loads: loads() },
+    ],
+    [
+      'no nights this week -> HRV and sleep have no data',
+      { asOf, days: days(bad(7, { hrvMs: null, sleepHours: null })), loads: loads() },
+    ],
+    [
+      'asOf as a datetime; load on asOf and later is not read',
+      { asOf: now, days: days(), loads: [...loads(), { date: asOf, load: 900 }] },
+    ],
+  ];
+  for (const [name, input] of inputs) {
+    run(cases, name, 'readinessV2', { ...input }, (i) => readinessV2(i as ReadinessV2Input));
+  }
+
+  const ease = readinessV2(inputs[11]?.[1] as ReadinessV2Input);
+  const watch = readinessV2(inputs[1]?.[1] as ReadinessV2Input);
+  const T3 = 3.33;
+  const suggestions: Array<[string, WorkoutSuggestion]> = [
+    ['intervals', makeSession('interval', 50, T3, { date: asOf })],
+    ['a short tempo keeps its 30 minutes', makeSession('tempo', 30, T3, { vdot: 50 })],
+    ['long run', makeSession('long', 100, T3)],
+    [
+      'a 41 min long run: easy pace is quicker, so the time shrinks',
+      makeSession('long', 41, T3, { vdot: 50 }),
+    ],
+    ['easy 60', makeSession('easy', 60, T3)],
+    ['easy 30', makeSession('easy', 30, T3)],
+    ['cross-training 60', makeSession('cross_training', 60, T3)],
+    ['rest', makeSession('rest', 0, T3)],
+  ];
+  for (const [name, suggestion] of suggestions) {
+    run(
+      cases,
+      `ease: ${name}`,
+      'easeWorkout',
+      { suggestion, readiness: ease, illness: 'none' },
+      (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
+    );
+  }
+  run(
+    cases,
+    'watch: intervals stay',
+    'easeWorkout',
+    { suggestion: makeSession('interval', 50, T3), readiness: watch, illness: 'none' },
+    (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
+  );
+  run(
+    cases,
+    'systemic illness: rest',
+    'easeWorkout',
+    { suggestion: makeSession('easy', 40, T3), readiness: ease, illness: 'systemic' },
+    (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'systemic'),
+  );
+
+  return {
+    file: 'readiness-v2.json',
+    description: "Readiness v2: five signals against the runner's own bands, joined by rules.",
+    functions: {
+      readinessV2: 'packages/core/src/science/readiness-v2.ts',
+      easeWorkout: 'packages/core/src/coach/readiness-workout.ts',
+    },
+    notes: [
+      'Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).',
+      'Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.',
+      'Rules in order: illness, clear self-report, two or more strained, one strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// load-series.json — total and running load, the single-run spike (revamp)
+// ---------------------------------------------------------------------------
+
+function loadSeriesFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day0 = '2026-05-01';
+  /** Runs on 4 days a week, a ride on Wednesdays, a walk on Sundays. */
+  const rows = Array.from({ length: 60 }, (_, i) => ({ i, w: i % 7 }))
+    .filter(({ w }) => w !== 5)
+    .map(({ i, w }) => {
+      const sportType = (w === 2 ? 'other' : w === 6 ? 'walk' : w === 4 ? 'trail_run' : 'run') as
+        | 'other'
+        | 'walk'
+        | 'trail_run'
+        | 'run';
+      return {
+        id: `a${i}`,
+        date: addDays(day0, i),
+        sportType,
+        tss: 30 + ((i * 7) % 23) + (w === 2 ? 40 : 0),
+        durationSec: 2400 + i * 10,
+        distanceM: sportType === 'other' ? 0 : 7000 + i * 20,
+        method: (w === 2 ? 'hrtss' : w === 6 ? 'duration' : 'rtss') as
+          | 'hrtss'
+          | 'duration'
+          | 'rtss',
+      };
+    });
+  const sameDay = [
+    { ...(rows[0] as (typeof rows)[number]), id: 'ride', sportType: 'other' as const, tss: 55 },
+    rows[0] as (typeof rows)[number],
+  ];
+  const series: Array<[string, typeof rows]> = [
+    ['60 days of runs, rides and walks', rows],
+    ['a ride and a run on one day', sameDay],
+    ['rides only: no running load', rows.filter((r) => r.sportType === 'other')],
+    ['nothing', []],
+  ];
+  for (const [name, r] of series) {
+    run(cases, name, 'splitLoads', { rows: r }, (i) => splitLoads(i.rows));
+    run(cases, name, 'loadOverview', { rows: r, asOf: '2026-06-28' }, (i) =>
+      loadOverview(splitLoads(i.rows), i.asOf),
+    );
+  }
+  run(
+    cases,
+    'runs only this week',
+    'loadOverview',
+    {
+      rows: rows.filter((r) => r.sportType !== 'other' && r.sportType !== 'walk'),
+      asOf: '2026-06-25',
+    },
+    (i) => loadOverview(splitLoads(i.rows), i.asOf),
+  );
+
+  const runs = [
+    { date: '2026-06-01', distanceM: 12000 },
+    { date: '2026-06-05', distanceM: 8000 },
+    { date: '2026-06-10', distanceM: 16000 },
+    { date: '2026-06-14', distanceM: 16000 },
+    { date: '2026-06-20', distanceM: 6000 },
+  ];
+  const spikes: Array<[string, number, string]> = [
+    ['at the limit is usual', 17600, '2026-06-22'],
+    ['12% longer', 18000, '2026-06-22'],
+    ['31% longer', 21000, '2026-06-22'],
+    ['more than double', 33000, '2026-06-22'],
+    ['shorter', 5000, '2026-06-22'],
+    ['the long runs have left the window', 14000, '2026-07-05'],
+    ['30 days before still counts', 16000, '2026-07-01'],
+    ['31 days before does not', 16000, '2026-07-02'],
+  ];
+  for (const [name, distanceM, date] of spikes) {
+    run(
+      cases,
+      name,
+      'runSpike',
+      { run: { date, distanceM }, history: runs, units: 'metric' },
+      (i) => runSpike(i.run, i.history, i.units as Units),
+    );
+  }
+  run(
+    cases,
+    'in miles; a datetime; short runs keep the 1 km floor',
+    'runSpike',
+    {
+      run: { date: '2026-06-22T07:00:00Z', distanceM: 5300 },
+      history: [3000, 4000, 4200].map((distanceM, i) => ({ date: `2026-06-1${i}`, distanceM })),
+      units: 'imperial',
+    },
+    (i) => runSpike(i.run, i.history, i.units as Units),
+  );
+  const week = [
+    ...runs,
+    { date: '2026-06-22', distanceM: 18000 },
+    { date: '2026-06-24', distanceM: 27000 },
+  ];
+  for (const [name, asOf] of [
+    ['the biggest spike of the week', '2026-06-25'],
+    ['none in the last 7 days', '2026-07-05'],
+  ] as const) {
+    run(cases, name, 'recentRunSpike', { runs: week, asOf, units: 'metric' }, (i) =>
+      recentRunSpike(i.runs, i.asOf, i.units as Units),
+    );
+  }
+
+  return {
+    file: 'load-series.json',
+    description: 'Total and running load series, their overview, and the single-run spike check.',
+    functions: {
+      splitLoads: 'packages/core/src/science/load-series.ts',
+      loadOverview: 'packages/core/src/science/load-series.ts',
+      runSpike: 'packages/core/src/coach/run-spike.ts',
+      recentRunSpike: 'packages/core/src/coach/run-spike.ts',
+    },
+    notes: [
+      'splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.',
+      'runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // best-efforts.json — personal records (RACE-013)
 // ---------------------------------------------------------------------------
 
@@ -3676,6 +4056,180 @@ function pacingFile(now: string): GoldenFile {
       'resampleProfile: x = 0, step, 2*step, ... < span - 1e-6 measured from the first point, plus the span itself; distance and elevation toFixed(2).',
       'parseGpxProfile: trkpt (else rtept) elements, lat/lon attributes in any order; cumulative haversine distance (R = 6371008.8 m) over every point; only points with a numeric <ele> are emitted. Fewer than 2 such points or no distance -> RangeError.',
       "raceDayReadiness: race day = goal.date, else endDate (build plans: none). Seed = last PMC point (ctl, atl). Daily TSS = sum of session targetTss per plan day (date, else startDate + (week - 1) * 7 + day - 1) for each day after the last PMC day up to race day; race day itself is 0. Run buildPmcSeries with the seed; projectedTsb = toFixed(1) of race-day tsb (yesterday's CTL - ATL); projectedCtl/Atl = toFixed(1) of the day before. Verdict: < 5 too-fatigued, > 25 too-fresh, else in-window. Messages are part of the contract.",
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// long-runs.json (RVP race cockpit)
+// ---------------------------------------------------------------------------
+
+function longRunsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  for (const [name, distanceM] of [
+    ['marathon -> 30 km', 42_195],
+    ['half -> 14 km', 21_097.5],
+    ['5k -> 14 km', 5000],
+    ['over 30 km counts as a marathon', 35_000],
+  ] as Array<[string, number]>) {
+    run(cases, name, 'longRunThresholdM', { distanceM }, (i) => longRunThresholdM(i.distanceM));
+  }
+
+  const session = (over: Partial<WorkoutSuggestion>): WorkoutSuggestion => ({
+    type: 'long',
+    title: 'Long run',
+    description: '',
+    rationale: '',
+    ...over,
+  });
+  const mRun = (date: string, mSec: number): WorkoutSuggestion =>
+    session({
+      date,
+      title: 'M run',
+      targetDistanceM: 26_000,
+      steps: [
+        { kind: 'warmup', intensity: 'E', distanceM: 5000, durationSec: 1700 },
+        {
+          kind: 'work',
+          intensity: 'M',
+          durationSec: mSec,
+          paceRange: { fastSecPerKm: 295, slowSecPerKm: 305 },
+        },
+        {
+          repeat: 2,
+          steps: [
+            {
+              kind: 'work',
+              intensity: 'M',
+              distanceM: 1000,
+              paceRange: { fastSecPerKm: 295, slowSecPerKm: 305 },
+            },
+            { kind: 'recovery', intensity: 'jog', durationSec: 60 },
+          ],
+        },
+      ],
+    });
+  const plan = (goal: RaceGoal): TrainingPlan => ({
+    id: 'plan-long',
+    createdAt: '2026-03-01T00:00:00Z',
+    goal,
+    startDate: '2026-03-02',
+    endDate: '2026-04-05',
+    weeks: ['2026-03-08', '2026-03-15', '2026-03-22', '2026-03-29', '2026-04-05'].map(
+      (sunday, w) => ({
+        weekNumber: w + 1,
+        phase: w === 4 ? 'taper' : 'build',
+        focus: '',
+        days: [
+          {
+            day: 1,
+            date: addDays(sunday, -6),
+            sessions: [session({ type: 'rest', title: 'Rest' })],
+          },
+          {
+            day: 7,
+            date: sunday,
+            sessions: [
+              w === 0
+                ? mRun(sunday, 3000)
+                : w === 1
+                  ? session({ targetDistanceM: 30_000 })
+                  : w === 2
+                    ? mRun(sunday, 3600)
+                    : w === 3
+                      ? session({ targetDistanceM: 32_000.4 })
+                      : session({ type: 'race', title: 'Race day', targetDistanceM: 42_195 }),
+            ],
+          },
+        ],
+      }),
+    ),
+  });
+  const progress = (
+    entries: Array<[string, PlanProgressEntry['status']]>,
+    planId = 'plan-long',
+  ): PlanProgress => ({
+    planId,
+    updatedAt: '2026-03-20T00:00:00Z',
+    entries: entries.map(([date, status]) => ({
+      key: `${date}.0`,
+      date,
+      index: 0,
+      status,
+      source: 'matcher',
+    })),
+    overrides: [],
+  });
+  const marathon = RaceGoal.parse({ distance: 'marathon', date: '2026-04-05' });
+  const half = RaceGoal.parse({ distance: 'half', date: '2026-04-05' });
+  const r = (date: string, distanceM: number, sportType = 'run') => ({
+    date,
+    distanceM,
+    sportType,
+  });
+  const runs = [
+    r('2025-12-20', 33_000),
+    r('2025-12-27', 31_000),
+    r('2026-03-08', 26_100.4),
+    r('2026-03-15', 29_800),
+    r('2026-03-17', 40_000, 'ride'),
+    r('2026-03-18', 15_000, 'treadmill_run'),
+    r('2026-03-19', 0),
+    r('2026-03-29', 32_000),
+  ];
+  const inputs: Array<[string, Parameters<typeof longRunProgress>[0]]> = [
+    [
+      'marathon, mid-plan: old, future, ride and empty runs left out; 29.8 km counts as 30',
+      {
+        plan: plan(marathon),
+        runs,
+        progress: progress([
+          ['2026-03-08', 'completed'],
+          ['2026-03-15', 'partial'],
+        ]),
+        asOf: '2026-03-20',
+      },
+    ],
+    [
+      'half: 14 km threshold; a session done today is no longer ahead',
+      {
+        plan: plan(half),
+        runs,
+        progress: progress([['2026-03-22', 'completed']]),
+        asOf: '2026-03-22T18:00:00Z',
+      },
+    ],
+    [
+      'no runs and no progress, before the start',
+      { plan: plan(marathon), runs: [], asOf: '2026-03-01' },
+    ],
+    [
+      'progress of another plan is ignored',
+      {
+        plan: plan(marathon),
+        runs,
+        progress: progress([['2026-03-08', 'completed']], 'old'),
+        asOf: '2026-03-20',
+      },
+    ],
+    ['race day: nothing left', { plan: plan(marathon), runs, progress: null, asOf: '2026-04-05' }],
+  ];
+  for (const [name, input] of inputs) {
+    run(cases, name, 'longRunProgress', { input }, (i) => longRunProgress(i.input));
+  }
+  return {
+    file: 'long-runs.json',
+    description:
+      'Long-run progress toward a goal race: the longest run, runs over the threshold, what the plan still holds, and time at marathon pace.',
+    functions: {
+      longRunThresholdM: 'packages/core/src/coach/long-runs.ts',
+      longRunProgress: 'packages/core/src/coach/long-runs.ts',
+    },
+    notes: [
+      'Threshold: 30000 m for a marathon-class distance (over 30 km), else 14000 m. A run or session counts from 0.99 of it.',
+      'Window: the 84 days ending asOf. Only run, trail_run and treadmill_run. longestM is Math.round; ties take the later date.',
+      'Planned: sessions dated asOf or later without a progress entry; race, rest and cross-training excluded. Marathon-pace seconds come from sessionTotals(steps).byIntensity.M over the whole plan; done = sessions with status completed.',
     ],
     cases,
   };
@@ -8529,7 +9083,7 @@ function fuellingFile(): GoldenFile {
   return {
     file: 'fuelling.json',
     description:
-      'Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/science/fuelling.md.',
+      'Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/evidence/fuelling.md.',
     functions: {
       carbRange: src,
       fuelVisibility: src,
@@ -8725,7 +9279,7 @@ function recoveryFile(): GoldenFile {
   return {
     file: 'recovery.json',
     description:
-      'The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/science/fuelling.md.',
+      'The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/evidence/fuelling.md.',
     functions: {
       recoveryBlockDays: src,
       usualWeeklyMinutes: src,
@@ -8733,6 +9287,411 @@ function recoveryFile(): GoldenFile {
       validateRecoveryBlock: src,
       recoveryConflicts: src,
     },
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Execution lane (RVP): execution scoring, durability, run splits, week review
+// ---------------------------------------------------------------------------
+
+function executionFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const WARM = { sec: 900, pace: 340 };
+  const COOL = { sec: 600, pace: 345 };
+  const GOOD = [240, 239, 241, 238, 240];
+  const o = { dt: 5 };
+  const tempo = plannedSession([
+    { kind: 'warmup', intensity: 'E', distanceM: 2000, paceRange: EASY },
+    { kind: 'work', intensity: 'T', distanceM: 5000, paceRange: TEMPO },
+    { kind: 'cooldown', intensity: 'E', distanceM: 2000, paceRange: EASY },
+  ]);
+  const tempoRun = [
+    { sec: 680, pace: 340 },
+    { sec: 1290, pace: 258 },
+    { sec: 680, pace: 340 },
+  ];
+  const strides = plannedSession(
+    [
+      { kind: 'steady', intensity: 'E', durationSec: 1800, paceRange: EASY },
+      {
+        repeat: 4,
+        steps: [
+          {
+            kind: 'work',
+            intensity: 'R',
+            durationSec: 20,
+            paceRange: { fastSecPerKm: 215, slowSecPerKm: 222 },
+          },
+          { kind: 'recovery', intensity: 'jog', durationSec: 60 },
+        ],
+      },
+    ],
+    { type: 'easy' },
+  );
+  const raceDay = plannedSession(undefined, {
+    type: 'race',
+    targetDistanceM: 10_000,
+    targetPaceSecPerKm: 255,
+  });
+  const uphill = (grade: number) =>
+    reps([268, 270, 269, 271, 268]).map((s) => ({ ...s, grade: s.pace < 300 ? grade : -0.03 }));
+  const warmDay = { tempC: 28, dewPointC: 18 };
+  const standingDay = { tempC: 40, dewPointC: 30 };
+  const slowReps = runOf([WARM, ...reps([252, 252, 253, 251, 252]), COOL], { ...o, seed: 9 });
+  const lap = (startOffsetSec: number, durationSec: number, distanceM: number) => ({
+    startOffsetSec,
+    durationSec,
+    distanceM,
+    averageHr: 150,
+  });
+  const rows: Array<[string, WorkoutSuggestion, Activity, ExecutionOptions?]> = [
+    ['intervals as planned', INTERVALS, runOf([WARM, ...reps(GOOD), COOL], o)],
+    [
+      'intervals, noisy GPS',
+      INTERVALS,
+      runOf([WARM, ...reps(GOOD), COOL], { ...o, noise: 0.2, seed: 2 }),
+    ],
+    [
+      'intervals, some fast and some slow',
+      INTERVALS,
+      runOf([WARM, ...reps([220, 225, 240, 255, 262]), COOL], { ...o, seed: 3 }),
+    ],
+    ['no warm-up', INTERVALS, runOf([...reps(GOOD), COOL], { ...o, seed: 4 })],
+    [
+      'a long warm-up',
+      INTERVALS,
+      runOf([{ sec: 2700, pace: 340 }, ...reps(GOOD), COOL], { ...o, seed: 5 }),
+    ],
+    ['stopped after 3 reps', INTERVALS, runOf([WARM, ...reps([240, 240, 240])], { ...o, seed: 6 })],
+    ['an easy run instead', INTERVALS, runOf([{ sec: 3000, pace: 340 }], { ...o, seed: 7 })],
+    [
+      'standing recoveries and a stop in the warm-up',
+      INTERVALS,
+      runOf(
+        [{ sec: 400, pace: 340 }, { sec: 240, pace: 0 }, { sec: 500, pace: 340 }, ...reps(GOOD, 0)],
+        { ...o, seed: 8 },
+      ),
+    ],
+    [
+      'uphill reps (grade-adjusted)',
+      INTERVALS,
+      runOf([WARM, ...uphill(0.02), COOL], { ...o, seed: 10 }),
+    ],
+    ['slow reps on a cool day', INTERVALS, slowReps],
+    ['the same reps on a warm day', INTERVALS, slowReps, { conditions: warmDay }],
+    ['the same reps when it is too hot', INTERVALS, slowReps, { conditions: standingDay }],
+    [
+      'treadmill: time only',
+      INTERVALS,
+      runOf([WARM, ...reps(GOOD), COOL], {
+        ...o,
+        seed: 11,
+        over: { trainer: true, sportType: 'treadmill_run' },
+      }),
+    ],
+    ['tempo by distance', tempo, runOf(tempoRun, { ...o, seed: 12 })],
+    [
+      'tempo cut short',
+      tempo,
+      runOf(
+        [
+          { sec: 680, pace: 340 },
+          { sec: 800, pace: 258 },
+          { sec: 680, pace: 340 },
+        ],
+        { ...o, seed: 13 },
+      ),
+    ],
+    [
+      'tempo with one lap per step',
+      tempo,
+      runOf(tempoRun, { ...o, seed: 14 }),
+      { laps: [lap(0, 680, 2000), lap(680, 1290, 5000), lap(1970, 680, 2000)] },
+    ],
+    [
+      'one lap per step, no streams',
+      tempo,
+      { ...runOf(tempoRun, { ...o, seed: 14 }), streams: undefined },
+      { laps: [lap(0, 680, 2000), lap(680, 1290, 5000), lap(1970, 680, 2000)] },
+    ],
+    [
+      'totals only',
+      tempo,
+      { ...runOf(tempoRun, { ...o, seed: 14 }), streams: undefined },
+      { laps: [lap(0, 1500, 4600), lap(1500, 1150, 4400)] },
+    ],
+    [
+      'easy run with strides',
+      strides,
+      runOf(
+        [
+          { sec: 1800, pace: 340 },
+          ...[0, 1, 2, 3].flatMap(() => [
+            { sec: 20, pace: 220 },
+            { sec: 60, pace: 420 },
+          ]),
+        ],
+        { ...o, seed: 15 },
+      ),
+    ],
+    [
+      'easy run with one planned pace and a VDOT: the whole easy range counts',
+      plannedSession(undefined, {
+        type: 'easy',
+        label: 'E',
+        targetDistanceM: 7270,
+        targetDurationSec: 2640,
+        targetPaceSecPerKm: 363,
+        vdot: 45,
+      }),
+      runOf([{ sec: 2700, pace: 335 }], { dt: 20, seed: 21 }),
+    ],
+    [
+      'long run with one planned pace and no VDOT, run too fast',
+      plannedSession(undefined, {
+        type: 'long',
+        label: 'E',
+        targetDurationSec: 4000,
+        targetPaceSecPerKm: 417,
+      }),
+      runOf([{ sec: 4100, pace: 345 }], { dt: 20, seed: 22 }),
+    ],
+    [
+      'no faster part on target',
+      INTERVALS,
+      runOf([WARM, ...reps([222, 225, 256, 220, 258]), COOL], { ...o, seed: 23 }),
+    ],
+    ['long run, easy', LONG, runOf([{ sec: 7200, pace: 340 }], { dt: 20, seed: 16 })],
+    ['long run, a little fast', LONG, runOf([{ sec: 7200, pace: 300 }], { dt: 20, seed: 17 })],
+    ['long run, much longer', LONG, runOf([{ sec: 9600, pace: 340 }], { dt: 20, seed: 18 })],
+    ['long run, cut short', LONG, runOf([{ sec: 4000, pace: 340 }], { dt: 20, seed: 19 })],
+    ['a race without steps', raceDay, runOf([{ sec: 2540, pace: 254 }], { dt: 10, seed: 20 })],
+    ['rest day', plannedSession(undefined, { type: 'rest' }), runOf([WARM], { dt: 20 })],
+    ['a ride', INTERVALS, runOf([WARM], { dt: 20, over: { sportType: 'other' } })],
+  ];
+  for (const [name, session, activity, options] of rows) {
+    run(cases, name, 'executionReport', { session, activity, options: options ?? {} }, (i) =>
+      executionReport(i.session, i.activity, i.options),
+    );
+  }
+  return {
+    file: 'execution.json',
+    description:
+      'Execution scoring (RVP): a run lined up with the steps of its planned session. Describes only; never feeds matching, load or VDOT.',
+    functions: { executionReport: 'packages/core/src/coach/execution.ts' },
+    notes: [
+      'Output null: nothing to compare (not a run, a rest day, a session without any target).',
+      'Paces are whole s/km, distances and times whole metres and seconds, heart rate 1 decimal.',
+    ],
+    cases,
+  };
+}
+
+function durabilityFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const o = { dt: 20 };
+  const LONG_RUN = [{ sec: 7200, pace: 335 }];
+  const fading = [
+    { sec: 3600, pace: 330 },
+    { sec: 1800, pace: 345 },
+    { sec: 1800, pace: 365 },
+  ];
+  const hills = (grade: number) =>
+    Array.from({ length: 12 }, (_, i) => ({
+      sec: 600,
+      pace: 335,
+      grade: i % 2 === 0 ? grade : -grade,
+    }));
+  const noHr = runOf(LONG_RUN, { ...o, seed: 33 });
+  if (noHr.streams) noHr.streams.heartrate = undefined;
+  const rows: Array<[string, Activity, DurabilityOptions?]> = [
+    ['steady and held', runOf(LONG_RUN, { ...o, seed: 30, drift: 4 })],
+    ['fading with drift', runOf(fading, { ...o, seed: 31, drift: 10 })],
+    ['heart rate drifts, pace holds', runOf(LONG_RUN, { ...o, seed: 32, drift: 16 })],
+    [
+      'steady, weather known and cool',
+      runOf(LONG_RUN, { ...o, seed: 30, drift: 4 }),
+      { conditions: { tempC: 10, dewPointC: 5 } },
+    ],
+    ['no heart rate', noHr],
+    ['rolling, grade-adjusted', runOf(hills(0.015), { ...o, seed: 34, drift: 4 })],
+    ['hilly', runOf(hills(0.05), { ...o, seed: 35 })],
+    ['hot', runOf(LONG_RUN, o), { conditions: { tempC: 30, dewPointC: 20 } }],
+    [
+      'stop-start',
+      runOf(
+        [
+          { sec: 3600, pace: 335 },
+          { sec: 400, pace: 0 },
+          { sec: 3600, pace: 335 },
+        ],
+        o,
+      ),
+    ],
+    ['planned workout', runOf(LONG_RUN, o), { workout: true }],
+    ['unplanned workout', runOf([{ sec: 1200, pace: 335 }, ...reps(Array(14).fill(240))], o)],
+    ['race', runOf(LONG_RUN, { ...o, over: { isRaceFlagged: true } })],
+    ['too short', runOf([{ sec: 3000, pace: 335 }], o)],
+    ['treadmill', runOf(LONG_RUN, { ...o, over: { trainer: true, sportType: 'treadmill_run' } })],
+    ['no streams', { ...runOf(LONG_RUN, o), streams: undefined }],
+    ['a ride', runOf([{ sec: 600, pace: 140 }], { ...o, over: { sportType: 'other' } })],
+  ];
+  for (const [name, activity, options] of rows) {
+    run(cases, name, 'runDurability', { activity, options: options ?? {} }, (i) =>
+      runDurability(i.activity, i.options),
+    );
+  }
+  const point = (day: number, lossPct: number): DurabilityRun => ({
+    activityId: `run-${day}`,
+    date: `2026-05-${day}`,
+    result: { comparable: true, efficiencyLossPct: lossPct },
+  });
+  const leftOut = (day: number, reason: DurabilityReason): DurabilityRun => ({
+    activityId: `run-${day}`,
+    date: `2026-05-${day}`,
+    result: { comparable: false, reason },
+  });
+  const blocks: Array<[string, DurabilityRun[]]> = [
+    ['not enough', [point(10, 6), point(17, 5), leftOut(24, 'hot'), leftOut(25, 'too_short')]],
+    ['improving', [point(24, 4), point(10, 8), point(17, 5), point(12, 7), leftOut(26, 'hilly')]],
+    ['steady, odd count', [10, 12, 14, 16, 18].map((d, i) => point(d, 5 + (i % 2) / 2))],
+    ['slipping', [point(10, 3), point(12, 4), point(14, 9), point(16, 6), point(18, 7)]],
+    ['no runs', []],
+  ];
+  for (const [name, runs] of blocks) {
+    run(cases, name, 'durabilityTrend', { runs, from: '2026-05-01', to: '2026-05-31' }, (i) =>
+      durabilityTrend(i.runs, i.from, i.to),
+    );
+  }
+  const varied = runOf(
+    [
+      { sec: 600, pace: 300 },
+      { sec: 60, pace: 0 },
+      { sec: 900, pace: 360 },
+    ],
+    {
+      dt: 10,
+      seed: 36,
+    },
+  );
+  const noStreams = { ...varied, streams: undefined };
+  const unitLaps = (metres: number[]) =>
+    metres.map((distanceM, i) => ({ startOffsetSec: i * 300, durationSec: 300 + i, distanceM }));
+  const splitRows: Array<[string, Activity, RunLap[], number]> = [
+    ['km splits', varied, [], 1000],
+    ['mile splits', varied, [], 1609.344],
+    ['from kilometre laps', noStreams, unitLaps([1000, 1003, 998, 420]), 1000],
+    ['other laps', noStreams, unitLaps([1500, 800, 400]), 1000],
+  ];
+  for (const [name, activity, laps, unitM] of splitRows) {
+    run(cases, name, 'runSplits', { activity, laps, unitM }, (i) =>
+      runSplits(i.activity, i.laps, i.unitM),
+    );
+  }
+  return {
+    file: 'durability.json',
+    description:
+      'Long-run durability, its trend over a block, and run splits (RVP). Training runs are an extrapolation from race research (Smyth et al. 2022).',
+    functions: {
+      runDurability: 'packages/core/src/science/durability.ts',
+      durabilityTrend: 'packages/core/src/science/durability.ts',
+      runSplits: 'packages/core/src/science/run-track.ts',
+    },
+    notes: ['Percentages 1 decimal; paces whole s/km; split bars 3 decimals.'],
+    cases,
+  };
+}
+
+function weekReviewFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const activities = [
+    reviewRun('2026-06-24', 10),
+    reviewRun('2026-06-30', 8),
+    reviewRun('2026-07-01', 9.4),
+    reviewRun('2026-07-02', 6),
+    reviewRun('2026-07-04', 6),
+    reviewRun('2026-07-05', 18),
+    reviewRun('2026-07-03', 25, { isRun: false, id: 'ride' }),
+  ];
+  const full = reviewProgress({
+    '2026-06-30': 'completed',
+    '2026-07-01': 'completed',
+    '2026-07-02': 'completed',
+    '2026-07-04': 'completed',
+    '2026-07-05': 'completed',
+  });
+  const base: WeekReviewInput = {
+    weekStart: '2026-06-29',
+    asOf: '2026-07-06',
+    plan: REVIEW_PLAN,
+    progress: full,
+    activities,
+  };
+  const rows: Array<[string, WeekReviewInput]> = [
+    [
+      'the whole week, with everything',
+      {
+        ...base,
+        activities: activities.map((a) => (a.isRun ? { ...a, runningLoad: a.load } : a)),
+        wellness: reviewWellness(50, 7.5, 50, 7.4),
+        records: [{ date: '2026-07-01', label: '1 km', timeSec: 236, previousTimeSec: 241 }],
+        planChanges: [
+          { date: '2026-07-04', text: 'Wednesday moved to Thursday.' },
+          { date: '2026-06-20', text: 'An older change.' },
+        ],
+        execution: {
+          '2026-07-01.0': { status: 'on_target', summary: 'All 5 faster parts were on target.' },
+        },
+      },
+    ],
+    [
+      'a mixed week, short nights',
+      {
+        ...base,
+        progress: reviewProgress({
+          '2026-06-30': 'completed',
+          '2026-07-01': 'partial',
+          '2026-07-02': 'missed',
+          '2026-07-04': 'skipped',
+          '2026-07-05': 'completed',
+        }),
+        wellness: reviewWellness(50, 7.5, 55, 6.6),
+      },
+    ],
+    [
+      'a good week for sleep, ran on a rest day',
+      {
+        ...base,
+        activities: [...activities, reviewRun('2026-07-03', 4, { id: 'extra' })],
+        wellness: reviewWellness(52, 7, 48, 8),
+      },
+    ],
+    [
+      'Wednesday of a week in progress',
+      {
+        ...base,
+        asOf: '2026-07-01',
+        progress: reviewProgress({ '2026-06-30': 'completed' }),
+      },
+    ],
+    ['a week that is not matched yet', { ...base, weekStart: '2026-07-06', asOf: '2026-07-13' }],
+    ['no plan', { ...base, plan: null, progress: null }],
+    ['no plan, no runs', { ...base, plan: null, progress: null, activities: [] }],
+    [
+      'no plan, the week just started',
+      { ...base, plan: null, progress: null, activities: [], asOf: '2026-06-29' },
+    ],
+  ];
+  for (const [name, input] of rows) {
+    run(cases, name, 'weekReview', { input }, (i) => weekReview(i.input));
+  }
+  return {
+    file: 'week-review.json',
+    description:
+      'The week review (RVP): planned against done, rest days as something done, key sessions, vitals against normal, and next week.',
+    functions: { weekReview: 'packages/core/src/coach/week-review.ts' },
+    notes: ['The Kotlin port lives in android/core/shared (review/WeekReview.kt).'],
     cases,
   };
 }
@@ -8752,6 +9711,8 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     guardrailFile(now),
     safetyFile(),
     readinessFile(now),
+    readinessV2File(now),
+    loadSeriesFile(),
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),
@@ -8784,6 +9745,10 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     fuellingFile(),
     raceWeekFile(),
     recoveryFile(),
+    longRunsFile(),
+    executionFile(),
+    durabilityFile(),
+    weekReviewFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

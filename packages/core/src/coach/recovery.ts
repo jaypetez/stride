@@ -7,7 +7,7 @@
  * quarters). Blood markers of muscle damage and inflammation stay raised for
  * several days to over a week after a marathon (Bernat-Adell 2021); no trial
  * found tests a return schedule. Every other constant is an engineering
- * default. See docs/science/fuelling.md.
+ * default. See docs/evidence/fuelling.md.
  *
  * Rules, checked by {@link validateRecoveryBlock}: only rest and easy running,
  * and a check-in with pain or illness, or low readiness on a running day,
@@ -63,7 +63,7 @@ export interface RecoverySignal {
   illness?: IllnessKind;
 }
 
-export interface RecoveryDay {
+export interface RecoveryBlockDay {
   date: string;
   /** Only `rest` or `easy`. */
   type: Extract<WorkoutType, 'rest' | 'easy'>;
@@ -87,7 +87,7 @@ export interface RecoveryBlock {
   extendedByDays: number;
   /** Daniels' easy days after the race: the first part of the block. */
   easyDays: number;
-  days: RecoveryDay[];
+  days: RecoveryBlockDay[];
   /** Pain keeps coming back, or a STOP symptom was reported: point to a professional. */
   seeProfessional: boolean;
   /** The block is over: offer to pick a next goal. */
@@ -179,7 +179,7 @@ export function recoveryBlock(p: RecoveryParams): RecoveryBlock {
   const unwell = new Set(signals.filter(isUnwell).map((s) => s.date));
   const low = new Set(signals.filter((s) => s.lowReadiness === true).map((s) => s.date));
 
-  const days: RecoveryDay[] = [];
+  const days: RecoveryBlockDay[] = [];
   const stages = stageDays(baseDays, easyDays);
   let date = startDate;
   let inStage = 0;
@@ -203,7 +203,7 @@ export function recoveryBlock(p: RecoveryParams): RecoveryBlock {
     });
     i++;
   }
-  const endDate = (days[days.length - 1] as RecoveryDay).date;
+  const endDate = (days[days.length - 1] as RecoveryBlockDay).date;
   const inBlock = signals.filter((s) => s.date <= endDate);
   const stop = inBlock.filter((s) => s.illness === 'cardiac').map((s) => s.date);
   const halted = stop.length > 0;

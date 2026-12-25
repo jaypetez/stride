@@ -2,7 +2,7 @@
  * Carbohydrate during long runs and the race, gut training and drinking
  * (Android revamp, lane `fuel`).
  *
- * Evidence (docs/science/fuelling.md has the quotes, strength and limits):
+ * Evidence (docs/evidence/fuelling.md has the quotes, strength and limits):
  * - Thomas, Erdman, Burke 2016, ACSM/AND/DC position statement, Table 2: not
  *   needed below 45 min; small amounts for 45-75 min; 30-60 g/h for 1-2.5 h;
  *   up to 90 g/h beyond 2.5-3 h.

@@ -303,6 +303,104 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate8To9() {
+        helper.createDatabase(DB_8_9, 8).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, source) VALUES ('2026-11-04', 48, 'GARMIN')")
+        }
+        // Validates the migrated schema (self_report) against 9.json.
+        helper.runMigrationsAndValidate(DB_8_9, 9, true, StrideDatabase.MIGRATION_8_9).use { db ->
+            db.query("SELECT resting_hr FROM daily_wellness WHERE date = '2026-11-04'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(48, c.getInt(0), "existing data stays")
+            }
+            db.query("SELECT COUNT(*) FROM self_report").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.execSQL(
+                "INSERT INTO self_report (date, energy, soreness, stress, recorded_at) " +
+                    "VALUES ('2026-11-04', 3, 2, 4, '2026-11-04T06:30:00Z')"
+            )
+            assertEquals(9, db.version)
+        }
+    }
+
+    @Test
+    fun migrate9To10() {
+        helper.createDatabase(DB_9_10, 9).use { db ->
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (9, 'confirmed', '2026-11-05T00:00:00Z')")
+        }
+        // Validates the migrated schema (time trials and race conditions) against 10.json.
+        helper.runMigrationsAndValidate(DB_9_10, 10, true, StrideDatabase.MIGRATION_9_10).use { db ->
+            db.query("SELECT verdict FROM race_override WHERE activity_id = 9").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("confirmed", c.getString(0), "existing rows survive the migration")
+            }
+            for (table in listOf("time_trial", "race_conditions")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO time_trial (id, date, distance_m, time_sec, temp_c, created_at) " +
+                    "VALUES ('tt-2026-11-20-5000m-1200s', '2026-11-20', 5000, 1200, 21.5, '2026-11-20T09:00:00Z')"
+            )
+            db.execSQL("INSERT INTO race_conditions (activity_id, altitude_m, set_at) VALUES (9, 1600, '2026-11-20T09:00:00Z')")
+            db.query("SELECT t.time_sec, t.temp_c, t.altitude_m IS NULL, c.altitude_m FROM time_trial t, race_conditions c").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(1200.0, 21.5, 1600.0), listOf(c.getDouble(0), c.getDouble(1), c.getDouble(3)))
+                assertEquals(1, c.getInt(2))
+            }
+            assertEquals(10, db.version)
+        }
+    }
+
+    @Test
+    fun migrate10To11() {
+        helper.createDatabase(DB_10_11, 10).use { db ->
+            db.execSQL(
+                "INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams, " +
+                    "is_race_flagged) VALUES (12, 'Park loop', 'RUN', 1793772300, '2026-11-04', 1800, 5600, 'GARMIN', 1, 0)"
+            )
+        }
+        // Validates the migrated schema (the run_feel table) against 11.json.
+        helper.runMigrationsAndValidate(DB_10_11, 11, true, RUN_FEEL_MIGRATION_10_11).use { db ->
+            db.query("SELECT name FROM activity WHERE id = 12").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Park loop", c.getString(0), "existing rows survive the migration")
+            }
+            db.query("SELECT COUNT(*) FROM run_feel").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0), "the table starts empty")
+            }
+            db.execSQL("INSERT INTO run_feel (activity_id, effort, note, updated_at) VALUES (12, 7, NULL, '2026-11-04T10:00:00Z')")
+            db.query("SELECT effort, note IS NULL FROM run_feel WHERE activity_id = 12").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(7, 1), listOf(c.getInt(0), c.getInt(1)))
+            }
+            assertEquals(11, db.version)
+        }
+    }
+
+    /** An installed v7 app updates straight to the newest version: one database through every later step. */
+    @Test
+    fun migrate7ToNewest() {
+        helper.createDatabase(DB_7_NEWEST, 7).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, source) VALUES ('2026-11-04', 48, 'GARMIN')")
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (9, 'confirmed', '2026-11-05T00:00:00Z')")
+        }
+        helper.runMigrationsAndValidate(DB_7_NEWEST, HIGHEST_TESTED_VERSION, true, *DatabaseHolder.MIGRATIONS).use { db ->
+            db.query("SELECT resting_hr, verdict FROM daily_wellness, race_override").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(48, c.getInt(0), "existing days survive every step")
+                assertEquals("confirmed", c.getString(1))
+            }
+            assertEquals(HIGHEST_TESTED_VERSION, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -331,7 +429,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 8
+        const val HIGHEST_TESTED_VERSION = 11
 
         const val DB = "migration-test-1-2"
 
@@ -346,5 +444,13 @@ class MigrationTest {
         const val DB_6_7 = "migration-test-6-7"
 
         const val DB_7_8 = "migration-test-7-8"
+
+        const val DB_8_9 = "migration-test-8-9"
+
+        const val DB_9_10 = "migration-test-9-10"
+
+        const val DB_10_11 = "migration-test-10-11"
+
+        const val DB_7_NEWEST = "migration-test-7-newest"
     }
 }

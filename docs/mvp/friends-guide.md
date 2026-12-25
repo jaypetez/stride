@@ -37,7 +37,8 @@ without Garmin:
 2. Choose what Stride may read: runs, distance, heart rate, speed, resting HR, HRV and sleep. Anything you refuse is
    left out; the rest still works. Past data (older than 30 days) and background access are optional.
 
-Stride only reads, never writes. A run that is also in Garmin is kept once, as Garmin's. Turning it off keeps what was
+Stride only reads, never writes. With runs it also reads walks, hikes, rides, swims, strength and yoga, which count
+towards your total training load but not your running load. A session that is also in Garmin is kept once, as Garmin's. Turning it off keeps what was
 already read. Android 13 and lower need the Health Connect app from the Play Store.
 
 ## What you'll see

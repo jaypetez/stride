@@ -1,0 +1,152 @@
+package org.stride.core.shared.race
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.stride.core.science.coach.makeSession
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.pacing.PacingStrategy
+import org.stride.core.science.plan.remeasureMarathonInfo
+import org.stride.core.science.vdot.PredictionAt
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.VdotSource
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.plan.PlanFixtures
+
+/** The rules of the race models beyond their goldens: heat only slows, nothing asks for more training, bad input is named. */
+class RaceModelsTest {
+    private val marathon = RaceFixtures.built(RaceFixtures.MARATHON)
+
+    private fun cockpit(today: String, goalTimeSec: Double? = 12_600.0): RaceCockpit? = RaceCockpits.build(
+        RaceCockpitRequest(
+            plan = marathon.plan.copy(goal = marathon.plan.goal.copy(goalTimeSec = goalTimeSec)),
+            today = today,
+            imperial = false,
+            predictions = RaceFixtures.predictions(today, "2027-02-28"),
+            marathon = marathon.marathon
+        )
+    )
+
+    private fun ready(r: RaceDayRequest) = assertIs<RaceDayOutcome.Ready>(RaceDays.build(r)).model
+
+    @Test
+    fun theMarathonBuilderInfoIsCarriedThroughAndReachesTheScreen() {
+        val info = assertNotNull(marathon.marathon)
+        assertTrue(info.advisories.isNotEmpty())
+        assertEquals(info, remeasureMarathonInfo(info, marathon.plan), "re-measuring the same plan changes nothing")
+        // Performance-tier and volume lines may add notes; no builder advisory is dropped.
+        val shown = assertNotNull(cockpit("2027-03-14")).advisories
+        assertTrue(shown.any { it.id == "after_race" })
+        assertEquals(info.readinessWarning != null, shown.any { it.id == "long_run_short" })
+        assertEquals(info.goalVdot > info.currentVdot, shown.any { it.id == "goal_ahead" })
+        assertNull(RaceFixtures.built("5K race in 9 weeks").marathon)
+    }
+
+    @Test
+    fun thereIsNoCockpitWithoutARaceAhead() {
+        val build = RaceFixtures.built("8-week fitness build").plan
+        assertNull(RaceCockpits.build(RaceCockpitRequest(build, PlanFixtures.TODAY, false)))
+        assertNull(cockpit("2027-05-31"))
+        assertEquals("Race day", assertNotNull(cockpit("2027-05-30")).countdownText)
+    }
+
+    @Test
+    fun ratingTheGoalSaysSoInWords() {
+        assertEquals("unrealistic", cockpit("2027-03-14", 9_000.0)?.goal?.rating)
+        assertEquals("realistic", cockpit("2027-03-14", 16_000.0)?.goal?.rating)
+        val none = assertNotNull(cockpit("2027-03-14", null))
+        assertNull(none.goal.rating)
+        assertEquals(CockpitStatus.TO_DO, none.checklist.first { it.id == "goal_time" }.status)
+    }
+
+    @Test
+    fun aHardTestIsNeverSuggestedOnceTheTaperHasStarted() {
+        val taper = assertNotNull(cockpit("2027-03-14")?.taper)
+        fun fitness(today: String) =
+            RaceCockpits.build(RaceCockpitRequest(marathon.plan, today, false))?.checklist?.find { it.id == "fitness_check" }
+        assertEquals(CockpitStatus.TO_DO, fitness("2027-03-14")?.status)
+        assertNull(fitness(taper.startDate))
+        assertNull(fitness("2027-05-28"))
+    }
+
+    @Test
+    fun everyStatusHasAWord() {
+        for (today in listOf("2026-12-10", "2027-03-14", "2027-05-20", "2027-05-30")) {
+            assertNotNull(cockpit(today)).checklist.forEach { assertTrue(it.statusText.isNotBlank() && it.text.isNotBlank(), it.id) }
+        }
+    }
+
+    @Test
+    fun splitsSumToTheTargetAndHeatOnlySlowsThem() {
+        for (imperial in listOf(false, true)) {
+            for (strategy in PacingStrategy.entries) {
+                val cool = ready(RaceDayRequest(marathon.plan.goal, 12_600.0, imperial, strategy))
+                assertEquals(12_600.0, cool.splits.sumOf { it.timeSec })
+                assertEquals("3:30:00", cool.splits.last().cumulativeText)
+                val warmth = ExpectedConditions(24.0, 18.0)
+                val warm = ready(RaceDayRequest(marathon.plan.goal, 12_600.0, imperial, strategy, conditions = warmth))
+                assertTrue(warm.targetSec > cool.targetSec)
+                assertEquals(warm.targetSec, warm.splits.sumOf { it.timeSec })
+                assertTrue(warm.notes.any { it.id == "slowed_for_heat" })
+            }
+        }
+    }
+
+    @Test
+    fun aTargetFasterThanThePredictionIsFlaggedAndBadInputIsNamed() {
+        val at = PredictionAt(13_000.0, 12_700.0, 13_400.0)
+        fun flagged(target: Double) =
+            ready(RaceDayRequest(marathon.plan.goal, target, false, prediction = at)).notes.any { it.id == "faster_than_predicted" }
+        assertTrue(flagged(12_600.0))
+        assertFalse(flagged(12_800.0))
+        assertIs<RaceDayOutcome.Invalid>(RaceDays.build(RaceDayRequest(marathon.plan.goal, 60.0, false)))
+        val tenK = RaceGoal(distance = RaceDistance.TEN_K)
+        val hot = ready(RaceDayRequest(tenK, 2700.0, false, conditions = ExpectedConditions(36.0, 30.0)))
+        assertTrue(hot.byEffort && hot.splits.isEmpty() && hot.halves == null)
+    }
+
+    @Test
+    fun heatSlowsOrSwapsASessionAndARacePace() {
+        val interval = makeSession(WorkoutType.INTERVAL, 50.0, 3.9)
+        val warm = HeatViews.session(interval, ExpectedConditions(24.0, 18.0), false)
+        assertFalse(warm.swapped)
+        assertTrue(warm.session.targetPaceSecPerKm!! > interval.targetPaceSecPerKm!!)
+        val hot = HeatViews.session(interval, ExpectedConditions(36.0, 30.0), false)
+        assertTrue(hot.swapped)
+        assertEquals(WorkoutType.EASY, hot.session.type)
+        assertNull(hot.paceText)
+        assertTrue(HeatViews.pace(300.0, ExpectedConditions(24.0, 18.0), false).adjustedPaceSecPerKm!! > 300.0)
+        assertNull(HeatViews.pace(300.0, ExpectedConditions(36.0, 30.0), true).adjustedPaceText)
+    }
+
+    @Test
+    fun timeTrialsAreCheckedAndFeedTheResolver() {
+        fun build(e: TimeTrialEntry) = TimeTrials.build(e, "2026-12-10")
+        val entry = TimeTrialEntry("2026-12-05", 5000.0, 1200.0)
+        val trial = assertIs<TimeTrialOutcome.Valid>(build(entry)).trial
+        assertEquals("tt-2026-12-05-5000m-1200s", trial.id)
+        listOf(
+            entry.copy(date = "2026-12-11"),
+            entry.copy(date = "soon"),
+            entry.copy(distanceM = 400.0),
+            entry.copy(timeSec = Double.NaN),
+            entry.copy(conditions = RaceConditions(dewPointC = 10.0)),
+            entry.copy(conditions = RaceConditions(tempC = 10.0, dewPointC = 20.0)),
+            entry.copy(conditions = RaceConditions(altitudeM = 99_999.0))
+        ).forEach { assertIs<TimeTrialOutcome.Invalid>(build(it), it.toString()) }
+
+        val profile = VdotProfileInput(40.0, "2026-01-01")
+        val before = resolveCurrentVdot(ResolveVdotInput(asOf = "2026-12-10", profile = profile))
+        val after = resolveCurrentVdot(ResolveVdotInput(asOf = "2026-12-10", profile = profile, timeTrials = listOf(trial)))
+        assertNull(planVdotFrom(before))
+        assertEquals(VdotSource.TIME_TRIAL, planVdotFrom(after)?.source)
+        assertTrue(after.vdot!! > before.vdot!!)
+    }
+}

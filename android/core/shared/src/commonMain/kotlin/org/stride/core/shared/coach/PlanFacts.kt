@@ -16,6 +16,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
 import org.stride.core.science.vdot.VdotResolution
@@ -120,7 +121,13 @@ data class PlanFacts(
     /** Today's sessions; empty on a rest day or outside the plan. */
     val today: List<SessionFacts> = emptyList(),
     /** Why the plan was adapted: its `replanReason` (PLAN-060), then any PLAN-063 reasons; empty when it never was. */
-    val adaptations: List<String> = emptyList()
+    val adaptations: List<String> = emptyList(),
+    /** What the saved plan had for today, when Today shows something else; null when today is as planned. */
+    @SerialName("planned_today") val plannedToday: List<SessionFacts>? = null,
+    /** Why today (or the days around it) differs from the saved plan; null when it does not. */
+    @SerialName("today_reasons") val todayReasons: List<String>? = null,
+    /** The safety layer stopped coaching: its message, and no session, pace or reason for one anywhere above. */
+    @SerialName("safety_stop") val safetyStop: List<String>? = null
 )
 
 private const val DATE_KEY_LENGTH = 10
@@ -157,32 +164,76 @@ private fun phaseOf(week: PlanWeek): String = week.danielsPhase?.let(::danielsPh
  * Facts about the saved plan as of [today] (YYYY-MM-DD): the week and its Daniels phase, the current VDOT with its
  * provenance ([vdot], from `resolveCurrentVdot`), the five paces at the plan's VDOT as the pace ladder shows them,
  * today's sessions with their steps in words, and the adaptation reasons. A legacy plan has no paces or VDOT.
+ *
+ * [adapted] is the read-only view Today shows (readiness, illness, a break). With it the facts describe that day, plus
+ * what was planned and why it changed; halted, they hold only the safety message.
  */
 fun buildPlanFacts(
     plan: TrainingPlan,
     today: String,
     units: UnitSystem,
     vdot: VdotResolution? = null,
-    adaptations: List<String> = emptyList()
+    adaptations: List<String> = emptyList(),
+    adapted: TodayAdaptation? = null
+): CoachFacts {
+    val view = adapted?.takeIf { it.date == today }
+    if (view?.halted == true) return safetyStopFacts(plan, today, units, view.reasons)
+    // The day's view writes its reason into its copy of the plan; the saved plan keeps its own, so each is said once.
+    val seen = view?.plan?.copy(replanReason = plan.replanReason) ?: plan
+    val shown = shownPlanFacts(seen, today, units, vdot, adaptations)
+    if (view == null) return shown
+    val facts = shown.plan ?: return shown
+    val planned = sessionsOn(plan, today, units)
+    return shown.copy(
+        plan = facts.copy(
+            plannedToday = planned.takeIf { it != facts.today },
+            todayReasons = (view.reasons.filter { it.isNotBlank() } - facts.adaptations.toSet()).distinct().ifEmpty { null }
+        )
+    )
+}
+
+/** The facts of a stopped day: where the plan is, and the safety message. Nothing in them can be explained as a workout. */
+private fun safetyStopFacts(plan: TrainingPlan, today: String, units: UnitSystem, reasons: List<String>) = CoachFacts(
+    subject = CoachFacts.SUBJECT_PLAN,
+    distanceUnit = unitLabel(units),
+    plan = PlanFacts(
+        date = today,
+        methodology = methodologyOf(plan),
+        week = currentPlanWeekNumber(plan, today),
+        weeksTotal = plan.weeks.size,
+        phase = "",
+        weekFocus = "",
+        safetyStop = reasons
+    )
+)
+
+private fun methodologyOf(plan: TrainingPlan) = if (plan.methodology == PlanMethodology.DANIELS) "daniels" else "legacy"
+
+private fun sessionsOn(plan: TrainingPlan, day: String, units: UnitSystem): List<SessionFacts> = plan.weeks
+    .flatMap { it.days }
+    .filter { it.date == day }
+    .flatMap { it.sessions }
+    .filter { it.type != WorkoutType.REST }
+    .map { sessionFacts(it, units) }
+
+private fun shownPlanFacts(
+    plan: TrainingPlan,
+    today: String,
+    units: UnitSystem,
+    vdot: VdotResolution?,
+    adaptations: List<String>
 ): CoachFacts {
     val weekNumber = currentPlanWeekNumber(plan, today)
     val week = plan.weeks.firstOrNull { it.weekNumber == weekNumber }
     val daniels = plan.methodology == PlanMethodology.DANIELS
     val paceVdot = if (daniels) planVdot(plan) else null
-    val sessions = plan.weeks.asSequence()
-        .flatMap { w -> w.days.asSequence() }
-        .filter { d -> d.date == today }
-        .flatMap { d -> d.sessions.asSequence() }
-        .filter { it.type != WorkoutType.REST }
-        .map { sessionFacts(it, units) }
-        .toList()
     val distanceKm = week?.targetDistanceKm
     return CoachFacts(
         subject = CoachFacts.SUBJECT_PLAN,
         distanceUnit = unitLabel(units),
         plan = PlanFacts(
             date = today,
-            methodology = if (daniels) "daniels" else "legacy",
+            methodology = methodologyOf(plan),
             week = weekNumber,
             weeksTotal = plan.weeks.size,
             phase = week?.let(::phaseOf).orEmpty(),
@@ -201,7 +252,7 @@ fun buildPlanFacts(
                 val ladder = paceLadder(pv, units.units())
                 PaceFacts(ladder.unit, ladder.lanes.map { PaceFact(it.zone.name, it.label, it.per400Label) })
             },
-            today = sessions,
+            today = sessionsOn(plan, today, units),
             adaptations = (listOfNotNull(plan.replanReason) + adaptations).distinct()
         )
     )

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -205,6 +206,24 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** Garmin activities whose FIT file could not be read, with how many downloads were tried. */
+    suspend fun unreadableFits(): Map<Long, Int> = dataStore.data.first()[UNREADABLE_FITS].orEmpty().mapNotNull { entry ->
+        val (id, tries) = entry.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+        (id.toLongOrNull() ?: return@mapNotNull null) to (tries.toIntOrNull() ?: return@mapNotNull null)
+    }.toMap()
+
+    /** Counts one more unreadable download of [activityId]'s FIT file. */
+    suspend fun noteUnreadableFit(activityId: Long) {
+        val tries = (unreadableFits()[activityId] ?: 0) + 1
+        dataStore.edit { p ->
+            p[UNREADABLE_FITS] = p[UNREADABLE_FITS].orEmpty().filterNot { it.startsWith("$activityId:") }.toSet() + "$activityId:$tries"
+        }
+    }
+
+    suspend fun clearUnreadableFits() {
+        dataStore.edit { it.remove(UNREADABLE_FITS) }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -230,6 +249,7 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
+        private val UNREADABLE_FITS = stringSetPreferencesKey("unreadable_fits")
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"
         private const val CURSOR_FROM = "from"

@@ -1,6 +1,7 @@
 package org.stride.feature.plan
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,7 +32,9 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.earliestRaceDate
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
@@ -81,6 +84,8 @@ data class PlanUiState(
     val today: String,
     /** Only plans that passed `validatePlan` ever reach the UI (PlanRepository re-checks on read). */
     val plan: TrainingPlan? = null,
+    /** Set when a plan is stored but cannot be read: the form says so and offers a copy of it. */
+    val unreadable: UnreadablePlanReason? = null,
     /** Index into plan.weeks of the week containing [today], if any. */
     val currentWeekIndex: Int? = null,
     val form: PlanForm,
@@ -114,6 +119,9 @@ sealed interface PlanEffect {
 
     /** The `.ics` could not be written. */
     data object CalendarExportFailed : PlanEffect
+
+    /** The copy of a plan that could not be read was written, or not. */
+    data class UnreadableCopySaved(val ok: Boolean) : PlanEffect
 
     /** PLAN-064: "Re-plan now" saved a new revision; the snackbar offers Undo. */
     data class Replanned(val from: String?) : PlanEffect
@@ -183,19 +191,21 @@ class PlanViewModel @Inject constructor(
         val formAndSeed = combine(form, seed, ::Pair)
         // The plan never waits for its progress: the strip fills in when the stored progress arrives (PLAN-062).
         val planAndProgress = combine(
-            plans.plan,
+            plans.saved,
             progress.progress.onStart { emit(null) },
             adaptation.state.onStart { emit(null) },
             ::Triple
         )
         val transients = combine(transient, adaptUi, ::Pair)
-        combine(planAndProgress, prefs.settings, formAndSeed, transients, clock.dates()) { (plan, p, a), settings, (f, s), (t, ui), day ->
+        combine(planAndProgress, prefs.settings, formAndSeed, transients, clock.dates()) { (saved, p, a), settings, (f, s), (t, ui), day ->
+            val plan = (saved as? SavedPlan.Ready)?.stored?.plan
             val todayKey = day.toString()
             initial.copy(
                 isLoading = false,
                 today = todayKey,
                 earliestRaceDate = earliestRaceDate(day),
                 plan = plan,
+                unreadable = (saved as? SavedPlan.Unreadable)?.reason,
                 currentWeekIndex = plan?.weeks?.indexOfFirst { w -> w.days.any { it.date == todayKey } }?.takeIf { it >= 0 },
                 form = f,
                 creating = t.creating,
@@ -278,6 +288,14 @@ class PlanViewModel @Inject constructor(
     /** The plan as iCalendar text in [units], stamped with the injected clock. */
     internal fun calendarIcs(plan: TrainingPlan, units: UnitSystem): String =
         PlanCalendar.ics(plan, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL)
+
+    /** Writes the text of the plan that could not be read to the document the user picked. */
+    fun saveUnreadableCopy(uri: Uri) {
+        viewModelScope.launch {
+            val ok = runCatching { calendar.save(uri, checkNotNull(plans.unreadableCopy())) }.isSuccess
+            effectChannel.send(PlanEffect.UnreadableCopySaved(ok))
+        }
+    }
 
     /** PLAN-064: marks session [key] (`<date>.<index>`) done, skipped or unlinked; the override beats every later sync. */
     fun mark(key: String, action: PlanProgressAction) {
