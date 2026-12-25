@@ -79,6 +79,10 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_last_week, week(f.lastWeek))
         add(R.string.coach_fact_vdot, f.vdot)
     }
+    readiness?.let { r ->
+        val signals = r.signals.joinToString("; ") { "${it.signal}: ${it.status}" }
+        add(R.string.coach_fact_readiness, (listOf("${r.status}.", r.headline) + r.reasons + signals).filter { it.isNotEmpty() }.joinToString(" "))
+    }
     plan?.let { p -> describePlan(res, p).forEach { (label, value) -> add(label, value) } }
     metric?.let { m -> describeMetric(res, m).forEach { (label, value) -> add(label, value) } }
 }

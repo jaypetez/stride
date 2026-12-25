@@ -10,6 +10,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +40,7 @@ data class CoachUiState(
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
     /** The safety layer stopped coaching today: its message replaces the facts, the button and any answer. */
-    val safetyStop: String? = null,
+    val safetyStop: SafetyStop? = null,
     val asking: Boolean = false,
     val answer: CheckedReply? = null,
     val error: UiText? = null,
@@ -92,6 +93,16 @@ class CoachViewModel @Inject constructor(
     private val retryable = Retryable()
 
     init {
+        viewModelScope.launch {
+            // A check-in answered or cleared elsewhere, with this screen still open below: drop what it shows.
+            factsSource.holds().catch { StrideLog.w(TAG, "the check-in could not be followed", it) }.collect {
+                if (safetyStop() != state.value.safetyStop) {
+                    askJob?.cancel()
+                    state.update { it.copy(asking = false, answer = null) }
+                    loadFacts()
+                }
+            }
+        }
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
                 combine(prefs.settings, secrets.hasAnthropicKey) { settings, hasKey -> settings.coachEnabled && hasKey }
@@ -213,7 +224,7 @@ class CoachViewModel @Inject constructor(
     }
 
     /** Read apart from the facts: a failure there is logged and never hides the coach. */
-    private suspend fun safetyStop(): String? = try {
+    private suspend fun safetyStop(): SafetyStop? = try {
         factsSource.safetyStop()
     } catch (cancelled: CancellationException) {
         throw cancelled

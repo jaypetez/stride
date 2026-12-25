@@ -2,6 +2,7 @@ package org.stride.feature.coach
 
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -18,6 +19,7 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
@@ -26,6 +28,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.planVdot
+import org.stride.core.shared.coach.readinessFacts
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 
@@ -40,8 +43,11 @@ class RepositoryCoachFactsSourceTest {
 
     private fun DemoDataFixture.adapter() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
 
+    private fun DemoDataFixture.readiness(adaptation: PlanAdaptation = adapter()) =
+        ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+
     private fun DemoDataFixture.source(adaptation: PlanAdaptation = adapter()) =
-        RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges, adaptation)
+        RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, readiness(adaptation), ranges, adaptation)
 
     @Test
     fun noDataMeansNoFacts() = runTest {
@@ -79,7 +85,7 @@ class RepositoryCoachFactsSourceTest {
         val plan = assertNotNull(fx.source(adaptation).plan()?.plan)
         assertEquals(shown, plan.today.map { it.title }, "the coach explains what Today shows")
         assertTrue(assertNotNull(plan.todayReasons).isNotEmpty(), "and why")
-        assertNull(fx.source(adaptation).safetyStop())
+        assertFalse(assertNotNull(fx.source(adaptation).safetyStop(), "nothing is explained while ill").cardiac)
     }
 
     @Test
@@ -92,7 +98,7 @@ class RepositoryCoachFactsSourceTest {
         val source = fx.source(adaptation)
         val stop = assertNotNull(source.safetyStop())
         val facts = assertNotNull(source.plan())
-        assertEquals(stop, facts.safetyMessage())
+        assertEquals(SafetyStop(assertNotNull(facts.safetyMessage())), stop)
         assertTrue(assertNotNull(facts.plan).today.isEmpty())
     }
 
@@ -115,7 +121,8 @@ class RepositoryCoachFactsSourceTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val facts = assertNotNull(fx.source().trend())
-        assertEquals(buildTrendFacts(fx.insights.today(), fx.insights.fitness().currentVdot, UnitSystem.METRIC), facts)
+        val trend = buildTrendFacts(fx.insights.today(), fx.insights.fitness().currentVdot, UnitSystem.METRIC)
+        assertEquals(trend.copy(readiness = readinessFacts(fx.readiness().observe().first())), facts)
         assertEquals("fitness_trend", facts.subject)
     }
 

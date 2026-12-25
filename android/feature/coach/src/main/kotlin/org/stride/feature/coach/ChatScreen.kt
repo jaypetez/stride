@@ -54,6 +54,7 @@ import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.R as CoreUiR
@@ -164,15 +165,18 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "intro") { Intro(state.demo) }
-            items(state.turns, key = { it.id }) { turn -> Turn(turn, onEvent) }
-            if (pending != null) item(key = "pending") { Pending(pending, onEvent) }
+            items(state.turns, key = { it.id }) { turn ->
+                // No plan change is offered while a check-in holds, earlier suggestions included.
+                Turn(if (state.halted) turn.copy(proposal = null) else turn, onEvent)
+            }
+            if (pending != null && !state.halted) item(key = "pending") { Pending(pending, onEvent) }
             if (state.proposalGone) {
                 item(key = "gone") { Text(stringResource(R.string.chat_card_gone), style = MaterialTheme.typography.bodyMedium) }
             }
             if (pending == null && !state.halted) item(key = "suggestions") { Suggestions(state, onEvent) }
         }
         if (state.halted) {
-            HaltCard(onEvent, Modifier.padding(16.dp))
+            HaltCard(cardiac = state.hold == IllnessKind.CARDIAC, onEvent, Modifier.padding(16.dp))
         } else {
             Composer(state, onEvent)
         }
@@ -248,11 +252,17 @@ private fun Composer(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
 }
 
 @Composable
-private fun HaltCard(onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
-    StrideCard(modifier = modifier.testTag("coach.halted"), title = stringResource(R.string.chat_halted_title)) {
-        Text(stringResource(R.string.chat_halted_message), style = MaterialTheme.typography.bodyMedium)
+private fun HaltCard(cardiac: Boolean, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
+    StrideCard(
+        modifier = modifier.testTag("coach.halted"),
+        title = stringResource(if (cardiac) R.string.chat_halted_title else R.string.chat_ill_title)
+    ) {
+        Text(
+            stringResource(if (cardiac) R.string.chat_halted_message else R.string.chat_ill_message),
+            style = MaterialTheme.typography.bodyMedium
+        )
         StrideTextButton(
-            text = stringResource(R.string.chat_halted_clear),
+            text = stringResource(if (cardiac) R.string.chat_halted_clear else R.string.chat_ill_clear),
             onClick = { onEvent(ChatEvent.ClearHalt) },
             modifier = Modifier.testTag("coach.halted.clear")
         )

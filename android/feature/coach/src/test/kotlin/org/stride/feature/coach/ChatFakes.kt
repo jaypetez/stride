@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatSituation
 import org.stride.core.shared.coach.ChatUsage
@@ -85,11 +86,14 @@ internal class FakeChatFacts(
 
 internal class FakeCheckIn(private val reasons: List<String> = emptyList(), private val fails: Boolean = false) : CoachCheckIn {
     val reported = mutableListOf<CheckInSymptom>()
-    override val haltedToday = MutableStateFlow(false)
+    override val hold = MutableStateFlow(IllnessKind.NONE)
+
+    override suspend fun current() = hold.value
 
     override suspend fun report(symptom: CheckInSymptom): List<String> {
         reported += symptom
         check(!fails) { "no check-in" }
+        hold.value = IllnessKind.valueOf(symptom.name)
         return reasons
     }
 }

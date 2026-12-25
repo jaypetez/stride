@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,6 +30,7 @@ import org.stride.core.common.StrideLog
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatScreen
@@ -103,8 +105,8 @@ data class ChatUiState(
     /** The one-tap explanations are on and the chat is not: they open first, as before. */
     val explainOnly: Boolean = false,
     val hasKey: Boolean = false,
-    /** A red flag stopped training advice today. */
-    val halted: Boolean = false,
+    /** The check-in in force: a warning sign or an illness. The coach answers nothing until it is over. */
+    val hold: IllnessKind = IllnessKind.NONE,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
@@ -120,6 +122,8 @@ data class ChatUiState(
     val proposalGone: Boolean = false
 ) {
     val busy: Boolean get() = pending != null && pending.error == null
+
+    val halted: Boolean get() = hold != IllnessKind.NONE
 
     /** A question would be answered now. */
     val canAsk: Boolean get() = !loading && !busy && !halted && (demo || enabled)
@@ -193,13 +197,13 @@ class ChatViewModel @Inject constructor(
     private val retryable = Retryable()
     private var askJob: Job? = null
 
-    private class Loaded(val demo: Boolean, val explain: Boolean, val hasKey: Boolean, val halted: Boolean, val stored: ChatStored)
+    private class Loaded(val demo: Boolean, val explain: Boolean, val hasKey: Boolean, val hold: IllnessKind, val stored: ChatStored)
 
     init {
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
-                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.haltedToday) { settings, hasKey, stored, halted ->
-                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, halted || stored.haltedOn == today(), stored)
+                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.hold) { settings, hasKey, stored, hold ->
+                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, holdOf(stored, hold), stored)
                 }
             }.collect(::show)
         }
@@ -222,7 +226,7 @@ class ChatViewModel @Inject constructor(
                 enabled = enabled,
                 explainOnly = loaded.explain && loaded.hasKey && !enabled && !loaded.demo,
                 hasKey = loaded.hasKey,
-                halted = loaded.halted,
+                hold = loaded.hold,
                 style = stored.style,
                 spentNanoUsd = stored.spentNanoUsd,
                 questions = stored.questions,
@@ -360,26 +364,32 @@ class ChatViewModel @Inject constructor(
             stop(question, screen)
             return
         }
+        val stored = store.stored.first()
+        if (holdOf(stored, checkIn.current()) != IllnessKind.NONE) {
+            state.update { it.copy(pending = null) }
+            return
+        }
         // Read now, not from the screen's state: demo mode must never reach the network.
         if (prefs.current().demoMode) {
             demoAnswer(question, preset)
             return
         }
         val key = secrets.anthropicKey()
-        val stored = store.stored.first()
-        when {
-            stored.haltedOn == today() || checkIn.haltedToday.first() -> state.update { it.copy(pending = null) }
-            !stored.consent || key == null -> fail(UiText(R.string.coach_error_key_missing))
-            else -> coachAnswer(question, key, stored)
-        }
+        if (!stored.consent || key == null) fail(UiText(R.string.coach_error_key_missing)) else coachAnswer(question, key, stored)
     }
+
+    /** The check-in's own hold; a warning sign typed here also counts when the check-in could not take it. */
+    private fun holdOf(stored: ChatStored, checkedIn: IllnessKind): IllnessKind =
+        if (stored.haltedOn == today()) IllnessKind.CARDIAC else checkedIn
 
     /** A red flag, an illness or pain: fixed words, the existing check-in, and nothing sent. */
     private suspend fun stop(question: String, screen: ChatScreen) {
         if (screen.result == ChatScreening.HALT) store.setHaltedOn(today())
-        // The halt stands even when the check-in cannot run (no plan, or a read that failed).
-        val reasons = screen.symptom?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }.orEmpty()
-        finish(ChatTurn(day = today(), question = question, answer = answers.safety(screen, reasons), kind = ReplyKind.SAFETY))
+        // The halt above stands when the check-in fails; once it has the answer, only the check-in decides.
+        val reasons = screen.symptom?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }
+        if (reasons != null) store.setHaltedOn(null)
+        val answer = answers.safety(screen, reasons.orEmpty())
+        finish(ChatTurn(day = today(), question = question, answer = answer, kind = ReplyKind.SAFETY))
     }
 
     private suspend fun demoAnswer(question: String, preset: CoachQuestion?) {
@@ -419,7 +429,9 @@ class ChatViewModel @Inject constructor(
             canPropose = planPreview != null
         )
         var counted = false
-        engine.ask(ask).collect { progress ->
+        // A check-in made meanwhile ends the answer; what was already billed is still counted.
+        val answering = engine.ask(ask).takeWhile { it is ChatProgress.Spent || checkIn.current() == IllnessKind.NONE }
+        answering.collect { progress ->
             when (progress) {
                 ChatProgress.Reading -> pending { it.copy(reading = true, text = "") }
 
@@ -436,6 +448,7 @@ class ChatViewModel @Inject constructor(
                 is ChatProgress.Answered -> finish(turn(question, day, progress))
             }
         }
+        if (checkIn.current() != IllnessKind.NONE) state.update { it.copy(pending = null) }
     }
 
     private fun turn(question: String, day: String, answered: ChatProgress.Answered): ChatTurn {

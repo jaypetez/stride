@@ -4,14 +4,20 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.InsightsRepository
+import org.stride.core.data.insights.TodayInsights
+import org.stride.core.data.insights.WeeklyVolume
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.DailyWellness
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.today.TodayData
+import org.stride.core.shared.today.TodayPlan
 import org.stride.core.shared.today.TodayVolume
 import org.stride.core.shared.today.planTodayView
 
@@ -36,24 +42,36 @@ class RoomMorningReportSource @Inject constructor(
         val view = adaptation.todayView()
         val db = holder.db
         val date = clock.today().toString()
-        val data = TodayData(
-            today = today.today,
-            isEmpty = false,
-            form = today.form,
-            band = today.band,
-            acwr = today.acwr,
-            acwrFlag = today.acwrFlag,
-            // The report does not read the last run.
-            lastRun = null,
-            thisWeek = today.thisWeek.let { TodayVolume(it.distanceM, it.durationSec, it.load, it.runs) },
-            lastWeek = today.lastWeek.let { TodayVolume(it.distanceM, it.durationSec, it.load, it.runs) },
-            wellness = db.wellnessDao().observeLatest().first()?.toModel(),
-            nextWorkout = today.nextWorkout,
-            readiness = today.readiness,
-            hasPlan = view != null,
-            plan = view?.let(::planTodayView)
-        )
+        val data = today.toTodayData(view, db.wellnessDao().observeLatest().first()?.toModel(), adaptation.illnessToday())
         val lastNight = db.wellnessDao().between(date, date).map { it.toModel() }
         return morningReport(data, lastNight, imperial = prefs.current().unitSystem == UnitSystem.IMPERIAL)
     }
 }
+
+/**
+ * core:shared's Today data from what Android's Today reads, for the shared texts built on it (the morning report, the
+ * home-screen widget). [view] is today's adapted session, null without a plan. The last run is left out: neither reads it.
+ *
+ * [illness] is today's check-in ([PlanAdaptation.illnessToday]). The plan's view already follows it; the suggestion comes
+ * from the training data alone and the readiness score knows nothing of the answer ("High" would invite an ill runner
+ * out), so any illness drops both, and a cardiac stop halts the day even without a plan.
+ */
+fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?, illness: IllnessKind): TodayData = TodayData(
+    today = today,
+    isEmpty = form == null && thisWeek.runs == 0 && lastWeek.runs == 0,
+    form = form,
+    band = band,
+    acwr = acwr,
+    acwrFlag = acwrFlag,
+    lastRun = null,
+    thisWeek = thisWeek.toShared(),
+    lastWeek = lastWeek.toShared(),
+    wellness = wellness,
+    nextWorkout = nextWorkout.takeIf { illness == IllnessKind.NONE },
+    readiness = readiness.takeIf { illness == IllnessKind.NONE },
+    hasPlan = view != null,
+    plan = view?.let(::planTodayView)
+        ?: TodayPlan(today, emptyList(), emptyList(), null, null, emptyList(), halted = true).takeIf { illness == IllnessKind.CARDIAC }
+)
+
+private fun WeeklyVolume.toShared() = TodayVolume(distanceM, durationSec, load, runs)

@@ -10,8 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -25,6 +27,7 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.ChatUsage
 import org.stride.core.shared.coach.CoachPlanPreview
@@ -55,13 +58,15 @@ class ChatViewModelTest {
     private class Env(
         val llm: FakeChatLlm = FakeChatLlm(),
         val source: FakeChatFacts = FakeChatFacts(),
-        val checkIn: FakeCheckIn = FakeCheckIn(),
+        val checkIn: CoachCheckIn = FakeCheckIn(),
         val preview: CoachPlanPreview? = null
     ) {
         val prefs = UserPreferences(InMemoryPreferences())
         val secrets = SecretStore(InMemoryPreferences(), Cipher)
         val store = ChatStore(InMemoryPreferences())
         val clock = FakeStrideClock()
+        val fakeCheckIn get() = checkIn as FakeCheckIn
+        val reported get() = fakeCheckIn.reported
 
         fun vm() = ChatViewModel(
             prefs,
@@ -173,7 +178,7 @@ class ChatViewModelTest {
         ask(vm, "I had chest pain today, can I still do my intervals?")
         assertTrue(env.llm.bodies.isEmpty())
         assertTrue(env.source.calls.isEmpty())
-        assertEquals(listOf(CheckInSymptom.CARDIAC), env.checkIn.reported)
+        assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported)
         val state = vm.uiState.value
         assertTrue(state.halted)
         assertEquals(ReplyKind.SAFETY, state.turns.single().kind)
@@ -188,7 +193,7 @@ class ChatViewModelTest {
         again.onEvent(ChatEvent.ClearHalt)
         advanceUntilIdle()
         assertFalse(again.uiState.value.halted)
-        assertEquals(CheckInSymptom.NONE, env.checkIn.reported.last())
+        assertEquals(CheckInSymptom.NONE, env.reported.last())
     }
 
     @Test
@@ -203,7 +208,7 @@ class ChatViewModelTest {
     @Test
     fun aHaltFromTheTodayScreenClosesTheChatToo() = runTest(main.testDispatcher) {
         val env = Env().turnedOn()
-        env.checkIn.haltedToday.value = true
+        env.fakeCheckIn.hold.value = IllnessKind.CARDIAC
         val vm = env.vm()
         ask(vm, "How is my fitness?")
         assertTrue(vm.uiState.value.halted)
@@ -212,16 +217,65 @@ class ChatViewModelTest {
 
     @Test
     fun illnessAndPainStayOnThePhoneAndAreNeverSentLater() = runTest(main.testDispatcher) {
-        val env = Env(FakeChatLlm(says("Steady."))).turnedOn()
+        val env = Env(FakeChatLlm(says("Steady."), says("Steady."))).turnedOn()
         val vm = env.vm()
-        ask(vm, "I have a fever, should I run?")
         ask(vm, "My knee pain is back")
-        assertTrue(env.llm.bodies.isEmpty())
-        assertEquals(listOf(CheckInSymptom.SYSTEMIC), env.checkIn.reported)
+        assertTrue(env.llm.bodies.isEmpty() && env.reported.isEmpty())
         assertFalse(vm.uiState.value.halted)
         ask(vm, "How is my week?")
-        val sent = env.llm.bodies.single().toString()
-        assertFalse("fever" in sent || "knee" in sent)
+        assertFalse("knee" in env.llm.bodies.single().toString())
+
+        ask(vm, "I have a fever, should I run?")
+        assertEquals(listOf(CheckInSymptom.SYSTEMIC), env.reported)
+        assertEquals(ReplyKind.SAFETY, vm.uiState.value.turns.last().kind)
+        assertEquals(IllnessKind.SYSTEMIC, vm.uiState.value.hold)
+        ask(vm, "How is my fitness?")
+        assertEquals(1, env.llm.bodies.size, "no training talk while ill")
+
+        vm.onEvent(ChatEvent.ClearHalt)
+        advanceUntilIdle()
+        ask(vm, "How is my fitness?")
+        assertFalse("fever" in env.llm.bodies.last().toString())
+        assertEquals(2, env.llm.bodies.size)
+    }
+
+    /** Every kind of check-in, in demo mode too, and on a screen that has not heard of it yet. */
+    @Test
+    fun noAnswerWhileACheckInHolds() = runTest(main.testDispatcher) {
+        for (kind in IllnessKind.entries.filter { it != IllnessKind.NONE }) {
+            for (demo in listOf(false, true)) {
+                val checkIn = object : CoachCheckIn {
+                    override val hold = flowOf(IllnessKind.NONE)
+
+                    override suspend fun current() = kind
+
+                    override suspend fun report(symptom: CheckInSymptom) = emptyList<String>()
+                }
+                val env = Env(checkIn = checkIn, preview = PendingPlanPreview()).turnedOn()
+                env.prefs.setDemoMode(demo)
+                val vm = env.vm()
+                ask(vm, "Can I move my long run?")
+                assertTrue(env.llm.bodies.isEmpty() && env.source.calls.isEmpty(), "$kind, demo $demo")
+                assertTrue(vm.uiState.value.turns.isEmpty() && vm.uiState.value.pending == null)
+            }
+        }
+    }
+
+    @Test
+    fun aCheckInMadeMeanwhileEndsTheAnswer() = runTest(main.testDispatcher) {
+        val checkIn = FakeCheckIn()
+        val env = Env(checkIn = checkIn).turnedOn()
+        env.llm.endless = flow {
+            emit(ChatLlmEvent.Text("Your fitness is 52.4. "))
+            delay(1_000)
+            checkIn.hold.value = IllnessKind.ABOVE_NECK
+            says("Go and run hard.").forEach { emit(it) }
+        }
+        val vm = env.vm()
+        ask(vm, "How is my fitness?")
+        assertTrue(vm.uiState.value.halted)
+        assertNull(vm.uiState.value.pending)
+        assertTrue(vm.uiState.value.turns.isEmpty())
     }
 
     @Test

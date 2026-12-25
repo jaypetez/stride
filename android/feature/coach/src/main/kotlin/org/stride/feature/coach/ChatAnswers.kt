@@ -82,7 +82,8 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
 
     private fun trainingLines(f: ChatFacts): List<String> = buildList {
         f.readiness?.let { r ->
-            r.score?.let { add(text(R.string.chat_say_readiness, it, r.level)) }
+            add(text(R.string.chat_say_readiness, r.status))
+            add(r.headline)
             addAll(r.reasons)
         }
         f.fitness?.let { addAll(fitness(it, f.distanceUnit)) }

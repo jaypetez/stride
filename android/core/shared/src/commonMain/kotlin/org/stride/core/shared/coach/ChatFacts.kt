@@ -12,7 +12,6 @@ import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.PlanKind
-import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.plan.TodayAdaptation
@@ -21,6 +20,7 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.formatRaceTime
 import org.stride.core.shared.fitness.FitnessRacePrediction
+import org.stride.core.shared.readiness.ReadinessScreenModel
 
 /*
  * The facts behind the coach chat (RVP), the phone's twin of packages/core/src/coach/tools.ts: what one read-only tool
@@ -63,12 +63,18 @@ data class ChatFacts(
 
 @Serializable
 data class ReadinessFacts(
-    /** 0-100; null when there is too little resting-HR data to judge. */
-    val score: Int? = null,
-    /** "high", "moderate", "low" or "unknown". */
-    val level: String,
-    val reasons: List<String> = emptyList()
+    /** "Ready", "Take care", "Ease off" or "Not enough data yet". */
+    val status: String,
+    /** What that means for today. The keys are ones the number check reads numbers from. */
+    @SerialName("explanation") val headline: String,
+    /** Why, most important first. */
+    @SerialName("today_reasons") val reasons: List<String> = emptyList(),
+    val signals: List<ReadinessSignalFact> = emptyList()
 )
+
+/** One signal in words: "Sleep" is "Normal". Its numbers are in the reasons, when it matters. */
+@Serializable
+data class ReadinessSignalFact(val signal: String, val status: String)
 
 @Serializable
 data class HrZoneFact(
@@ -192,8 +198,9 @@ fun weekdayName(date: String): String = when (LocalDate.parse(date).dayOfWeek) {
     DayOfWeek.SUNDAY -> "Sunday"
 }
 
-fun readinessFacts(r: Readiness): ReadinessFacts =
-    ReadinessFacts(score = r.score.takeIf { !r.insufficientData }, level = r.level.name.lowercase(), reasons = r.reasons)
+/** Readiness exactly as the Today card shows it. */
+fun readinessFacts(r: ReadinessScreenModel): ReadinessFacts =
+    ReadinessFacts(r.word, r.headline, r.reasons, r.signals.map { ReadinessSignalFact(it.label, it.statusWord) })
 
 fun hrZoneFacts(zones: List<HrZone>): List<HrZoneFact> = zones.map {
     HrZoneFact(it.zone, it.name, it.minBpm.boundOrNull(), it.maxBpm.boundOrNull())

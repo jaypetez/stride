@@ -7,6 +7,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
@@ -42,7 +43,7 @@ class ChatScreenshotTest {
         facts = listOf(FITNESS)
     )
     private val halted = on.copy(
-        halted = true,
+        hold = IllnessKind.CARDIAC,
         turns = listOf(
             ChatTurn(
                 id = 1,
@@ -74,6 +75,8 @@ class ChatScreenshotTest {
     @Test fun proposalRtl() = chat("proposal", on.copy(turns = listOf(answer)), variant = ScreenshotVariant.RTL)
 
     @Test fun haltedToday() = chat("halted", halted)
+
+    @Test fun ill() = chat("ill", on.copy(hold = IllnessKind.SYSTEMIC, turns = listOf(answer)))
 
     @Test
     fun streaming() = chat("streaming", on.copy(pending = ChatPending("How is my fitness?", text = "Your fitness is 52.4.")))

@@ -6,6 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -18,6 +19,7 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
 import org.stride.core.shared.coach.MetricChangeFacts
@@ -175,15 +177,18 @@ class CoachViewModelTest {
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        var stop: String? = null
+        var stop: SafetyStop? = null
+        val holds = MutableSharedFlow<IllnessKind>()
         val vm = env.vm(object : Facts() {
             override suspend fun safetyStop() = stop
+
+            override fun holds() = holds
         })
         vm.setSubject(activityId = null)
         vm.uiState.first { it.enabled && it.facts != null }
 
         // The check-in is answered while the coach is open.
-        stop = "Stop and see a medical professional."
+        stop = SafetyStop("Stop and see a medical professional.")
         vm.onEvent(CoachEvent.Ask)
         val stopped = vm.uiState.first { it.safetyStop != null }
         assertEquals(stop, stopped.safetyStop)
@@ -196,6 +201,17 @@ class CoachViewModelTest {
         assertEquals(stop, vm.uiState.value.safetyStop)
         assertNull(vm.uiState.value.facts)
         assertTrue(env.llm.calls.isEmpty(), "no workout explanation was asked for")
+
+        // Cleared, then set again on another screen while this one stays open.
+        stop = null
+        holds.emit(IllnessKind.NONE)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.facts)
+        stop = SafetyStop("You are ill.", cardiac = false)
+        holds.emit(IllnessKind.SYSTEMIC)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.facts)
+        assertEquals(stop, vm.uiState.value.safetyStop)
     }
 
     @Test

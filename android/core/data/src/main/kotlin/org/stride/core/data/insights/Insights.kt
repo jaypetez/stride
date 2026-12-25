@@ -70,6 +70,8 @@ import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.loadOverview
 import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.vdot.VdotHistory
+import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.readinessV2
@@ -84,6 +86,7 @@ import org.stride.core.shared.fitness.fitnessStreaks
 import org.stride.core.shared.fitness.fitnessVdot
 import org.stride.core.shared.fitness.restingHrInsights
 import org.stride.core.shared.fitness.restingHrWindowStart
+import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.fitness.weeklyZones
 import org.stride.core.shared.fitness.zoneRunIds
 import org.stride.core.shared.metrics.ActivityIntensity
@@ -415,6 +418,24 @@ class InsightsRepository @Inject constructor(
         asOf = asOf,
         user = db.vdotUserInputs()
     )
+
+    /**
+     * The current VDOT with where it came from, over the inputs [fitness], the metric tiles and the plan resolve:
+     * races with their conditions, typed-in time trials, the profile, recent training and the days without it.
+     */
+    suspend fun currentVdot(): VdotResolution = withContext(dispatcher) {
+        val db = holder.db
+        val sources = vdotSources(
+            activities = db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) },
+            profile = recomputer.resolvedProfile(),
+            races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
+            plan = null,
+            profileGoal = null,
+            asOf = clock.today().toString(),
+            user = db.vdotUserInputs()
+        )
+        resolveCurrentVdot(sources.inputs)
+    }
 
     companion object {
         private const val RECENT_COUNT = 14

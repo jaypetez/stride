@@ -7,18 +7,18 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.MetricRangeStore
-import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.coach.ActivityFacts
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatSituation
@@ -38,7 +38,6 @@ import org.stride.core.shared.coach.planWeekFacts
 import org.stride.core.shared.coach.predictionFacts
 import org.stride.core.shared.coach.proposalProblem
 import org.stride.core.shared.coach.raceFacts
-import org.stride.core.shared.coach.readinessFacts
 import org.stride.core.shared.coach.recordFacts
 import org.stride.core.shared.coach.todayFacts
 import org.stride.core.shared.coach.unitLabel
@@ -67,7 +66,7 @@ class RepositoryChatFactsSource @Inject constructor(
     private val races: RaceRepository,
     private val plans: PlanRepository,
     private val adaptation: PlanAdaptation,
-    private val recomputer: ScienceMetricsRecomputer,
+    private val readiness: ReadinessRepository,
     private val metricRanges: MetricRangeStore,
     private val prefs: UserPreferences,
     private val clock: StrideClock
@@ -95,7 +94,7 @@ class RepositoryChatFactsSource @Inject constructor(
             is CoachToolCall.PlanWeek -> withPlan(base) { plan ->
                 val week = planWeekFacts(plan, today, units, call.week) ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // The saved week does not know what the rules changed today.
-                val now = if (week.days.any { it.date == today }) todayFacts(plan, todayAsShown(), today, units) else null
+                val now = if (week.days.any { it.date == today }) todayFacts(plan, adaptation.shownToday(), today, units) else null
                 base.copy(planWeek = week, today = now?.takeIf { it.halted || it.plannedBefore != null })
             }
 
@@ -103,7 +102,7 @@ class RepositoryChatFactsSource @Inject constructor(
                 val plan = plans.plan.first()
                 base.copy(
                     day = plan?.takeIf { call.date != today }?.let { planDayFacts(it, call.date, units) },
-                    today = plan?.takeIf { call.date == today }?.let { todayFacts(it, todayAsShown(), today, units) },
+                    today = plan?.takeIf { call.date == today }?.let { todayFacts(it, adaptation.shownToday(), today, units) },
                     activities = recent(units).filter { it.first == call.date }.map { it.second },
                     note = if (plan == null) NO_PLAN else null
                 )
@@ -143,8 +142,7 @@ class RepositoryChatFactsSource @Inject constructor(
             val now = insights.today()
             base.copy(
                 fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
-                readiness = now.readiness?.let(::readinessFacts),
-                note = if (now.readiness == null) "No resting heart rate yet, so there is no readiness score." else null
+                readiness = readiness.shown(now, adaptation.shownToday())
             )
         }
 
@@ -156,9 +154,9 @@ class RepositoryChatFactsSource @Inject constructor(
 
         CoachTool.RACES -> base.copy(races = raceFacts(races.observeRaces().first(), units))
 
-        CoachTool.TRAINING_PACES -> trainingPaces(base, today, units)
+        CoachTool.TRAINING_PACES -> trainingPaces(base, units)
 
-        CoachTool.TODAY -> withPlan(base) { plan -> base.copy(today = todayFacts(plan, todayAsShown(), today, units)) }
+        CoachTool.TODAY -> withPlan(base) { plan -> base.copy(today = todayFacts(plan, adaptation.shownToday(), today, units)) }
 
         CoachTool.PERSONAL_RECORDS -> base.copy(records = recordFacts(races.observePersonalRecords().first()))
 
@@ -170,10 +168,9 @@ class RepositoryChatFactsSource @Inject constructor(
         CoachTool.RECENT_ACTIVITIES, CoachTool.PLAN_WEEK, CoachTool.DAY, CoachTool.METRIC, CoachTool.PROPOSE_PLAN_CHANGE -> null
     }
 
-    /** The resolver's current VDOT, from the inputs the plan builder reads (as [RepositoryCoachFactsSource.plan]). */
-    private suspend fun trainingPaces(base: ChatFacts, today: String, units: UnitSystem): ChatFacts {
-        val resolution = coachVdot(recomputer, plans, today)
-        val vdot = currentVdotFacts(resolution) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
+    /** At the same current VDOT as Fitness, the pace ladder and the plan (as [RepositoryCoachFactsSource.plan]). */
+    private suspend fun trainingPaces(base: ChatFacts, units: UnitSystem): ChatFacts {
+        val vdot = currentVdotFacts(insights.currentVdot()) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
         return base.copy(vdot = vdot, paces = paceFactsAt(vdot.value, units))
     }
 
@@ -189,18 +186,12 @@ class RepositoryChatFactsSource @Inject constructor(
             ranToday = ranToday,
             longRunSoon = ahead.take(2).drop(if (ranToday) 1 else 0).any { LONG in it.second },
             daysToRace = plan?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
-            lowReadiness = insights.today().readiness?.let { !it.insufficientData && it.level == ReadinessLevel.LOW } == true
+            lowReadiness = readiness.screen(insights.today(), adaptation.shownToday()).verdict == ReadinessVerdict.EASE
         )
     }
 
     override suspend fun proposalProblem(proposal: PlanProposal): String? =
-        proposalProblem(proposal, plans.plan.first(), clock.today().toString())
-
-    /**
-     * Today as the Today screen shows it. The last check-in counts: a fresh [PlanAdaptation.todayView] would publish a
-     * view without it, and so lift a halt or an illness the runner reported.
-     */
-    private suspend fun todayAsShown(): TodayAdaptation? = adaptation.state.first()?.today ?: adaptation.todayView()
+        if (adaptation.illnessToday() != IllnessKind.NONE) HELD else proposalProblem(proposal, plans.plan.first(), clock.today().toString())
 
     /** Every stored activity with its local day, newest first. */
     private suspend fun recent(units: UnitSystem): List<Pair<String, ActivityFacts>> =
@@ -222,6 +213,9 @@ class RepositoryChatFactsSource @Inject constructor(
         /** Sent as [ChatFacts.note]; the scripted answers look for the missing facts instead. */
         const val NO_PLAN = "No plan is saved."
         const val NO_RUNS = "There are no activities yet."
+
+        /** Told to the model when a check-in came in while it was answering. */
+        const val HELD = "The runner is ill or had a warning sign: no training and no plan changes until they feel well."
         private const val LONG = "long"
         private const val TAG = "CoachChat"
 

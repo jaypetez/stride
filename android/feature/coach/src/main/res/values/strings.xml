@@ -73,6 +73,7 @@
     <string name="coach_fact_today">Today</string>
     <string name="coach_fact_planned_today">Planned for today</string>
     <string name="coach_fact_today_reasons">Why today changed</string>
+    <string name="coach_fact_readiness">Readiness today</string>
     <string name="coach_fact_adaptations">Plan changes</string>
     <string name="coach_fact_metric">Metric</string>
     <string name="coach_fact_metric_value">Value</string>
@@ -117,6 +118,9 @@
     <string name="chat_halted_title">Coaching is paused today</string>
     <string name="chat_halted_message">You described a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
     <string name="chat_halted_clear">That was a mistake, I feel well</string>
+    <string name="chat_ill_title">Coaching is paused while you are ill</string>
+    <string name="chat_ill_message">You told Stride you are ill. The coach gives no training advice and suggests no plan changes until you feel well. If you get worse or it does not pass, see a doctor.</string>
+    <string name="chat_ill_clear">I feel well again</string>
     <string name="chat_safety_halt">Your question was not sent to anyone. If this is an emergency, call your local emergency number.</string>
     <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor.</string>
     <string name="chat_safety_pain">Your question was not sent to anyone. The coach can\'t judge pain or injuries. If it changes how you run, or it doesn\'t pass, see a doctor or physiotherapist.</string>
@@ -214,7 +218,7 @@
     </plurals>
     <string name="chat_say_goal_time">Goal time: %1$s.</string>
     <string name="chat_say_plan_week">Plan week %1$d of %2$d: %3$s.</string>
-    <string name="chat_say_readiness">Readiness is %1$d (%2$s).</string>
+    <string name="chat_say_readiness">Readiness today: %1$s.</string>
     <string name="chat_say_fitness">Your fitness is %1$s, your fatigue %2$s and your form %3$s.</string>
     <string name="chat_say_weeks">You ran %1$s this week and %2$s last week.</string>
     <string name="chat_say_activity">%1$s: %2$s.</string>

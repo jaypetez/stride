@@ -20,9 +20,11 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
@@ -41,8 +43,10 @@ class ChatDemoTest {
 
     private fun DemoDataFixture.adaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
 
-    private fun DemoDataFixture.source(adaptation: PlanAdaptation = adaptation()) =
-        RepositoryChatFactsSource(activities, insights, races, plans, adaptation, recomputer, MetricRangeStore(), prefs, clock)
+    private fun DemoDataFixture.source(adaptation: PlanAdaptation = adaptation()): RepositoryChatFactsSource {
+        val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+        return RepositoryChatFactsSource(activities, insights, races, plans, adaptation, readiness, MetricRangeStore(), prefs, clock)
+    }
 
     private suspend fun DemoDataFixture.createPlan() =
         assertIs<PlanResult.Created>(plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
@@ -130,10 +134,10 @@ class ChatDemoTest {
         checkIn.report(CheckInSymptom.CARDIAC)
         assertTrue(today().halted)
         assertTrue(today().sessions.isEmpty())
-        assertTrue(checkIn.haltedToday.first(), "reading the facts must not lift the halt")
+        assertEquals(IllnessKind.CARDIAC, checkIn.hold.first(), "reading the facts must not lift the halt")
 
         checkIn.report(CheckInSymptom.NONE)
-        assertFalse(checkIn.haltedToday.first())
+        assertEquals(IllnessKind.NONE, checkIn.current())
         assertFalse(today().halted)
     }
 

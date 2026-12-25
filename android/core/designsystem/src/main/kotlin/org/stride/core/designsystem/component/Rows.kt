@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.StrideTone
@@ -84,10 +82,10 @@ fun StatRow(stats: List<StatItem>, modifier: Modifier = Modifier) {
 private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Text(text = stat.label, style = MaterialTheme.typography.labelMedium, color = muted)
+        Text(text = isolated(stat.label), style = MaterialTheme.typography.labelMedium, color = muted)
         Row(modifier = Modifier.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = stat.value,
+                text = isolated(stat.value),
                 modifier = Modifier.alignByBaseline(),
                 style = StrideTheme.numerals.stat,
                 color = stat.tone?.textColor() ?: MaterialTheme.colorScheme.onSurface,
@@ -96,7 +94,7 @@ private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
             )
             if (stat.unit != null) {
                 Text(
-                    text = stat.unit,
+                    text = isolated(stat.unit),
                     modifier = Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
@@ -105,7 +103,7 @@ private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
                 )
             }
         }
-        if (stat.caption != null) Text(text = stat.caption, style = MaterialTheme.typography.bodySmall, color = muted)
+        if (stat.caption != null) Text(text = isolated(stat.caption), style = MaterialTheme.typography.bodySmall, color = muted)
     }
 }
 
@@ -124,7 +122,7 @@ fun ActionTile(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = StrideTheme.colors.control,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
@@ -133,10 +131,10 @@ fun ActionTile(
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             Column {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                Text(text = isolated(title), style = MaterialTheme.typography.titleSmall)
                 if (subtitle != null) {
                     Text(
-                        text = subtitle,
+                        text = isolated(subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -194,10 +192,10 @@ fun ChecklistRow(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            Text(text = isolated(text), style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
                 Text(
-                    text = supporting,
+                    text = isolated(supporting),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -227,7 +225,7 @@ fun <T> SegmentedSwitch(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+            .background(StrideTheme.colors.control, MaterialTheme.shapes.medium)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -256,13 +254,14 @@ fun <T> SegmentedSwitch(
                     .padding(horizontal = 4.dp)
             ) {
                 Text(
-                    text = label(option),
+                    text = isolated(label(option)),
+                    // A long word shrinks a little at a large font instead of breaking in the middle.
+                    modifier = Modifier.shrinkToFit(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

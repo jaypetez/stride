@@ -187,10 +187,13 @@ private const val FACT_VALUE_WEIGHT = 1.6f
 
 /** Nothing about training while the safety layer has stopped it, whatever the coach was opened about. */
 @Composable
-private fun CoachSafetyStop(message: String, onEvent: (CoachEvent) -> Unit) {
+private fun CoachSafetyStop(stop: SafetyStop, onEvent: (CoachEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StrideCard(modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG), title = stringResource(CoreUiR.string.checkin_stop_title)) {
-            Text(message, style = MaterialTheme.typography.bodyLarge)
+        StrideCard(
+            modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG),
+            title = stringResource(if (stop.cardiac) CoreUiR.string.checkin_stop_title else R.string.chat_ill_title)
+        ) {
+            Text(stop.message, style = MaterialTheme.typography.bodyLarge)
         }
         StrideTextButton(text = stringResource(R.string.coach_turn_off), onClick = { onEvent(CoachEvent.Disable) })
     }

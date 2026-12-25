@@ -64,7 +64,9 @@ class CoachScreenshotTest {
             loading = false,
             enabled = true,
             subject = CoachSubject.PLAN,
-            safetyStop = "Chest pain, fainting or a racing heart: stop running and see a medical professional before you train again."
+            safetyStop = SafetyStop(
+                "Chest pain, fainting or a racing heart: stop running and see a medical professional before you train again."
+            )
         )
     )
 

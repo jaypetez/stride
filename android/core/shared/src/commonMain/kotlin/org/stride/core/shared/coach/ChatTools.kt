@@ -31,7 +31,7 @@ enum class CoachTool(val wire: String, val about: String, private val schema: St
     PACE_ZONES("get_pace_zones", "The runner's heart-rate zones (bpm) and pace zones."),
     NEXT_WORKOUT_INPUTS(
         "get_next_workout_inputs",
-        "What decides whether to train hard: form, load ratio, and today's readiness score with its reasons."
+        "What decides whether to train hard: form, load ratio, and today's readiness with its reasons."
     ),
     PLAN_CONTEXT(
         "get_plan_context",

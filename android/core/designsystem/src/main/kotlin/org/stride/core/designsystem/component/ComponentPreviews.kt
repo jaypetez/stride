@@ -112,8 +112,16 @@ object ComponentShowcase {
             tone = HeroTone.Caution,
             tag = "Changed",
             title = "Easy run",
-            number = { HeroNumber(value = "8", unit = "km", size = HeroNumberSize.Display) }
+            number = { HeroNumber(value = "8", unit = "km", size = HeroNumberSize.Display) },
+            actions = { HeroButton(text = "See the session", onClick = {}) }
         )
+    }
+
+    /** The two heroes that say do not run. */
+    @Composable
+    fun QuietHeroes() = Showcase {
+        StrideHero(tone = HeroTone.Stop, tag = "Stop", title = "Do not run today", supporting = "Chest pain needs a doctor first")
+        StrideHero(tone = HeroTone.Calm, tag = "Rest", title = "Nothing planned today")
     }
 
     @Composable
