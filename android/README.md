@@ -38,6 +38,7 @@ This is a standalone Gradle build — not part of the pnpm workspace.
 | `./android/gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
 | `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, plan adapt (re-plan, undo, mark done, illness check-in), wipe, rotation/process death. |
 | `android/maestro/idle-frames.sh` | Battery check on an emulator with the debug APK installed: opens the loaded demo and fails when Today, Progress, a run or the coach keeps drawing while nobody touches it. |
+| `android/maestro/app-faults.sh <folder>` | After the flows: fails when Android logged a crash or an "isn't responding" of Stride, and saves the log to the folder. Needed because the lane's emulator hides error dialogs, so that another app's cannot cover a flow. |
 | `adb shell cmd uimode night yes && maestro test android/maestro/ --include-tags=dark` | The dark-mode flow (switch back with `night no`). |
 
 `check` runs unit tests, Android Lint, Detekt, ktlint, `checkHardcodedText` and `koverVerify` (the 60%
