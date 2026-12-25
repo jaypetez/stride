@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { LocalStore, loadConfig } from '@stride/core';
-import { RaceGoal } from '@stride/schemas';
+import { PlanProgress, RaceGoal } from '@stride/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 
@@ -86,6 +86,32 @@ describe('POST /plan goal time and custom distance (PLAN-025)', () => {
       goalTimeSec: 4500,
       date: '2026-10-01',
     });
+  });
+
+  it('live: a new plan drops the marks of the old one with the same ID (#1167)', async () => {
+    const { store, post } = setup();
+    await post({ weeks: 4, race: '10k' });
+    const old = await store.loadPlan();
+    const date = old?.weeks[0]?.days.find((d) => d.sessions[0]?.type !== 'rest')?.date;
+    await store.savePlanProgress(
+      PlanProgress.parse({
+        planId: old?.id,
+        updatedAt: '2026-07-09T00:00:00Z',
+        entries: [],
+        overrides: [{ key: `${date}.0`, action: 'skipped', setAt: '2026-07-09T00:00:00Z' }],
+      }),
+    );
+    await post({ weeks: 4, race: 'half' });
+    expect((await store.loadPlan())?.id).toBe(old?.id);
+    expect((await store.loadPlanProgress())?.overrides ?? []).toEqual([]);
+  });
+
+  it('live: a race date in the past is refused (#1165)', async () => {
+    const { store, post } = setup();
+    const res = await post({ weeks: 4, race: '10k', date: '2026-07-08' });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as any).error).toMatch(/in the past/);
+    expect(await store.loadPlan()).toBeNull();
   });
 
   it('live: a build plan leaves the stored goal (and its goal time) alone', async () => {

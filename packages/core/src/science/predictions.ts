@@ -1,4 +1,4 @@
-import type { AthleteProfile, DailyLoad, RaceGoal, RaceResult } from '@stride/schemas';
+import type { AthleteProfile, DailyLoad, RaceGoal, RaceResult, TimeTrial } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from './dates';
 import {
   ageSd,
@@ -38,6 +38,8 @@ import { predictRaceTimeSec, vdotFromEffort } from './vdot';
  *    {@link PREDICTION_MAX_DISTANCE_M}, with a VDOT inside
  *    [{@link PREDICTION_MIN_VDOT}, {@link PREDICTION_MAX_VDOT}]. Ties on date
  *    go to the higher VDOT, then the activity id. Rejected races never count.
+ *    A logged time trial (the newest within the same limits) is used instead
+ *    when there is no such race, or when it is both newer and faster (#1153).
  * 2. Otherwise the profile's VDOT anchor (`vdot`, or the VDOT implied by
  *    `thresholdSpeedMps`). The source effort is then the anchor's 10k
  *    equivalent, so the Riegel column still has an effort to scale from.
@@ -55,7 +57,7 @@ import { predictRaceTimeSec, vdotFromEffort } from './vdot';
  * - gap: 1 / (1 + 0.2 × |log2(D_target / D_source)|): 1.0 at the source
  *   distance, ~0.83 one doubling away, ~0.62 for 5k → marathon.
  * - source: 1.0 for a race the user confirmed, 0.9 for an auto-detected race,
- *   0.75 for an anchor.
+ *   or a time trial, 0.75 for an anchor.
  * - level: `high` ≥ 0.75, `medium` ≥ 0.5, else `low`.
  *
  * **Range (PLAN-005):** every distance also gets `estimators[]` and a fused
@@ -129,10 +131,15 @@ export type PredictionRace = Pick<
   'activityId' | 'date' | 'name' | 'distance' | 'movingTime' | 'vdot' | 'isRace'
 > & { decidedBy?: 'scorer' | 'user' };
 
+/** A time trial as predictions read it. */
+export type PredictionTimeTrial = Pick<TimeTrial, 'id' | 'date' | 'distanceM' | 'timeSec'>;
+
 export interface PredictionContext {
   profile: AthleteProfile;
   /** Stored race results, ideally with user overrides applied (`resolveRaceResults`). */
   raceResults?: PredictionRace[];
+  /** The athlete's logged time trials (PLAN-003), used like races (#1153). */
+  timeTrials?: readonly PredictionTimeTrial[];
   /** Reference day (YYYY-MM-DD or ISO). */
   asOfDate: string;
   /** Durable daily-load series: weekly volume and pace for Vickers and Tanda (PLAN-005). */
@@ -159,14 +166,14 @@ export type PredictionRange = Omit<FusedRange, 'sigma'>;
 
 /** The effort every prediction is scaled from. */
 export interface PredictionSource {
-  kind: 'race' | 'anchor';
+  kind: 'race' | 'time_trial' | 'anchor';
   /** VDOT of the source effort, 1 decimal. */
   vdot: number;
   /** Meters. */
   distanceM: number;
   /** Seconds (whole). */
   timeSec: number;
-  /** Day of the race, or of the last anchor update when known. */
+  /** Day of the race or time trial, or of the last anchor update when known. */
   date?: string;
   /** Days from `date` to `asOfDate`. */
   ageDays?: number;
@@ -301,6 +308,31 @@ function confidenceLevel(c: number): ConfidenceLevel {
   return 'low';
 }
 
+/** The newest usable time trial in the window (the faster one on a tie). */
+function bestTimeTrial(
+  ctx: PredictionContext,
+  from: string,
+  asOf: string,
+): { trial: PredictionTimeTrial; vdot: number } | undefined {
+  let best: { trial: PredictionTimeTrial; vdot: number } | undefined;
+  for (const t of ctx.timeTrials ?? []) {
+    if (t.timeSec <= 0 || t.date < from || t.date > asOf) continue;
+    if (t.distanceM < PREDICTION_MIN_DISTANCE_M || t.distanceM > PREDICTION_MAX_DISTANCE_M)
+      continue;
+    const vdot = vdotFromEffort(t.distanceM, Math.round(t.timeSec));
+    if (!inVdotRange(vdot)) continue;
+    if (
+      !best ||
+      t.date > best.trial.date ||
+      (t.date === best.trial.date &&
+        (vdot > best.vdot || (vdot === best.vdot && t.id < best.trial.id)))
+    ) {
+      best = { trial: t, vdot };
+    }
+  }
+  return best;
+}
+
 /** The source effort and its unrounded VDOT, or a reason there is none. */
 function pickSource(
   ctx: PredictionContext,
@@ -322,6 +354,25 @@ function pickSource(
     ) {
       best = { race: r, vdot };
     }
+  }
+  const trial = bestTimeTrial(ctx, from, asOf);
+  // A time trial never lowers a race inside the window (PLAN-003), and gives
+  // way to a newer race; otherwise the newer, faster effort is the better guide.
+  if (trial && (!best || (trial.vdot > best.vdot && trial.trial.date >= best.race.date))) {
+    const { trial: t, vdot } = trial;
+    const timeSec = Math.round(t.timeSec);
+    return {
+      vdot,
+      source: {
+        kind: 'time_trial',
+        vdot: round(vdot, 1),
+        distanceM: t.distanceM,
+        timeSec,
+        date: t.date,
+        ageDays: daysBetween(t.date, asOf),
+        description: `Time trial on ${t.date}: ${formatKm(t.distanceM)} in ${formatRaceTime(timeSec)}`,
+      },
+    };
   }
   if (best) {
     const { race, vdot } = best;
@@ -460,7 +511,7 @@ export function predictRaces(ctx: PredictionContext): RacePredictions {
           detail: `Vickers model 1: ${formatKm(source.distanceM)} in ${formatRaceTime(source.timeSec)} at ${volLabel}`,
         });
       }
-      const pair = source.kind === 'race' ? pairFor(source, recent) : undefined;
+      const pair = source.kind !== 'anchor' ? pairFor(source, recent) : undefined;
       if (pair) {
         const m2 = Math.round(
           vickersModel2(

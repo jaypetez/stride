@@ -256,7 +256,11 @@ describe('PlanPreferences: persisted with the goal', () => {
     // A new plan request rebuilds the goal (even for a new race): prefs stay.
     const stored = await store.loadGoal();
     for (const build of [false, true]) {
-      const resolved = resolvePlanGoal(stored, { build, race: 'marathon' });
+      const resolved = resolvePlanGoal(stored, {
+        build,
+        today: '2026-07-01',
+        race: 'marathon',
+      });
       expect('goal' in resolved && resolved.goal.preferences).toEqual(saved);
     }
   });

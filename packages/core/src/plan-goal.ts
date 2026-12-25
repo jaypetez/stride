@@ -8,6 +8,7 @@ import {
 } from '@stride/schemas';
 import { z } from 'zod';
 import { DEMO_PROFILE, demoHistory } from './fixtures';
+import { toDateKey } from './science/dates';
 import { assessGoal, type GoalAssessment, predictRaces } from './science/predictions';
 import { detectRaceResults } from './science/race';
 import type { LocalStore } from './store/index';
@@ -49,7 +50,11 @@ export const PLAN_RACE_CHOICES = RaceDistance.options;
 
 /** Why a plan goal request was refused (surfaces map it to their own flag names). */
 export type PlanGoalErrorCode =
-  'build-has-no-race' | 'distance-needs-custom' | 'custom-needs-distance' | 'invalid-preferences';
+  | 'build-has-no-race'
+  | 'distance-needs-custom'
+  | 'custom-needs-distance'
+  | 'race-in-the-past'
+  | 'invalid-preferences';
 
 /** The fewest run days a week a plan needs (`PlanPreferences.runDaysPerWeek` minimum). */
 export const MIN_PLAN_RUN_DAYS = 3;
@@ -59,6 +64,8 @@ export interface PlanGoalInput {
   build: boolean;
   race?: RaceDistance;
   date?: string;
+  /** The reference day (YYYY-MM-DD): a race before it is over. */
+  today: string;
   goalTimeSec?: number;
   customDistanceM?: number;
   /** PLAN-026: availability (run days, long-run day, ...) for this and later plans. */
@@ -104,6 +111,8 @@ function mergedPreferences(
  *   carried onto a new marathon goal.
  * - The athlete's `preferences` (PLAN-021) are always carried over; the
  *   request's `preferences` (PLAN-026) are merged over them, field by field.
+ * - The race date falls back to the stored one, only while the race is the same
+ *   one and still to come (#1165). A requested date before `today` is an error.
  * - `custom` without a distance, a distance on a standard race, and any of the
  *   race fields on a `build` plan are errors.
  */
@@ -141,14 +150,21 @@ export function resolvePlanGoal(
   if (distance === 'custom' && customDistanceM === undefined) {
     return { error: 'A custom race needs a distance in meters.', code: 'custom-needs-distance' };
   }
+  if (input.date !== undefined && toDateKey(input.date) < input.today) {
+    return { error: 'The race date is in the past.', code: 'race-in-the-past' };
+  }
   const sameRace = sameDistance && stored?.customDistanceM === customDistanceM;
   const goalTimeSec = input.goalTimeSec ?? (sameRace ? stored?.goalTimeSec : undefined);
+  const storedDate =
+    sameRace && stored?.date !== undefined && toDateKey(stored.date) >= input.today
+      ? stored.date
+      : undefined;
   return {
     goal: RaceGoal.parse({
       distance,
       // A stored name belongs to its race (#865): a new race is named after its distance.
       name: (sameRace ? stored?.name : undefined) ?? distance,
-      date: input.date ?? stored?.date,
+      date: input.date ?? storedDate,
       ...(customDistanceM !== undefined ? { customDistanceM } : {}),
       ...(goalTimeSec !== undefined ? { goalTimeSec } : {}),
       // PLAN-021: availability belongs to the athlete, not the race: always kept.
@@ -171,6 +187,7 @@ export function planGoalAssessment(
   ctx: {
     profile: AthleteProfile;
     raceResults?: Parameters<typeof predictRaces>[0]['raceResults'];
+    timeTrials?: Parameters<typeof predictRaces>[0]['timeTrials'];
     asOfDate: string;
   },
 ): PlanGoalAssessment {
@@ -194,6 +211,9 @@ export async function loadPlanGoalAssessment(
   profile: AthleteProfile,
   asOfDate: string,
 ): Promise<PlanGoalAssessment> {
-  const raceResults = await store.loadResolvedRaceResults();
-  return planGoalAssessment(goal, { profile, raceResults, asOfDate });
+  const [raceResults, timeTrials] = await Promise.all([
+    store.loadResolvedRaceResults(),
+    store.loadTimeTrials(),
+  ]);
+  return planGoalAssessment(goal, { profile, raceResults, timeTrials, asOfDate });
 }

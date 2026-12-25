@@ -261,4 +261,28 @@ describe('sync — personal records', () => {
     expect(r.deleted).toBe(1);
     expect(await store.loadBestEfforts()).toEqual([]);
   });
+
+  it('drops the records and race result of a run changed to a ride (#1152)', async () => {
+    const store = await seededStore();
+    // The watch was left on Run: a 5 km "race" at bike speed.
+    const bike = rawRun(20, '2026-07-05T09:00:00', {
+      name: 'Sunday 5k race',
+      km: 5,
+      sec: 900,
+      hr: 170,
+      workoutType: 1,
+    });
+    const streams = { '20': steady(5000 / 900, 5000), '11': steady(2.8, 8000) };
+    await sync(store, [EASY_A, bike], T0, streams);
+    expect((await store.loadBestEfforts()).some((e) => e.activityId === '20')).toBe(true);
+    expect((await store.loadRaceResults()).map((r) => r.activityId)).toContain('20');
+
+    const ride = { ...bike, sport_type: 'Ride' };
+    await sync(store, [EASY_A, ride], T0 + 3_600_000, streams, { backfill: true });
+    const efforts = await store.loadBestEfforts();
+    expect(efforts.some((e) => e.activityId === '20')).toBe(false);
+    // The real run keeps its own.
+    expect(efforts.some((e) => e.activityId === '11')).toBe(true);
+    expect((await store.loadRaceResults()).map((r) => r.activityId)).not.toContain('20');
+  });
 });

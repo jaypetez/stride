@@ -13,17 +13,21 @@ const NOW = '2026-07-09T00:00:00Z';
 describe('resolvePlanGoal (PLAN-025)', () => {
   it('names the goal after the new race when the race changes (#865)', () => {
     const stored = RaceGoal.parse({ distance: '10k', name: '10k', goalTimeSec: 2700 });
-    expect(resolvePlanGoal(stored, { build: false, race: 'marathon' })).toEqual({
+    expect(
+      resolvePlanGoal(stored, { today: '2026-09-01', build: false, race: 'marathon' }),
+    ).toEqual({
       goal: { distance: 'marathon', name: 'marathon' },
     });
-    expect(resolvePlanGoal(stored, { build: true })).toMatchObject({
+    expect(resolvePlanGoal(stored, { today: '2026-09-01', build: true })).toMatchObject({
       goal: { distance: '10k', name: '10k' },
     });
   });
 
   it('keeps a stored name while the race stays the same (#865)', () => {
     const stored = RaceGoal.parse({ distance: 'half', name: 'Lisbon Half' });
-    expect(resolvePlanGoal(stored, { build: false, race: 'half' })).toMatchObject({
+    expect(
+      resolvePlanGoal(stored, { today: '2026-09-01', build: false, race: 'half' }),
+    ).toMatchObject({
       goal: { distance: 'half', name: 'Lisbon Half' },
     });
     const custom = RaceGoal.parse({
@@ -32,18 +36,24 @@ describe('resolvePlanGoal (PLAN-025)', () => {
       customDistanceM: 15_000,
     });
     expect(
-      resolvePlanGoal(custom, { build: false, race: 'custom', customDistanceM: 21_000 }),
+      resolvePlanGoal(custom, {
+        today: '2026-09-01',
+        build: false,
+        race: 'custom',
+        customDistanceM: 21_000,
+      }),
     ).toMatchObject({ goal: { name: 'custom', customDistanceM: 21_000 } });
   });
 
   it('defaults to a 10k with no goal time', () => {
-    expect(resolvePlanGoal(null, { build: false })).toEqual({
+    expect(resolvePlanGoal(null, { today: '2026-09-01', build: false })).toEqual({
       goal: { distance: '10k', name: '10k' },
     });
   });
 
   it('takes the goal time and custom distance from the request', () => {
     const r = resolvePlanGoal(null, {
+      today: '2026-09-01',
       build: false,
       race: 'custom',
       customDistanceM: 15_000,
@@ -69,42 +79,72 @@ describe('resolvePlanGoal (PLAN-025)', () => {
       goalTimeSec: 3900,
       date: '2026-10-01',
     });
-    expect(resolvePlanGoal(stored, { build: false })).toEqual({ goal: stored });
+    expect(resolvePlanGoal(stored, { today: '2026-09-01', build: false })).toEqual({
+      goal: stored,
+    });
     // Same race named explicitly: still kept.
-    expect(resolvePlanGoal(stored, { build: false, race: 'custom' })).toEqual({ goal: stored });
+    expect(resolvePlanGoal(stored, { today: '2026-09-01', build: false, race: 'custom' })).toEqual({
+      goal: stored,
+    });
     // A new goal time replaces the stored one; the distance stays.
-    const r = resolvePlanGoal(stored, { build: false, goalTimeSec: 3800 });
+    const r = resolvePlanGoal(stored, { today: '2026-09-01', build: false, goalTimeSec: 3800 });
     expect(r).toEqual({ goal: { ...stored, goalTimeSec: 3800 } });
   });
 
   it('does not carry a goal time onto a different race', () => {
     const stored = RaceGoal.parse({ distance: '10k', goalTimeSec: 2460 });
-    const r = resolvePlanGoal(stored, { build: false, race: 'marathon' });
+    const r = resolvePlanGoal(stored, { today: '2026-09-01', build: false, race: 'marathon' });
     expect('goal' in r && r.goal.goalTimeSec).toBe(undefined);
     const custom = RaceGoal.parse({ distance: 'custom', customDistanceM: 15_000, goalTimeSec: 1 });
-    const moved = resolvePlanGoal(custom, { build: false, customDistanceM: 16_000 });
+    const moved = resolvePlanGoal(custom, {
+      today: '2026-09-01',
+      build: false,
+      customDistanceM: 16_000,
+    });
     expect(moved).toEqual({
       goal: { distance: 'custom', name: 'custom', customDistanceM: 16_000 },
     });
   });
 
   it('refuses a custom race without a distance and a distance on a standard race', () => {
-    expect(resolvePlanGoal(null, { build: false, race: 'custom' })).toMatchObject({
+    expect(
+      resolvePlanGoal(null, { today: '2026-09-01', build: false, race: 'custom' }),
+    ).toMatchObject({
       code: 'custom-needs-distance',
     });
     expect(
-      resolvePlanGoal(null, { build: false, race: '10k', customDistanceM: 15_000 }),
+      resolvePlanGoal(null, {
+        today: '2026-09-01',
+        build: false,
+        race: '10k',
+        customDistanceM: 15_000,
+      }),
     ).toMatchObject({ code: 'distance-needs-custom' });
   });
 
   it('refuses goal fields on a build plan and leaves the build goal date-less', () => {
-    expect(resolvePlanGoal(null, { build: true, goalTimeSec: 2460 })).toMatchObject({
+    expect(
+      resolvePlanGoal(null, { today: '2026-09-01', build: true, goalTimeSec: 2460 }),
+    ).toMatchObject({
       code: 'build-has-no-race',
     });
     const stored = RaceGoal.parse({ distance: 'half', date: '2026-10-01', goalTimeSec: 6000 });
-    expect(resolvePlanGoal(stored, { build: true })).toEqual({
+    expect(resolvePlanGoal(stored, { today: '2026-09-01', build: true })).toEqual({
       goal: { distance: 'half', name: 'half' },
     });
+  });
+
+  it('drops a stored race date that has passed or belongs to another race (#1165)', () => {
+    const stored = RaceGoal.parse({ distance: 'marathon', date: '2026-09-06' });
+    const dateOf = (today: string, race?: 'marathon' | 'half', date?: string) => {
+      const r = resolvePlanGoal(stored, { build: false, today, race, date });
+      return 'goal' in r ? r.goal.date : r.code;
+    };
+    expect(dateOf('2026-09-06')).toBe('2026-09-06');
+    expect(dateOf('2026-09-07')).toBe(undefined);
+    expect(dateOf('2026-08-01', 'half')).toBe(undefined);
+    expect(dateOf('2026-08-01', 'half', '2026-10-04')).toBe('2026-10-04');
+    expect(dateOf('2026-10-01', 'half', '2026-09-30')).toBe('race-in-the-past');
   });
 
   it('bounds the inputs', () => {
@@ -123,33 +163,51 @@ describe('resolvePlanGoal preferences (PLAN-026)', () => {
   });
 
   it('merges the request over the stored preferences, field by field', () => {
-    const r = resolvePlanGoal(stored, { build: false, preferences: { runDaysPerWeek: 6 } });
+    const r = resolvePlanGoal(stored, {
+      today: '2026-09-01',
+      build: false,
+      preferences: { runDaysPerWeek: 6 },
+    });
     expect(r).toMatchObject({
       goal: {
         preferences: { runDaysPerWeek: 6, longRunDay: 6, unavailableDays: [3], units: 'km' },
       },
     });
-    const build = resolvePlanGoal(stored, { build: true, preferences: { longRunDay: 7 } });
+    const build = resolvePlanGoal(stored, {
+      today: '2026-09-01',
+      build: true,
+      preferences: { longRunDay: 7 },
+    });
     expect(build).toMatchObject({ goal: { preferences: { runDaysPerWeek: 4, longRunDay: 7 } } });
   });
 
   it('fills the defaults when nothing is stored, and keeps the stored ones when nothing is asked', () => {
-    expect(resolvePlanGoal(null, { build: false, preferences: { longRunDay: 1 } })).toMatchObject({
+    expect(
+      resolvePlanGoal(null, { today: '2026-09-01', build: false, preferences: { longRunDay: 1 } }),
+    ).toMatchObject({
       goal: { preferences: { runDaysPerWeek: 5, longRunDay: 1, units: 'km' } },
     });
-    expect(resolvePlanGoal(stored, { build: false })).toMatchObject({
+    expect(resolvePlanGoal(stored, { today: '2026-09-01', build: false })).toMatchObject({
       goal: { preferences: stored.preferences },
     });
-    const none = resolvePlanGoal(null, { build: false });
+    const none = resolvePlanGoal(null, { today: '2026-09-01', build: false });
     expect('goal' in none && none.goal.preferences).toBeUndefined();
   });
 
   it('refuses invalid preferences and a week with fewer than 3 days to run', () => {
     expect(
-      resolvePlanGoal(null, { build: false, preferences: { runDaysPerWeek: 9 } }),
+      resolvePlanGoal(null, {
+        today: '2026-09-01',
+        build: false,
+        preferences: { runDaysPerWeek: 9 },
+      }),
     ).toMatchObject({ code: 'invalid-preferences' });
     expect(
-      resolvePlanGoal(null, { build: false, preferences: { unavailableDays: [1, 2, 3, 4, 5] } }),
+      resolvePlanGoal(null, {
+        today: '2026-09-01',
+        build: false,
+        preferences: { unavailableDays: [1, 2, 3, 4, 5] },
+      }),
     ).toMatchObject({ code: 'invalid-preferences', error: expect.stringContaining('at least 3') });
   });
 });

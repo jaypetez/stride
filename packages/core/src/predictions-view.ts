@@ -52,20 +52,22 @@ export function demoRacePredictionsView(nowIso: string): RacePredictionsView {
   });
 }
 
-/** The live view from the local store: profile, resolved race results (overrides win), daily loads and goal. */
+/** The live view from the local store: profile, resolved race results (overrides win), time trials, daily loads and goal. */
 export async function loadRacePredictionsView(
   store: LocalStore,
   asOfDate: string,
 ): Promise<RacePredictionsView> {
-  const [profile, raceResults, goal, dailyLoads] = await Promise.all([
+  const [profile, raceResults, timeTrials, goal, dailyLoads] = await Promise.all([
     store.loadProfile(),
     store.loadResolvedRaceResults(),
+    store.loadTimeTrials(),
     store.loadGoal(),
     store.loadDailyLoads(),
   ]);
   return racePredictionsView({
     profile: profile ?? AthleteProfile.parse({}),
     raceResults,
+    timeTrials,
     dailyLoads,
     goal,
     asOfDate,
