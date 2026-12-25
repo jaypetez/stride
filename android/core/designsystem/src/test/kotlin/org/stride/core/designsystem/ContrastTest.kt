@@ -149,6 +149,23 @@ class ContrastTest {
         }
     }
 
+    /** Segment tracks and action tiles: their text reads, and in light they no longer melt into the page or a card. */
+    @Test
+    fun controlsReadAndStandOut() {
+        for ((name, s, c) in themes) {
+            val text = mapOf("onSurface/control" to (s.onSurface to c.control), "muted/control" to (s.onSurfaceVariant to c.control))
+            assertContrast(4.5, name, text)
+            assertContrast(3.0, name, mapOf("primary/control" to (s.primary to c.control)))
+            val steps = mapOf(
+                "control/page" to (c.control to s.background),
+                "control/card" to (c.control to s.surfaceContainerLow),
+                "tile/card" to (s.surfaceContainerHigh to s.surfaceContainerLow),
+                "card/page" to (s.surfaceContainerLow to s.background)
+            )
+            assertContrast(1.09, name, steps)
+        }
+    }
+
     @Test
     fun heroTextMeetsAaAlongEveryGradient() {
         val c = DarkStrideColors
@@ -156,7 +173,10 @@ class ContrastTest {
             for (step in 0..10) {
                 val fill = lerp(tone.start, tone.end, step / 10f)
                 assertContrast(4.5, "$tone $step", mapOf("onHero" to (c.onHero to fill), "onHeroMuted" to (c.onHeroMuted to fill)))
+                // The tag and the main button stand out from the gradient.
+                assertContrast(3.0, "$tone $step", mapOf("accent" to (tone.accent to fill)))
             }
+            assertContrast(4.5, "$tone", mapOf("onAccent/accent" to (c.onAchievement to tone.accent)))
         }
     }
 

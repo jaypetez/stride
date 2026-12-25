@@ -41,7 +41,6 @@ roborazzi = "1.82.0"
 spotless = "8.12.0"
 tink = "1.24.0"
 turbine = "1.2.1"
-vico = "3.4.0"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivity" }
@@ -111,7 +110,6 @@ roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "robora
 roborazzi-accessibility-check = { group = "io.github.takahirom.roborazzi", name = "roborazzi-accessibility-check", version.ref = "roborazzi" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
-vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
 
 # Build-logic (convention plugins) dependencies
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

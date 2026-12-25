@@ -58,6 +58,12 @@ internal val FloodMuted = Color(0xFF9FB0C8)
 internal val FloodOutline = Color(0xFF6075A0)
 internal val FloodPageLight = Color(0xFFF1F3F7)
 
+/** Tiles inside white cards (light): the light chart colours keep 3:1 on it. */
+internal val FloodTileLight = Color(0xFFEBEEF4)
+
+/** Segment tracks and action tiles (light): a step below both the page and a card. */
+internal val FloodControlLight = Color(0xFFDDE4EE)
+
 /** Selected chips and segments (dark). */
 internal val Teal700 = Color(0xFF0B5568)
 
