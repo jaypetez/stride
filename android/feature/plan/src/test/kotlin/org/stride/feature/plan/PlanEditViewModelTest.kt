@@ -249,7 +249,9 @@ class PlanEditViewModelTest {
             awaitWhere { it.preview == null && !it.applying }
             vm.edit { it.copy(goalTime = "50:00") }
             vm.previewRace()
-            assertEquals(MovedNote.GOES_BACK, awaitWhere { it.preview?.canApply == true }.movedNote)
+            val rebuilt = awaitWhere { it.preview != null }
+            assertTrue(rebuilt.preview?.canApply == true, "$from to $to, then the goal: ${rebuilt.preview}")
+            assertEquals(MovedNote.GOES_BACK, rebuilt.movedNote)
             vm.cancel()
             vm.undo()
             assertEquals(PlanEditEffect.Undone, vm.effects.first())
