@@ -1,0 +1,344 @@
+package org.stride.core.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.common.StrideClock
+import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.KeptCheckIn
+import org.stride.core.data.plan.ManualReplanResult
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.SavedCheckInStore
+import org.stride.core.data.plan.checkInDataStore
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.today.CHECK_IN_UNREADABLE
+import org.stride.core.shared.today.CheckInPhase
+
+/** A check-in belongs to the runner: what keeps it, what ends it, and what does neither (#1134, #1135). */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class CheckInHoldTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private class MovingClock(var instant: Instant, var zone: ZoneId = ZoneId.of("UTC")) : StrideClock {
+        override fun now(): Instant = instant
+
+        override fun zone(): ZoneId = zone
+    }
+
+    /** The app: [restart] is a new process over the same files. */
+    private class App(val env: TestEnv, private val file: File, private val dispatcher: CoroutineDispatcher) {
+        private var process = Job()
+        val clock = MovingClock(env.clock.instant)
+        lateinit var store: SavedCheckInStore
+        lateinit var adaptation: PlanAdaptation
+
+        init {
+            start()
+        }
+
+        private fun start() {
+            store = SavedCheckInStore(checkInDataStore(CoroutineScope(dispatcher + process)) { file })
+            adaptation = PlanAdaptation(env.plans, env.progress, env.holder, clock, env.recomputer, dispatcher, store)
+        }
+
+        suspend fun restart() {
+            stop()
+            process = Job()
+            start()
+        }
+
+        suspend fun stop() = process.cancelAndJoin()
+
+        fun at(day: String) {
+            clock.instant = Instant.parse("${day}T09:00:00Z")
+            env.clock.instant = clock.instant
+        }
+
+        suspend fun hold(): CheckInHoldState = adaptation.hold.first()
+
+        suspend fun plan(distance: RaceDistance = RaceDistance.HALF) = assertIs<PlanResult.Created>(
+            env.plans.create(PlanRequest(distance, env.clock.today().plusWeeks(12)))
+        ).plan
+
+        suspend fun types() = adaptation.todayView()?.today?.map { it.type }.orEmpty()
+    }
+
+    private val file: File get() = File(tmp.root, "checkin.preferences_pb")
+
+    private fun test(block: suspend TestScope.(App) -> Unit) = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        val app = App(env, file, dispatcher)
+        app.at(DAY)
+        block(app)
+        app.stop()
+    }
+
+    private suspend fun App.assertStopped(why: String) {
+        assertTrue(hold().stopped, why)
+        assertEquals(IllnessKind.CARDIAC, adaptation.illnessToday(), why)
+        adaptation.todayView()?.let {
+            assertTrue(it.halted, why)
+            assertNull(it.plan, why)
+        }
+    }
+
+    @Test
+    fun aCardiacHoldOutlivesEverythingButClearance() = test { app ->
+        app.plan()
+        assertEquals(true, app.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
+        app.adaptation.afterSync()
+        app.assertStopped("after a sync")
+        app.restart()
+        app.assertStopped("after a restart")
+        app.at("2026-11-03")
+        app.adaptation.adaptIfNewDay()
+        app.assertStopped("after midnight")
+        assertIs<ManualReplanResult.Replanned>(app.adaptation.replanNow())
+        app.assertStopped("after a re-plan")
+        app.adaptation.undo()
+        app.assertStopped("after an undo")
+        app.env.plans.delete()
+        app.assertStopped("without a plan")
+        app.plan(RaceDistance.TEN_K)
+        app.assertStopped("with another plan")
+        app.at("2027-11-03")
+        app.assertStopped("a year later")
+
+        assertFalse(app.adaptation.deleteCheckIn(), "deleting is not clearance")
+        app.assertStopped("after a delete")
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        assertEquals(CheckInHoldState(), app.hold())
+        app.restart()
+        assertEquals(CheckInHoldState(), app.hold())
+    }
+
+    @Test
+    fun noMilderAnswerOrNoteLiftsACardiacHold() = test { app ->
+        app.plan()
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.at("2026-11-05")
+        for (milder in listOf(CheckInSymptom.NONE, CheckInSymptom.ABOVE_NECK, CheckInSymptom.SYSTEMIC)) {
+            assertEquals(true, app.adaptation.checkIn(milder)?.halted, milder.name)
+            app.assertStopped(milder.name)
+            assertFalse(app.hold().canTakeBack, "nothing changed, so nothing to take back")
+        }
+        assertTrue(assertNotNull(app.adaptation.todayView("head cold")).halted)
+        assertEquals(DAY, app.hold().hold?.since)
+    }
+
+    @Test
+    fun aFeverRestsThenEasesWhateverThePlan() = test { app ->
+        app.plan()
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        app.adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(CheckInPhase.REST, app.hold().hold?.phase, "fine again does not shorten the recovery")
+        app.restart()
+        app.at("2026-11-02")
+        assertTrue(app.types().all { it == WorkoutType.REST }, app.types().toString())
+        app.env.plans.delete()
+        app.plan(RaceDistance.TEN_K)
+        for (day in listOf("2026-11-03", "2026-11-04")) {
+            app.at(day)
+            assertEquals(CheckInPhase.EASY, app.hold().hold?.phase, day)
+            assertTrue(app.types().all { it in EASY }, "$day: ${app.types()}")
+        }
+        app.at("2026-11-05")
+        assertNull(app.hold().hold)
+        assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
+        assertTrue(app.hold().canDelete, "still saved, so it can be deleted")
+        assertTrue(app.adaptation.deleteCheckIn())
+        assertEquals(KeptCheckIn.None, app.store.kept(demo = false).first())
+    }
+
+    @Test
+    fun aHeadColdLastsForTheDay() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        assertEquals(IllnessKind.ABOVE_NECK, app.adaptation.illnessToday())
+        app.at("2026-11-02")
+        assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
+    }
+
+    @Test
+    fun aMistakeCanBeTakenBackOnlyRightAfterIt() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        // The natural next tap does not lift it, and does not use the way back up either.
+        app.adaptation.checkIn(CheckInSymptom.NONE)
+        app.assertStopped("until it is taken back")
+        assertTrue(app.hold().canTakeBack)
+        assertTrue(app.adaptation.takeBackCheckIn())
+        assertEquals(IllnessKind.ABOVE_NECK, app.adaptation.illnessToday(), "the answer before it is back")
+        assertFalse(app.adaptation.takeBackCheckIn(), "once")
+
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.clock.instant = app.clock.instant.plusSeconds(601)
+        assertFalse(app.hold().canTakeBack)
+        assertFalse(app.adaptation.takeBackCheckIn(), "ten minutes later only clearance ends it")
+        app.assertStopped("too late")
+    }
+
+    @Test
+    fun aRestartEndsTheWayBack() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.restart()
+        assertFalse(app.hold().canTakeBack)
+        assertFalse(app.adaptation.takeBackCheckIn())
+        app.assertStopped("after a restart")
+    }
+
+    @Test
+    fun takingBackARepeatedStopKeepsTheFirst() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.at("2026-11-04")
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertTrue(app.adaptation.takeBackCheckIn())
+        app.assertStopped("the earlier stop still holds")
+        assertEquals(DAY, app.hold().hold?.answeredOn)
+    }
+
+    @Test
+    fun aDamagedAnswerPausesUntilTheRunnerAnswersAgain() = test { app ->
+        app.plan()
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.stop()
+        file.writeBytes(byteArrayOf(9, 9, 9))
+        app.restart()
+        assertTrue(app.hold().unreadable)
+        app.assertStopped("nothing silently resumes")
+        assertEquals(listOf(CHECK_IN_UNREADABLE), app.adaptation.todayView()?.reasons)
+        assertFalse(app.adaptation.deleteCheckIn())
+        assertFalse(app.adaptation.confirmClearedByClinician(), "there is no answer to clear")
+        app.restart()
+        app.assertStopped("the question stays open after a restart")
+
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday())
+        assertTrue(app.adaptation.takeBackCheckIn())
+        app.assertStopped("taking that back asks again")
+        app.adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(CheckInHoldState(), app.hold())
+    }
+
+    @Test
+    fun textThatIsNoAnswerIsUnreadable() = test { app ->
+        app.stop()
+        val job = Job()
+        val raw = checkInDataStore(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + job)) { file }
+        for (text in listOf("", "{}", """{"symptom":"cardiac","answeredOn":"soon","since":"soon"}""", """{"symptom":"new"}""")) {
+            raw.edit { it[stringPreferencesKey("answer")] = text }
+            assertEquals(KeptCheckIn.Unreadable, SavedCheckInStore(raw).kept(demo = false).first(), text)
+        }
+        job.cancelAndJoin()
+    }
+
+    /** A disk that fails: reads and writes throw. */
+    private object BrokenDisk : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flow { throw IOException("disk") }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("disk")
+    }
+
+    @Test
+    fun anAnswerThatCannotBeSavedStillHolds() = test { app ->
+        val adaptation = with(app) {
+            PlanAdaptation(
+                env.plans,
+                env.progress,
+                env.holder,
+                clock,
+                env.recomputer,
+                UnconfinedTestDispatcher(testScheduler),
+                SavedCheckInStore(BrokenDisk)
+            )
+        }
+        assertTrue(adaptation.hold.first().unreadable)
+        assertFailsWith<IOException> { adaptation.checkIn(CheckInSymptom.CARDIAC) }
+        assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
+    }
+
+    @Test
+    fun aClockOrTimeZoneThatMovesBackNeverEndsAHold() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        app.at("2026-10-20")
+        assertEquals(CheckInPhase.REST, app.hold().hold?.phase, "the clock was set back")
+        app.at("2026-12-20")
+        assertNull(app.hold().hold)
+        app.at("2026-11-02")
+        assertEquals(CheckInPhase.REST, app.hold().hold?.phase, "a wrong clock erased nothing")
+
+        // Late in the evening in Auckland it is still the day before in Los Angeles.
+        app.clock.instant = Instant.parse("2026-11-10T11:30:00Z")
+        app.clock.zone = ZoneId.of("Pacific/Auckland")
+        app.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        assertEquals("2026-11-11", app.hold().hold?.answeredOn)
+        app.clock.zone = ZoneId.of("America/Los_Angeles")
+        assertEquals(IllnessKind.ABOVE_NECK, app.adaptation.illnessToday())
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.clock.zone = ZoneId.of("Pacific/Auckland")
+        app.assertStopped("in any time zone")
+    }
+
+    @Test
+    fun demoModeHasItsOwnCopy() = test { app ->
+        app.env.holder.switchTo(true)
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        app.assertStopped("in the demo")
+        app.env.holder.switchTo(false)
+        assertEquals(CheckInHoldState(), app.hold(), "the real training goes on")
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        app.restart()
+        app.env.holder.switchTo(true)
+        app.assertStopped("the demo's answer is its own")
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.env.holder.switchTo(false)
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday())
+        app.store.clear()
+        assertEquals(CheckInHoldState(), app.hold())
+    }
+
+    private companion object {
+        /** A Sunday; the plans here start the next day. */
+        const val DAY = "2026-11-01"
+        val EASY = setOf(WorkoutType.REST, WorkoutType.EASY, WorkoutType.RECOVERY)
+    }
+}

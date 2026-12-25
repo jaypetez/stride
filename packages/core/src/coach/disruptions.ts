@@ -267,7 +267,7 @@ function boundedSession(
 }
 
 /** E running instead of `s`, at most `maxMin` minutes and `fraction` of its load. */
-function easyInstead(
+export function easyInstead(
   s: WorkoutSuggestion,
   rationale: string,
   maxMin = Number.POSITIVE_INFINITY,
@@ -1379,22 +1379,19 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
   return at?.day.sessions.some(isQualitySession) ?? false;
 }
 
-/** A run of days that must stay as easy as they are (an illness or a return from a break), first and last day included. */
+/** A run of days that must stay as easy as they are (an illness or a plan hold), first and last day included. */
 export interface HeldDays {
   from: string;
   to: string;
 }
 
-/** True when no step may move a session onto `date`. */
-function isHeld(held: readonly HeldDays[] | undefined, date: string): boolean {
-  return (held ?? []).some((h) => date >= h.from && date <= h.to);
-}
-
-/** The easy-only days after a break of 3 days or more; null when the break holds none. */
-export function heldAfterGap(gap: TrainingGap): HeldDays | null {
-  if (gap.lastDay === null || gap.band === 'none' || gap.band === 'carry_on') return null;
-  const easyDays = gap.band === 'resume' ? GAP_RESUME_EASY_DAYS : gapReturnDays(gap.days);
-  return { from: addDays(gap.lastDay, 1), to: addDays(gap.lastDay, easyDays) };
+/**
+ * True when no step may add work to `date` or move a session onto it: it lies in
+ * one of `held` (the days an illness check-in rests or eases) or in one of the
+ * plan's own holds (time off, pain).
+ */
+function isHeld(plan: TrainingPlan, held: readonly HeldDays[] | undefined, date: string): boolean {
+  return [...(plan.holds ?? []), ...(held ?? [])].some((h) => date >= h.from && date <= h.to);
 }
 
 /** A day that can take a moved Q: editable, one E/recovery run, not the long run. */
@@ -1430,6 +1427,7 @@ function rescheduleMissedQ(
   for (const [date, at] of [...days.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (date < asOf || at.week.weekNumber !== missedQ.week.weekNumber) continue;
     if (!editable(date, at.day, asOf, ran) || !easySlot(at.day)) continue;
+    if (isHeld(plan, undefined, date)) continue;
     let spaced = true;
     for (let k = 1; k < Q_SPACING_DAYS && spaced; k++) {
       const prev = addDays(date, -k);
@@ -1619,8 +1617,8 @@ export interface ReadinessPlanOptions extends DisruptionOptions {
    */
   deload?: string;
   /**
-   * Days that stay easy after an illness or a break: a deferred session never
-   * lands on them. It goes to a later day that fits, or is dropped.
+   * Days an illness rests or eases (`IllnessAdaptation.held`): a deferred session
+   * never lands on them. It goes to a later day that fits, or is dropped.
    */
   held?: readonly HeldDays[];
 }
@@ -1677,6 +1675,8 @@ export function applyReadinessToPlan(
   const work = new Map<string, WorkoutSuggestion[]>();
   for (const d of week.days) work.set(planDayDate(plan, week, d), [...d.sessions]);
   const deferrals = new Map<string, number>();
+  // Minutes of the easy run a deferred Q replaced: a deload never makes that day longer than its own.
+  const easyMinutes = new Map<string, number>();
   const dayReasons = new Map<string, string>();
   const reasons: string[] = [];
   let deferred: ReadinessAdaptation['deferred'] = null;
@@ -1713,7 +1713,7 @@ export function applyReadinessToPlan(
       // A past target only carries the replay: the athlete must not have run there.
       if (t >= asOf ? !editable(t, tDay, asOf, ran) : ranOn(t)) continue;
       if (!easySlot({ ...tDay, sessions: tSessions })) continue;
-      if (isHeld(opts.held, t)) continue;
+      if (isHeld(plan, opts.held, t)) continue;
       const before = addDays(t, -1);
       const after = addDays(t, 1);
       // From today on, the guardrails see past days as planned (a missed Q counts).
@@ -1731,6 +1731,7 @@ export function applyReadinessToPlan(
         { ...q, date: to, rationale: `Deferred from ${d}: low readiness. ${q.rationale}` },
       ]);
       deferrals.set(to, n);
+      easyMinutes.set(to, minutesOf(easy));
       {
         const swapped = boundedSession(
           easy,
@@ -1782,7 +1783,7 @@ export function applyReadinessToPlan(
         date,
         ss.map((s) =>
           s.type === 'long' || isQualitySession(s)
-            ? easyInstead(s, why, Number.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+            ? easyInstead(s, why, easyMinutes.get(date), READINESS_DELOAD_FACTOR)
             : scaledSession(s, READINESS_DELOAD_FACTOR, why),
         ),
       );
@@ -1816,6 +1817,9 @@ export interface TodayAdaptationInput extends GapOptions {
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
   /** The athlete's note (illness via the safety layer). */
   note?: string;
+  /** A kept check-in's spell (`checkInHold`): the illness days count from these dates, not from `asOf`. */
+  sickSince?: string;
+  symptomFreeSince?: string;
   /** Readiness by date for this week up to today. */
   readiness: Readonly<Record<string, DayReadiness>>;
   /**
@@ -1922,7 +1926,7 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     ...input,
     asOf,
     ...(cp?.action === 'deload' ? { deload: cp.reason } : {}),
-    held: [ill.held, heldAfterGap(gap)].filter((h) => h !== null),
+    ...(ill.held ? { held: [ill.held] } : {}),
   });
   merge(r);
   plan = r.plan as TrainingPlan;

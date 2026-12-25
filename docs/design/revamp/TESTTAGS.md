@@ -92,6 +92,12 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `checkin.pain.again`, `checkin.pain.changed` | Answer again; the plan changed meanwhile, so the advice is fresh |
 | `checkin.stop` | The safety message. With it, no option, no tab and no submit may be on screen |
 | `checkin.close` | Close, on the safety message |
+| `checkin.hold` | The card for a check-in that still holds (Today) |
+| `checkin.hold.cleared` | "A clinician has cleared me", only on a cardiac stop. It asks first |
+| `checkin.hold.takeback` | "I tapped this by mistake", only for ten minutes after the answer |
+| `checkin.hold.delete` | Delete the saved answer, never on a cardiac stop. It asks first |
+| `checkin.hold.confirm` | The confirm button of either question |
+| `checkin.hold.again` | Check in, when the saved answer could not be read |
 
 ## Plan
 

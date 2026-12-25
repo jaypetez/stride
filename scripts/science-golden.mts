@@ -20,6 +20,12 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  checkInHold,
+  planInHold,
+  recordCheckIn,
+  suggestionInHold,
+} from '../packages/core/src/coach/check-in-hold.ts';
+import {
   checkpointFor,
   checkpointVdot,
   evaluateCheckpoint,
@@ -2954,11 +2960,11 @@ function readinessV2File(now: string): GoldenFile {
   const inputs: Array<[string, ReadinessV2Input]> = [
     ['everything normal -> ready', { asOf, days: days(), loads: loads() }],
     [
-      'only resting HR raised, far above the band -> watch, the session stays',
+      'only resting HR raised, far above the band -> ease on it alone',
       { asOf, days: days(bad(3, { restingHr: 66 })), loads: loads() },
     ],
     [
-      'resting HR normal today but raised over the week -> the 7-day mean is shown',
+      'resting HR normal today but raised over the week -> ease; the 7-day mean is shown',
       { asOf, days: days([{ restingHr: 52 }, ...bad(6, { restingHr: 58 })]), loads: loads() },
     ],
     ['only HRV low -> watch', { asOf, days: days(bad(7, { hrvMs: 44 })), loads: loads() }],
@@ -3060,12 +3066,59 @@ function readinessV2File(now: string): GoldenFile {
       { asOf: now, days: days(), loads: [...loads(), { date: asOf, load: 900 }] },
     ],
   ];
+  inputs.push(
+    [
+      'resting HR at the edge of the band (3 bpm above) -> ready',
+      { asOf, days: days([{ restingHr: 53 }]), loads: loads() },
+    ],
+    [
+      'one raised resting HR reading just over the edge -> ease, as v1',
+      { asOf, days: days([{ restingHr: 54 }]), loads: loads() },
+    ],
+    [
+      'raised resting HR and nothing else known -> ease',
+      {
+        asOf,
+        days: days([{ restingHr: 60 }]).map(({ date, restingHr }) => ({ date, restingHr })),
+        loads: [],
+      },
+    ],
+    [
+      'HRV low and a short night -> ease; the resting HR is normal',
+      { asOf, days: days(bad(7, { hrvMs: 40, sleepHours: 5 })), loads: loads() },
+    ],
+  );
+  const steady = { asOf, days: days(), loads: loads() };
+  const form = (
+    name: string,
+    tsb: number,
+    acwrFlag: 'ok' | 'high' | 'very_high',
+  ): [string, ReadinessV2Input] => [name, { ...steady, form: { tsb, acwrFlag } }];
+  inputs.push(
+    form('deep fatigue and a high load ratio, resting HR normal -> ease, as v1', -30.1, 'high'),
+    form('accumulated fatigue and a very high load ratio -> ease, as v1', -20.1, 'very_high'),
+    form('form at -30 with a high load ratio -> v1 is moderate, ready', -30, 'high'),
+    form('form at -20 with a very high load ratio -> v1 is moderate, ready', -20, 'very_high'),
+    form('deep fatigue alone is not enough', -45, 'ok'),
+    form('a very high load ratio alone is not enough', 5, 'very_high'),
+    [
+      'poor form and load ratio with low HRV -> ease; the HRV sentence follows',
+      { ...steady, days: days(bad(7, { hrvMs: 44 })), form: { tsb: -35, acwrFlag: 'high' } },
+    ],
+    [
+      'poor form and load ratio without a resting HR to judge -> as v1, not enough',
+      { asOf, days: [], loads: loads(), form: { tsb: -35, acwrFlag: 'very_high' } },
+    ],
+  );
   for (const [name, input] of inputs) {
     run(cases, name, 'readinessV2', { ...input }, (i) => readinessV2(i as ReadinessV2Input));
   }
 
-  const ease = readinessV2(inputs[11]?.[1] as ReadinessV2Input);
-  const watch = readinessV2(inputs[1]?.[1] as ReadinessV2Input);
+  const at = (name: string) =>
+    readinessV2(inputs.find(([n]) => n.startsWith(name))?.[1] as ReadinessV2Input);
+  const ease = at('HRV low and a short night');
+  const raised = at('only resting HR raised');
+  const watch = at('only HRV low');
   const T3 = 3.33;
   const suggestions: Array<[string, WorkoutSuggestion]> = [
     ['intervals', makeSession('interval', 50, T3, { date: asOf })],
@@ -3086,6 +3139,13 @@ function readinessV2File(now: string): GoldenFile {
       `ease: ${name}`,
       'easeWorkout',
       { suggestion, readiness: ease, illness: 'none' },
+      (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
+    );
+    run(
+      cases,
+      `raised resting HR: ${name}`,
+      'easeWorkout',
+      { suggestion, readiness: raised, illness: 'none' },
       (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
     );
   }
@@ -3114,7 +3174,7 @@ function readinessV2File(now: string): GoldenFile {
     notes: [
       'Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).',
       'Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.',
-      'Rules in order: illness, clear self-report, two or more strained, one strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
+      'Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease), poor form with a high load ratio by the points of readiness v1 (ease; needs a judged resting HR), one other strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
     ],
     cases,
   };
@@ -9822,6 +9882,140 @@ function executionFile(): GoldenFile {
   };
 }
 
+/** How long an illness check-in holds, whichever plan is saved (#1134, #1135). */
+function checkInHoldFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day = '2026-12-24';
+  const symptoms = ['cardiac', 'systemic', 'above_neck'] as const;
+  for (const symptom of symptoms) {
+    for (const sick of [0, 1, 4]) {
+      const answer = { symptom, answeredOn: day, since: addDays(day, -sick) };
+      for (const offset of [-1, 0, 1, 2, 3, 4, 5, 6, 400]) {
+        for (const cleared of [false, true]) {
+          run(
+            cases,
+            `${symptom}, ${sick} days in, day ${offset}${cleared ? ', cleared' : ''}`,
+            'checkInHold',
+            { answer, today: addDays(day, offset), cleared },
+            (i) => checkInHold(i.answer, i.today, i.cleared),
+          );
+        }
+      }
+    }
+  }
+  run(cases, 'no answer', 'checkInHold', { answer: null, today: day, cleared: false }, (i) =>
+    checkInHold(i.answer, i.today, i.cleared),
+  );
+  const previous = [
+    null,
+    ...symptoms.map((symptom) => ({ symptom, answeredOn: day, since: addDays(day, -1) })),
+  ];
+  for (const p of previous) {
+    for (const symptom of [...symptoms, 'none'] as const) {
+      for (const offset of [-2, 0, 3, 4]) {
+        run(
+          cases,
+          `${symptom} after ${p?.symptom ?? 'nothing'}, day ${offset}`,
+          'recordCheckIn',
+          { previous: p, symptom, today: addDays(day, offset) },
+          (i) => recordCheckIn(i.previous, i.symptom, i.today),
+        );
+      }
+    }
+  }
+  // The last rest day, the first and the last easy day of a fever, the day after, and the other answers.
+  const next = (type: WorkoutSuggestion['type'], minutes: number): WorkoutSuggestion => ({
+    type,
+    title: `Suggested ${type}`,
+    description: 'From the training data.',
+    rationale: 'Form is fine.',
+    targetDurationSec: minutes * 60,
+    targetDistanceM: minutes * 200,
+    targetPaceSecPerKm: 300,
+    targetTss: minutes,
+  });
+  const suggestions = [
+    next('threshold', 60),
+    next('interval', 50),
+    next('long', 110),
+    next('easy', 40),
+    next('easy', 70),
+    next('recovery', 30),
+    next('race', 45),
+    next('rest', 0),
+  ];
+  for (const symptom of symptoms) {
+    for (const offset of symptom === 'systemic' ? [1, 2, 3, 4] : [0, 1]) {
+      const hold = checkInHold({ symptom, answeredOn: day, since: day }, addDays(day, offset));
+      for (const s of suggestions) {
+        run(
+          cases,
+          `${symptom}, day ${offset}, ${s.type} ${(s.targetDurationSec ?? 0) / 60} min`,
+          'suggestionInHold',
+          { next: s, hold },
+          (i) => suggestionInHold(i.next, i.hold),
+        );
+      }
+    }
+  }
+  // A week by itself, with hard days and a race, under each hold: what a surface shows without today's adapted plan.
+  const monday = '2026-12-21';
+  const dated = (s: WorkoutSuggestion, i: number) => ({ ...s, date: addDays(monday, i) });
+  const kinds = [1, 4, 3, 0, 2, 7, 6].map((k) => suggestions[k]);
+  const plan: TrainingPlan = {
+    id: 'held-week',
+    goal: { distance: '10k', date: addDays(monday, 6) },
+    startDate: monday,
+    createdAt: `${monday}T00:00:00Z`,
+    weeks: [
+      {
+        weekNumber: 1,
+        phase: 'peak',
+        focus: 'Race week',
+        targetTss: 400,
+        targetDistanceKm: 70,
+        days: kinds.map((s, i) => ({
+          day: i + 1,
+          date: addDays(monday, i),
+          sessions: [dated(s, i)],
+        })),
+      },
+    ],
+  };
+  const held = (
+    symptom: (typeof symptoms)[number],
+    answered: number,
+    later = 0,
+    ran: string[] = [],
+  ) => {
+    const answeredOn = addDays(monday, answered);
+    const today = addDays(answeredOn, later);
+    const hold = checkInHold({ symptom, answeredOn, since: answeredOn }, today);
+    run(
+      cases,
+      `${symptom} on day ${answered + 1}, seen ${later} days on${ran.length ? ', already run' : ''}`,
+      'planInHold',
+      { plan, hold, today, ran },
+      (i) => planInHold(i.plan, i.hold, i.today, i.ran),
+    );
+  };
+  for (const symptom of symptoms) for (const answered of [0, 6]) held(symptom, answered);
+  // The race on a fever's last easy day, its first one and a rest day; the clock set back; a day already run; no hold.
+  for (const answered of [3, 4, 5]) held('systemic', answered);
+  held('systemic', 1, 2);
+  held('systemic', 1, -1);
+  held('systemic', 0, 0, [`${monday}.0`]);
+  held('systemic', 0, 4);
+  const src = 'packages/core/src/coach/check-in-hold.ts';
+  return {
+    file: 'check-in-hold.json',
+    description:
+      'How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.',
+    functions: { checkInHold: src, planInHold: src, recordCheckIn: src, suggestionInHold: src },
+    cases,
+  };
+}
+
 function durabilityFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   const o = { dt: 20 };
@@ -10257,6 +10451,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     durabilityFile(),
     weekReviewFile(),
     strengthFile(),
+    checkInHoldFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

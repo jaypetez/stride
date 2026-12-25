@@ -1,5 +1,6 @@
 package org.stride.core.data
 
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,8 +20,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
-import org.stride.core.data.plan.DayCheckIn
 import org.stride.core.data.plan.InMemoryCheckInStore
+import org.stride.core.data.plan.KeptCheckIn
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.sync.RoomMorningReportSource
@@ -28,6 +30,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
 import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.MorningReport
 
@@ -77,8 +80,11 @@ class CheckInKeptTest {
         assertTrue("rest day" in report.body, report.body)
         report.namesNoSymptom()
 
-        env.adaptation.checkIn(CheckInSymptom.NONE)
-        assertTrue(env.report().planSession, "feeling fine again")
+        env.clock.instant = env.clock.instant.plus(Duration.ofDays(1))
+        env.adaptation.adaptIfNewDay()
+        val next = env.report()
+        assertFalse(next.planSession, "nor the day after")
+        next.namesNoSymptom()
     }
 
     @Test
@@ -92,28 +98,59 @@ class CheckInKeptTest {
         assertEquals(GENERIC_TITLE, report.title)
         assertTrue(report.body.endsWith("Coaching is paused today. Open Stride to see why."), report.body)
         report.namesNoSymptom()
+
+        env.clock.instant = env.clock.instant.plus(Duration.ofDays(9))
+        env.adaptation.adaptIfNewDay()
+        val later = env.report()
+        assertTrue(later.halted, "until a clinician has cleared the runner")
+        later.namesNoSymptom()
     }
 
     @Test
-    fun withoutAPlanTheSuggestionGoesToo() = test { env ->
+    fun withoutAPlanAHeadColdLeavesOnlyAnEasyRun() = test { env ->
         assertTrue("Today:" in env.report().body)
+        val before = assertNotNull(env.insights().today().nextWorkout)
         assertNull(env.adaptation.checkIn(CheckInSymptom.ABOVE_NECK), "no plan, nothing to show")
-        assertFalse("Today:" in env.report().body)
-        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
-        assertTrue(env.report().halted)
+
+        val report = env.report()
+        val minutes = assertNotNull(EASY_TODAY.find(report.body), report.body).groupValues[1].toInt()
+        assertTrue(minutes <= ILLNESS_ABOVE_NECK_MAX_MIN, report.body)
+        assertTrue(minutes * 60 <= assertNotNull(before.targetDurationSec) + 30, "no longer than suggested: ${report.body}")
+        assertFalse(report.halted)
+        report.namesNoSymptom()
     }
 
     @Test
-    fun demoModeKeepsItsOwnAnswer() = test {
-        val store = InMemoryCheckInStore()
-        store.write(DayCheckIn("2026-11-01", CheckInSymptom.CARDIAC), demo = true)
-        assertNull(store.read(demo = false))
-        assertEquals(CheckInSymptom.CARDIAC, store.read(demo = true)?.symptom)
-        store.clear()
-        assertNull(store.read(demo = true))
+    fun withoutAPlanAFeversRestDaysNameNoWorkout() = test { env ->
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        repeat(2) { day ->
+            val report = env.report()
+            assertFalse("Today:" in report.body, "day $day: ${report.body}")
+            assertFalse(report.planSession)
+            report.namesNoSymptom()
+            env.clock.instant = env.clock.instant.plus(Duration.ofDays(1))
+        }
+    }
+
+    @Test
+    fun withoutAPlanAStopOrAnUnreadableAnswerNamesNoWorkout() = test { env ->
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        val store = InMemoryCheckInStore().apply { write(KeptCheckIn.Unreadable, demo = false) }
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unreadable = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher, store)
+        for (adaptation in listOf(env.adaptation, unreadable)) {
+            val report = RoomMorningReportSource(env.insights(), adaptation, env.holder, env.prefs, env.clock).report()
+            assertTrue(report.halted, report.body)
+            assertFalse(report.planSession)
+            assertFalse("Today:" in report.body, report.body)
+            assertTrue(report.body.endsWith("Coaching is paused today. Open Stride to see why."), report.body)
+            report.namesNoSymptom()
+        }
     }
 
     private companion object {
+        /** The easy run in the report's text, with its minutes. */
+        val EASY_TODAY = Regex("""Today: (?:Easy|Recovery) run \((\d+) min\)""")
         val SYMPTOM_WORDS = Regex(
             "\\b(chest|pain|dizz\\w*|faint\\w*|palpitation\\w*|heart|fever|cold|ill|illness|sick|symptom\\w*|clinician|doctor)\\b",
             RegexOption.IGNORE_CASE

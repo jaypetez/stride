@@ -10,12 +10,14 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.planInHold
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
@@ -93,16 +95,19 @@ class RepositoryChatFactsSource @Inject constructor(
             }
 
             is CoachToolCall.PlanWeek -> withPlan(base) { plan ->
-                val week = planWeekFacts(plan, today, units, call.week) ?: return@withPlan base.copy(note = "The plan has no such week.")
+                val shown = todayAsShown()
+                // Days a check-in still holds are eased here too, or the coach would name a hard session for tomorrow.
+                val week = planWeekFacts(shown.inHold(plan), today, units, call.week)
+                    ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // The saved week does not know what the rules changed today.
-                val now = if (week.days.any { it.date == today }) todayFacts(plan, todayAsShown(), today, units) else null
+                val now = if (week.days.any { it.date == today }) todayFacts(plan, shown, today, units) else null
                 base.copy(planWeek = week, today = now?.takeIf { it.halted || it.plannedBefore != null })
             }
 
             is CoachToolCall.Day -> {
                 val plan = plans.plan.first()
                 base.copy(
-                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(it, call.date, units) },
+                    day = plan?.takeIf { call.date != today }?.let { planDayFacts(todayAsShown().inHold(it), call.date, units) },
                     today = plan?.takeIf { call.date == today }?.let { todayFacts(it, todayAsShown(), today, units) },
                     activities = recent(units).filter { it.first == call.date }.map { it.second },
                     note = if (plan == null) NO_PLAN else null
@@ -139,14 +144,7 @@ class RepositoryChatFactsSource @Inject constructor(
             base.copy(hrZones = hrZoneFacts(it.hrZones), paceZones = paceZoneFacts(it.paceZones, units))
         }
 
-        CoachTool.NEXT_WORKOUT_INPUTS -> {
-            val now = insights.today()
-            base.copy(
-                fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
-                readiness = now.readiness?.let(::readinessFacts),
-                note = if (now.readiness == null) "No resting heart rate yet, so there is no readiness score." else null
-            )
-        }
+        CoachTool.NEXT_WORKOUT_INPUTS -> nextWorkoutInputs(base, units)
 
         CoachTool.PLAN_CONTEXT -> withPlan(base) { plan ->
             val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
@@ -168,6 +166,21 @@ class RepositoryChatFactsSource @Inject constructor(
 
         // Tools with input have their own call types.
         CoachTool.RECENT_ACTIVITIES, CoachTool.PLAN_WEEK, CoachTool.DAY, CoachTool.METRIC, CoachTool.PROPOSE_PLAN_CHANGE -> null
+    }
+
+    private suspend fun nextWorkoutInputs(base: ChatFacts, units: UnitSystem): ChatFacts {
+        val now = insights.today()
+        // The score knows nothing of a check-in: "high" would invite an ill runner out.
+        val held = adaptation.illnessToday() != IllnessKind.NONE
+        return base.copy(
+            fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
+            readiness = now.readiness?.takeIf { !held }?.let(::readinessFacts),
+            note = when {
+                held -> COACH_EASED
+                now.readiness == null -> "No resting heart rate yet, so there is no readiness score."
+                else -> null
+            }
+        )
     }
 
     /** The resolver's current VDOT, from the inputs the plan builder reads (as [RepositoryCoachFactsSource.plan]). */
@@ -198,9 +211,14 @@ class RepositoryChatFactsSource @Inject constructor(
 
     /**
      * Today as the Today screen shows it. The last check-in counts: a fresh [PlanAdaptation.todayView] would publish a
-     * view without it, and so lift a halt or an illness the runner reported.
+     * view without it, and so lift a halt or an illness the runner reported. What was reported is left out.
      */
-    private suspend fun todayAsShown(): TodayAdaptation? = adaptation.state.first()?.today ?: adaptation.todayView()
+    private suspend fun todayAsShown(): TodayAdaptation? =
+        (adaptation.state.first()?.today ?: adaptation.todayView())?.withoutHealthAnswer()
+
+    /** [saved] with the days a check-in still holds eased, also when today's view is missing. */
+    private suspend fun TodayAdaptation?.inHold(saved: TrainingPlan): TrainingPlan =
+        planInHold(saved, adaptation.holdToday(), clock.today().toString())
 
     /** Every stored activity with its local day, newest first. */
     private suspend fun recent(units: UnitSystem): List<Pair<String, ActivityFacts>> =

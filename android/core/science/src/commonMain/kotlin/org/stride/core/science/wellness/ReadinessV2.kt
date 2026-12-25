@@ -8,8 +8,10 @@ import kotlin.math.sqrt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.RhrFlag
+import org.stride.core.science.model.RhrTrend
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.clamp
@@ -172,6 +174,12 @@ enum class ReadinessRule {
     @SerialName("several_signals")
     SEVERAL_SIGNALS,
 
+    @SerialName("resting_hr")
+    RESTING_HR,
+
+    @SerialName("form_and_load")
+    FORM_AND_LOAD,
+
     @SerialName("one_signal")
     ONE_SIGNAL,
 
@@ -185,6 +193,8 @@ enum class ReadinessRule {
 /**
  * The verdict for [asOf]. [level] is what the plan rules read (ready = high, watch = moderate, ease = low, which defers
  * or eases); [signals] is always all five in display order; [reasons] are plain sentences, most important first.
+ * [backOff]: [readiness] (v1) is low too, by a raised resting HR or by a poor form together with a high load ratio; the
+ * day always eases, and a suggested run gets v1's shortest one.
  */
 @Serializable
 data class ReadinessV2(
@@ -196,8 +206,13 @@ data class ReadinessV2(
     val reasons: List<String>,
     val signals: List<ReadinessSignal>,
     val judged: Int,
-    val strained: Int
+    val strained: Int,
+    val backOff: Boolean
 )
+
+/** Form (TSB) and the load ratio (ACWR) on the day, from total load, as [readiness] (v1) reads them. */
+@Serializable
+data class ReadinessForm(val tsb: Double? = null, val acwrFlag: AcwrFlag? = null)
 
 /** What readiness v2 reads. [loads] is TOTAL load; only days before [asOf] count. */
 @Serializable
@@ -206,7 +221,8 @@ data class ReadinessV2Input(
     val days: List<RecoveryDay>,
     val loads: List<LoadDay>,
     val selfReports: List<SelfReport> = emptyList(),
-    val illness: IllnessKind = IllnessKind.NONE
+    val illness: IllnessKind = IllnessKind.NONE,
+    val form: ReadinessForm? = null
 )
 
 // --- Helpers ---
@@ -265,8 +281,10 @@ private fun windows(rows: List<Reading>, asOf: String): Windows {
 
 // --- Signals ---
 
-private fun restingHrSignal(days: List<RecoveryDay>, asOf: String): ReadinessSignal {
-    val t = restingHrTrend(readingsOf(days) { it.restingHr }.map { WellnessDay(it.date, it.value) }, asOf)
+private fun rhrTrend(days: List<RecoveryDay>, asOf: String): RhrTrend =
+    restingHrTrend(readingsOf(days) { it.restingHr }.map { WellnessDay(it.date, it.value) }, asOf)
+
+private fun restingHrSignal(t: RhrTrend): ReadinessSignal {
     val low = t.bandLow
     val high = t.bandHigh
     if (t.flag == RhrFlag.INSUFFICIENT_DATA || low == null || high == null) {
@@ -489,7 +507,14 @@ private fun illnessHeadline(illness: IllnessKind): String = when (illness) {
     IllnessKind.ABOVE_NECK, IllnessKind.NONE -> "You have a cold. Easy running at most today."
 }
 
-private class Decision(val verdict: ReadinessVerdict, val rule: ReadinessRule, val headline: String, val why: List<ReadinessSignal>)
+private class Decision(
+    val verdict: ReadinessVerdict,
+    val rule: ReadinessRule,
+    val headline: String,
+    val why: List<ReadinessSignal>,
+    /** Sentences that come before the signals'. */
+    val first: List<String> = emptyList()
+)
 
 /**
  * Readiness v2 as of [ReadinessV2Input.asOf]. The first rule that applies decides:
@@ -497,17 +522,23 @@ private class Decision(val verdict: ReadinessVerdict, val rule: ReadinessRule, v
  * 1. Any illness reported: ease (the illness rules decide the session).
  * 2. The self-report alone is clearly bad ([selfReportIsClear]): ease.
  * 3. [READINESS_EASE_SIGNALS] or more signals outside their band: ease.
- * 4. Exactly one: watch. The session stays; one odd reading is often noise.
- * 5. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready.
- * 6. Else unknown: the plan stays as it is.
+ * 4. [readiness] (v1) is low: ease, so v2 is never less careful than v1. By v1's own limits that is a raised resting HR
+ *    on its own (it can be a sign of illness), or with a normal resting HR a poor form (TSB) together with a high load
+ *    ratio (ACWR). Either of those two alone is not enough.
+ * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
+ * 6. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready.
+ * 7. Else unknown: the plan stays as it is.
  *
  * Mirrors readiness-v2.ts#readinessV2.
  */
 fun readinessV2(input: ReadinessV2Input): ReadinessV2 {
     val asOf = DateKeys.toDateKey(input.asOf)
     val self = selfReportSignal(input.selfReports, asOf)
+    val trend = rhrTrend(input.days, asOf)
+    val v1 = readiness(trend, input.form?.tsb, input.form?.acwrFlag)
+    val backOff = isLowReadiness(v1)
     val signals = listOf(
-        restingHrSignal(input.days, asOf),
+        restingHrSignal(trend),
         hrvSignal(input.days, asOf),
         sleepSignal(input.days, asOf),
         loadSignal(input.loads, asOf),
@@ -533,6 +564,22 @@ fun readinessV2(input: ReadinessV2Input): ReadinessV2 {
             strained
         )
 
+        trend.flag == RhrFlag.ELEVATED -> Decision(
+            ReadinessVerdict.EASE,
+            ReadinessRule.RESTING_HR,
+            "Your resting heart rate is clearly raised. Take it easy today.",
+            strained
+        )
+
+        // v1's sentences for the two; its first one is about the (normal) resting HR.
+        backOff -> Decision(
+            ReadinessVerdict.EASE,
+            ReadinessRule.FORM_AND_LOAD,
+            "Your form and your load ratio are both poor. Take it easy today.",
+            strained,
+            first = v1.reasons.drop(1)
+        )
+
         strained.size == 1 -> Decision(
             ReadinessVerdict.WATCH,
             ReadinessRule.ONE_SIGNAL,
@@ -556,9 +603,10 @@ fun readinessV2(input: ReadinessV2Input): ReadinessV2 {
         level = d.verdict.level,
         rule = d.rule,
         headline = d.headline,
-        reasons = d.why.map { it.sentence },
+        reasons = d.first + d.why.map { it.sentence },
         signals = signals,
         judged = judged.size,
-        strained = strained.size
+        strained = strained.size,
+        backOff = backOff
     )
 }

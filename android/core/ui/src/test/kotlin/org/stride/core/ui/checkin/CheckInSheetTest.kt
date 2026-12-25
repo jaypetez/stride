@@ -70,7 +70,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Your answer is saved on this phone only", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -110,6 +110,9 @@ class CheckInSheetTest {
         show(CheckInState(open = true, selected = CheckInSymptom.CARDIAC, outcome = stop), onClose = { closed = true })
         compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
         compose.onNodeWithText("No return-to-running plan", substring = true).assertIsDisplayed()
+        val texts = compose.onNodeWithText("call your local emergency number", substring = true)
+            .fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertTrue(texts.indexOfFirst { "emergency number" in it } < texts.indexOfFirst { it.startsWith("Stop exercising") }, "$texts")
         for (gone in listOf("Check in", "Continue", "I feel fine", "What changed and why")) {
             assertTrue(compose.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty(), "\"$gone\" is shown")
         }

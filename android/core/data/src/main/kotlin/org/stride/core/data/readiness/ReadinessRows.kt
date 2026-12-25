@@ -32,7 +32,7 @@ internal suspend fun StrideDatabase.recoverySources(today: LocalDate): RecoveryS
     val to = today.toString()
     return RecoveryReadiness.sources(
         wellness = wellnessDao().between(from, to).map { it.toModel() },
-        loads = metricsDao().allDailyLoads().filter { it.date in from..to }.map { it.toAdaptRow() },
+        loads = metricsDao().allDailyLoads().map { it.toAdaptRow() },
         selfReports = selfReportDao().between(from, to).map { it.toScience() }
     )
 }

@@ -340,19 +340,27 @@ class PlanAdaptationTest {
     }
 
     @Test
-    fun oneRaisedSignalAloneKeepsTheSession() = runTest(UnconfinedTestDispatcher()) {
+    fun lowHrvAloneKeepsTheSessionButARaisedRestingHrAloneDoesNot() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val plan = env.buildPlan()
         val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
         env.runPlanBefore(plan, qDay)
         val today = LocalDate.parse(qDay)
-        env.db.wellnessDao().upsert((0L..34L).map { back -> wellness(today.minusDays(back).toString(), if (back <= 2) 64 else 48, 60.0) })
+        fun mornings(rhr: Int, hrv: Double) =
+            (0L..34L).map { back -> wellness(today.minusDays(back).toString(), if (back <= 2) rhr else 48, if (back <= 2) hrv else 60.0) }
+        env.db.wellnessDao().upsert(mornings(rhr = 48, hrv = 25.0))
         env.at(qDay)
 
         val view = assertNotNull(assertNotNull(env.sync()).today)
         assertNull(view.deferred)
         assertEquals(view.planned, view.today)
-        // The same day with a clear self-report moves or eases it.
+        // A raised resting HR alone moves or eases it, as readiness v1 did.
+        env.db.wellnessDao().upsert(mornings(rhr = 64, hrv = 60.0))
+        val raised = assertNotNull(env.adaptation.todayView())
+        assertTrue(raised.deferred != null || raised.deload, raised.reasons.toString())
+        assertTrue(neverAddsLoad(plan, raised.plan!!, env.progress.progress.first(), qDay))
+        // So does a clear self-report.
+        env.db.wellnessDao().upsert(mornings(rhr = 48, hrv = 60.0))
         env.db.selfReportDao().upsert(SelfReportEntity(qDay, energy = 1, soreness = 2, stress = 2, recordedAt = "${qDay}T06:00:00Z"))
         val eased = assertNotNull(env.adaptation.todayView())
         assertTrue(eased.deferred != null || eased.deload, eased.reasons.toString())

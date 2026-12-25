@@ -13,8 +13,16 @@ import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.ReadinessVerdict
 
 /**
+ * Engineering default: where readiness v1 is low too ([ReadinessV2.backOff]), the suggested run is a recovery run of at
+ * most this many minutes, the shortest run v1 gave.
+ */
+const val READINESS_RECOVERY_MAX_MIN = 30.0
+
+/**
  * Readiness v2 applied to one suggested workout: keep it or ease it, never more. On an `ease` day a hard or long session
  * becomes easy running of at most 40 minutes (and never longer than it was); an easy one is cut to 40 minutes. With a
+ * raised resting HR, or a poor form and load ratio, the run is a recovery run of at most [READINESS_RECOVERY_MAX_MIN]
+ * minutes. With a
  * fever or a cardiac symptom it becomes rest. Any other verdict returns [suggestion] itself. Mirrors
  * packages/core/src/coach/readiness-workout.ts#easeWorkout.
  */
@@ -27,10 +35,12 @@ fun easeWorkout(suggestion: WorkoutSuggestion, readiness: ReadinessV2?, illness:
     }
     val minutes = (suggestion.targetDurationSec ?: (READINESS_EASY_MAX_MIN * 60)) / 60
     val hard = suggestion.type in QUALITY_TYPES || suggestion.type == WorkoutType.LONG
-    if (!hard && minutes <= READINESS_EASY_MAX_MIN) return suggestion
-    val type = if (hard) WorkoutType.EASY else suggestion.type
+    val most = if (readiness.backOff) READINESS_RECOVERY_MAX_MIN else READINESS_EASY_MAX_MIN
+    if (!hard && minutes <= most) return suggestion
+    val run = if (readiness.backOff) WorkoutType.RECOVERY else WorkoutType.EASY
+    val type = if (hard || suggestion.type == WorkoutType.EASY) run else suggestion.type
     fun build(min: Double) = makeSession(type, min, threshold, date = suggestion.date, rationale = why, vdot = suggestion.vdot)
-    val capped = min(minutes, READINESS_EASY_MAX_MIN)
+    val capped = min(minutes, most)
     val eased = build(capped)
     // Easy pace can be quicker than long-run pace: cut the time so the distance never grows.
     val before = suggestion.targetDistanceM ?: 0.0

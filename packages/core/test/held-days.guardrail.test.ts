@@ -1,82 +1,153 @@
 /**
- * Held days stay held (#1142). An illness rests or eases days, and so does a
- * return from a break; low readiness on an earlier day of the week may never
- * move a hard session onto them. Twin of HeldDaysTest.kt.
+ * Held days stay held. An illness check-in rests or eases days, and so do the
+ * holds a plan carries (pain, time off); no later rule may put work back on
+ * them. A sweep over fevers and head colds, breaks of every length, low
+ * readiness on every earlier day of the week, pain holds, re-plans and heat:
+ *
+ * - a held day has no hard session, and a rest day no run;
+ * - a hard session never lands next to another one it was not next to before;
+ * - no week gets heavier than the plan it came from.
+ *
+ * Twin of HeldDaysTest.kt.
  */
 import type { Readiness, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
-import { heldAfterGap } from '../src/coach/disruptions';
+import { checkInHold } from '../src/coach/check-in-hold';
 import {
-  adaptForGap,
   adaptPlanForToday,
+  applyHeatToWorkout,
   applyReadinessToPlan,
-  detectGap,
-  gapReturnDays,
   isQualitySession,
   neverAddsLoad,
+  painCheckIn,
   planDayDate,
+  replan,
 } from '../src/coach/index';
-import { addDays } from '../src/science/index';
-import { handPlan, live, PROFILE, START } from './disruptions.fixtures';
+import { addDays, heatAdjustmentPct } from '../src/science/index';
+import { buildPlan, GOALS, handPlan, live, PROFILE, prng, START } from './disruptions.fixtures';
 
 const LOW: Readiness = { score: 40, level: 'low', reasons: [], insufficientData: false };
-const WEEKS = ['RQEEERL', 'REQEEEL', 'RQEEQEL', 'REEQEEL', 'EQEEERL'];
+const HOT = [heatAdjustmentPct(28, 18), heatAdjustmentPct(40, 30)];
 
 const byDate = (p: TrainingPlan) =>
   new Map(p.weeks.flatMap((w) => w.days.map((d) => [planDayDate(p, w, d), d.sessions] as const)));
 const hard = (ss: WorkoutSuggestion[] | undefined) => (ss ?? []).some(isQualitySession);
+const isRun = (s: WorkoutSuggestion) =>
+  s.type !== 'rest' && s.type !== 'race' && s.type !== 'cross_training';
 
-/** Every day of week 2, for each break length, with some and with all earlier days of the week low. */
-function sweep(
-  notes: (string | undefined)[],
-  breaks: number[],
-  check: (c: {
-    label: string;
-    asOf: string;
-    note: string | undefined;
-    out: ReturnType<typeof adaptPlanForToday>;
-    days: Map<string, WorkoutSuggestion[]>;
-    /** The plan after the break step alone. */
-    afterBreak: Map<string, WorkoutSuggestion[]>;
-  }) => void,
+/** Wednesday of the second week: the hard session of the day before is still free to be moved. */
+const PAIN_FROM = addDays(START, 9);
+
+const WEEKS = ['RQEEERL', 'REQEEEL', 'RQEEQEL', 'REEQEEL', 'EQEEERL'];
+
+type Variant = 'plain' | 'pain, mild' | 'pain, moderate' | 'pain, severe' | 're-planned';
+
+/** The plan as saved on `asOf`: untouched, with a pain check-in's holds from `day` on, or rebuilt. */
+function saved(plan: TrainingPlan, variant: Variant, day: string): TrainingPlan | null {
+  if (variant === 'plain') return plan;
+  const lived = live(plan, 40, day, 0);
+  const base = { asOf: day, runs: lived.runs, profile: PROFILE };
+  if (variant === 're-planned') {
+    const r = replan(plan, lived.progress, {
+      ...base,
+      currentVdot: { vdot: 50, source: 'race' },
+    } as never);
+    return 'plan' in r ? (r.plan as TrainingPlan) : null;
+  }
+  const severity = variant.slice('pain, '.length) as 'mild' | 'moderate' | 'severe';
+  return painCheckIn(plan, lived.progress, { area: 'knee', severity } as never, base as never).plan;
+}
+
+interface Totals {
+  cases: number;
+  heldDays: number;
+  moved: number;
+}
+
+/** Runs one day of one spell with `low` readiness days and checks every rule above. */
+function check(
+  plan: TrainingPlan,
+  c: { note?: string; answeredOn: string; since: string; asOf: string; missed: number },
+  low: string[],
+  totals: Totals,
 ) {
-  for (const w of WEEKS) {
-    const plan = handPlan([w, w, w, w, w, 'REEEERX']);
+  const label = JSON.stringify({ ...c, low, holds: plan.holds?.map((h) => `${h.kind} ${h.from}`) });
+  const lived = live(plan, 40, c.asOf, c.missed);
+  const out = adaptPlanForToday({
+    asOf: c.asOf,
+    plan,
+    progress: lived.progress,
+    dailyLoads: lived.dailyLoads,
+    runs: lived.runs,
+    profile: PROFILE,
+    currentVdot: { vdot: 50, source: 'race' },
+    ...(c.note ? { note: c.note, sickSince: c.since, symptomFreeSince: c.answeredOn } : {}),
+    readiness: Object.fromEntries(low.map((d) => [d, LOW])),
+  });
+  const days = byDate(out.plan as TrainingPlan);
+  const before = byDate(plan);
+  const symptom = c.note === 'fever' ? 'systemic' : 'above_neck';
+  const hold = c.note
+    ? checkInHold({ symptom, answeredOn: c.answeredOn, since: c.since }, c.asOf)
+    : null;
+  totals.cases++;
+  for (const [date, sessions] of days) {
+    if (date < c.asOf) continue;
+    const ill = hold?.until && date <= hold.until;
+    const own = (plan.holds ?? []).find((h) => date >= h.from && date <= h.to);
+    if (ill || own) {
+      totals.heldDays++;
+      expect(hard(sessions) && !(own && !ill && hard(before.get(date))), `${date} ${label}`).toBe(
+        false,
+      );
+      for (const s of sessions) {
+        if ((ill && hold.restUntil && date <= hold.restUntil) || own?.kind === 'rest') {
+          expect(isRun(s), `${date} rests ${label}`).toBe(false);
+        } else if (ill && symptom === 'above_neck' && isRun(s)) {
+          expect(s.targetDurationSec ?? 0, `${date} ${label}`).toBeLessThanOrEqual(45 * 60);
+        }
+        for (const heat of HOT) {
+          const hot = applyHeatToWorkout(s, heat);
+          expect(isQualitySession(hot) && !isQualitySession(s), `${date} heat ${label}`).toBe(
+            false,
+          );
+          if (!isRun(s)) expect(hot.type, `${date} heat ${label}`).toBe(s.type);
+        }
+      }
+    }
+    const next = addDays(date, 1);
+    if (hard(sessions) && !hard(before.get(date))) totals.moved++;
+    if (hard(sessions) && hard(days.get(next))) {
+      expect(hard(before.get(date)) && hard(before.get(next)), `${date} stacked ${label}`).toBe(
+        true,
+      );
+    }
+  }
+  expect(neverAddsLoad(plan, out.plan as TrainingPlan, lived.progress, c.asOf), label).toBe(true);
+}
+
+/** Of the 672 days a sweep of one plan could check, the seeded share that runs. */
+const SHARE = 0.3;
+
+/** Every kind of day of every spell, for `plan`: with a random set of low days, and with all of them low. */
+function sweep(plan: TrainingPlan, seed: number, totals: Totals) {
+  const rnd = prng(seed);
+  for (const note of ['fever', 'head cold', undefined]) {
     for (let a = 7; a < 14; a++) {
-      const asOf = addDays(START, a);
-      const all = (1 << ((a % 7) + 1)) - 1;
-      for (const missed of breaks) {
-        const lived = live(plan, 40, asOf, missed);
-        const opts = {
-          asOf,
-          profile: PROFILE,
-          runs: lived.runs,
-          currentVdot: { vdot: 50, source: 'race' as const },
-        };
-        const gap = detectGap(lived.progress, lived.dailyLoads, asOf);
-        const g = adaptForGap(plan, lived.progress, gap, opts);
-        for (const mask of new Set([2, 3, 6, all].map((m) => m & all))) {
-          const low = [...Array(7).keys()].filter((i) => mask & (1 << i));
-          for (const note of notes) {
-            const out = adaptPlanForToday({
-              ...opts,
-              plan,
-              progress: lived.progress,
-              dailyLoads: lived.dailyLoads,
-              readiness: Object.fromEntries(low.map((i) => [addDays(asOf, -i), LOW])),
-              ...(note ? { note } : {}),
-            });
-            const label = JSON.stringify({ w, asOf, missed, low, note });
-            const adapted = out.plan as TrainingPlan;
-            expect(neverAddsLoad(plan, adapted, lived.progress, asOf), label).toBe(true);
-            check({
-              label,
-              asOf,
-              note,
-              out,
-              days: byDate(adapted),
-              afterBreak: byDate(g.plan as TrainingPlan),
-            });
+      const answeredOn = addDays(START, a);
+      for (const sick of note === 'fever' ? [0, 2] : [0]) {
+        const since = addDays(answeredOn, -sick);
+        const last = note === 'fever' ? 5 : 1;
+        for (let k = 0; k <= last; k++) {
+          const asOf = addDays(answeredOn, k);
+          const dow = (a + k) % 7;
+          const earlier = Array.from({ length: dow + 1 }, (_, i) => addDays(asOf, -i));
+          for (const missed of [0, 2, 8]) {
+            for (const all of [false, true]) {
+              const low = earlier.filter(() => all || rnd() < 0.5);
+              if (rnd() >= SHARE) continue;
+              check(plan, { note, answeredOn, since, asOf, missed }, low, totals);
+            }
           }
         }
       }
@@ -85,61 +156,103 @@ function sweep(
 }
 
 describe('held days stay held', () => {
-  it('no hard session lands on a day an illness rests or eases', { timeout: 60_000 }, () => {
-    let cases = 0;
-    sweep(['fever', 'head cold'], [0, 1, 2, 4, 8], ({ label, asOf, days }) => {
-      cases++;
-      for (const k of [0, 1]) expect(hard(days.get(addDays(asOf, k))), label).toBe(false);
+  const variants: Variant[] = [
+    'plain',
+    'pain, mild',
+    'pain, moderate',
+    'pain, severe',
+    're-planned',
+  ];
+  it.each(variants)('%s: no rule puts work back on a held day', { timeout: 120_000 }, (variant) => {
+    const totals: Totals = { cases: 0, heldDays: 0, moved: 0 };
+    WEEKS.forEach((w, i) => {
+      const plan = saved(handPlan([w, w, w, 'REEEERX']), variant, PAIN_FROM);
+      expect(plan, `${w} ${variant}`).toBeTruthy();
+      sweep(plan as TrainingPlan, 100 + i, totals);
     });
-    expect(cases).toBeGreaterThan(1000);
+    const built = buildPlan(GOALS[1] as never, 12, 50, 50);
+    const plan = built && saved(built, variant, PAIN_FROM);
+    expect(plan, 'the built plan').toBeTruthy();
+    sweep(plan as TrainingPlan, 7, totals);
+    expect(totals.cases).toBeGreaterThan(800);
+    expect(totals.heldDays).toBeGreaterThan(1000);
+    // The rules still move sessions on days that are free.
+    if (variant === 'plain') expect(totals.moved).toBeGreaterThan(0);
   });
 
-  it('nor on the easy days of a return from a break', { timeout: 60_000 }, () => {
-    let heldDays = 0;
-    sweep([undefined], [3, 4, 5, 8, 14], ({ label, asOf, out, days, afterBreak }) => {
-      const held = heldAfterGap(out.gap);
-      expect(held, label).not.toBeNull();
-      for (const [date, sessions] of days) {
-        if (!held || date < asOf || date < held.from || date > held.to) continue;
-        heldDays++;
-        expect(hard(sessions) && !hard(afterBreak.get(date)), `${date} ${label}`).toBe(false);
-      }
+  it('the day the sweep first found: low readiness on both rest days of a fever', () => {
+    const plan = handPlan(['RQEEERL', 'RQEEERL', 'RQEEERL', 'REEEERX']);
+    const lived = live(plan, 40, '2026-03-11', 2);
+    const out = adaptPlanForToday({
+      asOf: '2026-03-11',
+      plan,
+      progress: lived.progress,
+      dailyLoads: lived.dailyLoads,
+      profile: PROFILE,
+      note: 'fever',
+      sickSince: '2026-03-10',
+      symptomFreeSince: '2026-03-10',
+      readiness: { '2026-03-10': LOW, '2026-03-11': LOW },
     });
-    expect(heldDays).toBeGreaterThan(500);
+    const day = byDate(out.plan as TrainingPlan).get('2026-03-12');
+    expect(day?.map((s) => s.type)).toEqual(['easy']);
   });
 
-  it('holds the easy days of each kind of break', () => {
-    const gap = (days: number, band: 'none' | 'carry_on' | 'resume' | 'return_short') => ({
-      days,
-      band,
-      firstDay: '2026-03-01',
-      lastDay: '2026-03-10',
-      ongoing: true,
-      missedKeys: [],
+  it.each([
+    ['readiness', 0, [LOW, LOW]],
+    ['a break', 2, []],
+  ] as const)('%s never moves a missed session onto the easy days after pain', (_, missed, low) => {
+    const plan = saved(handPlan(['RQEEEEL', 'RQEEEEL', 'REEEERX']), 'pain, mild', PAIN_FROM);
+    const asOf = PAIN_FROM;
+    const lived = live(plan as TrainingPlan, 40, asOf, missed || 1);
+    const out = adaptPlanForToday({
+      asOf,
+      plan: plan as TrainingPlan,
+      progress: lived.progress,
+      dailyLoads: lived.dailyLoads,
+      profile: PROFILE,
+      readiness: Object.fromEntries(low.map((r, i) => [addDays(asOf, -i), r])),
     });
-    expect(heldAfterGap(gap(0, 'none'))).toBeNull();
-    expect(heldAfterGap(gap(2, 'carry_on'))).toBeNull();
-    expect(heldAfterGap(gap(4, 'resume'))).toEqual({ from: '2026-03-11', to: '2026-03-12' });
-    expect(heldAfterGap(gap(9, 'return_short'))).toEqual({
-      from: '2026-03-11',
-      to: addDays('2026-03-10', gapReturnDays(9)),
-    });
+    const until = plan?.holds?.at(-1)?.to as string;
+    const held = [...byDate(out.plan as TrainingPlan)].filter(([d]) => d >= asOf && d <= until);
+    expect(held.length).toBeGreaterThan(1);
+    expect(held.filter(([, ss]) => hard(ss)).map(([d]) => d)).toEqual([]);
   });
 
-  it('a deferred session goes past the held days when it fits, else it is dropped', () => {
+  it('a deferred session goes past the hold when it fits, else it is dropped', () => {
     const plan = handPlan(['RQEEEEL', 'RQEEEEL', 'REEEERX']);
-    const asOf = '2026-03-10';
-    const hardDays = (held: { from: string; to: string }[]) => {
-      const r = applyReadinessToPlan(plan, live(plan, 40, asOf, 0).progress, {
-        asOf,
-        readiness: { [asOf]: LOW },
+    const on = (held: { from: string; to: string }[]) => {
+      const r = applyReadinessToPlan(plan, live(plan, 40, '2026-03-10', 0).progress, {
+        asOf: '2026-03-10',
+        readiness: { '2026-03-10': LOW },
         held,
       });
-      const days = [...byDate(r.plan as TrainingPlan)];
-      return days.filter(([d, s]) => d.startsWith('2026-03-1') && hard(s)).map(([d]) => d);
+      const days = byDate(r.plan as TrainingPlan);
+      return [...days].filter(([d, s]) => d.startsWith('2026-03-1') && hard(s)).map(([d]) => d);
     };
-    expect(hardDays([])).toEqual(['2026-03-11']);
-    expect(hardDays([{ from: '2026-03-11', to: '2026-03-11' }])).toEqual(['2026-03-12']);
-    expect(hardDays([{ from: '2026-03-11', to: '2026-03-12' }])).toEqual([]);
+    expect(on([])).toEqual(['2026-03-11']);
+    expect(on([{ from: '2026-03-11', to: '2026-03-11' }])).toEqual(['2026-03-12']);
+    expect(on([{ from: '2026-03-11', to: '2026-03-12' }])).toEqual([]);
+  });
+
+  it('a cardiac stop has no plan, whatever the readiness', () => {
+    const plan = handPlan(WEEKS.slice(0, 3).concat('REEEERX'));
+    for (let k = 7; k < 14; k++) {
+      const asOf = addDays(START, k);
+      const lived = live(plan, 40, asOf, 2);
+      const readiness = Object.fromEntries(
+        Array.from({ length: 7 }, (_, i) => [addDays(asOf, -i), LOW]),
+      );
+      const out = adaptPlanForToday({
+        asOf,
+        plan,
+        progress: lived.progress,
+        dailyLoads: lived.dailyLoads,
+        profile: PROFILE,
+        note: 'chest pain',
+        readiness,
+      });
+      expect([out.halted, out.plan, out.today, out.changes]).toEqual([true, null, null, []]);
+    }
   });
 });

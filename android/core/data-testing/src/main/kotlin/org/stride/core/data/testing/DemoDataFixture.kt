@@ -41,7 +41,6 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
-import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
@@ -189,13 +188,11 @@ class DemoDataFixture(scope: TestScope, dir: File) {
 
     /**
      * Sets the last three mornings' resting HR to [bpm] (default: well above the demo's ~50 bpm baseline),
-     * so readiness is low (RACE-024). Keeps the other wellness fields of each day. One raised signal alone keeps the
-     * session in readiness v2, so it also answers "no energy" in today's self-report, which eases it.
+     * so readiness is low (RACE-024). Keeps the other wellness fields of each day.
      */
     suspend fun elevateRestingHr(bpm: Int = ELEVATED_RESTING_HR) {
         val today = clock.today()
         val days = (0L..2L).map { today.minusDays(it).toString() }
-        holder.db.selfReportDao().upsert(SelfReportEntity(today.toString(), energy = 1, soreness = 3, stress = 3, clock.now().toString()))
         val existing = holder.db.wellnessDao().all().associateBy { it.date }
         holder.db.wellnessDao().upsert(
             days.map { d -> existing[d]?.copy(restingHr = bpm) ?: DailyWellness(date = d, restingHr = bpm).toEntity() }
