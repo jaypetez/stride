@@ -50,6 +50,7 @@ The dispatcher only returns issues up to the current focus phase (`tools/factory
   - **Body:** what changed, how each acceptance criterion is met (as a checklist), the gate commands you ran with their results, and `Closes #<n>`.
 - Run `pnpm factory status <n> "In review"`.
 - Watch CI with `gh pr checks <pr> --watch`. If CI fails, fix the failure and push again; this counts toward the stop condition. A Windows-runner crash with exit `-1073741502`, or a hang, is a known flake: re-run it, don't debug it.
+- When CI is green, run `/pr-review <pr>` and then `/pr-respond <pr>` until the review is clear (AGENTS.md, *Before a PR merges*).
 - **Do not merge.** A human merges.
 
 ## 6. Stop conditions
