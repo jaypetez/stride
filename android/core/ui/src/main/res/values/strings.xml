@@ -88,6 +88,7 @@
     <string name="checkin_close">Close</string>
     <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
     <string name="checkin_saved">Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.</string>
+    <string name="checkin_saved_stopped">Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.</string>
     <!-- #1134, #1135: a check-in that still holds: what is paused, why, since when and how it ends -->
     <string name="checkin_hold_stopped">Training is paused</string>
     <string name="checkin_hold_rest">No running for now</string>

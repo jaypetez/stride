@@ -1,6 +1,5 @@
 package org.stride.core.data.testing
 
-import org.stride.core.data.demo.DemoRows
 import org.stride.core.data.strength.StrengthRepository
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -147,8 +146,8 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */
     fun flakyPrefs(failures: Int = 1): Pair<UserPreferences, FlakyDataStore> = flakyPreferences(prefsStore, failures)
 
-    suspend fun loadDemo(rows: Set<DemoRows> = emptySet()) {
-        DemoMode(context, holder, prefs, clock, recomputer, dispatcher, rows).load(holder.db)
+    suspend fun loadDemo() {
+        DemoMode(context, holder, prefs, clock, recomputer, dispatcher).load(holder.db)
         prefs.setDemoMode(true)
     }
 
