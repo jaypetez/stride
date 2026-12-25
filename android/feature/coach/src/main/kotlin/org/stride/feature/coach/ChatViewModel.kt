@@ -279,10 +279,16 @@ class ChatViewModel @Inject constructor(
         val marked = loaded.stored.of(space).haltedOn != null
         val hold = loaded.checkIn.chatHold()
         val ended = stoppedIn == space && !hold.closed
-        if (hold == ChatHold.STOPPED) stoppedIn = space else if (!hold.closed) stoppedIn = null
+        if (hold == ChatHold.STOPPED) {
+            stoppedIn = space
+        } else if (!hold.closed) {
+            stoppedIn = null
+        }
         when {
             !marked -> Unit
+
             ended -> store.setHaltedOn(null, space)
+
             handedOver != space -> {
                 handedOver = space
                 viewModelScope.launch {

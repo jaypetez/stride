@@ -77,9 +77,7 @@ class FeverDaysTest {
         val today = view.today.orEmpty()
         when (since) {
             LAST_REST -> assertTrue(today.all { it.type == WorkoutType.REST }, "$since: ${today.map { it.title }}")
-
             in EASY_DAYS -> assertTrue(today.any { it.type == WorkoutType.EASY } && today.none(::isPlannedQuality), "$since: $today")
-
             else -> assertTrue(today.any(::isPlannedQuality), "$since: ${today.map { it.title }}")
         }
         assertEquals(since == AFTER, shown.isHard(), "the plan's own day, $since days on")
