@@ -122,6 +122,9 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         )
     }
 
+    /** [openPlanDay] before the day's run. */
+    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String = openPlanDay(ranToday = false, wanted = wanted)
+
     private suspend fun deleteRunsOf(date: String) {
         val dao = holder.db.activityDao()
         dao.observeBetween(date, date).first().forEach { dao.delete(it.id) }
@@ -131,7 +134,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
      * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
      * out) [wanted] accepts, at 7 in the morning, before the day's run unless [ranToday]. Returns that day.
      */
-    suspend fun openPlanDay(ranToday: Boolean = false, wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+    suspend fun openPlanDay(ranToday: Boolean, wanted: (List<WorkoutSuggestion>) -> Boolean): String {
         loadDemo()
         val start = clock.today()
         plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))

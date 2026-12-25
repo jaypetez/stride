@@ -182,7 +182,7 @@ class StrengthRepositoryTest {
 
     @Test
     fun theExportHoldsPreferencesAndLog() = test { env, repository ->
-        val exporter = DataExporter(env.holder, env.prefs, env.clock, UnconfinedTestDispatcher(testScheduler))
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, UnconfinedTestDispatcher(testScheduler))
         assertFalse(exporter.exportJson().contains("\"strength\""), "left out when never used")
         repository.updatePreferences { twice }
         repository.log("strength.build.gym.35.a", 1800, completed = true, feel = StrengthFeel.HARD)
