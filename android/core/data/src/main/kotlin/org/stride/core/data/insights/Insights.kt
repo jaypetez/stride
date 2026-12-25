@@ -42,6 +42,8 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.FormBand
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
@@ -94,8 +96,6 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.today.allows
-import org.stride.core.science.coach.classifyIllness
-import org.stride.core.science.coach.IllnessKind
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)

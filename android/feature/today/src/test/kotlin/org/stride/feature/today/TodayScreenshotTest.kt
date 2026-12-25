@@ -9,16 +9,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.stride.core.science.plan.PainArea
-import org.stride.core.science.plan.PainReport
-import org.stride.core.science.plan.PainSeverity
-import org.stride.core.shared.plan.PlanEditor
-import org.stride.core.shared.plan.PreviewDay
-import org.stride.core.ui.checkin.BodyCheckIn
-import org.stride.core.ui.checkin.CheckInContent
-import org.stride.core.ui.checkin.CheckInState
-import org.stride.core.ui.checkin.CheckInTopic
-import org.stride.core.ui.checkin.PainState
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -28,12 +18,22 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 import org.stride.core.testing.variantPath
+import org.stride.core.ui.checkin.BodyCheckIn
+import org.stride.core.ui.checkin.CheckInContent
+import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.CheckInTopic
+import org.stride.core.ui.checkin.PainState
 
 /** Today in each of its states (RVP-021) and the readiness page (RVP-050), built from the real demo pipeline. */
 @RunWith(AndroidJUnit4::class)

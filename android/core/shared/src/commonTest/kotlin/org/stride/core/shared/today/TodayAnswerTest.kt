@@ -6,6 +6,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
@@ -26,11 +28,9 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
-import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.planDayDate
-import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.session.SessionScreenState

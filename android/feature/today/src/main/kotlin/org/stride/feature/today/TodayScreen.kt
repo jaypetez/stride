@@ -49,12 +49,12 @@ import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.WeekRoute
+import org.stride.core.science.plan.PainReport
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
-import org.stride.core.science.plan.PainReport
 import org.stride.core.ui.checkin.BodyCheckIn
 import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.checkin.PainDuration

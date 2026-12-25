@@ -11,7 +11,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -22,17 +24,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInChange
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.ui.TestTags
-import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.model.CheckInChange
-import org.stride.core.model.CheckInOutcome
-import org.stride.core.model.CheckInSymptom
 
 /** PLAN-064: the illness check-in sheet: one radio group of 48 dp rows, what changed and why, and the cardiac stop. */
 @RunWith(RobolectricTestRunner::class)

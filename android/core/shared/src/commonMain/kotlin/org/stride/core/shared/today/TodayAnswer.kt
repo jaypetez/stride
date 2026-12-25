@@ -8,9 +8,9 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
-import org.stride.core.science.util.formatFixed
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.easeForPain
+import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanDayView
 import org.stride.core.shared.plan.PlanModels

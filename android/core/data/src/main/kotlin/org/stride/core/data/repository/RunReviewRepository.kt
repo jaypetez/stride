@@ -123,7 +123,9 @@ class RunReviewRepository @Inject constructor(
                 adaptation = saved.stored?.adaptation
             )
             Triple(rows, saved.weather, settings.unitSystem)
-        }.mapLatest { (rows, weather, units) -> WeekReviews.build(rows.copy(executions = executions(rows, weather)), units) }.flowOn(dispatcher)
+        }.mapLatest { (rows, weather, units) ->
+            WeekReviews.build(rows.copy(executions = executions(rows, weather)), units)
+        }.flowOn(dispatcher)
     }
 
     /** How long runs from [from] to [to] (YYYY-MM-DD, inclusive) held up, and whether that is changing. */

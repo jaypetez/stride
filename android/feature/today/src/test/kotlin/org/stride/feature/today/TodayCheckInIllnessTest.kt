@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,7 +18,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.designsystem.theme.StrideTheme
-import androidx.compose.ui.test.onAllNodesWithTag
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutSuggestion

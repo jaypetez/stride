@@ -31,10 +31,10 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
-import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.checkin.PainDuration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

@@ -12,6 +12,7 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
@@ -19,7 +20,6 @@ import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayVolume
 import org.stride.core.shared.today.planTodayView
 import org.stride.core.shared.today.stoppedToday
-import org.stride.core.science.coach.IllnessKind
 
 /** Today's morning report from the database (MVP-028): what Today shows, fed to core:shared's [morningReport]. */
 fun interface MorningReportSource {

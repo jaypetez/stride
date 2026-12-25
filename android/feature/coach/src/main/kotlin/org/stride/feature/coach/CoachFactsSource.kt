@@ -12,7 +12,6 @@ import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
-import org.stride.core.shared.today.stoppedToday
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
@@ -21,6 +20,7 @@ import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.today.stoppedToday
 
 /** Where the coach's facts come from; faked in tests. */
 interface CoachFactsSource {
