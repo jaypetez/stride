@@ -212,6 +212,9 @@ class PlanAdaptation @Inject constructor(
 
     private class Spell(val note: String?, val hold: CheckInHold? = null, val unreadable: Boolean = false)
 
+    /** The kept [checkIn]'s hold today, as [hold], read once. */
+    suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holds.now() } }
+
     /** What the kept [checkIn] means today, with or without a plan. Surfaces that show a workout must keep to it. */
     suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
 

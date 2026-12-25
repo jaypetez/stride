@@ -4,6 +4,8 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
+import org.stride.core.science.plan.easyInstead
+import org.stride.core.science.plan.isPlannedQuality
 
 private const val SECONDS_PER_MINUTE = 60
 
@@ -31,5 +33,27 @@ fun IllnessKind.allows(next: WorkoutSuggestion, phase: CheckInPhase? = null): Bo
             next.targetDurationSec?.let { it <= ILLNESS_ABOVE_NECK_MAX_MIN * SECONDS_PER_MINUTE } == true
 
         else -> false
+    }
+}
+
+/** Why a suggestion was eased. It may reach a home screen, so it names no symptom. Mirrors check-in-hold.ts#EASY_FOR_NOW. */
+const val EASY_FOR_NOW = "Easy running only for now."
+
+/**
+ * [next] as this illness leaves it in [phase] of its hold: itself where the rule [allows] it, an easy run in its place on
+ * a day for easy running, else null (nothing to suggest). Every surface that shows a suggestion uses it, so the card
+ * "Easy running only" and the workout beside it agree. Mirrors check-in-hold.ts#suggestionInHold.
+ */
+fun IllnessKind.suggestionInHold(next: WorkoutSuggestion, phase: CheckInPhase? = null): WorkoutSuggestion? {
+    val easyDay = this == IllnessKind.ABOVE_NECK || (this == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY)
+    return when {
+        allows(next, phase) && !(easyDay && isPlannedQuality(next)) -> next
+
+        !easyDay -> null
+
+        else -> {
+            val maxMin = if (this == IllnessKind.ABOVE_NECK) ILLNESS_ABOVE_NECK_MAX_MIN else Double.POSITIVE_INFINITY
+            easyInstead(next, EASY_FOR_NOW, maxMin).takeIf { it.type == WorkoutType.EASY || it.type == WorkoutType.REST }
+        }
     }
 }

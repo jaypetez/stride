@@ -267,7 +267,7 @@ function boundedSession(
 }
 
 /** E running instead of `s`, at most `maxMin` minutes and `fraction` of its load. */
-function easyInstead(
+export function easyInstead(
   s: WorkoutSuggestion,
   rationale: string,
   maxMin = Number.POSITIVE_INFINITY,

@@ -16,10 +16,12 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayPlan
 import org.stride.core.shared.today.TodayVolume
 import org.stride.core.shared.today.planTodayView
+import org.stride.core.shared.today.suggestionInHold
 
 /** Today's morning report from the database (MVP-028): what Today shows, fed to core:shared's [morningReport]. */
 fun interface MorningReportSource {
@@ -42,7 +44,8 @@ class RoomMorningReportSource @Inject constructor(
         val view = adaptation.todayView()
         val db = holder.db
         val date = clock.today().toString()
-        val data = today.toTodayData(view, db.wellnessDao().observeLatest().first()?.toModel(), adaptation.illnessToday())
+        val hold = adaptation.holdToday()
+        val data = today.toTodayData(view, db.wellnessDao().observeLatest().first()?.toModel(), hold.illness, hold.hold?.phase)
         val lastNight = db.wellnessDao().between(date, date).map { it.toModel() }
         return morningReport(data, lastNight, imperial = prefs.current().unitSystem == UnitSystem.IMPERIAL)
     }
@@ -53,10 +56,16 @@ class RoomMorningReportSource @Inject constructor(
  * home-screen widget). [view] is today's adapted session, null without a plan. The last run is left out: neither reads it.
  *
  * [illness] is today's check-in ([PlanAdaptation.illnessToday]). The plan's view already follows it; the suggestion comes
- * from the training data alone and the readiness score knows nothing of the answer ("High" would invite an ill runner
- * out), so any illness drops both, and a cardiac stop halts the day even without a plan.
+ * from the training data alone, so it is eased or dropped for the [phase] of the hold; the readiness score knows nothing
+ * of the answer ("High" would invite an ill runner out), so any illness drops it. A cardiac stop halts the day even
+ * without a plan.
  */
-fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?, illness: IllnessKind): TodayData = TodayData(
+fun TodayInsights.toTodayData(
+    view: TodayAdaptation?,
+    wellness: DailyWellness?,
+    illness: IllnessKind,
+    phase: CheckInPhase? = null
+): TodayData = TodayData(
     today = today,
     isEmpty = form == null && thisWeek.runs == 0 && lastWeek.runs == 0,
     form = form,
@@ -67,7 +76,7 @@ fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?, 
     thisWeek = thisWeek.toShared(),
     lastWeek = lastWeek.toShared(),
     wellness = wellness,
-    nextWorkout = nextWorkout.takeIf { illness == IllnessKind.NONE },
+    nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
     readiness = readiness.takeIf { illness == IllnessKind.NONE },
     hasPlan = view != null,
     plan = view?.let(::planTodayView)

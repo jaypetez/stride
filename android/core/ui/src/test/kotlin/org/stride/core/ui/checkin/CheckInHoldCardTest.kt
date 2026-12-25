@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -77,6 +78,10 @@ class CheckInHoldCardTest {
         compose.onNodeWithText("chest pain, dizziness", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Thu 24 Dec", substring = true).assertIsDisplayed()
         compose.onNodeWithText("does not end by itself", substring = true).assertIsDisplayed()
+        val words = compose.onNodeWithText(EMERGENCY, substring = true).fetchSemanticsNode()
+        assertEquals(EMERGENCY, words.config[SemanticsProperties.Text].first().text, "what to do now is said first")
+        val button = compose.onNodeWithTag(TestTags.CHECK_IN_CLEARED).fetchSemanticsNode()
+        assertTrue(words.boundsInRoot.bottom <= button.boundsInRoot.top, "before any button")
         gone(TestTags.CHECK_IN_TAKE_BACK)
         gone(TestTags.CHECK_IN_DELETE)
         compose.onNodeWithText("It is deleted when you confirm", substring = true).assertIsDisplayed()
@@ -102,6 +107,7 @@ class CheckInHoldCardTest {
     fun aFeverSaysWhenItEndsAndCanBeDeleted() {
         show(IllnessKind.SYSTEMIC)
         compose.onNodeWithText("No running for now").assertIsDisplayed()
+        compose.onNodeWithText(EMERGENCY, substring = true).assertDoesNotExist()
         compose.onNodeWithText("Rest until the end of Fri 25 Dec", substring = true).assertIsDisplayed()
         compose.onNodeWithText("This ends after Sun 27 Dec", substring = true).assertIsDisplayed()
         gone(TestTags.CHECK_IN_CLEARED)
@@ -131,5 +137,6 @@ class CheckInHoldCardTest {
     private companion object {
         /** A Thursday. */
         const val DAY = "2026-12-24"
+        const val EMERGENCY = "If you have these symptoms now, call your local emergency number."
     }
 }

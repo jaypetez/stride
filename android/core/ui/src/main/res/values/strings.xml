@@ -115,6 +115,7 @@
     <string name="checkin_delete_text">Stride forgets that you were ill and goes back to your plan today, without the recovery days.</string>
     <string name="checkin_delete_confirm">Delete</string>
     <string name="checkin_stop_title">Stop and see a clinician</string>
+    <string name="checkin_emergency">If you have these symptoms now, call your local emergency number.</string>
     <string name="checkin_result_title">What changed and why</string>
     <string name="checkin_today">Today: %1$s</string>
     <string name="checkin_today_rest">rest</string>

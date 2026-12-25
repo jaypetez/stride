@@ -15,6 +15,8 @@ import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
@@ -38,6 +40,14 @@ data class CheckInHoldState(
     /** What surfaces that show a workout must keep to; an unreadable answer counts as the worst one. */
     val illness: IllnessKind get() = if (unreadable) IllnessKind.CARDIAC else hold?.symptom ?: IllnessKind.NONE
 }
+
+/**
+ * [saved] as today's check-in leaves it: the days it still holds rested or eased, as Today shows them; [saved] itself
+ * without one. For showing only: marks and edits belong to the saved plan. A stop has no eased plan, so it also gives
+ * [saved] and the screen says that training is paused.
+ */
+fun TodayAdaptation?.planInHold(saved: TrainingPlan): TrainingPlan =
+    this?.takeIf { it.illness != IllnessKind.NONE }?.plan?.copy(replanReason = saved.replanReason) ?: saved
 
 /**
  * The kept answer and what may end it. The rule is core:shared's [checkInHold]; callers take turns

@@ -162,6 +162,7 @@ private fun SafetyMessage(outcome: CheckInOutcome) {
             .testTag(TestTags.CHECK_IN_STOP)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
     ) {
+        Emergency()
         outcome.reasons.forEach { reason ->
             Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }

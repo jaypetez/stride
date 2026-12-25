@@ -2785,15 +2785,1914 @@
       },
       "name": "none after above_neck, day 4",
       "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "cardiac, day 0, threshold 60 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "cardiac, day 0, interval 50 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "cardiac, day 0, long 110 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "cardiac, day 0, easy 40 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "cardiac, day 0, easy 70 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "cardiac, day 0, recovery 30 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "cardiac, day 0, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "cardiac, day 0, rest 0 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "cardiac, day 1, threshold 60 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "cardiac, day 1, interval 50 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "cardiac, day 1, long 110 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "cardiac, day 1, easy 40 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "cardiac, day 1, easy 70 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "cardiac, day 1, recovery 30 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "cardiac, day 1, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "clinician_clearance",
+          "phase": "stopped",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "cardiac",
+          "until": null
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "cardiac, day 1, rest 0 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "systemic, day 1, threshold 60 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "systemic, day 1, interval 50 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "systemic, day 1, long 110 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 1, easy 40 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 1, easy 70 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "systemic, day 1, recovery 30 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "systemic, day 1, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "rest",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "systemic, day 1, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "systemic, day 2, threshold 60 min",
+      "output": {
+        "description": "60 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9278,
+        "targetDurationSec": 3600,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 388,
+        "targetTss": 46,
+        "title": "Easy run (60 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "systemic, day 2, interval 50 min",
+      "output": {
+        "description": "50 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 7353,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 408,
+        "targetTss": 39,
+        "title": "Easy run (50 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "systemic, day 2, long 110 min",
+      "output": {
+        "description": "106 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 21990,
+        "targetDurationSec": 6333,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 288,
+        "targetTss": 81,
+        "title": "Easy run (106 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 2, easy 40 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 8000,
+        "targetDurationSec": 2400,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 40,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 2, easy 70 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 14000,
+        "targetDurationSec": 4200,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 70,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "systemic, day 2, recovery 30 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 6000,
+        "targetDurationSec": 1800,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 30,
+        "title": "Suggested recovery",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "systemic, day 2, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "systemic, day 2, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "systemic, day 3, threshold 60 min",
+      "output": {
+        "description": "60 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9278,
+        "targetDurationSec": 3600,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 388,
+        "targetTss": 46,
+        "title": "Easy run (60 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "systemic, day 3, interval 50 min",
+      "output": {
+        "description": "50 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 7353,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 408,
+        "targetTss": 39,
+        "title": "Easy run (50 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "systemic, day 3, long 110 min",
+      "output": {
+        "description": "106 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 21990,
+        "targetDurationSec": 6333,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 288,
+        "targetTss": 81,
+        "title": "Easy run (106 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 3, easy 40 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 8000,
+        "targetDurationSec": 2400,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 40,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 3, easy 70 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 14000,
+        "targetDurationSec": 4200,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 70,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "systemic, day 3, recovery 30 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 6000,
+        "targetDurationSec": 1800,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 30,
+        "title": "Suggested recovery",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "systemic, day 3, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": "2026-12-25",
+          "since": "2026-12-24",
+          "symptom": "systemic",
+          "until": "2026-12-27"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "systemic, day 3, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "systemic, day 4, threshold 60 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 12000,
+        "targetDurationSec": 3600,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 60,
+        "title": "Suggested threshold",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "systemic, day 4, interval 50 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 10000,
+        "targetDurationSec": 3000,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 50,
+        "title": "Suggested interval",
+        "type": "interval"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "systemic, day 4, long 110 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 22000,
+        "targetDurationSec": 6600,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 110,
+        "title": "Suggested long",
+        "type": "long"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 4, easy 40 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 8000,
+        "targetDurationSec": 2400,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 40,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "systemic, day 4, easy 70 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 14000,
+        "targetDurationSec": 4200,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 70,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "systemic, day 4, recovery 30 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 6000,
+        "targetDurationSec": 1800,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 30,
+        "title": "Suggested recovery",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "systemic, day 4, race 45 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 9000,
+        "targetDurationSec": 2700,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 45,
+        "title": "Suggested race",
+        "type": "race"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "systemic, day 4, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "above_neck, day 0, threshold 60 min",
+      "output": {
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 6959,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 388,
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "above_neck, day 0, interval 50 min",
+      "output": {
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 6618,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 408,
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "above_neck, day 0, long 110 min",
+      "output": {
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9375,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 288,
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "above_neck, day 0, easy 40 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 8000,
+        "targetDurationSec": 2400,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 40,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "above_neck, day 0, easy 70 min",
+      "output": {
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9000,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "above_neck, day 0, recovery 30 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 6000,
+        "targetDurationSec": 1800,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 30,
+        "title": "Suggested recovery",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "above_neck, day 0, race 45 min",
+      "output": null
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": {
+          "answeredOn": "2026-12-24",
+          "ends": "date",
+          "phase": "easy",
+          "restUntil": null,
+          "since": "2026-12-24",
+          "symptom": "above_neck",
+          "until": "2026-12-24"
+        },
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "above_neck, day 0, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 12000,
+          "targetDurationSec": 3600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 60,
+          "title": "Suggested threshold",
+          "type": "threshold"
+        }
+      },
+      "name": "above_neck, day 1, threshold 60 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 12000,
+        "targetDurationSec": 3600,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 60,
+        "title": "Suggested threshold",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 10000,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 50,
+          "title": "Suggested interval",
+          "type": "interval"
+        }
+      },
+      "name": "above_neck, day 1, interval 50 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 10000,
+        "targetDurationSec": 3000,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 50,
+        "title": "Suggested interval",
+        "type": "interval"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 22000,
+          "targetDurationSec": 6600,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 110,
+          "title": "Suggested long",
+          "type": "long"
+        }
+      },
+      "name": "above_neck, day 1, long 110 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 22000,
+        "targetDurationSec": 6600,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 110,
+        "title": "Suggested long",
+        "type": "long"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2400,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 40,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "above_neck, day 1, easy 40 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 8000,
+        "targetDurationSec": 2400,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 40,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 14000,
+          "targetDurationSec": 4200,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 70,
+          "title": "Suggested easy",
+          "type": "easy"
+        }
+      },
+      "name": "above_neck, day 1, easy 70 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 14000,
+        "targetDurationSec": 4200,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 70,
+        "title": "Suggested easy",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 6000,
+          "targetDurationSec": 1800,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 30,
+          "title": "Suggested recovery",
+          "type": "recovery"
+        }
+      },
+      "name": "above_neck, day 1, recovery 30 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 6000,
+        "targetDurationSec": 1800,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 30,
+        "title": "Suggested recovery",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 9000,
+          "targetDurationSec": 2700,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 45,
+          "title": "Suggested race",
+          "type": "race"
+        }
+      },
+      "name": "above_neck, day 1, race 45 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 9000,
+        "targetDurationSec": 2700,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 45,
+        "title": "Suggested race",
+        "type": "race"
+      }
+    },
+    {
+      "fn": "suggestionInHold",
+      "input": {
+        "hold": null,
+        "next": {
+          "description": "From the training data.",
+          "rationale": "Form is fine.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 0,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 0,
+          "title": "Suggested rest",
+          "type": "rest"
+        }
+      },
+      "name": "above_neck, day 1, rest 0 min",
+      "output": {
+        "description": "From the training data.",
+        "rationale": "Form is fine.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 0,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 0,
+        "title": "Suggested rest",
+        "type": "rest"
+      }
     }
   ],
   "meta": {
-    "caseCount": 227,
+    "caseCount": 291,
     "description": "How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.",
     "formatVersion": 1,
     "functions": {
       "checkInHold": "packages/core/src/coach/check-in-hold.ts",
-      "recordCheckIn": "packages/core/src/coach/check-in-hold.ts"
+      "recordCheckIn": "packages/core/src/coach/check-in-hold.ts",
+      "suggestionInHold": "packages/core/src/coach/check-in-hold.ts"
     },
     "generator": "scripts/science-golden.mts",
     "notes": [],
