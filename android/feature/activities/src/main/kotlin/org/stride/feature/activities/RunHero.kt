@@ -54,6 +54,7 @@ import org.stride.core.designsystem.R as DesignR
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideTheme
@@ -173,11 +174,14 @@ private fun HeroText(state: ActivityDetailUiState, detail: ActivityDetail, modif
             modifier = Modifier.semantics { heading() }
         )
         Text(
-            text = whenAndWhat(detail),
+            text = isolated(whenAndWhat(detail)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // The number is trimmed to its digits, so it needs its own air.
+        Spacer(Modifier.height(8.dp))
         MainFigure(detail)
+        Spacer(Modifier.height(4.dp))
     }
 }
 

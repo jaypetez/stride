@@ -48,6 +48,13 @@ internal object StrideMapStyle {
     fun json(dark: Boolean): String = (if (dark) Dark else Light).entries
         .fold(TEMPLATE) { json, (name, colour) -> json.replace("\"@$name\"", "\"$colour\"") }
         .replace("\"@name\"", NAME)
+        .replace(TEXT_COLOUR) { """"text-color": ["match", ["get", "class"], "", ${it.groupValues[1]}, ${it.groupValues[1]}]""" }
+
+    /**
+     * MapLibre's OpenGL text drops the green of a colour that is the same for the whole layer (#5b6a80 came out as
+     * #5b0080), but not of one read per feature. So every name asks its feature, and gets the same colour either way.
+     */
+    private val TEXT_COLOUR = Regex(""""text-color": ("#\w+")""")
 
     /** The name to print: Latin script first with the local one after it, as OpenFreeMap's styles do. */
     private const val NAME =

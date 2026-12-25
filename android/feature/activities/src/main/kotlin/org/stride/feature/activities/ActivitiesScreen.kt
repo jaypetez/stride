@@ -48,6 +48,7 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StatusPill
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.strideSharedElement
 import org.stride.core.model.ActivityWithMetrics
@@ -230,7 +231,7 @@ private fun MonthHeader(month: MonthGroup, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(end = 12.dp)
         )
         Text(
-            text = parts.joinToString(" · "),
+            text = isolated(parts.joinToString(" · ")),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -301,7 +302,9 @@ private fun ActivityRowText(item: ActivityWithMetrics, look: RowLook, modifier: 
                 time.takeIf { a.distanceM > 0 },
                 if (a.sport.isRun && a.avgSpeedMps != null) Format.paceWithUnit(a.avgSpeedMps, units) else null
             )
-            if (rest.isNotEmpty()) Text(text = rest.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = muted)
+            if (rest.isNotEmpty()) {
+                Text(text = isolated(rest.joinToString(" · ")), style = MaterialTheme.typography.bodyMedium, color = muted)
+            }
         }
         Text(
             text = if (a.sport == SportType.RUN) day else "$day · ${stringResource(a.sport.labelRes)}",

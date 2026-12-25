@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.shrinkToFit
@@ -86,7 +87,7 @@ internal fun FeelCard(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modif
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.run_feel_title), style = MaterialTheme.typography.titleMedium)
+                Text(text = isolated(stringResource(R.string.run_feel_title)), style = MaterialTheme.typography.titleMedium)
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant
                 feel?.effortText?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = muted) }
                 feel?.note?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }

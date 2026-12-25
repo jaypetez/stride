@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.model.UnitSystem
@@ -141,7 +142,7 @@ internal fun RunTraces(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = momentText(charts, selected, units) ?: stringResource(R.string.run_traces_hint),
+                    text = isolated(momentText(charts, selected, units) ?: stringResource(R.string.run_traces_hint)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

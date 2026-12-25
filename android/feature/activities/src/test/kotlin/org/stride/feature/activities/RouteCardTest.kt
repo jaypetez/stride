@@ -75,6 +75,9 @@ class RouteCardTest {
     fun `both themes use only OpenFreeMap's keyless tiles, with the same layers and their own colours`() {
         val dark = StrideMapStyle.json(dark = true)
         val light = StrideMapStyle.json(dark = false)
+        // A name's colour is asked of its feature: given to a whole layer, the renderer loses its green.
+        assertFalse(Regex(""""text-color": "#""").containsMatchIn(dark + light))
+        assertTrue(light.contains(""""text-color": ["match", ["get", "class"], "", "#5b6a80", "#5b6a80"]"""))
         for (style in listOf(dark, light)) {
             val hosts = Regex("https?://([^/\"]+)").findAll(style).map { it.groupValues[1] }.toSet()
             assertEquals(setOf("tiles.openfreemap.org"), hosts)

@@ -58,6 +58,7 @@ import org.stride.core.designsystem.chart.ZoneBars
 import org.stride.core.designsystem.component.LeanShape
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideMotion
@@ -173,11 +174,13 @@ private fun StepRow(step: RunStepRow, modifier: Modifier = Modifier) {
             if (large) StepResult(step, Alignment.Start)
             val target = step.targetPaceText
             Text(
-                text = if (target == null) {
-                    stringResource(R.string.run_step_asked, step.plannedText)
-                } else {
-                    stringResource(R.string.run_step_asked_pace, step.plannedText, target)
-                },
+                text = isolated(
+                    if (target == null) {
+                        stringResource(R.string.run_step_asked, step.plannedText)
+                    } else {
+                        stringResource(R.string.run_step_asked_pace, step.plannedText, target)
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted
             )
@@ -185,7 +188,9 @@ private fun StepRow(step: RunStepRow, modifier: Modifier = Modifier) {
                 step.gradeAdjustedPaceText?.let { stringResource(R.string.run_step_flat, it) },
                 step.heartRateText
             )
-            if (extra.isNotEmpty()) Text(text = extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
+            if (extra.isNotEmpty()) {
+                Text(text = isolated(extra.joinToString(" · ")), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
         }
         if (!large) StepResult(step, Alignment.End)
     }

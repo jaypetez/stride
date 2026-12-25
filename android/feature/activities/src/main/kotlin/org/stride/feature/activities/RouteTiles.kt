@@ -27,14 +27,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -42,10 +46,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.expressions.dsl.asString
+import org.maplibre.compose.expressions.dsl.case
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.format
+import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.expressions.dsl.span
+import org.maplibre.compose.expressions.dsl.switch
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.layers.CircleLayer
@@ -341,14 +348,19 @@ private fun RouteLayers(
             textField = format(span(feature.get("label").asString())),
             textFont = const(listOf("Noto Sans Bold")),
             textSize = const(11.sp),
-            textColor = const(scheme.onSurface),
+            // Per feature on purpose: see StrideMapStyle on what the renderer does to a colour given to the whole layer.
+            textColor = switch(
+                feature.get("label").asString(),
+                case("", const(scheme.onSurface)),
+                fallback = const(scheme.onSurface)
+            ),
             textAllowOverlap = const(true),
             textIgnorePlacement = const(true)
         )
     }
     RoutePoint("start", layers.route.start, colors.positive, scheme.surface, 8.dp)
-    // On a loop the ends coincide: the smaller finish dot leaves the start visible as a ring around it.
-    RoutePoint("finish", layers.route.finish, scheme.onSurface, scheme.surface, 4.dp)
+    // On a loop the ends coincide: the smaller finish leaves the start visible as a ring around it.
+    FinishPoint(layers.route.finish, scheme.surface, scheme.onSurface)
     here()?.let { RoutePoint("here", it, scheme.surface, scheme.onSurface, 6.dp) }
 }
 
@@ -363,6 +375,28 @@ private fun RoutePoint(id: String, at: LatLng, fill: Color, ring: Color, radius:
         strokeColor = const(ring),
         strokeWidth = const(3.dp)
     )
+}
+
+/** The finish, checkered as in the drawing and in the key. */
+@Composable
+private fun FinishPoint(at: LatLng, light: Color, dark: Color) {
+    val source = rememberGeoJsonSource(GeoJsonData.Features(at.pointGeoJson()))
+    val flag = remember(light, dark) { FinishPainter(light, dark) }
+    SymbolLayer(
+        id = "stride-route-finish",
+        source = source,
+        iconImage = image(flag, DpSize(FINISH_SIZE, FINISH_SIZE)),
+        iconAllowOverlap = const(true),
+        iconIgnorePlacement = const(true)
+    )
+}
+
+private val FINISH_SIZE = 16.dp
+
+private class FinishPainter(private val light: Color, private val dark: Color) : Painter() {
+    override val intrinsicSize: Size = Size.Unspecified
+
+    override fun DrawScope.onDraw() = drawFinish(center, size.minDimension / 2f - 2.dp.toPx(), light, dark)
 }
 
 /** A round button that stays readable over a map. */
