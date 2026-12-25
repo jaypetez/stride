@@ -81,6 +81,10 @@ struct TodayCheckInTests {
     func nextAnswerReplacesIt() async throws {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
+        // The demo runner has already run today, and the illness rules leave a session already run alone.
+        try PlanAdaptLoader.mark(
+            "\(fixture.clock.today).0", action: .unlink, store: fixture.store, preferences: fixture.preferences,
+            clock: fixture.clock)
         let checkIns = CheckInMemory()
         let before = try Self.report(fixture, checkIns)
 

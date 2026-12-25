@@ -23,6 +23,13 @@ class TodayCheckInTest {
     private fun session(symptom: CheckInSymptom?) =
         TodaySession(TodayGolden.request().copy(checkIn = symptom), SyncRecomputeGolden.plan)
 
+    /** As [session], before the demo runner's run today: the illness rules leave a session already run alone. */
+    private fun sessionBeforeTheRun(symptom: CheckInSymptom?): TodaySession {
+        val request = TodayGolden.request()
+        val progress = request.progress.filterNot { it.date == request.today }
+        return TodaySession(request.copy(checkIn = symptom, progress = progress), SyncRecomputeGolden.plan)
+    }
+
     private fun workout(type: WorkoutType, minutes: Int?) = WorkoutSuggestion(
         type = type,
         title = "Suggested session",
@@ -54,7 +61,7 @@ class TodayCheckInTest {
 
     @Test
     fun aFeverRestsEverywhere() {
-        val ill = session(CheckInSymptom.SYSTEMIC)
+        val ill = sessionBeforeTheRun(CheckInSymptom.SYSTEMIC)
         val screen = ill.screen(imperial = false)
         assertNull(screen.nextWorkout)
         val plan = assertNotNull(screen.plan)
@@ -63,6 +70,13 @@ class TodayCheckInTest {
         assertTrue(plan.planned.isNotEmpty())
         assertEquals(TodayWidgetKind.REST.wire, ill.widget(imperial = false).kind)
         assertTrue(ill.morningReport(imperial = false).body.endsWith("Today: rest day."))
+    }
+
+    @Test
+    fun aFeverKeepsTheSessionAlreadyRunToday() {
+        val ill = session(CheckInSymptom.SYSTEMIC).screen(imperial = false)
+        assertNull(ill.nextWorkout)
+        assertEquals(session(null).screen(imperial = false).plan?.sessions, ill.plan?.sessions)
     }
 
     @Test
