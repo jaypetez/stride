@@ -397,7 +397,7 @@ private fun RaceFields(state: PlanEditUiState, actions: PlanEditActions) {
         ),
         selected = distance,
         onSelect = { d -> actions.onEdit { it.copy(distance = d) } },
-        columns = 2
+        columns = 3
     )
     if (distance == RaceDistance.CUSTOM) {
         OutlinedTextField(

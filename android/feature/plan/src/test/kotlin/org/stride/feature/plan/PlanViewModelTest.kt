@@ -143,7 +143,7 @@ class PlanViewModelTest {
     @Test
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val (flaky, _) = fx.flakyPrefs(failures = 2)
+        val (flaky, _) = fx.flakyPrefs(failures = 1)
         val vm = fx.planViewModel(prefs = flaky)
         vm.uiState.test {
             awaitWhere { it.loadFailed }

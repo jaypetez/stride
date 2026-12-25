@@ -40,7 +40,12 @@ class PlanAdaptScreenTest {
 
     private fun show(actions: PlanActions) = compose.setContent {
         StrideTheme {
-            PlanScreen(state = state, paces = pacesFor(AdaptSamples.plan, AdaptSamples.TODAY), actions = actions, paceActions = PaceActions())
+            PlanScreen(
+                state = state,
+                paces = pacesFor(AdaptSamples.plan, AdaptSamples.TODAY),
+                actions = actions,
+                paceActions = PaceActions()
+            )
         }
     }
 

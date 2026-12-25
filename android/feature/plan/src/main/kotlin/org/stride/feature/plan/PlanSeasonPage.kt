@@ -21,8 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,6 +138,7 @@ private fun SeasonCard(
             }
         )
         biggest?.let { MutedText(stringResource(R.string.plan_season_biggest, it.weekNumber, km(it.plannedKm))) }
+        if (strip.weeks.any { it.isRaceWeek }) MutedText(stringResource(R.string.plan_season_dot))
         WhyLink(stringResource(R.string.plan_why_season)) { onWhy(MethodsAnchor.SEASON) }
     }
 }
@@ -197,14 +198,12 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
                 )
                 Text(text = weekDates(week), style = MaterialTheme.typography.bodySmall, color = muted)
                 val totals = week.totals
-                Text(
-                    text = if (totals.doneRuns > 0) {
-                        stringResource(R.string.plan_week_done_of, totals.doneText, totals.plannedText)
-                    } else {
-                        totals.plannedText
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (totals.doneRuns > 0) {
+                    Text(
+                        text = stringResource(R.string.plan_week_done_of, totals.doneText, totals.plannedText),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 if (totals.doneRuns > 0) {
                     LinearProgressIndicator(
                         progress = { totals.doneFraction.toFloat() },
@@ -214,6 +213,7 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
                     )
                 }
             }
+            if (week.totals.doneRuns == 0) Text(text = week.totals.plannedText, style = StrideTheme.numerals.row)
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = muted)
         }
     }

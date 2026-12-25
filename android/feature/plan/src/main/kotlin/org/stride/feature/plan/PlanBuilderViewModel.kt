@@ -109,7 +109,10 @@ class PlanBuilderViewModel @Inject constructor(
     private val form = MutableStateFlow(PlanForm(raceDate = clock.today().plusWeeks(PlanBuilder.DEFAULT_WEEKS_OUT.toLong())))
     private val outcome = MutableStateFlow(Outcome())
     private val seed = MutableStateFlow<FitnessSeed?>(null)
-    private val initial = PlanBuilderUiState(form = form.value, earliestRaceDate = earliestRaceDate(clock.today())).withLength(clock.today())
+    private val initial = PlanBuilderUiState(
+        form = form.value,
+        earliestRaceDate = earliestRaceDate(clock.today())
+    ).withLength(clock.today())
     private val retryable = Retryable()
 
     private val effectChannel = Channel<PlanBuilderEffect>(Channel.BUFFERED)

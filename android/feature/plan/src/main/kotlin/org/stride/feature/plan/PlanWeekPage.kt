@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -158,15 +160,25 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
     StrideHero(
         modifier = Modifier.testTag("plan.hero"),
         onClick = actions.onOpenRace.takeIf { countdown != null },
-        tag = when {
-            over -> stringResource(R.string.plan_hero_over)
-            started -> now.title
-            else -> stringResource(R.string.plan_hero_starts, Format.day(state.weeks.first().startDate))
+        title = when {
+            over -> stringResource(R.string.plan_hero_over_title)
+            days == 0 -> stringResource(R.string.plan_hero_race_title)
+            else -> now.phaseName
         },
-        title = if (over) stringResource(R.string.plan_hero_over_title) else now.phaseName,
-        supporting = if (over) stringResource(R.string.plan_hero_over_text) else phase?.purpose(),
+        supporting = when {
+            over -> stringResource(R.string.plan_hero_over_text)
+            days == 0 -> stringResource(R.string.plan_hero_race_text)
+            else -> phase?.purpose()
+        },
         number = {
-            when {
+            HeroLine(
+                tag = when {
+                    over -> stringResource(R.string.plan_hero_over)
+                    started -> now.title
+                    else -> stringResource(R.string.plan_hero_starts, Format.day(state.weeks.first().startDate))
+                }
+            ) {
+                when {
                 days == 0 -> HeroNumber(value = stringResource(R.string.plan_hero_race_day), size = HeroNumberSize.Metric)
 
                 days != null -> HeroNumber(
@@ -178,6 +190,7 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
                 !over -> {
                     val left = now.weekCount - now.weekNumber + 1
                     HeroNumber(value = "$left", unit = pluralStringResource(R.plurals.plan_hero_weeks, left), size = HeroNumberSize.Metric)
+                }
                 }
             }
         }
@@ -333,9 +346,17 @@ private fun RestRow(day: PlanWeekDay, muted: Color) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         DateColumn(day, muted)
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.plan_rest_day), style = MaterialTheme.typography.bodyMedium, color = muted)
             day.note?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = muted) }
+        }
+        if (day.isToday) {
+            Text(
+                text = stringResource(R.string.plan_today),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(end = 36.dp)
+            )
         }
     }
 }
@@ -356,6 +377,7 @@ private fun DateColumn(day: PlanWeekDay, muted: Color) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SessionRow(
     day: PlanWeekDay,
@@ -381,17 +403,28 @@ private fun SessionRow(
         if (showDate) DateColumn(day, muted) else Column(modifier = Modifier.defaultMinSize(minWidth = 44.dp)) {}
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = s.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            s.totalsText?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = muted) }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = s.totalsText.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = muted)
+                StateMark(s.state, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
+            }
             if (s.bars.isNotEmpty()) {
                 StepBars(
                     steps = s.bars.toStepBars(),
                     contentDescription = "",
-                    height = 22.dp,
-                    modifier = Modifier.fillMaxWidth(s.lengthFraction.toFloat().coerceIn(MIN_LENGTH, 1f)).clearAndSetSemantics { }
+                    height = BAR_HEIGHT,
+                    // An easy run is one low bar: the room its hard steps would need stays off the row.
+                    modifier = Modifier
+                        .fillMaxWidth(s.lengthFraction.toFloat().coerceIn(MIN_LENGTH, 1f))
+                        .height(BAR_HEIGHT * s.bars.maxOf { it.height }.toFloat().coerceIn(MIN_BAR, 1f))
+                        .wrapContentHeight(Alignment.Bottom, unbounded = true)
+                        .clearAndSetSemantics { }
                 )
             }
             day.note?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = muted) }
-            StateMark(s.state, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
         }
         SessionActions(
             title = s.title,
@@ -415,6 +448,11 @@ internal fun List<PlanStepBar>.toStepBars(): List<StepBar> {
     val zones = StrideTheme.colors.zones
     return map { b -> StepBar(b.width, b.height.toFloat(), b.zoneIndex?.takeIf { it > 0 }?.let(zones::getOrNull) ?: Color.Unspecified) }
 }
+
+private val BAR_HEIGHT = 22.dp
+
+/** The lowest a step is drawn, as a share of the bar's height. */
+private const val MIN_BAR = 0.3f
 
 /** The stored progress behind a session's state. */
 internal val SessionState.status: SessionStatus

@@ -14,8 +14,8 @@ import org.stride.core.model.LoadMethod
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.race.RaceConditions
 
 /**

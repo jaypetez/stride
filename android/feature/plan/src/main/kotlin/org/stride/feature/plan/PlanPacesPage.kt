@@ -351,7 +351,7 @@ internal fun TrialContent(form: TrialForm, today: LocalDate, actions: PaceAction
                 Choice<Double?>(
                     value = it,
                     title = trialDistance(it),
-                    supporting = stringResource(R.string.plan_trial_laps, Format.number(it / TRACK_LAP_M, 1)),
+                    supporting = stringResource(R.string.plan_trial_laps, Format.number(it / TRACK_LAP_M, 1).removeSuffix(".0")),
                     tag = "plan.trial.${it.roundToInt()}"
                 )
             } + Choice(null, stringResource(R.string.plan_race_other), stringResource(R.string.plan_race_other_hint), "plan.trial.other"),

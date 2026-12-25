@@ -111,18 +111,21 @@ private fun MoveList(week: PlanWeekModel, enabled: Boolean, onMove: (String, Str
     val slots = remember(week.weekNumber) { mutableStateMapOf<String, Slot>() }
     var dragged by remember(week.weekNumber) { mutableStateOf<String?>(null) }
     var by by remember(week.weekNumber) { mutableFloatStateOf(0f) }
-    // The day under the middle of the row being dragged.
-    val over = dragged?.let { from ->
+    // The day under the middle of the row being dragged. Read again on drop: the last move may not have been drawn.
+    fun target(): String? = dragged?.let { from ->
         slots[from]?.let { s -> (s.top + s.height / 2f + by).let { y -> slots.entries.firstOrNull { y in it.value }?.key } }
-    }?.takeIf { it != dragged }
+            .takeIf { it != from }
+    }
+    val over = target()
     val drop by rememberUpdatedState {
         val from = dragged
-        if (from != null && over != null) {
-            haptics.confirm()
-            onMove(from, over)
-        }
+        val to = target()
         dragged = null
         by = 0f
+        if (from != null && to != null) {
+            haptics.confirm()
+            onMove(from, to)
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         week.days.forEach { day ->
@@ -134,7 +137,7 @@ private fun MoveList(week: PlanWeekModel, enabled: Boolean, onMove: (String, Str
                 enabled = enabled,
                 onMove = { to -> onMove(day.date, to) },
                 modifier = Modifier
-                    .onPlaced { slots[day.date] = Slot(it.positionInParent().y - if (held) by else 0f, it.size.height) }
+                    .onPlaced { slots[day.date] = Slot(it.positionInParent().y, it.size.height) }
                     .zIndex(if (held) 1f else 0f)
                     .offset { IntOffset(0, if (held) by.roundToInt() else 0) }
                     .then(if (held) Modifier.shadow(8.dp, MaterialTheme.shapes.medium) else Modifier),

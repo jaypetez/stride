@@ -1,8 +1,14 @@
 package org.stride.feature.plan
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
@@ -67,6 +73,13 @@ class PlanScreenshotTest {
             }
         }
     }
+
+    /** What a bottom sheet draws its content on. */
+    @Composable
+    private fun Sheet(content: @Composable () -> Unit) =
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.padding(top = 24.dp)) { content() }
+        }
 
     private fun plan(
         name: String,
@@ -182,7 +195,7 @@ class PlanScreenshotTest {
     fun pacesRtl() = plan("paces", quiet, PlanSegment.PACES, hot, ScreenshotVariant.RTL)
 
     private fun trial(name: String, form: TrialForm, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = capture(name, variant) {
-        Surface { TrialContent(form, LocalDate.parse("2026-11-25"), PaceActions()) }
+        Sheet { TrialContent(form, LocalDate.parse("2026-11-25"), PaceActions()) }
     }
 
     @Test
@@ -233,7 +246,7 @@ class PlanScreenshotTest {
     @Test
     fun rejected() = builder(
         "rejected",
-        building.copy(refusals = listOf(limitWords("ramp"), limitWords("long-run")))
+        building.copy(refusals = listOf(limitWords("ramp"), limitWords("long_run_cap")))
     )
 
     /** A stored plan that cannot be read: the card sits above the form that builds a new one. */
@@ -329,7 +342,7 @@ class PlanScreenshotTest {
     @Config(qualifiers = TALL)
     fun preview() {
         for ((status, p) in previews()) {
-            capture("preview_${status.name.lowercase()}") { Surface { PreviewContent(p, applying = false, actions = PlanEditActions()) } }
+            capture("preview_${status.name.lowercase()}") { Sheet { PreviewContent(p, applying = false, actions = PlanEditActions()) } }
         }
     }
 
@@ -339,7 +352,7 @@ class PlanScreenshotTest {
         val p = assertNotNull(previews()[PlanEditStatus.REFUSED])
         capture("preview_refused", ScreenshotVariant.FONT_200) {
             CompositionLocalProvider(LocalUnitSystem provides UnitSystem.METRIC) {
-                Surface { PreviewContent(p, applying = false, actions = PlanEditActions()) }
+                Sheet { PreviewContent(p, applying = false, actions = PlanEditActions()) }
             }
         }
     }

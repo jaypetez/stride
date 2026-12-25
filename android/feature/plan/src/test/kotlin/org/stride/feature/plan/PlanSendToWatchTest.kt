@@ -72,7 +72,12 @@ class PlanSendToWatchTest {
             createdAt = "2026-07-12T07:00:00Z",
             startDate = "2026-07-13",
             weeks = listOf(
-                PlanWeek(weekNumber = 1, phase = PlanPhase.BASE, focus = "", days = listOf(PlanDay(day = 2, date = date, sessions = listOf(session))))
+                PlanWeek(
+                    weekNumber = 1,
+                    phase = PlanPhase.BASE,
+                    focus = "",
+                    days = listOf(PlanDay(day = 2, date = date, sessions = listOf(session)))
+                )
             )
         )
         val day = PlanModels.week(plan, null, date, imperial = false)!!.days.single()

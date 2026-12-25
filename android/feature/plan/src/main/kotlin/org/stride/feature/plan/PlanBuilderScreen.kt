@@ -42,6 +42,7 @@ import java.time.format.TextStyle
 import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.raceDistanceM
 import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
@@ -167,7 +168,6 @@ private fun PlanToBe(state: PlanBuilderUiState) {
     val build = form.kind == PlanKind.BUILD
     StrideHero(
         modifier = Modifier.testTag("plan.builder.hero"),
-        tag = stringResource(R.string.plan_builder_tag),
         title = if (build) {
             stringResource(R.string.plan_builder_build_title)
         } else {
@@ -180,7 +180,13 @@ private fun PlanToBe(state: PlanBuilderUiState) {
             Format.day(state.startDate)
         ),
         number = {
-            HeroNumber(value = "${state.weeks}", unit = pluralStringResource(R.plurals.plan_weeks_unit, state.weeks))
+            HeroLine(tag = stringResource(R.string.plan_builder_tag)) {
+                HeroNumber(
+                    value = "${state.weeks}",
+                    unit = pluralStringResource(R.plurals.plan_weeks_unit, state.weeks),
+                    size = HeroNumberSize.Metric
+                )
+            }
         }
     )
 }

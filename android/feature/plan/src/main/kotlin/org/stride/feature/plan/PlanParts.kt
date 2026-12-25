@@ -3,6 +3,9 @@ package org.stride.feature.plan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import org.stride.core.designsystem.component.LeanTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,8 +20,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -203,16 +206,20 @@ private fun RoundChoice(text: String, spoken: String, on: Boolean, press: Modifi
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
-            .background(if (on) scheme.secondaryContainer else scheme.surfaceContainerHigh)
             .then(press)
             .semantics { contentDescription = spoken }
-            .padding(horizontal = 10.dp),
+            .padding(2.dp)
+            .clip(CircleShape)
+            .background(if (on) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
             color = if (on) scheme.onSecondaryContainer else scheme.onSurface
         )
     }
@@ -243,56 +250,75 @@ internal fun RunDaysPicker(selected: Int, onSelect: (Int) -> Unit, range: IntRan
     }
 }
 
-/** One weekday, 1 (Monday) to 7. */
+/** The big number of a compact hero with its tag at the other end; the tag drops under it when they do not fit. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WeekdayPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val haptics = rememberStrideHaptics()
-    val locale = LocalConfiguration.current.locales[0]
+internal fun HeroLine(tag: String, modifier: Modifier = Modifier, number: @Composable () -> Unit) {
     FlowRow(
-        modifier = modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        DayOfWeek.entries.forEach { d ->
-            RoundChoice(
-                text = d.getDisplayName(TextStyle.SHORT, locale),
-                spoken = d.getDisplayName(TextStyle.FULL, locale),
-                on = d.value == selected,
-                press = Modifier.selectable(selected = d.value == selected, role = Role.RadioButton) {
-                    haptics.tick()
-                    onSelect(d.value)
-                },
-                modifier = Modifier.testTag("plan.longDay.${d.value}")
-            )
+        number()
+        LeanTag(text = tag)
+    }
+}
+
+/** Seven days in one row where each can be 48 dp wide, else wrapped. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DaysRow(modifier: Modifier = Modifier, day: @Composable (DayOfWeek, Modifier) -> Unit) {
+    BoxWithConstraints(modifier = modifier) {
+        if (maxWidth / DayOfWeek.entries.size >= 48.dp && LocalDensity.current.fontScale <= ONE_ROW_FONT_SCALE) {
+            Row(modifier = Modifier.fillMaxWidth()) { DayOfWeek.entries.forEach { day(it, Modifier.weight(1f)) } }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DayOfWeek.entries.forEach { day(it, Modifier) }
+            }
         }
     }
 }
 
+/** Up to this font size "Wed" fits a 48 dp circle. */
+private const val ONE_ROW_FONT_SCALE = 1.15f
+
+/** One weekday, 1 (Monday) to 7. */
+@Composable
+internal fun WeekdayPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberStrideHaptics()
+    val locale = LocalConfiguration.current.locales[0]
+    DaysRow(modifier = modifier.selectableGroup()) { d, cell ->
+        RoundChoice(
+            text = d.getDisplayName(TextStyle.SHORT, locale),
+            spoken = d.getDisplayName(TextStyle.FULL, locale),
+            on = d.value == selected,
+            press = Modifier.selectable(selected = d.value == selected, role = Role.RadioButton) {
+                haptics.tick()
+                onSelect(d.value)
+            },
+            modifier = cell.testTag("plan.longDay.${d.value}")
+        )
+    }
+}
+
 /** Any number of weekdays, 1 (Monday) to 7. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WeekdaysPicker(selected: Set<Int>, onChange: (Set<Int>) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberStrideHaptics()
     val locale = LocalConfiguration.current.locales[0]
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        DayOfWeek.entries.forEach { d ->
-            val on = d.value in selected
-            RoundChoice(
-                text = d.getDisplayName(TextStyle.SHORT, locale),
-                spoken = d.getDisplayName(TextStyle.FULL, locale),
-                on = on,
-                press = Modifier.toggleable(value = on, role = Role.Checkbox) {
-                    haptics.toggle(it)
-                    onChange(if (it) selected + d.value else selected - d.value)
-                },
-                modifier = Modifier.testTag("plan.noRun.${d.value}")
-            )
-        }
+    DaysRow(modifier = modifier) { d, cell ->
+        val on = d.value in selected
+        RoundChoice(
+            text = d.getDisplayName(TextStyle.SHORT, locale),
+            spoken = d.getDisplayName(TextStyle.FULL, locale),
+            on = on,
+            press = Modifier.toggleable(value = on, role = Role.Checkbox) {
+                haptics.toggle(it)
+                onChange(if (it) selected + d.value else selected - d.value)
+            },
+            modifier = cell.testTag("plan.noRun.${d.value}")
+        )
     }
 }
 

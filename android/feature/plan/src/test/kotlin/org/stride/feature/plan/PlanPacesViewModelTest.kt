@@ -53,7 +53,10 @@ class PlanPacesViewModelTest {
         vm.uiState.test {
             val cool = awaitWhere { it.rows.isNotEmpty() }
             assertEquals(VisualZone.entries, cool.rows.map { it.zone })
-            assertEquals(cool.vdot, org.stride.core.ui.Format.number(assertNotNull(trainingVdot(fx.plans.current()!!.plan, "2026-11-01")), 1))
+            assertEquals(
+                cool.vdot,
+                org.stride.core.ui.Format.number(assertNotNull(trainingVdot(fx.plans.current()!!.plan, "2026-11-01")), 1)
+            )
             assertTrue(cool.rows.all { it.inHeat == null && it.range.isNotBlank() })
 
             vm.setHeatOn(true)
