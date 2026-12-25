@@ -15,7 +15,6 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.WorkoutSuggestion
@@ -127,7 +126,13 @@ class TodayScreenshotTest {
 
     /** An illness rules the suggestion out: "No run today", and why. */
     @Test
-    fun ruledOut() = today("ruled_out", openDay { it.copy(illness = IllnessKind.SYSTEMIC, plan = it.plan?.copy(reasons = emptyList())) })
+    fun ruledOut() = today(
+        "ruled_out",
+        state {
+            loadDemo()
+            today.checkIn(CheckInSymptom.SYSTEMIC)
+        }
+    )
 
     @Test
     fun done() = today("done", answered(TodayAnswerKind.DONE) { a -> a.copy(session = a.session?.copy(done = true, runId = 7)) })

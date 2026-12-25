@@ -129,9 +129,13 @@ data class TodayInsights(
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
     val runSpike: RunSpike? = null
 ) {
-    /** The same day without a suggestion that a check-in of [illness] rules out. */
+    /** The same day after a check-in of [illness]: readiness knows of it, and no suggestion is left that it rules out. */
     fun after(illness: IllnessKind): TodayInsights =
-        copy(nextWorkout = nextWorkout?.takeIf(illness::allows), suggestedWorkout = suggestedWorkout?.takeIf(illness::allows))
+        copy(
+            nextWorkout = nextWorkout?.takeIf(illness::allows),
+            suggestedWorkout = suggestedWorkout?.takeIf(illness::allows),
+            readinessInput = readinessInput.copy(illness = illness)
+        )
 }
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */

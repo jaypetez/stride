@@ -1,5 +1,6 @@
 package org.stride.core.shared.readiness
 
+import org.stride.core.shared.today.stoppedToday
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -134,7 +135,11 @@ fun readinessScreen(
         headline = r.headline,
         reasons = r.reasons,
         signals = r.signals.map { signalModel(it, input) },
-        change = if (current != null) planChange(current, r.verdict) else suggestionChange(suggested, eased),
+        change = when {
+            current != null -> planChange(current, r.verdict)
+            illness == IllnessKind.CARDIAC -> change(SessionChangeKind.STOPPED, stoppedToday(date).reasons.first(), null, null)
+            else -> suggestionChange(suggested, eased)
+        },
         selfReport = input.selfReports.lastOrNull { DateKeys.toDateKey(it.date) == date }
     )
 }

@@ -33,6 +33,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.today.TodayAnswerKind
 
 /** A session a check-in ruled out stays away through a sync, on every screen, and when the plan is deleted. */
@@ -101,6 +102,7 @@ class DayCheckInTest {
         assertEquals(TodayAnswerKind.HALTED, without.answer.kind)
         assertNull(without.answer.session)
         assertTrue(without.answer.messages.isNotEmpty())
+        assertEquals(SessionChangeKind.STOPPED, without.readiness.change.kind, "the readiness page stops too")
     }
 
     @Test

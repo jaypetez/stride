@@ -167,6 +167,10 @@ class SessionScreenshotTest {
     fun previewOfAnAdjustedMove() = sheet("adjusted", SessionEditState(SessionEditKind.MOVE, preview = SessionSamples.adjusted))
 
     @Test
+    fun previewAfterThePlanChanged() =
+        sheet("plan_changed", SessionEditState(SessionEditKind.MOVE, preview = SessionSamples.adjusted, planChanged = true))
+
+    @Test
     fun previewOfARefusedMove() = sheet("refused", SessionEditState(SessionEditKind.MOVE, preview = SessionSamples.refused))
 
     @Test

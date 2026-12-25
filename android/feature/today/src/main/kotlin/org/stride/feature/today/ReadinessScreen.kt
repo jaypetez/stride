@@ -154,7 +154,7 @@ private fun ChangeCard(model: ReadinessScreenModel, modifier: Modifier = Modifie
     val change = model.change
     StrideCard(modifier = modifier.testTag("readiness.change"), title = stringResource(R.string.readiness_today_changed)) {
         val planned = change.planned
-        if (planned != null && change.kind != SessionChangeKind.KEPT) {
+        if (planned != null && planned !in change.sentence) {
             Text(
                 text = stringResource(R.string.readiness_was, planned),
                 style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),

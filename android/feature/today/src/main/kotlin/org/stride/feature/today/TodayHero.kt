@@ -154,11 +154,11 @@ private fun supporting(session: TodaySessionView): String? {
     }
 }
 
-/** What was planned, struck through, and what happened to it, in words. */
+/** What was planned, struck through unless the sentence names it, and what happened to it, in words. */
 @Composable
 private fun ChangeLine(planned: String?, sentence: String) {
     Column(modifier = Modifier.testTag(CHANGE_TAG), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (planned != null) {
+        if (planned != null && planned !in sentence) {
             Text(
                 text = planned,
                 style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),
