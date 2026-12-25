@@ -4,10 +4,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.stride.core.science.coach.INJURY_REST_REASON
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.carryPaceAnchors
 import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.coach.describesInjury
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.resolveRaceDistanceM
@@ -1360,6 +1362,23 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
     return IllnessAdaptation(finish(plan, adapted, progress, asOf, opts.base, reasons, dayReasons), kind, qualityFrom, held)
 }
 
+/**
+ * Rest today when the note describes an injury ([describesInjury]). Only today changes: the athlete says each day how
+ * it is. A session already run and a race are left alone. A STOP red flag is handled by [adaptForIllness]. Mirrors
+ * disruptions.ts#adaptForInjury.
+ */
+fun adaptForInjury(plan: TrainingPlan, progress: PlanProgress?, opts: DisruptionOptions, note: String?): DisruptionResult {
+    val asOf = DateKeys.toDateKey(opts.asOf)
+    val ran = ranEntries(plan, progress)
+    val day = daysByDate(plan)[asOf]?.day
+    val applies = day != null && describesInjury(note) && editable(asOf, day, asOf, ran) && day.sessions.any(::isAdaptableRun)
+    if (day == null || !applies) return unchanged(plan)
+    val why = "Rest: you mentioned an injury."
+    val edits = mapOf(asOf to Edit(day.sessions.map { restInstead(it, INJURY_REST_REASON) }, why))
+    val adapted = applyEdits(plan, edits, asOf, ran)
+    return finish(plan, adapted, progress, asOf, opts, listOf(INJURY_REST_REASON), mapOf(asOf to why))
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Readiness: defer, never add
 // ---------------------------------------------------------------------------------------------------------------
@@ -1564,7 +1583,7 @@ private fun todaySessions(plan: TrainingPlan?, date: String): List<WorkoutSugges
 
 /**
  * The disruption rules in order, as the surfaces apply them for today: a break first (it may re-plan), then illness
- * (the safety layer can halt), then readiness. Each step only reduces or defers. Mirrors
+ * (the safety layer can halt), then readiness, then an injury (rest today). Each step only reduces or defers. Mirrors
  * disruptions.ts#adaptPlanForToday.
  */
 @Suppress("LongMethod") // mirrors the TS function
@@ -1633,6 +1652,10 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
     )
     merge(r.result)
     plan = r.result.plan!!
+    // Last, so no earlier rule can put a run back on the day.
+    val injury = adaptForInjury(plan, input.progress, input.gap.base.copy(asOf = asOf), input.note)
+    merge(injury)
+    plan = injury.plan!!
     return TodayAdaptation(
         date = asOf,
         planned = planned,

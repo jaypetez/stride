@@ -10,6 +10,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotSource
 
@@ -81,6 +82,13 @@ class HeldDaysTest {
             for (k in 0..1) assertFalse(hard(c.days[DateKeys.addDays(c.asOf, k)]), c.label)
         }
         assertTrue(cases > 1000, "$cases cases")
+    }
+
+    @Test
+    fun anInjuryNoteLeavesNoRunTodayWhateverTheOtherRulesMoved() {
+        for (c in sweep(listOf("sharp knee pain, injured"), listOf(0, 1, 4, 8))) {
+            assertEquals(listOf(WorkoutType.REST), c.days[c.asOf]?.map { it.type }, c.label)
+        }
     }
 
     private fun checkReturnDays(settled: Boolean) {

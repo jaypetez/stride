@@ -55,12 +55,18 @@ const VERB =
 const PLACE = '(?:(?:my|the|left|right|upper|lower|middle|center|centre|front|side|part|of) ){0,6}';
 /** Not the gym: chest strap, chest press, chest day. */
 const NOT_GYM = '(?![- ](?:straps?|press|presses|day|days|workout|fly|flys|flies)(?![A-Za-z0-9_]))';
+/** Arm pain that spreads or sits on the left; a bare "sore arm" is not one. */
+const ARM = '(?:pains?|painful|hurts?|hurting|numb(?:ness)?|tingling)';
+/** Not the gym or a jab: "left arm hurts from the bench press". */
+const NOT_LIFTING =
+  '(?![^.,;!?]{0,60} (?:gym|weights|lifting|bench|push-?ups|press-?ups|pull-?ups|vaccine|vaccination|jab)(?![A-Za-z0-9_]))';
 const AT_REST =
   '(?:(?:just|even|when|while|from|simply) ){0,2}(?:at rest|resting|walking|sitting|lying|(?:on|climbing|going up|walking up) (?:the )?stairs)';
 
 /**
  * Other wordings of the symptoms in {@link STOP_KEYWORDS} (#1062): plurals,
- * tenses and word order. They only ever add stops, and add no new symptom.
+ * tenses and word order. They only ever add stops. The last three groups add the
+ * symptoms the maintainer chose on 2026-12-24.
  * Kept in step with `Safety.kt`.
  */
 const STOP_VARIANTS: RegExp[] = [
@@ -92,6 +98,21 @@ const STOP_VARIANTS: RegExp[] = [
   `(?:breathless(?:ness)?|out of breath) ${AT_REST}`,
   '(?:breathless(?:ness)?|out of breath) out of (?:all )?proportion',
   '(?:disproportionately|unusually) out of breath',
+  // Heart conditions named outright.
+  'heart attacks?(?! hill)',
+  'cardiac arrest',
+  '(?:a-?fib|atrial fib(?:rillation)?|atrial flutter|arrhythmias?|angina)',
+  // Coughing up blood.
+  'cough(?:s|ed|ing)? (?:up )?(?:(?:a|some|little|bit|of|bright|red|fresh|specks|flecks) ){0,4}blood(?! (?:tests?|work))',
+  'blood (?:in|with|when|after) (?:(?:my|the|i|a) ){0,2}(?:cough(?:s|ed|ing)?|phlegm|sputum|mucus)',
+  // Chest discomfort, and pain that spreads down an arm. A sore arm from the gym is neither.
+  'chest discomfort',
+  `chest ${ADV}${VERB}${ADV}uncomfortable`,
+  `uncomfortable chest${NOT_GYM}`,
+  `discomfort (?:in|on|across|around) ${PLACE}chest${NOT_GYM}`,
+  `${ARM} (?:(?:spreading|radiating|shooting|going|running|travelling|traveling|all|right) ){0,2}(?:down|into|through) (?:(?:my|the|one|both|left|right) ){0,2}arms?${NOT_LIFTING}`,
+  `${ARM} in (?:my |the )?left arm${NOT_LIFTING}`,
+  `left arm ${ADV}(?:${VERB})?${ADV}${ARM}${NOT_LIFTING}`,
 ].map((body) => new RegExp(`\\b${body}\\b`, 'i'));
 
 /**
@@ -117,6 +138,41 @@ const WARN_KEYWORDS: RegExp[] = [
   /\bsick\b/i,
   /\bfever\b/i,
 ];
+
+const BODY =
+  '(?:hamstring|calf|calves|groin|quad|ankle|achilles|knee|back|hip|foot|shin|glute|shoulder|muscle|tendon|ligament)s?';
+
+/** Talk about injuries that is not an injury today: "no sharp pain", "back from injury", "injury-free". */
+const NOT_INJURED: RegExp[] = [
+  "(?:no|not|never|without|[a-z]{2,6}n't|avoid|avoiding|prevent|preventing|old|past|previous|back from|returning from|return from|recovered from) (?:(?:a|an|any|my|the|been|being|getting|got|have|had|longer|real|serious|previous|old|new|more|actual|signs|of|really|badly|seriously|actually) ){0,3}(?:injur(?:y|ies|ed)|sharp|stabbing|shooting|stress fractures?|limping)",
+  'injur(?:y|ies)[- ](?:free|prevention|risk|risks|history|proof)',
+  '(?:risk|chance|fear|worried) (?:of|about) (?:an? |any )?injur(?:y|ies)',
+  'injured (?:last|years|months|a year|in (?:19|20)[0-9]{2})',
+].map((body) => new RegExp(`(?<![A-Za-z0-9_])${body}(?![A-Za-z0-9_])`, 'gi'));
+
+/** An injury, or pain that suggests one. Soreness and plain "pain" only warn. */
+const INJURY: RegExp[] = [
+  'injur(?:y|ies|ed)',
+  '(?:sharp|stabbing|shooting) (?:[a-z]+ ){0,3}pains?',
+  `pains? ${ADV}${VERB}${ADV}(?:sharp|stabbing|shooting)`,
+  `(?:pulled|strained|sprained|tore|torn|hurt) (?:my |a |an |the )?(?:left |right )?${BODY}`,
+  '(?:twisted|rolled) (?:my |an |the )?(?:left |right )?(?:ankle|knee|foot)',
+  'limping',
+  'stress fractures?',
+].map((body) => new RegExp(`\\b${body}\\b`, 'i'));
+
+/** What the athlete reads when an injury turns today into rest. */
+export const INJURY_REST_REASON =
+  'You mentioned an injury, so today is rest. If it still hurts in a few days or gets worse, see a doctor or a physio before you run again.';
+
+/**
+ * True when the note describes an injury today: running is off for the day. A
+ * STOP red flag is checked first by the callers. Kept in step with `Safety.kt`.
+ */
+export function describesInjury(text: string | undefined): boolean {
+  const note = NOT_INJURED.reduce((t, re) => t.replace(re, ';'), normalizeNote(text ?? ''));
+  return INJURY.some((re) => re.test(note));
+}
 
 export interface RedFlagInput {
   /** Free text (e.g. an athlete note or chat message). */

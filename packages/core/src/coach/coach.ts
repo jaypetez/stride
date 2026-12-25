@@ -45,7 +45,14 @@ import {
   buildPlanSummaryPrompt,
   SYSTEM_PROMPT,
 } from './prompts';
-import { classifierWarnings, DISCLAIMER, detectRedFlags, shouldHalt } from './safety';
+import {
+  classifierWarnings,
+  DISCLAIMER,
+  describesInjury,
+  detectRedFlags,
+  INJURY_REST_REASON,
+  shouldHalt,
+} from './safety';
 
 export interface CoachDeps {
   /** LLM for prose enrichment. When absent, deterministic fallbacks are used. */
@@ -240,6 +247,12 @@ export async function suggestNextWorkout(params: {
       rationale:
         redFlags.find((f) => f.severity === 'stop')?.message ?? 'Rest and seek medical advice.',
     });
+    return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
+  }
+
+  // An injury means no running today, whatever the plan or the model would say.
+  if (describesInjury(note)) {
+    const suggestion = makeSession('rest', 0, 3.0, { rationale: INJURY_REST_REASON });
     return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
   }
 
