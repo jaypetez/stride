@@ -102,25 +102,28 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)
     val raceInputs = RaceInputsRepository(holder, clock, dispatcher)
-    val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, dispatcher)
+
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
+    private val cockpits = RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher)
+    val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, cockpits, adaptation, dispatcher)
     val raceHub = RaceHubRepository(
         holder,
         prefs,
         clock,
         plans,
         planProgress,
-        RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher),
+        cockpits,
         racePlans,
         races,
         insights,
         fuel,
         fuelHub,
+        adaptation,
         dispatcher
     )
 
-    /** Shared by every PlanAdaptation of a test, as in the app. */
-    val checkIns = InMemoryCheckInStore()
-    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
     val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
     val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
     val today = todayRepository()

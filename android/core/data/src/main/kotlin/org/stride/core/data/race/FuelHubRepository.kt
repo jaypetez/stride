@@ -16,13 +16,16 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.localDate
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
@@ -34,6 +37,8 @@ import org.stride.core.shared.fuel.FuelPracticeCount
 import org.stride.core.shared.fuel.FuelScreenModel
 import org.stride.core.shared.fuel.FuelScreens
 import org.stride.core.shared.fuel.FuelledRun
+import org.stride.core.shared.race.RaceHold
+import org.stride.core.shared.race.RaceHolds
 
 /** The Fuel page with what the runner can log next. */
 data class FuelHub(
@@ -44,7 +49,9 @@ data class FuelHub(
     /** The long run waiting for a log; null when there is none. */
     val draft: FuelLogDraft?,
     /** A saved plan with a race: without one there are no race amounts. */
-    val hasRace: Boolean
+    val hasRace: Boolean,
+    /** A fever hold: practice waits until it ends; when it covers race day there are no amounts at all. */
+    val hold: RaceHold? = null
 )
 
 /** Loads what fuelling reads: the plan, the runner's products and log, and their recent runs. */
@@ -59,22 +66,33 @@ class FuelHubRepository @Inject constructor(
     private val progress: PlanProgressRepository,
     private val fuel: FuelRepository,
     private val racePlans: RacePlanRepository,
+    private val cockpits: RaceCockpitRepository,
+    private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     fun observe(): Flow<FuelHub> {
         val entered = combine(fuel.products, fuel.log, fuel.goalGPerHour) { products, log, goal -> Triple(products, log, goal) }
         val target = plans.plan.map { it?.raceDate() }.distinctUntilChanged().flatMapLatest { date ->
-            if (date == null) flowOf(null) else racePlans.observe(date).map { it.targetSec }.distinctUntilChanged()
+            if (date == null) {
+                flowOf(null)
+            } else {
+                // The same time the splits are for, so the last serving never falls after the finish.
+                racePlans.observe(date).map { it.targetSec }.distinctUntilChanged().flatMapLatest(cockpits::observeTarget).map { it?.sec }
+            }
         }
         val plan = combine(plans.plan, target) { saved, seconds -> saved to seconds }
         val flagged = prefs.settings.map { it.parqFlagged }.distinctUntilChanged()
-        return combine(clock.dates(), entered, plan, flagged, recentRuns()) { today, (products, log, goal), (saved, seconds), flag, runs ->
+        val health = combine(flagged, adaptation.hold) { flag, kept -> flag to kept }
+        return combine(clock.dates(), entered, plan, health, recentRuns()) { today, typed, (saved, seconds), (flag, kept), runs ->
+            val (products, log, goal) = typed
             val inputs = FuelInputs(
                 today = today.toString(),
                 plan = saved,
                 products = products,
                 logs = log,
                 hasHealthFlags = flag,
+                halted = kept.illness == IllnessKind.CARDIAC,
+                hold = saved?.raceDate()?.let { RaceHolds.of(kept.hold, it, today.toString()) },
                 raceDurationMin = seconds?.div(SECONDS_PER_MINUTE),
                 chosenGPerHour = goal
             )
@@ -84,7 +102,8 @@ class FuelHubRepository @Inject constructor(
                 model = model,
                 practice = FuelLogs.practice(inputs, model),
                 draft = FuelLogs.draft(inputs, runs),
-                hasRace = saved?.raceDate() != null
+                hasRace = saved?.raceDate() != null,
+                hold = inputs.hold
             )
         }.flowOn(dispatcher)
     }

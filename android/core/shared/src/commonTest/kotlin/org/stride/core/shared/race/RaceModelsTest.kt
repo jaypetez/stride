@@ -18,6 +18,9 @@ import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotSource
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.fuel.FuelInputs
+import org.stride.core.shared.fuel.FuelScreens
+import org.stride.core.shared.fuel.RaceWeekScreens
 import org.stride.core.shared.plan.PlanFixtures
 
 /** The rules of the race models beyond their goldens: heat only slows, nothing asks for more training, bad input is named. */
@@ -148,5 +151,34 @@ class RaceModelsTest {
         assertNull(planVdotFrom(before))
         assertEquals(VdotSource.TIME_TRIAL, planVdotFrom(after)?.source)
         assertTrue(after.vdot!! > before.vdot!!)
+    }
+
+    @Test
+    fun aGoalThatIsTooFastIsOnlyPacedWhenTheRunnerPicksIt() {
+        fun pick(chosen: Double?, goal: Double?, tooFast: Boolean, predicted: Double?) =
+            RaceTargets.choose(chosen, goal, tooFast, predicted)?.let { it.source to it.sec }
+        assertEquals(RaceTargetSource.GOAL to 12_600.0, pick(null, 12_600.0, false, 13_000.0))
+        assertEquals(RaceTargetSource.PREDICTION to 15_800.0, pick(null, 12_600.0, true, 15_800.0))
+        assertEquals(RaceTargetSource.GOAL to 12_600.0, pick(12_600.0, 12_600.0, true, 15_800.0), "chosen knowingly")
+        assertEquals(RaceTargetSource.CHOSEN to 14_000.0, pick(14_000.0, 12_600.0, true, 15_800.0))
+        assertEquals(RaceTargetSource.PREDICTION to 13_000.0, pick(null, null, false, 13_000.0))
+        assertNull(pick(null, null, false, null))
+        val predictions = RaceFixtures.predictions("2027-03-14", "2027-02-28")
+        assertTrue(RaceTargets.isTooFast(marathon.plan.goal.copy(goalTimeSec = 9_000.0), predictions))
+        assertFalse(RaceTargets.isTooFast(marathon.plan.goal.copy(goalTimeSec = 16_000.0), predictions))
+        assertFalse(RaceTargets.isTooFast(marathon.plan.goal.copy(goalTimeSec = null), predictions))
+    }
+
+    @Test
+    fun raceWeekNamesItsSessionsInPlainWords() {
+        val plan = marathon.plan
+        val fuel = FuelScreens.build(FuelInputs(today = "2027-05-25", plan = plan))
+        val week = assertNotNull(RaceWeekScreens.build("2027-05-25", plan, emptyList(), fuel)).week
+        val sessions = RaceWeekScreens.sessions(plan, null, week, "2027-05-25", imperial = false).values.flatten()
+        assertEquals(week.days.sumOf { it.sessions.size }, sessions.size)
+        assertTrue(sessions.all { it.title.isNotBlank() && it.purpose.isNotBlank() })
+        assertTrue(sessions.none { s -> "Q1" in s.title || "Q2" in s.title || "Race-week" in s.title })
+        assertEquals("42.2 km", sessions.last().totalsText, "the time to run it in is the pacing page's")
+        assertTrue(sessions.none { s -> Regex("\\dm\\b").containsMatchIn(s.totalsText.orEmpty()) }, "minutes never read as metres")
     }
 }

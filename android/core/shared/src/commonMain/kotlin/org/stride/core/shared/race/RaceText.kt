@@ -1,6 +1,7 @@
 package org.stride.core.shared.race
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -12,6 +13,8 @@ internal object RaceText {
     private const val DAYS_PER_WEEK = 7
     private const val METRES_PER_KM = 1000.0
     private const val PERCENT = 100.0
+    private const val SECONDS_PER_MINUTE = 60.0
+    private const val MINUTES_PER_HOUR = 60
 
     /** "30 km", "29.8 km", "18.6 mi": one decimal, dropped when it is zero. */
     fun distance(metres: Double, imperial: Boolean): String =
@@ -21,8 +24,14 @@ internal object RaceText {
 
     fun time(seconds: Double): String = TodayFormat.duration(seconds)
 
-    /** "42m", "3h 10m". */
-    fun shortDuration(seconds: Double): String = TodayFormat.durationShort(seconds)
+    /** "0 min", "42 min", "3 h 10 min": beside distances, "42m" would read as metres. */
+    fun shortDuration(seconds: Double): String = minutes((seconds / SECONDS_PER_MINUTE).roundToInt())
+
+    fun minutes(total: Int): String = when {
+        total < MINUTES_PER_HOUR -> "$total min"
+        total % MINUTES_PER_HOUR == 0 -> "${total / MINUTES_PER_HOUR} h"
+        else -> "${total / MINUTES_PER_HOUR} h ${total % MINUTES_PER_HOUR} min"
+    }
 
     /** "4:59 /km". */
     fun pace(secPerKm: Double, imperial: Boolean): String =

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.pacing.ElevationPoint
@@ -48,10 +49,30 @@ internal class RaceSeason(val data: DemoDataFixture) {
         data.recomputer.recompute(null, null)
     }
 
+    /** Today's check-in names a heart warning sign. */
+    suspend fun warningSign() {
+        data.adaptation.checkIn(CheckInSymptom.CARDIAC)
+    }
+
+    /** Today's check-in reports a fever. */
+    suspend fun fever() {
+        data.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+    }
+
+    suspend fun headCold() {
+        data.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+    }
+
+    /** The goal, picked although it is rated too fast. */
+    suspend fun pickGoal() = data.racePlans.update(RACE_DATE) { it.copy(targetSec = GOAL_SEC) }
+
     suspend fun hub(): RaceHub = data.raceHub.observe().first()
 
     companion object {
         const val GOAL_SEC = 12_600.0
+
+        /** 2:30:00, far beyond the demo runner from the first day. */
+        const val TOO_FAST_SEC = 9_000.0
 
         /** A made-up rolling course. */
         val HILLS: List<ElevationPoint> = List(422) { i ->

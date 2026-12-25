@@ -25,9 +25,11 @@ import org.stride.core.data.race.RaceHub
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.RACE_CHECKLIST
+import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.testing.MainDispatcherRule
 
 /** The race view models over the real repositories. */
@@ -69,12 +71,16 @@ class RaceViewModelsTest {
 
     @Test
     fun pacingKeepsTheTargetWeatherAndCourse() = test { s ->
-        s.marathon()
+        s.marathon(RaceSeason.TOO_FAST_SEC)
         val vm = PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
         backgroundScope.keep(vm.state)
-        vm.state.until { it.race.ahead?.pacing != null }
+        // The goal is too fast for now, so it is not used until the runner picks it.
+        val likely = vm.state.until { it.race.ahead?.pacing != null }.race.ahead
+        assertEquals(RaceTargetSource.PREDICTION, likely?.target?.source)
+        vm.setTarget(RaceSeason.TOO_FAST_SEC)
+        vm.state.until { it.race.ahead?.target?.source == RaceTargetSource.GOAL }
         vm.stepTarget(-1)
-        vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.GOAL_SEC - 60 }
+        vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.TOO_FAST_SEC - 60 }
         vm.setConditions(ExpectedConditions(tempC = 10.0, dewPointC = 20.0))
         vm.setConditions(ExpectedConditions(tempC = 37.0, dewPointC = 31.0))
         vm.state.until { it.race.ahead?.pacing?.byEffort == true }
@@ -117,10 +123,16 @@ class RaceViewModelsTest {
         backgroundScope.keep(vm.state)
         assertEquals(RaceClockPhase.UNSET, vm.state.until { it.isRaceDay }.clock.phase)
         vm.setStartTime(LocalTime.of(9, 30))
-        assertEquals("2h 30m", vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }.clock.toStartText)
+        assertEquals("2 h 30 min", vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }.clock.toStartText)
         vm.start()
         assertEquals("0:00", vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }.clock.elapsedText)
         vm.undoStart()
+        vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
+        vm.start()
+        vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }
+        vm.setStartTime(LocalTime.of(6, 30))
+        assertEquals("30:00", vm.state.until { it.race.ahead?.inputs?.startTime == "06:30" }.clock.elapsedText, "typed beats tapped")
+        vm.setStartTime(LocalTime.of(9, 30))
         vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
 
         fun items(state: RaceDayUiState) = state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }
@@ -152,6 +164,9 @@ class RaceViewModelsTest {
         assertEquals(planned, entry.takenG)
         vm.saveEntry(entry.copy(takenG = 10.0))
         vm.state.until { it.hub?.model?.log?.singleOrNull()?.takenG == 10.0 }
+        vm.saveEntry(FuelLogEntry("", "2026-12-01", 90.0, 0.0, 30.0, StomachComfort.GOOD))
+        vm.state.until { state -> state.hub?.model?.log.orEmpty().any { it.date == "2026-12-01" && it.takenG == 30.0 } }
+        vm.deleteEntry(vm.state.value.hub?.model?.log.orEmpty().first { it.date == "2026-12-01" }.id)
         vm.deleteEntry(entry.id)
         vm.state.until { it.hub?.model?.log?.isEmpty() == true }
         vm.setRate(75.0)

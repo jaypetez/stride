@@ -56,12 +56,12 @@
           "plannedText": "0 more planned",
           "marathonPaceDoneSec": 5528.0,
           "marathonPacePlannedSec": 14056.0,
-          "marathonPaceText": "1h 32m of 3h 54m at marathon pace"
+          "marathonPaceText": "1 h 32 min of 3 h 54 min at marathon pace"
         },
         "advisories": [
           {
             "id": "long_run_short",
-            "text": "The longest run in the last 10 weeks of this plan is 18.6 km. That is short for a marathon, so start slower than your goal pace."
+            "text": "The longest run planned for the last 10 weeks before the race is 18.6 km. That is short for a marathon, so start slower than your goal pace."
           },
           {
             "id": "goal_ahead",
@@ -126,14 +126,14 @@
             "title": "Long runs",
             "status": "attention",
             "statusText": "Needs a look",
-            "text": "Longest in the last 12 weeks: 16.6 km. No run of about 30 km is planned. Do not add one late; start the race a little slower."
+            "text": "Longest done in the last 12 weeks: 16.6 km. No run of about 30 km is planned. Do not add one late; start the race a little slower."
           },
           {
             "id": "marathon_pace",
             "title": "Marathon-pace practice",
             "status": "on_track",
             "statusText": "On track",
-            "text": "1h 32m of 3h 54m at marathon pace."
+            "text": "1 h 32 min of 3 h 54 min at marathon pace."
           },
           {
             "id": "taper",
@@ -210,12 +210,12 @@
           "plannedText": "0 more planned",
           "marathonPaceDoneSec": 14056.0,
           "marathonPacePlannedSec": 14056.0,
-          "marathonPaceText": "3h 54m of 3h 54m at marathon pace"
+          "marathonPaceText": "3 h 54 min of 3 h 54 min at marathon pace"
         },
         "advisories": [
           {
             "id": "long_run_short",
-            "text": "The longest run in the last 10 weeks of this plan is 11.6 mi. That is short for a marathon, so start slower than your goal pace."
+            "text": "The longest run planned for the last 10 weeks before the race is 11.6 mi. That is short for a marathon, so start slower than your goal pace."
           },
           {
             "id": "goal_ahead",
@@ -280,14 +280,14 @@
             "title": "Long runs",
             "status": "attention",
             "statusText": "Needs a look",
-            "text": "Longest in the last 12 weeks: 11.6 mi. No run of about 18.6 mi is planned. Do not add one late; start the race a little slower."
+            "text": "Longest done in the last 12 weeks: 11.6 mi. No run of about 18.6 mi is planned. Do not add one late; start the race a little slower."
           },
           {
             "id": "marathon_pace",
             "title": "Marathon-pace practice",
             "status": "done",
             "statusText": "Done",
-            "text": "3h 54m of 3h 54m at marathon pace."
+            "text": "3 h 54 min of 3 h 54 min at marathon pace."
           },
           {
             "id": "taper",
@@ -346,7 +346,7 @@
           "plannedText": "5 more planned",
           "marathonPaceDoneSec": 0.0,
           "marathonPacePlannedSec": 3000.0,
-          "marathonPaceText": "0m of 50m at marathon pace"
+          "marathonPaceText": "0 min of 50 min at marathon pace"
         },
         "advisories": [],
         "taper": {
@@ -394,7 +394,7 @@
             "title": "Marathon-pace practice",
             "status": "later",
             "statusText": "Later",
-            "text": "0m of 50m at marathon pace."
+            "text": "0 min of 50 min at marathon pace."
           },
           {
             "id": "taper",

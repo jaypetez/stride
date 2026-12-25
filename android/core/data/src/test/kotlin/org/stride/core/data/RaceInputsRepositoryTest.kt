@@ -114,7 +114,7 @@ class RaceInputsRepositoryTest {
     fun aMarathonPlanKeepsItsInfoThroughARevisionAndUndoAndBuildsTheCockpit() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()
         assertNull(s.cockpit.cockpit())
-        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-05-30"), goalTimeSec = 12_600.0)
+        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-05-30"), goalTimeSec = 9_000.0)
         val created = assertIs<PlanResult.Created>(s.env.plans.create(request))
         val info = assertNotNull(created.marathon)
         val stored = assertNotNull(s.env.plans.current())
@@ -134,7 +134,11 @@ class RaceInputsRepositoryTest {
         val cockpit = assertNotNull(s.cockpit.observe().first())
         assertEquals("Marathon", cockpit.raceName)
         assertTrue(cockpit.advisories.isNotEmpty() && cockpit.checklist.isNotEmpty())
-        val day = assertIs<RaceDayOutcome.Ready>(s.cockpit.raceDay(conditions = ExpectedConditions(22.0, 15.0))).model
+        val warm = ExpectedConditions(22.0, 15.0)
+        val default = assertIs<RaceDayOutcome.Ready>(s.cockpit.raceDay(conditions = warm)).model
+        assertEquals("unrealistic", cockpit.goal.rating)
+        assertEquals(assertNotNull(cockpit.prediction).medianSec, default.goalSec, "a goal that is too fast is not the default")
+        val day = assertIs<RaceDayOutcome.Ready>(s.cockpit.raceDay(targetSec = 12_600.0, conditions = warm)).model
         assertEquals(12_600.0, day.goalSec)
         assertTrue(day.targetSec > day.goalSec)
         assertNotNull(day.form)

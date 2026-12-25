@@ -22,7 +22,7 @@ enum class RaceClockPhase {
 @Serializable
 data class RaceClock(
     val phase: RaceClockPhase,
-    /** "1h 12m" until the start; only [RaceClockPhase.BEFORE]. */
+    /** "1 h 12 min" until the start; only [RaceClockPhase.BEFORE]. */
     val toStartText: String? = null,
     /** "1:04:31" since the start; only [RaceClockPhase.RUNNING]. */
     val elapsedText: String? = null,
@@ -71,8 +71,11 @@ object RaceClocks {
         )
     }
 
-    /** A race minute as "45 min" or "2h 10m": beside split times, "0:45" would read as seconds. */
-    fun atText(minute: Int): String = if (minute < MINUTE) "$minute min" else "${minute / MINUTE}h ${minute % MINUTE}m"
+    /** A race minute as "45 min" or "2 h 10 min": beside split times, "0:45" would read as seconds. */
+    fun atText(minute: Int): String = RaceText.minutes(minute)
+
+    /** A length of time in the same words. */
+    fun durationText(seconds: Double): String = RaceText.shortDuration(seconds)
 
     /** Whole minutes, rounded up: "in 1 min" is never late. */
     private fun until(seconds: Long): String = if (seconds <= 0) "now" else "${(seconds + MINUTE - 1) / MINUTE} min"

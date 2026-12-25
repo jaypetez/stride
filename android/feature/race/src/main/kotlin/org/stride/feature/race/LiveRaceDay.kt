@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +42,7 @@ import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
@@ -47,6 +50,7 @@ import org.stride.core.science.fuel.FuelIntake
 import org.stride.core.shared.race.RaceClock
 import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
+import org.stride.core.ui.R as CoreUiR
 
 /**
  * Race day: black in both themes, a few very large numbers, read at arm's length. It counts from the phone's clock and
@@ -79,8 +83,16 @@ internal fun LiveRaceDay(
                     }
                     LeanTag(text = stringResource(R.string.race_today))
                 }
+                if (hub.halted) {
+                    LiveHealthStop()
+                    return@Column
+                }
+                hub.hold?.takeIf { it.coversRace }?.let {
+                    LiveHoldStop(it)
+                    return@Column
+                }
                 when (clock.phase) {
-                    RaceClockPhase.RUNNING -> Running(clock, tapped = hub.inputs.startedAt != null, actions)
+                    RaceClockPhase.RUNNING -> Running(hub, clock, actions, onPickTime)
                     else -> BeforeStart(hub, clock, actions, onPickTime)
                 }
                 ScreenOnRow(screenOn) { screenOn = it }
@@ -90,7 +102,8 @@ internal fun LiveRaceDay(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (clock.phase != RaceClockPhase.RUNNING) {
-                    DayCard(hub.week.week.days.last(), actions.onTick)
+                    val day = hub.week.week.days.last()
+                    DayCard(day, hub.sessions[day.date].orEmpty(), actions.onTick)
                 }
             }
         }
@@ -128,7 +141,11 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
 
         else -> {
             val first = pacing.splits.firstOrNull { it.index == FIRST_SPLIT } ?: pacing.splits.first()
-            Medium(stringResource(R.string.raceday_target), pacing.targetText, pacing.averagePaceText)
+            Medium(
+                stringResource(R.string.raceday_target),
+                pacing.targetText,
+                "${targetSource(hub.target, pacing)} · ${pacing.averagePaceText}"
+            )
             Medium(
                 stringResource(R.string.raceday_split_by, first.label, paceUnit(pacing.averagePaceText)),
                 first.cumulativeText,
@@ -157,8 +174,17 @@ private const val FIRST_SPLIT = 5
 private fun paceUnit(pace: String): String = pace.substringAfterLast('/')
 
 @Composable
-private fun ColumnScope.Running(clock: RaceClock, tapped: Boolean, actions: RaceDayActions) {
-    Big(label = stringResource(R.string.raceday_elapsed), value = clock.elapsedText.orEmpty())
+private fun ColumnScope.Running(hub: RaceHub.Ahead, clock: RaceClock, actions: RaceDayActions, onPickTime: () -> Unit) {
+    var correcting by remember { mutableStateOf(false) }
+    Column {
+        Big(label = stringResource(R.string.raceday_elapsed), value = clock.elapsedText.orEmpty())
+        hub.pacing?.takeUnless { it.byEffort }?.let { pacing ->
+            Text(
+                text = stringResource(R.string.raceday_pacing_for, pacing.targetText, targetSource(hub.target, pacing)),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    }
     val fuel = clock.nextFuel
     if (fuel != null) {
         val at = clock.nextFuelAtText.orEmpty()
@@ -174,20 +200,61 @@ private fun ColumnScope.Running(clock: RaceClock, tapped: Boolean, actions: Race
         onClick = actions.onFinish,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag(RaceTags.DAY_FINISH)
     )
-    if (tapped) {
-        LinkButton(
-            text = stringResource(R.string.raceday_undo_start),
-            onClick = actions.onUndoStart,
-            modifier = Modifier.testTag(RaceTags.DAY_UNDO_START)
-        )
-    } else {
-        // Counting from the planned start: a late gun is corrected with one tap.
-        LinkButton(
-            text = stringResource(R.string.raceday_start_now),
-            onClick = actions.onStart,
-            modifier = Modifier.testTag(RaceTags.DAY_START)
-        )
-    }
+    // Behind a question: one wrong tap must not wipe the race time.
+    LinkButton(
+        text = stringResource(R.string.raceday_correct),
+        onClick = { correcting = true },
+        modifier = Modifier.testTag(RaceTags.DAY_CORRECT)
+    )
+    if (correcting) CorrectStartDialog(hub, clock, actions, onPickTime, onDismiss = { correcting = false })
+}
+
+/** Ways to put the start right; nothing changes until one is chosen. */
+@Composable
+private fun CorrectStartDialog(
+    hub: RaceHub.Ahead,
+    clock: RaceClock,
+    actions: RaceDayActions,
+    onPickTime: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val planned = startTimeText(hub.inputs.startTime)
+    AlertDialog(
+        modifier = Modifier.dialogTags(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.raceday_correct)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.raceday_correct_message, clock.elapsedText.orEmpty()))
+                StrideTextButton(
+                    text = stringResource(R.string.raceday_correct_type),
+                    onClick = {
+                        onDismiss()
+                        onPickTime()
+                    }
+                )
+                // Only when the clock runs from a tap: otherwise it already counts from the planned start.
+                if (planned != null && hub.inputs.startedAt != null) {
+                    StrideTextButton(
+                        text = stringResource(R.string.raceday_correct_planned, planned),
+                        onClick = {
+                            actions.onUndoStart()
+                            onDismiss()
+                        }
+                    )
+                }
+                StrideTextButton(
+                    text = stringResource(R.string.raceday_start_now),
+                    modifier = Modifier.testTag(RaceTags.DAY_START),
+                    onClick = {
+                        actions.onStart()
+                        onDismiss()
+                    }
+                )
+            }
+        },
+        confirmButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
 }
 
 @Composable

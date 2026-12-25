@@ -17,12 +17,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,13 +45,13 @@ import kotlinx.coroutines.launch
 import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
-import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.StrideTone
@@ -58,6 +60,7 @@ import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.model.UnitSystem
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanRoute
+import org.stride.core.shared.race.CockpitGoal
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.HeatStatus
 import org.stride.core.shared.race.HeatView
@@ -65,8 +68,11 @@ import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceDaySplit
 import org.stride.core.shared.race.RaceSplits
+import org.stride.core.shared.race.RaceTarget
+import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.R as CoreUiR
 
 class PacingActions(
     val onRetry: () -> Unit = {},
@@ -148,6 +154,16 @@ fun PacingScreen(state: PacingUiState, actions: PacingActions, onBack: () -> Uni
 
 @Composable
 private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActions) {
+    if (hub.halted) {
+        HealthStop()
+        return
+    }
+    val hold = hub.hold
+    if (hold?.coversRace == true) {
+        HoldStop(hold)
+        return
+    }
+    hold?.let { HoldNotice(it) }
     val model = hub.pacing
     TargetHero(hub, model, actions)
     (hub.outcome as? RaceDayOutcome.Invalid)?.let { BodyText(it.message, muted = false) }
@@ -197,6 +213,14 @@ private const val GENERAL_NOTE = "general"
 private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: PacingActions) {
     val haptics = rememberStrideHaptics()
     val ready = hub.inputs.splitsReady
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) {
+        FastGoalDialog(
+            goal = hub.cockpit.goal,
+            onUse = { actions.onTarget(hub.cockpit.goal.timeSec) },
+            onDismiss = { confirming = false }
+        )
+    }
     StrideHero(
         modifier = Modifier.testTag(RaceTags.PACING_TARGET),
         tone = if (model?.byEffort == true) HeroTone.Stop else HeroTone.Go,
@@ -208,9 +232,14 @@ private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: Pacing
         },
         supporting = when {
             model == null -> stringResource(R.string.pacing_no_target)
+
             model.byEffort -> stringResource(R.string.pacing_too_hot)
-            hub.cockpit.prediction != null -> stringResource(R.string.pacing_predicted, hub.cockpit.prediction?.rangeText.orEmpty())
-            else -> stringResource(R.string.pacing_no_prediction)
+
+            else -> listOfNotNull(
+                hub.target?.let { pacedFor(it, hub.cockpit.goal.timeText.orEmpty()) },
+                hub.cockpit.prediction?.let { stringResource(R.string.pacing_predicted, it.rangeText) }
+                    ?: stringResource(R.string.pacing_no_prediction)
+            ).joinToString(" ")
         },
         number = if (model == null || model.byEffort) null else ({ HeroNumber(value = model.targetText) }),
         actions = if (model == null || model.byEffort) {
@@ -235,17 +264,60 @@ private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: Pacing
                 }
                 val goal = hub.cockpit.goal.timeSec
                 val likely = hub.cockpit.prediction?.medianSec
-                if (goal != null && hub.inputs.targetSec != null) {
-                    HeroStep(stringResource(R.string.pacing_use_goal), null, "pacing.target.goal") { actions.onTarget(null) }
+                val tooFast = hub.target?.goalTooFast == true
+                // Null is the default: the goal, or the likely time while the goal is too fast.
+                if (goal != null && hub.target?.source != RaceTargetSource.GOAL) {
+                    HeroStep(stringResource(R.string.pacing_use_goal), null, RaceTags.PACING_USE_GOAL) {
+                        if (tooFast) confirming = true else actions.onTarget(null)
+                    }
                 }
-                if (likely != null && goal != null) {
-                    HeroStep(stringResource(R.string.pacing_use_prediction), null, "pacing.target.prediction") { actions.onTarget(likely) }
+                if (likely != null && goal != null && hub.target?.source != RaceTargetSource.PREDICTION) {
+                    HeroStep(stringResource(R.string.pacing_use_prediction), null, "pacing.target.prediction") {
+                        actions.onTarget(likely.takeUnless { tooFast })
+                    }
                 }
             }
         }
     ) {
         if (model != null && ready) Text(text = stringResource(R.string.pacing_saved), style = MaterialTheme.typography.labelLarge)
     }
+}
+
+/** Which time the splits are for. */
+@Composable
+private fun pacedFor(target: RaceTarget, goalText: String): String = when (target.source) {
+    RaceTargetSource.GOAL ->
+        if (target.goalTooFast) stringResource(R.string.pacing_from_goal_fast, goalText) else stringResource(R.string.pacing_from_goal)
+
+    RaceTargetSource.PREDICTION -> if (target.goalTooFast) {
+        stringResource(R.string.pacing_from_prediction_fast, goalText)
+    } else {
+        stringResource(R.string.pacing_from_prediction)
+    }
+
+    RaceTargetSource.CHOSEN -> stringResource(R.string.pacing_from_chosen)
+}
+
+/** A goal rated too fast is only raced on purpose. */
+@Composable
+private fun FastGoalDialog(goal: CockpitGoal, onUse: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        modifier = Modifier.dialogTags(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pacing_goal_confirm, goal.timeText.orEmpty())) },
+        text = { Text(stringResource(R.string.pacing_goal_confirm_message, goal.gapText ?: goal.ratingText)) },
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(R.string.pacing_use_goal),
+                modifier = Modifier.testTag(RaceTags.PACING_USE_GOAL + ".confirm"),
+                onClick = {
+                    onUse()
+                    onDismiss()
+                }
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
 }
 
 @Composable

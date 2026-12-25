@@ -27,7 +27,7 @@ class RaceClockTest {
     @Test
     fun countsDownThenUpThenStops() {
         assertEquals(RaceClockPhase.UNSET, RaceClocks.at(null, START, pacing, fuel).phase)
-        assertEquals("1h 12m", at(-72 * 60).toStartText)
+        assertEquals("1 h 12 min", at(-72 * 60).toStartText)
         assertEquals("1 min", at(-1).toStartText)
         assertEquals("0:00", at(0).elapsedText)
         assertEquals("1:04:31", at(3871).elapsedText)
@@ -39,7 +39,7 @@ class RaceClockTest {
         assertEquals("30 min", at(0).nextFuelInText)
         assertEquals("30 min", at(0).nextFuelAtText)
         assertEquals("now", at(30 * 60 + 60).nextFuelInText, "a serving stays up for a moment after it was due")
-        assertEquals("1h 0m", at(32 * 60).nextFuelAtText)
+        assertEquals("1 h", at(32 * 60).nextFuelAtText)
         assertNull(at(63 * 60).nextFuel)
         assertEquals("1", assertNotNull(at(0).nextSplit).label)
         assertEquals("2", assertNotNull(at(pacing.splits[0].cumulativeSec.toLong() + 1).nextSplit).label)

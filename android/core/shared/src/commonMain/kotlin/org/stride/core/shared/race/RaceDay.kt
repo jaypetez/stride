@@ -225,7 +225,7 @@ object RaceDays {
                 add(CockpitNote("too_hot", "It is too hot to race for a time. Run by feel, walk when you need to, and stay cool."))
 
             added >= 1 -> add(
-                CockpitNote("slowed_for_heat", "The splits are ${RaceText.time(added)} slower than your goal to allow for the heat.")
+                CockpitNote("slowed_for_heat", "The splits are ${RaceText.time(added)} slower than your target to allow for the heat.")
             )
         }
         add(CockpitNote("general", "General information, not medical advice. Slow down or stop if you feel unwell."))

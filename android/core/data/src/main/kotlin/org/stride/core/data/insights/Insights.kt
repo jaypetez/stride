@@ -363,8 +363,8 @@ class InsightsRepository @Inject constructor(
     }
 
     /**
-     * The days from [from] through [to] whose readiness was low, from the stored rows as they stand (the recovery block
-     * after a race holds those days). At most a recovery block long, so a query per day is fine.
+     * The days from [from] through [to] whose readiness (v2, as Today shows it) was low, from the stored rows as they
+     * stand (the recovery block after a race holds those days). At most a recovery block long, so a query per day is fine.
      */
     suspend fun lowReadinessDays(from: LocalDate, to: LocalDate): List<String> = withContext(dispatcher) {
         val db = holder.db
