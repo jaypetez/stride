@@ -3110,6 +3110,43 @@ function readinessV2File(now: string): GoldenFile {
       { asOf, days: [], loads: loads(), form: { tsb: -35, acwrFlag: 'very_high' } },
     ],
   );
+  /** The watch last synced `n` days ago. */
+  const stopped = (n: number, last: Array<Partial<RecoveryDay>> = []) => days(last).slice(n);
+  const fine = [report(0, 4, 2, 2)];
+  inputs.push(
+    [
+      'no sync since yesterday -> no reading from today, never the all-clear',
+      { ...steady, days: stopped(1) },
+    ],
+    [
+      'no sync since yesterday, feeling fine -> still no reading from today',
+      { ...steady, days: stopped(1), selfReports: fine },
+    ],
+    [
+      "last night's sleep is in before today's resting HR -> ready",
+      { ...steady, days: days([{ restingHr: null, hrvMs: null }]) },
+    ],
+    [
+      'today holds a row without values -> no reading from today',
+      { ...steady, days: days([{ restingHr: null, hrvMs: null, sleepHours: null }]) },
+    ],
+    [
+      'no sync for 3 days, resting HR raised before -> ease as ever',
+      { ...steady, days: stopped(3, bad(5, { restingHr: 62 })) },
+    ],
+    [
+      'no sync since yesterday, HRV low before -> watch as ever',
+      { ...steady, days: stopped(1, bad(7, { hrvMs: 40 })) },
+    ],
+    [
+      'no wearable, feeling fine -> ready on the self-report and load',
+      { ...steady, days: [], selfReports: fine },
+    ],
+    [
+      'no sync for over a week, feeling fine -> as without a wearable',
+      { ...steady, days: stopped(8), selfReports: fine },
+    ],
+  );
   for (const [name, input] of inputs) {
     run(cases, name, 'readinessV2', { ...input }, (i) => readinessV2(i as ReadinessV2Input));
   }
@@ -3174,7 +3211,7 @@ function readinessV2File(now: string): GoldenFile {
     notes: [
       'Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).',
       'Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.',
-      'Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease), poor form with a high load ratio by the points of readiness v1 (ease; needs a judged resting HR), one other strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
+      'Rules in order: illness, clear self-report, two or more strained, resting HR strained alone (ease), poor form with a high load ratio by the points of readiness v1 (ease; needs a judged resting HR), one other strained (watch), all normal but no resting HR, HRV or sleep dated asOf while one of them is judged (unknown), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
     ],
     cases,
   };

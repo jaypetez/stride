@@ -183,6 +183,9 @@ enum class ReadinessRule {
     @SerialName("one_signal")
     ONE_SIGNAL,
 
+    @SerialName("no_reading_today")
+    NO_READING_TODAY,
+
     @SerialName("all_normal")
     ALL_NORMAL,
 
@@ -228,6 +231,8 @@ data class ReadinessV2Input(
 // --- Helpers ---
 
 private const val NO_DATA_WORD = "Not enough data yet"
+private const val NO_READING_TODAY =
+    "Stride has no resting heart rate, HRV or sleep from today. Your readiness updates when today's data comes in."
 
 private fun r1(x: Double): Double = toFixed(x, 1)
 private fun r2(x: Double): Double = toFixed(x, 2)
@@ -516,6 +521,15 @@ private class Decision(
     val first: List<String> = emptyList()
 )
 
+/** Measured on [asOf] itself; a night's sleep and HRV carry the date the night ended. */
+private fun measuredOn(days: List<RecoveryDay>, asOf: String): Boolean =
+    listOf(readingsOf(days) { it.restingHr }, readingsOf(days) { it.hrvMs }, readingsOf(days) { it.sleepHours })
+        .any { readings -> readings.any { it.date == asOf } }
+
+/** Nothing is out, but only because of a resting HR, HRV or sleep from earlier days. */
+private fun onlyOlderReadings(judged: List<ReadinessSignal>, days: List<RecoveryDay>, asOf: String): Boolean =
+    judged.any { it.id != ReadinessSignalId.LOAD && it.id != ReadinessSignalId.SELF_REPORT } && !measuredOn(days, asOf)
+
 /**
  * Readiness v2 as of [ReadinessV2Input.asOf]. The first rule that applies decides:
  *
@@ -526,8 +540,11 @@ private class Decision(
  *    on its own (it can be a sign of illness), or with a normal resting HR a poor form (TSB) together with a high load
  *    ratio (ACWR). Either of those two alone is not enough.
  * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
- * 6. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready.
- * 7. Else unknown: the plan stays as it is.
+ * 6. Nothing outside, but the resting HR, HRV or sleep that says so is all from earlier days: unknown. Old readings can
+ *    still ask for care (rules 3 to 5), they never give the all-clear.
+ * 7. Nothing outside, [READINESS_MIN_JUDGED] signals judged and one of them not load: ready. Without any known resting HR,
+ *    HRV or sleep (no wearable), how the runner feels is enough.
+ * 8. Else unknown: the plan stays as it is.
  *
  * Mirrors readiness-v2.ts#readinessV2.
  */
@@ -588,7 +605,17 @@ fun readinessV2(input: ReadinessV2Input): ReadinessV2 {
         )
 
         judged.size >= READINESS_MIN_JUDGED && judged.any { it.id != ReadinessSignalId.LOAD } ->
-            Decision(ReadinessVerdict.READY, ReadinessRule.ALL_NORMAL, "Your signals look normal. Train as planned.", judged)
+            if (onlyOlderReadings(judged, input.days, asOf)) {
+                Decision(
+                    ReadinessVerdict.UNKNOWN,
+                    ReadinessRule.NO_READING_TODAY,
+                    "No reading from today yet. Your plan stays as it is.",
+                    emptyList(),
+                    first = listOf(NO_READING_TODAY)
+                )
+            } else {
+                Decision(ReadinessVerdict.READY, ReadinessRule.ALL_NORMAL, "Your signals look normal. Train as planned.", judged)
+            }
 
         else -> Decision(
             ReadinessVerdict.UNKNOWN,

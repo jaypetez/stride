@@ -114,6 +114,22 @@ class ReadinessScreenTest {
     }
 
     @Test
+    fun beforeTheWatchHasSyncedThereIsNoAllClear() {
+        val rows = (1..45).map { DailyWellness(date = day(it), restingHr = 48 + it % 2) }
+        val loads = (1..60).map { AdaptLoadRow(day(it), 40.0, 40.0, 40.0, 0.0) }
+        fun model(wellness: List<DailyWellness>) =
+            readinessScreen(RecoveryReadiness.sources(wellness, loads, emptyList()).input(asOf))
+        val before = model(rows)
+        assertEquals(ReadinessVerdict.UNKNOWN, before.verdict)
+        assertEquals("No reading yet today", before.word)
+        assertEquals("No reading from today yet. Your plan stays as it is.", before.headline)
+        assertTrue(before.waitingForToday)
+        val after = model(rows + DailyWellness(date = asOf, sleepSec = 27_000))
+        assertEquals(ReadinessVerdict.READY, after.verdict)
+        assertFalse(after.waitingForToday)
+    }
+
+    @Test
     fun theChangeSaysWhatHappenedToTheSession() {
         val input = sources(0..2).input(asOf)
         val moved = readinessScreen(input, adaptation(WorkoutType.INTERVAL, WorkoutType.EASY, movedTo = "2026-12-12"))

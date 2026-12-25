@@ -118,6 +118,7 @@ export type ReadinessRule =
   | 'resting_hr'
   | 'form_and_load'
   | 'one_signal'
+  | 'no_reading_today'
   | 'all_normal'
   | 'not_enough_data';
 /** The illness check-in's answer (same words as `classifyIllness`). */
@@ -164,6 +165,8 @@ export interface ReadinessV2Input {
 // --- Helpers ---
 
 const NO_DATA_WORD = 'Not enough data yet';
+const NO_READING_TODAY =
+  "Stride has no resting heart rate, HRV or sleep from today. Your readiness updates when today's data comes in.";
 const r1 = (x: number): number => Number(x.toFixed(1));
 const r2 = (x: number): number => Number(x.toFixed(2));
 const popSd = (xs: number[], m: number): number => Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
@@ -480,6 +483,15 @@ const ILLNESS_HEADLINE: Record<Exclude<ReadinessIllness, 'none'>, string> = {
   cardiac: 'Do not train today. These symptoms need a clinician first.',
 };
 
+/** Measured on `asOf` itself; a night's sleep and HRV carry the date the night ended. */
+function measuredOn(days: readonly RecoveryDay[], asOf: string): boolean {
+  return [
+    readingsOf(days, (d) => d.restingHr),
+    readingsOf(days, (d) => d.hrvMs),
+    readingsOf(days, (d) => d.sleepHours),
+  ].some((readings) => readings.some((r) => r.date === asOf));
+}
+
 /**
  * Readiness v2 as of `asOf`. The first rule that applies decides:
  *
@@ -490,8 +502,11 @@ const ILLNESS_HEADLINE: Record<Exclude<ReadinessIllness, 'none'>, string> = {
  *    a raised resting HR on its own (it can be a sign of illness), or with a normal resting HR a
  *    poor form (TSB) together with a high load ratio (ACWR). Either of those two alone is not enough.
  * 5. Exactly one other signal: watch. The session stays; one odd reading is often noise.
- * 6. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
- * 7. Else unknown: the plan stays as it is.
+ * 6. Nothing outside, but the resting HR, HRV or sleep that says so is all from earlier days: unknown.
+ *    Old readings can still ask for care (rules 3 to 5), they never give the all-clear.
+ * 7. Nothing outside, {@link READINESS_MIN_JUDGED} signals judged and one of them not load: ready.
+ *    Without any known resting HR, HRV or sleep (no wearable), how the runner feels is enough.
+ * 8. Else unknown: the plan stays as it is.
  */
 export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
   const asOf = toDateKey(input.asOf);
@@ -556,6 +571,11 @@ export function readinessV2(input: ReadinessV2Input): ReadinessV2 {
     return result('watch', 'one_signal', headline, strained);
   }
   if (judged.length >= READINESS_MIN_JUDGED && judged.some((s) => s.id !== 'load')) {
+    const body = judged.some((s) => s.id !== 'load' && s.id !== 'self_report');
+    if (body && !measuredOn(input.days, asOf)) {
+      const headline = 'No reading from today yet. Your plan stays as it is.';
+      return result('unknown', 'no_reading_today', headline, [], [NO_READING_TODAY]);
+    }
     return result('ready', 'all_normal', 'Your signals look normal. Train as planned.', judged);
   }
   return result(

@@ -138,6 +138,23 @@ describe('readiness v2 rules', () => {
     expect(readinessV2({ asOf: ASOF, days: [], loads: loads() }).verdict).toBe('unknown');
   });
 
+  it('gives the all-clear only with a reading from today', () => {
+    const fine = [report(5, 1, 1)];
+    for (const gap of [1, 2, 6]) {
+      for (const selfReports of [[], fine]) {
+        const r = judge({ days: history().slice(gap), selfReports });
+        expect(r).toMatchObject({ verdict: 'unknown', rule: 'no_reading_today', strained: 0 });
+      }
+    }
+    // Any one of the three is enough, a night by the day it ended.
+    for (const today of [{ restingHr: 50 }, { hrvMs: 60 }, { sleepHours: 7.5 }]) {
+      const days = [{ date: ASOF, ...today }, ...history().slice(1)];
+      expect(judge({ days }).verdict).toBe('ready');
+    }
+    // Without a wearable, how the runner feels is enough, as before.
+    expect(judge({ days: [], selfReports: fine }).verdict).toBe('ready');
+  });
+
   it('counts load once: a high week alone is one signal', () => {
     expect(judge({ loads: loads(5) }).strained).toBe(1);
   });
@@ -327,6 +344,29 @@ describe('never less careful than readiness v1', () => {
     'REEEQEL',
     'RQRQRQL',
   ];
+
+  it('a missing reading from today only ever takes the all-clear away, over the whole v1 grid', () => {
+    const rules = new Set<string>();
+    for (const { at, base } of HEARTS) {
+      const today = base.some((d) => d.date === ASOF);
+      for (const form of FORMS) {
+        for (const [body, rest] of others) {
+          const days = base.map((d) => ({ ...d, ...body }));
+          const v2 = readinessV2({ asOf: ASOF, days, loads: loads(), ...rest, form });
+          const where = `${at} ${form.tsb} ${form.acwrFlag} ${v2.rule}`;
+          rules.add(v2.rule);
+          const care = v2.strained > 0 || v2.backOff || rest.illness !== undefined;
+          // Anything that asks for care wins over the missing reading.
+          if (care !== (v2.verdict === 'ease' || v2.verdict === 'watch')) expect.fail(where);
+          const body3 = v2.signals.slice(0, 3).some((s) => s.status !== 'no_data');
+          if (v2.verdict === 'ready' && body3 && !today) expect.fail(where);
+          if (v2.rule === 'no_reading_today' && (today || !body3)) expect.fail(where);
+        }
+      }
+    }
+    expect(rules).toContain('no_reading_today');
+    expect(rules).toContain('all_normal');
+  }, 30_000);
 
   it('every day v1 calls low for the plan is low in v2, over the whole v1 grid', () => {
     let low = 0;
