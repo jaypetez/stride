@@ -75,7 +75,13 @@ class SelfReportDemoRows @Inject constructor() : DemoRows {
             target.db.selfReportDao().upsert(
                 SelfReportEntity(
                     date = day.toString(),
-                    energy = if (score >= GOOD_NIGHT) 4 else if (score >= FAIR_NIGHT) 3 else 2,
+                    energy = if (score >= GOOD_NIGHT) {
+                        4
+                    } else if (score >= FAIR_NIGHT) {
+                        3
+                    } else {
+                        2
+                    },
                     soreness = if (day.minusDays(1) in longDays) 3 else 2,
                     stress = if (score >= FAIR_NIGHT) 2 else 3,
                     recordedAt = "${day}T07:00:00Z"
