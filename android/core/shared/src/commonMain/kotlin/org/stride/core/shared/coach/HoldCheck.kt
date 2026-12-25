@@ -91,8 +91,10 @@ private class HoldWords(terms: String) {
 }
 
 private val EASY_WORDS = HoldWords(HARD)
-private val EASY_NEGATED_RUN = Regex("""\b(?:do not|don't|should not|never|avoid|not) (?:run|running|train|training|""" +
-    """go) (?=(?:$HARD)(?![\w-]))""")
+private val EASY_NEGATED_RUN = Regex(
+    """\b(?:do not|don't|should not|never|avoid|not) (?:run|running|train|training|""" +
+        """go) (?=(?:$HARD)(?![\w-]))"""
+)
 private val REST_WORDS = HoldWords("$HARD|$TRAINING")
 
 /** "Do not run hard" leaves an easy run open, which a rest day does not. */
@@ -111,7 +113,7 @@ private val YES_START = Regex(YES)
 private val ENGLISH_WORD = Regex(ENGLISH)
 private val RACE_DATE = Regex(DATE_OF_RACE)
 private val CLAUSES = Regex(CLAUSE_END)
-private val CLOCK = Regex(CLOCK_TIME)
+private val PACE_CLOCK = Regex(CLOCK_TIME)
 private val SENTENCES = Regex("""(?<=[.!?])\s+|\n""")
 private val MARKUP = Regex("""[*_`#>]""")
 private val BULLET = Regex("""^(?:[-•]|\d+[.)]) """)
@@ -119,12 +121,12 @@ private val SPACES = Regex("""\s+""")
 
 /** The fastest easy pace of [paces] in seconds; null when it holds none. */
 private fun fastestEasy(paces: PaceFacts?): Int? =
-    paces?.paces?.firstOrNull { it.zone == "E" }?.let { easy -> CLOCK.findAll(easy.pace).minOfOrNull(::seconds) }
+    paces?.paces?.firstOrNull { it.zone == "E" }?.let { easy -> PACE_CLOCK.findAll(easy.pace).minOfOrNull(::seconds) }
 
 private fun seconds(clock: MatchResult): Int = clock.groupValues[1].toInt() * 60 + clock.groupValues[2].toInt()
 
 /** Whether [text] quotes a pace, so [keepsToLimit] needs the easy one. */
-fun quotesPace(text: String): Boolean = CLOCK.containsMatchIn(text)
+fun quotesPace(text: String): Boolean = PACE_CLOCK.containsMatchIn(text)
 
 /**
  * Whether every sentence of [reply] keeps to [limit]: no training on a rest day, nothing harder than easy on an easy one.
@@ -159,7 +161,7 @@ private fun clauseKeeps(clause: String, limit: TrainingLimit, fastestEasy: Int?,
         left = left.replace(words.negated) { if (saysNo(it, left, limit)) "" else it.value }
     }
     if (words.term.containsMatchIn(left)) return false
-    return CLOCK.findAll(left).all { fastestEasy != null && seconds(it) >= fastestEasy }
+    return PACE_CLOCK.findAll(left).all { fastestEasy != null && seconds(it) >= fastestEasy }
 }
 
 private fun saysNo(match: MatchResult, clause: String, limit: TrainingLimit): Boolean =

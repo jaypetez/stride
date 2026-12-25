@@ -157,7 +157,7 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         demoStore.edit { it.clear() }
     }
 
-    private fun conversation(p: Preferences) = 
+    private fun conversation(p: Preferences) =
         ChatConversation(turns = decode(p[TURNS]), haltedOn = p[HALTED_ON], haltedAfter = p[HALTED_AFTER])
 
     private fun decode(json: String?): List<ChatTurn> = try {
