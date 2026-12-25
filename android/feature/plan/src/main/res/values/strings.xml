@@ -67,7 +67,10 @@
     <string name="plan_build_seed">Lately you run %1$s a week, %2$s at the longest. The plan starts there.</string>
     <string name="plan_build_no_seed">There are not enough recent runs to go by, so the plan starts gently.</string>
     <string name="plan_run_days">Running days a week</string>
-    <string name="plan_run_days_option">%1$d days a week</string>
+    <plurals name="plan_run_days_option">
+        <item quantity="one">%1$d day a week</item>
+        <item quantity="other">%1$d days a week</item>
+    </plurals>
     <string name="plan_long_run_day">Day of your long run</string>
     <string name="plan_availability_hint">There is always a rest day, and never two hard days in a row.</string>
     <string name="plan_create">Build my plan</string>
@@ -288,7 +291,10 @@
         <item quantity="one">And %1$d more week</item>
         <item quantity="other">And %1$d more weeks</item>
     </plurals>
-    <string name="plan_preview_all_days">Show all %1$d days</string>
+    <plurals name="plan_preview_all_days">
+        <item quantity="one">Show %1$d day</item>
+        <item quantity="other">Show all %1$d days</item>
+    </plurals>
     <string name="plan_preview_apply">Change my plan</string>
     <string name="plan_preview_apply_eased">Change it, with the easing</string>
     <string name="plan_moved_until_rebuild">If you rebuild your plan later, this run goes back to its usual day. Days off and races stay.</string>

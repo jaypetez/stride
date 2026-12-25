@@ -127,7 +127,10 @@
     <string name="checkin_pain_defer">Rest first</string>
     <string name="checkin_pain_stop">Stop running for now</string>
     <string name="checkin_pain_recheck">Check in again on %1$s</string>
-    <string name="checkin_pain_more">And %1$d more days</string>
+    <plurals name="checkin_pain_more">
+        <item quantity="one">And %1$d more day</item>
+        <item quantity="other">And %1$d more days</item>
+    </plurals>
     <string name="checkin_pain_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the advice for the plan as it is now.</string>
     <string name="checkin_pain_again">Answer again</string>
     <string name="checkin_pain_apply">Change my plan</string>

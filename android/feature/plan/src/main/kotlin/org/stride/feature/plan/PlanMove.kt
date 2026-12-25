@@ -173,8 +173,8 @@ private fun MoveRow(
     target: Boolean,
     enabled: Boolean,
     onMove: (String) -> Unit,
-    handle: Modifier,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    handle: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val date = LocalDate.parse(day.date)

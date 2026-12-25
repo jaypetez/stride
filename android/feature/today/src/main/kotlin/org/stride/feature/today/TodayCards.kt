@@ -147,8 +147,7 @@ internal fun FeelCard(
         AnimatedContent(
             targetState = report?.takeIf { !editing },
             transitionSpec = { fadeIn(motion.effects()) togetherWith fadeOut(motion.effects()) },
-            contentKey = { it == null },
-            label = "feel"
+            contentKey = { it == null }
         ) { answered ->
             if (answered == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

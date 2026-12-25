@@ -67,14 +67,20 @@
     <string name="session_shorten_tile_hint">Short on time?</string>
     <string name="session_shorten_title">How long do you have?</string>
     <string name="session_shorten_hint">The key part stays for as long as it fits.</string>
-    <string name="session_shorten_to">%1$d minutes</string>
+    <plurals name="session_shorten_to">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
     <string name="session_move_lost">If your plan is rebuilt later, this move is lost.</string>
     <string name="session_edit_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the change on the plan as it is now.</string>
     <string name="session_edit_checking">Checking it against your plan…</string>
     <string name="session_edit_fits">It fits</string>
     <string name="session_edit_adjusted">It fits, with some easing</string>
     <string name="session_edit_refused">That does not fit</string>
-    <string name="session_edit_more">And %1$d more days</string>
+    <plurals name="session_edit_more">
+        <item quantity="one">And %1$d more day</item>
+        <item quantity="other">And %1$d more days</item>
+    </plurals>
     <string name="session_edit_apply">Change my plan</string>
     <string name="session_edit_apply_eased">Change it, with the easing</string>
     <string name="session_edit_cancel">Keep my plan</string>

@@ -1,5 +1,7 @@
 package org.stride.feature.debug
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.PI
@@ -15,7 +17,7 @@ import org.stride.core.database.entity.TimeTrialEntity
 import org.stride.core.science.plan.RACE_CHECKLIST
 
 /** What the loaded athlete typed in about racing: the marathon's plan and checklist, an old time trial, one hot race. */
-class ScenarioRaceRows @Inject constructor() : DemoRows {
+class ScenarioRaceRows @Inject constructor(@ApplicationContext private val context: Context) : DemoRows {
     override suspend fun load(target: DemoTarget) {
         val scenario = DemoScenario.of(target.scenario)?.takeIf { it != DemoScenario.NEW_USER } ?: return
         val today = target.today
@@ -70,7 +72,7 @@ class ScenarioRaceRows @Inject constructor() : DemoRows {
             val done = minOf(race.minusDays(it.daysBefore.toLong()), today.minusDays(1))
             RaceChecklistEntity(race.toString(), it.id, doneAt = "${done}T19:00:00Z")
         }
-        return ticked + RaceChecklistEntity(race.toString(), "own-demo-friends", text = "Tell friends where to cheer", daysBefore = 2)
+        return ticked + RaceChecklistEntity(race.toString(), "own-demo-friends", text = context.getString(R.string.debug_demo_own_item), daysBefore = 2)
     }
 
     private companion object {

@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -164,7 +165,7 @@ class ScenarioIsolationTest {
             assertTrue(target.db === holder.db && target.db.activityDao().count() > 0, "rows come after the activities")
             rowsSeen += target.scenario
         }
-        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows())
+        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows(context))
         val demo =
             DemoMode(context, holder, prefs, clock, recomputer, Dispatchers.IO, setOf(rows) + realRows, Optional.of(scenarios))
         val switch = DemoSwitch(demo, scenarios, overlay, scope)
@@ -309,9 +310,11 @@ class ScenarioIsolationTest {
         // A race verdict and a marked session are answers to a question the demo leaves open.
         val open = setOf("race_override", "plan_progress_override")
 
-        fun contents(): Map<String, List<List<String?>>> = (StoredTables.TYPED - open).associateWith { table ->
-            env.holder.db.query("SELECT * FROM `$table`", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) }
+        suspend fun contents(): Map<String, List<List<String?>>> = withContext(Dispatchers.IO) {
+            (StoredTables.TYPED - open).associateWith { table ->
+                env.holder.db.query("SELECT * FROM `$table`", null).use { c ->
+                    buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) }
+                }
             }
         }
         env.enter(DemoScenario.LOADED)

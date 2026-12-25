@@ -176,7 +176,7 @@ private fun PreviewDays(preview: PlanEditPreview) {
         shown.forEach { ChangedDay(Format.day(it.date), it.before, it.after, reason = it.reason.takeIf { eased }) }
         if (!all && preview.changes.size > SHOWN_DAYS) {
             StrideTextButton(
-                text = stringResource(R.string.plan_preview_all_days, preview.changes.size),
+                text = pluralStringResource(R.plurals.plan_preview_all_days, preview.changes.size, preview.changes.size),
                 onClick = { all = true },
                 modifier = Modifier.testTag("plan.preview.all")
             )

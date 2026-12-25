@@ -23,4 +23,5 @@
     <string name="debug_demo_new_user_about">Three weeks of data, no plan yet.</string>
     <string name="debug_demo_plan_finished">Plan finished</string>
     <string name="debug_demo_plan_finished_about">The marathon was five days ago. Recovery now.</string>
+    <string name="debug_demo_own_item">Tell friends where to cheer</string>
 </resources>
