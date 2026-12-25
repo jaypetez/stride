@@ -83,9 +83,7 @@ fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDis
 /**
  * The check-in body: the neck-check questions as one radio group, then what the check-in changed and why. A cardiac
  * red flag replaces everything with the safety message: no plan, no answers and no way to carry on, only Close.
- * The plan is never changed here; the answer holds for today. With [body] the sheet also asks about pain and energy; a
- * red flag in either check-in leaves only
- * its message.
+ * The answer is kept on this phone for as long as it counts ([CheckInHoldCard] shows it).
  */
 @Composable
 fun CheckInContent(
@@ -170,7 +168,7 @@ fun CheckInContent(
             outcome != null -> CheckInResult(outcome)
         }
         Text(
-            text = stringResource(R.string.checkin_not_saved),
+            text = stringResource(R.string.checkin_saved),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -186,6 +184,7 @@ private fun SafetyMessage(messages: List<String>) {
             .testTag(TestTags.CHECK_IN_STOP)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
     ) {
+        Emergency()
         messages.forEach { reason ->
             Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }

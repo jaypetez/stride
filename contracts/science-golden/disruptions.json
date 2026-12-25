@@ -1540,7 +1540,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (35 min), 6.0 km",
+            "after": "Easy run (31 min), 5.4 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
             "reason": "Deload week after repeated low readiness."
@@ -1561,7 +1561,7 @@
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
-          {"km": 24.021, "quality": 0, "tss": 109, "weekNumber": 2},
+          {"km": 23.421, "quality": 0, "tss": 106, "weekNumber": 2},
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
           {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
         ]

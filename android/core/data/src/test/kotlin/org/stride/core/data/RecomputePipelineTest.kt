@@ -148,7 +148,7 @@ class RecomputePipelineTest {
 
     /** RACE-024: Garmin resting HR feeds readiness; an elevated reading downgrades the on-device suggestion. */
     @Test
-    fun elevatedGarminRestingHrWithLowHrvDowngradesNextWorkoutButNotAlone() = runTest(UnconfinedTestDispatcher()) {
+    fun elevatedGarminRestingHrDowngradesNextWorkoutButLowHrvAloneDoesNot() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
         val insights = env.insights(UnconfinedTestDispatcher(testScheduler))
@@ -163,13 +163,14 @@ class RecomputePipelineTest {
         val today = env.clock.today()
         val baseline = assertNotNull(rhr.trend.baseline)
         val sick = (0L..2L).map { DailyWellness(date = today.minusDays(it).toString(), restingHr = (baseline + 15).toInt()) }
-        env.db.wellnessDao().upsert(sick.map { it.toEntity() })
-        // Resting HR alone: readiness v2 watches, and the suggestion stays.
+        env.db.wellnessDao().upsert(sick.map { it.copy(restingHr = baseline.toInt(), hrvLastNightMs = 25.0).toEntity() })
+        // HRV alone: readiness v2 watches, and the suggestion stays.
         val watched = insights.today()
         assertEquals(ReadinessVerdict.WATCH, readinessV2(watched.readinessInput).verdict)
         assertEquals(watched.suggestedWorkout, watched.nextWorkout)
 
-        env.db.wellnessDao().upsert(sick.map { it.copy(hrvLastNightMs = 25.0).toEntity() })
+        // A raised resting HR alone eases, as readiness v1 did.
+        env.db.wellnessDao().upsert(sick.map { it.toEntity() })
         val after = insights.today()
         assertEquals(ReadinessVerdict.EASE, readinessV2(after.readinessInput).verdict)
         val ready = assertNotNull(after.readiness)

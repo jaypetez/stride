@@ -46,6 +46,14 @@ object TestTags {
     const val CHECK_IN_STOP = "checkin.stop"
     const val CHECK_IN_CLOSE = "checkin.close"
 
+    // The card for a check-in that still holds.
+    const val CHECK_IN_HOLD = "checkin.hold"
+    const val CHECK_IN_CLEARED = "checkin.hold.cleared"
+    const val CHECK_IN_TAKE_BACK = "checkin.hold.takeback"
+    const val CHECK_IN_DELETE = "checkin.hold.delete"
+    const val CHECK_IN_CONFIRM = "checkin.hold.confirm"
+    const val CHECK_IN_AGAIN = "checkin.hold.again"
+
     // Plan.
     const val PLAN_SCREEN = "plan.screen"
     const val PLAN_MESSAGE = "plan.message"

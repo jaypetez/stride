@@ -56,11 +56,13 @@ import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.wellness.ReadinessForm
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.race.toVdotInput
+import org.stride.core.shared.today.CheckInHold
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
 @Serializable
@@ -268,8 +270,19 @@ object PlanAdapt {
         return ManualReplan.Replanned(next.copy(log = log.copy(lastChange = change).withMoved(emptyList())), change)
     }
 
-    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. */
-    fun view(stored: AdaptPlan, inputs: AdaptInputs, note: String?, today: String, nowIso: String): TodayAdaptation {
+    /**
+     * Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. [hold] is
+     * the kept check-in [note] stands for: with it the illness days count from the answer, not from [today] (#1134).
+     */
+    @Suppress("LongParameterList") // the loop's state, passed explicitly
+    fun view(
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        note: String?,
+        today: String,
+        nowIso: String,
+        hold: CheckInHold? = null
+    ): TodayAdaptation {
         val log = stored.log
         val settled = ((log?.applied ?: emptyList()) + (log?.dismissed ?: emptyList())).mapNotNull(::gapOfKey)
         return adaptPlanForToday(
@@ -286,7 +299,9 @@ object PlanAdapt {
                 readiness = inputs.readiness,
                 resolved = inputs.resolved,
                 flags = readinessFlags(inputs.wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
-                settledGaps = settled
+                settledGaps = settled,
+                sickSince = hold?.since,
+                symptomFreeSince = hold?.answeredOn
             )
         )
     }
@@ -317,12 +332,18 @@ object PlanAdapt {
     /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
     private fun todayReadiness(series: List<AdaptLoadRow>, wellness: List<WellnessDay>, today: String): Readiness? {
         if (wellness.isEmpty()) return null
+        val form = readinessForm(series, today)
+        return readiness(restingHrTrend(wellness, today), tsb = form.tsb, acwrFlag = form.acwrFlag)
+    }
+
+    /** Form and load ratio on [today] from the whole total-load series: what both readiness versions read. */
+    internal fun readinessForm(series: List<AdaptLoadRow>, today: String): ReadinessForm {
         // Today's TSB, with the rest days since the last recompute carried forward (#916).
         val latest = series.lastOrNull { it.date <= today }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         val loads = series.filter { it.load > 0 }
             .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
         val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today)).lastOrNull()
-        return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
+        return ReadinessForm(tsb = latest?.tsb, acwrFlag = acwr?.flag)
     }
 
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */

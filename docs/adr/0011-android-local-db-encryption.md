@@ -75,6 +75,15 @@ Rationale:
   Moving to SQLCipher later means a new ADR that supersedes this one and a
   plaintext-to-encrypted migration.
 
+## Health check-in note (#1134, #1135)
+
+Since the Android revamp the phone also keeps the runner's last illness
+check-in: a symptom group and two dates, which Garmin does not hold. The user
+decided to save it on the phone only. It is in its own app-private DataStore
+file (`stride_checkin`), unencrypted like the wellness data here, and left out
+of backups and device transfer. It is one answer, not a medical history, so the
+decision above stands; keeping more than the last one would reopen it.
+
 ## iOS note (IOS-024)
 
 The iPhone and iPad app ([ADR 0012](0012-ios-app-architecture.md)) follows the

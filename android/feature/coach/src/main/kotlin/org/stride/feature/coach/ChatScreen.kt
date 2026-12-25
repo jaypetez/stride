@@ -174,7 +174,7 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
             if (pending == null && !state.halted) item(key = "suggestions") { Suggestions(state, onEvent) }
         }
         if (state.halted) {
-            HaltCard(onEvent, Modifier.padding(16.dp))
+            HaltCard(state.canClearHalt, onEvent, Modifier.padding(16.dp))
         } else {
             Composer(state, onEvent)
         }
@@ -250,14 +250,18 @@ private fun Composer(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
 }
 
 @Composable
-private fun HaltCard(onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
+private fun HaltCard(canClear: Boolean, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("coach.halted"), title = stringResource(R.string.chat_halted_title)) {
         Text(stringResource(R.string.chat_halted_message), style = MaterialTheme.typography.bodyMedium)
-        StrideTextButton(
-            text = stringResource(R.string.chat_halted_clear),
-            onClick = { onEvent(ChatEvent.ClearHalt) },
-            modifier = Modifier.testTag("coach.halted.clear")
-        )
+        if (canClear) {
+            StrideTextButton(
+                text = stringResource(R.string.chat_halted_clear),
+                onClick = { onEvent(ChatEvent.ClearHalt) },
+                modifier = Modifier.testTag("coach.halted.clear")
+            )
+        } else {
+            Text(stringResource(R.string.chat_halted_ends), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
