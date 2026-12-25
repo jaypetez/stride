@@ -44,7 +44,7 @@ fun StrideTopAppBar(
     actions: @Composable () -> Unit = {}
 ) {
     TopAppBar(
-        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(text = isolated(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         navigationIcon = { BackButton(onBack) },
         actions = { actions() }
@@ -76,10 +76,10 @@ fun StrideLargeTopAppBar(
     actions: @Composable () -> Unit = {}
 ) {
     val subtitleSlot: (@Composable () -> Unit)? = subtitle?.let {
-        { Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        { Text(text = isolated(it), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     LargeFlexibleTopAppBar(
-        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Text(text = isolated(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
         subtitle = subtitleSlot,
         navigationIcon = { BackButton(onBack) },
@@ -101,7 +101,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Compos
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title,
+            text = isolated(title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).semantics { heading() }
@@ -120,7 +120,7 @@ fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-            Text(text = text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = isolated(text), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

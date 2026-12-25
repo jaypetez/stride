@@ -55,11 +55,11 @@ fun StrideCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             if (title != null) {
-                                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                                Text(text = isolated(title), style = MaterialTheme.typography.titleMedium)
                             }
                             if (subtitle != null) {
                                 Text(
-                                    text = subtitle,
+                                    text = isolated(subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -109,7 +109,7 @@ fun StatTile(
                     )
                 }
                 Text(
-                    text = label,
+                    text = isolated(label),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -122,14 +122,14 @@ fun StatTile(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = value,
+                    text = isolated(value),
                     style = StatValueTextStyle,
                     color = if (accent == Color.Unspecified) MaterialTheme.colorScheme.onSurface else accent,
                     maxLines = 1
                 )
                 if (unit != null) {
                     Text(
-                        text = unit,
+                        text = isolated(unit),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 5.dp)
@@ -138,7 +138,7 @@ fun StatTile(
             }
             if (caption != null) {
                 Text(
-                    text = caption,
+                    text = isolated(caption),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
