@@ -1,12 +1,14 @@
 package org.stride.core.science.heat
 
+import kotlinx.serialization.Serializable
 import org.stride.core.science.model.HeatAdjustment
+import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.toFixed
 
 /*
  * Heat-adjusted pacing (RACE-022): temperature + dew point (°F) read off a pace-slowdown table, interpolated
- * linearly between the band edges. Mirrors packages/core/src/science/heat.ts (heatConditionsError and
- * heatAdjustmentPct; ported for PLAN-002's conditions normalisation and PLAN-010's structured heat adjustment).
+ * linearly between the band edges. Mirrors packages/core/src/science/heat.ts (heatConditionsError,
+ * heatAdjustmentPct and heatAdjustPace). The adjustment only ever slows a pace.
  */
 
 /** `[sumF, pct]` band edges of the temperature + dew point table, ascending. Mirrors heat.ts#HEAT_BANDS. */
@@ -61,4 +63,29 @@ private fun interpolatePct(sumF: Double): Double {
         }
     }
     return HEAT_BANDS.last().second
+}
+
+/**
+ * A heat-adjusted pace: the slower target in whole s/km, or no pace when hard running is not recommended. Mirrors
+ * heat.ts#HeatAdjustedPace.
+ */
+@Serializable
+data class HeatAdjustedPace(
+    val tempC: Double,
+    val dewPointC: Double,
+    val sumF: Double,
+    val pct: Double?,
+    val notRecommended: Boolean,
+    val paceSecPerKm: Double?
+)
+
+/**
+ * Slows [paceSecPerKm] for the conditions (`round(pace * (1 + pct / 100))`); null pace above the table (run by effort).
+ * Throws [IllegalArgumentException] for bad conditions or a non-positive pace. Mirrors heat.ts#heatAdjustPace.
+ */
+fun heatAdjustPace(paceSecPerKm: Double, tempC: Double, dewPointC: Double): HeatAdjustedPace {
+    require(paceSecPerKm.isFinite() && paceSecPerKm > 0) { "Pace must be a positive number of seconds per km." }
+    val adj = heatAdjustmentPct(tempC, dewPointC)
+    val pace = adj.pct?.let { jsRound(paceSecPerKm * (1 + it / 100)) }
+    return HeatAdjustedPace(adj.tempC, adj.dewPointC, adj.sumF, adj.pct, adj.notRecommended, pace)
 }

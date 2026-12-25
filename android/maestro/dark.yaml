@@ -4,6 +4,7 @@
 #   maestro test --include-tags=dark android/maestro/
 #   adb shell cmd uimode night no
 # The other flows run with --exclude-tags=dark. Screenshots land in the test output.
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Dark mode
 tags:
@@ -13,27 +14,41 @@ tags:
 - takeScreenshot: dark-today
 
 # Progress opens on its Overview, the hub of metric tiles (NAV-021).
-- tapOn: "Progress tab"
+- tapOn:
+    id: "nav.progress"
 - extendedWaitUntil:
-    visible: "Form and load"
+    visible:
+      id: "progress.overview"
     timeout: 20000
 - takeScreenshot: dark-progress
 
-- tapOn: "Plan tab"
+- tapOn:
+    id: "nav.plan"
 - extendedWaitUntil:
-    visible: "Training plan"
+    visible:
+      id: "plan.screen"
     timeout: 10000
 - takeScreenshot: dark-plan
 
-- tapOn: "You tab"
+- tapOn:
+    id: "nav.you"
 - scrollUntilVisible:
-    element: "Delete all data"
+    element:
+      id: "you.data"
+- tapOn:
+    id: "you.data"
+- scrollUntilVisible:
+    element:
+      id: "you.delete"
 - takeScreenshot: dark-settings
 
 # Dialogs use the dark scheme too.
-- tapOn: "Delete all data"
+- tapOn:
+    id: "you.delete"
 - extendedWaitUntil:
-    visible: 'Delete all data\?'
+    visible:
+      id: "you.delete.confirm"
     timeout: 5000
 - takeScreenshot: dark-delete-dialog
-- tapOn: "Cancel"
+- tapOn:
+    id: "you.delete.cancel"

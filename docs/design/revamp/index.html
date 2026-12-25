@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Stride Android revamp</title>
+<meta name="claude:search" content="Findings report for redesigning a running coach Android app. Shows the current Today screen beside three sketched new screens, then problems, ranked features, a phased plan, bugs, decisions and open questions. Dark night-track look in cyan and lime. Also known as an app audit, redesign proposal or product roadmap.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#070c16;--s1:#0f1829;--s2:#18233b;--ink:#e6edf7;--mut:#a3b2c7;--cy:#22d3ee;--li:#a3e635;--am:#fbbf24;--re:#fca5a5}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,68px) max(16px,calc((100vw - 1200px)/2),4vw)}
+.alt{background:var(--s1)}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,56px);max-width:22ch}h2{font-size:clamp(30px,3.6vw,40px)}
+h3{font-size:17px;margin:0 0 6px}p{margin:0 0 14px;max-width:68ch}a{color:var(--cy)}
+.mut{color:var(--mut)}.sm{font-size:14px}
+nav{display:flex;gap:22px;overflow-x:auto;margin:22px 0 0;white-space:nowrap}nav a{flex:none;padding:10px 0}
+.phones{display:flex;gap:26px;overflow-x:auto;scroll-snap-type:x proximity;padding:26px 0 12px}
+figure{margin:0;flex:1 0 262px;max-width:285px;scroll-snap-align:start}
+figcaption{margin-top:12px;font-size:14px;color:var(--mut)}figcaption b{color:var(--ink);display:block;font-size:16px}
+.ph{height:566px;border-radius:34px;border:7px solid #232f49;background:#05080f;overflow:hidden;position:relative}
+.ph img{width:100%;display:block}
+.hero{padding:22px 18px 18px;background:linear-gradient(155deg,#0b7f93,#2f7f3a 95%)}
+.n{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:.9;font-variant-numeric:tabular-nums}
+.big{font-size:84px}.big small{font-size:30px}.tag{display:inline-block;background:var(--li);color:#0b1220;font:italic 700 16px/1 "Barlow Condensed",sans-serif;padding:6px 12px;transform:skewX(-12deg);margin-bottom:12px}
+.steps{display:flex;gap:4px;height:42px;align-items:end;margin-top:16px}.steps i{background:#ffffff66;transform:skewX(-12deg);border-radius:3px}.steps i.m{background:var(--li)}
+.b{padding:14px 18px;font-size:14px}.row{display:grid;grid-template-columns:76px 1fr 58px;gap:8px;align-items:center;padding:7px 0}.row .n{font-size:20px;text-align:right}
+.lane{height:8px;border-radius:9px;background:var(--s2);position:relative}.lane i{position:absolute;top:0;bottom:0;left:30%;width:45%;background:#2a6b79;border-radius:9px}.lane b{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--li);border:2px solid #05080f}
+.btn{background:var(--cy);color:#0b1220;border-radius:16px;text-align:center;font-weight:700;padding:12px;margin-top:10px}
+.bars{display:flex;align-items:end;gap:4px;height:92px;margin:18px 0 6px}.bars i{flex:1;background:#2b6d7b;border-radius:3px 3px 0 0;transform:skewX(-6deg)}.bars i.now{background:var(--li)}.bars i.f{background:#24304c}
+.day{display:flex;justify-content:space-between;gap:8px;padding:8px 0}
+.list{display:grid;gap:26px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:24px}.list p{margin:0;color:var(--mut)}
+table{width:100%;border-collapse:collapse;margin-top:18px}th{text-align:left;font-size:14px;color:var(--mut);font-weight:500}td,th{padding:12px 14px 12px 0;border-bottom:1px solid #26324a;vertical-align:top}td:first-child{font-weight:600;width:27%}
+.hi{color:var(--li);font-weight:600}
+ol.ph2{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px}ol.ph2 li{display:grid;grid-template-columns:minmax(150px,250px) 1fr;gap:8px 28px;background:var(--s2);border-radius:20px;padding:20px 22px}ol.ph2 .n{font-size:27px}ol.ph2 p{margin:0}
+.dec{display:grid;gap:18px;margin-top:22px}.dec div{display:grid;grid-template-columns:1fr 1.5fr;gap:6px 32px;padding-bottom:18px;border-bottom:1px solid #26324a}.dec p{margin:0}
+ul{padding-left:20px;max-width:75ch}li{margin-bottom:8px}ol.ph2 li{margin:0}
+@media(max-width:640px){ol.ph2 li,.dec div{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid #26324a}.stack td{display:block;border:0;padding:2px 0;width:auto!important}.stack td+td+td::before{content:attr(data-l) ": ";color:var(--mut)}}
+</style></head><body>
+<header class="band">
+<h1>Stride has a strong engine behind a quiet, passive app</h1>
+<p>The training science is good and much of it never reaches the screen. The revamp should put today's session first, turn your existing brand up, and add what a marathoner needs beyond the plan: race pacing, fuelling, strength and recovery.</p>
+<div class="phones" tabindex="0" aria-label="Current screen and three sketches">
+<figure><div class="ph"><img src="today-now.jpg" alt="Current Today screen: Form plus 1, then Readiness 100, then Next workout"></div><figcaption><b>Today, now</b>Form score first. The workout is the third card.</figcaption></figure>
+<figure><div class="ph"><div class="hero"><span class="tag">TODAY</span><div class="n big">26<small> km</small></div><div style="font-weight:600;margin-top:8px">Long run with marathon pace</div><div class="sm">16 km at 4:58 /km, about 2 h 18</div><div class="steps"><i style="flex:5;height:40%"></i><i class="m" style="flex:16;height:100%"></i><i style="flex:5;height:40%"></i></div></div>
+<div class="b"><b>Ready to go</b><div class="row"><span>Resting HR</span><span class="lane"><i></i><b style="left:46%"></b></span><span class="n">46</span></div><div class="row"><span>HRV</span><span class="lane"><i></i><b style="left:60%"></b></span><span class="n">67</span></div><div class="row"><span>Sleep</span><span class="lane"><i></i><b style="left:36%"></b></span><span class="n">6h 34</span></div><div class="btn">See the session</div><div style="text-align:center;padding:12px;color:var(--cy);font-weight:600">Ask coach &nbsp; · &nbsp; Adjust</div></div></div><figcaption><b>Today, proposed</b>One answer, then how your body compares with its normal range.</figcaption></figure>
+<figure><div class="ph"><div class="hero"><span class="tag">RACE</span><div class="n big">42<small> days</small></div><div style="font-weight:600;margin-top:8px">Goal 3:30:00</div><div class="sm">Predicted 3:26 to 3:38</div></div><div class="b"><b>Season, week 12 of 18</b><div class="bars" id="bars"></div><div class="day"><span>Longest run</span><b>30 km</b></div><div class="day"><span>Time at marathon pace</span><b>3 h 40</b></div><div class="day"><span>Fuel practice</span><b>4 of 6 runs</b></div><div class="day"><span>Taper starts</span><b>in 21 days</b></div></div></div><figcaption><b>Race page, proposed</b>Countdown, honest range and what still needs doing.</figcaption></figure>
+<figure><div class="ph"><svg viewBox="0 0 270 235" width="100%" style="display:block;background:#0a1322" role="img" aria-label="Glowing route line coloured by pace"><defs><linearGradient id="g"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="url(#g)"><path id="r" d="M38 180C20 120 60 105 88 116S126 78 112 52 168 18 196 52 176 98 208 116 248 178 200 194 150 158 122 184 60 218 38 180Z" stroke-width="16" opacity=".18"/><path d="M38 180C20 120 60 105 88 116S126 78 112 52 168 18 196 52 176 98 208 116 248 178 200 194 150 158 122 184 60 218 38 180Z" stroke-width="5"/></g></svg><div class="b"><div class="n" style="font-size:58px">26.1 km</div><p class="sm mut" style="margin:6px 0 14px">2:17:40, average 5:16 /km</p><b>Did you hit it?</b><div class="day"><span>Warm-up, 5 km</span><b class="hi">On target</b></div><div class="day"><span>16 km at 4:58</span><b class="hi">4:57</b></div><div class="day"><span>Pace fade, last 5 km</span><b>+3 s /km</b></div><div class="day"><span>How did it feel?</span><b style="color:var(--cy)">Add</b></div></div></div><figcaption><b>Run page, proposed</b>Route as the picture, then target against actual.</figcaption></figure>
+</div>
+<p class="sm mut">The three proposals are concept sketches with sample numbers, not built screens.</p>
+<nav aria-label="Sections"><a href="#look">Look</a><a href="#problems">Problems</a><a href="#features">Features</a><a href="#plan">Build order</a><a href="#bugs">Bugs</a><a href="#decide">Your decisions</a><a href="#limits">What is uncertain</a></nav>
+</header>
+<section class="band alt" id="look"><h2>Recommended look: Floodlit</h2>
+<p>Your cyan-and-lime "Night track" brand, turned up. It keeps the logo, hues and both typefaces. The alternatives were a calm, light "Lab notebook", which discards the brand, and Google's stock expressive style, which is cheapest but looks like a Google app.</p>
+<div class="list">
+<div><h3>One hero per screen</h3><p>Session on Today, countdown on Plan, fitness chart on Progress, route on a run. The logo gradient is reserved for that hero.</p></div>
+<div><h3>Depth without boxes</h3><p>Near-black background and clearer surface steps replace today's outlined cards, which have only 1.10:1 contrast with the page.</p></div>
+<div><h3>Scoreboard numbers</h3><p>Condensed numerals at 64 to 88sp, against 48sp at most today, and shapes that share the logo's 12° lean.</p></div>
+<div><h3>Motion and touch</h3><p>Springy transitions, a run card that grows into its page, rolling digits and haptics. Today only the charts animate. Reduced-motion settings stay respected.</p></div>
+<div><h3>Charts you can explore</h3><p>Drag to read values, label lines directly, show your normal range as a lane, and draw splits as bars instead of a 21-row table.</p></div>
+<div><h3>Worth keeping</h3><p>The four tabs, metric tiles, training calendar, prediction band, status in words, and large-text and right-to-left support.</p></div>
+</div></section>
+<section class="band" id="problems"><h2>What holds the app back</h2><div class="list">
+<div><h3>Today gives two answers</h3><p>"Next workout" and "Today's plan" are separate cards from separate sources. Only the last run opens anything.</p></div>
+<div><h3>The plan can't bend by hand</h3><p>You can re-plan, mark sessions and report illness. You can't move a session or change run days, goal or race date without deleting the plan.</p></div>
+<div><h3>The coach can't take a question</h3><p>It explains fixed subjects. It is also given the original plan, not today's adjusted session, so it can contradict Today.</p></div>
+<div><h3>Good work is hidden</h3><p>Goal rating, marathon warnings, taper summary and the widget's data exist in the shared engine, but Android never shows them.</p></div>
+<div><h3>Readiness ignores sleep and HRV</h3><p>The score uses resting heart rate, form and workload. Sleep and HRV are displayed but don't count.</p></div>
+<div><h3>Everything is scored like running</h3><p>Hikes and walks use running pace, so a long hike looks tiny: about 39 load by pace against about 270 by heart rate in one worked example. Strength without heart rate gets a flat guess.</p></div>
+<div><h3>"Done" is a loose test</h3><p>About 80% of the distance at roughly the right intensity counts. It doesn't check whether your marathon-pace block was on pace.</p></div>
+<div><h3>Too much jargon</h3><p>TSB, CTL, ATL and ACWR appear on first-level screens. Plain words should lead, with the numbers one tap deeper.</p></div>
+<div><h3>Nothing outside the app</h3><p>There is no widget or launcher shortcut, and the one notification has no buttons.</p></div>
+</div></section>
+<section class="band alt" id="features"><h2>What to build, in order of value</h2><p class="mut">Effort is relative: S small, M medium, L large.</p>
+<table class="stack"><thead><tr><th>Feature</th><th>What you get</th><th>Starting point</th><th>Effort</th></tr></thead><tbody id="ft"></tbody></table>
+<h3 style="margin-top:34px">Later or not at all</h3>
+<p>Later: more goals than racing, plan and year recaps, 3D route fly-throughs (the map engine is still experimental), on-device AI (flagship phones only) and shoe mileage. Skip a Wear OS app: it does nothing on a Garmin.</p>
+<p>Strength work has moderate evidence for better running economy, but pooled trials did not show clear injury prevention, so the app shouldn't promise it. The acute-to-chronic ratio (ACWR) is heavily criticised as an injury predictor; a warning when one run far exceeds your recent longest is better supported, though still observational.</p>
+</section>
+<section class="band" id="plan"><h2>Build order</h2><p>Every step ships on its own, so you keep a working app while training.</p>
+<ol class="ph2">
+<li><span class="n">Make it trustworthy</span><p>Merge the check-in fixes, repair Sync now on older phones, protect the saved plan, give the coach today's real session, and correct hike load.</p></li>
+<li><span class="n">Build the new look once</span><p>Colours, type, spacing, motion and components first. Add new brand values beside the old ones so web and iPhone don't change yet. Make UI tests find things by id, not wording.</p></li>
+<li><span class="n">Today, session page, widget</span><p>The biggest daily change. Move Today onto the shared screen logic iPhone already uses, so the work carries over later.</p></li>
+<li><span class="n">Plan and race</span><p>Week view, race page, pacing, heat, race week, then editing the plan.</p></li>
+<li><span class="n">Runs and progress</span><p>Map hero, target against actual, durability trend, new charts, weekly review.</p></li>
+<li><span class="n">The whole athlete</span><p>Readiness, fuelling, strength and mobility, conversational coach, post-race recovery.</p></li>
+</ol>
+<p style="margin-top:22px">Colour and type already run through the theme, with no hard-coded hex colours in the feature screens. The main cost is testing: 201 saved screenshots need re-recording, so full re-records should be kept to about three.</p></section>
+<section class="band alt" id="bugs"><h2>Fix these first</h2>
+<table class="stack"><thead><tr><th>Problem</th><th>What happens</th><th>Status</th></tr></thead><tbody id="bg"></tbody></table></section>
+<section class="band" id="decide"><h2>Your decisions</h2><div class="dec" id="dc"></div></section>
+<section class="band alt" id="limits"><h2>What is uncertain</h2><ul>
+<li>Nobody built, ran or timed the app. Findings come from code and saved screenshots.</li>
+<li>I rechecked the main code claims myself. The market and science findings rest mainly on the agents' sources, some read only as abstracts or summaries.</li>
+<li>Garmin's own overview lists the Personal API as <a href="https://developer.garmin.com/gc-developer-program/overview/">pull only</a>, so Stride can't send workouts to your watch through it. The USB file route remains.</li>
+<li>Garmin's rule on using its data with AI could not be read. Press reports say <a href="https://the5krunner.com/2026/10/14/garmin-api-intervals-third-party-apps/">sharing terms have tightened</a>, but not how that applies to your own data.</li>
+<li>Reddit and Play Store reviews were not readable, so runner opinions are a partial picture.</li>
+<li>Thresholds for workout scoring, fuelling progression and post-race recovery would be our own defaults, not published standards.</li>
+</ul></section>
+<script>{
+const $=i=>document.getElementById(i);
+$('bars').innerHTML=[45,50,55,44,60,66,70,55,74,80,84,92,96,100,88,66,46,24].map((h,i)=>`<i class="${i==11?'now':i>11?'f':''}" style="height:${h}%"></i>`).join('');
+const rows=(id,L,a)=>$(id).innerHTML=a.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${L[i]}">${c}</td>`).join('')+'</tr>').join('');
+rows('ft',['','','Starting point','Effort'],[
+['One session hero and a session page','Steps, paces, why it is there, Done, Skip and Adjust in one place','Data exists; screens are new','M'],
+['Race page','Goal rating, prediction range, long-run progress, warnings and taper','Mostly wiring','S to M'],
+['Home-screen widget and shortcuts','Today at a glance; quick check-in and coach','Shared widget data exists','M'],
+['Race-day pacing','Splits from a course file, hills and heat included, plus a pace band','Exists in TypeScript; needs porting','M'],
+['Target against actual','Each step scored, so you know if the workout did its job','New engine work','M'],
+['Readiness you can trust','Resting HR, HRV, sleep, load and a 10-second self-report, each against your normal. It can only ease training','Data mostly stored','M'],
+['Editable plan','Move sessions, block days, change race date, with safety limits checked live','Needs engine work','L'],
+['Fuelling and gut training','Carb targets for long runs, practice log and a race fuel schedule','Absent everywhere','M to L'],
+['Race week and race-day mode','Checklist, final form, pacing and fuel on one screen','Partly in TypeScript','M'],
+['Fair load for every sport','Total load separate from running load; hikes scored by heart rate','Partly exists','M'],
+['Strength and mobility','Short sessions placed around hard days, dropped first when tired or tapering','Absent everywhere','L'],
+['A coach you can talk to','Questions answered from computed facts, proposals you confirm, cost shown','One-shot version exists','L'],
+['Long-run durability','How well pace and heart rate hold together late in long runs','Per-run values exist','M'],
+['Tune-up races, recovery block, pain check-in','Training that handles what happens before and after race day','Mostly absent','M to L']]);
+rows('bg',['','','Status'],[
+['Next workout after a cardiac check-in','Today still shows a workout after chest-pain-type symptoms stop the plan','Fix open, not merged: #1046'],
+['Check-in lost after sync','A sync or the morning report clears the stop and brings the session back','Fix open, not merged: #1045'],
+['Sync now on Android 9 to 11','The code lacks a piece Android needs there','Open: #1032'],
+['Saved plan can disappear','A plan that can no longer be read or fails validation is shown as no plan, with no warning. How often is unknown','New finding'],
+['Coach may explain the wrong session','It receives the saved plan without today\'s adjustments','New finding, not reproduced'],
+['Plan "today" row is hard to read','Muted text has about 2.8:1 contrast; 4.5:1 is the usual minimum','New finding'],
+['Import gaps and overwritten plan changes','Three rarer sync cases','Open: #1035, #1036, #1037']]);
+$('dc').innerHTML=[
+['Go with Floodlit?','<b class="hi">Yes.</b> It is the most striking option and keeps your brand.'],
+['Record runs on the phone?','<b class="hi">Not now.</b> It helps on watchless runs, but it is the largest job, duplicates your Garmin and needs precise location.'],
+['Let the coach chat about Garmin data?','<b class="hi">Read the AI clause in your Garmin developer agreement first.</b> Keep the coach optional and off by default. Everything else can go ahead meanwhile.'],
+['Count other sports toward fitness?','<b class="hi">Show two numbers:</b> total load for fatigue and running load for plan limits. No validated conversion between sports was found.'],
+['Drop older Android versions?','<b class="hi">Keep Android 9 and up.</b> The main visual upgrades still work there; a few effects simplify.'],
+['Upgrade the map engine (#1003)?','<b class="hi">Hold.</b> The agents disagreed. Version 0.22 moves to an experimental engine whose maintainer warns of bugs.']
+].map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('');
+}</script></body></html>

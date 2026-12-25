@@ -35,7 +35,9 @@ data class PlanToIcsOptions(
     /** Include rest days as events (default false). */
     val includeRest: Boolean? = null,
     /** Units of the event text; defaults to the plan's own ([planDisplayUnits]). */
-    val units: Units? = null
+    val units: Units? = null,
+    /** Android only: the dates whose rest is an event anyway, so it replaces a run exported before. */
+    val restOn: Set<String> = emptySet()
 )
 
 private const val CRLF = "\r\n"
@@ -169,8 +171,8 @@ fun planToIcs(plan: TrainingPlan, opts: PlanToIcsOptions = PlanToIcsOptions()): 
     for (week in plan.weeks) {
         for (day in week.days) {
             day.sessions.forEachIndexed { index, session ->
-                if (session.type == WorkoutType.REST && opts.includeRest != true) return@forEachIndexed
                 val date = sessionDateKey(plan, week, day, session)
+                if (session.type == WorkoutType.REST && opts.includeRest != true && date !in opts.restOn) return@forEachIndexed
                 lines += listOf(
                     "BEGIN:VEVENT",
                     "UID:${uidSafe(plan.id)}-${icsDate(date)}-${index + 1}@stride",

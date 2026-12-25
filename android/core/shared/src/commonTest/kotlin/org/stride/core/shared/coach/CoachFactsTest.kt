@@ -14,6 +14,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.Units
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
 
@@ -203,5 +205,47 @@ class CoachFactsTest {
         assertEquals("4:05", buildActivityFacts(fast, UnitSystem.METRIC, TimeZone.UTC).activity?.avgPace)
         val still = Samples.detail.copy(activity = Samples.activity.copy(avgSpeedMps = 0.0))
         assertNull(buildActivityFacts(still, UnitSystem.METRIC, TimeZone.UTC).activity?.avgPace)
+    }
+
+    // ---- Today as the Today screen shows it ----
+
+    private fun factsFor(view: TodayAdaptation) =
+        buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution, adapted = view)
+
+    @Test
+    fun aMovedSessionIsExplainedAsTodayShowsIt() {
+        val view = Samples.adapted(tired = true)
+        val facts = factsFor(view)
+        val p = assertNotNull(facts.plan)
+        val saved = assertNotNull(planFacts().plan)
+        assertEquals(assertNotNull(view.today).filter { it.type != WorkoutType.REST }.map { it.title }, p.today.map { it.title })
+        assertEquals(saved.today, p.plannedToday, "what was planned")
+        assertTrue(p.today.none { it.type == "interval" }, "the interval session is not today's any more: ${p.today}")
+        assertTrue(assertNotNull(p.todayReasons).any { "Low readiness" in it }, "${p.todayReasons}")
+        assertNull(p.safetyStop)
+        assertTrue("replaces what was planned" in coachUserPrompt(facts))
+        assertTrue(coachFactLines(facts).any { it.key == "planned_today" } && coachFactLines(facts).any { it.key == "today_reasons" })
+    }
+
+    @Test
+    fun anUnchangedDayKeepsTheSameFactsAndPrompt() {
+        val facts = factsFor(Samples.adapted())
+        assertEquals(planFacts().toJson(), facts.toJson())
+        assertEquals(coachUserPrompt(planFacts()), coachUserPrompt(facts))
+    }
+
+    @Test
+    fun aSafetyStopLeavesOnlyItsMessage() {
+        val facts = factsFor(Samples.adapted(note = "chest pain on the stairs"))
+        val message = assertNotNull(facts.safetyMessage())
+        assertTrue("medical professional" in message, message)
+        val p = assertNotNull(facts.plan)
+        assertTrue(p.today.isEmpty() && p.adaptations.isEmpty() && p.weekFocus.isEmpty())
+        assertNull(p.paces)
+        assertNull(p.plannedToday)
+        val prompt = coachUserPrompt(facts)
+        assertTrue("Do not explain, describe or suggest any session" in prompt)
+        assertFalse("Explain today" in prompt)
+        assertNull(planFacts().safetyMessage())
     }
 }

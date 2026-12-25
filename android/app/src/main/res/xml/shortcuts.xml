@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts, as stride:// links (DeepLink.kt). Keep src/debug/res/xml/shortcuts.xml the same but for the package. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_session"
+        android:shortcutId="session"
+        android:shortcutLongLabel="@string/shortcut_session_long"
+        android:shortcutShortLabel="@string/shortcut_session_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="stride://plan/day/today"
+            android:targetClass="org.stride.app.MainActivity"
+            android:targetPackage="org.stride.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_checkin"
+        android:shortcutId="checkin"
+        android:shortcutLongLabel="@string/shortcut_checkin_long"
+        android:shortcutShortLabel="@string/shortcut_checkin_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="stride://today/checkin"
+            android:targetClass="org.stride.app.MainActivity"
+            android:targetPackage="org.stride.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_coach"
+        android:shortcutId="coach"
+        android:shortcutLongLabel="@string/shortcut_coach_long"
+        android:shortcutShortLabel="@string/shortcut_coach_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="stride://coach"
+            android:targetClass="org.stride.app.MainActivity"
+            android:targetPackage="org.stride.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_race"
+        android:shortcutId="race"
+        android:shortcutLongLabel="@string/shortcut_race_long"
+        android:shortcutShortLabel="@string/shortcut_race_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="stride://race"
+            android:targetClass="org.stride.app.MainActivity"
+            android:targetPackage="org.stride.app" />
+    </shortcut>
+</shortcuts>

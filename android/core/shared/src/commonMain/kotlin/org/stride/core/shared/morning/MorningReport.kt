@@ -18,10 +18,14 @@ data class MorningReport(
     val date: String,
     /** A sleep record exists for the night ending on [date]. */
     val sleepArrived: Boolean,
-    /** "Readiness 82 · High", or [GENERIC_TITLE] without a readiness score. */
+    /** "Readiness 82 · High", "Readiness · High" from readiness v2 (it has no score), or [GENERIC_TITLE] without either. */
     val title: String,
     /** Last night's sleep and today's session, e.g. "7h 12m sleep. Today: Easy run (45 min)." */
-    val body: String
+    val body: String,
+    /** The plan has a session today, so the notification may offer to open it; never when [halted]. */
+    val planSession: Boolean = false,
+    /** The safety layer stopped coaching: the notification offers no workout. */
+    val halted: Boolean = false
 )
 
 /** The title when there is no readiness to show (no resting HR yet, or not enough data). */
@@ -34,22 +38,28 @@ const val GENERIC_TITLE = "Your morning report is ready"
  */
 fun morningReport(data: TodayData, wellness: List<DailyWellness>, imperial: Boolean): MorningReport {
     val lastNight = wellness.firstOrNull { it.date == data.today && (it.sleepSec ?: 0) > 0 }
-    return morningReport(todayScreen(data, imperial), lastNight?.sleepSec)
+    // A plan that has not started, or is over, says nothing about today.
+    val covered = data.copy(plan = data.plan?.takeIf { it.scheduled })
+    return morningReport(todayScreen(covered, imperial), lastNight?.sleepSec, data.recovery?.level)
 }
 
 /** The morning report for a Today session: its date, its wellness rows and its screen in the user's units. */
 fun TodaySession.morningReport(imperial: Boolean): MorningReport = morningReport(data, wellness, imperial)
 
-private fun morningReport(screen: TodayScreenModel, sleepSec: Int?): MorningReport {
+private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: ReadinessLevel?): MorningReport {
     val readiness = screen.readiness?.takeIf { it.level != ReadinessLevel.UNKNOWN.name }
-    val title = readiness?.let { "Readiness ${it.score} · ${levelWord(it.level)}" } ?: GENERIC_TITLE
+    val title = readiness?.let { "Readiness ${it.score} · ${levelWord(it.level)}" }
+        ?: recovery?.takeIf { it != ReadinessLevel.UNKNOWN }?.let { "Readiness · ${levelWord(it.name)}" }
+        ?: GENERIC_TITLE
     val sleep = sleepSec?.let { "${TodayFormat.durationShort(it.toDouble())} sleep." } ?: "Last night's sleep isn't in yet."
     val session = todaySentence(screen)
     return MorningReport(
         date = screen.today,
         sleepArrived = sleepSec != null,
         title = title,
-        body = listOfNotNull(sleep, session).joinToString(" ")
+        body = listOfNotNull(sleep, session).joinToString(" "),
+        planSession = screen.plan?.let { !it.halted && it.sessions.isNotEmpty() } ?: false,
+        halted = screen.plan?.halted ?: false
     )
 }
 

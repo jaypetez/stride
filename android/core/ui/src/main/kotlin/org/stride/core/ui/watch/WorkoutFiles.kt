@@ -10,7 +10,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.shared.plan.FitWorkout
 
 /** The workout files' folder in the cache dir; `res/xml/workout_file_paths.xml` shares only this folder. */
-internal const val WORKOUT_CACHE_DIR = "workouts"
+const val WORKOUT_CACHE_DIR = "workouts"
 
 /**
  * The FileProvider that shares workout files, declared in core:ui's manifest with `res/xml/workout_file_paths.xml` as

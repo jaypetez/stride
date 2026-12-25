@@ -1,5 +1,7 @@
 package org.stride.feature.activities
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -9,13 +11,16 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DataSource
 import org.stride.core.model.RaceVerdict
+import org.stride.core.model.SportType
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Polyline
+import org.stride.core.science.run.DurabilityWord
+import org.stride.core.shared.runs.RunFadeView
+import org.stride.core.shared.runs.RunFeelView
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -49,13 +54,7 @@ class ActivitiesScreenshotTest {
             val fx = DemoDataFixture(this, tmp.root)
             fx.loadDemo()
             val id = fx.activities.observeActivities().first().first { it.activity.hasStreams && it.activity.sport.isRun }.activity.id
-            val detail = fx.activities.observeDetail(id).first()!!
-            state = ActivityDetailUiState(
-                isLoading = false,
-                detail = detail,
-                charts = detail.streams?.let(::streamCharts),
-                zoneShares = detail.metrics?.hrZoneSeconds?.let(::zoneShares).orEmpty()
-            )
+            state = fx.detailState(id)
         }
         return state
     }
@@ -85,7 +84,9 @@ class ActivitiesScreenshotTest {
             captureScreenshot(
                 variantPath("src/test/screenshots/activities_$name", variant, theme),
                 variant = variant,
-                accessibilityChecks = !dark
+                accessibilityChecks = !dark,
+                // Past the route drawing itself.
+                advanceTimeMs = 2_000
             ) {
                 StrideTheme(darkTheme = dark) { content() }
             }
@@ -95,30 +96,35 @@ class ActivitiesScreenshotTest {
     @Test
     fun list() {
         val state = demoList()
-        snap("list") { ActivitiesScreen(state = state, onOpenActivity = {}) }
+        snap("list") { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
     }
 
     @Test
     fun detail() {
         val state = demoDetail()
-        snap("detail") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+        snap("detail") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
-    /** RACE-006: a run with a GPS route shows the offline route drawing under the header stats. */
+    /** A run without GPS: the numbers and the shape of the run are the hero. */
+    @Test
+    fun detailPlain() {
+        val state = plain(demoDetail())
+        snap("detail_plain") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    @Test
+    fun detailPlainFont200() {
+        val state = plain(demoDetail())
+        snap("detail_plain", ScreenshotVariant.FONT_200) { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    private fun plain(state: ActivityDetailUiState) = state.copy(layers = null, positions = emptyList(), isRace = true)
+
+    /** A line stored without times and distance: the brand's own colours, no km marks. */
     @Test
     fun detailRoute() {
-        val state = demoDetail().copy(route = Polyline.route(DEMO_ROUTE_POLYLINE))
-        snap("detail_route") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
-    }
-
-    /**
-     * MAP-011: the route card in its offline state, the drawing on a plain background that stands in for the
-     * tiled map with no network, no MapLibre (as here, on the JVM) or a failed style. Light runs the a11y checks.
-     */
-    @Test
-    fun routeCardFallback() {
-        val route = Polyline.route(DEMO_ROUTE_POLYLINE)!!
-        snap("route_card_fallback") { RouteCard(route = route, tiles = false) }
+        val state = demoDetail().copy(layers = RouteMapLayers(Polyline.route(DEMO_ROUTE_POLYLINE)!!), positions = emptyList())
+        snap("detail_route") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
     /**
@@ -132,7 +138,7 @@ class ActivitiesScreenshotTest {
         snap("route_map_fallback") { RouteMapScreen(state = state, onBack = {}, onPaceColours = {}, tiles = false) }
     }
 
-    /** MAP-012: offline route thumbnails beside the GPS runs; the run without GPS keeps the full width. */
+    /** MAP-012: offline route thumbnails beside the GPS runs; the run without GPS shows its sport. */
     @Test
     fun listThumbnails() {
         val demo = demoList()
@@ -141,17 +147,96 @@ class ActivitiesScreenshotTest {
         // Every run but the second has a route, so the list shows both kinds of row.
         val thumbnails = runs.filterIndexed { i, _ -> i != 1 }.associate { it.activity.id to thumb }
         val state = demo.copy(months = groupByMonth(runs), thumbnails = thumbnails)
-        snap("list_thumbnails") { ActivitiesScreen(state = state, onOpenActivity = {}) }
+        snap("list_thumbnails") { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
     }
 
-    /** Full scroll height of a Garmin-sourced run, so splits, efficiency and the attribution are covered. */
+    /** Full scroll height of a Garmin-sourced run, with a planned session, an answer to how it felt and every section. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2600dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h3400dp-xxhdpi")
     fun detailFullGarmin() {
         val demo = demoDetail()
         val detail = demo.detail!!
-        val state = demo.copy(detail = detail.copy(activity = detail.activity.copy(source = DataSource.GARMIN)))
-        snap("detail_full") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+        val state = demo.copy(
+            detail = detail.copy(activity = detail.activity.copy(source = DataSource.GARMIN)),
+            model = demo.model!!.copy(
+                session = DEMO_SESSION,
+                execution = DEMO_EXECUTION,
+                fade = RunFadeView(
+                    comparable = true,
+                    word = DurabilityWord.HELD,
+                    title = "Held steady",
+                    text = "Pace and heart rate stayed about the same to the end.",
+                    caveat = "A hint, not a measurement."
+                ),
+                feel = RunFeelView(effort = 7, effortText = "Hard", note = "Windy on the way back.")
+            )
+        )
+        snap("detail_full") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    /** RVP-040: the linked charts with a moment picked, and the point on the small route. */
+    @Test
+    fun traces() {
+        val state = demoDetail()
+        val charts = state.charts!!
+        val at = charts.timeSec.size * 2 / 3
+        snap("traces") { RunTraces(charts, at, {}, route = state.route, here = { state.positions.getOrNull(at) }) }
+    }
+
+    @Test
+    fun tracesRtl() {
+        val state = demoDetail()
+        snap("traces", ScreenshotVariant.RTL) { RunTraces(state.charts!!, 40, {}) }
+    }
+
+    /** RVP-041: every step of the session, and the sheet that asks how it felt. */
+    @Test
+    fun executionFont200() = snap("execution", ScreenshotVariant.FONT_200) { ExecutionCard(DEMO_EXECUTION) }
+
+    @Test
+    fun feel() = snap("feel") {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            FeelForm(RunFeelView(7, "Hard", "Windy on the way back."), { _, _ -> })
+        }
+    }
+
+    @Test
+    fun feelFont200() = snap("feel", ScreenshotVariant.FONT_200) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { FeelForm(null, { _, _ -> }) }
+    }
+
+    /** RVP-042: other sports, the filters, a race and how planned sessions went. */
+    @Test
+    fun listMixed() {
+        val state = mixedList()
+        snap("list_mixed") { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
+    }
+
+    @Test
+    fun listMixedRtl() {
+        val state = mixedList()
+        snap("list_mixed", ScreenshotVariant.RTL) { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
+    }
+
+    private fun mixedList(): ActivitiesUiState {
+        val demo = demoList()
+        val sports = listOf(SportType.RUN, SportType.STRENGTH, SportType.TREADMILL_RUN, SportType.CYCLE, SportType.RUN, SportType.SWIM)
+        val items = demo.months.flatMap { it.activities }.take(8).mapIndexed { i, item ->
+            val sport = sports.getOrElse(i) { SportType.RUN }
+            val name = if (sport == SportType.RUN) item.activity.name else sport.label
+            val metres = if (sport == SportType.STRENGTH) 0.0 else item.activity.distanceM
+            item.copy(activity = item.activity.copy(sport = sport, name = name, distanceM = metres))
+        }
+        val thumb = thumbnailRoute(DEMO_ROUTE_POLYLINE, 0)!!
+        val ids = items.map { it.activity.id }
+        val races = setOf(ids[4])
+        return demo.copy(
+            months = groupByMonth(items),
+            raceIds = races,
+            thumbnails = listOf(0, 3, 4, 6).associate { ids[it] to thumb },
+            sessions = mapOf(ids[0] to DEMO_SESSION.copy(statusText = "Done"), ids[2] to DEMO_SESSION),
+            filters = runsFilters(items, races)
+        )
     }
 
     /** RACE-016: the medal badge on a race in the runs list (the demo month that holds one). */
@@ -162,10 +247,10 @@ class ActivitiesScreenshotTest {
         val month = demo.months.first { m -> m.activities.any { it.activity.id in demo.raceIds } }
         val at = month.activities.indexOfFirst { it.activity.id in demo.raceIds }
         val state = demo.copy(months = listOf(month.copy(activities = month.activities.drop(maxOf(0, at - 2)))))
-        snap("list_race_badge") { ActivitiesScreen(state = state, onOpenActivity = {}) }
+        snap("list_race_badge") { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
     }
 
-    /** RACE-016: personal records with medal art, then races with confirm/reject. */
+    /** RACE-016: the question on top, then the records and the races. */
     @Test
     fun races() {
         val state = demoRaces()
@@ -174,7 +259,7 @@ class ActivitiesScreenshotTest {
 
     /** Full scroll height, so every race card, the user's verdicts and the attribution are covered. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
     fun racesFull() {
         val demo = demoRaces()
         // One race the user rejected and one near-miss they confirmed, to show both verdict states.
@@ -185,7 +270,7 @@ class ActivitiesScreenshotTest {
                 else -> r
             }
         }
-        snap("races_full") { RacesScreen(state = demo.copy(races = races, showPossible = true), actions = RacesActions()) }
+        snap("races_full") { RacesScreen(state = demo.copy(races = races, showRejected = true), actions = RacesActions()) }
     }
 
     @Test
@@ -206,32 +291,49 @@ class ActivitiesScreenshotTest {
     @Test
     fun listFont200() {
         val state = demoList()
-        snap("list", ScreenshotVariant.FONT_200) { ActivitiesScreen(state = state, onOpenActivity = {}) }
+        snap("list", ScreenshotVariant.FONT_200) { ActivitiesScreen(state = state, actions = ActivitiesActions()) }
     }
 
     @Test
     fun detailFont150() {
         val state = demoDetail()
-        snap("detail", ScreenshotVariant.FONT_150) { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+        snap("detail", ScreenshotVariant.FONT_150) { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    /** RVP-040: the hero with a run of two paces, so the line is in its pace colours. */
+    @Test
+    fun detailPace() {
+        val layers = routeMapLayers(RouteMapTest.timedRoute(1L), 0, UnitSystem.METRIC, DEMO_VDOT)!!
+        val state = demoDetail().copy(layers = layers)
+        snap("detail_pace") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    /** On its side the map is lower, so the run's name and distance show without scrolling. */
+    @Test
+    @Config(qualifiers = "en-rGB-w891dp-h411dp-xxhdpi")
+    fun detailLandscape() {
+        val layers = routeMapLayers(RouteMapTest.timedRoute(1L), 0, UnitSystem.METRIC, DEMO_VDOT)!!
+        val state = demoDetail().copy(layers = layers)
+        snap("detail_landscape") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
     @Test
     fun detailRtl() {
         val state = demoDetail()
-        snap("detail", ScreenshotVariant.RTL) { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+        snap("detail", ScreenshotVariant.RTL) { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
     /** AUD-032: the runs could not be read. */
     @Test
     fun listError() = snap("list_error") {
-        ActivitiesScreen(state = ActivitiesUiState(isLoading = false, loadFailed = true), onOpenActivity = {})
+        ActivitiesScreen(state = ActivitiesUiState(isLoading = false, loadFailed = true), actions = ActivitiesActions())
     }
 
     @Test
     fun detailError() = snap("detail_error") {
-        ActivityDetailScreen(state = ActivityDetailUiState(isLoading = false, loadFailed = true), onBack = {}, onAskCoach = {})
+        ActivityDetailScreen(state = ActivityDetailUiState(isLoading = false, loadFailed = true), actions = RunDetailActions())
     }
 
     @Test
-    fun empty() = snap("empty") { ActivitiesScreen(state = ActivitiesUiState(isLoading = false), onOpenActivity = {}) }
+    fun empty() = snap("empty") { ActivitiesScreen(state = ActivitiesUiState(isLoading = false), actions = ActivitiesActions()) }
 }

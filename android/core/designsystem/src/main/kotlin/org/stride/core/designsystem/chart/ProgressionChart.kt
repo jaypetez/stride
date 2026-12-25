@@ -34,9 +34,8 @@ import org.stride.core.designsystem.theme.StrideTheme
 /*
  * The VDOT progression chart (PLAN-065), "lanes and splits": solid horizontal lanes at each value tick, short split
  * marks on the date axis, a step line that moves only on evidence, one mark per evidence point, the forward estimate
- * band to race day and a dashed goal line. Drawn on a Canvas rather than Vico: Vico 3 has no range-area layer for the
- * band, no step interpolation on an uneven date axis and no per-point shapes, and the right axis only relabels the left
- * one. Like every chart here it draws only what it is given (core:science computes the values) and exposes one
+ * band to race day and a dashed goal line. Drawn on a Canvas; the right axis only
+ * relabels the left one. Like every chart here it draws only what it is given (core:science computes the values) and exposes one
  * TalkBack node built by [ChartSummary].
  */
 

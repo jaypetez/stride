@@ -6,9 +6,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.designsystem.chart.ChartShowcase
 import org.stride.core.designsystem.component.ComponentShowcase
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.testing.ScreenshotDefaults
+import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 
 /** Every design-system component in light and dark (ANDF-002 / ANDF-008). */
@@ -25,6 +27,32 @@ class DesignSystemScreenshotTest {
     @Test fun chrome() = snap("chrome") { ComponentShowcase.Chrome() }
 
     @Test fun iconography() = snap("iconography") { ComponentShowcase.Iconography() }
+
+    @Test fun hero() = snap("hero") { ComponentShowcase.Hero() }
+
+    @Test fun quietHeroes() = snap("quiet_heroes") { ComponentShowcase.QuietHeroes() }
+
+    @Test fun body() = snap("body") { ComponentShowcase.Body() }
+
+    @Test fun controls() = snap("controls") { ComponentShowcase.Controls() }
+
+    /** The largest font and a mirrored layout, dark only: these are about layout, not colour. */
+    @Test
+    fun largestFontAndRightToLeft() {
+        val screens = listOf<Pair<String, @Composable () -> Unit>>(
+            "hero" to { ComponentShowcase.Hero() },
+            "body" to { ComponentShowcase.Body() },
+            "controls" to { ComponentShowcase.Controls() },
+            "scrub" to { ChartShowcase.Scrub() }
+        )
+        for ((name, content) in screens) {
+            for (variant in listOf(ScreenshotVariant.FONT_200, ScreenshotVariant.RTL)) {
+                captureScreenshot("src/test/screenshots/designsystem_${name}_dark${variant.suffix}.png", variant = variant) {
+                    StrideTheme(darkTheme = true) { content() }
+                }
+            }
+        }
+    }
 
     private fun snap(name: String, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {

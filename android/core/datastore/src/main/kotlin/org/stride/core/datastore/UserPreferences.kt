@@ -7,10 +7,20 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
+import org.stride.core.common.StrideLog
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
 
@@ -24,7 +34,11 @@ data class UserSettings(
     val demoMode: Boolean = false,
     val syncWindowDays: Int = DEFAULT_SYNC_WINDOW_DAYS,
     val dynamicColor: Boolean = false,
+    /** You → Units and appearance (RVP-044): light, dark, or as the phone is set. */
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val coachEnabled: Boolean = false,
+    /** The version of the coach's note the runner accepted ([COACH_CONSENT_VERSION]); 0 before versions were kept. */
+    val coachConsentVersion: Int = 0,
     val lastSyncEpochSec: Long? = null,
     /** Set when Garmin rejected the key during sync; the Connect screen shows it (MVP-008). */
     val garminKeyRejected: Boolean = false,
@@ -49,11 +63,29 @@ data class UserSettings(
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
+    /** The runner agreed to a note that names readiness, so the explanations may send it. */
+    val coachMaySendReadiness: Boolean get() = coachEnabled && coachConsentVersion >= COACH_CONSENT_VERSION
+
     companion object {
+        /** Raise it when the note names something new that is sent. 2: today's readiness. */
+        const val COACH_CONSENT_VERSION = 2
+
         const val DEFAULT_SYNC_WINDOW_DAYS = 180
 
         /** 06:30. */
         const val DEFAULT_MORNING_REPORT_MINUTE = 6 * 60 + 30
+    }
+}
+
+/** The app's light or dark look; persisted by name. */
+enum class ThemeChoice {
+    SYSTEM,
+    LIGHT,
+    DARK;
+
+    companion object {
+        /** The persisted name back to a choice; unknown names follow the phone. */
+        fun fromName(name: String?): ThemeChoice = entries.firstOrNull { it.name == name } ?: SYSTEM
     }
 }
 
@@ -82,7 +114,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             demoMode = p[DEMO] ?: false,
             syncWindowDays = p[SYNC_WINDOW] ?: UserSettings.DEFAULT_SYNC_WINDOW_DAYS,
             dynamicColor = p[DYNAMIC_COLOR] ?: false,
+            theme = ThemeChoice.fromName(p[THEME]),
             coachEnabled = p[COACH] ?: false,
+            coachConsentVersion = p[COACH_CONSENT] ?: 0,
             lastSyncEpochSec = p[LAST_SYNC],
             garminKeyRejected = p[KEY_REJECTED] ?: false,
             lastSyncFailure = p[LAST_SYNC_FAILURE],
@@ -96,7 +130,29 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         )
     }
 
+    private val reads = MutableStateFlow(0)
+
+    /**
+     * The settings, or null while the file cannot be read. Never the defaults: they would send a returning runner
+     * through onboarding. [readAgain] tries once more; writes read the file first too, so none can replace settings
+     * that are unread.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val settingsOrNull: Flow<UserSettings?> = reads.flatMapLatest {
+        settings.map<UserSettings, UserSettings?> { it }.catch { e ->
+            if (e !is IOException) throw e
+            StrideLog.w("UserPreferences", "the settings could not be read", e)
+            emit(null)
+        }
+    }
+
+    /** Reads the settings again after a failure ("Try again"). */
+    fun readAgain() = reads.update { it + 1 }
+
     suspend fun current(): UserSettings = settings.first()
+
+    /** [current], or null when the file cannot be read: background work then skips its run. */
+    suspend fun currentOrNull(): UserSettings? = settingsOrNull.first()
 
     suspend fun completeOnboarding(profile: AthleteProfile, parqFlagged: Boolean) {
         dataStore.edit {
@@ -128,8 +184,24 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[DYNAMIC_COLOR] = enabled }
     }
 
+    suspend fun setTheme(theme: ThemeChoice) {
+        dataStore.edit { it[THEME] = theme.name }
+    }
+
+    /** Off forgets which note was accepted: turning it on again asks again. */
     suspend fun setCoachEnabled(enabled: Boolean) {
-        dataStore.edit { it[COACH] = enabled }
+        dataStore.edit {
+            it[COACH] = enabled
+            if (!enabled) it.remove(COACH_CONSENT)
+        }
+    }
+
+    /** The runner read and accepted the coach's note as it is now: the explanations are on, with all it names. */
+    suspend fun acceptCoachNote() {
+        dataStore.edit {
+            it[COACH] = true
+            it[COACH_CONSENT] = UserSettings.COACH_CONSENT_VERSION
+        }
     }
 
     suspend fun setLastSync(epochSec: Long) {
@@ -205,6 +277,31 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** Garmin activities whose FIT file could not be read, with how many downloads were tried. */
+    suspend fun unreadableFits(): Map<Long, Int> = dataStore.data.first()[UNREADABLE_FITS].orEmpty().mapNotNull { entry ->
+        val (id, tries) = entry.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+        (id.toLongOrNull() ?: return@mapNotNull null) to (tries.toIntOrNull() ?: return@mapNotNull null)
+    }.toMap()
+
+    /** Counts one more unreadable download of [activityId]'s FIT file. */
+    suspend fun noteUnreadableFit(activityId: Long) {
+        val tries = (unreadableFits()[activityId] ?: 0) + 1
+        dataStore.edit { p ->
+            p[UNREADABLE_FITS] = p[UNREADABLE_FITS].orEmpty().filterNot { it.startsWith("$activityId:") }.toSet() + "$activityId:$tries"
+        }
+    }
+
+    suspend fun clearUnreadableFits() {
+        dataStore.edit { it.remove(UNREADABLE_FITS) }
+    }
+
+    /** The run the athlete said did not replace that day's session, so Today does not ask about it again. */
+    val stillToDoFor: Flow<Long?> = dataStore.data.map { it[STILL_TO_DO_FOR] }.distinctUntilChanged()
+
+    suspend fun setStillToDoFor(runId: Long) {
+        dataStore.edit { it[STILL_TO_DO_FOR] = runId }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -219,7 +316,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val DEMO = booleanPreferencesKey("demo_mode")
         private val SYNC_WINDOW = intPreferencesKey("sync_window_days")
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val THEME = stringPreferencesKey("theme")
         private val COACH = booleanPreferencesKey("coach_enabled")
+        private val COACH_CONSENT = intPreferencesKey("coach_consent_version")
         private val LAST_SYNC = longPreferencesKey("last_sync_epoch_sec")
         private val KEY_REJECTED = booleanPreferencesKey("garmin_key_rejected")
         private val LAST_SYNC_FAILURE = stringPreferencesKey("last_sync_failure")
@@ -230,6 +329,8 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
+        private val STILL_TO_DO_FOR = longPreferencesKey("still_to_do_for_run")
+        private val UNREADABLE_FITS = stringSetPreferencesKey("unreadable_fits")
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"
         private const val CURSOR_FROM = "from"
@@ -239,4 +340,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
 
         private const val MINUTES_PER_DAY = 24 * 60
     }
+}
+
+/** Waits until the settings have been read, however many tries that takes. */
+suspend fun UserPreferences.awaitReadable() {
+    settingsOrNull.filterNotNull().first()
 }

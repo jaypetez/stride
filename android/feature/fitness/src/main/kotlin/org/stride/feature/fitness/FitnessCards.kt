@@ -12,69 +12,15 @@ import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.POLARIZED_EASY_TARGET_PCT
 import org.stride.core.data.insights.WeeklyZones
 import org.stride.core.designsystem.chart.AxisLabel
-import org.stride.core.designsystem.chart.LineChart
-import org.stride.core.designsystem.chart.LineSeries
 import org.stride.core.designsystem.chart.StackedBar
 import org.stride.core.designsystem.chart.StackedBarChart
 import org.stride.core.designsystem.chart.ThresholdLine
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.model.DailyLoadPoint
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
-
-/** Fitness, fatigue and form over [window] (MVP-016): the form, fitness and fatigue pages reuse it under their chart. */
-@Composable
-internal fun PmcCard(window: List<DailyLoadPoint>, rampRatePerWeek: Double?, modifier: Modifier = Modifier) {
-    val colors = StrideTheme.colors
-    val latest = window.lastOrNull()
-    StrideCard(
-        modifier = modifier,
-        title = stringResource(R.string.fitness_pmc_title),
-        subtitle = rampRatePerWeek?.let { stringResource(R.string.fitness_pmc_ramp, Format.signed(it, 1)) }
-    ) {
-        LineChart(
-            series = listOf(
-                LineSeries(
-                    stringResource(R.string.fitness_ctl),
-                    window.map {
-                        it.ctl
-                    },
-                    colors.fitness,
-                    latest?.let { Format.number(it.ctl, 0) }
-                ),
-                LineSeries(
-                    stringResource(R.string.fitness_atl),
-                    window.map {
-                        it.atl
-                    },
-                    colors.fatigue,
-                    latest?.let { Format.number(it.atl, 0) }
-                ),
-                LineSeries(stringResource(R.string.fitness_tsb), window.map { it.tsb }, colors.form, latest?.let { Format.signed(it.tsb) })
-            ),
-            contentDescription = latest?.let {
-                pluralStringResource(
-                    R.plurals.fitness_pmc_description,
-                    window.size,
-                    window.size,
-                    Format.number(it.ctl, 0),
-                    Format.number(it.atl, 0),
-                    Format.signed(it.tsb)
-                )
-            } ?: stringResource(R.string.fitness_pmc_no_data),
-            xLabels = dateLabels(window.map { it.date }),
-            zeroLine = true
-        )
-        Text(
-            text = stringResource(R.string.fitness_pmc_explanation),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
 /** The weekly easy/moderate/hard split (MVP-016), under the intensity page's chart. */
 @Composable

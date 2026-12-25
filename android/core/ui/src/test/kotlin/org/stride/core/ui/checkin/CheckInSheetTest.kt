@@ -1,17 +1,21 @@
 package org.stride.core.ui.checkin
 
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -26,6 +30,11 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.ui.TestTags
 
 /** PLAN-064: the illness check-in sheet: one radio group of 48 dp rows, what changed and why, and the cardiac stop. */
 @RunWith(RobolectricTestRunner::class)
@@ -63,7 +72,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Your answer is saved on this phone only", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -103,6 +112,9 @@ class CheckInSheetTest {
         show(CheckInState(open = true, selected = CheckInSymptom.CARDIAC, outcome = stop), onClose = { closed = true })
         compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
         compose.onNodeWithText("No return-to-running plan", substring = true).assertIsDisplayed()
+        val texts = compose.onNodeWithText("call your local emergency number", substring = true)
+            .fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertTrue(texts.indexOfFirst { "emergency number" in it } < texts.indexOfFirst { it.startsWith("Stop exercising") }, "$texts")
         for (gone in listOf("Check in", "Continue", "I feel fine", "What changed and why")) {
             assertTrue(compose.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty(), "\"$gone\" is shown")
         }
@@ -112,6 +124,37 @@ class CheckInSheetTest {
         )
         compose.onNodeWithText("Close").performClick()
         assertTrue(closed)
+    }
+
+    /** A red flag in the pain note leaves only the message: no tabs, no questions, no advice to run. */
+    @Test
+    fun aPainRedFlagShowsOnlyTheSafetyMessage() {
+        val halt = PlanEditor.painWithoutPlan(
+            PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run"),
+            "2026-12-24"
+        )
+        val body = BodyCheckIn(pain = PainState(advice = halt))
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag(TestTags.CHECK_IN_STOP).assertIsDisplayed()
+        for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", "checkin.pain.advice", TestTags.CHECK_IN_SUBMIT)) {
+            assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
+        }
+    }
+
+    @Test
+    fun painAsksWhereOnlyWhenItHurtsAndReportsTheAnswers() {
+        var asked: Pair<PainReport, PainDuration>? = null
+        val body = BodyCheckIn(onPain = { report, since -> asked = report to since })
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag("checkin.tab.pain").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.severity.mild").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.area.knee").performClick()
+        compose.onNodeWithTag("checkin.pain.since.week").performClick()
+        compose.onNodeWithTag("checkin.pain.stride").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").performClick()
+        assertEquals(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = true) to PainDuration.WEEK, asked)
     }
 
     @Test
@@ -124,5 +167,30 @@ class CheckInSheetTest {
         open = true
         compose.waitForIdle()
         compose.onNodeWithText("How do you feel today?").assertIsDisplayed()
+    }
+
+    /** While a cardiac stop holds the sheet offers no answer that could seem to end it. */
+    @Test
+    fun aHeldStopLeavesNoAnswers() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = true) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(0)
+        compose.onAllNodesWithTag(TestTags.checkInOption(CheckInSymptom.NONE.name)).assertCountEquals(0)
+    }
+
+    /** A milder hold is explained above the question. */
+    @Test
+    fun aMilderHoldKeepsTheQuestion() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = false) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(1)
     }
 }

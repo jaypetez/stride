@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -29,6 +30,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.export.DataExporter
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AdaptationLog
@@ -41,18 +43,26 @@ import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.gapKey
 import org.stride.core.data.plan.inTaper
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanHoldCause
+import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.CheckpointAction
 import org.stride.core.science.plan.GapBand
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.neverAddsLoad
 import org.stride.core.science.plan.planSessions
@@ -286,6 +296,71 @@ class PlanAdaptationTest {
         assertEquals(stored, env.plans.current())
     }
 
+    /** The log is exported and outlives the answer: it never says that the runner was ill. */
+    @Test
+    fun aRaiseThatWaitsForAnIllnessDoesNotNameIt() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-09")
+        env.raceFaster(plan, "2026-11-07")
+        env.at("2026-11-09")
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+
+        val run = assertNotNull(env.sync())
+        assertNull(run.applied)
+        assertTrue(run.pending.single().startsWith("VDOT waits for now. "), run.pending.toString())
+        val stored = assertNotNull(env.plans.current())
+        assertEquals(run.pending, stored.adaptation?.pending)
+
+        // What an earlier version left in the log goes with the answer, and is never exported.
+        val old = run.pending.map { it.replace("for now", "until you are well") }
+        env.plans.save(stored.copy(adaptation = assertNotNull(stored.adaptation).copy(pending = old)))
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher)
+        assertFalse("until you are well" in exporter.exportJson())
+        assertEquals(old, env.plans.current()?.adaptation?.pending, "an export changes nothing")
+        assertTrue(env.adaptation.deleteCheckIn())
+        assertEquals(run.pending, env.plans.current()?.adaptation?.pending)
+    }
+
+    /** A raise waits while pain holds today or later, in the plan or not, and while pain has stopped training; then it comes. */
+    @Test
+    fun aRaiseWaitsForAPainAnswerWithoutNamingIt() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-09")
+        env.raceFaster(plan, "2026-11-07")
+        env.at("2026-11-09")
+        val answers = listOf(PainSeverity.MILD to null, PainSeverity.SEVERE to null, PainSeverity.MILD to "severe pain on the stairs")
+        for ((severity, note) in answers) {
+            val case = "$severity, ${note != null}"
+            env.adaptation.checkInPain(PainReport(PainArea.KNEE, severity, changesStride = false, note = note))
+            assertEquals(note != null, env.adaptation.holdToday().stopped, case)
+
+            val run = assertNotNull(env.sync(), case)
+            assertNull(run.applied, case)
+            assertTrue(run.pending.single().startsWith("VDOT waits for now. "), "$case: ${run.pending}")
+            assertFalse(run.pending.single().contains(Regex("(?i)pain|knee|hurt|injur")), "$case: ${run.pending}")
+            assertEquals(plan, env.plans.current()?.plan, case)
+        }
+        assertTrue(env.adaptation.deletePain())
+        // The same once the days are saved in the plan, today's or only later ones.
+        suspend fun save(next: TrainingPlan) {
+            val stored = assertNotNull(env.plans.current())
+            assertTrue(env.plans.update(stored, stored.copy(plan = next)))
+        }
+        for (from in listOf("2026-11-09", "2026-11-12")) {
+            val held = plan.copy(holds = listOf(PlanHold(from, "2026-11-14", PlanHoldKind.EASY, share = 0.7, cause = PlanHoldCause.PAIN)))
+            save(held)
+            val run = assertNotNull(env.sync(), from)
+            assertNull(run.applied, from)
+            assertTrue(run.pending.single().startsWith("VDOT waits for now. "), "$from: ${run.pending}")
+            assertEquals(held, env.plans.current()?.plan, from)
+        }
+        save(plan)
+        assertEquals(AdaptationKind.CHECKPOINT_RAISE, assertNotNull(env.sync()).applied?.kind)
+    }
+
     @Test
     fun noRaiseInsideTheTaper() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
@@ -309,17 +384,17 @@ class PlanAdaptationTest {
     }
 
     @Test
-    fun lowReadinessDefersTodayReadOnlyAndNeverAddsLoad() = runTest(UnconfinedTestDispatcher()) {
+    fun twoSignalsOutsideTheirBandDeferTodayReadOnlyAndNeverAddLoad() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val plan = env.buildPlan()
         val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
         env.runPlanBefore(plan, qDay)
-        // A month of steady resting HR, then three mornings well above it.
+        // Weeks of steady resting HR and HRV, then three mornings well off both.
         val today = LocalDate.parse(qDay)
         env.db.wellnessDao().upsert(
             (0L..34L).map { back ->
                 val d = today.minusDays(back)
-                wellness(d.toString(), if (back <= 2) 64 else 48)
+                wellness(d.toString(), if (back <= 2) 64 else 48, hrv = if (back <= 2) 25.0 else 60.0)
             }
         )
         env.at(qDay)
@@ -336,6 +411,34 @@ class PlanAdaptationTest {
         val state = assertNotNull(env.adaptation.state.first())
         assertEquals(view, state.today)
         assertTrue(!state.canUndo && state.lastChange == null)
+    }
+
+    @Test
+    fun lowHrvAloneKeepsTheSessionButARaisedRestingHrAloneDoesNot() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
+        env.runPlanBefore(plan, qDay)
+        val today = LocalDate.parse(qDay)
+        fun mornings(rhr: Int, hrv: Double) =
+            (0L..34L).map { back -> wellness(today.minusDays(back).toString(), if (back <= 2) rhr else 48, if (back <= 2) hrv else 60.0) }
+        env.db.wellnessDao().upsert(mornings(rhr = 48, hrv = 25.0))
+        env.at(qDay)
+
+        val view = assertNotNull(assertNotNull(env.sync()).today)
+        assertNull(view.deferred)
+        assertEquals(view.planned, view.today)
+        // A raised resting HR alone moves or eases it, as readiness v1 did.
+        env.db.wellnessDao().upsert(mornings(rhr = 64, hrv = 60.0))
+        val raised = assertNotNull(env.adaptation.todayView())
+        assertTrue(raised.deferred != null || raised.deload, raised.reasons.toString())
+        assertTrue(neverAddsLoad(plan, raised.plan!!, env.progress.progress.first(), qDay))
+        // So does a clear self-report.
+        env.db.wellnessDao().upsert(mornings(rhr = 48, hrv = 60.0))
+        env.db.selfReportDao().upsert(SelfReportEntity(qDay, energy = 1, soreness = 2, stress = 2, recordedAt = "${qDay}T06:00:00Z"))
+        val eased = assertNotNull(env.adaptation.todayView())
+        assertTrue(eased.deferred != null || eased.deload, eased.reasons.toString())
+        assertTrue(neverAddsLoad(plan, eased.plan!!, env.progress.progress.first(), qDay))
     }
 
     @Test
@@ -396,5 +499,6 @@ class PlanAdaptationTest {
         assertNotNull(env.adaptation.adaptIfNewDay())
     }
 
-    private fun wellness(date: String, rhr: Int) = DailyWellness(date = date, restingHr = rhr).toEntity()
+    private fun wellness(date: String, rhr: Int, hrv: Double? = null) =
+        DailyWellness(date = date, restingHr = rhr, hrvLastNightMs = hrv).toEntity()
 }

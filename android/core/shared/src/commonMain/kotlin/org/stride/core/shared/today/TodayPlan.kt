@@ -115,7 +115,8 @@ fun planTodayView(view: TodayAdaptation): TodayPlan {
         deferredTo = view.deferred?.to,
         reasons = view.reasons,
         halted = view.halted,
-        todaySessions = if (view.halted) emptyList() else view.today.orEmpty().filter { it.type != WorkoutType.REST }
+        todaySessions = if (view.halted) emptyList() else view.today.orEmpty().filter { it.type != WorkoutType.REST },
+        scheduled = view.halted || view.today != null
     )
 }
 

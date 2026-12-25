@@ -1332,13 +1332,13 @@
             "after": "Rest",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Rest",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           }
         ],
         "flags": [],
@@ -1346,7 +1346,7 @@
         "kind": "systemic",
         "phases": ["build", "recovery", "build", "build"],
         "qualityFrom": "2026-03-17",
-        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 4 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 4 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
@@ -1379,19 +1379,19 @@
             "after": "Easy run (45 min), 7.7 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-12",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Easy run (45 min), 7.7 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Long run (72 min), 11.8 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
-            "reason": "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+            "reason": "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
           }
         ],
         "flags": [],
@@ -1399,7 +1399,7 @@
         "kind": "systemic",
         "phases": ["build", "recovery", "build", "build"],
         "qualityFrom": "2026-03-14",
-        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.", "Check in again when you are symptom-free; until then the next 2 days follow these rules."],
+        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.", "Check in again when you are symptom-free; until then the next 2 days follow these rules."],
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
@@ -1447,6 +1447,610 @@
           {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
         ]
       }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-11",
+        "easyMin": 30,
+        "missed": 2,
+        "note": "fever",
+        "since": "2026-03-09",
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "fever on Monday, two missed days: the missed Q stays off the easy days",
+      "output": {
+        "changes": [
+          {
+            "after": "Easy run (30 min), 5.1 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-11",
+            "reason": "Easy days after illness, at most 45 min, before any quality."
+          },
+          {
+            "after": "Easy run (30 min), 5.1 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-12",
+            "reason": "Easy days after illness, at most 45 min, before any quality."
+          }
+        ],
+        "reasons": ["2 days without running (2026-03-09 to 2026-03-10): carry on with the plan. Missed volume is not made up.", "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "today": [
+          {
+            "date": "2026-03-11",
+            "description": "30 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Easy days after illness, at most 45 min, before any quality.",
+            "targetDistanceM": 5128,
+            "targetDurationSec": 1800,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 351,
+            "targetTss": 23,
+            "title": "Easy run (30 min)",
+            "type": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-11",
+        "easyMin": 30,
+        "missed": 2,
+        "note": "head cold",
+        "since": "2026-03-11",
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "head cold today, two missed days",
+      "output": {
+        "changes": [
+          {
+            "after": "Easy run (30 min), 5.1 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-11",
+            "reason": "Head cold: easy only, at most 45 min."
+          },
+          {
+            "after": "Threshold session (50 min), 11.1 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-12",
+            "reason": "The missed Threshold session (50 min) from 2026-03-09 moves to 2026-03-12, replacing an easy run; nothing else is added."
+          }
+        ],
+        "reasons": ["2 days without running (2026-03-09 to 2026-03-10): carry on with the plan. Missed volume is not made up.", "The missed Threshold session (50 min) from 2026-03-09 moves to 2026-03-12, replacing an easy run; nothing else is added.", "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "today": [
+          {
+            "date": "2026-03-11",
+            "description": "30 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Head cold: easy only, at most 45 min.",
+            "targetDistanceM": 5128,
+            "targetDurationSec": 1800,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 351,
+            "targetTss": 23,
+            "title": "Easy run (30 min)",
+            "type": "easy"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-12",
+        "easyMin": 30,
+        "missed": 8,
+        "note": "fever",
+        "since": "2026-03-10",
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "fever on Tuesday, eight missed days: the re-plan leaves the rest day a rest day",
+      "output": {
+        "changes": [
+          {
+            "after": "Easy run (14 min), 2.2 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-12",
+            "reason": "Easy days after illness, at most 45 min, before any quality."
+          },
+          {
+            "after": "Rest",
+            "before": "Rest",
+            "date": "2026-03-13",
+            "reason": "No more than was planned for this day before the break."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-14",
+            "reason": "Day 3 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (24 min), 3.9 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-15",
+            "reason": "Day 4 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Threshold session (50 min), 11.1 km",
+            "date": "2026-03-16",
+            "reason": "Day 5 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-17",
+            "reason": "Day 6 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-18",
+            "reason": "Day 7 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-19",
+            "reason": "Day 8 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (25 min), 4.2 km",
+            "before": "Rest",
+            "date": "2026-03-20",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-21",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Long run (32 min), 5.3 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-22",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Rest",
+            "date": "2026-03-23",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-24",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (31 min), 5.2 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-25",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-26",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-27",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Rest",
+            "date": "2026-03-28",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Race (46 min), 10.0 km",
+            "before": "Race (40 min), 9.1 km",
+            "date": "2026-03-29",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          }
+        ],
+        "reasons": ["8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up.", "Return (DRF4 Table 9.2): 4 days at 50% (about 21 km/week), then 4 days at 75% (about 32 km/week), easy running only.", "Race predictions are about 4% less certain after a break this long (Feely et al. 2023).", "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "today": [
+          {
+            "date": "2026-03-12",
+            "description": "14 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Easy days after illness, at most 45 min, before any quality.",
+            "targetDistanceM": 2226,
+            "targetDurationSec": 814,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 366,
+            "targetTss": 10,
+            "thresholdSpeedMps": 3.5726926257675653,
+            "title": "Easy run (14 min)",
+            "type": "easy",
+            "vdot": 44.6
+          }
+        ]
+      }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-09",
+        "easyMin": 20,
+        "missed": 8,
+        "note": "fever",
+        "since": "2026-03-09",
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "fever on Monday, eight missed days: no run longer than planned",
+      "output": {
+        "changes": [
+          {
+            "after": "Rest",
+            "before": "Threshold session (50 min), 11.1 km",
+            "date": "2026-03-09",
+            "reason": "Day 1 of the return from 7 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-10",
+            "reason": "Rest while ill: no running until symptom-free."
+          },
+          {
+            "after": "Easy run (16 min), 2.7 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-11",
+            "reason": "Easy days after illness, at most 45 min, before any quality."
+          },
+          {
+            "after": "Easy run (20 min), 3.3 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-12",
+            "reason": "Easy days after illness, at most 45 min, before any quality."
+          },
+          {
+            "after": "Easy run (24 min), 3.9 km",
+            "before": "Rest",
+            "date": "2026-03-13",
+            "reason": "Day 5 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-14",
+            "reason": "Day 6 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (42 min), 6.8 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-15",
+            "reason": "Day 7 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Threshold session (50 min), 11.1 km",
+            "date": "2026-03-16",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (26 min), 4.3 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-17",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (26 min), 4.3 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-18",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (26 min), 4.3 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-19",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (26 min), 4.3 km",
+            "before": "Rest",
+            "date": "2026-03-20",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-21",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Long run (45 min), 7.5 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-22",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.7 km",
+            "before": "Rest",
+            "date": "2026-03-23",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-24",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (33 min), 5.4 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-25",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.7 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-26",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.7 km",
+            "before": "Easy run (20 min), 3.4 km",
+            "date": "2026-03-27",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.7 km",
+            "before": "Rest",
+            "date": "2026-03-28",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Race (45 min), 10.0 km",
+            "before": "Race (40 min), 9.1 km",
+            "date": "2026-03-29",
+            "reason": "7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up."
+          }
+        ],
+        "reasons": ["7 days without running (2026-03-02 to 2026-03-08): re-planned from your current fitness at VDOT 44.7 (x 0.994, DRF4 Table 9.1). Missed volume is not made up.", "Return (DRF4 Table 9.2): 3 days at 50% (about 20 km/week), then 4 days at 75% (about 30 km/week), easy running only.", "Race predictions are about 4% less certain after a break this long (Feely et al. 2023).", "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "today": [
+          {
+            "date": "2026-03-09",
+            "description": "Full rest. Recovery is when adaptation happens.",
+            "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+            "targetDurationSec": 0,
+            "targetTss": 0,
+            "thresholdSpeedMps": 3.579156971873712,
+            "title": "Rest day",
+            "type": "rest",
+            "vdot": 44.7
+          }
+        ]
+      }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-12",
+        "easyMin": 30,
+        "missed": 8,
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "eight missed days, not ill",
+      "output": {
+        "changes": [
+          {
+            "after": "Easy run (14 min), 2.2 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-12",
+            "reason": "Day 1 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (14 min), 2.2 km",
+            "before": "Rest",
+            "date": "2026-03-13",
+            "reason": "Day 2 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-14",
+            "reason": "Day 3 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (24 min), 3.9 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-15",
+            "reason": "Day 4 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
+            "before": "Threshold session (50 min), 11.1 km",
+            "date": "2026-03-16",
+            "reason": "Day 5 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-17",
+            "reason": "Day 6 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-18",
+            "reason": "Day 7 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (17 min), 2.8 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-19",
+            "reason": "Day 8 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (25 min), 4.2 km",
+            "before": "Rest",
+            "date": "2026-03-20",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-21",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Long run (32 min), 5.3 km",
+            "before": "Long run (90 min), 14.8 km",
+            "date": "2026-03-22",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Rest",
+            "date": "2026-03-23",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Rest",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-24",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (31 min), 5.2 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-25",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-26",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-27",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Easy run (10 min), 1.6 km",
+            "before": "Rest",
+            "date": "2026-03-28",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          },
+          {
+            "after": "Race (46 min), 10.0 km",
+            "before": "Race (40 min), 9.1 km",
+            "date": "2026-03-29",
+            "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
+          }
+        ],
+        "reasons": ["8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up.", "Return (DRF4 Table 9.2): 4 days at 50% (about 21 km/week), then 4 days at 75% (about 32 km/week), easy running only.", "Race predictions are about 4% less certain after a break this long (Feely et al. 2023)."],
+        "today": [
+          {
+            "date": "2026-03-12",
+            "description": "14 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Day 1 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2).",
+            "targetDistanceM": 2226,
+            "targetDurationSec": 814,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 366,
+            "targetTss": 10,
+            "thresholdSpeedMps": 3.5726926257675653,
+            "title": "Easy run (14 min)",
+            "type": "easy",
+            "vdot": 44.6
+          }
+        ]
+      }
+    },
+    {
+      "fn": "adaptPlanForToday",
+      "input": {
+        "asOf": "2026-03-11",
+        "easyMin": 30,
+        "missed": 2,
+        "spec": ["QEEEREL", "QEEEREL", "QEEEREL", "REEEERX"]
+      },
+      "name": "two missed days, not ill: the Q moves",
+      "output": {
+        "changes": [
+          {
+            "after": "Threshold session (50 min), 11.1 km",
+            "before": "Easy run (30 min), 5.1 km",
+            "date": "2026-03-11",
+            "reason": "The missed Threshold session (50 min) from 2026-03-09 moves to 2026-03-11, replacing an easy run; nothing else is added."
+          }
+        ],
+        "reasons": ["2 days without running (2026-03-09 to 2026-03-10): carry on with the plan. Missed volume is not made up.", "The missed Threshold session (50 min) from 2026-03-09 moves to 2026-03-11, replacing an easy run; nothing else is added."],
+        "today": [
+          {
+            "date": "2026-03-11",
+            "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+            "label": "T",
+            "rationale": "Rescheduled from 2026-03-09 (missed). Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+            "targetDistanceM": 11058,
+            "targetDurationSec": 3000,
+            "targetHrZone": 4,
+            "targetPaceSecPerKm": 271,
+            "targetTss": 65,
+            "title": "Threshold session (50 min)",
+            "type": "threshold"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "legs felt great"},
+      "name": "no illness",
+      "output": null
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "chest pain"},
+      "name": "a cardiac stop leaves no plan",
+      "output": null
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "runny nose"},
+      "name": "head cold, still ill",
+      "output": {"from": "2026-03-10", "to": "2026-03-11"}
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "runny nose", "symptomFreeSince": "2026-03-09"},
+      "name": "head cold, over",
+      "output": null
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "fever", "sickSince": "2026-03-06"},
+      "name": "fever, still ill",
+      "output": {"from": "2026-03-06", "to": "2026-03-15"}
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "fever", "symptomFreeSince": "2026-03-07"},
+      "name": "fever, last easy day",
+      "output": {"from": "2026-03-07", "to": "2026-03-10"}
+    },
+    {
+      "fn": "illnessHeld",
+      "input": {"asOf": "2026-03-10", "note": "fever", "symptomFreeSince": "2026-03-06"},
+      "name": "fever, over",
+      "output": null
     },
     {
       "fn": "adaptForInjury",
@@ -1627,7 +2231,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (35 min), 6.0 km",
+            "after": "Easy run (31 min), 5.4 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
             "reason": "Deload week after repeated low readiness."
@@ -1648,7 +2252,7 @@
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
-          {"km": 24.021, "quality": 0, "tss": 109, "weekNumber": 2},
+          {"km": 23.421, "quality": 0, "tss": 106, "weekNumber": 2},
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 3},
           {"km": 30.78, "quality": 0, "tss": 140, "weekNumber": 4}
         ]
@@ -1739,21 +2343,23 @@
     }
   ],
   "meta": {
-    "caseCount": 53,
+    "caseCount": 66,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
       "adaptForGap": "packages/core/src/coach/disruptions.ts",
       "adaptForIllness": "packages/core/src/coach/disruptions.ts",
       "adaptForInjury": "packages/core/src/coach/disruptions.ts",
+      "adaptPlanForToday": "packages/core/src/coach/disruptions.ts",
       "applyReadinessToPlan": "packages/core/src/coach/disruptions.ts",
       "classifyIllness": "packages/core/src/coach/safety.ts",
       "detectGap": "packages/core/src/coach/disruptions.ts",
       "gapBand": "packages/core/src/coach/disruptions.ts",
-      "gapReturnDays": "packages/core/src/coach/disruptions.ts"
+      "gapReturnDays": "packages/core/src/coach/disruptions.ts",
+      "illnessHeld": "packages/core/src/coach/disruptions.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["Plans: \"hand\" plans start 2026-03-02 (Monday), one 7-letter week each (R rest, E easy 45 min, Q threshold 50 min, L long 90 min, X race 40 min; makeSession at threshold 3.8 m/s); the \"daniels\" plan is buildAthletePlan for a 12-week 10k (goal 40:00) from 50 km/week of history at VDOT 50.", "Lived: every plan session before asOf - missed is run as planned (a completed progress entry and a run); the rest before asOf are missed. Daily loads have 3600 s on each run day.", "Outputs record the reasons, the per-day changes, the plan revision, week phases and each week's effective load (past days as run): the never-add-load property is that no week exceeds the original plan's km, TSS or quality count."],
+    "notes": ["Plans: \"hand\" plans start 2026-03-02 (Monday), one 7-letter week each (R rest, E easy 45 min or `easyMin`, Q threshold 50 min, L long 90 min, X race 40 min; makeSession at threshold 3.8 m/s); the \"daniels\" plan is buildAthletePlan for a 12-week 10k (goal 40:00) from 50 km/week of history at VDOT 50.", "Lived: every plan session before asOf - missed is run as planned (a completed progress entry and a run); the rest before asOf are missed. Daily loads have 3600 s on each run day.", "Outputs record the reasons, the per-day changes, the plan revision, week phases and each week's effective load (past days as run): the never-add-load property is that no week exceeds the original plan's km, TSS or quality count."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

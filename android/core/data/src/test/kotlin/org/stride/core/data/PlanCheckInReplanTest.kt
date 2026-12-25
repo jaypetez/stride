@@ -78,7 +78,7 @@ class PlanCheckInReplanTest {
         assertTrue(outcome.today.isEmpty(), "no plan once halted")
         assertTrue(outcome.changes.isEmpty())
         assertTrue(outcome.reasons.any { it.contains("clinician") }, outcome.reasons.toString())
-        assertEquals(before, env.plans.current(), "a check-in is never saved")
+        assertEquals(before, env.plans.current(), "a check-in never changes the plan")
         assertEquals(plan, env.plans.current()?.plan)
         // The plan screen and Today read the halted view from the shared state.
         assertTrue(assertNotNull(env.adaptation.state.first()?.today).halted)
@@ -95,41 +95,55 @@ class PlanCheckInReplanTest {
         assertTrue(outcome.changes.isNotEmpty())
         assertTrue(outcome.changes.all { it.date >= "2026-11-11" }, "only today on changes")
         assertTrue(outcome.reasons.first().startsWith("Fever, chest"), outcome.reasons.toString())
-        assertEquals(plan, env.plans.current()?.plan, "a check-in is never saved")
+        assertEquals(plan, env.plans.current()?.plan, "a check-in never changes the plan")
         val view = assertNotNull(env.adaptation.state.first()?.today)
         assertEquals(IllnessKind.SYSTEMIC, view.illness)
         assertTrue(neverAddsLoad(plan, assertNotNull(view.plan), env.progress.progress.first(), "2026-11-11"))
 
-        // "I feel fine" puts today's view back to the plan.
+        // "I feel fine" does not end a fever's recovery days; taking a mistaken answer back does.
         val fine = assertNotNull(env.adaptation.checkIn(CheckInSymptom.NONE))
-        assertTrue(fine.changes.isEmpty(), fine.changes.toString())
+        assertTrue(fine.today.isEmpty(), fine.today.toString())
+        assertTrue(env.adaptation.takeBackCheckIn())
+        assertEquals(IllnessKind.NONE, env.adaptation.state.first()?.today?.illness)
     }
 
     @Test
-    fun aSyncKeepsTodaysCheckInUntilTheNextAnswerOrDay() = runTest(UnconfinedTestDispatcher()) {
+    fun aSyncKeepsACardiacStopThroughMilderAnswersAndDaysUntilClearance() = runTest(UnconfinedTestDispatcher()) {
         // The loop after a sync published today's view without the check-in: a cardiac STOP went back to the session.
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         env.planRunUntil(before = "2026-11-11", today = "2026-11-11")
 
-        assertTrue(assertNotNull(env.adaptation.checkIn(CheckInSymptom.CARDIAC)).halted)
-        env.adaptation.afterSync()
-        assertTrue(assertNotNull(env.adaptation.state.first()?.today).halted, "still halted after a sync")
-        assertTrue(assertNotNull(env.adaptation.todayView()).halted, "the morning report and a reopened Today read it too")
+        suspend fun haltedAfterASync(): Boolean {
+            env.adaptation.afterSync()
+            // The morning report and a reopened Today read the second one.
+            val shown = assertNotNull(env.adaptation.state.first()?.today).halted
+            assertEquals(shown, assertNotNull(env.adaptation.todayView()).halted)
+            return shown
+        }
 
+        assertTrue(assertNotNull(env.adaptation.checkIn(CheckInSymptom.CARDIAC)).halted)
+        assertTrue(haltedAfterASync(), "still halted after a sync")
+        for (milder in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.NONE)) {
+            assertNotNull(env.adaptation.checkIn(milder))
+            assertTrue(haltedAfterASync(), "$milder does not lift a cardiac stop")
+        }
+        env.clock.instant = Instant.parse("2026-11-12T18:00:00Z")
+        assertTrue(haltedAfterASync(), "nor does a new day")
+
+        assertTrue(env.adaptation.confirmClearedByClinician())
+        assertFalse(haltedAfterASync(), "a clinician's clearance does")
+    }
+
+    @Test
+    fun aSyncKeepsAFeverUntilItsDaysAreOver() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.planRunUntil(before = "2026-11-11", today = "2026-11-11")
         assertNotNull(env.adaptation.checkIn(CheckInSymptom.SYSTEMIC))
         env.adaptation.afterSync()
         assertEquals(IllnessKind.SYSTEMIC, env.adaptation.state.first()?.today?.illness)
-
-        // "I feel fine" is an answer too: later syncs show the plan again.
-        assertNotNull(env.adaptation.checkIn(CheckInSymptom.NONE))
+        env.clock.instant = Instant.parse("2026-12-01T18:00:00Z")
         env.adaptation.afterSync()
         assertEquals(IllnessKind.NONE, env.adaptation.state.first()?.today?.illness)
-
-        // An answer is for its day only.
-        assertNotNull(env.adaptation.checkIn(CheckInSymptom.CARDIAC))
-        env.clock.instant = Instant.parse("2026-11-12T18:00:00Z")
-        env.adaptation.afterSync()
-        assertFalse(assertNotNull(env.adaptation.state.first()?.today).halted, "a new day starts without the check-in")
     }
 
     @Test

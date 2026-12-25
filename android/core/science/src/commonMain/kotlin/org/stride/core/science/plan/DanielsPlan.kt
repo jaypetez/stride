@@ -881,7 +881,8 @@ private class MarathonInfoInput(
 
 private fun km1(m: Double) = jsString(toFixed(m / 1000, 1))
 
-private fun marathonInfo(plan: TrainingPlan, o: MarathonInfoInput): MarathonPlanInfo {
+/** A plan's 30 km runs and the longest run of its final weeks, whole metres. */
+private fun marathonLongRuns(plan: TrainingPlan): Pair<List<MarathonLongRun>, Double> {
     val n = plan.weeks.size
     val longRuns30k = mutableListOf<MarathonLongRun>()
     var longestFinalWeeksM = 0.0
@@ -891,15 +892,38 @@ private fun marathonInfo(plan: TrainingPlan, o: MarathonInfoInput): MarathonPlan
             if (w.weekNumber > n - MARATHON_READINESS_WINDOW_WEEKS) longestFinalWeeksM = max(longestFinalWeeksM, jsRound(dist(s)))
         }
     }
-    val volumeTier = marathonVolumeTier(o.peakKm, FUSION_LOW_VOLUME_KM)
-    val advisories = mutableListOf<String>()
-    val readinessWarning = if (longestFinalWeeksM < MARATHON_READINESS_LONG_RUN_M) {
+    return longRuns30k to longestFinalWeeksM
+}
+
+private fun marathonReadinessWarning(longestFinalWeeksM: Double): String? =
+    if (longestFinalWeeksM < MARATHON_READINESS_LONG_RUN_M) {
         "Readiness: the longest run in the final $MARATHON_READINESS_WINDOW_WEEKS weeks is ${km1(longestFinalWeeksM)} km, under " +
             "${km1(MARATHON_READINESS_LONG_RUN_M)} km; runners whose longest run was under 25 km finished about 13 min slower than those " +
             "who reached 30–35 km (Fokkema et al. 2020). More weekly volume lets the long run grow within its share of the week."
     } else {
         null
     }
+
+/**
+ * [info] for a later revision of its plan (a re-plan or an undo): the long runs, the longest run and the readiness
+ * warning are measured again on [plan]; what the builder decided (VDOTs, volume tier, the other advisories) stays.
+ */
+fun remeasureMarathonInfo(info: MarathonPlanInfo, plan: TrainingPlan): MarathonPlanInfo {
+    val (longRuns30k, longestFinalWeeksM) = marathonLongRuns(plan)
+    val warning = marathonReadinessWarning(longestFinalWeeksM)
+    return info.copy(
+        longRuns30k = longRuns30k,
+        longestFinalWeeksM = longestFinalWeeksM,
+        readinessWarning = warning,
+        advisories = listOfNotNull(warning) + info.advisories.filter { it != info.readinessWarning }
+    )
+}
+
+private fun marathonInfo(plan: TrainingPlan, o: MarathonInfoInput): MarathonPlanInfo {
+    val (longRuns30k, longestFinalWeeksM) = marathonLongRuns(plan)
+    val volumeTier = marathonVolumeTier(o.peakKm, FUSION_LOW_VOLUME_KM)
+    val advisories = mutableListOf<String>()
+    val readinessWarning = marathonReadinessWarning(longestFinalWeeksM)
     readinessWarning?.let(advisories::add)
     when (volumeTier) {
         MarathonVolumeTier.LOW -> advisories.add(

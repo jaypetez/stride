@@ -127,7 +127,7 @@ fun todayScreen(data: TodayData, imperial: Boolean): TodayScreenModel {
                 planned = p.planned,
                 deferredTitle = p.deferredTitle,
                 deferredTo = p.deferredTo,
-                deferredWhy = data.readiness?.reasons?.firstOrNull(),
+                deferredWhy = (data.recovery?.reasons ?: data.readiness?.reasons)?.firstOrNull(),
                 reasons = p.reasons,
                 halted = p.halted
             )

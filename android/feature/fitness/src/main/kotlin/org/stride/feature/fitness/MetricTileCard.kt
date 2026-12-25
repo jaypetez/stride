@@ -1,6 +1,5 @@
 package org.stride.feature.fitness
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,19 +30,24 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.stride.core.data.insights.MetricSpark
+import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.Sparkline
-import org.stride.core.designsystem.theme.StatValueTextStyle
+import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
+import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricTone
+import org.stride.core.shared.metrics.MetricUnit
 
 /** Container widths where the tile grid gains a column (docs/design/progress.md, Columns). */
 private val MEDIUM_WIDTH = 600.dp
 private val EXPANDED_WIDTH = 840.dp
 
 /** At this font scale and above the grid drops to one column. */
-private const val ONE_COLUMN_FONT_SCALE = 1.5f
+internal const val ONE_COLUMN_FONT_SCALE = 1.5f
 
 /** Columns for a container [width]: 2 below 600 dp, 3 up to 839, 4 from 840; 1 at large font scales. */
 internal fun tileColumns(width: Dp, fontScale: Float): Int = when {
@@ -52,8 +57,18 @@ internal fun tileColumns(width: Dp, fontScale: Float): Int = when {
     else -> 4
 }
 
+/** [tileColumns] for a group of [count] tiles, so no row is left with a hole: a short group takes fewer, wider tiles. */
+internal fun groupColumns(count: Int, available: Int): Int = when {
+    count <= available -> count.coerceAtLeast(1)
+    available > 2 && count % available == 1 -> available - 1
+    else -> available
+}
+
 /** Test tag (and Maestro id) of a metric's tile. */
-internal fun tileTag(tile: MetricTile): String = "progress.tile.${tile.id.wire}"
+internal fun tileTag(tile: MetricTile): String = pageTileTag(tile.id.wire)
+
+/** Test tag of the tile that opens the page [pageId]. */
+internal fun pageTileTag(pageId: String): String = "progress.tile.$pageId"
 
 /** The engine's tone as a Night track text colour (status word) and line colour (sparkline). */
 @Composable
@@ -69,124 +84,175 @@ internal fun toneColors(tone: MetricTone): Pair<Color, Color> {
     }
 }
 
+/** What one tile shows; [spoken] is its whole TalkBack label and [pageId] the page it opens. */
+@Immutable
+internal data class ProgressTile(
+    val pageId: String,
+    val name: String,
+    val spoken: String,
+    val value: String? = null,
+    val unit: String? = null,
+    val status: String? = null,
+    val tone: MetricTone = MetricTone.NEUTRAL,
+    /** The change, or what the value is out of. */
+    val detail: String? = null,
+    /** Said instead of the values when there is nothing to show yet. */
+    val empty: String? = null,
+    val spark: MetricSpark? = null
+)
+
+/** The engine's tile as a [ProgressTile], with [spark] in place of its raw points when given. */
+@Composable
+internal fun progressTile(tile: MetricTile, units: UnitSystem, predictionDistanceM: Double?, spark: MetricSpark? = null): ProgressTile {
+    val text = metricTileText(tile, units, predictionDistanceM)
+    val line = spark ?: MetricSpark(tile.sparkline.map { it.value })
+    // For a pace or a race time less is better, so the line is flipped: up is faster.
+    val shown = if (tile.unit == MetricUnit.SECONDS || tile.unit == MetricUnit.SEC_PER_KM) {
+        MetricSpark(line.values.map { v -> v?.let { -it } })
+    } else {
+        line
+    }
+    return ProgressTile(
+        pageId = tile.id.wire,
+        name = text.name,
+        spoken = text.spoken(stringResource(R.string.metric_tile_no_data)),
+        value = text.value?.text,
+        unit = text.value?.unit,
+        status = text.status,
+        tone = tile.tone,
+        detail = text.change?.first,
+        empty = text.empty,
+        spark = shown.takeIf { text.empty == null }
+    )
+}
+
 /**
- * Tiles in rows of [tileColumns] for the grid's own width; tiles in a row stretch to the tallest. Not lazy: the hub
- * has 13 tiles, and every one stays in the semantics tree for TalkBack and tests.
+ * Tiles in rows of [groupColumns] for the grid's own width; the last one takes what its row has left, and tiles in a row
+ * stretch to the tallest. Not lazy: every tile stays in the semantics tree for TalkBack and tests.
  */
+@Composable
+internal fun ProgressTileGrid(tiles: List<ProgressTile>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = groupColumns(tiles.size, tileColumns(maxWidth, fontScale))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            tiles.chunked(columns).forEach { row ->
+                Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEachIndexed { i, tile ->
+                        val span = if (i == row.lastIndex) columns - row.size + 1 else 1
+                        ProgressTileCard(
+                            tile = tile,
+                            onClick = { onOpen(tile.pageId) },
+                            wide = span > 1,
+                            modifier = Modifier.weight(span.toFloat()).fillMaxHeight()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The engine's tiles in a grid, as the metric pages show their related ones. */
 @Composable
 internal fun MetricTileGrid(
     tiles: List<MetricTile>,
     units: UnitSystem,
     predictionDistanceM: Double?,
     onOpen: (MetricTile) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val columns = tileColumns(maxWidth, fontScale)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            tiles.chunked(columns).forEach { row ->
-                Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { tile ->
-                        MetricTileCard(
-                            tile = tile,
-                            units = units,
-                            predictionDistanceM = predictionDistanceM,
-                            onClick = { onOpen(tile) },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-}
+    modifier: Modifier = Modifier,
+    sparks: Map<MetricId, MetricSpark> = emptyMap()
+) = ProgressTileGrid(
+    tiles = tiles.map { progressTile(it, units, predictionDistanceM, sparks[it.id]) },
+    onOpen = { id -> tiles.firstOrNull { it.id.wire == id }?.let(onOpen) },
+    modifier = modifier
+)
 
 /**
- * One Progress tile (docs/design/progress.md §1): name and ›, the value with its unit, the status word in its tone,
- * the change in words and the sparkline, or the engine's empty reason in their place. One control with one spoken
- * label (name, value, status, change); nothing inside it is focusable on its own.
+ * One Progress tile (docs/design/progress.md §1): the name, the value with its unit, the status word in its tone, one
+ * line of detail and the trend over the normal range, or why there is nothing yet. One control with one spoken label;
+ * nothing inside it is focusable on its own. A [wide] tile puts the trend beside the words.
  */
 @Composable
-internal fun MetricTileCard(
-    tile: MetricTile,
-    units: UnitSystem,
-    predictionDistanceM: Double?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val text = metricTileText(tile, units, predictionDistanceM)
-    val label = text.spoken(stringResource(R.string.metric_tile_no_data))
+internal fun ProgressTileCard(tile: ProgressTile, onClick: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
     val opens = stringResource(R.string.metric_opens_details)
-    val tag = tileTag(tile)
-    val (statusColor, lineColor) = toneColors(tile.tone)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Card(
         onClick = onClick,
         modifier = modifier.clearAndSetSemantics {
-            contentDescription = label
+            contentDescription = tile.spoken
             role = Role.Button
-            testTag = tag
+            testTag = pageTileTag(tile.pageId)
             onClick(label = opens) {
                 onClick()
                 true
             }
         },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = text.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = muted,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(text = CHEVRON, style = MaterialTheme.typography.labelLarge, color = muted)
+        if (wide) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) { TileWords(tile) }
+                if (tile.hasLine) TileLine(tile, Modifier.weight(1f), height = 56.dp)
             }
-            val empty = text.empty
-            if (empty != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(text = empty, style = MaterialTheme.typography.bodyMedium, color = muted)
-                return@Column
-            }
-            Spacer(Modifier.height(4.dp))
-            text.value?.let { v ->
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = v.text,
-                        style = StatValueTextStyle,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    v.unit?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = muted,
-                            modifier = Modifier.padding(bottom = 5.dp)
-                        )
-                    }
+        } else {
+            Column(modifier = Modifier.padding(16.dp).fillMaxHeight()) {
+                TileWords(tile)
+                if (tile.hasLine) {
+                    // Lines of a row sit on one level, however many lines of words are above them.
+                    Spacer(Modifier.weight(1f).height(12.dp))
+                    TileLine(tile, height = 36.dp)
                 }
-            }
-            text.status?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = statusColor)
-            }
-            text.change?.let { Text(text = it.first, style = MaterialTheme.typography.bodySmall, color = muted) }
-            if (tile.sparkline.any { it.value != null }) {
-                Spacer(Modifier.height(8.dp))
-                Sparkline(values = sparklineValues(tile), color = lineColor, contentDescription = "")
             }
         }
     }
 }
 
-/** The engine's sparkline points; a day without data is a gap. */
-internal fun sparklineValues(tile: MetricTile): List<Double> = tile.sparkline.map { it.value ?: Double.NaN }
+private val ProgressTile.hasLine: Boolean get() = empty == null && spark?.values.orEmpty().any { it != null }
 
-/** Shows the tile opens something; decorative (the tile's label says it). */
-private const val CHEVRON = "›"
+@Composable
+private fun TileWords(tile: ProgressTile) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(text = tile.name, style = MaterialTheme.typography.labelLarge, color = muted)
+    Spacer(Modifier.height(4.dp))
+    if (tile.empty != null) {
+        Text(text = tile.empty, style = MaterialTheme.typography.bodyMedium, color = muted)
+        return
+    }
+    tile.value?.let {
+        HeroNumber(
+            value = it,
+            unit = tile.unit,
+            size = HeroNumberSize.Metric,
+            color = MaterialTheme.colorScheme.onSurface,
+            animateChanges = false,
+            modifier = Modifier.fullIntrinsicHeight()
+        )
+    }
+    tile.status?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = toneColors(tile.tone).first
+        )
+    }
+    tile.detail?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = muted) }
+}
+
+@Composable
+private fun TileLine(tile: ProgressTile, modifier: Modifier = Modifier, height: Dp) {
+    val spark = tile.spark ?: return
+    Sparkline(
+        values = spark.values.map { it ?: Double.NaN },
+        color = toneColors(tile.tone).second,
+        contentDescription = "",
+        modifier = modifier,
+        band = spark.normal?.let { HorizontalBand(it.start, it.endInclusive, StrideTheme.colors.normalBand) },
+        height = height
+    )
+}

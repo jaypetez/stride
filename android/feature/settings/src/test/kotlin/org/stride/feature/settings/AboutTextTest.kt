@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.designsystem.component.SwitchRow
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.testing.ScreenshotDefaults
@@ -45,7 +46,7 @@ class AboutTextTest {
     fun aboutShowsPrivacyDisclaimerAndAttribution() {
         compose.setContent {
             StrideTheme {
-                SettingsScreen(SettingsUiState(loading = false, version = "1.2.3"), onEvent = {}, onNavigate = {}, onExport = {})
+                AboutScreen(SettingsUiState(loading = false, version = "1.2.3"), onEvent = {}, onNavigate = {}, onBack = {})
             }
         }
         compose.onNodeWithText(context.getString(CoreUiR.string.privacy_note)).performScrollTo()
@@ -59,7 +60,8 @@ class AboutTextTest {
     fun privacyNoteIsExact() {
         assertTrue(
             context.getString(CoreUiR.string.privacy_note) ==
-                "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach."
+                "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach. " +
+                "The live route map loads its tiles from OpenFreeMap, which reveals the map area you view."
         )
     }
 
@@ -91,7 +93,7 @@ class AboutTextTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             StrideTheme {
-                SettingsScreen(SettingsUiState(loading = false, confirmDelete = true), onEvent = {}, onNavigate = {}, onExport = {})
+                DataPrivacyScreen(SettingsUiState(loading = false, confirmDelete = true), onEvent = {}, onExport = {}, onBack = {})
             }
         }
         compose.onNodeWithText("Delete all data?").assertIsDisplayed()

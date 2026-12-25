@@ -39,6 +39,20 @@ const HR_IF_TABLE: ReadonlyArray<readonly [number, number]> = [
   [1.2, 1.2],
 ];
 
+/** Assumed IF for the duration fallback: easy aerobic running. */
+const ASSUMED_DURATION_IF = 0.65;
+
+/**
+ * Assumed IF for a walk or hike without heart rate: the floor of {@link HR_IF_TABLE}, so guessing never scores one
+ * above the easiest effort a heart-rate strap would have shown. An engineering default, not a published value.
+ */
+export const WALK_HIKE_EASY_IF = 0.5;
+
+/** Walks and hikes are on foot but not running: pace against a running threshold says nothing about their effort. */
+function isWalkOrHike(activity: Activity): boolean {
+  return activity.sportType === 'walk' || activity.sportType === 'hike';
+}
+
 function ifFromHrFraction(frac: number): number {
   return interpolate(frac, HR_IF_TABLE);
 }
@@ -172,9 +186,14 @@ export function computeActivityLoad(activity: Activity, profile: AthleteProfile)
   // Pace is only trustworthy from GPS/footpod. Treadmill (`trainer`) distance is
   // belt-estimated and manual entries are self-reported, so neither can drive
   // rTSS — fall through to the HR or duration methods instead. Pace only means
-  // running effort on foot: a ride or any other sport ('other') at 7 m/s against
-  // a running threshold would score several times a hard run (#862).
-  const trustPace = !activity.manual && !activity.trainer && activity.sportType !== 'other';
+  // running effort while running: a ride or any other sport ('other') at 7 m/s
+  // against a running threshold would score several times a hard run (#862), and
+  // a five-hour mountain hike at 4 km/h would score as a recovery jog.
+  const trustPace =
+    !activity.manual &&
+    !activity.trainer &&
+    activity.sportType !== 'other' &&
+    !isWalkOrHike(activity);
 
   // --- rTSS via streams (best) ---
   if (threshold && threshold > 0 && trustPace && activity.streams) {
@@ -241,8 +260,8 @@ export function computeActivityLoad(activity: Activity, profile: AthleteProfile)
     }
   }
 
-  // --- duration fallback (assume easy aerobic, IF ~0.65) ---
-  const assumedIf = 0.65;
+  // --- duration fallback (assume easy aerobic running, or easy walking) ---
+  const assumedIf = isWalkOrHike(activity) ? WALK_HIKE_EASY_IF : ASSUMED_DURATION_IF;
   return {
     ...base,
     method: 'duration',

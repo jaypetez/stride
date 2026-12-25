@@ -1,0 +1,2703 @@
+{
+  "cases": [
+    {
+      "fn": "RACE_CHECKLIST",
+      "input": {},
+      "name": "the default checklist",
+      "output": [
+        {"category": "logistics", "daysBefore": 7, "id": "race_details"},
+        {"category": "logistics", "daysBefore": 7, "id": "travel"},
+        {"category": "plan", "daysBefore": 6, "id": "pace_plan"},
+        {"category": "kit", "daysBefore": 5, "id": "kit_check"},
+        {"category": "fuel", "daysBefore": 4, "id": "fuel_stock"},
+        {"category": "logistics", "daysBefore": 3, "id": "forecast"},
+        {"category": "fuel", "daysBefore": 2, "id": "familiar_food"},
+        {"category": "body", "daysBefore": 2, "id": "sleep"},
+        {"category": "logistics", "daysBefore": 1, "id": "bib"},
+        {"category": "kit", "daysBefore": 1, "id": "lay_out_kit"},
+        {"category": "kit", "daysBefore": 1, "id": "charge_watch"},
+        {"category": "logistics", "daysBefore": 1, "id": "alarm"},
+        {"category": "fuel", "daysBefore": 0, "id": "breakfast"},
+        {"category": "fuel", "daysBefore": 0, "id": "pack_fuel"},
+        {"category": "body", "daysBefore": 0, "id": "drink_to_thirst"},
+        {"category": "body", "daysBefore": 0, "id": "feel_well"},
+        {"category": "plan", "daysBefore": 0, "id": "start_easy"}
+      ]
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-05",
+          "edits": [
+            {"doneAt": "2026-07-12T09:00:00Z", "hidden": false, "itemId": "race_details"},
+            {"hidden": true, "itemId": "travel"},
+            {"daysBefore": 2, "hidden": false, "itemId": "bib", "text": " Bib from the expo hall "},
+            {"daysBefore": 3, "hidden": false, "itemId": "own-1", "text": "Ask Sam for a lift"},
+            {"hidden": false, "itemId": "own-2", "text": "  "},
+            {"daysBefore": 40, "hidden": false, "itemId": "own-3", "text": "Far too early"},
+            {
+              "daysBefore": 3,
+              "doneAt": "2026-07-15",
+              "hidden": false,
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift"
+            }
+          ],
+          "plan": {
+            "createdAt": "2026-07-01T00:00:00Z",
+            "goal": {"date": "2026-07-19", "distance": "marathon"},
+            "id": "plan-race-week",
+            "startDate": "2026-07-06",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Long run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 18000,
+                        "targetDurationSec": 6480,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Marathon",
+                        "rationale": "fixture",
+                        "targetDistanceM": 42195,
+                        "targetDurationSec": 13500,
+                        "title": "Marathon",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 2
+              }
+            ]
+          },
+          "raceDate": "2026-07-19"
+        }
+      },
+      "name": "with a plan and edits, on 2026-07-05",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": true,
+                "id": "race_details",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "own-3",
+                "overdue": false,
+                "text": "Far too early"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 18000,
+                "targetDurationSec": 6480,
+                "title": "Long run",
+                "type": "long"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 8000,
+                "targetDurationSec": 2880,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 9400,
+                "targetDurationSec": 3000,
+                "title": "Cruise intervals",
+                "type": "threshold"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": true,
+                "id": "own-1",
+                "overdue": false,
+                "text": "Ask Sam for a lift"
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "bib",
+                "overdue": false,
+                "text": "Bib from the expo hall"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 6000,
+                "targetDurationSec": 2160,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": false
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 3000,
+                "targetDurationSec": 1080,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": false
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": false
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 42195,
+                "targetDurationSec": 13500,
+                "title": "Marathon",
+                "type": "race"
+              }
+            ]
+          }
+        ],
+        "daysToRace": 14,
+        "doneCount": 2,
+        "itemCount": 18,
+        "phase": "before",
+        "plannedKm": 44.4,
+        "raceDate": "2026-07-19"
+      }
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-12",
+          "edits": [
+            {"doneAt": "2026-07-12T09:00:00Z", "hidden": false, "itemId": "race_details"},
+            {"hidden": true, "itemId": "travel"},
+            {"daysBefore": 2, "hidden": false, "itemId": "bib", "text": " Bib from the expo hall "},
+            {"daysBefore": 3, "hidden": false, "itemId": "own-1", "text": "Ask Sam for a lift"},
+            {"hidden": false, "itemId": "own-2", "text": "  "},
+            {"daysBefore": 40, "hidden": false, "itemId": "own-3", "text": "Far too early"},
+            {
+              "daysBefore": 3,
+              "doneAt": "2026-07-15",
+              "hidden": false,
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift"
+            }
+          ],
+          "plan": {
+            "createdAt": "2026-07-01T00:00:00Z",
+            "goal": {"date": "2026-07-19", "distance": "marathon"},
+            "id": "plan-race-week",
+            "startDate": "2026-07-06",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Long run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 18000,
+                        "targetDurationSec": 6480,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Marathon",
+                        "rationale": "fixture",
+                        "targetDistanceM": 42195,
+                        "targetDurationSec": 13500,
+                        "title": "Marathon",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 2
+              }
+            ]
+          },
+          "raceDate": "2026-07-19"
+        }
+      },
+      "name": "with a plan and edits, on 2026-07-12",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": true,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": true,
+                "id": "race_details",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "own-3",
+                "overdue": false,
+                "text": "Far too early"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 18000,
+                "targetDurationSec": 6480,
+                "title": "Long run",
+                "type": "long"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 8000,
+                "targetDurationSec": 2880,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 9400,
+                "targetDurationSec": 3000,
+                "title": "Cruise intervals",
+                "type": "threshold"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": true,
+                "id": "own-1",
+                "overdue": false,
+                "text": "Ask Sam for a lift"
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "bib",
+                "overdue": false,
+                "text": "Bib from the expo hall"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 6000,
+                "targetDurationSec": 2160,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": false
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 3000,
+                "targetDurationSec": 1080,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": false
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": false
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 42195,
+                "targetDurationSec": 13500,
+                "title": "Marathon",
+                "type": "race"
+              }
+            ]
+          }
+        ],
+        "daysToRace": 7,
+        "doneCount": 2,
+        "itemCount": 18,
+        "phase": "race_week",
+        "plannedKm": 44.4,
+        "raceDate": "2026-07-19"
+      }
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-16",
+          "edits": [
+            {"doneAt": "2026-07-12T09:00:00Z", "hidden": false, "itemId": "race_details"},
+            {"hidden": true, "itemId": "travel"},
+            {"daysBefore": 2, "hidden": false, "itemId": "bib", "text": " Bib from the expo hall "},
+            {"daysBefore": 3, "hidden": false, "itemId": "own-1", "text": "Ask Sam for a lift"},
+            {"hidden": false, "itemId": "own-2", "text": "  "},
+            {"daysBefore": 40, "hidden": false, "itemId": "own-3", "text": "Far too early"},
+            {
+              "daysBefore": 3,
+              "doneAt": "2026-07-15",
+              "hidden": false,
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift"
+            }
+          ],
+          "plan": {
+            "createdAt": "2026-07-01T00:00:00Z",
+            "goal": {"date": "2026-07-19", "distance": "marathon"},
+            "id": "plan-race-week",
+            "startDate": "2026-07-06",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Long run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 18000,
+                        "targetDurationSec": 6480,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Marathon",
+                        "rationale": "fixture",
+                        "targetDistanceM": 42195,
+                        "targetDurationSec": 13500,
+                        "title": "Marathon",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 2
+              }
+            ]
+          },
+          "raceDate": "2026-07-19"
+        }
+      },
+      "name": "with a plan and edits, on 2026-07-16",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": true,
+                "id": "race_details",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "own-3",
+                "overdue": true,
+                "text": "Far too early"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 18000,
+                "targetDurationSec": 6480,
+                "title": "Long run",
+                "type": "long"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 8000,
+                "targetDurationSec": 2880,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 9400,
+                "targetDurationSec": 3000,
+                "title": "Cruise intervals",
+                "type": "threshold"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": true,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": true,
+                "id": "own-1",
+                "overdue": false,
+                "text": "Ask Sam for a lift"
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "bib",
+                "overdue": false,
+                "text": "Bib from the expo hall"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 6000,
+                "targetDurationSec": 2160,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": false
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 3000,
+                "targetDurationSec": 1080,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": false
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": false
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 42195,
+                "targetDurationSec": 13500,
+                "title": "Marathon",
+                "type": "race"
+              }
+            ]
+          }
+        ],
+        "daysToRace": 3,
+        "doneCount": 2,
+        "itemCount": 18,
+        "phase": "race_week",
+        "plannedKm": 44.4,
+        "raceDate": "2026-07-19"
+      }
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-19",
+          "edits": [
+            {"doneAt": "2026-07-12T09:00:00Z", "hidden": false, "itemId": "race_details"},
+            {"hidden": true, "itemId": "travel"},
+            {"daysBefore": 2, "hidden": false, "itemId": "bib", "text": " Bib from the expo hall "},
+            {"daysBefore": 3, "hidden": false, "itemId": "own-1", "text": "Ask Sam for a lift"},
+            {"hidden": false, "itemId": "own-2", "text": "  "},
+            {"daysBefore": 40, "hidden": false, "itemId": "own-3", "text": "Far too early"},
+            {
+              "daysBefore": 3,
+              "doneAt": "2026-07-15",
+              "hidden": false,
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift"
+            }
+          ],
+          "plan": {
+            "createdAt": "2026-07-01T00:00:00Z",
+            "goal": {"date": "2026-07-19", "distance": "marathon"},
+            "id": "plan-race-week",
+            "startDate": "2026-07-06",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Long run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 18000,
+                        "targetDurationSec": 6480,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Marathon",
+                        "rationale": "fixture",
+                        "targetDistanceM": 42195,
+                        "targetDurationSec": 13500,
+                        "title": "Marathon",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 2
+              }
+            ]
+          },
+          "raceDate": "2026-07-19"
+        }
+      },
+      "name": "with a plan and edits, on 2026-07-19",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": true,
+                "id": "race_details",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "own-3",
+                "overdue": true,
+                "text": "Far too early"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 18000,
+                "targetDurationSec": 6480,
+                "title": "Long run",
+                "type": "long"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 8000,
+                "targetDurationSec": 2880,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 9400,
+                "targetDurationSec": 3000,
+                "title": "Cruise intervals",
+                "type": "threshold"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": true
+              },
+              {
+                "category": "own",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": true,
+                "id": "own-1",
+                "overdue": false,
+                "text": "Ask Sam for a lift"
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": true
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": true
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "bib",
+                "overdue": true,
+                "text": "Bib from the expo hall"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 6000,
+                "targetDurationSec": 2160,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": true
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": true
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 3000,
+                "targetDurationSec": 1080,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": true,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": false
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": false
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": false
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 42195,
+                "targetDurationSec": 13500,
+                "title": "Marathon",
+                "type": "race"
+              }
+            ]
+          }
+        ],
+        "daysToRace": 0,
+        "doneCount": 2,
+        "itemCount": 18,
+        "phase": "race_day",
+        "plannedKm": 44.4,
+        "raceDate": "2026-07-19"
+      }
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-20",
+          "edits": [
+            {"doneAt": "2026-07-12T09:00:00Z", "hidden": false, "itemId": "race_details"},
+            {"hidden": true, "itemId": "travel"},
+            {"daysBefore": 2, "hidden": false, "itemId": "bib", "text": " Bib from the expo hall "},
+            {"daysBefore": 3, "hidden": false, "itemId": "own-1", "text": "Ask Sam for a lift"},
+            {"hidden": false, "itemId": "own-2", "text": "  "},
+            {"daysBefore": 40, "hidden": false, "itemId": "own-3", "text": "Far too early"},
+            {
+              "daysBefore": 3,
+              "doneAt": "2026-07-15",
+              "hidden": false,
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift"
+            }
+          ],
+          "plan": {
+            "createdAt": "2026-07-01T00:00:00Z",
+            "goal": {"date": "2026-07-19", "distance": "marathon"},
+            "id": "plan-race-week",
+            "startDate": "2026-07-06",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Long run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 18000,
+                        "targetDurationSec": 6480,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "day": 1,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 2,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 8000,
+                        "targetDurationSec": 2880,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 3,
+                    "sessions": [
+                      {
+                        "description": "Cruise intervals",
+                        "rationale": "fixture",
+                        "targetDistanceM": 9400,
+                        "targetDurationSec": 3000,
+                        "title": "Cruise intervals",
+                        "type": "threshold"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 4,
+                    "sessions": [
+                      {
+                        "description": "Rest",
+                        "rationale": "fixture",
+                        "title": "Rest",
+                        "type": "rest"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 5,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 6000,
+                        "targetDurationSec": 2160,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 6,
+                    "sessions": [
+                      {
+                        "description": "Easy run",
+                        "rationale": "fixture",
+                        "targetDistanceM": 3000,
+                        "targetDurationSec": 1080,
+                        "title": "Easy run",
+                        "type": "easy"
+                      }
+                    ]
+                  },
+                  {
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "Marathon",
+                        "rationale": "fixture",
+                        "targetDistanceM": 42195,
+                        "targetDurationSec": 13500,
+                        "title": "Marathon",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "Taper",
+                "phase": "taper",
+                "weekNumber": 2
+              }
+            ]
+          },
+          "raceDate": "2026-07-19"
+        }
+      },
+      "name": "with a plan and edits, on 2026-07-20",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": true,
+                "id": "race_details",
+                "overdue": false
+              },
+              {
+                "category": "own",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "own-3",
+                "overdue": true,
+                "text": "Far too early"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 18000,
+                "targetDurationSec": 6480,
+                "title": "Long run",
+                "type": "long"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 8000,
+                "targetDurationSec": 2880,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 9400,
+                "targetDurationSec": 3000,
+                "title": "Cruise intervals",
+                "type": "threshold"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": true
+              },
+              {
+                "category": "own",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": true,
+                "id": "own-1",
+                "overdue": false,
+                "text": "Ask Sam for a lift"
+              }
+            ],
+            "sessions": [
+              {"title": "Rest", "type": "rest"}
+            ]
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": true
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": true
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "bib",
+                "overdue": true,
+                "text": "Bib from the expo hall"
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 6000,
+                "targetDurationSec": 2160,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": true
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": true
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 3000,
+                "targetDurationSec": 1080,
+                "title": "Easy run",
+                "type": "easy"
+              }
+            ]
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": true
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": true
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": true
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": true
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": true
+              }
+            ],
+            "sessions": [
+              {
+                "targetDistanceM": 42195,
+                "targetDurationSec": 13500,
+                "title": "Marathon",
+                "type": "race"
+              }
+            ]
+          }
+        ],
+        "daysToRace": -1,
+        "doneCount": 2,
+        "itemCount": 18,
+        "phase": "after",
+        "plannedKm": 44.4,
+        "raceDate": "2026-07-19"
+      }
+    },
+    {
+      "fn": "raceWeekView",
+      "input": {
+        "p": {
+          "asOf": "2026-07-15",
+          "edits": [],
+          "raceDate": "2026-07-19T07:00:00Z"
+        }
+      },
+      "name": "no plan, no edits, ISO race date",
+      "output": {
+        "days": [
+          {
+            "date": "2026-07-12",
+            "daysBefore": 7,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "race_details",
+                "overdue": true
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-12",
+                "daysBefore": 7,
+                "done": false,
+                "id": "travel",
+                "overdue": true
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-13",
+            "daysBefore": 6,
+            "isToday": false,
+            "items": [
+              {
+                "category": "plan",
+                "date": "2026-07-13",
+                "daysBefore": 6,
+                "done": false,
+                "id": "pace_plan",
+                "overdue": true
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-14",
+            "daysBefore": 5,
+            "isToday": false,
+            "items": [
+              {
+                "category": "kit",
+                "date": "2026-07-14",
+                "daysBefore": 5,
+                "done": false,
+                "id": "kit_check",
+                "overdue": true
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-15",
+            "daysBefore": 4,
+            "isToday": true,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-15",
+                "daysBefore": 4,
+                "done": false,
+                "id": "fuel_stock",
+                "overdue": false
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-16",
+            "daysBefore": 3,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-16",
+                "daysBefore": 3,
+                "done": false,
+                "id": "forecast",
+                "overdue": false
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-17",
+            "daysBefore": 2,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "familiar_food",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-17",
+                "daysBefore": 2,
+                "done": false,
+                "id": "sleep",
+                "overdue": false
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-18",
+            "daysBefore": 1,
+            "isToday": false,
+            "items": [
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "bib",
+                "overdue": false
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "lay_out_kit",
+                "overdue": false
+              },
+              {
+                "category": "kit",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "charge_watch",
+                "overdue": false
+              },
+              {
+                "category": "logistics",
+                "date": "2026-07-18",
+                "daysBefore": 1,
+                "done": false,
+                "id": "alarm",
+                "overdue": false
+              }
+            ],
+            "sessions": []
+          },
+          {
+            "date": "2026-07-19",
+            "daysBefore": 0,
+            "isToday": false,
+            "items": [
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "breakfast",
+                "overdue": false
+              },
+              {
+                "category": "fuel",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "pack_fuel",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "drink_to_thirst",
+                "overdue": false
+              },
+              {
+                "category": "body",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "feel_well",
+                "overdue": false
+              },
+              {
+                "category": "plan",
+                "date": "2026-07-19",
+                "daysBefore": 0,
+                "done": false,
+                "id": "start_easy",
+                "overdue": false
+              }
+            ],
+            "sessions": []
+          }
+        ],
+        "daysToRace": 4,
+        "doneCount": 0,
+        "itemCount": 17,
+        "phase": "race_week",
+        "plannedKm": 0,
+        "raceDate": "2026-07-19"
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 7,
+    "description": "Race week and race day: the taper sessions of the last seven days and the dated, editable checklist (Android revamp).",
+    "formatVersion": 1,
+    "functions": {
+      "RACE_CHECKLIST": "packages/core/src/coach/race-week.ts",
+      "raceWeekView": "packages/core/src/coach/race-week.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": [],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

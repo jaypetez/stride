@@ -1,42 +1,72 @@
 package org.stride.core.data.plan
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.common.StrideLog
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.readiness.sportLoads
+import org.stride.core.data.repository.forgetRaceDistance
+import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.HeldDays
+import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.acceptedFindings
+import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
-import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.fitness.vdotSources
+import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.afterUndo
+import org.stride.core.shared.plan.isNews
+import org.stride.core.shared.plan.keeping
+import org.stride.core.shared.plan.rebuilt
+import org.stride.core.shared.plan.withPainForgotten
+import org.stride.core.shared.plan.withoutIllnessWords
+import org.stride.core.shared.plan.withoutPain
+import org.stride.core.shared.plan.withoutPainWords
+import org.stride.core.shared.race.planVdotFrom
 
 /**
  * A saved plan plus the guardrail context it was validated against. Plans stored before the Daniels cutover
@@ -50,12 +80,54 @@ data class StoredPlan(
     /** PLAN-063: the revision an automatic adaptation replaced, for one level of undo (absent in older stores). */
     val previous: PreviousPlan? = null,
     /** PLAN-063: what the adaptation loop has done to this plan (absent in older stores and on a new plan). */
-    val adaptation: AdaptationLog? = null
-)
+    val adaptation: AdaptationLog? = null,
+    /** What the marathon builder found, re-measured on each revision (absent for other plans and in older stores). */
+    val marathon: MarathonPlanInfo? = null
+) {
+    /** The same plan, kept revision and log once the pain answer is deleted. */
+    internal fun withPainForgotten(): StoredPlan = copy(
+        plan = plan.withPainForgotten(),
+        previous = previous?.let { it.copy(plan = it.plan.withPainForgotten()) },
+        adaptation = adaptation?.withoutPainWords()
+    )
+
+    /** The same plan once the illness answer is deleted. */
+    internal fun withIllnessForgotten(): StoredPlan = copy(adaptation = adaptation?.withoutIllnessWords())
+}
 
 /** A plan revision kept for undo: the plan exactly as it was stored, with its guardrail context. */
 @Serializable
 data class PreviousPlan(val plan: TrainingPlan, val context: PlanGuardrailContext)
+
+/** Why a stored plan cannot be used. */
+enum class UnreadablePlanReason {
+    /** The file itself was damaged; only some of its text may be left. */
+    DAMAGED_FILE,
+
+    /** The plan's JSON does not decode. */
+    UNDECODABLE,
+
+    /** It decodes, but breaks a guardrail this version of Stride checks. */
+    FAILS_GUARDRAILS
+}
+
+/** What the plan store holds. */
+sealed interface SavedPlan {
+    /** No plan was made, or it was deleted. */
+    data object None : SavedPlan
+
+    data class Ready(val stored: StoredPlan) : SavedPlan
+
+    /**
+     * There is a plan, but it cannot be shown. Its raw text is kept ([PlanRepository.unreadableCopy]) and survives the
+     * plan built in its place.
+     */
+    data class Unreadable(val reason: UnreadablePlanReason) : SavedPlan
+}
+
+/** A deleted plan kept for [PlanRepository.restoreDeleted]: all that was stored, with its sessions' progress. */
+@Serializable
+data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
 
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
@@ -64,12 +136,16 @@ sealed interface UndoResult {
 
     /** No plan, or nothing to undo. */
     data object NothingToUndo : UndoResult
+
+    /** Nothing was undone: a newer change was saved since, or the change is history by now. */
+    data object TooLate : UndoResult
 }
 
 /**
  * The user's training plan (MVP-018), stored as JSON in its own DataStore file
  * ([FILE_NAME]). Only plans that pass `validatePlan` are saved, and [plan]
- * re-checks on read, so the UI never shows a plan that breaks the guardrails.
+ * re-checks on read, so the UI never shows a plan that breaks the guardrails. One that cannot be read is
+ * [SavedPlan.Unreadable] in [saved], never silently "no plan", and its raw text is kept before anything overwrites it.
  *
  * In demo mode (#911) the plan lives in memory with the demo database it was made on, never in [dataStore], and a
  * race plan leaves the profile's race goal alone: the real plan and goal are untouched and back when demo ends.
@@ -85,32 +161,77 @@ class PlanRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** One write at a time, so [update] never replaces a plan saved after its check. */
-    private val writes = Mutex()
-
     /** The plan made or changed in demo mode, valid only while [db] is the open (demo) database (#911). */
-    private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?)
+    private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?, val deleted: DeletedPlan? = null)
 
     private val demoPlan = MutableStateFlow<DemoPlan?>(null)
 
-    /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or now invalid). */
-    val stored: Flow<StoredPlan?> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
-        val saved = if (holder.isDemo) {
-            demo?.takeIf { it.db === db }?.stored
+    /** One write at a time, so [update] never replaces a plan saved after its check. */
+    private val writes = Mutex()
+
+    /** One stored text and what it read as. */
+    private class Read(val raw: String, val plan: SavedPlan)
+
+    private val reading = Mutex()
+    private var lastRead: Read? = null
+
+    /** Decodes and validates [raw] once: every collector and [current] share the result until the text changes. */
+    private suspend fun read(raw: String): SavedPlan = reading.withLock {
+        lastRead?.takeIf { it.raw == raw }?.plan ?: decode(raw).also { lastRead = Read(raw, it) }
+    }
+
+    private fun decode(raw: String): SavedPlan {
+        val stored = runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }
+            .onFailure { StrideLog.w(TAG, "the saved plan does not decode", it) }
+            .getOrNull() ?: return SavedPlan.Unreadable(UnreadablePlanReason.UNDECODABLE)
+        // The guardrails can throw on a plan that decodes but makes no sense (a date that is not one).
+        val valid = runCatching { validatePlan(stored.plan, stored.context).valid }.getOrDefault(false)
+        return if (valid) SavedPlan.Ready(stored) else SavedPlan.Unreadable(UnreadablePlanReason.FAILS_GUARDRAILS)
+    }
+
+    private suspend fun read(p: Preferences): SavedPlan = p[PLAN]?.let { read(it) }
+        ?: if (p[DAMAGED] == true) SavedPlan.Unreadable(UnreadablePlanReason.DAMAGED_FILE) else SavedPlan.None
+
+    /** The saved plan, none, or one that cannot be read. Decoded and validated off the main thread, once per change. */
+    val saved: Flow<SavedPlan> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        if (holder.isDemo) {
+            // Validated when it was saved; it never leaves memory.
+            demo?.takeIf { it.db === db }?.stored?.let(SavedPlan::Ready) ?: SavedPlan.None
         } else {
-            p[PLAN]?.let { raw -> runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }.getOrNull() }
+            read(p)
         }
-        saved?.takeIf { validatePlan(it.plan, it.context).valid }
+    }.flowOn(dispatcher)
+
+    /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or unreadable). */
+    val stored: Flow<StoredPlan?> = saved.map { (it as? SavedPlan.Ready)?.stored }
+
+    /**
+     * The raw text of the plan that cannot be read, or of the last one a new plan replaced; null when there is none (or
+     * in demo mode, which never shows the real plan). For "Save a copy" and the data export, so it names no pain or illness check-in.
+     */
+    suspend fun unreadableCopy(): String? {
+        if (holder.isDemo) return null
+        val p = dataStore.data.first()
+        val raw = p[PLAN]?.takeIf { read(it) is SavedPlan.Unreadable }
+        return (raw ?: p[UNREADABLE])?.takeIf { it.isNotBlank() }?.withoutPain()
+    }
+
+    /** Keeps the stored text before it is replaced or removed, when it is a plan that cannot be read. */
+    private suspend fun MutablePreferences.keepUnreadable() {
+        this[PLAN]?.takeIf { read(it) is SavedPlan.Unreadable }?.let { this[UNREADABLE] = it }
+        remove(DAMAGED)
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
 
-    /** Seeds the CTL-ramp guardrail with today's fitness and fatigue (none without history). */
+    /**
+     * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
+     * so rides and walks must not raise it: total load is for fatigue and readiness.
+     */
     suspend fun guardrailContext(): PlanGuardrailContext {
         val today = clock.today().toString()
-        // Decayed through the rest days since the last recompute, not the last stored row's values (#916).
-        val latest = holder.db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }
-            ?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
+        // Through today, so the rest days since the last run count (#916).
+        val latest = runningLoadRows(holder.db.sportLoads(clock.zone()), today).lastOrNull()
         val profile = recomputer.resolvedProfile()
         return PlanGuardrailContext(seedCtl = latest?.ctl, seedAtl = latest?.atl, experienceLevel = profile.experienceLevel)
     }
@@ -126,35 +247,55 @@ class PlanRepository @Inject constructor(
     /**
      * Generates, validates and (when it passes) saves a Daniels plan (PLAN-049) built from recent training; a race
      * plan also records the race goal on the profile (a build plan leaves it alone). The plan is stored with the
-     * guardrail context it passed (the CTL ramp plus its single-run spike baseline).
+     * guardrail context it passed (the CTL ramp plus its single-run spike baseline). No day of [held] gets more running than
+     * in the plan it replaces, or anything hard.
      */
-    suspend fun create(request: PlanRequest): PlanResult = withContext(dispatcher) {
+    suspend fun create(request: PlanRequest, held: List<HeldDays> = emptyList()): PlanResult = withContext(dispatcher) {
         val ctx = guardrailContext()
         val now = clock.now()
         val activities = activities()
         val today = clock.today()
-        val result = generatePlan(
+        val profile = recomputer.resolvedProfile()
+        val db = holder.db
+        val user = db.vdotUserInputs()
+        val made = generatePlan(
             request = request,
-            profile = recomputer.resolvedProfile(),
+            profile = profile,
             today = today,
             ctx = ctx,
             planId = "plan-${now.epochSecond}",
             createdAt = now.toString(),
             seed = fitnessSeed(activities, today.toString()),
-            runs = planHistoryRuns(activities)
+            runs = planHistoryRuns(activities),
+            currentVdot = if (user.timeTrials.isEmpty()) {
+                null
+            } else {
+                val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
+                planVdotFrom(resolveCurrentVdot(vdotSources(activities, profile, races, null, null, today.toString(), user = user).inputs))
+            }
         )
+        val result = if (made is PlanResult.Created) made.easedOn(held, current()?.plan, today.toString()) else made
         if (result is PlanResult.Created) {
-            save(StoredPlan(result.plan, result.context))
+            save(StoredPlan(result.plan, result.context, marathon = result.marathon))
             val raceDate = request.raceDate
             // A demo plan never sets the real profile's race goal (#911).
             if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
-                val profile = prefs.current().profile
+                val saved = prefs.current().profile
                 prefs.updateProfile(
-                    profile.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
+                    saved.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(result.plan.goal), raceDate.toString(), request.goalTimeSec))
                 )
             }
         }
         result
+    }
+
+    private fun PlanResult.Created.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String): PlanResult {
+        // The pain days saved in the plan it replaces stay as easy; its time off belongs to that plan.
+        val old = before?.let { it.copy(holds = it.painStages()) }
+        val eased = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: return this
+        val check = validatePlan(eased, context)
+        if (!check.valid) return PlanResult.Rejected(check.violations)
+        return copy(plan = eased, marathon = marathon?.let { remeasureMarathonInfo(it, eased) })
     }
 
     /** The saved plan as [stored] emits it (null when absent or now invalid). */
@@ -166,22 +307,66 @@ class PlanRepository @Inject constructor(
      */
     suspend fun saveRevision(next: StoredPlan) {
         val before = current()
-        save(next.copy(previous = before?.let { PreviousPlan(it.plan, it.context) }))
+        // Only a revision of the same plan inherits its marathon info; the caller rarely has a new one.
+        val inherited = before?.takeIf { it.plan.id == next.plan.id }?.marathon
+        save(
+            next.copy(
+                previous = before?.let { PreviousPlan(it.plan, it.context) },
+                adaptation = next.adaptation?.keeping(before?.takeIf { it.plan.id == next.plan.id }?.adaptation),
+                marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
+            )
+        )
     }
 
     /**
      * Restores the previous revision exactly (PLAN-063): the plan and its context as they were stored. The adaptation
      * log stays with the plan, and the undone automatic change is marked dismissed, so the next sync does not apply
      * it again. Plan progress is keyed by plan id, so it is kept; the caller re-matches it.
+     *
+     * Only the newest change can be undone. [revision] is the one the athlete was looking at: when another change was
+     * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]).
+     *
+     * The one thing not restored exactly: when the undone change had [rebuilt] the plan, no day of [held] gets more running
+     * than it has now, or anything hard. [progress] says which days are already run: a finding about them that the eased
+     * week leaves is kept in its context, as for an edit.
      */
-    suspend fun undo(): UndoResult = withContext(dispatcher) {
-        val now = current() ?: return@withContext UndoResult.NothingToUndo
-        val prev = now.previous ?: return@withContext UndoResult.NothingToUndo
-        if (!validatePlan(prev.plan, prev.context).valid) return@withContext UndoResult.NothingToUndo
-        val log = now.adaptation
-        val undone = log?.lastChange
-        save(StoredPlan(prev.plan, prev.context, previous = null, adaptation = log?.afterUndo()))
-        UndoResult.Restored(prev.plan, undone)
+    suspend fun undo(revision: Int? = null, held: List<HeldDays> = emptyList(), progress: PlanProgress? = null): UndoResult =
+        withContext(dispatcher) { writes.withLock { restorePrevious(revision, held, progress) } }
+
+    private fun PreviousPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?): PreviousPlan {
+        val today = clock.today().toString()
+        val eased = easeHeldDays(plan, now, held, progress, today, context)?.plan ?: return this
+        val accepted = acceptedFindings(eased, progress, today, context, before = plan)?.ifEmpty { null }
+        return PreviousPlan(eased, context.copy(accepted = accepted))
+    }
+
+    private suspend fun restorePrevious(revision: Int?, held: List<HeldDays>, progress: PlanProgress?): UndoResult {
+        val now = current()
+        val undone = now?.adaptation?.lastChange
+        val prev = now?.previous?.let { if (undone?.rebuilt == true) it.easedOn(held, now.plan, progress) else it }
+        return when {
+            now != null && revision != null && revision != (now.plan.revision ?: 1) -> UndoResult.TooLate
+
+            now == null || prev == null -> UndoResult.NothingToUndo
+
+            undone?.isNews(now.plan.startDate, clock.today().toString()) == false -> UndoResult.TooLate
+
+            !validatePlan(prev.plan, prev.context).valid -> UndoResult.NothingToUndo
+
+            else -> {
+                write(
+                    StoredPlan(
+                        prev.plan,
+                        prev.context,
+                        previous = null,
+                        adaptation = now.adaptation?.afterUndo(),
+                        marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
+                    )
+                )
+                recordGoal(now.plan, prev.plan)
+                UndoResult.Restored(prev.plan, undone)
+            }
+        }
     }
 
     /**
@@ -190,32 +375,212 @@ class PlanRepository @Inject constructor(
      */
     suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
         if (current() != from) return@withLock false
-        write(if (revision) next.copy(previous = PreviousPlan(from.plan, from.context)) else next)
+        // As in saveRevision: a revision of the same plan inherits its marathon info, measured on the edited weeks.
+        val inherited = from.marathon.takeIf { revision && from.plan.id == next.plan.id }
+        val measured = next.copy(
+            adaptation = next.adaptation?.keeping(from.adaptation),
+            marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
+        )
+        write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true
+    }
+
+    /**
+     * Something stored here still says that days were eased for pain ([forgetPain] takes it out): the plan with its log and
+     * its kept revision, or a deleted or unreadable copy.
+     */
+    internal val namesPain: Flow<Boolean> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        if (holder.isDemo) {
+            val kept = demo?.takeIf { it.db === db }
+            listOfNotNull(kept?.stored, kept?.deleted?.stored).any { it != it.withPainForgotten() }
+        } else {
+            listOf(PLAN, DELETED, UNREADABLE).any { key ->
+                p[key]?.let { it != rewordedCopy(key, it, { s -> s.withPainForgotten() }, { s -> s.withoutPainWords() }) } == true
+            }
+        }
+    }.distinctUntilChanged()
+
+    /**
+     * The pain answer is deleted or ended by "no pain": nothing stored here names it any more, neither the plan with its
+     * log and its kept revision nor a deleted or unreadable copy. The days it eased stay, and the holds work as before.
+     */
+    suspend fun forgetPain() = reword({ it.withPainForgotten() }, { it.withoutPainWords() })
+
+    /** The illness answer is deleted: the same for what an earlier version wrote into the log because of it. */
+    suspend fun forgetIllness() = reword({ it.withIllnessForgotten() }, { it.withoutIllnessWords() })
+
+    /** Every stored copy of the plan with [change], or [text] made to a copy that does not decode. */
+    private suspend fun reword(change: (StoredPlan) -> StoredPlan, text: (String) -> String) {
+        writes.withLock {
+            if (holder.isDemo) {
+                demoPlan.update { d ->
+                    d?.let { DemoPlan(it.db, it.stored?.let(change), it.deleted?.run { copy(stored = change(stored)) }) }
+                }
+            } else {
+                dataStore.edit { p ->
+                    listOf(PLAN, DELETED, UNREADABLE).forEach { key ->
+                        p[key]?.let { raw -> p[key] = rewordedCopy(key, raw, change, text) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The copy stored under [key], reworded. */
+    private fun rewordedCopy(
+        key: Preferences.Key<String>,
+        raw: String,
+        change: (StoredPlan) -> StoredPlan,
+        text: (String) -> String
+    ): String = when (key) {
+        PLAN -> reworded(raw, StoredPlan.serializer(), text, change)
+        DELETED -> reworded(raw, DeletedPlan.serializer(), text) { it.copy(stored = change(it.stored)) }
+        else -> text(raw)
+    }
+
+    /** [raw] with [change] made to it; one that does not decode is changed as [text]. */
+    private fun <T> reworded(raw: String, serializer: KSerializer<T>, text: (String) -> String, change: (T) -> T): String {
+        val stored = runCatching { json.decodeFromString(serializer, raw) }.getOrElse { return text(raw) }
+        val next = change(stored)
+        return if (next == stored) raw else json.encodeToString(serializer, next)
     }
 
     suspend fun save(stored: StoredPlan) = writes.withLock { write(stored) }
 
+    /**
+     * The distance the race on [date] had until now: in the saved plan or the one just deleted, else in the profile's goal,
+     * which outlives a plan. Null when none of them has a race that day.
+     */
+    private suspend fun distanceBefore(date: String): Double? {
+        val planned = (current() ?: deleted.first()?.stored)?.plan?.goal?.takeIf { it.date == date }
+        val profile = prefs.current().profile.raceGoal?.takeIf { !holder.isDemo && it.date == date }
+        return planned?.let(::resolveRaceDistanceM) ?: profile?.distanceM
+    }
+
     private suspend fun write(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
         val db = holder.db
+        val goal = stored.plan.goal
+        val raceDate = goal.date.takeIf { stored.plan.kind != PlanKind.BUILD }
+        val before = raceDate?.let { distanceBefore(it) }
+        // The profile's half is 21,097.5 m and the plan's 21,097: within a metre it is the same race.
+        if (raceDate != null && before != null && abs(before - resolveRaceDistanceM(goal)) >= SAME_DISTANCE_M) {
+            db.forgetRaceDistance(raceDate)
+        }
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, stored)
         } else {
-            dataStore.edit { it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored) }
+            dataStore.edit {
+                it.keepUnreadable()
+                it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored)
+                it.remove(DELETED)
+            }
         }
         // PLAN-062: progress is keyed by plan id, so a new plan drops the old plan's progress and overrides.
         db.planProgressDao().clearExcept(stored.plan.id)
     }
 
-    suspend fun delete() = writes.withLock {
+    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. */
+    suspend fun delete() = writes.withLock { erase() }
+
+    /** [delete] without the lock, for callers that hold it. */
+    private suspend fun erase() {
         val db = holder.db
-        if (holder.isDemo) demoPlan.value = DemoPlan(db, null) else dataStore.edit { it.remove(PLAN) }
+        if (holder.isDemo) {
+            demoPlan.value = DemoPlan(db, null)
+        } else {
+            dataStore.edit {
+                it.keepUnreadable()
+                it.remove(PLAN)
+                it.remove(DELETED)
+            }
+        }
         db.planProgressDao().clearAll()
+    }
+
+    /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
+    suspend fun wipe() = writes.withLock {
+        erase()
+        dataStore.edit { it.clear() }
+    }
+
+    /** The plan [deleteForUndo] deleted, until another plan is saved or [delete] is called; null otherwise. */
+    val deleted: Flow<DeletedPlan?> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        if (holder.isDemo) {
+            demo?.takeIf { it.db === db }?.deleted
+        } else {
+            p[DELETED]?.takeIf { p[PLAN] == null }
+                ?.let { raw -> runCatching { json.decodeFromString(DeletedPlan.serializer(), raw) }.getOrNull() }
+        }
+    }
+
+    /** Deletes the plan but keeps it, with its progress, for [restoreDeleted]. False without a plan. */
+    suspend fun deleteForUndo(): Boolean = writes.withLock {
+        val stored = current() ?: return@withLock false
+        val db = holder.db
+        val dao = db.planProgressDao()
+        val id = stored.plan.id
+        val copy = DeletedPlan(
+            stored,
+            PlanProgress(id, "", dao.entries(id).map { it.toModel() }, dao.overrides(id).map { it.toModel() })
+        )
+        if (holder.isDemo) {
+            demoPlan.value = DemoPlan(db, null, copy)
+        } else {
+            dataStore.edit {
+                it[DELETED] = json.encodeToString(DeletedPlan.serializer(), copy)
+                it.remove(PLAN)
+            }
+        }
+        dao.clearAll()
+        true
+    }
+
+    /** Brings back the plan [deleteForUndo] deleted, exactly as it was; null when there is none or a plan was made since. */
+    suspend fun restoreDeleted(): TrainingPlan? = writes.withLock {
+        val copy = deleted.first()
+        if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
+        val plan = copy.stored.plan
+        write(copy.stored)
+        holder.db.planProgressDao().replace(
+            plan.id,
+            copy.progress.entries.map { it.toEntity(plan.id) },
+            copy.progress.overrides.map { it.toEntity(plan.id) }
+        )
+        plan
+    }
+
+    /**
+     * Records the race of [after] on the profile when it differs from [before]'s, as [create] does for a new plan. A
+     * demo plan never sets the real profile's race goal (#911).
+     */
+    internal suspend fun recordGoal(before: TrainingPlan, after: TrainingPlan) {
+        val goal = after.goal
+        val date = goal.date.takeIf { after.kind != PlanKind.BUILD }
+        val same = before.goal.copy(name = goal.name, preferences = goal.preferences) == goal
+        if (same || date == null || holder.isDemo) return
+        val profile = prefs.current().profile
+        prefs.updateProfile(profile.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(goal), date, goal.goalTimeSec)))
     }
 
     companion object {
         const val FILE_NAME = "stride_plan"
+        private const val TAG = "PlanRepository"
+
+        /** As [org.stride.core.shared.profile.ProfileRaceDistance.of] tells the offered distances. */
+        private const val SAME_DISTANCE_M = 1.0
         private val PLAN = stringPreferencesKey("plan_json")
+
+        /** The raw text of a plan that could not be read. */
+        private val UNREADABLE = stringPreferencesKey("plan_unreadable")
+
+        /** The store's file was damaged and nothing was saved since. */
+        private val DAMAGED = booleanPreferencesKey("plan_file_damaged")
+
+        /** What replaces a damaged store file: [text] is whatever could still be read from it. */
+        internal fun damagedStore(text: String): Preferences = mutablePreferencesOf(DAMAGED to true, UNREADABLE to text)
+
+        /** The last deleted plan, kept until another is saved. */
+        private val DELETED = stringPreferencesKey("plan_deleted")
     }
 }

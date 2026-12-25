@@ -1,20 +1,27 @@
 package org.stride.feature.today
 
 import androidx.compose.runtime.Immutable
-import org.stride.core.data.insights.VolumeDelta
-import org.stride.core.data.insights.WeeklyVolume
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.data.sync.SyncProgress
-import org.stride.core.model.ActivityWithMetrics
-import org.stride.core.model.DailyLoadPoint
-import org.stride.core.model.DailyWellness
-import org.stride.core.model.FormBand
+import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.model.AcwrFlag
-import org.stride.core.science.model.Readiness
-import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.shared.today.allows
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.strength.StrengthStatus
+import org.stride.core.science.wellness.SelfReport
+import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.today.TodayAnswer
+import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.TodayScreenModel
+import org.stride.core.shared.today.TodayWeekProgress
+import org.stride.core.shared.today.ranToday
+import org.stride.core.shared.today.todayScreen
+import org.stride.core.shared.today.todayWeek
+import org.stride.core.shared.widget.RaceCountdown
+import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.PainState
 
 @Immutable
 data class TodayUiState(
@@ -26,57 +33,68 @@ data class TodayUiState(
     val demoMode: Boolean = false,
     /** The data could not be read; Today shows an error with "Try again" (AUD-032). */
     val loadFailed: Boolean = false,
-    /** PLAN-064: a training plan is saved (Today offers the illness check-in). */
-    val hasPlan: Boolean = false,
-    /** PLAN-064: today's planned session after the adaptation rules; null without a plan or before it is computed. */
-    val planToday: PlanTodayUi? = null,
-    /** PLAN-064: the illness check-in sheet. */
-    val checkIn: CheckInState = CheckInState()
+    /** The illness check-in sheet. */
+    val checkIn: CheckInState = CheckInState(),
+    /** The pain part of the check-in sheet. */
+    val pain: PainState = PainState(),
+    /** The sheet opens at the question about pain. */
+    val painFirst: Boolean = false,
+    /** The self-report could not be saved. */
+    val selfReportFailed: Boolean = false,
+    /** The check-in that still counts, with data or without. */
+    val hold: CheckInHoldState = CheckInHoldState()
 ) {
     val isRefreshing: Boolean get() = sync is SyncProgress.Running
 }
 
-/**
- * Today's planned session after the disruption rules (PLAN-064, from `PlanAdaptation`): what to run, what was planned
- * when that differs, a readiness deferral and why. When [halted] the safety layer stopped coaching: only [reasons].
- */
-@Immutable
-data class PlanTodayUi(
-    val date: String,
-    /** Today's session titles after the rules; empty on a rest day or when halted. */
-    val sessions: List<String>,
-    /** The planned titles, only when the rules changed them. */
-    val planned: List<String>,
-    /** The quality session readiness moved or eased today, and the day it moved to (null: eased, not moved). */
-    val deferredTitle: String?,
-    val deferredTo: String?,
-    /** Why, most important first (plain sentences from core:science). */
-    val reasons: List<String>,
-    val halted: Boolean,
-    /** What the illness check-in described; its rules shaped [sessions]. */
-    val illness: IllnessKind = IllnessKind.NONE
-) {
-    /**
-     * True when [next], suggested from the training data alone, keeps to the check-in's rules: nothing once halted,
-     * else core:shared's rule for [illness], which the iOS app uses too.
-     */
-    fun allows(next: WorkoutSuggestion): Boolean = !halted && illness.allows(next)
-}
-
-/** Everything on Today, already computed by core:data / core:science. */
+/** Everything on Today, computed by the shared engine; the screen only lays it out. */
 @Immutable
 data class TodayContent(
-    val today: String,
-    val form: DailyLoadPoint?,
-    val band: FormBand?,
-    val acwr: Double?,
-    val acwrFlag: AcwrFlag?,
-    val lastRun: ActivityWithMetrics?,
-    val thisWeek: WeeklyVolume,
-    val lastWeek: WeeklyVolume,
-    val weekDelta: VolumeDelta,
-    val wellness: DailyWellness?,
-    val nextWorkout: WorkoutSuggestion?,
-    /** Today's readiness from Garmin resting HR + form/workload (RACE-024); null without resting-HR readings. */
-    val readiness: Readiness? = null
-)
+    /** The shared Today screen (iOS draws the same): the last run and the wellness tiles. */
+    val screen: TodayScreenModel,
+    /** What to do today, once. */
+    val answer: TodayAnswer,
+    val readiness: ReadinessScreenModel,
+    val week: TodayWeekProgress,
+    /** Days to the race; null without one. */
+    val race: RaceCountdown?,
+    /** How the last run went against its planned session; null when it was not part of the plan. */
+    val lastRunStatus: PlanSessionStatus?,
+    /** A plan is saved: the check-in and Adjust have something to act on. */
+    val hasPlan: Boolean,
+    /** A plan is saved but cannot be read; Plan says what can be done. */
+    val planUnreadable: Boolean,
+    /** There is a run today already: a suggestion is for the next one. */
+    val ranToday: Boolean,
+    /** Today's strength session, still to do or done; null when there is none or a check-in rules it out. */
+    val strength: StrengthToday? = null,
+    /** Ask whether today's run replaced the session, instead of offering a second run. */
+    val askIfDone: Boolean = false
+) {
+    val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
+    val selfReport: SelfReport? get() = readiness.selfReport
+}
+
+/** Today's content; null when there is nothing to show yet. */
+internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): TodayContent? {
+    val data = now.data
+    val halted = now.answer.kind == TodayAnswerKind.HALTED
+    // A stop and a saved plan, also one that cannot be read, are shown even before there is any run.
+    if (data.isEmpty && !halted && now.saved is SavedPlan.None) return null
+    // The demo season is not the athlete's: their own race would be out of place in it.
+    val profileGoal = now.settings.profile.raceGoal.takeIf { !now.settings.demoMode }
+    val lastRunId = data.lastRun?.activity?.id?.toString()
+    return TodayContent(
+        screen = todayScreen(data, now.imperial),
+        answer = now.answer,
+        readiness = now.readiness,
+        week = todayWeek(data, now.answer, now.weekPlan, now.progress, now.imperial),
+        race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted),
+        lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
+        hasPlan = now.plan != null,
+        planUnreadable = now.saved is SavedPlan.Unreadable,
+        ranToday = data.ranToday,
+        askIfDone = now.askIfDone,
+        strength = strength?.takeIf { !halted && (it.day.status == StrengthStatus.PLANNED || it.day.status == StrengthStatus.DONE) }
+    )
+}

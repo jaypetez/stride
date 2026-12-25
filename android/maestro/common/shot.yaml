@@ -1,0 +1,10 @@
+# Shared subflow of screenshot-tour.yaml: opens ${LINK}, waits for the tag ${WAIT}, and takes a screenshot of the
+# top of the page, of its middle and further down: ${NAME}-1, -2 and -3.
+appId: org.stride.app.debug
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible:
+      id: ${WAIT}
+    timeout: 60000
+- runFlow: shot-here.yaml

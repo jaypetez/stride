@@ -9,6 +9,7 @@ import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.MetricDetailRoute
 import org.stride.core.navigation.ProgressPane
+import org.stride.core.navigation.WeekRoute
 
 @Module
 @InstallIn(ActivityRetainedComponent::class)
@@ -20,5 +21,6 @@ object FitnessEntries {
         entry<FitnessRoute>(metadata = ProgressPane.list()) { FitnessRoute() }
         // Must call the *screen* (MetricDetailFlow): `MetricDetailRoute(...)` would build the route key and render nothing.
         entry<MetricDetailRoute>(metadata = ProgressPane.detail()) { key -> MetricDetailFlow(metricId = key.metricId) }
+        entry<WeekRoute> { key -> WeekReviewFlow(weekStart = key.weekStart) }
     }
 }

@@ -107,7 +107,17 @@ data class ReplanOptions(
      * PLAN-033: a break the athlete is returning from. Its vdotFactor (DRF4 Table 9.1) multiplies [currentVdot] before
      * the rest is rebuilt; pass 1 when the resolver already applied it.
      */
-    val gap: ReplanGap? = null
+    val gap: ReplanGap? = null,
+    /**
+     * Days a check-in holds: the rebuild gives none of them more than the plan had, and nothing hard. The holds saved in the
+     * plan always count, without being passed here.
+     */
+    val held: List<HeldDays> = emptyList(),
+    /**
+     * The plan as the athlete has it, when the plan was regrouped for another race date: only its days say how much a held
+     * day had. Null: the plan itself.
+     */
+    val before: TrainingPlan? = null
 )
 
 /** A training break a re-plan starts from (PLAN-033). Mirrors replan.ts#ReplanGap. */
@@ -271,6 +281,7 @@ private class Attempt(
  * Two attempts, in order: rebuild from the current week, else rebuild from the next week and keep the current
  * week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
  */
+@Suppress("ThrowsCount") // one per error code, as in the TS function
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
     val weeks = plan.weeks.sortedBy { it.weekNumber }
@@ -291,10 +302,26 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
             chosen.errors
         )
     }
+    // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
+    val joined = keepOnReplan(plan, chosen.plan, progress, asOf, opts)
+    val kept = if (joined?.validation?.valid == false) {
+        joined
+    } else {
+        val limits = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
+        easeHeldDays(joined?.plan ?: chosen.plan, opts.before ?: plan, opts.held, progress, asOf, limits) ?: joined
+    }
+    if (kept != null && !kept.validation.valid) {
+        val errors = kept.validation.violations.filter { it.severity == ERROR }
+        throw ReplanException(
+            ReplanErrorCode.GUARDRAIL_FAILED,
+            "The re-planned weeks do not pass the guardrails:\n" + errors.joinToString("\n") { "${it.rule}: ${it.message}" },
+            errors
+        )
+    }
     return ReplanResult(
-        plan = chosen.plan,
+        plan = kept?.plan ?: chosen.plan,
         progress = replanProgress(chosen.plan, progress, chosen.regenerated),
-        validation = chosen.validation.copy(repaired = chosen.repairs.isNotEmpty()),
+        validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
         replannedFrom = chosen.plan.replannedFrom ?: asOf,
         fromWeek = chosen.fromWeek,
