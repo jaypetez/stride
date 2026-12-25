@@ -61,7 +61,12 @@ internal object SessionSamples {
     fun edit(change: (SessionScreenModel) -> SessionScreenModel) = session().let { it.copy(model = change(it.model)) }
 
     fun done() = edit {
-        it.copy(status = PlanSessionStatus.COMPLETED, session = it.session.copy(done = true, runId = 7))
+        it.copy(
+            status = PlanSessionStatus.COMPLETED,
+            session = it.session.copy(done = true, runId = 7),
+            moveDays = emptyList(),
+            shorterMinutes = emptyList()
+        )
     }
 
     fun changed() = edit {

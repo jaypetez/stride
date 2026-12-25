@@ -229,14 +229,16 @@ private fun stat(label: String, text: String) =
 
 /** The week so far: done of planned as a lane, and a mark per day. */
 @Composable
-internal fun WeekCard(week: TodayWeekProgress, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun WeekCard(week: TodayWeekProgress, race: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    // The top bar has the countdown until the font is too large for it.
+    val countdown = race?.takeIf { LocalDensity.current.fontScale >= LARGE_FONT }
     val number = week.weekNumber
     val count = week.weekCount
     StrideCard(
         modifier = modifier.testTag(WEEK_TAG),
         title = stringResource(R.string.today_this_week),
         subtitle = if (number != null && count != null) {
-            stringResource(R.string.today_week_of, number, count)
+            listOfNotNull(stringResource(R.string.today_week_of, number, count), countdown).joinToString(" · ")
         } else {
             stringResource(R.string.today_last_week_was, week.lastWeekText)
         },
@@ -341,7 +343,6 @@ internal fun BodyTiles(tiles: List<TodayWellnessTile>, onOpenMetric: (String) ->
         tiles.chunked(perRow).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { BodyTile(it, onOpenMetric, Modifier.weight(1f)) }
-                if (pair.size < perRow) Box(Modifier.weight(1f))
             }
         }
     }
@@ -415,7 +416,7 @@ private fun BodyTile(tile: TodayWellnessTile, onOpenMetric: (String) -> Unit, mo
     }
 }
 
-private const val LARGE_FONT = 1.5f
+internal const val LARGE_FONT = 1.5f
 
 internal const val SYNC_FAILED_TAG = "today.sync.failed"
 internal const val READINESS_TAG = "today.readiness"

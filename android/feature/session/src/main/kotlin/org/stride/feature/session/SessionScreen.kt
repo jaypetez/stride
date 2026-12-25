@@ -1,5 +1,10 @@
 package org.stride.feature.session
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -176,7 +181,8 @@ fun SessionScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .then(if (state.screen != null) Modifier.testTag(SESSION_PAGE_TAG) else Modifier),
-            contentPadding = listContentPadding(),
+            // The skeleton brings its own margins.
+            contentPadding = if (state.screen == null && !state.loadFailed) PaddingValues() else listContentPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val screen = state.screen
@@ -222,7 +228,7 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
     item(key = "hero") { SessionHero(model, index, actions) }
     item(key = "actions") { SecondActions(model, actions) }
     if (model.detail.steps.isNotEmpty()) item(key = "steps") { StepsCard(model.detail.steps) }
-    item(key = "why") { WhyCard(model.detail) }
+    item(key = "why") { WhyCard(model) }
     // Only for a run still to come: heat after the fact changes nothing.
     val open = model.status == null || model.status == PlanSessionStatus.MISSED
     if (open && !model.isPast && model.session.session.targetPaceSecPerKm != null) {
@@ -235,20 +241,20 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
                 subtitle = stringResource(R.string.session_fuel_hint),
                 icon = Icons.Outlined.Restaurant,
                 onClick = actions.onOpenFuel,
-                modifier = Modifier.testTag("session.fuel")
+                modifier = Modifier.fillMaxWidth().testTag("session.fuel")
             )
         }
     }
     if (model.moveDays.isNotEmpty() || model.shorterMinutes.isNotEmpty()) {
         item(key = "change") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (model.moveDays.isNotEmpty()) {
                     ActionTile(
                         title = stringResource(R.string.session_move),
                         subtitle = stringResource(R.string.session_move_tile_hint),
                         icon = Icons.Outlined.EditCalendar,
                         onClick = { actions.onEdit(SessionEditKind.MOVE) },
-                        modifier = Modifier.weight(1f).testTag("session.move")
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("session.move")
                     )
                 }
                 if (model.shorterMinutes.isNotEmpty()) {
@@ -257,7 +263,7 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
                         subtitle = stringResource(R.string.session_shorten_tile_hint),
                         icon = Icons.Outlined.ContentCut,
                         onClick = { actions.onEdit(SessionEditKind.SHORTEN) },
-                        modifier = Modifier.weight(1f).testTag("session.shorten")
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("session.shorten")
                     )
                 }
             }
@@ -269,7 +275,7 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
             subtitle = stringResource(R.string.session_coach_hint),
             icon = Icons.Outlined.Forum,
             onClick = actions.onOpenCoach,
-            modifier = Modifier.testTag("session.coach")
+            modifier = Modifier.fillMaxWidth().testTag("session.coach")
         )
     }
 }

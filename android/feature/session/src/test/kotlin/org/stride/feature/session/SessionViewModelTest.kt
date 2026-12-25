@@ -94,10 +94,9 @@ class SessionViewModelTest {
                 vm.closeEdit()
             }
             assertNotNull(moved, "the plan refuses every other day")
-            val there = awaitModel { it.date == moved }
-            assertEquals(title, there.session.title)
+            awaitModel { it.date == moved && it.session.title == title }
             vm.undoEdit()
-            assertEquals(title, awaitModel { it.date == date }.session.title)
+            awaitModel { it.date == date && it.session.title == title }
             cancelAndIgnoreRemainingEvents()
         }
     }

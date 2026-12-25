@@ -1,5 +1,8 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.today.TodayData
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.WorkoutSuggestion
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -103,7 +106,28 @@ class TodayScreenshotTest {
     fun easyDay() = today("easy", state { openPlanDay { s -> s.isNotEmpty() && s.all { it.type == WorkoutType.EASY } } })
 
     @Test
-    fun race() = today("race", answered(TodayAnswerKind.RACE))
+    fun race() {
+        val race = WorkoutSuggestion(
+            type = WorkoutType.RACE,
+            title = "10K race",
+            description = "Race day.",
+            rationale = "",
+            targetDistanceM = 10_000.0,
+            targetDurationSec = 2_460.0,
+            targetPaceSecPerKm = 246.0
+        )
+        val day = openDay { it.copy(nextWorkout = race) }
+        val answer = checkNotNull(day.content).answer.copy(kind = TodayAnswerKind.RACE)
+        today("race", day.copy(content = checkNotNull(day.content).let { it.copy(answer = answer, race = it.race?.copy(daysToGo = 0)) }))
+    }
+
+    /** A day the plan leaves to the suggestion. */
+    private fun openDay(change: (TodayData) -> TodayData) =
+        session().answerWith { data -> change(data).let { it.copy(plan = it.plan?.copy(scheduled = false)) } }
+
+    /** An illness rules the suggestion out: "No run today", and why. */
+    @Test
+    fun ruledOut() = today("ruled_out", openDay { it.copy(illness = IllnessKind.SYSTEMIC, plan = it.plan?.copy(reasons = emptyList())) })
 
     @Test
     fun done() = today("done", answered(TodayAnswerKind.DONE) { a -> a.copy(session = a.session?.copy(done = true, runId = 7)) })
@@ -179,7 +203,7 @@ class TodayScreenshotTest {
     fun checkInIllness() = checkIn("illness", BodyCheckIn())
 
     @Test
-    fun checkInPain() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN))
+    fun checkInPain() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD))
 
     @Test
     fun checkInPainEased() {
@@ -201,7 +225,7 @@ class TodayScreenshotTest {
 
     @Test
     @Config(qualifiers = TALL)
-    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN), ScreenshotVariant.FONT_200)
+    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD), ScreenshotVariant.FONT_200)
 
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }

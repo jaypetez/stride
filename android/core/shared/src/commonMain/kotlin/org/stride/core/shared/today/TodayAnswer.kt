@@ -1,5 +1,9 @@
 package org.stride.core.shared.today
 
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.plan.seasonStrip
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.LocalDate
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
@@ -273,13 +277,23 @@ fun todayWeek(data: TodayData, answer: TodayAnswer, plan: TrainingPlan?, progres
     if (view == null || week == null || column == null) {
         return TodayWeekProgress(doneText = f.distanceWithUnit(data.thisWeek.distanceM, imperial, 1), lastWeekText = last)
     }
+    val days = week.days.mapNotNull { day -> day.date?.let { weekDay(day, it, answer) } }
+    // Every run of the week counts, matched to a session or not, when the plan's week is the calendar week.
+    val monday = DateKeys.addDays(data.today, 1 - LocalDate.parse(data.today).dayOfWeek.isoDayNumber)
+    val run = data.thisWeek.distanceM.takeIf { days.firstOrNull()?.date == monday }
+    val plannedKm = seasonStrip(plan, null, data.today).weeks.firstOrNull { it.weekNumber == week.weekNumber }?.plannedKm ?: 0.0
+    val fraction = when {
+        plannedKm <= 0 -> null
+        run != null -> run / METRES_PER_KM / plannedKm
+        else -> column.completedFraction / column.plannedFraction
+    }
     return TodayWeekProgress(
         weekNumber = week.weekNumber,
         weekCount = view.weekCount,
-        doneText = column.completedText,
+        doneText = run?.let { f.distanceWithUnit(it, imperial, 1) } ?: column.completedText,
         plannedText = column.plannedText,
-        fraction = if (column.plannedFraction > 0) (column.completedFraction / column.plannedFraction).coerceIn(0.0, 1.0) else null,
-        days = week.days.mapNotNull { day -> day.date?.let { weekDay(day, it, answer) } },
+        fraction = fraction?.coerceIn(0.0, 1.0),
+        days = days,
         lastWeekText = last
     )
 }
@@ -307,6 +321,7 @@ private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayW
     return TodayWeekDay(date, mark, isToday = false, isHard = runs.any { it.quality != null })
 }
 
+private const val METRES_PER_KM = 1000.0
 private const val SECONDS_PER_MINUTE = 60.0
 private const val NO_RUN = "No run today"
 

@@ -118,6 +118,7 @@
     <string name="today_resting_hr">Resting HR</string>
     <string name="today_bpm">bpm</string>
     <string name="today_hrv">HRV</string>
+    <string name="today_hrv_week">HRV, 7 days</string>
     <string name="today_ms">ms</string>
     <string name="today_sleep">Sleep</string>
     <string name="today_sleep_score">Score %1$s</string>

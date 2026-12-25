@@ -129,6 +129,7 @@
     <string name="checkin_pain_recheck">Check in again on %1$s</string>
     <string name="checkin_pain_more">And %1$d more days</string>
     <string name="checkin_pain_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the advice for the plan as it is now.</string>
+    <string name="checkin_pain_again">Answer again</string>
     <string name="checkin_pain_apply">Change my plan</string>
     <string name="checkin_pain_applied">Your plan is changed.</string>
     <string name="checkin_energy_saved">Saved for today</string>

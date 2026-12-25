@@ -29,7 +29,7 @@ import org.stride.core.shared.readiness.ReadinessSignalModel
 internal val ReadinessSignalId.shortLabel: Int
     get() = when (this) {
         ReadinessSignalId.RESTING_HR -> R.string.today_resting_hr
-        ReadinessSignalId.HRV -> R.string.today_hrv
+        ReadinessSignalId.HRV -> R.string.today_hrv_week
         ReadinessSignalId.SLEEP -> R.string.today_sleep
         ReadinessSignalId.LOAD -> R.string.today_recent_load
         ReadinessSignalId.SELF_REPORT -> R.string.today_feel_label

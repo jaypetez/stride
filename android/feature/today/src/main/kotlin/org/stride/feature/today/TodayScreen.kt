@@ -1,5 +1,11 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.widget.RaceCountdown
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,7 +156,8 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                         // The benchmarks measure start-up to this tag: only once there is an answer to read.
                         .then(if (content != null) Modifier.testTag(TestTags.TODAY_READY) else Modifier),
                     state = list,
-                    contentPadding = listContentPadding(),
+                    // The skeleton brings its own margins.
+                    contentPadding = if (state.isLoading) PaddingValues() else listContentPadding(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     when {
@@ -243,24 +250,24 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
     item(key = "readiness") { ReadyCard(content.readiness, onOpen = actions.onOpenReadiness) }
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
     item(key = "help") {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile(
                 title = stringResource(R.string.today_check_in),
                 subtitle = stringResource(R.string.today_check_in_hint),
                 icon = StrideIcon.Thermometer.vector,
                 onClick = { actions.onCheckInOpen(true) },
-                modifier = Modifier.weight(1f).testTag(TestTags.TODAY_CHECK_IN)
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag(TestTags.TODAY_CHECK_IN)
             )
             ActionTile(
                 title = stringResource(R.string.today_ask_coach),
                 subtitle = stringResource(R.string.today_ask_coach_hint),
                 icon = Icons.Outlined.Forum,
                 onClick = { actions.onOpenCoach(content.answer.date.takeIf { content.answer.session != null }) },
-                modifier = Modifier.weight(1f).testTag(ASK_COACH_TAG)
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag(ASK_COACH_TAG)
             )
         }
     }
-    item(key = "week") { WeekCard(content.week, onOpen = actions.onOpenWeek) }
+    item(key = "week") { WeekCard(content.week, race = raceText(content.race), onOpen = actions.onOpenWeek) }
     content.screen.lastRun?.let { run ->
         item(key = "last") {
             SectionHeader(stringResource(R.string.today_last_run))
@@ -278,17 +285,23 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
 /** "Thu 24 Dec · Week 9 of 17 · 66 days to race". */
 @Composable
 private fun subtitle(content: TodayContent): String {
+    // One line: with a large font only the date fits, and the week card says the rest.
+    if (LocalDensity.current.fontScale >= LARGE_FONT) return Format.day(content.answer.date)
     val week = content.race?.let { r -> r.weekNumber?.let { n -> r.weekCount?.let { n to it } } }
         ?: content.week.weekNumber?.let { n -> content.week.weekCount?.let { n to it } }
     val parts = listOfNotNull(
         Format.day(content.answer.date),
         week?.takeIf { !content.halted }?.let { (n, of) -> stringResource(R.string.today_week_of, n, of) },
-        content.race?.takeIf { !content.halted }?.let { r ->
-            val days = r.daysToGo
-            if (days == 0) stringResource(R.string.today_race_today) else pluralStringResource(R.plurals.today_days_to_race, days, days)
-        }
+        raceText(content.race?.takeIf { !content.halted })
     )
     return parts.joinToString(" · ")
+}
+
+@Composable
+private fun raceText(race: RaceCountdown?): String? = when (val days = race?.daysToGo) {
+    null -> null
+    0 -> stringResource(R.string.today_race_today)
+    else -> pluralStringResource(R.plurals.today_days_to_race, days, days)
 }
 
 internal const val COACH_TAG = "today.coach"

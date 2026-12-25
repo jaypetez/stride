@@ -1,5 +1,9 @@
 package org.stride.core.shared.today
 
+import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.readiness.readinessScreen
+import org.stride.core.shared.readiness.inPlainWords
+import org.stride.core.science.wellness.ReadinessV2Input
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,6 +185,19 @@ class TodayAnswerTest {
         assertTrue(checkInWithoutPlan(CheckInSymptom.NONE).reasons.isEmpty())
     }
 
+    /** Readiness speaks of "Threshold run", not of the engine's title. */
+    @Test
+    fun readinessNamesSessionsInPlainWords() {
+        val hard = tempo.copy(title = "20 min steady T")
+        val short = easy.copy(title = "Easy run (40 min)")
+        val input = ReadinessV2Input(day, emptyList(), emptyList())
+        val change = readinessScreen(input, null, hard, short).inPlainWords(listOf(hard, short)).change
+        assertEquals("${PlanModels.titleOf(hard)} became ${PlanModels.titleOf(short)}.", change.sentence)
+        assertEquals(PlanModels.titleOf(hard), change.planned)
+        val shorter = readinessScreen(input, null, easy, short).inPlainWords(listOf(easy, short)).change
+        assertEquals("Easy run, but shorter than planned.", shorter.sentence)
+    }
+
     /** Other days follow the check-ins too: a day either plan rests is a rest day, and nothing can be moved onto it. */
     @Test
     fun aDayACheckInRestsOffersNoSession() {
@@ -302,6 +319,8 @@ class TodayAnswerTest {
         )
         val week = todayWeek(d, answer(d), plan(), stored, imperial = false)
         assertEquals(1 to 1, week.weekNumber to week.weekCount)
+        // The runs of the calendar week, also one the plan has no session for.
+        assertEquals("31.0 km", week.doneText)
         val marks = week.days.map { it.mark }
         assertEquals(7, marks.size)
         assertEquals(listOf(TodayDayMark.REST, TodayDayMark.DONE, TodayDayMark.REST, TodayDayMark.PLANNED), marks.take(4))

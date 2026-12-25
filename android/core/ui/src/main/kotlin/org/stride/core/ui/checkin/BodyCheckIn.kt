@@ -1,5 +1,7 @@
 package org.stride.core.ui.checkin
 
+import org.stride.core.designsystem.component.StrideTextButton
+import androidx.compose.runtime.remember
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,6 +82,8 @@ class BodyCheckIn(
     val report: SelfReport? = null,
     val reportFailed: Boolean = false,
     val start: CheckInTopic = CheckInTopic.ILLNESS,
+    /** An answer already picked in the pain form. */
+    val startPain: PainSeverity? = null,
     /** `since` is left out of the report: the screen turns [PainDuration] into a date with its clock. */
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
     val onApplyPain: () -> Unit = {},
@@ -92,12 +96,26 @@ class BodyCheckIn(
 @Composable
 internal fun PainCheckInForm(body: BodyCheckIn) {
     var area by rememberSaveable { mutableStateOf<PainArea?>(null) }
-    var severity by rememberSaveable { mutableStateOf<PainSeverity?>(null) }
+    var severity by rememberSaveable { mutableStateOf(body.startPain) }
     var changesStride by rememberSaveable { mutableStateOf(false) }
     var duration by rememberSaveable { mutableStateOf(PainDuration.TODAY) }
     var note by rememberSaveable { mutableStateOf("") }
     val state = body.pain
     val hurts = severity != PainSeverity.NONE
+    // Once answered, the advice takes the form's place until the athlete wants to answer again.
+    var again by remember(state.advice) { mutableStateOf(false) }
+    if (state.advice != null && !again) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PainAdvice(state.advice, state, body.onApplyPain)
+            StrideTextButton(
+                text = stringResource(R.string.checkin_pain_again),
+                onClick = { again = true },
+                enabled = !state.applying,
+                modifier = Modifier.testTag("checkin.pain.again")
+            )
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Choices(R.string.checkin_pain_severity, PainSeverity.entries, severity, { it.label }, "checkin.pain.severity") { severity = it }
         if (severity != null && hurts) {
@@ -140,10 +158,7 @@ internal fun PainCheckInForm(body: BodyCheckIn) {
             loading = state.running,
             modifier = Modifier.fillMaxWidth().testTag("checkin.pain.submit")
         )
-        when {
-            state.failed -> Failed(R.string.checkin_failed)
-            state.advice != null -> PainAdvice(state.advice, state, body.onApplyPain)
-        }
+        if (state.failed) Failed(R.string.checkin_failed)
     }
 }
 
@@ -236,7 +251,11 @@ private fun <T : Enum<T>> Choices(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(question), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-        FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             options.forEach { option ->
                 FilterChip(
                     selected = option == selected,

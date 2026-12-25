@@ -2,6 +2,7 @@ package org.stride.core.shared.today
 
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.plan.NO_RETURN_UNTIL_CLEARED
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.classifyIllness
@@ -21,7 +22,7 @@ internal fun IllnessKind.rule(): String? = when (this) {
 private fun stopMessages(): List<String> =
     detectRedFlags(RedFlagInput(text = checkInNote(CheckInSymptom.CARDIAC)))
         .filter { it.severity == RedFlagSeverity.STOP }
-        .map { it.message }
+        .map { it.message } + NO_RETURN_UNTIL_CLEARED
 
 /** Today after a cardiac check-in when no plan's view says so: only the safety message. */
 fun stoppedToday(date: String): TodayPlan =

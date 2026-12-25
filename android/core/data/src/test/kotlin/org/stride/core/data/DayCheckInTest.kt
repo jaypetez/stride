@@ -1,5 +1,7 @@
 package org.stride.core.data
 
+import org.stride.core.science.model.WorkoutType
+import java.time.Instant
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,6 +76,10 @@ class DayCheckInTest {
     private suspend fun TestScope.env(name: String): TestEnv {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), File(tmp.root, name).apply { mkdirs() })
         env.plans.create(PlanRequest.build(10))
+        // A day the plan has a session on, so there is one to rule out.
+        val day = assertNotNull(env.plans.current()).plan.weeks.flatMap { it.days }
+            .first { d -> d.sessions.any { it.type != WorkoutType.REST } && assertNotNull(d.date) > env.clock.today().toString() }
+        env.clock.instant = Instant.parse("${day.date}T09:00:00Z")
         return env
     }
 

@@ -107,7 +107,7 @@ class SessionScreenTest {
 /** The session page in each of its states. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h1700dp-xxhdpi")
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h1900dp-xxhdpi")
 class SessionScreenshotTest {
     private fun snap(name: String, state: SessionUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
         for (dark in listOf(false, true)) {
