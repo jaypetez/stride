@@ -98,7 +98,11 @@ fun LoadingState(modifier: Modifier = Modifier, label: String? = null) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label ?: loadingText })
             if (label != null) {
-                Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = isolated(label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -119,9 +123,9 @@ private fun MessageState(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         graphic()
-        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(text = isolated(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            text = message,
+            text = isolated(message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
