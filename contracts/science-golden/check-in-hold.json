@@ -1,0 +1,2804 @@
+{
+  "cases": [
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 0 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 0 days in, day -1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 0 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 0 days in, day 0, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 0 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 0 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 0 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 0 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 0 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 0 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 0 days in, day 4",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 0 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 0 days in, day 5",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 0 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 0 days in, day 6",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 0 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 0 days in, day 400",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 0 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 1 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 1 days in, day -1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 1 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 1 days in, day 0, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 1 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 1 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 1 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 1 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 1 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 1 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 1 days in, day 4",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 1 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 1 days in, day 5",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 1 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 1 days in, day 6",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 1 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 1 days in, day 400",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 1 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 4 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "cardiac, 4 days in, day -1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 4 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "cardiac, 4 days in, day 0, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 4 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "cardiac, 4 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 4 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "cardiac, 4 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 4 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "cardiac, 4 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 4 days in, day 4",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "cardiac, 4 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 4 days in, day 5",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "cardiac, 4 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 4 days in, day 6",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "cardiac, 4 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 4 days in, day 400",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "clinician_clearance",
+        "phase": "stopped",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "cardiac",
+        "until": null
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "cardiac"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "cardiac, 4 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 0 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 0 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 0 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 0 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 0 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 0 days in, day 1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 0 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 0 days in, day 2, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 0 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 0 days in, day 3, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-24",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 0 days in, day 4",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 0 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 0 days in, day 5",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 0 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 0 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 0 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 0 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 0 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 1 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 1 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 1 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 1 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 1 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 1 days in, day 1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 1 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 1 days in, day 2, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 1 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 1 days in, day 3, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-23",
+        "symptom": "systemic",
+        "until": "2026-12-27"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 1 days in, day 4",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 1 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 1 days in, day 5",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 1 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 1 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 1 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 1 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 1 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 4 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "systemic, 4 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 4 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "systemic, 4 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 4 days in, day 1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "systemic, 4 days in, day 1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "rest",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 4 days in, day 2",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "systemic, 4 days in, day 2, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 4 days in, day 3",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "systemic, 4 days in, day 3, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 4 days in, day 4",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "systemic, 4 days in, day 4, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 4 days in, day 5",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "systemic, 4 days in, day 5, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": "2026-12-25",
+        "since": "2026-12-20",
+        "symptom": "systemic",
+        "until": "2026-12-29"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 4 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "systemic, 4 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 4 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "systemic"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "systemic, 4 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 0 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 0 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 0 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 0 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-24",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 0 days in, day 1",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 0 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 0 days in, day 2",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 0 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 0 days in, day 3",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 0 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 0 days in, day 4",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 0 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 0 days in, day 5",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 0 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 0 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 0 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 0 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 0 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 1 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 1 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 1 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 1 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-23",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 1 days in, day 1",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 1 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 1 days in, day 2",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 1 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 1 days in, day 3",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 1 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 1 days in, day 4",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 1 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 1 days in, day 5",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 1 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 1 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 1 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 1 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 1 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 4 days in, day -1",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-23"
+      },
+      "name": "above_neck, 4 days in, day -1, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 4 days in, day 0",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-24"
+      },
+      "name": "above_neck, 4 days in, day 0, cleared",
+      "output": {
+        "answeredOn": "2026-12-24",
+        "ends": "date",
+        "phase": "easy",
+        "restUntil": null,
+        "since": "2026-12-20",
+        "symptom": "above_neck",
+        "until": "2026-12-24"
+      }
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 4 days in, day 1",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-25"
+      },
+      "name": "above_neck, 4 days in, day 1, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 4 days in, day 2",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-26"
+      },
+      "name": "above_neck, 4 days in, day 2, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 4 days in, day 3",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-27"
+      },
+      "name": "above_neck, 4 days in, day 3, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 4 days in, day 4",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-28"
+      },
+      "name": "above_neck, 4 days in, day 4, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 4 days in, day 5",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-29"
+      },
+      "name": "above_neck, 4 days in, day 5, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 4 days in, day 6",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2026-12-30"
+      },
+      "name": "above_neck, 4 days in, day 6, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": false,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 4 days in, day 400",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {
+        "answer": {"answeredOn": "2026-12-24", "since": "2026-12-20", "symptom": "above_neck"},
+        "cleared": true,
+        "today": "2028-01-28"
+      },
+      "name": "above_neck, 4 days in, day 400, cleared",
+      "output": null
+    },
+    {
+      "fn": "checkInHold",
+      "input": {"answer": null, "cleared": false, "today": "2026-12-24"},
+      "name": "no answer",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "cardiac", "today": "2026-12-22"},
+      "name": "cardiac after nothing, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "cardiac", "today": "2026-12-24"},
+      "name": "cardiac after nothing, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "cardiac", "today": "2026-12-27"},
+      "name": "cardiac after nothing, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "cardiac", "today": "2026-12-28"},
+      "name": "cardiac after nothing, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "systemic", "today": "2026-12-22"},
+      "name": "systemic after nothing, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "systemic", "today": "2026-12-24"},
+      "name": "systemic after nothing, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "systemic", "today": "2026-12-27"},
+      "name": "systemic after nothing, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "systemic", "today": "2026-12-28"},
+      "name": "systemic after nothing, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "above_neck", "today": "2026-12-22"},
+      "name": "above_neck after nothing, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "above_neck", "today": "2026-12-24"},
+      "name": "above_neck after nothing, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "above_neck", "today": "2026-12-27"},
+      "name": "above_neck after nothing, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "above_neck", "today": "2026-12-28"},
+      "name": "above_neck after nothing, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "none", "today": "2026-12-22"},
+      "name": "none after nothing, day -2",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "none", "today": "2026-12-24"},
+      "name": "none after nothing, day 0",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "none", "today": "2026-12-27"},
+      "name": "none after nothing, day 3",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {"previous": null, "symptom": "none", "today": "2026-12-28"},
+      "name": "none after nothing, day 4",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "cardiac",
+        "today": "2026-12-22"
+      },
+      "name": "cardiac after cardiac, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "cardiac",
+        "today": "2026-12-24"
+      },
+      "name": "cardiac after cardiac, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "cardiac",
+        "today": "2026-12-27"
+      },
+      "name": "cardiac after cardiac, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "cardiac",
+        "today": "2026-12-28"
+      },
+      "name": "cardiac after cardiac, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "systemic",
+        "today": "2026-12-22"
+      },
+      "name": "systemic after cardiac, day -2",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "systemic",
+        "today": "2026-12-24"
+      },
+      "name": "systemic after cardiac, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "systemic",
+        "today": "2026-12-27"
+      },
+      "name": "systemic after cardiac, day 3",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "systemic",
+        "today": "2026-12-28"
+      },
+      "name": "systemic after cardiac, day 4",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "above_neck",
+        "today": "2026-12-22"
+      },
+      "name": "above_neck after cardiac, day -2",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "above_neck",
+        "today": "2026-12-24"
+      },
+      "name": "above_neck after cardiac, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "above_neck",
+        "today": "2026-12-27"
+      },
+      "name": "above_neck after cardiac, day 3",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "above_neck",
+        "today": "2026-12-28"
+      },
+      "name": "above_neck after cardiac, day 4",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "none",
+        "today": "2026-12-22"
+      },
+      "name": "none after cardiac, day -2",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "none",
+        "today": "2026-12-24"
+      },
+      "name": "none after cardiac, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "none",
+        "today": "2026-12-27"
+      },
+      "name": "none after cardiac, day 3",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"},
+        "symptom": "none",
+        "today": "2026-12-28"
+      },
+      "name": "none after cardiac, day 4",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "cardiac",
+        "today": "2026-12-22"
+      },
+      "name": "cardiac after systemic, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "cardiac",
+        "today": "2026-12-24"
+      },
+      "name": "cardiac after systemic, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "cardiac",
+        "today": "2026-12-27"
+      },
+      "name": "cardiac after systemic, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "cardiac",
+        "today": "2026-12-28"
+      },
+      "name": "cardiac after systemic, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "systemic",
+        "today": "2026-12-22"
+      },
+      "name": "systemic after systemic, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "systemic",
+        "today": "2026-12-24"
+      },
+      "name": "systemic after systemic, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "systemic",
+        "today": "2026-12-27"
+      },
+      "name": "systemic after systemic, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "systemic",
+        "today": "2026-12-28"
+      },
+      "name": "systemic after systemic, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "above_neck",
+        "today": "2026-12-22"
+      },
+      "name": "above_neck after systemic, day -2",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "above_neck",
+        "today": "2026-12-24"
+      },
+      "name": "above_neck after systemic, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "above_neck",
+        "today": "2026-12-27"
+      },
+      "name": "above_neck after systemic, day 3",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "above_neck",
+        "today": "2026-12-28"
+      },
+      "name": "above_neck after systemic, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "none",
+        "today": "2026-12-22"
+      },
+      "name": "none after systemic, day -2",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "none",
+        "today": "2026-12-24"
+      },
+      "name": "none after systemic, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "none",
+        "today": "2026-12-27"
+      },
+      "name": "none after systemic, day 3",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "systemic"},
+        "symptom": "none",
+        "today": "2026-12-28"
+      },
+      "name": "none after systemic, day 4",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "cardiac",
+        "today": "2026-12-22"
+      },
+      "name": "cardiac after above_neck, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "cardiac",
+        "today": "2026-12-24"
+      },
+      "name": "cardiac after above_neck, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "cardiac",
+        "today": "2026-12-27"
+      },
+      "name": "cardiac after above_neck, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "cardiac",
+        "today": "2026-12-28"
+      },
+      "name": "cardiac after above_neck, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "cardiac"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "systemic",
+        "today": "2026-12-22"
+      },
+      "name": "systemic after above_neck, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "systemic",
+        "today": "2026-12-24"
+      },
+      "name": "systemic after above_neck, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-24", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "systemic",
+        "today": "2026-12-27"
+      },
+      "name": "systemic after above_neck, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "systemic",
+        "today": "2026-12-28"
+      },
+      "name": "systemic after above_neck, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "systemic"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "above_neck",
+        "today": "2026-12-22"
+      },
+      "name": "above_neck after above_neck, day -2",
+      "output": {"answeredOn": "2026-12-22", "since": "2026-12-22", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "above_neck",
+        "today": "2026-12-24"
+      },
+      "name": "above_neck after above_neck, day 0",
+      "output": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "above_neck",
+        "today": "2026-12-27"
+      },
+      "name": "above_neck after above_neck, day 3",
+      "output": {"answeredOn": "2026-12-27", "since": "2026-12-27", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "above_neck",
+        "today": "2026-12-28"
+      },
+      "name": "above_neck after above_neck, day 4",
+      "output": {"answeredOn": "2026-12-28", "since": "2026-12-28", "symptom": "above_neck"}
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "none",
+        "today": "2026-12-22"
+      },
+      "name": "none after above_neck, day -2",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "none",
+        "today": "2026-12-24"
+      },
+      "name": "none after above_neck, day 0",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "none",
+        "today": "2026-12-27"
+      },
+      "name": "none after above_neck, day 3",
+      "output": null
+    },
+    {
+      "fn": "recordCheckIn",
+      "input": {
+        "previous": {"answeredOn": "2026-12-24", "since": "2026-12-23", "symptom": "above_neck"},
+        "symptom": "none",
+        "today": "2026-12-28"
+      },
+      "name": "none after above_neck, day 4",
+      "output": null
+    }
+  ],
+  "meta": {
+    "caseCount": 227,
+    "description": "How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.",
+    "formatVersion": 1,
+    "functions": {
+      "checkInHold": "packages/core/src/coach/check-in-hold.ts",
+      "recordCheckIn": "packages/core/src/coach/check-in-hold.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": [],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
