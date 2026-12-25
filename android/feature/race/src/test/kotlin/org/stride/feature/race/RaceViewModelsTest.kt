@@ -71,16 +71,16 @@ class RaceViewModelsTest {
 
     @Test
     fun pacingKeepsTheTargetWeatherAndCourse() = test { s ->
-        s.marathon()
+        s.marathon(RaceSeason.TOO_FAST_SEC)
         val vm = PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
         backgroundScope.keep(vm.state)
         // The goal is too fast for now, so it is not used until the runner picks it.
         val likely = vm.state.until { it.race.ahead?.pacing != null }.race.ahead
         assertEquals(RaceTargetSource.PREDICTION, likely?.target?.source)
-        vm.setTarget(RaceSeason.GOAL_SEC)
+        vm.setTarget(RaceSeason.TOO_FAST_SEC)
         vm.state.until { it.race.ahead?.target?.source == RaceTargetSource.GOAL }
         vm.stepTarget(-1)
-        vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.GOAL_SEC - 60 }
+        vm.state.until { it.race.ahead?.pacing?.goalSec == RaceSeason.TOO_FAST_SEC - 60 }
         vm.setConditions(ExpectedConditions(tempC = 10.0, dewPointC = 20.0))
         vm.setConditions(ExpectedConditions(tempC = 37.0, dewPointC = 31.0))
         vm.state.until { it.race.ahead?.pacing?.byEffort == true }

@@ -62,6 +62,9 @@ internal class RaceSeason(val data: DemoDataFixture) {
     companion object {
         const val GOAL_SEC = 12_600.0
 
+        /** 2:30:00, far beyond the demo runner from the first day. */
+        const val TOO_FAST_SEC = 9_000.0
+
         /** A made-up rolling course. */
         val HILLS: List<ElevationPoint> = List(422) { i ->
             val x = i / 421.0

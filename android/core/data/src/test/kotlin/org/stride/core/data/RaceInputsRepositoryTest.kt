@@ -114,7 +114,7 @@ class RaceInputsRepositoryTest {
     fun aMarathonPlanKeepsItsInfoThroughARevisionAndUndoAndBuildsTheCockpit() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()
         assertNull(s.cockpit.cockpit())
-        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-05-30"), goalTimeSec = 12_600.0)
+        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-05-30"), goalTimeSec = 9_000.0)
         val created = assertIs<PlanResult.Created>(s.env.plans.create(request))
         val info = assertNotNull(created.marathon)
         val stored = assertNotNull(s.env.plans.current())

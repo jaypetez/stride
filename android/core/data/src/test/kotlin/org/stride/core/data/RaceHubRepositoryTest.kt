@@ -99,8 +99,18 @@ class RaceHubRepositoryTest {
         return Setup(env, racePlans, hub, DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, d))
     }
 
-    private suspend fun Setup.marathon() =
-        env.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse(RACE), goalTimeSec = 12_600.0))
+    private suspend fun Setup.marathon(goalSec: Double = 12_600.0) =
+        env.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse(RACE), goalTimeSec = goalSec))
+
+    @Test
+    fun aGoalWithinReachIsPacedFor() = runTest(UnconfinedTestDispatcher()) {
+        val s = demo()
+        s.marathon()
+        val ahead = s.ahead()
+        assertEquals("stretch", ahead.cockpit.goal.rating)
+        assertEquals(RaceTargetSource.GOAL to false, ahead.target?.let { it.source to it.goalTooFast })
+        assertEquals(12_600.0, ahead.pacing?.targetSec)
+    }
 
     @Test
     fun withoutAPlanThereIsNoRace() = runTest(UnconfinedTestDispatcher()) {
@@ -110,15 +120,15 @@ class RaceHubRepositoryTest {
     @Test
     fun aheadOfTheRaceTheRunnersEntriesReachTheSplits() = runTest(UnconfinedTestDispatcher()) {
         val s = demo()
-        s.marathon()
+        s.marathon(goalSec = TOO_FAST_SEC)
         val first = s.ahead()
-        // The demo runner's goal is out of reach for now: the likely time is paced for until they pick the goal.
+        // This goal is out of reach for now: the likely time is paced for until they pick the goal.
         assertEquals(RaceTargetSource.PREDICTION, first.target?.source)
         assertEquals(first.cockpit.prediction?.medianSec, first.pacing?.targetSec)
-        s.racePlans.update(RACE) { it.copy(targetSec = 12_600.0) }
+        s.racePlans.update(RACE) { it.copy(targetSec = TOO_FAST_SEC) }
         val picked = s.ahead()
         assertEquals(RaceTargetSource.GOAL to true, picked.target?.let { it.source to it.goalTooFast })
-        assertEquals(12_600.0, picked.pacing?.targetSec)
+        assertEquals(TOO_FAST_SEC, picked.pacing?.targetSec)
         assertEquals(RaceWeekPhase.BEFORE, first.week.week.phase)
         val course = listOf(ElevationPoint(0.0, 12.5), ElevationPoint(21_000.0, 60.0), ElevationPoint(42_195.0, 10.0))
         s.racePlans.update(RACE) {
@@ -244,6 +254,9 @@ class RaceHubRepositoryTest {
 
     private companion object {
         const val RACE = "2027-01-31"
+
+        /** 2:30:00, far beyond the demo runner. */
+        const val TOO_FAST_SEC = 9_000.0
         const val WAIT_MS = 10_000L
     }
 }

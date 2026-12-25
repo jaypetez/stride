@@ -10,8 +10,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.theme.HeroTone
 
 /**
  * The check-in named a heart warning sign (or cannot be read): this takes the place of every target, split and serving.
