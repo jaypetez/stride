@@ -12,7 +12,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -205,6 +208,11 @@ class PlanAdaptation @Inject constructor(
 
     /** What today's [checkIn] reported, with or without a plan. Surfaces that show a workout must keep to it. */
     suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { classifyIllness(noteToday()) } }
+
+    /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
+    val illness: Flow<IllnessKind> = combine(answers.map { }.onStart { emit(Unit) }, clock.dates(), holder.current) { _, _, _ -> }
+        .map { illnessToday() }
+        .distinctUntilChanged()
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red

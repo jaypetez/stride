@@ -42,6 +42,7 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.FormBand
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
@@ -94,6 +95,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.today.allows
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -113,6 +115,7 @@ data class TodayInsights(
     val acwrFlag: AcwrFlag?,
     val thisWeek: WeeklyVolume,
     val lastWeek: WeeklyVolume,
+    /** The suggestion, null when there is none. Show it only [after] today's check-in. */
     val nextWorkout: WorkoutSuggestion?,
     /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
     val readiness: Readiness? = null,
@@ -126,7 +129,15 @@ data class TodayInsights(
     val load: LoadOverview? = null,
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
     val runSpike: RunSpike? = null
-)
+) {
+    /** The same day after a check-in of [illness]: readiness knows of it, and no suggestion is left that it rules out. */
+    fun after(illness: IllnessKind): TodayInsights =
+        copy(
+            nextWorkout = nextWorkout?.takeIf(illness::allows),
+            suggestedWorkout = suggestedWorkout?.takeIf(illness::allows),
+            readinessInput = readinessInput.copy(illness = illness)
+        )
+}
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
 typealias RestingHrInsights = org.stride.core.shared.fitness.RestingHrInsights
@@ -196,7 +207,8 @@ class InsightsRepository @Inject constructor(
 
     fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
         // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
-        // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history and predictions (PLAN-065).
+        // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history
+        // and predictions (PLAN-065).
         val triggers = combine(
             db.metricsDao().observeLatestDailyLoad(),
             db.wellnessDao().observeLatest(),

@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.TestScope
 import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
@@ -34,6 +35,7 @@ class TestEnv(
     /** With a scope, a replaced database closes after the app's grace period (AUD-030) instead of at once. */
     holderCloseScope: CoroutineScope? = null
 ) {
+    val scheduler = scope.testScheduler
     val context: Context = ApplicationProvider.getApplicationContext()
     val holder = DatabaseHolder(
         factory = { Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build() },
@@ -54,7 +56,9 @@ class TestEnv(
     )
     val progress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
 
-    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher)
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, checkIns)
 
     fun syncer(client: GarminClient) =
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)

@@ -9,86 +9,57 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
+import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
-import org.stride.core.data.insights.InsightsRepository
-import org.stride.core.data.insights.TodayInsights
-import org.stride.core.data.insights.deltaFrom
-import org.stride.core.data.plan.PlanAdaptation
-import org.stride.core.data.repository.ActivityRepository
-import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.plan.PainDraft
+import org.stride.core.data.plan.PlanSaveResult
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.orLastFailure
-import org.stride.core.datastore.UserPreferences
-import org.stride.core.model.ActivityWithMetrics
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.model.DailyWellness
-import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.PainReport
 import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.PainDuration
+import org.stride.core.ui.checkin.PainState
 
+/** Today (RVP-021): the shared engine's one answer for the day, the sync, the check-in and the self-report. */
 @HiltViewModel
 class TodayViewModel @Inject constructor(
-    insights: InsightsRepository,
-    activities: ActivityRepository,
-    wellness: WellnessRepository,
-    prefs: UserPreferences,
+    private val today: TodayRepository,
     private val sync: SyncController,
-    private val adaptation: PlanAdaptation
+    private val clock: StrideClock,
+    private val readiness: ReadinessRepository
 ) : ViewModel() {
     private val retryable = Retryable()
     private val checkIn = MutableStateFlow(CheckInState())
+    private val pain = MutableStateFlow(PainState())
+    private var painDraft: PainDraft? = null
+    private var painReport: PainReport? = null
+    private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
-        val base = combine(
-            insights.observeToday(),
-            activities.observeActivities(),
-            wellness.observeLatest(),
-            prefs.settings,
-            sync.progress
-        ) { today, all, latestWellness, settings, progress ->
+        val content = today.observe().map { it.settings to todayContent(it) }
+        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (settings, content), progress, c, p, failed ->
             TodayUiState(
                 isLoading = false,
-                content = todayContent(today, all, latestWellness),
+                content = content,
                 // After process death the in-memory status is Idle; the persisted failure keeps the reason on screen.
                 // Demo mode never syncs with Garmin, so a failure from a real sync does not apply to it.
                 sync = progress.orLastFailure(settings.lastSyncFailure.takeUnless { settings.demoMode }),
                 units = settings.unitSystem,
-                demoMode = settings.demoMode
+                demoMode = settings.demoMode,
+                checkIn = c,
+                pain = p,
+                selfReportFailed = failed
             )
         }
-        // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
-        // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
-        val planState = adaptation.state.transform { s ->
-            emit(s)
-            if (s != null && s.today == null) refreshPlanToday()
-        }
-        combine(base, planState.onStart { emit(null) }, checkIn) { state, plan, c ->
-            state.copy(hasPlan = plan != null, planToday = plan?.today?.let(::planToday), checkIn = c)
-        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState())
-
-    /**
-     * The first open of a new day runs the adaptation loop (a process left alive overnight never re-runs
-     * StrideApplication's); otherwise today's session is computed read-only. Best effort: without it the card keeps
-     * its loading text.
-     */
-    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
-    private suspend fun refreshPlanToday() {
-        try {
-            if (adaptation.adaptIfNewDay()?.today == null) adaptation.todayView()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (e: Exception) {
-            StrideLog.w(TAG, "today's adapted session failed", e)
-        }
-    }
 
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
@@ -96,18 +67,87 @@ class TodayViewModel @Inject constructor(
     /** The error state's "Try again": subscribe to the data again. */
     fun retry() = retryable.retry()
 
-    /** PLAN-064: opens or closes the illness check-in sheet; closing forgets the last answer. */
-    fun setCheckInOpen(open: Boolean) = checkIn.update { CheckInState(open = open) }
+    /** Opens or closes the check-in sheet; closing forgets the last answer. */
+    fun setCheckInOpen(open: Boolean) {
+        painDraft = null
+        pain.value = PainState()
+        checkIn.value = CheckInState(open = open)
+    }
 
     /**
      * PLAN-064: the illness check-in. Read-only: today's session follows the illness rules on this screen and the plan
-     * screen until the app restarts or the athlete checks in again; a cardiac red flag shows only the safety message.
+     * screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
      */
     fun checkIn(symptom: CheckInSymptom) {
         viewModelScope.launch {
             checkIn.update { it.copy(running = true, selected = symptom) }
-            val outcome = runCatching { adaptation.checkIn(symptom) }.getOrNull()
+            val outcome = runCatching { today.checkIn(symptom) }.getOrNull()
             checkIn.update { it.copy(running = false, outcome = outcome, failed = outcome == null) }
+        }
+    }
+
+    /** The pain check-in: today follows it at once, and the plan only when the athlete confirms ([applyPain]). */
+    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
+    fun checkInPain(report: PainReport, since: PainDuration) {
+        viewModelScope.launch {
+            pain.value = PainState(running = true)
+            pain.value = try {
+                val dated = report.copy(since = clock.today().minusDays(since.days).toString())
+                val draft = today.checkInPain(dated)
+                painDraft = draft
+                painReport = dated
+                PainState(advice = draft.checkIn)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the pain check-in failed", e)
+                PainState(failed = true)
+            }
+        }
+    }
+
+    /** Saves the eased plan the advice showed. When the plan changed meanwhile nothing is saved and it is asked again. */
+    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
+    fun applyPain() {
+        val draft = painDraft ?: return
+        val report = painReport ?: return
+        viewModelScope.launch {
+            pain.update { it.copy(applying = true, planChanged = false) }
+            pain.value = try {
+                when (today.applyPain(draft)) {
+                    is PlanSaveResult.Saved -> PainState(advice = draft.checkIn, applied = true)
+
+                    // Nothing was saved: the advice for the plan as it is now, to confirm again.
+                    PlanSaveResult.PlanChanged -> {
+                        val fresh = today.checkInPain(report)
+                        painDraft = fresh
+                        PainState(advice = fresh.checkIn, planChanged = true)
+                    }
+
+                    PlanSaveResult.NothingToSave -> PainState(failed = true)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the plan was not eased", e)
+                PainState(failed = true)
+            }
+        }
+    }
+
+    /** The 10-second self-report, each answer 1 to 5. It can ease today's session, never add to it. */
+    @Suppress("TooGenericExceptionCaught") // the card says it failed; cancellation is rethrown
+    fun saveSelfReport(energy: Int, soreness: Int, stress: Int) {
+        viewModelScope.launch {
+            selfReportFailed.value = try {
+                readiness.saveSelfReport(energy, soreness, stress)
+                false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the self-report was not saved", e)
+                true
+            }
         }
     }
 
@@ -115,42 +155,4 @@ class TodayViewModel @Inject constructor(
         const val STOP_TIMEOUT_MS = 5_000L
         const val TAG = "Today"
     }
-}
-
-/** What Today's plan card shows from the adaptation loop's view of today (PLAN-064). */
-internal fun planToday(view: TodayAdaptation): PlanTodayUi {
-    val titles = { list: List<WorkoutSuggestion>? ->
-        list.orEmpty().filter { it.type != WorkoutType.REST }.map { it.title }
-    }
-    val sessions = titles(view.today)
-    val planned = titles(view.planned)
-    return PlanTodayUi(
-        date = view.date,
-        sessions = if (view.halted) emptyList() else sessions,
-        planned = planned.takeIf { !view.halted && it != sessions }.orEmpty(),
-        deferredTitle = view.deferred?.title,
-        deferredTo = view.deferred?.to,
-        reasons = view.reasons,
-        halted = view.halted,
-        illness = view.illness
-    )
-}
-
-/** Maps the computed insights to what Today shows; null when there is nothing to show yet. */
-internal fun todayContent(today: TodayInsights, activities: List<ActivityWithMetrics>, wellness: DailyWellness?): TodayContent? {
-    if (activities.isEmpty() && today.form == null) return null
-    return TodayContent(
-        today = today.today,
-        form = today.form,
-        band = today.band,
-        acwr = today.acwr,
-        acwrFlag = today.acwrFlag,
-        lastRun = activities.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec },
-        thisWeek = today.thisWeek,
-        lastWeek = today.lastWeek,
-        weekDelta = today.thisWeek.deltaFrom(today.lastWeek),
-        wellness = wellness,
-        nextWorkout = today.nextWorkout,
-        readiness = today.readiness
-    )
 }

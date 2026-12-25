@@ -25,6 +25,7 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.wellness.SELF_REPORT_RANGE
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.readiness.inPlainWords
 import org.stride.core.shared.readiness.readinessScreen
 
 /**
@@ -42,13 +43,18 @@ class ReadinessRepository @Inject constructor(
 ) {
     /** The readiness screen, recomputed when the data, the self-report, the plan or the local date changes. */
     fun observe(): Flow<ReadinessScreenModel> =
-        combine(insights.observeToday(), adaptation.state) { today, plan -> screen(today, plan?.today) }
+        combine(insights.observeToday(), adaptation.state, adaptation.illness) { today, plan, ill -> screen(today.after(ill), plan?.today) }
             .distinctUntilChanged()
             .flowOn(dispatcher)
 
     /** The same model from insights a screen already has. */
     fun screen(today: TodayInsights, adapted: TodayAdaptation?): ReadinessScreenModel =
         readinessScreen(today.readinessInput, adapted, today.suggestedWorkout, today.nextWorkout)
+            .inPlainWords(
+                adapted?.let {
+                    it.planned.orEmpty() + it.today.orEmpty()
+                } ?: listOfNotNull(today.suggestedWorkout, today.nextWorkout)
+            )
 
     /** Today's self-report; null until it is answered. */
     fun observeSelfReport(): Flow<SelfReport?> = combine(holder.current, clock.dates()) { db, _ -> db }

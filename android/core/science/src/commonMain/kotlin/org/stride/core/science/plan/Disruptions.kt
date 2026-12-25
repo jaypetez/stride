@@ -1315,6 +1315,9 @@ private fun rescheduleMissedQ(plan: TrainingPlan, gap: TrainingGap, asOf: String
 // Illness: the safety layer first, then the neck check
 // ---------------------------------------------------------------------------------------------------------------
 
+/** What a cardiac stop says after the safety message. */
+const val NO_RETURN_UNTIL_CLEARED = "No return-to-running plan is made until a clinician has cleared you."
+
 private const val DEFAULT_STOP_MESSAGE =
     "Symptoms you described can be serious. Stop exercising and seek advice from a medical professional before continuing."
 
@@ -1334,7 +1337,7 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
         return IllnessAdaptation(
             DisruptionResult(
                 plan = null,
-                reasons = listOf(stop, "No return-to-running plan is made until a clinician has cleared you."),
+                reasons = listOf(stop, NO_RETURN_UNTIL_CLEARED),
                 changes = emptyList(),
                 changed = true,
                 halted = true,

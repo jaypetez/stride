@@ -38,7 +38,15 @@ class RepositoryCoachFactsSourceTest {
 
     private val ranges = MetricRangeStore()
 
-    private fun DemoDataFixture.adapter() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+    private fun DemoDataFixture.adapter() = PlanAdaptation(
+        plans,
+        planProgress,
+        holder,
+        clock,
+        recomputer,
+        dispatcher,
+        checkIns
+    )
 
     private fun DemoDataFixture.source(adaptation: PlanAdaptation = adapter()) =
         RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges, adaptation)

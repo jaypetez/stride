@@ -1,0 +1,194 @@
+package org.stride.core.data.today
+
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transform
+import org.stride.core.common.Dispatcher
+import org.stride.core.common.StrideDispatchers
+import org.stride.core.common.StrideLog
+import org.stride.core.data.insights.InsightsRepository
+import org.stride.core.data.plan.PainDraft
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanSaveResult
+import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.readiness.ReadinessRepository
+import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.sync.toTodayData
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.datastore.UserSettings
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.today.TodayAnswer
+import org.stride.core.shared.today.TodayData
+import org.stride.core.shared.today.TodayLastRun
+import org.stride.core.shared.today.answerAfterPain
+import org.stride.core.shared.today.checkInWithoutPlan
+import org.stride.core.shared.today.planAfterCheckIns
+import org.stride.core.shared.today.todayAnswer
+
+/** Today as one consistent picture: [answer] is what to do, the rest is what it was worked out from. */
+data class TodaySnapshot(
+    val data: TodayData,
+    val answer: TodayAnswer,
+    val readiness: ReadinessScreenModel,
+    val saved: SavedPlan,
+    val progress: PlanProgress?,
+    val settings: UserSettings,
+    private val adaptedPlan: TrainingPlan?,
+    private val painPlan: TrainingPlan?
+) {
+    val plan: TrainingPlan? get() = (saved as? SavedPlan.Ready)?.stored?.plan
+
+    /** [plan] with today's check-ins applied: what any screen may offer to run. */
+    val shownPlan: TrainingPlan? get() = planAfterCheckIns(adaptedPlan ?: plan, painPlan, ill = data.illness != IllnessKind.NONE)
+    val imperial: Boolean get() = settings.unitSystem == UnitSystem.IMPERIAL
+}
+
+/**
+ * Today's one answer (RVP-020), for every screen that says what to run today: the Today tab and the session page read
+ * the same [TodaySnapshot], so they cannot disagree.
+ */
+@Singleton
+@OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // everything today is worked out from
+class TodayRepository @Inject constructor(
+    private val insights: InsightsRepository,
+    private val activities: ActivityRepository,
+    private val wellness: WellnessRepository,
+    private val prefs: UserPreferences,
+    private val adaptation: PlanAdaptation,
+    private val plans: PlanRepository,
+    private val progress: PlanProgressRepository,
+    private val readiness: ReadinessRepository,
+    private val editing: PlanEditing,
+    @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
+) {
+    /** The plan, today's view of it and what is done. */
+    private class PlanNow(
+        val saved: SavedPlan,
+        val today: TodayAdaptation?,
+        val progress: PlanProgress?,
+        val pain: PainDraft?,
+        val illness: IllnessKind
+    )
+
+    // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
+    // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
+    private val adaptedToday: Flow<TodayAdaptation?> = adaptation.state.transform { s ->
+        emit(s?.today)
+        if (s != null && s.today == null) refreshToday()
+    }.onStart { emit(null) }
+
+    // Worked out again from the stored answer, so it holds through a sync and a restart.
+    private val pain: Flow<PainDraft?> = combine(plans.stored, plans.pain) { _, given -> given }.mapLatest { given ->
+        val report = given?.report ?: return@mapLatest null
+        val advice by lazy { PainDraft(PlanEditor.painWithoutPlan(report, given.date), null, null) }
+        when {
+            !given.applied -> runCatching { editing.previewPain(report) }.getOrElse { e ->
+                if (e is CancellationException) throw e else advice
+            }
+
+            // The plan is eased already; easing its session again would do it twice.
+            advice.checkIn.runToday -> null
+
+            else -> advice
+        }
+    }
+
+    private val planNow: Flow<PlanNow> =
+        combine(plans.saved, adaptedToday, progress.progress, pain, adaptation.illness, ::PlanNow)
+
+    /** Today, again whenever the data, the plan, a check-in, the settings or the date changes. */
+    fun observe(): Flow<TodaySnapshot> = combine(
+        insights.observeToday(),
+        activities.observeActivities(),
+        wellness.observeLatest(),
+        prefs.settings,
+        planNow
+    ) { insight, all, latest, settings, plan ->
+        val today = insight.after(plan.illness)
+        val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
+        val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
+        val data = today.toTodayData(adapted, latest, plan.illness).copy(
+            // Unlike the widget and the morning report, Today says what the check-in still allows, and why.
+            nextWorkout = today.nextWorkout,
+            isEmpty = all.isEmpty() && today.form == null,
+            // Known before today's session is, so a plan is never passed over for the suggestion.
+            hasPlan = plan.saved is SavedPlan.Ready,
+            lastRun = lastRun?.let { TodayLastRun(it.activity, it.metrics?.load) }
+        )
+        val ready = readiness.screen(today, adapted)
+        val imperial = settings.unitSystem == UnitSystem.IMPERIAL
+        TodaySnapshot(
+            data = data,
+            answer = answerAfterPain(todayAnswer(data, plan.progress, ready.change, imperial), plan.pain?.checkIn, imperial),
+            readiness = ready,
+            saved = plan.saved,
+            progress = plan.progress,
+            settings = settings,
+            adaptedPlan = adapted?.plan,
+            painPlan = plan.pain?.next?.plan
+        )
+    }.flowOn(dispatcher)
+
+    /** The illness check-in (PLAN-064). It holds with a plan or without. */
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: checkInWithoutPlan(symptom)
+
+    /**
+     * The pain check-in: today's answer follows it at once ([answerAfterPain]), and the draft holds the eased plan to
+     * confirm. A red flag in the note is a cardiac check-in, so everything that reads one stops: the plan, the widget, the
+     * morning report and the coach. The note itself is never stored.
+     */
+    suspend fun checkInPain(report: PainReport): PainDraft {
+        val draft = editing.previewPain(report)
+        if (draft.checkIn.level == PainLevel.HALT) {
+            adaptation.checkIn(CheckInSymptom.CARDIAC)
+        } else {
+            plans.keepPain(report)
+        }
+        return draft
+    }
+
+    /** Saves the eased plan of a pain check-in; today's session then comes from it. */
+    suspend fun applyPain(draft: PainDraft): PlanSaveResult = editing.apply(draft).also { saved ->
+        if (saved is PlanSaveResult.Saved) plans.pain.first()?.let { plans.keepPain(it.report, applied = true) }
+    }
+
+    /**
+     * The first open of a new day runs the adaptation loop (a process left alive overnight never re-runs
+     * StrideApplication's); otherwise today's session is computed read-only. Best effort: without it the answer stays
+     * "working it out".
+     */
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun refreshToday() {
+        try {
+            if (adaptation.adaptIfNewDay()?.today == null) adaptation.todayView()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w("Today", "today's adapted session failed", e)
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package org.stride.core.shared.readiness
 
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
@@ -19,6 +20,7 @@ import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
+import org.stride.core.shared.today.stoppedToday
 
 /**
  * One signal, ready to draw. [statusWord] is always there, so colour is never the only cue. [position] is the value's
@@ -132,15 +134,19 @@ fun readinessScreen(
         },
         headline = r.headline,
         reasons = r.reasons,
-        signals = r.signals.map(::signalModel),
-        change = if (current != null) planChange(current, r.verdict) else suggestionChange(suggested, eased),
+        signals = r.signals.map { signalModel(it, input) },
+        change = when {
+            current != null -> planChange(current, r.verdict)
+            illness == IllnessKind.CARDIAC -> change(SessionChangeKind.STOPPED, stoppedToday(date).reasons.first(), null, null)
+            else -> suggestionChange(suggested, eased)
+        },
         selfReport = input.selfReports.lastOrNull { DateKeys.toDateKey(it.date) == date }
     )
 }
 
 // --- Signals ---
 
-private fun signalModel(s: ReadinessSignal): ReadinessSignalModel {
+private fun signalModel(s: ReadinessSignal, input: ReadinessV2Input): ReadinessSignalModel {
     val enough = s.status != ReadinessSignalStatus.NO_DATA
     val low = s.bandLow
     val high = s.bandHigh
@@ -156,7 +162,7 @@ private fun signalModel(s: ReadinessSignal): ReadinessSignalModel {
         },
         status = s.status,
         statusWord = s.word,
-        value = s.value?.let { valueText(s.id, it) },
+        value = s.value?.let { valueText(s.id, if (s.id == ReadinessSignalId.SLEEP) exactSleep(it, input) else it) },
         normal = band?.let { bandText(s.id, it.start, it.endInclusive) },
         position = s.position,
         trackPosition = s.value?.let { v -> band?.let { trackPosition(v, it.start, it.endInclusive) } },
@@ -164,6 +170,13 @@ private fun signalModel(s: ReadinessSignal): ReadinessSignalModel {
         progress = if (!enough && s.id != ReadinessSignalId.SELF_REPORT && s.readings < s.needed) "${s.readings} of ${s.needed}" else null,
         sentence = s.sentence
     )
+}
+
+/** The signal's hours are rounded to 0.01 h, which can be a minute off: last night's own value when that is the one shown. */
+private fun exactSleep(hours: Double, input: ReadinessV2Input): Double {
+    val asOf = DateKeys.toDateKey(input.asOf)
+    val lastNight = input.days.lastOrNull { it.date == asOf }?.sleepHours ?: return hours
+    return if (abs(lastNight - hours) <= SLEEP_ROUNDING) lastNight else hours
 }
 
 private fun valueText(id: ReadinessSignalId, v: Double): String = when (id) {
@@ -268,3 +281,4 @@ private const val NOTHING_PLANNED = "Nothing is planned today, so there is nothi
 private const val MINUTES_PER_HOUR = 60
 private const val TRACK_STEPS = 1000.0
 private const val HALF = 0.5
+private const val SLEEP_ROUNDING = 0.0051

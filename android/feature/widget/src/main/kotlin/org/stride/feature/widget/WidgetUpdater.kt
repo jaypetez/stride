@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,11 +34,11 @@ class WidgetTriggers @Inject constructor(
     private val progress: PlanProgressRepository,
     private val prefs: UserPreferences
 ) {
-    /** Emits after each change (a check-in counts without a plan too). Reads the database: collect it only while a widget is placed. */
-    fun changes(): Flow<Unit> = merge(
-        combine(insights.observeToday(), adaptation.state, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> },
-        adaptation.answered.map { }
-    )
+    /** Emits after each change. Reads the database, so it is collected only while a widget is placed. */
+    fun changes(): Flow<Unit> {
+        val today = combine(adaptation.state, adaptation.illness) { _, _ -> }
+        return combine(insights.observeToday(), today, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> }
+    }
 }
 
 /**

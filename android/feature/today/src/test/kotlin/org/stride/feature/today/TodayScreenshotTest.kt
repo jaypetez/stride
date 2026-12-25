@@ -1,8 +1,8 @@
 package org.stride.feature.today
 
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -14,12 +14,30 @@ import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.PreviewDay
+import org.stride.core.shared.today.TodayAnswer
+import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.TodayData
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 import org.stride.core.testing.variantPath
+import org.stride.core.ui.checkin.BodyCheckIn
+import org.stride.core.ui.checkin.CheckInContent
+import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.CheckInTopic
+import org.stride.core.ui.checkin.PainState
 
-/** Today in demo mode (MVP-014 / MVP-017), built from the real demo pipeline. */
+/** Today in each of its states (RVP-021) and the readiness page (RVP-050), built from the real demo pipeline. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
@@ -27,91 +45,238 @@ class TodayScreenshotTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    /** [elevatedRestingHr]: the last three mornings' Garmin resting HR is well above baseline (low readiness, RACE-024). */
-    private fun demoState(elevatedRestingHr: Boolean = false): TodayUiState {
-        lateinit var state: TodayUiState
-        runTest {
-            val fx = DemoDataFixture(this, tmp.root)
-            fx.loadDemo()
-            if (elevatedRestingHr) fx.elevateRestingHr()
-            state = TodayUiState(
-                isLoading = false,
-                content = todayContent(fx.insights.today(), fx.activities.observeActivities().first(), fx.wellness.observeLatest().first()),
-                demoMode = true
-            )
-        }
-        return state
+    private fun state(prepare: suspend DemoDataFixture.() -> Unit = { loadDemo() }) = todayState(tmp.root, prepare)
+
+    private fun session() = state { openPlanDay(::isQuality) }
+
+    private fun answered(kind: TodayAnswerKind, edit: (TodayAnswer) -> TodayAnswer = { it }): TodayUiState {
+        val s = session()
+        return s.copy(content = s.content?.let { it.copy(answer = edit(it.answer).copy(kind = kind)) })
     }
 
-    private fun snap(name: String, state: TodayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+    private fun snap(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
-            val theme = if (dark) "dark" else "light"
             captureScreenshot(
-                variantPath("src/test/screenshots/today_$name", variant, theme),
+                variantPath("src/test/screenshots/$name", variant, if (dark) "dark" else "light"),
                 variant = variant,
                 accessibilityChecks = !dark
             ) {
-                StrideTheme(darkTheme = dark) { TodayScreen(state = state, onRefresh = {}, onOpenActivity = {}) }
+                StrideTheme(darkTheme = dark) { content() }
             }
         }
     }
 
-    @Test
-    fun demo() = snap("demo", demoState())
-
-    /** The whole scroll height, so the week and wellness sections are covered too. */
-    @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
-    fun demoFull() = snap("demo_full", demoState())
-
-    /** RACE-024: low readiness with its reasons, and the downgraded next workout. */
-    @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
-    fun readinessLow() = snap("readiness_low", demoState(elevatedRestingHr = true))
+    private fun today(name: String, state: TodayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap("today_$name", variant) { TodayScreen(state = state) }
 
     @Test
-    fun syncing() = snap("syncing", demoState().copy(sync = SyncProgress.Running(SyncPhase.IMPORTING, 4, 12)))
-
-    /** AUD-032: the data could not be read. */
-    @Test
-    fun error() = snap("error", TodayUiState(isLoading = false, loadFailed = true))
-
-    /** AUD-035: large text and right-to-left. */
-    @Test
-    fun demoFont150() = snap("demo", demoState(), ScreenshotVariant.FONT_150)
+    fun planned() = today("session", session())
 
     @Test
-    fun demoFont200() = snap("demo", demoState(), ScreenshotVariant.FONT_200)
+    @Config(qualifiers = TALL)
+    fun plannedFull() = today("session_full", session())
 
     @Test
-    fun demoRtl() = snap("demo", demoState(), ScreenshotVariant.RTL)
+    fun plannedFont150() = today("session", session(), ScreenshotVariant.FONT_150)
 
-    /** PLAN-064: low readiness moved today's threshold session; the plan card says where to and why. */
-    private fun deferredState() = demoState(elevatedRestingHr = true).copy(
-        hasPlan = true,
-        planToday = PlanTodayUi(
-            date = "2026-11-01",
-            sessions = listOf("Easy run (30 min)"),
-            planned = listOf("Threshold 3 × 8 min"),
-            deferredTitle = "Threshold 3 × 8 min",
-            deferredTo = "2026-11-03",
-            reasons = listOf("Low readiness on 2026-11-01: Threshold 3 × 8 min moved to 2026-11-03 (deferral 1 of 2)."),
-            halted = false
-        )
+    @Test
+    @Config(qualifiers = TALLER)
+    fun plannedFont200() = today("session", session(), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun plannedRtl() = today("session", session(), ScreenshotVariant.RTL)
+
+    /** Two signals out of range, or run down: the hard session is moved or eased, and the hero says so. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun changed() = today(
+        "changed",
+        state {
+            openPlanDay(::isQuality)
+            elevateRestingHr()
+        }
     )
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
-    fun planDeferred() = snap("plan_deferred", deferredState())
+    fun rest() = today("rest", state { openPlanDay { it.isEmpty() } })
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
-    fun planDeferredFont200() = snap("plan_deferred", deferredState(), ScreenshotVariant.FONT_200)
+    fun easyDay() = today("easy", state { openPlanDay { s -> s.isNotEmpty() && s.all { it.type == WorkoutType.EASY } } })
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
-    fun planDeferredRtl() = snap("plan_deferred", deferredState(), ScreenshotVariant.RTL)
+    fun race() {
+        val race = WorkoutSuggestion(
+            type = WorkoutType.RACE,
+            title = "10K race",
+            description = "Race day.",
+            rationale = "",
+            targetDistanceM = 10_000.0,
+            targetDurationSec = 2_460.0,
+            targetPaceSecPerKm = 246.0
+        )
+        val day = openDay { it.copy(nextWorkout = race) }
+        val answer = checkNotNull(day.content).answer.copy(kind = TodayAnswerKind.RACE)
+        today("race", day.copy(content = checkNotNull(day.content).let { it.copy(answer = answer, race = it.race?.copy(daysToGo = 0)) }))
+    }
+
+    /** A day the plan leaves to the suggestion. */
+    private fun openDay(change: (TodayData) -> TodayData) =
+        session().answerWith { data -> change(data).let { it.copy(plan = it.plan?.copy(scheduled = false)) } }
+
+    /** An illness rules the suggestion out: "No run today", and why. */
+    @Test
+    fun ruledOut() = today(
+        "ruled_out",
+        state {
+            loadDemo()
+            today.checkIn(CheckInSymptom.SYSTEMIC)
+        }
+    )
 
     @Test
-    fun empty() = snap("empty", TodayUiState(isLoading = false, sync = SyncProgress.Failed(SyncFailure.KEY_MISSING)))
+    fun done() = today("done", answered(TodayAnswerKind.DONE) { a -> a.copy(session = a.session?.copy(done = true, runId = 7)) })
+
+    @Test
+    fun skipped() = today(
+        "skipped",
+        state {
+            val date = openPlanDay(::isQuality)
+            planProgress.mark("$date.${checkNotNull(settled().answer.session).index}", PlanProgressAction.SKIPPED)
+        }
+    )
+
+    @Test
+    fun halted() = today(
+        "halted",
+        state {
+            openPlanDay(::isQuality)
+            adaptation.checkIn(CheckInSymptom.CARDIAC)
+        }
+    )
+
+    @Test
+    fun waiting() = today("waiting", answered(TodayAnswerKind.WAITING) { TodayAnswer(TodayAnswerKind.WAITING, it.date) })
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun suggested() {
+        val s = state()
+        today("suggested", s.copy(content = s.content?.copy(lastRunStatus = PlanSessionStatus.COMPLETED)))
+    }
+
+    @Test
+    fun feelAnswered() = today(
+        "feel_answered",
+        state {
+            loadDemo()
+            readiness.saveSelfReport(energy = 4, soreness = 2, stress = 1)
+        }
+    )
+
+    @Test
+    fun syncing() = today("syncing", state().copy(sync = SyncProgress.Running(SyncPhase.IMPORTING, 4, 12)))
+
+    @Test
+    fun syncFailed() = today("sync_failed", state().copy(sync = SyncProgress.Failed(SyncFailure.KEY_INVALID)))
+
+    @Test
+    fun planUnreadable() {
+        val s = state()
+        today("plan_unreadable", s.copy(content = s.content?.copy(planUnreadable = true)))
+    }
+
+    @Test
+    fun loading() = today("loading", TodayUiState())
+
+    /** AUD-032: the data could not be read. */
+    @Test
+    fun error() = today("error", TodayUiState(isLoading = false, loadFailed = true))
+
+    @Test
+    fun empty() = today("empty", TodayUiState(isLoading = false, sync = SyncProgress.Failed(SyncFailure.KEY_MISSING)))
+
+    private fun checkIn(name: String, body: BodyCheckIn, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap("today_checkin_$name", variant) {
+            Surface { CheckInContent(CheckInState(open = true), onCheckIn = {}, onClose = {}, body = body) }
+        }
+
+    private fun advice(severity: PainSeverity, note: String? = null) =
+        PlanEditor.painWithoutPlan(PainReport(PainArea.KNEE, severity, changesStride = false, note = note), "2026-12-24")
+
+    @Test
+    fun checkInIllness() = checkIn("illness", BodyCheckIn())
+
+    @Test
+    fun checkInPain() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD))
+
+    @Test
+    fun checkInPainEased() {
+        val eased = advice(PainSeverity.MILD).copy(
+            changes = listOf(PreviewDay("2026-12-24", "Thu 24 Dec", "Threshold run, 11.2 km", "Easy run, 6.8 km", "Knee pain.")),
+            canApply = true
+        )
+        checkIn("pain_eased", BodyCheckIn(pain = PainState(advice = eased), start = CheckInTopic.PAIN))
+    }
+
+    @Test
+    fun checkInPainHalted() {
+        val halt = advice(PainSeverity.MILD, note = "chest pain when I run")
+        checkIn("pain_halted", BodyCheckIn(pain = PainState(advice = halt)))
+    }
+
+    @Test
+    fun checkInEnergy() = checkIn("energy", BodyCheckIn(start = CheckInTopic.ENERGY))
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun checkInPainFont200() = checkIn(
+        "pain",
+        BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD),
+        ScreenshotVariant.FONT_200
+    )
+
+    @Test
+    fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }
+
+    // --- The readiness page ---
+
+    private fun page(name: String, state: TodayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap("readiness_$name", variant) { ReadinessScreen(ReadinessUiState(isLoading = false, model = state.content?.readiness)) }
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun readinessReady() = page("ready", session())
+
+    @Test
+    @Config(qualifiers = TALLER)
+    fun readinessReadyFont200() = page("ready", session(), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun readinessReadyRtl() = page("ready", session(), ScreenshotVariant.RTL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun readinessEase() = page(
+        "ease",
+        state {
+            openPlanDay(::isQuality)
+            elevateRestingHr()
+        }
+    )
+
+    @Test
+    fun readinessStopped() = page(
+        "stopped",
+        state {
+            openPlanDay(::isQuality)
+            adaptation.checkIn(CheckInSymptom.CARDIAC)
+        }
+    )
+
+    private companion object {
+        const val TALL = "en-rGB-w411dp-h2000dp-xxhdpi"
+        const val TALLER = "en-rGB-w411dp-h3200dp-xxhdpi"
+    }
 }

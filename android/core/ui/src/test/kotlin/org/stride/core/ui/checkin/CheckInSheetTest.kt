@@ -11,7 +11,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,11 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.ui.TestTags
 
 /** PLAN-064: the illness check-in sheet: one radio group of 48 dp rows, what changed and why, and the cardiac stop. */
 @RunWith(RobolectricTestRunner::class)
@@ -112,6 +119,37 @@ class CheckInSheetTest {
         )
         compose.onNodeWithText("Close").performClick()
         assertTrue(closed)
+    }
+
+    /** A red flag in the pain note leaves only the message: no tabs, no questions, no advice to run. */
+    @Test
+    fun aPainRedFlagShowsOnlyTheSafetyMessage() {
+        val halt = PlanEditor.painWithoutPlan(
+            PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run"),
+            "2026-12-24"
+        )
+        val body = BodyCheckIn(pain = PainState(advice = halt))
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag(TestTags.CHECK_IN_STOP).assertIsDisplayed()
+        for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", "checkin.pain.advice", TestTags.CHECK_IN_SUBMIT)) {
+            assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
+        }
+    }
+
+    @Test
+    fun painAsksWhereOnlyWhenItHurtsAndReportsTheAnswers() {
+        var asked: Pair<PainReport, PainDuration>? = null
+        val body = BodyCheckIn(onPain = { report, since -> asked = report to since })
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag("checkin.tab.pain").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.severity.mild").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.area.knee").performClick()
+        compose.onNodeWithTag("checkin.pain.since.week").performClick()
+        compose.onNodeWithTag("checkin.pain.stride").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").performClick()
+        assertEquals(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = true) to PainDuration.WEEK, asked)
     }
 
     @Test

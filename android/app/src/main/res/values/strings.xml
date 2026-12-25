@@ -27,13 +27,6 @@
     <string name="shortcut_coach_long">Ask the coach</string>
     <string name="shortcut_race_short">Race</string>
     <string name="shortcut_race_long">Your race</string>
-    <!-- Pages the revamp links to before they exist (PlaceholderEntries.kt); delete with their placeholder. -->
-    <string name="placeholder_session">Session</string>
-    <string name="placeholder_readiness">Readiness</string>
-    <string name="placeholder_other">Stride</string>
-    <string name="placeholder_title">Not ready yet</string>
-    <string name="placeholder_message">This page is still being built.</string>
-    <string name="placeholder_back">Go back</string>
     <!-- Opened from Health Connect's permission screens (INTEG-015). -->
     <string name="health_rationale_title">How Stride uses health data</string>
     <string name="health_rationale_runs">Runs, distance, heart rate and speed: to show your runs and work out your training load, fitness, zones and paces. Strength sessions: only their day and length, to tick off the strength session of that day.</string>

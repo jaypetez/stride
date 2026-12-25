@@ -2,6 +2,7 @@ package org.stride.feature.today
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,17 +17,24 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.insights.deltaFrom
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
-import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.wellness.ReadinessVerdict
+import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.ui.checkin.PainDuration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -37,16 +45,18 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel() = TodayViewModel(insights, activities, wellness, prefs, sync, planAdaptation())
+    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness)
 
-    private suspend fun ReceiveTurbine<TodayUiState>.awaitLoaded(): TodayUiState {
+    private suspend fun ReceiveTurbine<TodayUiState>.awaitUntil(done: (TodayUiState) -> Boolean): TodayUiState {
         var state = awaitItem()
-        while (state.isLoading) state = awaitItem()
+        while (!done(state)) state = awaitItem()
         return state
     }
 
+    private suspend fun ReceiveTurbine<TodayUiState>.awaitLoaded() = awaitUntil { !it.isLoading }
+
     @Test
-    fun demoDataShowsFormLastRunWeekAndNextWorkout() = runTest {
+    fun withoutAPlanTheSuggestionIsTheAnswer() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val expected = fx.insights.today()
@@ -56,37 +66,97 @@ class TodayViewModelTest {
             val state = awaitLoaded()
             val content = assertNotNull(state.content)
             assertTrue(state.demoMode)
-            assertEquals(expected.form, content.form)
-            assertEquals(expected.band, content.band)
-            assertEquals(newestRun.activity.id, content.lastRun?.activity?.id)
-            assertEquals(expected.thisWeek.deltaFrom(expected.lastWeek), content.weekDelta)
-            assertEquals(expected.nextWorkout, assertNotNull(content.nextWorkout))
-            assertNotNull(content.wellness?.restingHr)
-            assertEquals(expected.readiness, assertNotNull(content.readiness))
+            assertEquals(TodayAnswerKind.SUGGESTED, content.answer.kind)
+            assertEquals(expected.nextWorkout, content.answer.session?.session)
+            assertEquals(newestRun.activity.id, content.screen.lastRun?.activityId)
+            assertTrue(assertNotNull(content.screen.wellness).tiles.isNotEmpty())
+            assertFalse(content.hasPlan)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
-    /** RACE-024: an elevated Garmin resting HR shows low readiness with reasons and downgrades the next workout. */
+    /** RACE-024, RVP-050: a raised resting HR and no energy make today easier, with the reason, and never harder. */
     @Test
-    fun elevatedRestingHrShowsLowReadinessAndAnEasierNextWorkout() = runTest {
+    fun strainedSignalsEaseTodayAndSayWhy() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         fx.elevateRestingHr()
 
         fx.viewModel().uiState.test {
-            var state = awaitLoaded()
-            while (state.content?.readiness?.reasons?.first()?.startsWith("Resting HR ${DemoDataFixture.ELEVATED_RESTING_HR} ") != true) {
-                state = awaitItem()
-            }
-            assertEquals(ReadinessLevel.LOW, state.content?.readiness?.level)
+            val state = awaitUntil { it.content?.readiness?.verdict == ReadinessVerdict.EASE }
             val content = assertNotNull(state.content)
-            val readiness = assertNotNull(content.readiness)
-            assertTrue(readiness.score < 60)
-            assertTrue(readiness.reasons.first().startsWith("Resting HR ${DemoDataFixture.ELEVATED_RESTING_HR} bpm"))
-            val next = assertNotNull(content.nextWorkout)
-            assertTrue(next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY, "got ${next.type}")
+            assertTrue(content.readiness.reasons.isNotEmpty())
+            val type = content.answer.session?.session?.type
+            assertTrue(type == null || type == WorkoutType.EASY || type == WorkoutType.RECOVERY, "got $type")
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun theSelfReportIsSavedAndRunDownAnswersEaseAPlannedHardSession() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val before = awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            assertTrue(assertNotNull(before.content?.answer?.session).isHard)
+            assertNull(before.content?.selfReport)
+            vm.saveSelfReport(energy = 1, soreness = 5, stress = 5)
+            val after = awaitUntil { it.content?.selfReport != null && it.content?.answer?.change != null }
+            val answer = assertNotNull(after.content).answer
+            assertFalse(answer.session?.isHard ?: false, "the hard session is gone")
+            assertNotNull(answer.change?.planned)
+            assertFalse(after.selfReportFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** "Do not run" is today's answer at once; the plan changes only when the athlete says so. */
+    @Test
+    fun painRestsTodayAndEasesThePlanOnConfirmation() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            val before = fx.plans.current()?.plan
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false), PainDuration.TODAY)
+            val state = awaitUntil { it.pain.advice != null && it.content?.answer?.kind == TodayAnswerKind.REST }
+            assertNull(assertNotNull(state.content).answer.session)
+            val advice = assertNotNull(state.pain.advice)
+            assertEquals(PainLevel.STOP, advice.level)
+            assertTrue(advice.canApply)
+            assertEquals(before, fx.plans.current()?.plan)
+            vm.applyPain()
+            awaitUntil { it.pain.applied }
+            assertTrue(fx.plans.current()?.plan != before)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A red flag in the note stops everything, with a plan and without one, until the athlete checks in again. */
+    @Test
+    fun aRedFlagInThePainNoteHaltsWithAndWithoutAPlan() = runTest {
+        for ((i, withPlan) in listOf(true, false).withIndex()) {
+            val fx = DemoDataFixture(this, tmp.newFolder("halt$i"))
+            if (withPlan) fx.openPlanDay(::isQuality) else fx.loadDemo()
+            val vm = fx.viewModel()
+            vm.uiState.test {
+                awaitUntil { it.content?.answer?.session != null }
+                val report = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run")
+                vm.checkInPain(report, PainDuration.TODAY)
+                val state = awaitUntil { it.pain.advice != null && it.content?.halted == true }
+                assertEquals(PainLevel.HALT, state.pain.advice?.level)
+                val answer = assertNotNull(state.content).answer
+                assertNull(answer.session)
+                assertTrue(answer.messages.isNotEmpty())
+                if (withPlan) {
+                    assertTrue(assertNotNull(fx.adaptation.state.first()?.today).halted, "the plan, the widget and the coach stop too")
+                    vm.checkIn(CheckInSymptom.NONE)
+                    awaitUntil { it.content?.answer?.session != null }
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
         }
     }
 
@@ -107,15 +177,11 @@ class TodayViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, store) = fx.flakyPrefs(failures = 1)
-        val vm = TodayViewModel(fx.insights, fx.activities, fx.wellness, flaky, fx.sync, fx.planAdaptation())
+        val vm = fx.viewModel(fx.todayRepository(flaky))
         vm.uiState.test {
-            var state = awaitItem()
-            while (!state.loadFailed) state = awaitItem()
-            assertNull(state.content)
+            assertNull(awaitUntil { it.loadFailed }.content)
             vm.retry()
-            state = awaitItem()
-            while (state.loadFailed || state.content == null) state = awaitItem()
-            assertTrue(state.demoMode)
+            assertTrue(awaitUntil { !it.loadFailed && it.content != null }.demoMode)
             assertEquals(0, store.failures)
             cancelAndIgnoreRemainingEvents()
         }
@@ -139,9 +205,7 @@ class TodayViewModelTest {
         fx.prefs.setLastSyncFailure(SyncFailure.KEY_INVALID.name)
         fx.prefs.setDemoMode(true)
         fx.viewModel().uiState.test {
-            var state = awaitLoaded()
-            while (!state.demoMode) state = awaitItem()
-            assertEquals(SyncProgress.Idle, state.sync)
+            assertEquals(SyncProgress.Idle, awaitUntil { it.demoMode }.sync)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -156,9 +220,9 @@ class TodayViewModelTest {
             vm.refresh()
             assertEquals(1, fx.sync.syncRequests)
             fx.sync.state.value = SyncProgress.Running(SyncPhase.IMPORTING, 3, 10)
-            assertTrue(awaitItem().isRefreshing)
+            awaitUntil { it.isRefreshing }
             fx.sync.state.value = SyncProgress.Succeeded(atEpochSec = 1L, newActivities = 2)
-            assertFalse(awaitItem().isRefreshing)
+            awaitUntil { !it.isRefreshing }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -168,70 +232,68 @@ class TodayViewModelTest {
     fun crossingMidnightUpdatesToday() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        fx.clock.instant = java.time.Instant.parse("2026-11-01T23:59:00Z")
+        fx.clock.instant = Instant.parse("2026-11-01T23:59:00Z")
         val scheduler = testScheduler
         fx.viewModel().uiState.test {
-            var state = awaitLoaded()
-            while (state.content?.today != "2026-11-01") state = awaitItem()
-            fx.clock.instant = java.time.Instant.parse("2026-11-02T00:00:05Z")
+            awaitUntil { it.content?.answer?.date == "2026-11-01" }
+            fx.clock.instant = Instant.parse("2026-11-02T00:00:05Z")
             scheduler.advanceTimeBy(61_000)
-            while (state.content?.today != "2026-11-02") state = awaitItem()
-            assertEquals("2026-11-02", state.content?.today)
+            awaitUntil { it.content?.answer?.date == "2026-11-02" }
             cancelAndIgnoreRemainingEvents()
         }
     }
 
-    /** PLAN-064: with a plan, Today shows today's adapted session; a cardiac check-in shows only the safety message. */
+    /** PLAN-064: a cardiac check-in leaves only the safety message: no session, no change, no other answer. */
     @Test
-    fun withAPlanTodayShowsTheAdaptedSessionAndTheCheckInHalts() = runTest {
+    fun theCardiacCheckInHaltsEverything() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo()
-        fx.viewModel().uiState.test {
-            assertFalse(awaitLoaded().hasPlan, "no plan, no plan card")
-            cancelAndIgnoreRemainingEvents()
-        }
-        fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31")))
-        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        fx.openPlanDay(::isQuality)
         val vm = fx.viewModel()
         vm.uiState.test {
-            var state = awaitLoaded()
-            while (state.planToday == null) state = awaitItem()
-            assertTrue(state.hasPlan)
-            assertEquals("2026-11-18", state.planToday?.date)
-            assertFalse(assertNotNull(state.planToday).halted)
-
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
             vm.setCheckInOpen(true)
             vm.checkIn(CheckInSymptom.CARDIAC)
-            while (state.checkIn.outcome == null || state.planToday?.halted != true) state = awaitItem()
+            val state = awaitUntil { it.checkIn.outcome != null && it.content?.halted == true }
             assertTrue(assertNotNull(state.checkIn.outcome).halted)
-            val today = assertNotNull(state.planToday)
-            assertTrue(today.sessions.isEmpty() && today.planned.isEmpty(), "no plan once halted")
-            assertTrue(today.reasons.any { it.contains("clinician") })
+            val answer = assertNotNull(state.content).answer
+            assertNull(answer.session)
+            assertNull(answer.change)
+            assertTrue(answer.others.isEmpty())
+            assertTrue(answer.messages.any { it.contains("clinician") })
+            assertNull(state.content?.race?.goalTimeText)
             cancelAndIgnoreRemainingEvents()
         }
     }
 
-    /**
-     * #910: a plan created while Today is open shows today's session instead of the loading text, and a new day moves
-     * the session on without a sync or a restart.
-     */
+    /** #910: a plan made while Today is open takes over from the suggestion, and a new day moves its session on. */
     @Test
-    fun aPlanCreatedWhileTodayIsOpenShowsTodaysSessionAndANewDayMovesItOn() = runTest {
+    fun aPlanMadeWhileTodayIsOpenTakesOverAndANewDayMovesItOn() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val scheduler = testScheduler
         fx.viewModel().uiState.test {
-            assertFalse(awaitLoaded().hasPlan, "no plan, no plan card")
+            assertFalse(assertNotNull(awaitLoaded().content).hasPlan)
             fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31")))
-            var state = awaitItem()
-            while (state.planToday == null) state = awaitItem()
-            assertTrue(state.hasPlan)
-            assertEquals("2026-11-01", state.planToday?.date)
+            val waited = awaitUntil { it.content?.hasPlan == true && it.content?.answer?.kind != TodayAnswerKind.WAITING }
+            assertEquals("2026-11-01", waited.content?.answer?.date)
 
-            fx.clock.instant = java.time.Instant.parse("2026-11-02T00:00:05Z")
+            fx.clock.instant = Instant.parse("2026-11-02T00:00:05Z")
             scheduler.advanceTimeBy(16 * 60_000L)
-            while (state.planToday?.date != "2026-11-02") state = awaitItem()
-            assertTrue(state.hasPlan)
+            val next = awaitUntil { it.content?.answer?.date == "2026-11-02" && it.content?.answer?.kind != TodayAnswerKind.WAITING }
+            assertTrue(assertNotNull(next.content).hasPlan)
+            assertTrue(next.content?.answer?.kind != TodayAnswerKind.SUGGESTED, "the plan covers today")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun skippingTodaysSessionStopsAskingForIt() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        fx.viewModel().uiState.test {
+            val session = awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }.content?.answer?.session
+            fx.planProgress.mark("$date.${assertNotNull(session).index}", PlanProgressAction.SKIPPED)
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SKIPPED }
             cancelAndIgnoreRemainingEvents()
         }
     }

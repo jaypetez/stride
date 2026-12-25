@@ -48,6 +48,7 @@ include(":core:data")
 include(":core:data-testing")
 
 include(":feature:today")
+include(":feature:session")
 include(":feature:activities")
 include(":feature:fitness")
 include(":feature:plan")

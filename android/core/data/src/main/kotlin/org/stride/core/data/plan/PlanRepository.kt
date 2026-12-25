@@ -13,9 +13,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -25,6 +27,7 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
+import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
@@ -42,6 +45,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.MarathonPlanInfo
+import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
@@ -103,6 +107,17 @@ sealed interface SavedPlan {
 /** A deleted plan kept for [PlanRepository.restoreDeleted]: all that was stored, with its sessions' progress. */
 @Serializable
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
+
+/**
+ * Today's pain check-in (RVP-055), so the session it rules out does not come back with a sync. It is only in memory:
+ * whether a health answer may be saved on the phone is not decided (#1135).
+ */
+data class DayPain(
+    val date: String,
+    val report: PainReport,
+    /** The eased plan of [report] was saved. */
+    val applied: Boolean = false
+)
 
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
@@ -195,6 +210,20 @@ class PlanRepository @Inject constructor(
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
+
+    /** Today's answers, the demo athlete's apart from the real one's. */
+    private val pains = MutableStateFlow<Map<Boolean, DayPain>>(emptyMap())
+
+    /** Today's pain check-in, with a plan or without; null when none was given today. */
+    val pain: Flow<DayPain?> = combine(pains, holder.current, clock.dates()) { given, _, _ ->
+        given[holder.isDemo]?.takeIf { it.date == clock.today().toString() }
+    }.distinctUntilChanged()
+
+    /** Keeps today's [report], without its note; [applied] once the eased plan is saved. */
+    fun keepPain(report: PainReport, applied: Boolean = false) {
+        val next = DayPain(clock.today().toString(), report.copy(note = null), applied)
+        pains.update { it + (holder.isDemo to next) }
+    }
 
     /**
      * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
@@ -353,6 +382,7 @@ class PlanRepository @Inject constructor(
     /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
     suspend fun wipe() = writes.withLock {
         erase()
+        pains.value = emptyMap()
         dataStore.edit { it.clear() }
     }
 

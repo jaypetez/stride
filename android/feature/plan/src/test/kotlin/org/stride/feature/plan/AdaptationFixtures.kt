@@ -28,7 +28,15 @@ import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.shared.race.ExpectedConditions
 
 /** The plan adaptation loop (PLAN-063) over the fixture's real repositories. */
-internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
+    plans,
+    planProgress,
+    holder,
+    clock,
+    recomputer,
+    dispatcher,
+    checkIns
+)
 
 /** The athlete's own edits over the fixture's real repositories. */
 internal fun DemoDataFixture.planEditing() = PlanEditing(plans, planAdaptation(), planProgress, prefs, clock, dispatcher)

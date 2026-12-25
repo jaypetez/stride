@@ -10,6 +10,7 @@ import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RedFlagSeverity
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.util.DateKeys
 
 /*
@@ -185,6 +186,12 @@ fun painLevel(report: PainReport, asOf: String): PainVerdict {
         else -> PainVerdict(PainLevel.EASE, PainReferral.IF_IT_LASTS)
     }
 }
+
+/**
+ * One suggested workout on a [PainLevel.EASE] day: easy running at [PAIN_EASE_SHARE] of its length, what the plan's holds do
+ * to a planned one. Never longer or harder than [s].
+ */
+fun easeForPain(s: WorkoutSuggestion, rationale: String): WorkoutSuggestion = easyInstead(s, rationale, fraction = PAIN_EASE_SHARE)
 
 /** The holds of a level from [asOf] on: rest, then the stages back. Mirrors pain.ts#painHolds. */
 fun painHolds(level: PainLevel, asOf: String): List<PlanHold> {

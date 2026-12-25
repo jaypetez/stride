@@ -91,6 +91,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:coach"))
     implementation(project(":feature:today"))
+    implementation(project(":feature:session"))
     implementation(project(":feature:activities"))
     implementation(project(":feature:fitness"))
     implementation(project(":feature:plan"))

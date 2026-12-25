@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
@@ -67,7 +68,7 @@ private val OPTIONS = listOf(
 /** The illness check-in as a modal bottom sheet (PLAN-064); [CheckInContent] is its body. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDismiss: () -> Unit) {
+fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDismiss: () -> Unit, body: BodyCheckIn? = null) {
     if (!state.open) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -75,18 +76,27 @@ fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDis
         // A window of its own: its tags are resource ids only when it says so too.
         modifier = Modifier.testTag(TestTags.CHECK_IN_SHEET).semantics { testTagsAsResourceId = true }
     ) {
-        CheckInContent(state = state, onCheckIn = onCheckIn, onClose = onDismiss)
+        CheckInContent(state = state, onCheckIn = onCheckIn, onClose = onDismiss, body = body)
     }
 }
 
 /**
  * The check-in body: the neck-check questions as one radio group, then what the check-in changed and why. A cardiac
  * red flag replaces everything with the safety message: no plan, no answers and no way to carry on, only Close.
- * Nothing here is saved.
+ * The plan is never changed here; the answer holds for today. With [body] the sheet also asks about pain and energy; a
+ * red flag in either check-in leaves only
+ * its message.
  */
 @Composable
-fun CheckInContent(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun CheckInContent(
+    state: CheckInState,
+    onCheckIn: (CheckInSymptom) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    body: BodyCheckIn? = null
+) {
     var choice by rememberSaveable(state.selected) { mutableStateOf(state.selected) }
+    var topic by rememberSaveable { mutableStateOf(body?.start ?: CheckInTopic.ILLNESS) }
     val outcome = state.outcome
     Column(
         modifier = modifier
@@ -100,13 +110,27 @@ fun CheckInContent(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onC
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() }
         )
-        if (outcome != null && outcome.halted) {
-            SafetyMessage(outcome)
+        val stop = outcome?.takeIf { it.halted }?.reasons ?: body?.takeIf { it.halted }?.pain?.advice?.messages
+        if (stop != null) {
+            SafetyMessage(stop)
             StrideTextButton(
                 text = stringResource(R.string.checkin_close),
                 onClick = onClose,
                 modifier = Modifier.align(Alignment.End).testTag(TestTags.CHECK_IN_CLOSE)
             )
+            return@Column
+        }
+        if (body != null) {
+            SegmentedSwitch(
+                options = CheckInTopic.entries,
+                selected = topic,
+                onSelect = { topic = it },
+                label = { stringResource(it.label) },
+                optionTag = { it.tag }
+            )
+        }
+        if (body != null && topic != CheckInTopic.ILLNESS) {
+            if (topic == CheckInTopic.PAIN) PainCheckInForm(body) else EnergyCheckIn(body)
             return@Column
         }
         Text(text = stringResource(R.string.checkin_intro), style = MaterialTheme.typography.bodyMedium)
@@ -155,14 +179,14 @@ fun CheckInContent(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onC
 
 /** The STOP message and the clinician referral, alone (a cardiac red flag). Announced at once. */
 @Composable
-private fun SafetyMessage(outcome: CheckInOutcome) {
+private fun SafetyMessage(messages: List<String>) {
     StrideCard(
         title = stringResource(R.string.checkin_stop_title),
         modifier = Modifier
             .testTag(TestTags.CHECK_IN_STOP)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
     ) {
-        outcome.reasons.forEach { reason ->
+        messages.forEach { reason ->
             Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
     }
@@ -181,7 +205,7 @@ private fun CheckInResult(outcome: CheckInOutcome) {
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold
         )
-        if (outcome.changes.isEmpty()) {
+        if (outcome.changes.isEmpty() && outcome.reasons.isEmpty()) {
             Text(text = stringResource(R.string.checkin_no_change), style = MaterialTheme.typography.bodyMedium)
         }
         outcome.reasons.forEach { reason ->

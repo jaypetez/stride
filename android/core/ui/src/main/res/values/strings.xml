@@ -95,6 +95,45 @@
     <string name="checkin_no_change">No change: the plan stands.</string>
     <string name="checkin_reason">• %1$s</string>
     <string name="checkin_change">Was %1$s, now %2$s</string>
+    <string name="checkin_topic_illness">Illness</string>
+    <string name="checkin_topic_pain">Pain</string>
+    <string name="checkin_topic_energy">Energy</string>
+    <string name="checkin_pain_severity">Does anything hurt?</string>
+    <string name="checkin_pain_none">Nothing hurts</string>
+    <string name="checkin_pain_mild">A little</string>
+    <string name="checkin_pain_moderate">Quite a bit</string>
+    <string name="checkin_pain_severe">A lot</string>
+    <string name="checkin_pain_area">Where?</string>
+    <string name="checkin_area_foot">Foot</string>
+    <string name="checkin_area_ankle">Ankle</string>
+    <string name="checkin_area_shin">Shin</string>
+    <string name="checkin_area_calf">Calf</string>
+    <string name="checkin_area_knee">Knee</string>
+    <string name="checkin_area_thigh">Thigh</string>
+    <string name="checkin_area_hip">Hip</string>
+    <string name="checkin_area_back">Back</string>
+    <string name="checkin_area_other">Somewhere else</string>
+    <string name="checkin_pain_since">For how long?</string>
+    <string name="checkin_since_today">Since today</string>
+    <string name="checkin_since_days">A few days</string>
+    <string name="checkin_since_week">A week or more</string>
+    <string name="checkin_since_longer">Two weeks or more</string>
+    <string name="checkin_pain_stride">It changes how I run</string>
+    <string name="checkin_pain_note">Anything else? (optional)</string>
+    <string name="checkin_pain_note_hint">Read on your phone and not saved</string>
+    <string name="checkin_pain_submit">What should I do?</string>
+    <string name="checkin_pain_clear">You can run</string>
+    <string name="checkin_pain_ease">Run easy</string>
+    <string name="checkin_pain_defer">Rest first</string>
+    <string name="checkin_pain_stop">Stop running for now</string>
+    <string name="checkin_pain_recheck">Check in again on %1$s</string>
+    <string name="checkin_pain_more">And %1$d more days</string>
+    <string name="checkin_pain_plan_changed">Your plan changed in the meantime, so nothing was saved. This is the advice for the plan as it is now.</string>
+    <string name="checkin_pain_again">Answer again</string>
+    <string name="checkin_pain_apply">Change my plan</string>
+    <string name="checkin_pain_applied">Your plan is changed.</string>
+    <string name="checkin_energy_saved">Saved for today</string>
+    <string name="checkin_energy_failed">Your answers could not be saved. Try again.</string>
     <!-- The Progress tab and its view switch (NAV-021, docs/design/progress.md §4). -->
     <string name="progress_title">Progress</string>
     <string name="progress_view_overview">Overview</string>
@@ -126,4 +165,35 @@
     <string name="watch_share_title">Send the workout file</string>
     <string name="watch_failed">The file couldn’t be shared. Try again, or install a file manager.</string>
     <string name="watch_close">Close</string>
+
+    <!-- The 10-second self-report (RVP-050): three questions, each 1 to 5 -->
+    <string name="feel_title">How do you feel?</string>
+    <string name="feel_intro">Three taps. Your answers can make today easier, never harder.</string>
+    <string name="feel_energy">Energy</string>
+    <string name="feel_soreness">Soreness</string>
+    <string name="feel_stress">Stress</string>
+    <string name="feel_tap">Tap a bar</string>
+    <!-- Energy: 4 of 5, good -->
+    <string name="feel_answer">%1$s: %2$d of 5, %3$s</string>
+    <string-array name="feel_energy_words">
+        <item>None</item>
+        <item>Low</item>
+        <item>OK</item>
+        <item>Good</item>
+        <item>Full of it</item>
+    </string-array>
+    <string-array name="feel_soreness_words">
+        <item>None</item>
+        <item>A little</item>
+        <item>Some</item>
+        <item>Sore</item>
+        <item>Very sore</item>
+    </string-array>
+    <string-array name="feel_stress_words">
+        <item>Calm</item>
+        <item>A little</item>
+        <item>Some</item>
+        <item>Stressed</item>
+        <item>Very stressed</item>
+    </string-array>
 </resources>

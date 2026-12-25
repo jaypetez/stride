@@ -7,70 +7,125 @@
     <string name="today_sync_now">Sync now</string>
     <string name="today_syncing_progress">Syncing · %1$s · %2$d/%3$d</string>
     <string name="today_syncing">Syncing · %1$s…</string>
+    <string name="today_sync_fix">Check the Garmin connection</string>
 
-    <string name="today_form">Form</string>
-    <string name="today_form_subtitle">TSB · %1$s</string>
-    <string name="today_form_not_enough">Not enough history to compute form yet.</string>
-    <string name="today_form_description">Form %1$s</string>
-    <string name="today_form_description_band">Form %1$s, %2$s</string>
-    <string name="today_fitness">Fitness</string>
-    <string name="today_ctl">CTL</string>
-    <string name="today_fitness_caption">42-day load</string>
-    <string name="today_fatigue">Fatigue</string>
-    <string name="today_atl">ATL</string>
-    <string name="today_fatigue_caption">7-day load</string>
-
-    <string name="today_readiness">Readiness</string>
-    <string name="today_readiness_subtitle">Resting HR, form and workload</string>
-    <string name="today_readiness_out_of">/100</string>
-    <string name="today_readiness_high">High</string>
-    <string name="today_readiness_moderate">Moderate</string>
-    <string name="today_readiness_low">Low</string>
-    <string name="today_readiness_unknown">Not enough data</string>
-    <plurals name="today_readiness_description">
-        <item quantity="one">Readiness %1$d point out of 100, %2$s</item>
-        <item quantity="other">Readiness %1$d points out of 100, %2$s</item>
+    <!-- The line under the title: Thu 24 Dec · Week 9 of 17 · 66 days to race -->
+    <string name="today_week_of">Week %1$d of %2$d</string>
+    <plurals name="today_days_to_race">
+        <item quantity="one">%1$d day to race</item>
+        <item quantity="other">%1$d days to race</item>
     </plurals>
-    <string name="today_readiness_reason">• %1$s</string>
-    <string name="today_readiness_low_note">Low readiness: today\'s suggestion avoids hard and long sessions.</string>
+    <string name="today_race_today">Race day</string>
 
-    <string name="today_next_workout">Next workout</string>
+    <!-- The hero: today\'s one answer -->
+    <string name="today_tag">Today</string>
+    <string name="today_tag_changed">Changed</string>
+    <string name="today_tag_race">Race day</string>
+    <string name="today_tag_done">Done</string>
+    <string name="today_tag_skipped">Skipped</string>
+    <string name="today_skipped_message">You skipped this one. Your plan carries on, no catching up.</string>
+    <string name="today_tag_next">Next run</string>
+    <string name="today_tag_suggested">Suggested</string>
+    <string name="today_tag_stop">Stop</string>
+    <string name="today_done_title">%1$s, done</string>
+    <!-- 58m at 4:20–4:12 /km -->
+    <string name="today_supporting">About %1$s at %2$s</string>
+    <string name="today_supporting_time">About %1$s</string>
+    <string name="today_supporting_pace">At %1$s</string>
+    <string name="today_also">Also today: %1$s</string>
+    <string name="today_open_session">See the session</string>
+    <string name="today_see_run">See the run</string>
+    <string name="today_open_plan">See the plan</string>
+    <string name="today_adjust">Adjust</string>
+    <string name="today_waiting_title">Working out today\'s session</string>
+    <string name="today_waiting_message">One moment. Your plan is safe.</string>
+    <string name="today_rest_word">Rest</string>
+    <string name="today_rest_title">No running today</string>
+    <string name="today_rest_message">Rest is when training turns into fitness. Sleep, eat, and enjoy it.</string>
+    <string name="today_none_title">Nothing to suggest yet</string>
+    <string name="today_none_message">Record or import a few runs and Stride suggests the next one here.</string>
+    <string name="today_check_in_again">Check in again</string>
+    <string name="today_plan_unreadable_title">Your plan can\'t be read</string>
+    <string name="today_plan_unreadable_message">It is kept safe. Open Plan to see what you can do.</string>
+
+    <!-- Adjust -->
+    <string name="today_adjust_title">Adjust today</string>
+    <string name="today_adjust_session">Open the session</string>
+    <string name="today_adjust_session_hint">Mark it done, skip it or send it to your watch</string>
+    <string name="today_adjust_check_in">Something feels off</string>
+    <string name="today_adjust_check_in_hint">Illness, pain or no energy</string>
+    <string name="today_adjust_plan">Change the plan</string>
+    <string name="today_adjust_plan_hint">Days, goal and race</string>
+
+    <!-- Readiness -->
+    <string name="readiness_title">Readiness</string>
+    <string name="readiness_ready">Ready to go</string>
+    <string name="readiness_watch">Take care today</string>
+    <string name="readiness_ease">Go easy today</string>
+    <string name="readiness_unknown">Getting to know you</string>
+    <string name="readiness_learning">Learning, %1$s</string>
+    <string name="readiness_open">See what this means</string>
+    <string name="today_recent_load">Recent load</string>
+    <string name="today_feel_label">How you feel</string>
+    <string name="today_no_reading">No reading</string>
+    <string name="readiness_loading">Loading your readiness…</string>
+    <string name="readiness_signals">Your signals</string>
+    <string name="readiness_normal_range">Your normal: %1$s</string>
+    <string name="readiness_see_metric">See the trend</string>
+    <string name="readiness_today_changed">What it means for today</string>
+    <string name="readiness_was">Was: %1$s</string>
+    <string name="readiness_how">How this is worked out</string>
+    <string name="readiness_methods">Read the method</string>
+
+    <!-- The self-report once answered -->
+    <string name="today_feel_answered">How you feel today</string>
+    <!-- Energy good · Soreness a little · Stress calm -->
+    <string name="today_feel_summary">Energy: %1$s · Soreness: %2$s · Stress: %3$s</string>
+    <string name="today_feel_change">Change</string>
+    <string name="today_feel_done">Keep my answers</string>
+    <string name="today_feel_failed">Your answers could not be saved. Try again.</string>
+
+    <string name="today_check_in">Something off?</string>
+    <string name="today_check_in_hint">Illness, pain or no energy</string>
+    <string name="today_ask_coach">Ask the coach</string>
+    <string name="today_ask_coach_hint">About today or your plan</string>
+
+    <!-- The last run -->
+    <string name="today_last_run">Last run</string>
     <string name="today_time">Time</string>
     <string name="today_distance">Distance</string>
     <string name="today_pace">Pace</string>
-    <string name="today_hr">HR</string>
-    <string name="today_hr_zone">Zone %1$d</string>
-    <string name="today_why">Why: %1$s</string>
-    <string name="today_last_run">Last run</string>
-    <string name="today_load">Load</string>
+    <string name="today_run_as_planned">As planned</string>
+    <string name="today_run_partly">Partly done</string>
+    <string name="today_run_not_matched">Not matched</string>
 
+    <!-- The week -->
     <string name="today_this_week">This week</string>
-    <string name="today_last_week">Last week</string>
-    <string name="today_change">Change</string>
-    <string name="today_week_subtitle">Compared with last week</string>
-    <string name="today_distance_unit">Distance (%1$s)</string>
-    <string name="today_runs">Runs</string>
+    <string name="today_last_week_was">Last week: %1$s</string>
+    <!-- 31.0 of 58.4 km -->
+    <string name="today_week_progress">%1$s of %2$s</string>
+    <string name="today_mark_done">done</string>
+    <string name="today_mark_partial">partly done</string>
+    <string name="today_mark_missed">missed</string>
+    <string name="today_mark_skipped">skipped</string>
+    <string name="today_mark_planned">planned</string>
+    <string name="today_mark_hard">hard session planned</string>
+    <string name="today_mark_rest">rest</string>
+    <!-- Monday: done -->
+    <string name="today_mark_spoken">%1$s: %2$s</string>
 
-    <string name="today_wellness">Wellness · %1$s</string>
+    <!-- Last night\'s readings -->
+    <string name="today_wellness">Your body · %1$s</string>
     <string name="today_resting_hr">Resting HR</string>
     <string name="today_bpm">bpm</string>
     <string name="today_hrv">HRV</string>
+    <string name="today_hrv_week">HRV, 7 days</string>
     <string name="today_ms">ms</string>
     <string name="today_sleep">Sleep</string>
-    <string name="today_sleep_score">Score %1$d</string>
+    <string name="today_sleep_score">Score %1$s</string>
     <string name="today_body_battery">Body Battery</string>
-    <string name="today_body_battery_low">Low %1$d</string>
+    <string name="today_body_battery_low">Low %1$s</string>
     <string name="today_stress">Stress</string>
     <string name="today_avg">avg</string>
-    <!-- PLAN-064: today's planned session after the adaptation rules -->
-    <string name="today_plan_title">Today\'s plan</string>
-    <string name="today_plan_loading">Working out today\'s session…</string>
-    <string name="today_plan_session">Today: %1$s</string>
-    <string name="today_plan_rest">rest</string>
-    <string name="today_plan_planned">Planned: %1$s</string>
-    <string name="today_plan_moved">%1$s moved to %2$s: %3$s</string>
-    <string name="today_plan_eased">%1$s is an easy run today: %2$s</string>
-    <string name="today_plan_low_readiness">readiness is low</string>
-    <string name="today_plan_reason">• %1$s</string>
-    <string name="today_check_in">How do you feel?</string>
+    <string name="today_see_trend">See the trend</string>
 </resources>

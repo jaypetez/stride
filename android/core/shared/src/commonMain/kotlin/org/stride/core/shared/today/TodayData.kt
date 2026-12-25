@@ -12,6 +12,7 @@ import org.stride.core.model.AthleteProfile as AppProfile
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AcwrPoint
@@ -126,7 +127,9 @@ data class TodayPlan(
      * Today's sessions after the rules, rest days left out (empty when halted): what the Today widget and the Siri answer
      * word with the plan screen's step text (IOS-092). The screen and the morning report read only [sessions].
      */
-    val todaySessions: List<WorkoutSuggestion> = emptyList()
+    val todaySessions: List<WorkoutSuggestion> = emptyList(),
+    /** False when the plan has nothing to say about today: it has not started, or it is over. */
+    val scheduled: Boolean = true
 )
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
@@ -148,7 +151,9 @@ data class TodayData(
     /** A training plan is saved (Today shows the plan card and the check-in entry). */
     val hasPlan: Boolean,
     /** Today's planned session after the adaptation rules; null without a plan. */
-    val plan: TodayPlan?
+    val plan: TodayPlan?,
+    /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
+    val illness: IllnessKind = IllnessKind.NONE
 )
 
 /** Form band from TSB (GOAL.md §7; Android core:data `formBand`): race-day form +5..+25, productive 0..−30. */

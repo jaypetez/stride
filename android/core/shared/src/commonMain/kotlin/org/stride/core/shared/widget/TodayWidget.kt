@@ -96,7 +96,8 @@ object TodayWidgets {
      */
     fun build(data: TodayData, savedPlan: TrainingPlan?, progress: PlanProgress?, imperial: Boolean): TodayWidget {
         val screen = todayScreen(data, imperial)
-        val plan = data.plan
+        // A plan that has not started, or is over, says nothing about today.
+        val plan = data.plan?.takeIf { it.scheduled }
         val paceUnit = if (imperial) "/mi" else "/km"
         val workout = screen.nextWorkout
         val kind = when {

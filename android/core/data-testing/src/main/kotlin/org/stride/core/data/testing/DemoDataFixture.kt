@@ -10,6 +10,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.stride.core.data.demo.DemoMode
@@ -17,10 +18,15 @@ import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.ProgressRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.InMemoryCheckInStore
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RaceHubRepository
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
 import org.stride.core.data.repository.RaceCockpitRepository
@@ -32,6 +38,7 @@ import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.SelfReportEntity
@@ -41,6 +48,8 @@ import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
 import org.stride.core.testing.FakeStrideClock
@@ -110,6 +119,28 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         dispatcher
     )
 
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
+    val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+    val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
+    val today = todayRepository()
+
+    /** Today's one answer, reading its settings from [prefs]. */
+    fun todayRepository(prefs: UserPreferences = this.prefs) =
+        TodayRepository(
+            insights,
+            activities,
+            wellness,
+            prefs,
+            adaptation,
+            plans,
+            planProgress,
+            readiness,
+            planEditing,
+            dispatcher
+        )
+
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */
     fun flakyPrefs(failures: Int = 1): Pair<UserPreferences, FlakyDataStore> = flakyPreferences(prefsStore, failures)
 
@@ -171,7 +202,27 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         )
     }
 
+    /**
+     * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
+     * out) [wanted] accepts, at 7 in the morning. Returns that day.
+     */
+    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+        loadDemo()
+        val start = clock.today()
+        plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))
+        val plan = checkNotNull(plans.plan.first())
+        val day = plan.weeks.flatMap { it.days }.first { d ->
+            (d.date ?: "") > start.toString() && wanted(d.sessions.filter { it.type != WorkoutType.REST })
+        }
+        val date = checkNotNull(day.date)
+        clock.instant = Instant.parse("${date}T07:00:00Z")
+        holder.db.clearAllTables()
+        loadDemo()
+        return date
+    }
+
     companion object {
+        private const val PLAN_WEEKS = 13L
         const val ELEVATED_RESTING_HR = 64
         private const val FIRST_PLAN_RUN = 900_000L
         private const val EASY_SEC_PER_M = 0.36

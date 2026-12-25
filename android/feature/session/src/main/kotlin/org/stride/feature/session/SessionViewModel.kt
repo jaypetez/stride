@@ -1,0 +1,226 @@
+package org.stride.feature.session
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.stride.core.common.Retryable
+import org.stride.core.common.StrideLog
+import org.stride.core.data.plan.MarkResult
+import org.stride.core.data.plan.PlanEditDraft
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanSaveResult
+import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.today.TodayRepository
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.session.SessionMoveDay
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.session.SessionScreens
+
+/** The change being made in the sheet. */
+enum class SessionEditKind { MOVE, SHORTEN }
+
+/** The edit sheet: first the choices of [kind], then [preview] of the one picked. Nothing is saved before Apply. */
+@Immutable
+data class SessionEditState(
+    val kind: SessionEditKind,
+    /** The preview is being worked out. */
+    val checking: Boolean = false,
+    val preview: PlanEditPreview? = null,
+    val applying: Boolean = false,
+    /** The plan changed since the last preview, so nothing was saved and this one is new. */
+    val planChanged: Boolean = false
+)
+
+@Immutable
+data class SessionUiState(
+    /** Null while loading. */
+    val screen: SessionScreenState? = null,
+    val units: UnitSystem = UnitSystem.METRIC,
+    val loadFailed: Boolean = false,
+    /** The open edit sheet; null when closed. */
+    val edit: SessionEditState? = null,
+    /** The day shown: the page follows its session when it moves. Null while loading. */
+    val date: String? = null
+)
+
+/** What an action led to, for the snackbar. */
+sealed interface SessionEffect {
+    data object Done : SessionEffect
+    data object Skipped : SessionEffect
+    data object Cleared : SessionEffect
+
+    /** The plan changed; the snackbar offers Undo. */
+    data class Edited(val title: String) : SessionEffect
+    data object Undone : SessionEffect
+
+    /** The plan changed since the preview, so nothing was saved. */
+    data object PlanChanged : SessionEffect
+    data object Failed : SessionEffect
+}
+
+/** One session (RVP-022). It reads Today's own answer, so the two never disagree about today. */
+@HiltViewModel(assistedFactory = SessionViewModel.Factory::class)
+class SessionViewModel @AssistedInject constructor(
+    @Assisted date: String,
+    @Assisted private val index: Int,
+    today: TodayRepository,
+    private val progress: PlanProgressRepository,
+    private val editing: PlanEditing
+) : ViewModel() {
+    private val retryable = Retryable()
+    private val shownDate = MutableStateFlow(date)
+    private val edit = MutableStateFlow<SessionEditState?>(null)
+    private var draft: PlanEditDraft? = null
+
+    /** The day to go back to when a move is undone. */
+    private var movedFrom: String? = null
+
+    private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
+    val effects: Flow<SessionEffect> = effectChannel.receiveAsFlow()
+
+    val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
+        combine(today.observe(), shownDate, edit) { now, day, e ->
+            SessionUiState(
+                screen = SessionScreens.build(day, index, now.data.today, now.answer, now.shownPlan, now.progress, now.imperial, now.plan),
+                units = now.settings.unitSystem,
+                edit = e,
+                date = day
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SessionUiState())
+
+    fun retry() = retryable.retry()
+
+    /** Marks the session [key] done or skipped, or clears its mark. */
+    fun mark(key: String, action: PlanProgressAction) = attempt {
+        val marked = progress.mark(key, action) is MarkResult.Marked
+        effectChannel.send(
+            when {
+                !marked -> SessionEffect.Failed
+                action == PlanProgressAction.DONE -> SessionEffect.Done
+                action == PlanProgressAction.SKIPPED -> SessionEffect.Skipped
+                else -> SessionEffect.Cleared
+            }
+        )
+    }
+
+    fun openEdit(kind: SessionEditKind) {
+        draft = null
+        edit.value = SessionEditState(kind)
+    }
+
+    fun closeEdit() {
+        draft = null
+        edit.value = null
+    }
+
+    fun previewMove(day: SessionMoveDay) {
+        val from = shownDate.value
+        preview(if (day.taken) PlanEditRequest.Swap(from, day.date) else PlanEditRequest.Move(from, day.date))
+    }
+
+    fun previewShorter(minutes: Int) = preview(PlanEditRequest.Shorten(shownDate.value, minutes.toDouble()))
+
+    /** The closest change that fits, offered when the one asked for does not. */
+    fun previewAlternative() {
+        draft?.preview?.alternative?.let { preview(it.request) }
+    }
+
+    private var asked: PlanEditRequest? = null
+
+    private fun preview(request: PlanEditRequest) {
+        asked = request
+        edit.value = edit.value?.copy(checking = true, preview = null)
+        attempt {
+            val next = editing.preview(request)
+            // Closed, or another change picked, while this one was worked out.
+            if (asked != request || edit.value == null) return@attempt
+            draft = next
+            edit.value = edit.value?.copy(checking = false, preview = checkNotNull(next) { "no plan to change" }.preview)
+        }
+    }
+
+    /** Saves exactly what the preview showed, then follows the session to its new day. */
+    fun applyEdit() {
+        val d = draft ?: return
+        val request = asked
+        edit.value = edit.value?.copy(applying = true)
+        attempt {
+            when (editing.apply(d)) {
+                is PlanSaveResult.Saved -> {
+                    val to = when (request) {
+                        is PlanEditRequest.Move -> request.to
+                        is PlanEditRequest.Swap -> request.second
+                        else -> null
+                    }
+                    movedFrom = shownDate.value.takeIf { to != null }
+                    to?.let { shownDate.value = it }
+                    effectChannel.send(SessionEffect.Edited(d.preview.title))
+                }
+
+                PlanSaveResult.PlanChanged -> {
+                    // Nothing was saved: say so, and show what the same change does to the plan as it is now.
+                    effectChannel.send(SessionEffect.PlanChanged)
+                    edit.value = edit.value?.copy(applying = false, planChanged = true)
+                    if (request != null) preview(request)
+                    return@attempt
+                }
+
+                PlanSaveResult.NothingToSave -> effectChannel.send(SessionEffect.Failed)
+            }
+            closeEdit()
+        }
+    }
+
+    fun undoEdit() = attempt {
+        if (editing.undo() is UndoResult.Restored) {
+            movedFrom?.let { shownDate.value = it }
+            movedFrom = null
+            effectChannel.send(SessionEffect.Undone)
+        } else {
+            effectChannel.send(SessionEffect.Failed)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // the snackbar says it failed; cancellation is rethrown
+    private fun attempt(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w("Session", "the change was not made", e)
+                closeEdit()
+                effectChannel.send(SessionEffect.Failed)
+            }
+        }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(date: String, index: Int): SessionViewModel
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}
