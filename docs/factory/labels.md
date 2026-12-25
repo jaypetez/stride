@@ -64,7 +64,7 @@ Exactly one of these is on every (non-epic) issue, from the backlog entry's
 
 | Family | Values | Meaning | Set by |
 |---|---|---|---|
-| `area:*` | one per workstream (table below) | The workstream, and so the GitHub Project, it belongs to. `--workstream <area>` filters on it. | Seeder, on issues and epics |
+| `area:*` | one per workstream (table below) | The workstream it belongs to. `--workstream <area>` filters on it. | Seeder, on issues and epics |
 | `phase:*` | `phase:MVP`, `phase:Next`, `phase:P0`, `phase:P1`, `phase:P2`, `phase:P3`, `phase:P4`, `phase:P5`, `phase:P6`, `phase:Later` | The delivery phase (next section). The dispatcher ranks by it and stops at the focus phase. | Seeder, on issues and epics |
 | `priority:*` | `priority:high`, `priority:medium`, `priority:low` | Order within a phase. | Seeder, on issues |
 | `size:*` | `size:XS`, `size:S`, `size:M`, `size:L` | Rough effort. | Seeder, on issues |
@@ -93,6 +93,7 @@ The `area:*` labels, one per workstream file in `tools/factory/src/backlog/`:
 | `area:ios` | iPhone & iPad | `IOS-` |
 | `area:maps` | GPS route maps | `MAP-` |
 | `area:layout` | App layout: Today, Plan, Progress, You | `NAV-` |
+| `area:revamp` | Android revamp: Floodlit | `RVP-` |
 | `area:later` | Parked / Later | `LATER-` |
 
 A new workstream file gets its `area:*` label on the next seed; add a row here
@@ -110,7 +111,8 @@ Each phase is one `phase:*` label, one GitHub milestone (titled as below) and
 one option of the Projects' Phase field. Each ends in a demoable slice. Each
 phase also belongs to one stage Project (`tools/factory/src/projects.ts`):
 `MVP` to *Now: Solo app v1*, `Next` to *Next: Solo after v1*, and the parked
-Stride Groups phases `P0`–`P6` plus `Later` to *Groups (parked)*.
+Stride Groups phases `P0`–`P6` plus `Later` to *Groups (parked)*. Issues of the
+RVP workstream are in *Android revamp* as well, whatever their phase.
 
 | Phase | Milestone |
 |---|---|

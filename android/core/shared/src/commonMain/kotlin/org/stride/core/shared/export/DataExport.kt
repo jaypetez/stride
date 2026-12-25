@@ -26,7 +26,9 @@ data class StrideExport(
     val wellness: List<DailyWellness>,
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
-    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+    val raceOverrides: List<ExportedRaceOverride> = emptyList(),
+    /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
+    val fuel: ExportedFuel? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"

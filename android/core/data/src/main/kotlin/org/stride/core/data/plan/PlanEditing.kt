@@ -47,7 +47,10 @@ sealed interface PlanSaveResult {
     /** Saved as a new revision; [PlanEditing.undo] brings the last one back. */
     data class Saved(val plan: TrainingPlan) : PlanSaveResult
 
-    /** The plan changed since the preview (a sync, or another edit): nothing was saved, so preview again. */
+    /**
+     * The plan changed since the preview (a sync, or another edit) and nothing was saved. Tell the athlete the plan
+     * changed and show a fresh [PlanEditing.preview] to confirm; never retry silently.
+     */
     data object PlanChanged : PlanSaveResult
 
     /** The draft had nothing to save. */
