@@ -58,6 +58,7 @@ import org.stride.core.shared.race.CockpitTaper
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCockpit
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.ui.Format
 
 /** Where the race page can send the runner, and what it can change. */
 class RaceActions(
