@@ -30,6 +30,7 @@ import {
   runCoachTool,
   seedSummary,
   suggestNextWorkout,
+  withLlmBudget,
 } from '@stride/core';
 import type {
   Activity,
@@ -86,8 +87,16 @@ async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
   return { profile, activities, goal, dailyLoads, wellness };
 }
 
+/**
+ * How long one tool call may spend on Claude. MCP clients built on the standard
+ * SDK drop a request after 60 seconds, so Stride must answer before that, with
+ * its own text for whatever Claude did not finish.
+ */
+export const MCP_LLM_BUDGET_MS = 50_000;
+
+/** Made once per tool call: the budget starts here. */
 const deps = (state: McpState) => ({
-  llm: state.llm,
+  llm: state.llm && withLlmBudget(state.llm, MCP_LLM_BUDGET_MS),
   models: state.config.models,
   nowIso: state.config.now ? () => resolveNowIso(state.config) : undefined,
 });

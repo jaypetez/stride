@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { DEFAULT_REQUEST_TIMEOUT_MSEC } from '@modelcontextprotocol/sdk/shared/protocol.js';
 import {
   activitySegmentEfforts,
   COACH_TOOLS,
@@ -17,7 +18,7 @@ import { RaceGoal } from '@stride/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server';
 import type { McpState } from '../src/state';
-import { factTool, toolAnalyze, toolNext, toolPlan } from '../src/tools';
+import { factTool, MCP_LLM_BUDGET_MS, toolAnalyze, toolNext, toolPlan } from '../src/tools';
 
 const NOW = '2026-07-09T00:00:00Z';
 const dirs: string[] = [];
@@ -217,5 +218,24 @@ describe('MCP server over an in-memory transport', () => {
     expect(unknown.isError).toBe(true);
     expect((unknown.content as any[])[0].text).toMatch(/not found/);
     await client.close();
+  });
+});
+
+describe('Claude time budget', () => {
+  it('ends before an MCP client drops the request, and reaches Claude calls', async () => {
+    expect(MCP_LLM_BUDGET_MS).toBeLessThan(DEFAULT_REQUEST_TIMEOUT_MSEC);
+    const signals: unknown[] = [];
+    const llm = {
+      complete: async (opts: { signal?: AbortSignal }) => {
+        signals.push(opts.signal);
+        throw new Error('cut off');
+      },
+      parse: async () => {
+        throw new Error('unused');
+      },
+    } as unknown as NonNullable<McpState['llm']>;
+    const state = await liveState();
+    expect(await toolAnalyze({ ...state, llm }, true)).toEqual(await toolAnalyze(state, true));
+    expect(signals).toEqual([expect.any(AbortSignal)]);
   });
 });
