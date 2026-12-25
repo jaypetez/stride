@@ -181,7 +181,12 @@
     <!-- Season. -->
     <string name="plan_season_title">Week by week</string>
     <string name="plan_season_done">%1$s done of %2$s</string>
-    <string name="plan_season_dot">The dot marks your race week.</string>
+    <string name="plan_season_dot">The dot marks your race: %1$s, on top of %2$s that week.</string>
+    <string name="plan_season_with_race">With your %1$s race</string>
+    <string name="plan_history">Earlier changes</string>
+    <string name="plan_history_all">Show all changes</string>
+    <string name="plan_history_less">Show fewer</string>
+    <string name="plan_undo_refused">Nothing was undone. This change is too old, or your plan has changed since.</string>
     <string name="plan_season_biggest">Your biggest week is week %1$d, with %2$s.</string>
     <string name="plan_season_checkpoints">When your paces changed</string>
     <string name="plan_season_faster">Week %1$d: you got fitter (%2$s to %3$s), so your paces got faster.</string>

@@ -93,6 +93,9 @@ class SessionViewModel @AssistedInject constructor(
     /** The day to go back to when a move is undone. */
     private var movedFrom: String? = null
 
+    /** The plan's revision after the last edit: the snackbar's Undo never undoes a later change. */
+    private var editedRevision: Int? = null
+
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
     val effects: Flow<SessionEffect> = effectChannel.receiveAsFlow()
 
@@ -164,8 +167,9 @@ class SessionViewModel @AssistedInject constructor(
         val request = asked
         edit.value = edit.value?.copy(applying = true)
         attempt {
-            when (editing.apply(d)) {
+            when (val saved = editing.apply(d)) {
                 is PlanSaveResult.Saved -> {
+                    editedRevision = saved.plan.revision
                     val to = when (request) {
                         is PlanEditRequest.Move -> request.to
                         is PlanEditRequest.Swap -> request.second
@@ -191,7 +195,7 @@ class SessionViewModel @AssistedInject constructor(
     }
 
     fun undoEdit() = attempt {
-        if (editing.undo() is UndoResult.Restored) {
+        if (editing.undo(editedRevision) is UndoResult.Restored) {
             movedFrom?.let { shownDate.value = it }
             movedFrom = null
             effectChannel.send(SessionEffect.Undone)

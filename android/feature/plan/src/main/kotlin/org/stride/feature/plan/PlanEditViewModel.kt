@@ -121,6 +121,9 @@ sealed interface PlanEditEffect {
 
     data object Undone : PlanEditEffect
 
+    /** Nothing was undone: the plan changed again since. */
+    data object UndoRefused : PlanEditEffect
+
     data object Failed : PlanEditEffect
 }
 
@@ -288,6 +291,9 @@ class PlanEditViewModel @Inject constructor(
         previewFor { proposalRequest(it, proposal) }
     }
 
+    /** The plan's revision after the last change made here. */
+    private var savedRevision: Int? = null
+
     fun cancel() {
         draft.value = Draft()
     }
@@ -296,8 +302,9 @@ class PlanEditViewModel @Inject constructor(
         val shown = draft.value.draft?.takeIf { it.preview.canApply && !draft.value.applying } ?: return
         viewModelScope.launch {
             draft.update { it.copy(applying = true) }
-            when (runCatching { editing.apply(shown) }.getOrNull()) {
+            when (val saved = runCatching { editing.apply(shown) }.getOrNull()) {
                 is PlanSaveResult.Saved -> {
+                    savedRevision = saved.plan.revision
                     draft.value = Draft()
                     form.value = emptyForm()
                     effectChannel.send(PlanEditEffect.Applied(shown.preview.title))
@@ -314,10 +321,11 @@ class PlanEditViewModel @Inject constructor(
         }
     }
 
+    /** Undoes the change just saved, unless the plan changed again since. */
     fun undo() {
         viewModelScope.launch {
-            val r = runCatching { editing.undo() }.getOrNull()
-            effectChannel.send(if (r is UndoResult.Restored) PlanEditEffect.Undone else PlanEditEffect.Failed)
+            val r = runCatching { editing.undo(savedRevision) }.getOrNull()
+            effectChannel.send(if (r is UndoResult.Restored) PlanEditEffect.Undone else PlanEditEffect.UndoRefused)
         }
     }
 

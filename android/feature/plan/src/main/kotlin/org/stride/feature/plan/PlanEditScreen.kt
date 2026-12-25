@@ -118,6 +118,8 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 
+                    PlanEditEffect.UndoRefused -> snackbar.showSnackbar(res.getString(R.string.plan_undo_refused))
+
                     PlanEditEffect.Failed -> snackbar.showSnackbar(res.getString(R.string.plan_edit_failed))
                 }
             }

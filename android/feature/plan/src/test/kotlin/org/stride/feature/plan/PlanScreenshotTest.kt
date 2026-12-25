@@ -165,6 +165,16 @@ class PlanScreenshotTest {
     @Config(qualifiers = TALL)
     fun seasonFont200() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.FONT_200)
 
+    /** Weeks after the changes: they are in the season's history, and the week has no notice. */
+    private val settled = screenState(AdaptSamples.plan, "2026-12-25", adaptation = AdaptSamples.settled)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun seasonHistory() = plan("season_history", settled, PlanSegment.SEASON)
+
+    @Test
+    fun weekSettled() = plan("week_settled", settled)
+
     @Test
     fun seasonRtl() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.RTL)
 

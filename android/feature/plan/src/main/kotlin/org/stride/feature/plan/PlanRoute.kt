@@ -79,7 +79,7 @@ fun PlanRoute(
                 onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) },
                 onMark = viewModel::mark,
                 onReplan = viewModel::replanNow,
-                onUndo = viewModel::undo,
+                onUndo = { viewModel.undo() },
                 onCheckInOpen = viewModel::setCheckInOpen,
                 onCheckIn = viewModel::checkIn
             ),
@@ -134,12 +134,14 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
             message = effect.from?.let { context.getString(R.string.plan_replanned_from, Format.day(it)) }
                 ?: context.getString(R.string.plan_replanned),
             action = undo,
-            onAction = viewModel::undo
+            onAction = { viewModel.undo(effect.revision) }
         )
 
         is PlanEffect.ReplanRefused -> showSnackbar(effect.message.resolve(context))
 
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
+
+        PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
 
         PlanEffect.MarkFailed -> showSnackbar(context.getString(R.string.plan_mark_failed))
 

@@ -124,17 +124,28 @@ internal object AdaptSamples {
         planId = plan.id,
         revision = 2,
         lastChange = AppliedAdaptation(
-            key = "gap:2026-11-09:2026-11-12",
+            key = "gap:2026-11-12:2026-11-15",
             kind = AdaptationKind.GAP,
-            date = "2026-11-13",
+            date = "2026-11-16",
             revision = 2,
-            reasons = listOf("4 days without running (2026-11-09 to 2026-11-12): the next 2 days are easy, then the plan resumes."),
+            reasons = listOf("4 days without running (2026-11-12 to 2026-11-15): the next 2 days are easy, then the plan resumes."),
             changes = listOf(
-                DisruptionChange("2026-11-13", "Threshold 3 × 8 min", "Easy 40 min", "Easy days after a break before any quality.")
+                DisruptionChange("2026-11-17", "Threshold 3 × 8 min", "Easy 40 min", "Easy days after a break before any quality.")
             )
         ),
         pending = listOf("Tomorrow: A 5 km race on 2026-11-14 proved VDOT 46.3."),
         canUndo = true,
-        today = null
+        today = null,
+        history = listOf(
+            AppliedAdaptation("edit:2026-11-05:1", AdaptationKind.MANUAL, "2026-11-05", 1, listOf("Skip the easy run on Thu 5 Nov"))
+        )
+    )
+
+    /** The same plan weeks later: the change is history, and there is nothing to undo. */
+    val settled = adaptation.copy(
+        pending = emptyList(),
+        canUndo = false,
+        news = null,
+        history = listOfNotNull(adaptation.lastChange) + adaptation.history
     )
 }

@@ -90,6 +90,45 @@ class PlanEditingTest {
         assertEquals(plan, env.plans.current()?.plan)
     }
 
+    /** Undo takes back the change the athlete saw, never a later one, and the earlier change stays in the history. */
+    @Test
+    fun undoNeverTakesBackALaterChange() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val runs = planSessions(plan).filter { it.date > TODAY }
+        val first = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[0].date))))).plan
+        val second = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(runs[1].date))))).plan
+
+        assertEquals(UndoResult.TooLate, editing.undo(first.revision))
+        assertEquals(second, env.plans.current()?.plan)
+        assertEquals(listOf(first.revision), assertNotNull(env.adaptation.state.first()).history.map { it.revision })
+
+        assertIs<UndoResult.Restored>(editing.undo(second.revision))
+        assertEquals(first, env.plans.current()?.plan)
+        val state = assertNotNull(env.adaptation.state.first())
+        assertFalse(state.canUndo, "one level")
+        assertEquals(listOf(first.revision), state.history.map { it.revision })
+    }
+
+    /** Weeks later a change is history: it is not shown first, and undoing it would bring back days that are over. */
+    @Test
+    fun anOldChangeIsHistoryAndCannotBeUndone() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val run = env.plan().nextRun()
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(assertNotNull(editing.preview(PlanEditRequest.Skip(run.date))))).plan
+        assertNotNull(assertNotNull(env.adaptation.state.first()).news)
+
+        env.clock.instant = Instant.parse("${LocalDate.parse(TODAY).plusDays(8)}T07:00:00Z")
+        val state = assertNotNull(env.adaptation.state.first())
+        assertNull(state.news)
+        assertFalse(state.canUndo)
+        assertEquals(listOf(saved.revision), state.history.map { it.revision })
+        assertEquals(UndoResult.TooLate, editing.undo())
+        assertEquals(saved, env.plans.current()?.plan)
+    }
+
     @Test
     fun aRefusedEditHasNothingToSave() = runTest(UnconfinedTestDispatcher()) {
         val env = env()

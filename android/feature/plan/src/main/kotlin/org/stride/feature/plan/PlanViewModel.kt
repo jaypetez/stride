@@ -42,6 +42,8 @@ import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.UiText
@@ -62,6 +64,8 @@ data class PlanUiState(
     val weeks: List<PlanWeekModel> = emptyList(),
     /** The season strip, the caps and the sentence that names the plan (core:science). */
     val visuals: PlanVisualState? = null,
+    /** The biggest training week, and the race apart from the running around it. */
+    val season: SeasonSize? = null,
     /** Days to the plan's race; null for a plan without one, and once the race is over. */
     val countdown: RaceCountdown? = null,
     /** PLAN-064: what the adaptation loop changed and why, what waits for tomorrow, and whether undo is possible. */
@@ -85,13 +89,16 @@ sealed interface PlanEffect {
     data object CalendarExportFailed : PlanEffect
 
     /** PLAN-064: "Rebuild from today" saved a new version; the snackbar offers Undo. */
-    data class Replanned(val from: String?) : PlanEffect
+    data class Replanned(val from: String?, val revision: Int?) : PlanEffect
 
     /** PLAN-064: the re-plan was refused; nothing changed. */
     data class ReplanRefused(val message: UiText) : PlanEffect
 
     /** PLAN-064: the previous version is back. */
     data object Undone : PlanEffect
+
+    /** Nothing was undone: the plan changed again since, or the change is too old. */
+    data object UndoRefused : PlanEffect
 
     /** PLAN-064: a mark done / skipped / unlink could not be saved. */
     data object MarkFailed : PlanEffect
@@ -176,7 +183,7 @@ class PlanViewModel @Inject constructor(
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
             val effect = when (val r = runCatching { adaptation.replanNow() }.getOrNull()) {
-                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom)
+                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom, r.plan.revision)
                 is ManualReplanResult.Refused -> PlanEffect.ReplanRefused(UiText(r.code.messageRes()))
                 ManualReplanResult.Legacy -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_legacy))
                 ManualReplanResult.NoPlan, null -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_failed))
@@ -186,14 +193,14 @@ class PlanViewModel @Inject constructor(
         }
     }
 
-    /** PLAN-064: restores the previous version of the plan (one level). */
-    fun undo() {
+    /** PLAN-064: restores the plan from before the change that made [revision], by default the one shown (one level). */
+    fun undo(revision: Int? = uiState.value.adaptation?.revision) {
         if (adaptUi.value.replanning) return
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
-            val r = runCatching { adaptation.undo() }.getOrNull()
+            val r = runCatching { adaptation.undo(revision) }.getOrNull()
             adaptUi.update { it.copy(replanning = false) }
-            if (r is UndoResult.Restored) effectChannel.send(PlanEffect.Undone)
+            effectChannel.send(if (r is UndoResult.Restored) PlanEffect.Undone else PlanEffect.UndoRefused)
         }
     }
 
@@ -238,6 +245,7 @@ internal fun planState(saved: SavedPlan, progress: PlanProgress?, units: UnitSys
         plan = plan,
         weeks = plan.weeks.mapNotNull { PlanModels.week(plan, done, today, imperial, it.weekNumber) },
         visuals = planVisuals(plan, today, units, done?.stripEntries()),
+        season = seasonSize(plan, done),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false)
     )
 }

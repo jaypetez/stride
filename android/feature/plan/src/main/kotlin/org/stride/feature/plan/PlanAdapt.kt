@@ -201,8 +201,8 @@ private fun AppliedAdaptation.headlineRes(): Int = when (kind) {
     AdaptationKind.MANUAL -> if (key.startsWith("edit:")) R.string.plan_adapt_manual else R.string.plan_adapt_rebuilt
 }
 
-/** True when something changed the plan, or is waiting to. */
-internal fun PlanAdaptationState?.hasNews(): Boolean = this != null && (lastChange != null || pending.isNotEmpty())
+/** True when something changed the plan lately, or is waiting to. An older change is in the [ChangeHistory]. */
+internal fun PlanAdaptationState?.hasNews(): Boolean = this != null && (news != null || pending.isNotEmpty())
 
 /**
  * What changed the plan and why, with Undo in reach (one level), and what waits for another day (PLAN-064). The days it
@@ -211,7 +211,7 @@ internal fun PlanAdaptationState?.hasNews(): Boolean = this != null && (lastChan
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: () -> Unit, modifier: Modifier = Modifier) {
-    val change = state?.lastChange
+    val change = state?.news
     val pending = state?.pending.orEmpty()
     var open by rememberSaveable(change?.key) { mutableStateOf(false) }
     StrideCard(
@@ -242,6 +242,34 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
         }
     }
 }
+
+/** The changes that are over, newest first: what changed the plan, when and why. */
+@Composable
+internal fun ChangeHistory(changes: List<AppliedAdaptation>, modifier: Modifier = Modifier) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    StrideCard(modifier = modifier.testTag("plan.history"), title = stringResource(R.string.plan_history)) {
+        changes.take(if (all) changes.size else HISTORY_SHOWN).forEach { c ->
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = isolated(stringResource(c.headlineRes())),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                MutedText(Format.day(c.date))
+                c.reasons.forEach { Text(text = isolated(plainWords(it)), style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+        if (changes.size > HISTORY_SHOWN) {
+            StrideTextButton(
+                text = stringResource(if (all) R.string.plan_history_less else R.string.plan_history_all),
+                onClick = { all = !all },
+                modifier = Modifier.testTag("plan.history.more")
+            )
+        }
+    }
+}
+
+private const val HISTORY_SHOWN = 3
 
 /** One changed day: what it was, and what it is now. */
 @Composable

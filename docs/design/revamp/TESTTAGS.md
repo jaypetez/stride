@@ -112,6 +112,7 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `plan.changes` | The card about changes to the plan |
 | `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
 | `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
+| `plan.history`, `plan.history.more` | Season: the changes that are over, and the button that shows all of them |
 | `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
 | `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
 | `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |

@@ -80,10 +80,35 @@ data class AdaptationLog(
     /** Null until the athlete moves a run. */
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val moved: MovedRuns? = null
+    val moved: MovedRuns? = null,
+    /** The changes before [lastChange], newest first: the plan's history. Left out while there are none. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val history: List<AppliedAdaptation> = emptyList()
 ) {
     /** The moved runs that still lie ahead of [today]. */
     fun movedFrom(today: String): List<String> = moved?.days.orEmpty().filter { it >= today }
+}
+
+private const val HISTORY_MAX = 20
+
+/** This log saved over [before]: the change it replaces goes into the history. */
+fun AdaptationLog.keeping(before: AdaptationLog?): AdaptationLog {
+    val old = before?.lastChange?.takeIf { it.key != lastChange?.key } ?: return this
+    return copy(history = (listOf(old) + history.filter { it.key != old.key }).take(HISTORY_MAX))
+}
+
+/** How many days after it was made a change is still shown first and can be undone. */
+const val CHANGE_NEWS_DAYS = 7
+
+/**
+ * True while a change is worth showing first: for [CHANGE_NEWS_DAYS] days, and in any plan week with a day it changed.
+ * After that it is history, and undoing it is refused: it would bring back days that are over.
+ */
+fun AppliedAdaptation.isNews(planStart: String, today: String): Boolean {
+    val start = DateKeys.toDateKey(planStart)
+    fun week(date: String) = DateKeys.daysBetween(start, DateKeys.toDateKey(date)).floorDiv(DAYS_PER_WEEK)
+    return DateKeys.daysBetween(date, today) <= CHANGE_NEWS_DAYS || changes.any { week(it.date) == week(today) }
 }
 
 /** The log once a change left the runs of [days] moved. */

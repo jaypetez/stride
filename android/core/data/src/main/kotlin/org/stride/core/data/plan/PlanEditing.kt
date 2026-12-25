@@ -112,8 +112,8 @@ class PlanEditing @Inject constructor(
     suspend fun apply(draft: PainDraft): PlanSaveResult =
         draft.from?.let { save(it, draft.next) } ?: PlanSaveResult.NothingToSave
 
-    /** Undoes the last change to the plan (one level), whoever made it. */
-    suspend fun undo(): UndoResult = adaptation.undo()
+    /** Undoes the last change to the plan (one level), whoever made it; only the one that made [revision], when given. */
+    suspend fun undo(revision: Int? = null): UndoResult = adaptation.undo(revision)
 
     /** True while [restoreDeleted] can bring a deleted plan back. */
     val canRestoreDeleted: Flow<Boolean> = plans.deleted.map { it != null }.distinctUntilChanged()
