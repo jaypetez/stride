@@ -26,6 +26,20 @@ name: Demo smoke
 - tapOn:
     id: "onboarding.next"
 
+# Source: look around first
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.source"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.source.demo"
+    centerElement: true
+- tapOn:
+    id: "onboarding.source.demo"
+- tapOn:
+    id: "onboarding.next"
+
 # Profile: name and birth year are required
 - extendedWaitUntil:
     visible:
@@ -41,7 +55,8 @@ name: Demo smoke
 - tapOn:
     id: "onboarding.next"
 
-# PAR-Q: answer "No" to every question
+# PAR-Q: answer "No" to every question. No centring: it scrolls a question that is already in view, and can push it
+# under the header.
 - extendedWaitUntil:
     visible:
       id: "onboarding.step.parq"
@@ -49,49 +64,42 @@ name: Demo smoke
 - scrollUntilVisible:
     element:
       id: "parq_no_0"
-    centerElement: true
 - tapOn:
     id: "parq_no_0"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_1"
-    centerElement: true
 - tapOn:
     id: "parq_no_1"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_2"
-    centerElement: true
 - tapOn:
     id: "parq_no_2"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_3"
-    centerElement: true
 - tapOn:
     id: "parq_no_3"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_4"
-    centerElement: true
 - tapOn:
     id: "parq_no_4"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_5"
-    centerElement: true
 - tapOn:
     id: "parq_no_5"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "parq_no_6"
-    centerElement: true
 - tapOn:
     id: "parq_no_6"
     retryTapIfNoChange: true
@@ -108,6 +116,14 @@ name: Demo smoke
       id: "onboarding.accept"
 - tapOn:
     id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.next"
+
+# Goal: general fitness is already chosen
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.goal"
+    timeout: 10000
 - tapOn:
     id: "onboarding.next"
 
@@ -180,6 +196,16 @@ name: Demo smoke
 # Settings
 - tapOn:
     id: "nav.you"
+- extendedWaitUntil:
+    visible:
+      id: "you.screen"
+    timeout: 10000
+- takeScreenshot: you
+- scrollUntilVisible:
+    element:
+      id: "you.data"
+- tapOn:
+    id: "you.data"
 - scrollUntilVisible:
     element:
       id: "you.delete"

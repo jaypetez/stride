@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.multibindings.IntoSet
 import org.stride.core.navigation.ConnectGarminRoute
+import org.stride.core.navigation.ConnectHealthRoute
 import org.stride.core.navigation.EntryProviderInstaller
 
 @Module
@@ -15,5 +16,6 @@ object ConnectEntries {
     @IntoSet
     fun connect(): EntryProviderInstaller = {
         entry<ConnectGarminRoute> { ConnectGarminFlow() }
+        entry<ConnectHealthRoute> { ConnectHealthFlow() }
     }
 }

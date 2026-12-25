@@ -1,12 +1,17 @@
 package org.stride.feature.onboarding
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +31,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.testing.ScreenshotDefaults
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.profile.ProfileFormState
 import org.stride.core.ui.profile.RaceDistance
 
@@ -47,6 +53,20 @@ class OnboardingScreenTest {
             // Exact, whole-string match: any edit to the wording fails here.
             compose.onNodeWithText(question, substring = false).performScrollTo().assertIsDisplayed()
         }
+    }
+
+    /** A missed question may be out of sight, so the page says why Continue waits. */
+    @Test
+    fun theHealthCheckSaysHowManyQuestionsAreLeft() {
+        var state by mutableStateOf(
+            OnboardingUiState(step = OnboardingStep.PARQ, parqAnswers = List(PARQ_QUESTIONS.size) { if (it == 2) null else false })
+        )
+        compose.setContent { StrideTheme { OnboardingScreen(state, onEvent = {}) } }
+        compose.onNodeWithText("1 question left to answer").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.ONBOARDING_NEXT).assertIsNotEnabled()
+        state = state.copy(parqAnswers = List(PARQ_QUESTIONS.size) { false })
+        compose.onNodeWithText("1 question left to answer").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.ONBOARDING_NEXT).assertIsEnabled()
     }
 
     @Test
@@ -79,7 +99,7 @@ class OnboardingScreenTest {
         restoration.setContent {
             StrideTheme {
                 OnboardingScreen(
-                    OnboardingUiState(step = OnboardingStep.PROFILE, profile = ProfileFormState(raceDistance = RaceDistance.TEN_K)),
+                    OnboardingUiState(step = OnboardingStep.GOAL, profile = ProfileFormState(raceDistance = RaceDistance.TEN_K)),
                     onEvent = {}
                 )
             }
@@ -88,6 +108,25 @@ class OnboardingScreenTest {
         compose.onNodeWithText("OK").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("OK").assertIsDisplayed()
+    }
+
+    /** RVP-045: someone who should see a professional first is told so again at the end, and not led into a plan. */
+    @Test
+    fun aFlaggedAnswerOffersNoPlanAtTheEnd() {
+        val done = OnboardingUiState(
+            step = OnboardingStep.FINISH,
+            source = OnboardingSource.GARMIN,
+            parqAnswers = List(PARQ_QUESTIONS.size) { false },
+            import = ImportState.Done(ImportFound(runs = 3))
+        )
+        var state by mutableStateOf(done)
+        compose.setContent { StrideTheme { OnboardingScreen(state, onEvent = {}) } }
+        compose.onNodeWithTag(TestTags.ONBOARDING_PLAN).assertIsDisplayed()
+        state = done.copy(parqAnswers = List(PARQ_QUESTIONS.size) { it == 0 })
+        compose.onNodeWithTag(TestTags.ONBOARDING_PLAN).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.ONBOARDING_TODAY).assertIsDisplayed()
+        val guidance = ApplicationProvider.getApplicationContext<Context>().getString(R.string.onboarding_parq_guidance)
+        compose.onNodeWithText(guidance).performScrollTo().assertIsDisplayed()
     }
 
     @Test

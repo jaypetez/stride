@@ -25,10 +25,16 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 
 | Tag | Where |
 |---|---|
-| `onboarding.step.welcome`, `.profile`, `.parq`, `.disclaimer`, `.finish` | The step's content |
+| `onboarding.step.welcome`, `.source`, `.profile`, `.parq`, `.disclaimer`, `.goal`, `.finish` | The step's content |
+| `onboarding.source.garmin`, `.health_connect`, `.demo`, `.none` | Where the runs come from |
+| `onboarding.back` | The arrow back, on every step but the first |
 | `onboarding.next` | The button that goes on, on every step; disabled until the step is answered |
 | `onboarding.accept` | The disclaimer's checkbox row |
-| `onboarding.demo` | Try demo |
+| `onboarding.connect`, `onboarding.retry` | On the last step: connect the chosen source, or try its import again |
+| `onboarding.import` | How the import stands |
+| `onboarding.plan`, `onboarding.today` | Leave setup for the plan or for Today |
+| `onboarding.demo` | Open the demo |
+| `profile.race.five_k`, `.ten_k`, `.half`, `.marathon`, `profile.raceDate` | The goal race (also on You, Goal race) |
 | `profile.name`, `profile.birthYear` | The text fields (also in the profile editor) |
 | `parq_no_0` to `parq_no_6`, `parq_yes_0` to `parq_yes_6` | The health questions' answers |
 
@@ -80,7 +86,25 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | Tag | Where |
 |---|---|
 | `you.screen` | The page |
-| `you.delete`, `you.delete.confirm`, `you.delete.cancel` | Delete all data |
+| `you.attention` | A connection that needs the user; absent when all is well |
+| `you.profile`, `you.goal`, `you.connections`, `you.coach`, `you.strength`, `you.appearance`, `you.notifications`, `you.data`, `you.methods`, `you.about` | The way to each page. `you.goal` is the race card once there is a race, with `you.goal.open` and `you.goal.change` |
+| `you.delete`, `you.delete.confirm`, `you.delete.cancel` | Delete all data, at the end of Data and privacy |
+| `you.export` | Export, on Data and privacy |
+| `you.garmin`, `you.health`, `you.syncWindow.<days>`, `you.sync`, `you.demo` | On Connections |
+| `you.units.<unit>`, `you.theme.<theme>`, `you.dynamicColour` | On Units and appearance |
+| `settings-morning-report`, `settings-morning-report-time`, `you.notifications.phone` | On Notifications |
+| `you.licences` | On About and licences |
+| `profile.save` | Save, on Profile and zones and on Goal race |
+
+## Connect
+
+| Tag | Where |
+|---|---|
+| `connect.open`, `connect.key`, `connect.submit` | The way to Garmin's key page, the key field and Connect |
+| `connect.done` | The way back once a source is connected, Garmin or Health Connect |
+| `connect.disconnect`, `connect.disconnect.confirm` | Disconnect Garmin |
+| `settings-health-connect` | Turn Health Connect on, or off again |
+| `connect.health.open`, `connect.health.get` | Open Health Connect; get it from the Play Store |
 
 ## Scroll to top
 

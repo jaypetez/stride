@@ -75,7 +75,7 @@ class DemoLinkTest {
             waitFor("Exit to my own data")
             compose.onNodeWithTag("debug.demo.exit").performClick()
             // The app was never set up, so leaving the demo shows the welcome screen again.
-            waitFor("Welcome to Stride")
+            waitFor("Get started")
         }
     }
 }

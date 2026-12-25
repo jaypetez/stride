@@ -17,7 +17,8 @@ tags:
     commands:
       - tapOn: "Wait"
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000
 
 # No onboarding: the link brings its own set-up athlete. The plan is saved last,
@@ -89,5 +90,6 @@ tags:
     timeout: 15000
 - tapOn: "Exit to my own data"
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000

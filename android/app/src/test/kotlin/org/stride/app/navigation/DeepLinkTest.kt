@@ -4,13 +4,20 @@ import androidx.navigation3.runtime.NavKey
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import org.junit.Test
+import org.stride.core.navigation.AboutRoute
 import org.stride.core.navigation.ActivityDetailRoute
+import org.stride.core.navigation.AppearanceRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.ConnectGarminRoute
+import org.stride.core.navigation.ConnectHealthRoute
+import org.stride.core.navigation.ConnectionsRoute
+import org.stride.core.navigation.DataPrivacyRoute
 import org.stride.core.navigation.FuelRoute
+import org.stride.core.navigation.GoalRoute
 import org.stride.core.navigation.LicencesRoute
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
+import org.stride.core.navigation.NotificationsRoute
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.ProgressView
@@ -56,6 +63,22 @@ class DeepLinkTest {
         assertOpens(you.copy(path = listOf(ConnectGarminRoute)), "stride://you/garmin")
         assertOpens(you.copy(path = listOf(MethodsRoute())), "stride://you/methods")
         assertOpens(you.copy(path = listOf(MethodsRoute("vdot"))), "stride://you/methods/vdot")
+    }
+
+    @Test
+    fun theSubPagesOfYouOpen() {
+        val pages = mapOf(
+            "goal" to GoalRoute,
+            "appearance" to AppearanceRoute,
+            "notifications" to NotificationsRoute,
+            "connections" to ConnectionsRoute,
+            "data" to DataPrivacyRoute,
+            "about" to AboutRoute
+        )
+        pages.forEach { (path, route) -> assertOpens(you.copy(path = listOf(route)), "stride://you/$path") }
+        assertOpens(you.copy(path = listOf(ConnectionsRoute, ConnectHealthRoute)), "stride://you/health")
+        assertOpens(today, "stride://you/health/1")
+        assertOpens(today, "stride://you/data/1")
     }
 
     @Test

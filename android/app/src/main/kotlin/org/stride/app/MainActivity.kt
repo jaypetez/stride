@@ -8,9 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -27,6 +30,7 @@ import org.stride.app.navigation.NavigationTarget
 import org.stride.app.ui.DemoLockedDialog
 import org.stride.app.ui.StrideApp
 import org.stride.core.datastore.DemoLock
+import org.stride.core.datastore.ThemeChoice
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.LinkInterceptor
@@ -74,7 +78,15 @@ class MainActivity : ComponentActivity() {
 
                 is MainUiState.Ready -> {
                     val settings = current.settings
-                    StrideTheme(dynamicColor = settings.dynamicColor) {
+                    val dark = settings.theme.isDark()
+                    // The bar icons follow the app's own theme, which may differ from the phone's (RVP-044).
+                    LaunchedEffect(dark) {
+                        WindowCompat.getInsetsController(window, window.decorView).run {
+                            isAppearanceLightStatusBars = !dark
+                            isAppearanceLightNavigationBars = !dark
+                        }
+                    }
+                    StrideTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) {
                         // Times follow the device's 12/24-hour setting (AUD-034).
                         CompositionLocalProvider(
                             LocalUnitSystem provides settings.unitSystem,
@@ -121,4 +133,12 @@ class MainActivity : ComponentActivity() {
         if (!replayed && linkInterceptors.any { it.intercept(data.toString()) }) return NavigationTarget.Home
         return DeepLink.target(data.toString())
     }
+}
+
+/** Light or dark, as chosen in You → Units and appearance; "as the phone" by default. */
+@Composable
+private fun ThemeChoice.isDark(): Boolean = when (this) {
+    ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+    ThemeChoice.LIGHT -> false
+    ThemeChoice.DARK -> true
 }

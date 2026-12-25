@@ -1,25 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="connect_title">Garmin</string>
+    <string name="connect_intro">Your runs, sleep, HRV and resting heart rate, straight from your own Garmin account. Garmin asks for a key that only you can create. Creating it is easiest on a computer.</string>
     <string name="connect_storage_note">Your key is stored encrypted on this phone and is only ever sent to Garmin. %1$s</string>
     <string name="connect_rejected_title">Garmin rejected your key</string>
     <string name="connect_rejected_text">Sync has stopped. The key may have expired or been deleted. Create a new key in Garmin Connect and paste it below.</string>
-    <string name="connect_garmin_connect">Garmin Connect</string>
     <string name="connect_status_connected">Connected</string>
     <string name="connect_status_expiring_soon">Expiring soon</string>
     <string name="connect_status_expired">Expired</string>
+    <string name="connect_status_rejected">Not working</string>
+    <plurals name="connect_days_left">
+        <item quantity="one">day left on your key</item>
+        <item quantity="other">days left on your key</item>
+    </plurals>
+    <string name="connect_works_until">Works until %1$s</string>
+    <string name="connect_expired_hint">Sync has stopped. Create a new key in Garmin Connect and paste it below. Your runs so far are still here.</string>
+    <string name="connect_last_sync">Last sync: %1$s</string>
+    <string name="connect_first_sync">The first sync is on its way.</string>
+    <string name="connect_error_title">That didn\'t work</string>
     <string name="connect_expiry_unset">Key expiry not set.</string>
     <string name="connect_expired_on">Your key expired on %1$s.</string>
     <string name="connect_expires_today">Your key expires today.</string>
-    <plurals name="connect_expires_on">
-        <item quantity="one">Key expires on %1$s (in %2$d day).</item>
-        <item quantity="other">Key expires on %1$s (in %2$d days).</item>
-    </plurals>
     <string name="connect_expiring_hint">Create a new key in Garmin Connect before it expires and paste it below to keep syncing.</string>
     <string name="connect_disconnect">Disconnect</string>
     <string name="connect_done">Done</string>
     <string name="connect_steps_title">Get your Garmin Personal API key</string>
-    <string name="connect_step_number">%1$d.</string>
+    <string name="connect_step_number">%1$d</string>
     <string name="connect_step_1">Open Garmin Connect in your browser and sign in.</string>
     <string name="connect_step_2">Go to Settings, then Personal API.</string>
     <string name="connect_step_3">Create a key and choose how long it lasts: 30, 90 or 180 days, or 1 year.</string>
@@ -50,4 +56,50 @@
     <string name="connect_error_http">Garmin returned an unexpected error (HTTP %1$d). Try again later.</string>
     <string name="connect_error_save_failed">Something went wrong on this phone. Please try again.</string>
     <string name="connect_error_parse">Garmin sent a reply Stride couldn\'t read. Try again later.</string>
+
+    <!-- Health Connect (INTEG-015, RVP-045). -->
+    <string name="health_connect_title">Health Connect</string>
+    <string name="health_connect_subtitle">Android\'s own store of health data. If your watch or running app saves to it, Stride can read it from there, with or without Garmin.</string>
+    <string name="health_connect_turn_on">Turn on</string>
+    <string name="health_connect_turn_off">Turn off</string>
+    <string name="health_connect_turn_off_note">Turning it off keeps the runs and health data already read.</string>
+    <string name="health_connect_on">On</string>
+    <string name="health_connect_attention">Needs a look</string>
+    <string name="health_connect_reading">Reading from Health Connect</string>
+    <string name="health_connect_read_failed">The last read didn\'t work</string>
+    <string name="health_connect_first_read">The first read is on its way.</string>
+    <string name="health_connect_last_read">Last read: %1$s</string>
+    <string name="health_connect_off_title">Health Connect is off</string>
+    <string name="health_connect_turned_off">Turned off. Runs and health data already read stay in Stride.</string>
+    <string name="health_connect_demo_title">You\'re in demo mode</string>
+    <string name="health_connect_demo">Demo mode never reads real health data. Leave the demo to use Health Connect.</string>
+    <string name="health_connect_unavailable">Health Connect isn\'t available on this phone</string>
+    <string name="health_connect_unavailable_next">Connect Garmin instead, or look around with the demo.</string>
+    <string name="health_connect_update_needed">Health Connect is missing or needs an update</string>
+    <string name="health_connect_update_next">Get it from the Play Store, then come back here.</string>
+    <string name="health_connect_update">Get Health Connect</string>
+    <string name="health_connect_refused_title">Nothing is allowed yet</string>
+    <string name="health_connect_nothing_allowed">So Health Connect stays off. Tap Turn on to be asked again. If no permission sheet opens, allow Stride in Health Connect.</string>
+    <string name="health_connect_open">Open Health Connect</string>
+    <string name="health_connect_open_hint">Change what Stride may read</string>
+    <string name="health_connect_may_read">What Stride may read</string>
+    <string name="health_connect_allowed">Allowed</string>
+    <string name="health_connect_not_allowed">Not allowed</string>
+    <string name="health_connect_last_30_days">Only the last 30 days are read.</string>
+    <string name="health_connect_allow_past_data">To read further back, allow past data in Health Connect.</string>
+    <string name="health_connect_only_open">Read only while Stride is open, so the daily sync and the morning report leave it out.</string>
+    <string name="health_connect_allow_background">To change that, allow background access in Health Connect.</string>
+    <string name="health_connect_gives_title">What Stride reads</string>
+    <string name="health_connect_gives">Runs with distance, heart rate and speed, the days you did strength, resting heart rate, HRV and sleep. You choose which.</string>
+    <string name="health_connect_lacks_title">What you won\'t get</string>
+    <string name="health_connect_lacks">Route maps. Without extra access only the last 30 days are read.</string>
+    <string name="health_connect_both_title">Safe next to Garmin</string>
+    <string name="health_connect_both">A run that is in both is kept once, as Garmin\'s. Stride never writes to Health Connect.</string>
+    <string name="health_connect_part_runs">Runs</string>
+    <string name="health_connect_part_distance">Distance</string>
+    <string name="health_connect_part_heart_rate">Heart rate</string>
+    <string name="health_connect_part_speed">Speed</string>
+    <string name="health_connect_part_resting_hr">Resting heart rate</string>
+    <string name="health_connect_part_hrv">HRV</string>
+    <string name="health_connect_part_sleep">Sleep</string>
 </resources>
