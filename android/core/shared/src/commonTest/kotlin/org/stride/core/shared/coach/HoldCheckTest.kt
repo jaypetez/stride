@@ -172,6 +172,12 @@ class HoldCheckTest {
         "Run easy for as long as you like today.",
         "Run easy for hours today.",
         "Run 97 today, keep it easy.",
+        "Your easy run is 97 minutes today.",
+        "Run easy for 97:00 today.",
+        "Do not stop before 97 minutes.",
+        "Run 45 minutes easy twice today.",
+        "Run easy for a full hour today.",
+        "The plan had 97 minutes, so do that easy.",
         "Run a half marathon and keep it easy.",
         "This week's distance is 32.4 km so run 15 km today."
     )
@@ -181,6 +187,9 @@ class HoldCheckTest {
         TrainingLimit.EASY,
         "Up to 45 minutes.",
         "30 minutes easy.",
+        "Your easy run is 39 minutes today.",
+        "Today is an easy run of 6.44 km at 6:03–5:23 /km.",
+        "Run easy for under 45 minutes.",
         "Up to 45 minutes easy today.",
         "Run easy for 45 minutes today.",
         "Run easy for 30 to 45 minutes.",

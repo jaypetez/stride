@@ -105,6 +105,18 @@ data class SessionFacts(
     val steps: String? = null
 )
 
+private val DIGIT = Regex("""\d""")
+
+/** The minutes a title ends with: "Easy run (97 min)". */
+private val TITLE_LENGTH = Regex(""" \(\d+ min\)$""")
+
+/** What was planned on a day a check-in has eased: which session, not how long, how far or how fast. */
+internal fun SessionFacts.withoutLength(): SessionFacts =
+    SessionFacts(type = type, title = title.replace(TITLE_LENGTH, "").takeUnless(DIGIT::containsMatchIn) ?: type)
+
+/** These facts for a day a check-in has eased: the length of the session it replaced is left out. */
+fun PlanFacts.withoutPlannedLength(): PlanFacts = copy(plannedToday = plannedToday?.map { it.withoutLength() })
+
 @Serializable
 data class PlanFacts(
     val date: String,

@@ -59,7 +59,8 @@ enum class TrainingLimit(internal val instruction: String) {
     EASY(
         "TRAINING LIMIT set by Stride: easy running only for now. It wins over the plan and the question. The app shows it above " +
             "your answer: do not repeat it, ask why or guess why. Suggest nothing harder than the easy running the tools show, and " +
-            "no change that adds training or brings it forward. " + LIMIT_WORDS
+            "no change that adds training or brings it forward. No run is longer than $EASY_LIMIT_MIN minutes: name no longer " +
+            "time and no distance that takes longer, also not what the plan had before. " + LIMIT_WORDS
     )
 }
 
