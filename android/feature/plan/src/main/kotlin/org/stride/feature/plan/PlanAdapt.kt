@@ -190,10 +190,11 @@ internal fun SessionActions(
 }
 
 @StringRes
-private fun AdaptationKind.headlineRes(): Int = when (this) {
+private fun AppliedAdaptation.headlineRes(): Int = when (kind) {
     AdaptationKind.CHECKPOINT_RAISE -> R.string.plan_adapt_raise
     AdaptationKind.GAP -> R.string.plan_adapt_gap
-    AdaptationKind.MANUAL -> R.string.plan_adapt_manual
+    // The reasons name an edit; a rebuild may have none.
+    AdaptationKind.MANUAL -> if (key.startsWith("edit:")) R.string.plan_adapt_manual else R.string.plan_adapt_rebuilt
 }
 
 /** True when something changed the plan, or is waiting to. */
@@ -211,7 +212,7 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
     var open by rememberSaveable(change?.key) { mutableStateOf(false) }
     StrideCard(
         modifier = modifier.testTag("plan.notice"),
-        title = stringResource(change?.kind?.headlineRes() ?: R.string.plan_adapt_pending),
+        title = stringResource(change?.headlineRes() ?: R.string.plan_adapt_pending),
         subtitle = change?.let { Format.day(it.date) }
     ) {
         change?.reasons?.forEach { Text(text = plainWords(it), style = MaterialTheme.typography.bodyMedium) }

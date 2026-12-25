@@ -117,8 +117,6 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(context.getString(R.string.plan_undone))
 
-                    PlanEditEffect.PlanChanged -> snackbar.showSnackbar(context.getString(R.string.plan_edit_stale))
-
                     PlanEditEffect.Failed -> snackbar.showSnackbar(context.getString(R.string.plan_edit_failed))
                 }
             }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanEditDraft
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
@@ -35,10 +37,13 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.shared.coach.CoachPlanPreview
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.moveRequest
+import org.stride.core.shared.plan.proposalRequest
 import org.stride.core.ui.UiText
 
 /** The longest break the engine plans around. */
@@ -92,19 +97,29 @@ data class PlanEditUiState(
     val checking: Boolean = false,
     /** The change shown for confirmation; null when none is. */
     val preview: PlanEditPreview? = null,
+    /** What [preview] does to moved runs. */
+    val movedNote: MovedNote? = null,
+    /** The plan changed under an earlier preview, so [preview] is a new one. */
+    val previewIsNew: Boolean = false,
     val applying: Boolean = false,
     /** Something typed cannot be read. */
     val error: UiText? = null
 )
+
+/** What the preview says about moved runs: a rebuild does not keep them. */
+enum class MovedNote {
+    /** This move is lost when the plan is rebuilt later. */
+    UNTIL_REBUILD,
+
+    /** This change rebuilds the plan, so the runs moved before go back. */
+    GOES_BACK
+}
 
 sealed interface PlanEditEffect {
     /** Saved: [title] says what, in the words of the preview; the snackbar offers Undo. */
     data class Applied(val title: String) : PlanEditEffect
 
     data object Undone : PlanEditEffect
-
-    /** The plan changed since the preview, so nothing was saved. */
-    data object PlanChanged : PlanEditEffect
 
     data object Failed : PlanEditEffect
 }
@@ -119,11 +134,16 @@ class PlanEditViewModel @Inject constructor(
     private val editing: PlanEditing,
     private val progress: PlanProgressRepository,
     private val prefs: UserPreferences,
-    private val clock: StrideClock
+    private val clock: StrideClock,
+    private val adaptation: PlanAdaptation,
+    private val coach: CoachPlanPreview
 ) : ViewModel() {
     private data class Draft(
         val checking: Boolean = false,
         val draft: PlanEditDraft? = null,
+        val request: PlanEditRequest? = null,
+        val moved: Boolean = false,
+        val again: Boolean = false,
         val applying: Boolean = false,
         val error: UiText? = null
     )
@@ -145,6 +165,8 @@ class PlanEditViewModel @Inject constructor(
             editState(shown, week, f).copy(
                 checking = d.checking,
                 preview = d.draft?.preview,
+                movedNote = d.movedNote(),
+                previewIsNew = d.again,
                 applying = d.applying,
                 error = d.error
             )
@@ -152,6 +174,10 @@ class PlanEditViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
 
     private fun emptyForm() = clock.today().plusDays(1).let { EditForm(timeOffFrom = it, timeOffTo = it.plusDays(DEFAULT_TIME_OFF_DAYS)) }
+
+    init {
+        showCoachProposal()
+    }
 
     fun retry() = retryable.retry()
 
@@ -170,9 +196,7 @@ class PlanEditViewModel @Inject constructor(
 
     /** Moves the day's run; onto another run they change places. */
     fun move(from: String, to: String) {
-        val target = uiState.value.week?.days?.firstOrNull { it.date == to }
-        val busy = target?.sessions.orEmpty().any { it.bars.isNotEmpty() }
-        preview(if (busy) PlanEditRequest.Swap(from, to) else PlanEditRequest.Move(from, to))
+        previewFor { moveRequest(it, from, to) }
     }
 
     fun previewTimeOff() = form.value.let { preview(PlanEditRequest.TimeOff(it.timeOffFrom.toString(), it.timeOffTo.toString())) }
@@ -234,14 +258,34 @@ class PlanEditViewModel @Inject constructor(
         draft.value.draft?.preview?.alternative?.let { preview(it.request) }
     }
 
-    private fun preview(request: PlanEditRequest) {
+    private fun preview(request: PlanEditRequest) = previewFor { request }
+
+    private fun previewFor(request: (TrainingPlan) -> PlanEditRequest?) {
         if (draft.value.checking || draft.value.applying) return
         viewModelScope.launch {
             draft.value = Draft(checking = true)
-            val result = runCatching { editing.preview(request) }.getOrNull()
-            draft.value = Draft(draft = result)
-            if (result == null) effectChannel.send(PlanEditEffect.Failed)
+            work(runCatching { plans.current()?.plan?.let(request) }.getOrNull())
         }
+    }
+
+    /** Works [request] out against the plan as it is now. */
+    private suspend fun work(request: PlanEditRequest?, again: Boolean = false) {
+        val result = request?.let { runCatching { editing.preview(it) }.getOrNull() }
+        val moved = runCatching { adaptation.state.first()?.movedDays }.getOrNull().orEmpty().isNotEmpty()
+        draft.value = Draft(draft = result, request = request, moved = moved, again = again && result != null)
+        if (result == null) effectChannel.send(PlanEditEffect.Failed)
+    }
+
+    private fun Draft.movedNote(): MovedNote? = when (request.takeIf { draft?.preview?.canApply == true }) {
+        is PlanEditRequest.Move, is PlanEditRequest.Swap -> MovedNote.UNTIL_REBUILD
+        is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp -> MovedNote.GOES_BACK.takeIf { moved }
+        else -> null
+    }
+
+    /** A coach's suggestion opens as a preview like any other: only the athlete can apply it. */
+    private fun showCoachProposal() {
+        val proposal = coach.take() ?: return
+        previewFor { proposalRequest(it, proposal) }
     }
 
     fun cancel() {
@@ -252,16 +296,21 @@ class PlanEditViewModel @Inject constructor(
         val shown = draft.value.draft?.takeIf { it.preview.canApply && !draft.value.applying } ?: return
         viewModelScope.launch {
             draft.update { it.copy(applying = true) }
-            val result = runCatching { editing.apply(shown) }.getOrNull()
-            draft.value = Draft()
-            if (result is PlanSaveResult.Saved) form.value = emptyForm()
-            effectChannel.send(
-                when (result) {
-                    is PlanSaveResult.Saved -> PlanEditEffect.Applied(shown.preview.title)
-                    PlanSaveResult.PlanChanged -> PlanEditEffect.PlanChanged
-                    PlanSaveResult.NothingToSave, null -> PlanEditEffect.Failed
+            when (runCatching { editing.apply(shown) }.getOrNull()) {
+                is PlanSaveResult.Saved -> {
+                    draft.value = Draft()
+                    form.value = emptyForm()
+                    effectChannel.send(PlanEditEffect.Applied(shown.preview.title))
                 }
-            )
+
+                // Nothing was saved: the same change on the plan as it is now, for the athlete to look at again.
+                PlanSaveResult.PlanChanged -> work(draft.value.request, again = true)
+
+                PlanSaveResult.NothingToSave, null -> {
+                    draft.value = Draft()
+                    effectChannel.send(PlanEditEffect.Failed)
+                }
+            }
         }
     }
 

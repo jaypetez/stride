@@ -482,6 +482,16 @@ private fun StateMark(state: SessionState, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NeedChangeCard(state: PlanUiState, actions: PlanActions) {
+    var asking by remember { mutableStateOf(false) }
+    if (asking) {
+        RebuildDialog(
+            onDismiss = { asking = false },
+            onRebuild = {
+                asking = false
+                actions.onReplan()
+            }
+        )
+    }
     StrideCard(
         modifier = Modifier.testTag(TestTags.PLAN_CHANGES),
         title = stringResource(R.string.plan_change_title),
@@ -502,7 +512,7 @@ private fun NeedChangeCard(state: PlanUiState, actions: PlanActions) {
             if (state.plan?.methodology == PlanMethodology.DANIELS) {
                 StrideTextButton(
                     text = stringResource(R.string.plan_replan_now),
-                    onClick = actions.onReplan,
+                    onClick = { if (state.adaptation?.movedDays.isNullOrEmpty()) actions.onReplan() else asking = true },
                     enabled = !state.replanning,
                     modifier = Modifier.testTag(TestTags.PLAN_REPLAN)
                 )

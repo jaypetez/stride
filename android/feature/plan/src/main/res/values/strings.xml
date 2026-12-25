@@ -149,6 +149,7 @@
     <string name="plan_adapt_raise">You got fitter, so your paces are a little faster</string>
     <string name="plan_adapt_gap">Made easier after your break</string>
     <string name="plan_adapt_manual">You changed your plan</string>
+    <string name="plan_adapt_rebuilt">You rebuilt your plan</string>
     <string name="plan_adapt_pending">Waiting for another day</string>
     <string name="plan_adapt_show">See the days</string>
     <string name="plan_adapt_hide">Hide the days</string>
@@ -260,7 +261,7 @@
     <string name="plan_edit_none_action">Back to Plan</string>
     <string name="plan_edit_checking">Working out what changes…</string>
     <string name="plan_edit_applied">Done: %1$s</string>
-    <string name="plan_edit_stale">Your plan changed meanwhile, so nothing was saved. Try again.</string>
+    <string name="plan_edit_stale">Your plan changed meanwhile, so nothing was saved. This is the change on your plan as it is now.</string>
     <string name="plan_edit_failed">That didn\'t work. Your plan is as it was.</string>
     <string name="plan_day_today">%1$s · today</string>
     <string name="plan_move">Move</string>
@@ -289,6 +290,11 @@
     <string name="plan_preview_all_days">Show all %1$d days</string>
     <string name="plan_preview_apply">Change my plan</string>
     <string name="plan_preview_apply_eased">Change it, with the easing</string>
+    <string name="plan_moved_until_rebuild">If you rebuild your plan later, this run goes back to its usual day. Days off and races stay.</string>
+    <string name="plan_moved_goes_back">This rebuilds your plan, so the runs you moved go back to their usual days. Days off and other races stay.</string>
+    <string name="plan_rebuild_title">Rebuild from today?</string>
+    <string name="plan_rebuild_text">The runs you moved go back to their usual days. Days off, races and rest for pain stay as they are.</string>
+    <string name="plan_rebuild_confirm">Rebuild</string>
     <string name="plan_preview_or">Or do this instead</string>
     <string name="plan_preview_instead">What would work</string>
     <string name="plan_preview_cancel">Keep my plan as it is</string>

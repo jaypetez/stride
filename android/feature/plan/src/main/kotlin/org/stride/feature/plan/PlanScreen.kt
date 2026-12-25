@@ -231,6 +231,26 @@ private fun PlanBarActions(actions: PlanActions, onDelete: () -> Unit) {
     }
 }
 
+/** "Rebuild from today" when that puts moved runs back: said before, not after. */
+@Composable
+internal fun RebuildDialog(onDismiss: () -> Unit, onRebuild: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        // A window of its own: its tags are resource ids only when it says so too.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        title = { Text(stringResource(R.string.plan_rebuild_title)) },
+        text = { Text(stringResource(R.string.plan_rebuild_text)) },
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(R.string.plan_rebuild_confirm),
+                onClick = onRebuild,
+                modifier = Modifier.testTag("plan.replan.confirm")
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
+}
+
 @Composable
 private fun DeleteDialog(onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(

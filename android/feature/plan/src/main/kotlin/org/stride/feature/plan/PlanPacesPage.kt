@@ -317,7 +317,7 @@ private fun TrialSheet(form: TrialForm, today: LocalDate, actions: PaceActions) 
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // A window of its own: its tags are resource ids only when it says so too.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         TrialContent(form, today, actions)
     }

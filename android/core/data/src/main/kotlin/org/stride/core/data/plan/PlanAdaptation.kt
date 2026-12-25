@@ -79,7 +79,9 @@ data class AdaptationRun(
     /** True when the safety layer halted coaching: nothing was changed and the athlete is pointed to a clinician. */
     val halted: Boolean,
     /** Today's plan after the disruption rules, read-only (null when it could not be computed). */
-    val today: TodayAdaptation?
+    val today: TodayAdaptation?,
+    /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
+    val movedDays: List<String> = emptyList()
 )
 
 /** What [PlanAdaptation.replanNow] did. */
@@ -156,7 +158,8 @@ class PlanAdaptation @Inject constructor(
                 canUndo = s.previous != null,
                 today = view?.takeIf {
                     it.planId == s.plan.id && it.revision == revision && it.view.date == clock.today().toString()
-                }?.view
+                }?.view,
+                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty()
             )
         }
     }
