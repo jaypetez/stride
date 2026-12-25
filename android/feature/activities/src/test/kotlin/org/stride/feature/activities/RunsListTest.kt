@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -114,7 +115,7 @@ class RunsListTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val id = fx.activities.observeActivities().first().first { it.activity.hasStreams }.activity.id
-        val background = CountingDispatcher(fx.dispatcher)
+        val background = CountingDispatcher(StandardTestDispatcher(testScheduler))
         fx.detailViewModel(id, dispatcher = background).uiState.test {
             assertNotNull(awaitWhere { !it.isLoading }.charts)
             assertTrue(background.dispatched > 0)

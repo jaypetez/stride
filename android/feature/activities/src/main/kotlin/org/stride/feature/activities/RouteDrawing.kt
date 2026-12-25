@@ -195,7 +195,7 @@ internal fun DrawScope.drawFinish(at: Offset, radius: Float, light: Color, dark:
 }
 
 private fun DrawScope.drawMark(at: Offset, text: TextLayoutResult, fill: Color, ink: Color) {
-    val radius = 9.dp.toPx()
+    val radius = max(9.dp.toPx(), text.size.width / 2f + 3.dp.toPx())
     drawCircle(ink.copy(alpha = 0.7f), radius + 1.dp.toPx(), at)
     drawCircle(fill, radius, at)
     drawText(text, topLeft = Offset(at.x - text.size.width / 2f, at.y - text.size.height / 2f))

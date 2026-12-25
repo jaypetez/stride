@@ -259,7 +259,7 @@ class ActivitiesScreenshotTest {
 
     /** Full scroll height, so every race card, the user's verdicts and the attribution are covered. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
     fun racesFull() {
         val demo = demoRaces()
         // One race the user rejected and one near-miss they confirmed, to show both verdict states.
@@ -298,6 +298,14 @@ class ActivitiesScreenshotTest {
     fun detailFont150() {
         val state = demoDetail()
         snap("detail", ScreenshotVariant.FONT_150) { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
+    }
+
+    /** RVP-040: the hero with a run of two paces, so the line is in its pace colours. */
+    @Test
+    fun detailPace() {
+        val layers = routeMapLayers(RouteMapTest.timedRoute(1L), 0, UnitSystem.METRIC, DEMO_VDOT)!!
+        val state = demoDetail().copy(layers = layers)
+        snap("detail_pace") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -49,6 +50,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.route.RoutePaceBand
+import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 
@@ -58,6 +60,7 @@ const val ROUTE_MAP_PLAIN_TAG = "route-map-plain"
 
 /** The route framed with a margin, clear of the back button: the first view and what re-centre returns to. */
 private val MapInsets = RouteInsets(side = 40.dp, top = 112.dp, bottom = 40.dp)
+private const val MAP_MARKERS = 12
 
 @Composable
 fun RouteMapFlow(activityId: Long, modifier: Modifier = Modifier) {
@@ -131,16 +134,18 @@ private fun RouteMapPage(
     modifier: Modifier = Modifier
 ) {
     val pace = state.paceColours && layers.segments.isNotEmpty()
+    val step = layers.markerStep(MAP_MARKERS)
+    val shown = remember(layers, step) { layers.withMarkersEvery(step) }
     val description = if (layers.markers.isEmpty()) {
         stringResource(R.string.route_map_description)
     } else {
-        pluralStringResource(R.plurals.route_map_description_markers, layers.markers.size, layers.markers.size)
+        pluralStringResource(R.plurals.route_map_description_markers, shown.markers.size, shown.markers.size)
     }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 RouteView(
-                    layers = layers,
+                    layers = shown,
                     pace = pace,
                     insets = MapInsets,
                     modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
@@ -168,7 +173,7 @@ private fun RouteMapPage(
                     }
                 }
             }
-            RouteMapControls(layers, pace, state.units, onPaceColours)
+            RouteMapControls(layers, pace, markersText(step, state.units), onPaceColours)
         }
     }
 }
@@ -178,7 +183,7 @@ private fun RouteMapPage(
 private fun RouteMapControls(
     layers: RouteMapLayers,
     pace: Boolean,
-    units: UnitSystem,
+    markers: String,
     onPaceColours: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -200,14 +205,14 @@ private fun RouteMapControls(
                 )
                 if (pace) BandKey(layers.bands)
             }
-            EndsKey(hasMarkers = layers.markers.isNotEmpty(), units = units)
+            EndsKey(if (layers.markers.isEmpty()) null else markers)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EndsKey(hasMarkers: Boolean, units: UnitSystem, modifier: Modifier = Modifier) {
+private fun EndsKey(markers: String?, modifier: Modifier = Modifier) {
     val start = StrideTheme.colors.positive
     val ink = MaterialTheme.colorScheme.onSurface
     val page = MaterialTheme.colorScheme.surface
@@ -215,14 +220,15 @@ private fun EndsKey(hasMarkers: Boolean, units: UnitSystem, modifier: Modifier =
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         KeyItem(stringResource(R.string.run_route_start)) { drawCircle(start) }
         KeyItem(stringResource(R.string.run_route_finish)) { drawFinish(center, 5.dp.toPx(), page, ink) }
-        if (hasMarkers) {
-            Text(
-                text = stringResource(if (units == UnitSystem.IMPERIAL) R.string.route_map_markers_mi else R.string.route_map_markers_km),
-                style = small,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        if (markers != null) Text(text = markers, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun markersText(step: Int, units: UnitSystem): String = when {
+    step > 1 -> stringResource(R.string.route_map_markers_step, step, Format.distanceUnit(units))
+    units == UnitSystem.IMPERIAL -> stringResource(R.string.route_map_markers_mi)
+    else -> stringResource(R.string.route_map_markers_km)
 }
 
 @Composable

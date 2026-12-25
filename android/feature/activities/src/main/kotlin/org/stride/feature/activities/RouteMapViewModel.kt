@@ -54,6 +54,15 @@ data class RouteMapLayers(
     val bands: List<RoutePaceBand> get() = RoutePaceBand.entries.filter { band -> segments.any { it.band == band } }
 }
 
+/** Steps between shown markers: numbers a runner counts in. */
+private val MARKER_STEPS = listOf(1, 2, 5, 10, 20, 50, 100)
+
+/** Every how many km (or miles) a marker is shown so that at most [max] are: a long run's would cover its line. */
+internal fun RouteMapLayers.markerStep(max: Int): Int = MARKER_STEPS.firstOrNull { markers.size / it <= max } ?: MARKER_STEPS.last()
+
+internal fun RouteMapLayers.withMarkersEvery(step: Int): RouteMapLayers =
+    if (step == 1) this else copy(markers = markers.filter { it.n % step == 0 })
+
 @Immutable
 data class RouteMapUiState(
     val isLoading: Boolean = true,

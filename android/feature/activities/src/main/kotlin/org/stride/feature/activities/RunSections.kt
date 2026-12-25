@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -152,6 +153,8 @@ internal fun ExecutionCard(execution: RunExecutionView, modifier: Modifier = Mod
 @Composable
 private fun StepRow(step: RunStepRow, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // Large text needs the whole width, so the result goes under the step's name.
+    val large = LocalDensity.current.fontScale >= LARGE_TEXT
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -165,6 +168,7 @@ private fun StepRow(step: RunStepRow, modifier: Modifier = Modifier) {
         StatusMark(step.status, 28.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = step.label, style = if (step.key) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium)
+            if (large) StepResult(step, Alignment.Start)
             val target = step.targetPaceText
             Text(
                 text = if (target == null) {
@@ -181,10 +185,15 @@ private fun StepRow(step: RunStepRow, modifier: Modifier = Modifier) {
             )
             if (extra.isNotEmpty()) Text(text = extra.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            (step.actualPaceText ?: step.actualText)?.let { Text(text = it, style = StrideTheme.numerals.row) }
-            Text(text = step.statusText, style = MaterialTheme.typography.labelMedium, color = step.status.tone.textColor())
-        }
+        if (!large) StepResult(step, Alignment.End)
+    }
+}
+
+@Composable
+private fun StepResult(step: RunStepRow, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = alignment) {
+        (step.actualPaceText ?: step.actualText)?.let { Text(text = it, style = StrideTheme.numerals.row) }
+        Text(text = step.statusText, style = MaterialTheme.typography.labelMedium, color = step.status.tone.textColor())
     }
 }
 

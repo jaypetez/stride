@@ -3,14 +3,13 @@ package org.stride.feature.activities
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -213,7 +212,8 @@ private fun RecordsList(state: RacesUiState, actions: RacesActions, modifier: Mo
     }
 }
 
-private const val LARGE_TEXT = 1.3f
+/** From this font scale on, things side by side go under each other. */
+internal const val LARGE_TEXT = 1.3f
 
 @Composable
 private fun Note(text: String, modifier: Modifier = Modifier) {
@@ -258,23 +258,35 @@ private fun ConfirmCard(race: RaceEntry, actions: RacesActions, modifier: Modifi
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val large = LocalDensity.current.fontScale >= LARGE_TEXT
+        val yes: @Composable (Modifier) -> Unit = {
             StrideButton(
                 text = stringResource(R.string.races_confirm),
                 onClick = {
                     haptics.confirm()
                     actions.onConfirm(race.activityId)
                 },
-                modifier = Modifier.weight(1f).testTag(RECORDS_CONFIRM_YES_TAG)
+                modifier = it.testTag(RECORDS_CONFIRM_YES_TAG)
             )
+        }
+        val no: @Composable (Modifier) -> Unit = {
             StrideOutlinedButton(
                 text = stringResource(R.string.races_reject),
                 onClick = {
                     haptics.tick()
                     actions.onReject(race.activityId)
                 },
-                modifier = Modifier.weight(1f).testTag(RECORDS_CONFIRM_NO_TAG)
+                modifier = it.testTag(RECORDS_CONFIRM_NO_TAG)
             )
+        }
+        if (large) {
+            yes(Modifier.fillMaxWidth())
+            no(Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                yes(Modifier.weight(1f))
+                no(Modifier.weight(1f))
+            }
         }
     }
 }
@@ -320,8 +332,8 @@ private fun recordSource(record: PersonalRecordEntry): String {
 
 @Composable
 private fun RecordBadges(row: List<PersonalRecordEntry>, columns: Int, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        row.forEach { record -> RecordBadge(record, { onOpen(record.best.activityId) }, Modifier.weight(1f).fillMaxHeight()) }
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        row.forEach { record -> RecordBadge(record, { onOpen(record.best.activityId) }, Modifier.weight(1f)) }
         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
@@ -355,12 +367,18 @@ private fun RecordBadge(record: PersonalRecordEntry, onClick: () -> Unit, modifi
             modifier = Modifier.shrinkToFit()
         )
         Text(text = Format.shortDate(record.best.date), style = MaterialTheme.typography.bodySmall, color = muted)
-        Text(
-            text = stringResource(if (record.best.isRace) R.string.races_record_race else R.string.races_record_segment),
-            style = MaterialTheme.typography.bodySmall,
-            color = muted
-        )
-        if (record.isNew) LeanTag(stringResource(R.string.races_record_new), Modifier.padding(top = 4.dp))
+        // The same height with and without the tag, so two badges side by side stay level.
+        Box(modifier = Modifier.heightIn(min = 26.dp), contentAlignment = Alignment.CenterStart) {
+            if (record.isNew) {
+                LeanTag(stringResource(R.string.races_record_new))
+            } else {
+                Text(
+                    text = stringResource(if (record.best.isRace) R.string.races_record_race else R.string.races_record_segment),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = muted
+                )
+            }
+        }
     }
 }
 

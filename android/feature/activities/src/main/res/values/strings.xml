@@ -123,6 +123,7 @@
     <string name="route_map_plain">Plain line</string>
     <string name="route_map_markers_km">Markers every kilometre</string>
     <string name="route_map_markers_mi">Markers every mile</string>
+    <string name="route_map_markers_step">Markers every %1$d %2$s</string>
     <string name="route_map_no_pace">Pace colours need a run recorded with time and distance, and a training pace (VDOT).</string>
     <string name="route_map_recentre">Re-centre on the route</string>
     <string name="route_map_north">Compass: turn the map back to north</string>

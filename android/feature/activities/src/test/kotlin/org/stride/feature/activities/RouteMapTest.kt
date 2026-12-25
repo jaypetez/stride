@@ -90,6 +90,16 @@ class RouteMapTest {
     }
 
     @Test
+    fun `a long run shows every second or fifth marker, so they never cover the line`() {
+        val layers = assertNotNull(routeMapLayers(timedRoute(1L), 0, UnitSystem.METRIC, 50.0))
+        assertEquals(1, layers.markerStep(12))
+        assertEquals(layers, layers.withMarkersEvery(1))
+        val step = layers.markerStep(5)
+        assertEquals(2, step)
+        assertEquals(listOf(2, 4, 6, 8, 10), layers.withMarkersEvery(step).markers.map { it.n })
+    }
+
+    @Test
     fun `thumbnails are core's trimmed route simplified to a few points`() {
         val full = Polyline.route(DEMO_ROUTE_POLYLINE)!!
         val thumb = assertNotNull(thumbnailRoute(DEMO_ROUTE_POLYLINE, 0))

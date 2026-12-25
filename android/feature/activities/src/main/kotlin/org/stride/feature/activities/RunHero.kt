@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -92,6 +93,7 @@ internal fun RouteHero(
     tiles: Boolean = RouteMapTiles.available
 ) {
     val page = MaterialTheme.colorScheme.background
+    val shown = remember(layers) { layers.withMarkersEvery(layers.markerStep(HERO_MARKERS)) }
     val still = StrideTheme.motion.isReduced
     val description = stringResource(R.string.run_route_description)
     val open = stringResource(R.string.run_route_open_map_action)
@@ -104,8 +106,9 @@ internal fun RouteHero(
                 .strideSharedElement(routeElementKey(detail.activity.id))
         ) {
             RouteView(
-                layers = layers,
-                pace = layers.segments.isNotEmpty(),
+                layers = shown,
+                // A run in one band has nothing to compare, so its line glows in the brand's colours instead.
+                pace = layers.bands.size > 1,
                 insets = HeroInsets,
                 modifier = Modifier.fillMaxSize(),
                 tiles = tiles,
@@ -131,7 +134,7 @@ internal fun RouteHero(
                 .fillMaxWidth()
                 .padding(top = MAP_HEIGHT - MAP_OVERLAP)
                 .drawBehind { drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), endY = FADE.toPx())) }
-                .padding(start = 20.dp, end = 20.dp, top = FADE)
+                .padding(start = 16.dp, end = 16.dp, top = FADE)
         ) {
             HeroText(state, detail)
         }
@@ -139,6 +142,7 @@ internal fun RouteHero(
 }
 
 private val FADE = 72.dp
+private const val HERO_MARKERS = 5
 
 /** The shared element of a run's route: the list's thumbnail grows into the page's map. */
 internal fun routeElementKey(activityId: Long): String = "run/$activityId/route"

@@ -199,7 +199,7 @@ private fun EffortChoice(value: Int, selected: Boolean, onClick: () -> Unit, mod
         modifier = modifier
             .heightIn(min = 52.dp)
             .clip(MaterialTheme.shapes.small)
-            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHighest)
+            .background(if (selected) scheme.primary else scheme.surfaceContainerHighest)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = "$value, $word" }
             .testTag(runFeelEffortTag(value)),
@@ -208,7 +208,7 @@ private fun EffortChoice(value: Int, selected: Boolean, onClick: () -> Unit, mod
         Text(
             text = value.toString(),
             style = StrideTheme.numerals.stat,
-            color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+            color = if (selected) scheme.onPrimary else scheme.onSurface,
             modifier = Modifier.clearAndSetSemantics {}
         )
     }
