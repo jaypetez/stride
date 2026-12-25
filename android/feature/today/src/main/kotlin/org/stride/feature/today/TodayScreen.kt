@@ -208,7 +208,6 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onDismiss = { adjusting = false },
                     onOpenSession = { actions.onOpenSession(content.answer.date, session.index) },
                     onCheckIn = { actions.onCheckInOpen(true) },
-            ranToday = content.ranToday,
                     onEditPlan = actions.onEditPlan
                 )
             }
@@ -230,7 +229,8 @@ private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> U
             onOpenRun = actions.onOpenRun,
             onOpenPlan = actions.onOpenPlan,
             onAdjust = onAdjust,
-            onCheckIn = { actions.onCheckInOpen(true) }
+            onCheckIn = { actions.onCheckInOpen(true) },
+            ranToday = content.ranToday
         )
     )
 }
