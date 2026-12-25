@@ -21,28 +21,27 @@ tags:
     timeout: 20000
 
 # No onboarding: the link brings its own set-up athlete. The plan is saved last,
-# so its card on Today means everything is loaded.
+# so "Delete plan" on the Plan tab means everything is loaded.
 - openLink: "stride://debug/demo/loaded"
 - extendedWaitUntil:
     visible: "Exit demo"
     timeout: 30000
-- scrollUntilVisible:
-    element: "Today.s plan"
-    timeout: 180000
-- extendedWaitUntil:
-    visible: "Today: .*"
-    timeout: 60000
-- takeScreenshot: loaded-today-plan
 - tapOn: "Plan tab"
 - extendedWaitUntil:
-    visible: "Training plan"
-    timeout: 15000
+    visible: "Delete plan"
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: loaded-plan
 - scrollUntilVisible:
     element: "Week 12.*"
     timeout: 60000
 - takeScreenshot: loaded-plan-week
+
+- tapOn: "Today tab"
+- scrollUntilVisible:
+    element: "Today: .*"
+    timeout: 60000
+- takeScreenshot: loaded-today-plan
 
 - tapOn: "Progress tab"
 - extendedWaitUntil:
