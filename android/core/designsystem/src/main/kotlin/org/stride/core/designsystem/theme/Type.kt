@@ -91,8 +91,8 @@ private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    // Without this a line height below the font's own is ignored on a single line.
-    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    // Tight: a line height below the font's own is otherwise ignored on a single line.
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Tight),
     fontFeatureSettings = TABULAR,
     textDirection = TextDirection.ContentOrLtr
 )
