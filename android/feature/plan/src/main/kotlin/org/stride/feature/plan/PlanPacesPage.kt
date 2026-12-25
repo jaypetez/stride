@@ -216,7 +216,7 @@ private fun HeatCard(state: PlanPacesUiState, actions: PaceActions) {
         ) {
             Icon(StrideIcon.Thermometer.vector, contentDescription = null, modifier = Modifier.size(24.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.plan_heat_title), style = MaterialTheme.typography.titleSmall)
+                Text(text = isolated(stringResource(R.string.plan_heat_title)), style = MaterialTheme.typography.titleSmall)
                 MutedText(stringResource(R.string.plan_heat_text))
             }
             Switch(checked = on, onCheckedChange = null)
