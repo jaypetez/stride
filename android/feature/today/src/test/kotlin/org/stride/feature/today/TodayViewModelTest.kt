@@ -144,7 +144,7 @@ class TodayViewModelTest {
             awaitUntil { it.content?.strength != null }
             vm.checkIn(CheckInSymptom.SYSTEMIC)
             awaitUntil { it.content != null && it.content.strength == null }
-            vm.checkIn(CheckInSymptom.NONE)
+            vm.deleteCheckIn()
             awaitUntil { it.content?.strength != null }
             vm.checkIn(CheckInSymptom.CARDIAC)
             awaitUntil { it.content?.halted == true && it.content.strength == null }
@@ -175,7 +175,7 @@ class TodayViewModelTest {
         }
     }
 
-    /** A red flag in the note stops everything, with a plan and without one, until the athlete checks in again. */
+    /** A red flag in the note stops everything, with a plan and without one, until a clinician has cleared the athlete. */
     @Test
     fun aRedFlagInThePainNoteHaltsWithAndWithoutAPlan() = runTest {
         for ((i, withPlan) in listOf(true, false).withIndex()) {
@@ -194,6 +194,8 @@ class TodayViewModelTest {
                 if (withPlan) {
                     assertTrue(assertNotNull(fx.adaptation.state.first()?.today).halted, "the plan, the widget and the coach stop too")
                     vm.checkIn(CheckInSymptom.NONE)
+                    assertTrue(fx.settled().hold.stopped, "feeling fine is not clearance")
+                    vm.confirmCleared()
                     awaitUntil { it.content?.answer?.session != null }
                 }
                 cancelAndIgnoreRemainingEvents()
@@ -302,6 +304,43 @@ class TodayViewModelTest {
             assertTrue(answer.others.isEmpty())
             assertTrue(answer.messages.any { it.contains("clinician") })
             assertNull(state.content?.race?.goalTimeText)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1134: feeling fine does not end a cardiac stop; clearance, or taking a slip back, does. */
+    @Test
+    fun aStopEndsOnlyWithClearanceOrAsAMistake() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            assertTrue(awaitUntil { it.content?.halted == true && it.hold.canTakeBack }.hold.stopped)
+            vm.checkIn(CheckInSymptom.NONE)
+            vm.deleteCheckIn()
+            assertTrue(fx.settled().hold.stopped, "still stopped")
+            vm.takeBackCheckIn()
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.content?.halted == true }
+            vm.confirmCleared()
+            val cleared = awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            assertNull(cleared.hold.hold)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A check-in before the first sync stops training too: Today says so instead of "no runs yet". */
+    @Test
+    fun aStopIsShownWithoutAnyData() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertNull(awaitLoaded().content)
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            assertTrue(awaitUntil { it.content?.halted == true && it.hold.stopped }.hold.canTakeBack)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -159,8 +159,8 @@ fun PlanProgress.withTodaysRun(data: TodayData): PlanProgress {
 
 private fun suggestion(data: TodayData, change: SessionChange?, imperial: Boolean): TodayAnswer {
     // What the check-in allows today, said beside whatever stays; what it rules out is never named.
-    val rule = data.illness.rule()?.let { data.plan?.reasons?.firstOrNull() ?: it }
-    val next = data.nextWorkout?.takeIf(data.illness::allows)
+    val rule = data.illness.rule(data.checkInPhase)?.let { data.plan?.reasons?.firstOrNull() ?: it }
+    val next = data.nextWorkout?.takeIf { data.illness.allows(it, data.checkInPhase) }
     val said = change ?: rule?.let {
         when {
             next == null -> SessionChange(SessionChangeKind.REST, NO_RUN, it)

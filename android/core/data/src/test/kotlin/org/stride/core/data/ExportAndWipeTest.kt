@@ -32,8 +32,11 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.SavedCheckInStore
+import org.stride.core.data.plan.checkInDataStore
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
@@ -48,11 +51,13 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.export.DataExport
 import org.stride.core.shared.export.StrideExport
 import org.stride.core.shared.morning.MorningReport
+import org.stride.core.shared.today.CheckInAnswer
 
 /** Settings → Export (no key material, everything else present) and Delete all data (MVP-021). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -202,6 +207,10 @@ class ExportAndWipeTest {
         env.holder.db.fuelDao().upsertChecklistItem(RaceChecklistEntity("2026-06-07", "bib", doneAt = "2026-06-06T08:00:00Z"))
         val morning = FakeMorning()
         var cleaned = 0
+        val checkInFile = checkInDataStore(backgroundScope) { File(tmp.root, "checkin.preferences_pb") }
+        val checkIns = SavedCheckInStore(checkInFile)
+        checkIns.write(CARDIAC, demo = false)
+        checkIns.write(CARDIAC, demo = true)
         RoomDataEraser(
             env.context,
             env.holder,
@@ -214,8 +223,12 @@ class ExportAndWipeTest {
             plans,
             env.lock,
             dispatcher,
+            checkIns,
             setOf(LocalDataCleaner { cleaned++ })
         ).wipeEverything()
+        assertEquals(KeptCheckIn.None, checkIns.kept(demo = false).first())
+        assertEquals(KeptCheckIn.None, checkIns.kept(demo = true).first())
+        assertTrue(checkInFile.data.first().asMap().isEmpty(), "the runner's health answers are gone")
         assertEquals(1, cleaned, "data other modules own goes too")
         kotlin.test.assertNull(plans.plan.first())
         assertTrue(planStore.data.first().asMap().isEmpty(), "nor a kept copy of an unreadable plan")
@@ -324,6 +337,8 @@ class ExportAndWipeTest {
         val strengthLogs = env.db.strengthDao().allLogs()
         assertTrue(strengthLogs.isNotEmpty())
 
+        val checkIns = SavedCheckInStore(checkInDataStore(backgroundScope) { File(tmp.root, "checkin.preferences_pb") })
+        checkIns.write(CARDIAC, demo = false)
         val health = FakeHealthScheduling()
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
@@ -345,13 +360,15 @@ class ExportAndWipeTest {
                 dispatcher
             ),
             env.lock,
-            dispatcher
+            dispatcher,
+            checkIns
         ).clearSyncedData()
 
         assertEquals(0, env.db.activityDao().count())
         // RVP: the athlete's own strength preferences and log are not synced data.
         assertEquals(strength, env.db.strengthDao().preferences())
         assertEquals(strengthLogs, env.db.strengthDao().allLogs())
+        assertEquals(CARDIAC, checkIns.kept(demo = false).first(), "the user typed it")
         // INTEG-015: while Health Connect is on, its data is read again from the start.
         assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))
         assertEquals(1, health.now)
@@ -359,6 +376,7 @@ class ExportAndWipeTest {
     }
 
     private companion object {
+        val CARDIAC = KeptCheckIn.Answer(CheckInAnswer(IllnessKind.CARDIAC, "2026-11-01", "2026-11-01"))
         const val GARMIN_KEY = "GARMIN-PERSONAL-KEY-0123456789"
         const val TOKEN = "eyJhbGciOiJIUzI1NiJ9.ACCESS-TOKEN.sig"
         const val ANTHROPIC_KEY = "sk-ant-api03-SECRET-KEY"

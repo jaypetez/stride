@@ -1,5 +1,10 @@
 package org.stride.feature.today
 
+import org.stride.core.ui.checkin.CheckInHoldActions
+import org.stride.core.ui.checkin.CheckInHoldCard
+import org.stride.core.ui.checkin.CheckInHeld
+import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.science.strength.StrengthTiming
 import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.data.strength.StrengthToday
@@ -89,6 +94,9 @@ class TodayActions(
     val onConnect: () -> Unit = {},
     val onCheckInOpen: (Boolean) -> Unit = {},
     val onCheckIn: (CheckInSymptom) -> Unit = {},
+    val onTakeBack: () -> Unit = {},
+    val onCleared: () -> Unit = {},
+    val onDeleteCheckIn: () -> Unit = {},
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
     val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
@@ -116,6 +124,9 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onConnect = { navigator.navigate(ConnectGarminRoute) },
             onCheckInOpen = viewModel::setCheckInOpen,
             onCheckIn = viewModel::checkIn,
+            onTakeBack = viewModel::takeBackCheckIn,
+            onCleared = viewModel::confirmCleared,
+            onDeleteCheckIn = viewModel::deleteCheckIn,
             onPain = viewModel::checkInPain,
             onApplyPain = viewModel::applyPain,
             onSelfReport = viewModel::saveSelfReport
@@ -183,6 +194,7 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
 
                         content == null -> {
                             syncItem(state, actions)
+                            holdItem(state.hold, actions)
                             item(key = "empty") {
                                 EmptyState(
                                     title = stringResource(R.string.today_empty_title),
@@ -193,7 +205,10 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                             }
                         }
 
-                        content.halted -> item(key = "hero") { Hero(content, actions, onAdjust = {}) }
+                        content.halted -> {
+                            item(key = "hero") { Hero(content, state.hold, actions, onAdjust = {}) }
+                            holdItem(state.hold, actions)
+                        }
 
                         else -> todayItems(state, content, actions, onAdjust = { adjusting = true })
                     }
@@ -210,7 +225,10 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onPain = actions.onPain,
                     onApplyPain = actions.onApplyPain,
                     onSelfReport = actions.onSelfReport
-                )
+                ),
+                hold = state.hold.hold?.let { kept ->
+                    CheckInHeld(stopped = kept.phase == CheckInPhase.STOPPED) { HoldCard(state.hold, actions) }
+                }
             )
             val session = content?.answer?.session?.takeIf { !content.halted }
             if (adjusting && content != null && session != null) {
@@ -229,8 +247,26 @@ private fun LazyListScope.syncItem(state: TodayUiState, actions: TodayActions) {
     item(key = "sync") { SyncStatus(state.sync, onConnect = actions.onConnect) }
 }
 
+/** The check-in that still counts: what is paused, why, since when, and how it ends. The unreadable one is the hero itself. */
+private fun LazyListScope.holdItem(hold: CheckInHoldState, actions: TodayActions) {
+    if (hold.hold != null) item(key = "hold") { HoldCard(hold, actions) }
+}
+
 @Composable
-private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> Unit) {
+private fun HoldCard(hold: CheckInHoldState, actions: TodayActions) = CheckInHoldCard(
+    hold = hold.hold,
+    unreadable = false,
+    canTakeBack = hold.canTakeBack,
+    actions = CheckInHoldActions(
+        onCleared = actions.onCleared,
+        onTakeBack = actions.onTakeBack,
+        onDelete = actions.onDeleteCheckIn,
+        onCheckIn = { actions.onCheckInOpen(true) }
+    )
+)
+
+@Composable
+private fun Hero(content: TodayContent, hold: CheckInHoldState, actions: TodayActions, onAdjust: () -> Unit) {
     val session = content.answer.session
     if (content.askIfDone && session != null) {
         RanTodayHero(session, runDistance = content.screen.lastRun?.distance, onAnswer = actions.onRunReplacedSession)
@@ -244,8 +280,9 @@ private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> U
             onOpenRun = actions.onOpenRun,
             onOpenPlan = actions.onOpenPlan,
             onAdjust = onAdjust,
-            onCheckIn = { actions.onCheckInOpen(true) },
-            ranToday = content.ranToday
+            ranToday = content.ranToday,
+            unreadable = hold.unreadable,
+            onCheckInAgain = { actions.onCheckInOpen(true) }.takeIf { hold.hold == null }
         )
     )
 }
@@ -262,7 +299,8 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
             ) {}
         }
     }
-    item(key = "hero") { Hero(content, actions, onAdjust) }
+    item(key = "hero") { Hero(content, state.hold, actions, onAdjust) }
+    holdItem(state.hold, actions)
     item(key = "readiness") { ReadyCard(content.readiness, onOpen = actions.onOpenReadiness) }
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
     content.strength?.let { s -> item(key = "strength") { StrengthTile(s, onOpen = { actions.onOpenStrength(s.session.id) }) } }

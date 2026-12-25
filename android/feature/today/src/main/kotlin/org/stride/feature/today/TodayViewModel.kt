@@ -49,8 +49,9 @@ class TodayViewModel @Inject constructor(
     private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
-        val content = combine(today.observe(), strengthToday()) { now, strength -> now.settings to todayContent(now, strength) }
-        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (settings, content), progress, c, p, failed ->
+        val content = combine(today.observe(), strengthToday()) { now, strength -> now to todayContent(now, strength) }
+        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (now, content), progress, c, p, failed ->
+            val settings = now.settings
             TodayUiState(
                 isLoading = false,
                 content = content,
@@ -60,6 +61,7 @@ class TodayViewModel @Inject constructor(
                 units = settings.unitSystem,
                 demoMode = settings.demoMode,
                 checkIn = c,
+                hold = now.hold,
                 pain = p,
                 selfReportFailed = failed
             )
@@ -86,14 +88,36 @@ class TodayViewModel @Inject constructor(
     }
 
     /**
-     * PLAN-064: the illness check-in. Read-only: today's session follows the illness rules on this screen and the plan
-     * screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
+     * PLAN-064: the illness check-in. It never changes the plan: today's session follows the illness rules on this screen and
+     * the plan screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
      */
     fun checkIn(symptom: CheckInSymptom) {
         viewModelScope.launch {
             checkIn.update { it.copy(running = true, selected = symptom) }
             val outcome = runCatching { today.checkIn(symptom) }.getOrNull()
             checkIn.update { it.copy(running = false, outcome = outcome, failed = outcome == null) }
+        }
+    }
+
+    /** "I tapped this by mistake": what was kept before the last answer is back. */
+    fun takeBackCheckIn() = changeHold(stayOpen = true) { today.takeBackCheckIn() }
+
+    /** Confirmed in the card's own question: a clinician has cleared the runner. */
+    fun confirmCleared() = changeHold { today.confirmCleared() }
+
+    fun deleteCheckIn() = changeHold { today.deleteCheckIn() }
+
+    @Suppress("TooGenericExceptionCaught") // the hold stays, on screen too; cancellation is rethrown
+    private fun changeHold(stayOpen: Boolean = false, change: suspend () -> Boolean) {
+        viewModelScope.launch {
+            try {
+                // The sheet's last answer no longer holds; after a slip the right one can be given at once.
+                if (change()) setCheckInOpen(stayOpen && checkIn.value.open)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the check-in was not changed", e)
+            }
         }
     }
 

@@ -1,5 +1,7 @@
 package org.stride.core.ui.checkin
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +72,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Your answer is saved on this phone only", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -162,5 +164,30 @@ class CheckInSheetTest {
         open = true
         compose.waitForIdle()
         compose.onNodeWithText("How do you feel today?").assertIsDisplayed()
+    }
+
+    /** While a cardiac stop holds the sheet offers no answer that could seem to end it. */
+    @Test
+    fun aHeldStopLeavesNoAnswers() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = true) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(0)
+        compose.onAllNodesWithTag(TestTags.checkInOption(CheckInSymptom.NONE.name)).assertCountEquals(0)
+    }
+
+    /** A milder hold is explained above the question. */
+    @Test
+    fun aMilderHoldKeepsTheQuestion() {
+        compose.setContent {
+            StrideTheme {
+                Surface { CheckInContent(CheckInState(open = true), {}, {}, hold = CheckInHeld(stopped = false) { Text("held") }) }
+            }
+        }
+        compose.onNodeWithText("held").assertIsDisplayed()
+        compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(1)
     }
 }

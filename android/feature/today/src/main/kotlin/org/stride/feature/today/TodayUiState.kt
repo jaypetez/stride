@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.data.strength.StrengthToday
 import androidx.compose.runtime.Immutable
@@ -37,7 +38,9 @@ data class TodayUiState(
     /** The pain part of the check-in sheet. */
     val pain: PainState = PainState(),
     /** The self-report could not be saved. */
-    val selfReportFailed: Boolean = false
+    val selfReportFailed: Boolean = false,
+    /** The check-in that still counts, with data or without. */
+    val hold: CheckInHoldState = CheckInHoldState()
 ) {
     val isRefreshing: Boolean get() = sync is SyncProgress.Running
 }
@@ -73,8 +76,9 @@ data class TodayContent(
 /** Today's content; null when there is nothing to show yet. */
 internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): TodayContent? {
     val data = now.data
-    if (data.isEmpty) return null
     val halted = now.answer.kind == TodayAnswerKind.HALTED
+    // A stop is shown even before there is any run.
+    if (data.isEmpty && !halted) return null
     // The demo season is not the athlete's: their own race would be out of place in it.
     val profileGoal = now.settings.profile.raceGoal.takeIf { !now.settings.demoMode }
     val lastRunId = data.lastRun?.activity?.id?.toString()

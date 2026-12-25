@@ -86,6 +86,6 @@ class RepositoryCoachFactsSource @Inject constructor(
         val plan = plans.plan.first() ?: return null
         val today = clock.today().toString()
         val resolution = coachVdot(recomputer, plans, today)
-        return buildPlanFacts(plan, today, prefs.current().unitSystem, resolution, adapted = todayView())
+        return buildPlanFacts(plan, today, prefs.current().unitSystem, resolution, adapted = todayView()?.withoutHealthAnswer())
     }
 }

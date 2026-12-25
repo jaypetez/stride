@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import org.stride.core.ui.R as CoreUiR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +33,10 @@ internal class TodayHeroActions(
     val onOpenRun: (Long) -> Unit = {},
     val onOpenPlan: () -> Unit = {},
     val onAdjust: () -> Unit = {},
-    val onCheckIn: () -> Unit = {},
+    /** Checking in from the stop; null while the hold's own card says how it ends. */
+    val onCheckInAgain: (() -> Unit)? = null,
+    /** The stop is there because the saved check-in could not be read. */
+    val unreadable: Boolean = false,
     /** The runner has run today: a suggestion is for the next run. */
     val ranToday: Boolean = false
 )
@@ -43,7 +47,7 @@ internal fun TodayHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHero
     val tagged = modifier.testTag(TestTags.TODAY_SESSION)
     val session = answer.session
     when {
-        answer.kind == TodayAnswerKind.HALTED -> StopHero(answer.messages, actions.onCheckIn, tagged)
+        answer.kind == TodayAnswerKind.HALTED -> StopHero(answer.messages, actions, tagged)
 
         answer.kind == TodayAnswerKind.WAITING -> StrideHero(
             modifier = tagged,
@@ -238,23 +242,31 @@ private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroAc
     )
 }
 
-/** The safety stop: the message and nothing to run. Checking in again is the only way on. */
+/** The safety stop: the message and nothing to run. A kept check-in is ended on its own card, never by a new answer. */
 @Composable
-private fun StopHero(messages: List<String>, onCheckIn: () -> Unit, modifier: Modifier = Modifier) {
+private fun StopHero(messages: List<String>, actions: TodayHeroActions, modifier: Modifier = Modifier) {
     StrideHero(
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
         tone = HeroTone.Stop,
         tag = stringResource(R.string.today_tag_stop),
-        title = stringResource(org.stride.core.ui.R.string.checkin_stop_title),
-        actions = {
-            HeroButton(
-                stringResource(R.string.today_check_in_again),
-                onClick = onCheckIn,
-                quiet = true,
-                modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
-            )
+        title = stringResource(
+            if (actions.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title
+        ),
+        actions = actions.onCheckInAgain?.let { again ->
+            {
+                HeroButton(
+                    stringResource(R.string.today_check_in_again),
+                    onClick = again,
+                    quiet = true,
+                    modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
+                )
+            }
         },
-        content = { messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) } }
+        content = {
+            // The unreadable one also says which answer to give again.
+            val said = if (actions.unreadable) listOf(stringResource(CoreUiR.string.checkin_hold_unreadable)) else messages
+            said.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+        }
     )
 }
 

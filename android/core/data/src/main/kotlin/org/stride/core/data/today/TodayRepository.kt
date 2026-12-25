@@ -1,5 +1,7 @@
 package org.stride.core.data.today
 
+import org.stride.core.shared.today.unreadableToday
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.shared.today.runMayReplaceSession
 import org.stride.core.shared.today.withTodaysRun
@@ -59,6 +61,8 @@ data class TodaySnapshot(
     val saved: SavedPlan,
     val progress: PlanProgress?,
     val settings: UserSettings,
+    /** The check-in that still counts: what it pauses, and how it ends. */
+    val hold: CheckInHoldState,
     /** A run today is not matched to the plan: ask whether it replaced [answer]'s session before offering that. */
     val askIfDone: Boolean,
     private val adaptedPlan: TrainingPlan?,
@@ -96,7 +100,7 @@ class TodayRepository @Inject constructor(
         val today: TodayAdaptation?,
         val progress: PlanProgress?,
         val pain: PainDraft?,
-        val illness: IllnessKind
+        val hold: CheckInHoldState
     )
 
     // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
@@ -123,7 +127,7 @@ class TodayRepository @Inject constructor(
     }
 
     private val planNow: Flow<PlanNow> =
-        combine(plans.saved, adaptedToday, progress.progress, pain, adaptation.illness, ::PlanNow)
+        combine(plans.saved, adaptedToday, progress.progress, pain, adaptation.hold, ::PlanNow)
 
     /** Today, again whenever the data, the plan, a check-in, the settings or the date changes. */
     fun observe(): Flow<TodaySnapshot> = combine(
@@ -133,10 +137,15 @@ class TodayRepository @Inject constructor(
         combine(prefs.settings, prefs.stillToDoFor, ::Pair),
         planNow
     ) { insight, all, latest, (settings, stillToDoFor), plan ->
-        val today = insight.after(plan.illness)
+        val illness = plan.hold.illness
+        val phase = plan.hold.hold?.phase
+        val today = insight.after(illness, phase)
         val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
-        val data = today.toTodayData(adapted, latest, plan.illness).copy(
+        val view = today.toTodayData(adapted, latest, illness)
+        val data = view.copy(
+            checkInPhase = phase,
+            plan = if (plan.hold.unreadable) unreadableToday(today.today) else view.plan,
             // Unlike the widget and the morning report, Today says what the check-in still allows, and why.
             nextWorkout = today.nextWorkout,
             isEmpty = all.isEmpty() && today.form == null,
@@ -155,6 +164,7 @@ class TodayRepository @Inject constructor(
             saved = plan.saved,
             progress = done,
             settings = settings,
+            hold = plan.hold,
             askIfDone = runMayReplaceSession(data, answer, plan.progress, stillToDoFor),
             adaptedPlan = adapted?.plan,
             painPlan = plan.pain?.next?.plan
@@ -172,8 +182,19 @@ class TodayRepository @Inject constructor(
         }
     }
 
-    /** The illness check-in (PLAN-064). It holds with a plan or without. */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: checkInWithoutPlan(symptom)
+    /** The illness check-in (PLAN-064). It holds with a plan or without, and "I feel fine" does not end a stop or a fever. */
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: adaptation.hold.first().let { kept ->
+        checkInWithoutPlan(CheckInSymptom.valueOf(kept.illness.name), kept.hold?.phase)
+    }
+
+    /** "I tapped this by mistake", right after answering. */
+    suspend fun takeBackCheckIn(): Boolean = adaptation.takeBackCheckIn()
+
+    /** The runner confirmed that a clinician has cleared them: the only end of a cardiac stop. */
+    suspend fun confirmCleared(): Boolean = adaptation.confirmClearedByClinician()
+
+    /** Forgets the saved answer; never a cardiac one. */
+    suspend fun deleteCheckIn(): Boolean = adaptation.deleteCheckIn()
 
     /**
      * The pain check-in: today's answer follows it at once ([answerAfterPain]), and the draft holds the eased plan to

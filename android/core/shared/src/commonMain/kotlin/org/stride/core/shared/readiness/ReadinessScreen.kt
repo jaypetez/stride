@@ -121,7 +121,8 @@ fun readinessScreen(
 ): ReadinessScreenModel {
     val date = DateKeys.toDateKey(input.asOf)
     val current = adaptation?.takeIf { it.date == date }
-    val illness = current?.illness?.takeIf { it != IllnessKind.NONE } ?: input.illness
+    // The input follows the check-in's hold day by day; the plan's view only names the illness.
+    val illness = input.illness.takeIf { it != IllnessKind.NONE } ?: current?.illness ?: IllnessKind.NONE
     val r = readinessV2(input.copy(illness = illness))
     return ReadinessScreenModel(
         date = date,

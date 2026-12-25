@@ -78,7 +78,7 @@ class PlanCheckInReplanTest {
         assertTrue(outcome.today.isEmpty(), "no plan once halted")
         assertTrue(outcome.changes.isEmpty())
         assertTrue(outcome.reasons.any { it.contains("clinician") }, outcome.reasons.toString())
-        assertEquals(before, env.plans.current(), "a check-in is never saved")
+        assertEquals(before, env.plans.current(), "a check-in never changes the plan")
         assertEquals(plan, env.plans.current()?.plan)
         // The plan screen and Today read the halted view from the shared state.
         assertTrue(assertNotNull(env.adaptation.state.first()?.today).halted)
@@ -95,14 +95,16 @@ class PlanCheckInReplanTest {
         assertTrue(outcome.changes.isNotEmpty())
         assertTrue(outcome.changes.all { it.date >= "2026-11-11" }, "only today on changes")
         assertTrue(outcome.reasons.first().startsWith("Fever, chest"), outcome.reasons.toString())
-        assertEquals(plan, env.plans.current()?.plan, "a check-in is never saved")
+        assertEquals(plan, env.plans.current()?.plan, "a check-in never changes the plan")
         val view = assertNotNull(env.adaptation.state.first()?.today)
         assertEquals(IllnessKind.SYSTEMIC, view.illness)
         assertTrue(neverAddsLoad(plan, assertNotNull(view.plan), env.progress.progress.first(), "2026-11-11"))
 
-        // "I feel fine" puts today's view back to the plan.
+        // "I feel fine" does not end a fever's recovery days; taking a mistaken answer back does.
         val fine = assertNotNull(env.adaptation.checkIn(CheckInSymptom.NONE))
-        assertTrue(fine.changes.isEmpty(), fine.changes.toString())
+        assertTrue(fine.today.isEmpty(), fine.today.toString())
+        assertTrue(env.adaptation.takeBackCheckIn())
+        assertEquals(IllnessKind.NONE, env.adaptation.state.first()?.today?.illness)
     }
 
     @Test

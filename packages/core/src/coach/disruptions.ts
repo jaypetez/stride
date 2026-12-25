@@ -1786,6 +1786,9 @@ export interface TodayAdaptationInput extends GapOptions {
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
   /** The athlete's note (illness via the safety layer). */
   note?: string;
+  /** A kept check-in's spell (`checkInHold`): the illness days count from these dates, not from `asOf`. */
+  sickSince?: string;
+  symptomFreeSince?: string;
   /** Readiness by date for this week up to today. */
   readiness: Readonly<Record<string, DayReadiness>>;
   /**

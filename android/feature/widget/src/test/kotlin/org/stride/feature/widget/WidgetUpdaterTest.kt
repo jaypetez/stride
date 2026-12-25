@@ -152,8 +152,8 @@ class WidgetUpdaterTest {
         env.adaptation.afterSync()
         env.assertResting(env.source().snapshot(), "after a sync")
 
-        env.adaptation.checkIn(CheckInSymptom.NONE)
-        assertEquals(TodayWidgetKind.SESSION, env.source().snapshot()?.kind, "feeling fine again")
+        assertTrue(env.adaptation.deleteCheckIn())
+        assertEquals(TodayWidgetKind.SESSION, env.source().snapshot()?.kind, "the answer is deleted")
     }
 
     /** Moves the clock to the plan's first day with a session: on a rest day nothing would have to change. */

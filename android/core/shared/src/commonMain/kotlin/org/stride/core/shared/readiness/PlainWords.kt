@@ -21,3 +21,11 @@ fun ReadinessScreenModel.inPlainWords(sessions: List<WorkoutSuggestion>): Readin
     }
     return copy(change = change.copy(sentence = sentence, planned = planned, today = today))
 }
+
+/** The easy days after a fever: the runner is neither ill nor has a cold. */
+fun ReadinessScreenModel.whileRecovering(): ReadinessScreenModel {
+    val ill = headline
+    return copy(headline = RECOVERING, reasons = reasons.map { if (it == ill) RECOVERING else it })
+}
+
+private const val RECOVERING = "You are getting over an illness. Easy running at most today."

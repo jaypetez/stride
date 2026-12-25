@@ -1,5 +1,8 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.today.unreadableToday
+import org.stride.core.data.plan.CheckInHoldState
+import java.time.temporal.ChronoUnit
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -162,6 +165,45 @@ class TodayScreenshotTest {
             adaptation.checkIn(CheckInSymptom.CARDIAC)
         }
     )
+
+    @Test
+    @Config(qualifiers = TALLER)
+    fun haltedFont200() = today("halted", state { stopped() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    fun haltedRtl() = today("halted", state { stopped() }, ScreenshotVariant.RTL)
+
+    private suspend fun DemoDataFixture.stopped() {
+        openPlanDay(::isQuality)
+        adaptation.checkIn(CheckInSymptom.CARDIAC)
+    }
+
+    /** A saved answer that cannot be read stops training until the runner answers again. */
+    @Test
+    fun unreadable() {
+        val s = state { stopped() }
+        val content = checkNotNull(s.content)
+        val answer = content.answer.copy(messages = unreadableToday(content.answer.date).reasons)
+        today("checkin_unreadable", s.copy(content = content.copy(answer = answer), hold = CheckInHoldState(unreadable = true)))
+    }
+
+    /** A fever's rest days, then its easy ones. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun fever() = today("fever_rest", state { fever(daysAgo = 0) })
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun recovering() = today("fever_easy", state { fever(daysAgo = 2) })
+
+    private suspend fun DemoDataFixture.fever(daysAgo: Long) {
+        openPlanDay(::isQuality)
+        val now = clock.instant
+        clock.instant = now.minus(daysAgo, ChronoUnit.DAYS)
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        clock.instant = now
+        adaptation.todayView()
+    }
 
     @Test
     fun waiting() = today("waiting", answered(TodayAnswerKind.WAITING) { TodayAnswer(TodayAnswerKind.WAITING, it.date) })

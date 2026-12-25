@@ -41,7 +41,7 @@ class TodayScreenTest {
         compose.setContent { StrideTheme { TodayScreen(state = state, actions = actions) } }
 
     @Test
-    fun aHaltShowsOnlyTheStopAndTheWayToCheckInAgain() {
+    fun aHaltShowsOnlyTheStopAndHowItEnds() {
         lateinit var title: String
         val state = todayState(tmp.root) {
             openPlanDay(::isQuality)
@@ -49,15 +49,22 @@ class TodayScreenTest {
             adaptation.checkIn(CheckInSymptom.CARDIAC)
         }
         assertEquals(TodayAnswerKind.HALTED, state.content?.answer?.kind)
-        var opened = 0
-        show(state, TodayActions(onCheckInOpen = { opened++ }))
+        val done = mutableListOf<String>()
+        show(state, TodayActions(onCleared = { done += "cleared" }, onTakeBack = { done += "back" }))
         compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
         compose.onAllNodesWithText(title, substring = true).assertCountEquals(0)
-        val gone = listOf(OPEN_SESSION_TAG, OPEN_PLAN_TAG, ADJUST_TAG, COACH_TAG, ASK_COACH_TAG) +
+        val gone = listOf(TestTags.TODAY_CHECK_IN, OPEN_SESSION_TAG, OPEN_PLAN_TAG, ADJUST_TAG, COACH_TAG, ASK_COACH_TAG) +
             listOf(READINESS_TAG, FEEL_TAG, WEEK_TAG, LAST_RUN_TAG)
         gone.forEach { compose.onAllNodesWithTag(it).assertCountEquals(0) }
-        compose.onNodeWithTag(TestTags.TODAY_CHECK_IN).performClick()
-        assertEquals(1, opened)
+        for (tag in listOf(TestTags.CHECK_IN_CLEARED, TestTags.CHECK_IN_TAKE_BACK)) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).performClick()
+            if (tag == TestTags.CHECK_IN_CLEARED) {
+                assertEquals(emptyList(), done, "it asks first")
+                compose.onNodeWithTag(TestTags.CHECK_IN_CONFIRM).performClick()
+            }
+        }
+        assertEquals(listOf("cleared", "back"), done)
     }
 
     @Test

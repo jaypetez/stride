@@ -1,5 +1,6 @@
 package org.stride.core.data.insights
 
+import org.stride.core.shared.today.CheckInPhase
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -127,15 +128,24 @@ data class TodayInsights(
     /** Total and running load side by side; null without any load. */
     val load: LoadOverview? = null,
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
-    val runSpike: RunSpike? = null
+    val runSpike: RunSpike? = null,
+    /** The easy days after a fever ([after]). */
+    val recovering: Boolean = false
 ) {
-    /** The same day after a check-in of [illness]: readiness knows of it, and no suggestion is left that it rules out. */
-    fun after(illness: IllnessKind): TodayInsights =
-        copy(
-            nextWorkout = nextWorkout?.takeIf(illness::allows),
-            suggestedWorkout = suggestedWorkout?.takeIf(illness::allows),
-            readinessInput = readinessInput.copy(illness = illness)
+    /**
+     * The same day after a check-in of [illness], in [phase] of its hold: readiness knows of it, and no suggestion is
+     * left that it rules out.
+     */
+    fun after(illness: IllnessKind, phase: CheckInPhase? = null): TodayInsights {
+        // After a fever's rest days come easy ones; "rest until you are better" would no longer be true.
+        val recovering = illness == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY
+        return copy(
+            nextWorkout = nextWorkout?.takeIf { illness.allows(it, phase) },
+            suggestedWorkout = suggestedWorkout?.takeIf { illness.allows(it, phase) },
+            readinessInput = readinessInput.copy(illness = if (recovering) IllnessKind.ABOVE_NECK else illness),
+            recovering = recovering
         )
+    }
 }
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
