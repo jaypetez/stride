@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
         }
         // Reopened from Recents, Android replays the first intent: an interceptor must not act on it a second time.
         val replayed = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!replayed && linkInterceptors.any { it.intercept(data.toString()) }) return NavigationTarget.Home
+        if (!replayed && linkInterceptors.any { it.intercept(data.toString()) }) return NavigationTarget.FreshStart
         return DeepLink.target(data.toString())
     }
 }

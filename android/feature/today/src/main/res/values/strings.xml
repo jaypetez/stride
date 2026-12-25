@@ -24,12 +24,22 @@
     <string name="today_tag_done">Done</string>
     <string name="today_tag_skipped">Skipped</string>
     <string name="today_skipped_message">You skipped this one. Your plan carries on, no catching up.</string>
+    <string name="today_strength_line">Strength, %1$d min · %2$s</string>
+    <string name="today_strength_after_run">After your run</string>
+    <string name="today_strength_any_time">Any time today</string>
+    <string name="today_strength_done">Done</string>
     <string name="today_tag_next">Next run</string>
     <string name="today_tag_suggested">Suggested</string>
     <string name="today_tag_stop">Stop</string>
     <string name="today_done_title">%1$s, done</string>
     <!-- 58m at 4:20–4:12 /km -->
     <string name="today_supporting">About %1$s at %2$s</string>
+    <string name="today_supporting_work">About %1$s, with %2$s at %3$s</string>
+    <string name="today_replaced_title">Did this replace today\'s session?</string>
+    <string name="today_replaced_message">You ran %1$s today. Planned: %2$s.</string>
+    <string name="today_replaced_planned">You ran today. Planned: %1$s.</string>
+    <string name="today_replaced_yes">Yes, mark it done</string>
+    <string name="today_replaced_no">No, still to do</string>
     <string name="today_supporting_time">About %1$s</string>
     <string name="today_supporting_pace">At %1$s</string>
     <string name="today_also">Also today: %1$s</string>
@@ -44,7 +54,6 @@
     <string name="today_rest_message">Rest is when training turns into fitness. Sleep, eat, and enjoy it.</string>
     <string name="today_none_title">Nothing to suggest yet</string>
     <string name="today_none_message">Record or import a few runs and Stride suggests the next one here.</string>
-    <string name="today_check_in_again">Check in again</string>
     <string name="today_plan_unreadable_title">Your plan can\'t be read</string>
     <string name="today_plan_unreadable_message">It is kept safe. Open Plan to see what you can do.</string>
 
@@ -128,4 +137,6 @@
     <string name="today_stress">Stress</string>
     <string name="today_avg">avg</string>
     <string name="today_see_trend">See the trend</string>
+    <!-- A signal's word and the runner's normal range: "High, normal 210 to 350 a week". -->
+    <string name="readiness_status_range">%1$s, normal %2$s</string>
 </resources>

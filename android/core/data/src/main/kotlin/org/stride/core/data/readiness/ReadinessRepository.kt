@@ -27,6 +27,7 @@ import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.inPlainWords
 import org.stride.core.shared.readiness.readinessScreen
+import org.stride.core.shared.readiness.whileRecovering
 
 /**
  * Readiness v2 for the Today card and the readiness page, and the 10-second self-report behind it. The self-report is
@@ -43,7 +44,9 @@ class ReadinessRepository @Inject constructor(
 ) {
     /** The readiness screen, recomputed when the data, the self-report, the plan or the local date changes. */
     fun observe(): Flow<ReadinessScreenModel> =
-        combine(insights.observeToday(), adaptation.state, adaptation.illness) { today, plan, ill -> screen(today.after(ill), plan?.today) }
+        combine(insights.observeToday(), adaptation.state, adaptation.hold) { today, plan, kept ->
+            screen(today.after(kept.illness, kept.hold?.phase), plan?.today)
+        }
             .distinctUntilChanged()
             .flowOn(dispatcher)
 
@@ -55,6 +58,7 @@ class ReadinessRepository @Inject constructor(
                     it.planned.orEmpty() + it.today.orEmpty()
                 } ?: listOfNotNull(today.suggestedWorkout, today.nextWorkout)
             )
+            .let { if (today.recovering) it.whileRecovering() else it }
 
     /** Today's self-report; null until it is answered. */
     fun observeSelfReport(): Flow<SelfReport?> = combine(holder.current, clock.dates()) { db, _ -> db }

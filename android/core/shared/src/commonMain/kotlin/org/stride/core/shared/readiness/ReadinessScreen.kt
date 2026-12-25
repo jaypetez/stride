@@ -1,5 +1,7 @@
 package org.stride.core.shared.readiness
 
+import org.stride.core.science.wellness.ReadinessV2
+import org.stride.core.science.wellness.ReadinessRule
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -93,7 +95,7 @@ data class ReadinessScreenModel(
     val headline: String,
     /** Why, most important first. */
     val reasons: List<String>,
-    /** Always all five, in display order. */
+    /** Always all five: those outside the runner's normal range first, then in display order. */
     val signals: List<ReadinessSignalModel>,
     val change: SessionChange,
     /** Today's answers, to show in the check-in; null when not answered. */
@@ -123,8 +125,10 @@ fun readinessScreen(
 ): ReadinessScreenModel {
     val date = DateKeys.toDateKey(input.asOf)
     val current = adaptation?.takeIf { it.date == date }
-    val illness = current?.illness?.takeIf { it != IllnessKind.NONE } ?: input.illness
+    // The input follows the check-in's hold day by day; the plan's view only names the illness.
+    val illness = input.illness.takeIf { it != IllnessKind.NONE } ?: current?.illness ?: IllnessKind.NONE
     val r = readinessV2(input.copy(illness = illness))
+    val signals = r.signals.map { signalModel(it, input) }.sortedByDescending { it.status == ReadinessSignalStatus.STRAINED }
     return ReadinessScreenModel(
         date = date,
         verdict = r.verdict,
@@ -134,9 +138,9 @@ fun readinessScreen(
             ReadinessVerdict.EASE -> "Ease off"
             ReadinessVerdict.UNKNOWN -> "Not enough data yet"
         },
-        headline = r.headline,
+        headline = namedHeadline(r, signals),
         reasons = r.reasons,
-        signals = r.signals.map { signalModel(it, input) },
+        signals = signals,
         change = when {
             current != null -> planChange(current, r.verdict)
             illness == IllnessKind.CARDIAC -> change(SessionChangeKind.STOPPED, stoppedToday(date).reasons.first(), null, null)
@@ -144,6 +148,40 @@ fun readinessScreen(
         },
         selfReport = input.selfReports.lastOrNull { DateKeys.toDateKey(it.date) == date }
     )
+}
+
+/** [r]'s headline with the signals that are out by name, and the only one with its value and range. */
+private fun namedHeadline(r: ReadinessV2, signals: List<ReadinessSignalModel>): String {
+    val out = signals.filter { it.status == ReadinessSignalStatus.STRAINED }
+    val advice = r.headline.substringAfter(". ")
+    return when (r.rule) {
+        ReadinessRule.ONE_SIGNAL -> "${outOfRange(out.first())} $advice"
+
+        ReadinessRule.SEVERAL_SIGNALS -> {
+            val names = out.map { shortName(it.id) }
+            val all = "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
+            "Outside your normal range: $all. $advice"
+        }
+
+        else -> r.headline
+    }
+}
+
+private fun shortName(id: ReadinessSignalId): String = when (id) {
+    ReadinessSignalId.RESTING_HR -> "resting heart rate"
+    ReadinessSignalId.HRV -> "HRV"
+    ReadinessSignalId.SLEEP -> "sleep"
+    ReadinessSignalId.LOAD -> "recent training load"
+    ReadinessSignalId.SELF_REPORT -> "how you feel"
+}
+
+/** Only sleep and HRV are strained when low; the others when high. */
+private fun outOfRange(s: ReadinessSignalModel): String = when (s.id) {
+    ReadinessSignalId.RESTING_HR -> "Your resting heart rate is ${s.value}, above your normal ${s.normal}."
+    ReadinessSignalId.HRV -> "Your HRV is ${s.value}, below your normal ${s.normal}."
+    ReadinessSignalId.SLEEP -> "Your sleep is ${s.value}, less than your normal ${s.normal}."
+    ReadinessSignalId.LOAD -> "Your training load of the last 7 days is ${s.value}, above your normal ${s.normal}."
+    ReadinessSignalId.SELF_REPORT -> s.sentence
 }
 
 // --- Signals ---

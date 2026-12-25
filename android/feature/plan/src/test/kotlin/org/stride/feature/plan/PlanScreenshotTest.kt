@@ -149,7 +149,11 @@ class PlanScreenshotTest {
 
     @Test
     fun editPaused() = capture("edit_paused") {
-        PlanEditScreen(PlanEditUiState(isLoading = false, hasPlan = true, paused = true), PlanEditActions())
+        val day = LocalDate.parse("2026-11-23")
+        PlanEditScreen(
+            PlanEditUiState(isLoading = false, today = day, hasPlan = true, paused = true, form = EditForm(day, day)),
+            PlanEditActions()
+        )
     }
 
     @Test

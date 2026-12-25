@@ -227,8 +227,8 @@ class ExportAndWipeTest {
             plans,
             env.lock,
             dispatcher,
-            checkIns,
-            setOf(LocalDataCleaner { cleaned++ })
+            setOf(LocalDataCleaner { cleaned++ }),
+            checkIns
         ).wipeEverything()
         assertEquals(KeptCheckIn.None, checkIns.kept(demo = false).first())
         assertEquals(KeptCheckIn.None, checkIns.kept(demo = true).first())
@@ -411,7 +411,7 @@ class ExportAndWipeTest {
             ),
             env.lock,
             dispatcher,
-            checkIns
+            checkIns = checkIns
         ).clearSyncedData()
 
         assertEquals(0, env.db.activityDao().count())

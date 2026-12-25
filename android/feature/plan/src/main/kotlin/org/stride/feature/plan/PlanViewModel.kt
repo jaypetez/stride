@@ -85,6 +85,9 @@ data class PlanUiState(
     /** A check-in has stopped training: the plan waits, and no page shows a target. */
     val paused: Boolean get() = hold.stopped
 
+    /** The builder shows: nothing is saved, and no check-in has stopped training. */
+    val building: Boolean get() = plan == null && !paused && !isLoading && !loadFailed
+
     /** The week to open first: today's, else the first one still to come, else the last. */
     val openWeek: Int
         get() = (weeks.firstOrNull { it.isCurrent } ?: weeks.firstOrNull { it.endDate >= today } ?: weeks.lastOrNull())?.weekNumber ?: 1

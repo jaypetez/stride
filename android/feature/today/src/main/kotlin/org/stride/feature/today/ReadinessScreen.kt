@@ -2,6 +2,7 @@ package org.stride.feature.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -142,7 +143,8 @@ private fun LazyListScope.readinessItems(model: ReadinessScreenModel, failed: Bo
             StrideTextButton(
                 text = stringResource(R.string.readiness_methods),
                 onClick = actions.onOpenMethods,
-                modifier = Modifier.testTag(METHODS_TAG)
+                // The button's own padding would indent it; its text lines up with the card's.
+                modifier = Modifier.offset(x = (-12).dp).testTag(METHODS_TAG)
             )
         }
     }
@@ -199,7 +201,10 @@ private fun StoppedHero(model: ReadinessScreenModel) {
         tone = HeroTone.Stop,
         tag = stringResource(R.string.today_tag_stop),
         title = stringResource(CoreUiR.string.checkin_stop_title),
-        supporting = model.change.sentence
+        content = {
+            Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+            Text(text = model.change.sentence, style = MaterialTheme.typography.bodyLarge)
+        }
     )
 }
 

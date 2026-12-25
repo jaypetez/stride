@@ -52,6 +52,7 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.TestTags
+import org.stride.core.ui.checkin.CheckInHeld
 import org.stride.core.ui.checkin.CheckInHoldActions
 import org.stride.core.ui.checkin.CheckInHoldCard
 import org.stride.core.ui.checkin.CheckInSheet
@@ -163,7 +164,12 @@ internal fun PlanScreen(
                     }
                 }
             }
-            CheckInSheet(state = state.checkIn, onCheckIn = actions.onCheckIn, onDismiss = { actions.onCheckInOpen(false) })
+            CheckInSheet(
+                state = state.checkIn,
+                onCheckIn = actions.onCheckIn,
+                onDismiss = { actions.onCheckInOpen(false) },
+                hold = state.hold.hold?.let { CheckInHeld(state.paused) { emergency -> HoldCard(state, actions, emergency) } }
+            )
             if (confirmDelete) {
                 DeleteDialog(
                     onDismiss = { confirmDelete = false },
@@ -177,6 +183,16 @@ internal fun PlanScreen(
     }
 }
 
+/** What the check-in holds, why, how it ends, and what the runner can do about it. */
+@Composable
+internal fun HoldCard(state: PlanUiState, actions: PlanActions, emergency: Boolean = true) = CheckInHoldCard(
+    hold = state.hold.hold,
+    unreadable = state.hold.unreadable,
+    canTakeBack = state.hold.canTakeBack,
+    actions = actions.hold,
+    emergency = emergency
+)
+
 /** A check-in has stopped training: what stopped it and what ends it, and no target, date or workout of the plan. */
 @Composable
 private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modifier = Modifier) {
@@ -185,7 +201,7 @@ private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modif
         contentPadding = listContentPadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item(key = "hold") { CheckInHoldCard(state.hold.hold, state.hold.unreadable, state.hold.canTakeBack, actions.hold) }
+        item(key = "hold") { HoldCard(state, actions) }
         item(key = "waits") {
             StrideCard(title = stringResource(R.string.plan_paused_title)) {
                 Text(

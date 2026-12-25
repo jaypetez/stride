@@ -22,6 +22,7 @@ import org.stride.core.designsystem.theme.strideSharedBounds
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodaySessionView
+import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.TestTags
 import org.stride.core.ui.session.SessionBars
 import org.stride.core.ui.session.SessionKeys
@@ -32,7 +33,9 @@ internal class TodayHeroActions(
     val onOpenRun: (Long) -> Unit = {},
     val onOpenPlan: () -> Unit = {},
     val onAdjust: () -> Unit = {},
-    val onCheckIn: () -> Unit = {},
+    /** Answers again, only when the saved check-in could not be read ([unreadable]). */
+    val onCheckInAgain: () -> Unit = {},
+    val unreadable: Boolean = false,
     /** The runner has run today: a suggestion is for the next run. */
     val ranToday: Boolean = false
 )
@@ -43,7 +46,7 @@ internal fun TodayHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHero
     val tagged = modifier.testTag(TestTags.TODAY_SESSION)
     val session = answer.session
     when {
-        answer.kind == TodayAnswerKind.HALTED -> StopHero(answer.messages, actions.onCheckIn, tagged)
+        answer.kind == TodayAnswerKind.HALTED -> StopHero(answer.messages, actions, tagged)
 
         answer.kind == TodayAnswerKind.WAITING -> StrideHero(
             modifier = tagged,
@@ -143,13 +146,15 @@ private fun SessionHero(
     )
 }
 
-/** "58m, 4:20–4:12 /km": the time and the pace that matters. */
+/** "About 58m, with 20 min at 4:20–4:12 /km": the time, and the pace of the part it is for. */
 @Composable
 private fun supporting(session: TodaySessionView): String? {
     val time = session.durationText
     val pace = session.paceText
+    val work = session.workText
     return when {
         session.done -> listOfNotNull(time, pace).joinToString(", ").ifEmpty { null }
+        time != null && pace != null && work != null -> stringResource(R.string.today_supporting_work, time, work, pace)
         time != null && pace != null -> stringResource(R.string.today_supporting, time, pace)
         time != null -> stringResource(R.string.today_supporting_time, time)
         pace != null -> stringResource(R.string.today_supporting_pace, pace)
@@ -170,6 +175,36 @@ private fun ChangeLine(planned: String?, sentence: String) {
         }
         Text(text = sentence, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** The runner has run today, but not the planned session as far as the plan can tell: ask before offering a second run. */
+@Composable
+internal fun RanTodayHero(session: TodaySessionView, runDistance: String?, onAnswer: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val planned = listOfNotNull(session.title, session.number?.let { "$it ${session.unit}" }).joinToString(", ")
+    StrideHero(
+        modifier = modifier.testTag(ASK_DONE_TAG),
+        tone = HeroTone.Calm,
+        tag = stringResource(R.string.today_tag),
+        title = stringResource(R.string.today_replaced_title),
+        supporting = if (runDistance != null) {
+            stringResource(R.string.today_replaced_message, runDistance, planned)
+        } else {
+            stringResource(R.string.today_replaced_planned, planned)
+        },
+        actions = {
+            HeroButton(
+                stringResource(R.string.today_replaced_yes),
+                onClick = { onAnswer(true) },
+                modifier = Modifier.testTag("$ASK_DONE_TAG.yes")
+            )
+            HeroButton(
+                stringResource(R.string.today_replaced_no),
+                onClick = { onAnswer(false) },
+                quiet = true,
+                modifier = Modifier.testTag("$ASK_DONE_TAG.no")
+            )
+        }
+    )
 }
 
 /** A rest day, or nothing to suggest: calm, with no number to chase. */
@@ -206,26 +241,41 @@ private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroAc
     )
 }
 
-/** The safety stop: the message and nothing to run. Checking in again is the only way on. */
+/** The safety stop: the message and nothing to run. A kept check-in is ended on its own card, never by a new answer. */
 @Composable
-private fun StopHero(messages: List<String>, onCheckIn: () -> Unit, modifier: Modifier = Modifier) {
+private fun StopHero(messages: List<String>, actions: TodayHeroActions, modifier: Modifier = Modifier) {
     StrideHero(
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
         tone = HeroTone.Stop,
         tag = stringResource(R.string.today_tag_stop),
-        title = stringResource(org.stride.core.ui.R.string.checkin_stop_title),
-        actions = {
-            HeroButton(
-                stringResource(R.string.today_check_in_again),
-                onClick = onCheckIn,
-                quiet = true,
-                modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
-            )
+        title = stringResource(
+            if (actions.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title
+        ),
+        actions = if (!actions.unreadable) {
+            null
+        } else {
+            {
+                HeroButton(
+                    stringResource(CoreUiR.string.checkin_submit),
+                    onClick = actions.onCheckInAgain,
+                    quiet = true,
+                    modifier = Modifier.testTag(TestTags.CHECK_IN_AGAIN)
+                )
+            }
         },
-        content = { messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) } }
+        content = {
+            if (actions.unreadable) {
+                // Also says which answer to give again.
+                Text(text = stringResource(CoreUiR.string.checkin_hold_unreadable), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+                messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+            }
+        }
     )
 }
 
+internal const val ASK_DONE_TAG = "today.replaced"
 internal const val OPEN_SESSION_TAG = "today.session.open"
 internal const val OPEN_RUN_TAG = "today.session.run"
 internal const val OPEN_PLAN_TAG = "today.plan"

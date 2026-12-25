@@ -59,7 +59,7 @@ fun PlanRoute(
         if (uri != null) builder.saveUnreadableCopy(uri)
     }
     val chooserTitle = stringResource(R.string.plan_calendar_chooser)
-    if (!state.isLoading && !state.loadFailed && state.plan == null && !state.paused) {
+    if (state.building) {
         PlanBuilderScreen(
             state = builderState,
             actions = builder.actions(onSaveUnreadableCopy = { copyLauncher.launch(UNREADABLE_COPY_FILE_NAME) }),

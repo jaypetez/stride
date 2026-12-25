@@ -101,18 +101,20 @@ class SessionViewModel @AssistedInject constructor(
     val effects: Flow<SessionEffect> = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
-        combine(today.observe(), shownDate, edit, editing.hold) { now, day, e, hold ->
+        combine(today.observe(), shownDate, edit) { now, day, e ->
             val date = now.data.today
             // The held days come from the check-in itself, so no hard session shows while today's view is worked out.
-            val held = now.plan?.let { hold.over(it, now.progress, date, now.shownPlan) }
+            val held = now.plan?.let { now.hold.over(it, now.progress, date, now.shownPlan) }
+            val screen = if (now.hold.stopped) {
+                SessionScreenState.Halted(now.answer.messages)
+            } else {
+                SessionScreens.build(day, index, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held)
+            }
             SessionUiState(
-                screen = if (hold.stopped) {
-                    SessionScreenState.Halted(now.answer.messages)
-                } else {
-                    SessionScreens.build(day, index, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held)
-                },
+                screen = screen,
                 units = now.settings.unitSystem,
-                edit = e,
+                // A stop also closes a change that was being made.
+                edit = e.takeIf { screen !is SessionScreenState.Halted },
                 date = day
             )
         }

@@ -64,8 +64,8 @@ class RoomDataEraser @Inject constructor(
     private val plans: PlanRepository,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
-    private val checkIns: CheckInStore = InMemoryCheckInStore(),
     private val cleaners: Set<@JvmSuppressWildcards LocalDataCleaner> = emptySet(),
+    private val checkIns: CheckInStore = InMemoryCheckInStore(),
     private val demoLock: DemoGuard = DemoGuard(holder, prefs)
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before

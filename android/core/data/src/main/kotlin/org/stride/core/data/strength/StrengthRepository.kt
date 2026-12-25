@@ -21,7 +21,9 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.DayPain
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -30,6 +32,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.strength.StrengthDay
 import org.stride.core.science.strength.StrengthInput
 import org.stride.core.science.strength.StrengthOutlook
@@ -147,8 +150,10 @@ class StrengthRepository @Inject constructor(
     private fun inputs(): Flow<Pair<StrengthInput, List<StrengthLogEntry>>> =
         combine(holder.current, clock.dates()) { db, today -> db to today }.flatMapLatest { (db, today) ->
             val races = prefs.settings.map { listOfNotNull(it.profile.raceGoal?.date) }.distinctUntilChanged()
-            combine(stored(db, today), plans.plan, adaptation.state, lowReadiness(), races) { stored, plan, adapted, low, raceDates ->
-                val view = adapted?.today
+            // The check-ins hold with a plan or without, so strength follows them, not only the adapted plan.
+            val body = combine(adaptation.state, adaptation.illness, plans.pain, ::Body)
+            combine(stored(db, today), plans.plan, body, lowReadiness(), races) { stored, plan, body, low, raceDates ->
+                val view = body.adapted?.today
                 StrengthInput(
                     asOf = today.toString(),
                     preferences = stored.preferences,
@@ -156,12 +161,17 @@ class StrengthRepository @Inject constructor(
                     raceDates = raceDates,
                     doneDates = stored.doneDates,
                     lowReadiness = low,
-                    ill = view != null && view.illness != IllnessKind.NONE,
-                    halted = view?.halted == true,
-                    painOn = stored.painOn
+                    ill = body.illness != IllnessKind.NONE || (view != null && view.illness != IllnessKind.NONE),
+                    halted = body.illness == IllnessKind.CARDIAC || view?.halted == true,
+                    painOn = listOfNotNull(stored.painOn, body.painOn).maxOrNull()
                 ) to stored.log
             }
         }
+
+    /** What the plan's rules and today's check-ins say. */
+    private class Body(val adapted: PlanAdaptationState?, val illness: IllnessKind, pain: DayPain?) {
+        val painOn: String? = pain?.takeIf { it.report.severity != PainSeverity.NONE }?.date
+    }
 
     private class Stored(
         val preferences: StrengthPreferences,

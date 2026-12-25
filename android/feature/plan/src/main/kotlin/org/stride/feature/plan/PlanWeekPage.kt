@@ -89,7 +89,6 @@ import org.stride.core.shared.plan.StepBar as PlanStepBar
 import org.stride.core.ui.Format
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
-import org.stride.core.ui.checkin.CheckInHoldCard
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.watch.SendToWatchSheet
 
@@ -111,7 +110,7 @@ internal fun PlanWeekPage(state: PlanUiState, weekNumber: Int, onWeek: (Int) -> 
         item(key = "hero") { CountdownHero(state, actions) }
         state.held?.until?.let { until ->
             if (state.today <= week.endDate && until >= week.startDate) {
-                item(key = "hold") { CheckInHoldCard(state.hold.hold, state.hold.unreadable, state.hold.canTakeBack, actions.hold) }
+                item(key = "hold") { HoldCard(state, actions) }
             }
         }
         if (state.adaptation.hasNews()) {
