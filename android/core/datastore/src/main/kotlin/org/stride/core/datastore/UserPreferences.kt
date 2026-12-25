@@ -8,10 +8,18 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
+import org.stride.core.common.StrideLog
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
 
@@ -112,7 +120,34 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         )
     }
 
+    private val reads = MutableStateFlow(0)
+
+    /**
+     * The settings, or null while the file cannot be read. Never the defaults: they would send a returning runner
+     * through onboarding. [readAgain] tries once more; writes read the file first too, so none can replace settings
+     * that are unread.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val settingsOrNull: Flow<UserSettings?> = reads.flatMapLatest {
+        settings.map<UserSettings, UserSettings?> { it }.catch { e ->
+            if (e !is IOException) throw e
+            StrideLog.w("UserPreferences", "the settings could not be read", e)
+            emit(null)
+        }
+    }
+
+    /** Reads the settings again after a failure ("Try again"). */
+    fun readAgain() = reads.update { it + 1 }
+
+    /** Waits until the settings have been read, however many tries that takes. */
+    suspend fun awaitReadable() {
+        settingsOrNull.filterNotNull().first()
+    }
+
     suspend fun current(): UserSettings = settings.first()
+
+    /** [current], or null when the file cannot be read: background work then skips its run. */
+    suspend fun currentOrNull(): UserSettings? = settingsOrNull.first()
 
     suspend fun completeOnboarding(profile: AthleteProfile, parqFlagged: Boolean) {
         dataStore.edit {

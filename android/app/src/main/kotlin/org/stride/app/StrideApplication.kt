@@ -56,6 +56,8 @@ class StrideApplication :
         DebugTools.install(this)
         super.onCreate()
         appScope.launch {
+            // Nothing below may act on settings that could not be read; "Try again" on the shell's page resumes it.
+            prefs.awaitReadable()
             // Re-attach the demo database if the app was left in demo mode, and keep
             // the daily Garmin sync scheduled while a key is stored (MVP-008).
             demoMode.restore()

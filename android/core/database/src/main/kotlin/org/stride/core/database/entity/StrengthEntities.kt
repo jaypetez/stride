@@ -40,7 +40,10 @@ data class StrengthLogEntity(
     @ColumnInfo(name = "logged_at") val loggedAt: String
 )
 
-/** A strength session another app or a watch wrote to Health Connect (RVP): only that it happened, never a training load. */
+/**
+ * A strength session another app or a watch wrote to Health Connect (RVP). This table holds only that it happened; the
+ * session itself is also an activity, with its heart rate and training load.
+ */
 @Entity(tableName = "strength_recorded", indices = [Index("date")])
 data class StrengthRecordedEntity(
     /** The Health Connect record id. */

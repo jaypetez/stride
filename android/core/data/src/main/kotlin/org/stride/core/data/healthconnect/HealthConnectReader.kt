@@ -21,7 +21,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
 import org.stride.core.database.entity.StrengthRecordedEntity
-import org.stride.core.model.SportType
 import org.stride.core.shared.health.HealthDay
 import org.stride.core.shared.health.HealthDistance
 import org.stride.core.shared.health.HealthImport
@@ -73,7 +72,10 @@ internal class HealthConnectReader(
     suspend fun sessions(from: Instant, to: Instant): List<HealthSession> =
         read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to).mapNotNull(::session)
 
-    /** Strength sessions that started from [from] on: only the day and the length, for ticking off the day's session. */
+    /**
+     * Strength sessions that started from [from] on, for ticking off the day's session: this list holds only the day
+     * and the length. [sessions] reads the same strength sessions (not calisthenics) in full, as activities.
+     */
     suspend fun strength(from: Instant, to: Instant): List<StrengthRecordedEntity> =
         read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to)
             .filter { it.exerciseType in STRENGTH_TYPES && !it.startTime.isBefore(from) }
@@ -184,17 +186,7 @@ internal class HealthConnectReader(
         )
 
         /** The other sports read for training load (total load, never running load). */
-        private val OTHER_SPORTS = mapOf(
-            ExerciseSessionRecord.EXERCISE_TYPE_WALKING to SportType.WALK,
-            ExerciseSessionRecord.EXERCISE_TYPE_HIKING to SportType.HIKE,
-            ExerciseSessionRecord.EXERCISE_TYPE_BIKING to SportType.CYCLE,
-            ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY to SportType.CYCLE,
-            ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL to SportType.SWIM,
-            ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER to SportType.SWIM,
-            ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING to SportType.STRENGTH,
-            ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING to SportType.STRENGTH,
-            ExerciseSessionRecord.EXERCISE_TYPE_YOGA to SportType.OTHER
-        )
+        private val OTHER_SPORTS = HealthConnectSport.entries.associate { it.exerciseType to it.sport }
         private const val YOGA_NAME = "Yoga"
 
         private val STRENGTH_TYPES = setOf(

@@ -90,7 +90,7 @@
     <string name="health_connect_only_open">Read only while Stride is open, so the daily sync and the morning report leave it out.</string>
     <string name="health_connect_allow_background">To change that, allow background access in Health Connect.</string>
     <string name="health_connect_gives_title">What Stride reads</string>
-    <string name="health_connect_gives">Runs with distance, heart rate and speed, the days you did strength, resting heart rate, HRV and sleep. You choose which.</string>
+    <string name="health_connect_gives">Runs and other workouts, strength included, with distance, heart rate and speed. Resting heart rate, HRV and sleep. You choose which.</string>
     <string name="health_connect_lacks_title">What you won\'t get</string>
     <string name="health_connect_lacks">Route maps. Without extra access only the last 30 days are read.</string>
     <string name="health_connect_both_title">Safe next to Garmin</string>

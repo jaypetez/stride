@@ -26,6 +26,9 @@ import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.data.testing.InMemoryDataStore
+import org.stride.core.data.testing.flakyPreferences
+import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.RaceDistance
@@ -60,13 +63,13 @@ class WidgetUpdaterTest {
         val data = DemoDataFixture(scope, tmp.root)
         val adaptation = PlanAdaptation(data.plans, data.planProgress, data.holder, data.clock, data.recomputer, data.dispatcher)
 
-        fun source() = RoomWidgetSource(
+        fun source(prefs: UserPreferences = data.prefs) = RoomWidgetSource(
             data.insights,
             adaptation,
             data.plans,
             data.planProgress,
             data.holder,
-            data.prefs,
+            prefs,
             data.clock,
             data.dispatcher
         )
@@ -101,6 +104,16 @@ class WidgetUpdaterTest {
             withContext(Dispatchers.Default) { delay(10) }
         }
         assertTrue(check(), message)
+    }
+
+    @Test
+    fun unreadableSettingsNeverDrawTheSetUpText() = test { env ->
+        env.loadAsOwn()
+        val (unread, _) = flakyPreferences(InMemoryDataStore(), failures = Int.MAX_VALUE)
+        val updater = WidgetUpdater(env.source(unread), env.triggers, env.host, env.data.clock)
+        updater.refresh()
+        assertNull(updater.current())
+        assertEquals(0, env.host.redraws, "the widget keeps what it shows")
     }
 
     @Test

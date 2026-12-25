@@ -88,7 +88,7 @@ class HealthConnectSettings @Inject constructor(
     }
 
     override suspend fun onAppOpened() {
-        val settings = prefs.current()
+        val settings = prefs.currentOrNull() ?: return
         if (!settings.healthConnectEnabled || settings.demoMode) return
         scheduler.schedulePeriodic()
         val last = settings.healthConnectLastSyncEpochSec

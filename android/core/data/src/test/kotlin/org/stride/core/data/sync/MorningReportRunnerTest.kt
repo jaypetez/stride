@@ -1,5 +1,6 @@
 package org.stride.core.data.sync
 
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.assertEquals
@@ -16,6 +17,7 @@ class MorningReportRunnerTest {
     private val windowStart = Instant.parse("2026-12-20T06:30:00Z")
     private val clock = FakeStrideClock(windowStart, ZoneId.of("Europe/London"))
     private var settings = UserSettings(morningReportEnabled = true)
+    private var unread: IOException? = null
     private var sleepArrived = false
     private var syncs = 0
     private var reads = 0
@@ -53,7 +55,7 @@ class MorningReportRunnerTest {
     }
 
     private val runner = MorningReportRunner(
-        settings = { settings },
+        settings = { unread?.let { throw it } ?: settings },
         markNotified = { settings = settings.copy(morningReportLastDate = it) },
         sync = {
             syncs++
@@ -113,6 +115,26 @@ class MorningReportRunnerTest {
         assertEquals(MorningRunResult.NOTIFIED, runner.run(tomorrow0630))
         assertEquals("2026-12-21", settings.morningReportLastDate)
         assertEquals(2, notifier.posted.size)
+    }
+
+    @Test
+    fun unreadableSettingsSkipTheRunAndKeepTheChain() = runTest {
+        sleepArrived = true
+        unread = IOException("preferences unreadable")
+        val before = settings
+        assertEquals(MorningRunResult.UNREAD, runner.run(windowStart))
+        assertEquals(Instant.parse("2026-12-20T07:00:00Z") to windowStart, scheduler.next.last(), "another try in this window")
+
+        clock.instant = Instant.parse("2026-12-20T09:30:00Z")
+        assertEquals(MorningRunResult.UNREAD, runner.run(windowStart))
+        assertEquals(tomorrow0630 to tomorrow0630, scheduler.next.last(), "then tomorrow at the time this window had")
+        assertEquals(0, syncs + reads, "nothing synced or read")
+        assertTrue(notifier.posted.isEmpty())
+        assertEquals(before, settings, "nothing stored")
+
+        unread = null
+        clock.instant = tomorrow0630
+        assertEquals(MorningRunResult.NOTIFIED, runner.run(tomorrow0630))
     }
 
     @Test
