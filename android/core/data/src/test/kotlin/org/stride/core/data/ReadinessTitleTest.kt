@@ -2,13 +2,29 @@ package org.stride.core.data
 
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.TodayInsights
 import org.stride.core.data.insights.WeeklyVolume
+import org.stride.core.data.plan.KeptCheckIn
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.sync.toTodayData
 import org.stride.core.model.DailyWellness
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.wellness.LoadDay
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
@@ -19,7 +35,13 @@ import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
 
 /** What the morning report's title (and the widget) may say about readiness: never an all-clear that is not one. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class ReadinessTitleTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
     private val today = LocalDate.parse("2026-12-10")
 
     private val usual = (0L..40L).map { back ->
@@ -80,5 +102,27 @@ class ReadinessTitleTest {
                 }
             }
         }
+    }
+
+    /** The report as it is posted, from a saved answer that is there but cannot be read. */
+    @Test
+    fun anUnreadableAnswerShowsNoReadiness() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        val source = RoomMorningReportSource(env.insights(), env.adaptation, env.holder, env.prefs, env.clock)
+        val before = source.report().title
+        assertTrue(before.startsWith("Readiness · "), before)
+
+        env.checkIns.write(KeptCheckIn.Unreadable, demo = env.holder.isDemo)
+        assertTrue(env.adaptation.holdToday().unreadable)
+        val without = source.report()
+        assertEquals(GENERIC_TITLE, without.title)
+        assertTrue(without.halted)
+
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest(RaceDistance.HALF, env.clock.today().plusWeeks(10))))
+        val withPlan = source.report()
+        assertEquals(GENERIC_TITLE, withPlan.title, "nor with a plan")
+        assertTrue(withPlan.halted)
     }
 }
