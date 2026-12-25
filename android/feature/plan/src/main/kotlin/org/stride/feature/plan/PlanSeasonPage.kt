@@ -152,12 +152,14 @@ private fun FitnessChanges(checkpoints: List<StripCheckpoint>) {
     StrideCard(title = stringResource(R.string.plan_season_checkpoints)) {
         checkpoints.forEach {
             Text(
-                text = isolated(stringResource(
-                    if (it.to > it.from) R.string.plan_season_faster else R.string.plan_season_easier,
-                    it.weekNumber,
-                    Format.number(it.from, 1),
-                    Format.number(it.to, 1)
-                )),
+                text = isolated(
+                    stringResource(
+                        if (it.to > it.from) R.string.plan_season_faster else R.string.plan_season_easier,
+                        it.weekNumber,
+                        Format.number(it.from, 1),
+                        Format.number(it.to, 1)
+                    )
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -185,15 +187,17 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = isolated(stringResource(
-                        when {
-                            week.isCurrent -> R.string.plan_season_week_now
-                            week.isRaceWeek -> R.string.plan_season_week_race
-                            week.phase == PlanPhase.RECOVERY.name.lowercase() -> R.string.plan_season_week_lighter
-                            else -> R.string.plan_season_week
-                        },
-                        week.weekNumber
-                    )),
+                    text = isolated(
+                        stringResource(
+                            when {
+                                week.isCurrent -> R.string.plan_season_week_now
+                                week.isRaceWeek -> R.string.plan_season_week_race
+                                week.phase == PlanPhase.RECOVERY.name.lowercase() -> R.string.plan_season_week_lighter
+                                else -> R.string.plan_season_week
+                            },
+                            week.weekNumber
+                        )
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )

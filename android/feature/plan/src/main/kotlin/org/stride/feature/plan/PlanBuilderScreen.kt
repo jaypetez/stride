@@ -342,13 +342,15 @@ private const val SECONDS_PER_MINUTE = 60.0
 private fun UnreadablePlanCard(reason: UnreadablePlanReason, onSaveCopy: () -> Unit, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag(PLAN_UNREADABLE_TAG), title = stringResource(R.string.plan_unreadable_title)) {
         Text(
-            text = isolated(stringResource(
-                when (reason) {
-                    UnreadablePlanReason.DAMAGED_FILE -> R.string.plan_unreadable_damaged
-                    UnreadablePlanReason.UNDECODABLE -> R.string.plan_unreadable_undecodable
-                    UnreadablePlanReason.FAILS_GUARDRAILS -> R.string.plan_unreadable_guardrails
-                }
-            )),
+            text = isolated(
+                stringResource(
+                    when (reason) {
+                        UnreadablePlanReason.DAMAGED_FILE -> R.string.plan_unreadable_damaged
+                        UnreadablePlanReason.UNDECODABLE -> R.string.plan_unreadable_undecodable
+                        UnreadablePlanReason.FAILS_GUARDRAILS -> R.string.plan_unreadable_guardrails
+                    }
+                )
+            ),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(text = stringResource(R.string.plan_unreadable_next), style = MaterialTheme.typography.bodyMedium)

@@ -99,13 +99,15 @@ internal fun PreviewContent(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = isolated(stringResource(
-                    when (preview.status) {
-                        PlanEditStatus.READY -> R.string.plan_preview_ready
-                        PlanEditStatus.ADJUSTED -> R.string.plan_preview_adjusted
-                        PlanEditStatus.REFUSED -> R.string.plan_preview_refused
-                    }
-                )),
+                text = isolated(
+                    stringResource(
+                        when (preview.status) {
+                            PlanEditStatus.READY -> R.string.plan_preview_ready
+                            PlanEditStatus.ADJUSTED -> R.string.plan_preview_adjusted
+                            PlanEditStatus.REFUSED -> R.string.plan_preview_refused
+                        }
+                    )
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = when (preview.status) {
                     PlanEditStatus.READY -> StrideTone.Positive.textColor()
