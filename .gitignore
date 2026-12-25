@@ -47,9 +47,12 @@ test-results/
 playwright-report/
 playwright/.cache/
 
-# Claude Code agent worktrees / local scratch
+# Claude Code agent worktrees / local scratch; the shared skills, agents, hooks and settings are committed
 .claude/*
 !.claude/skills/
+!.claude/agents/
+!.claude/hooks/
+!.claude/settings.json
 
 # iOS: the Xcode project is generated from ios/project.yml (XcodeGen), never committed,
 # except the Swift package pins (Package.resolved), which XcodeGen keeps on regeneration.

@@ -14,6 +14,7 @@ Closes #
 - [ ] Plan-related changes keep the deterministic guardrail (ramp / rest / back-to-back / long-run caps)
 - [ ] Respects Strava API terms (read-only scopes, owner-only data, attribution)
 - [ ] Commits are signed off (`git commit -s`, DCO)
+- [ ] Before the merge: self-reviewed (`/pr-review`) and every review item answered (`/pr-respond`, see `AGENTS.md`)
 
 ## Screenshot baselines changed?
 - [ ] No Roborazzi baselines changed

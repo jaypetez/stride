@@ -77,6 +77,9 @@ it. **Do not duplicate domain logic into an app.**
   [docs/governance/branch-ruleset.md](docs/governance/branch-ruleset.md)
   describes the required checks, who may bypass and how to verify the live
   settings.
+- Before the merge, the maintainer or their agent reviews every PR (`/pr-review`)
+  and each review comment gets an answer. See *Before a PR merges* in
+  [AGENTS.md](AGENTS.md).
 
 ## Reporting bugs & requesting features
 

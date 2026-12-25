@@ -81,6 +81,7 @@ Among ready issues, the dispatcher ranks by phase, then priority, then key.
      - The `gh` token needs the `repo` and `project` scopes.
 3. **Review and merge.**
    - The `build` job in CI is the single required check.
+   - Every PR is self-reviewed and the review answered first (`/pr-review`, `/pr-respond`; AGENTS.md, *Before a PR merges*).
    - `main` needs one approval. As the solo maintainer, merge with `gh pr merge --admin --squash`.
    - Once the factory has earned trust, consider auto-merge for `size:XS`/`size:S` PRs.
 4. **Watch progress** on the Orchestrator board. Each milestone ends in a demoable slice. Demo it before starting the next phase in earnest.

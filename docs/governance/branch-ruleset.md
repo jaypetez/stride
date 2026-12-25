@@ -113,7 +113,10 @@ otherwise enforce:
    before merging.
 3. **DCO and Conventional Commits must be green** (they are not required by the
    ruleset).
-4. **Squash merge** through GitHub, so `main` stays linear and signed.
+4. **The PR must be reviewed and the review answered:** `/pr-review`, then
+   `/pr-respond`, until the `pr-review` status is green on the head commit
+   ([`AGENTS.md`](../../AGENTS.md), *Before a PR merges*).
+5. **Squash merge** through GitHub, so `main` stays linear and signed.
 
 Factory agents open PRs and never merge them; a human merges
 ([`docs/factory/README.md`](../factory/README.md)).

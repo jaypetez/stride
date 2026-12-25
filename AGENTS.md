@@ -102,7 +102,7 @@ scripts/smoke.mjs the pnpm verify harness
 2. **Every plan feature ships with a guardrail test.** `packages/core/src/coach/guardrail.ts` enforces ramp / rest / no-back-to-back-hard / long-run caps; keep it green.
 3. **Strava compliance:** read-only scopes only, owner-only data, 7-day cache expiry, "View on Strava" / "Powered by Strava" attribution in any UI. See `GOAL.md` §4.
 4. **Add tests for runtime behavior**; run `pnpm check` (and `pnpm verify` for cross-surface changes) before committing.
-5. **Git:** `main` is protected (PR + green CI required; admins may bypass). Branch, PR, sign off commits (`git commit -s`, DCO). Never commit secrets or `.stride/`.
+5. **Git:** `main` is protected (PR + green CI required; admins may bypass). Every PR is reviewed and the review answered before it merges (below). Branch, PR, sign off commits (`git commit -s`, DCO). Never commit secrets or `.stride/`.
 
 ## Gotchas (these will bite you)
 
@@ -110,6 +110,18 @@ scripts/smoke.mjs the pnpm verify harness
 - **MCP stdout is the wire:** never `console.log` in MCP code paths; dotenv is loaded with `{ quiet: true }` for the same reason. Log to stderr via the logger.
 - **Bundling workspace packages:** `@stride/core`/`@stride/schemas` ship raw `.ts` (no build step). Any new bundled app must set tsup `noExternal: [/^@stride\//]` or its `dist` will try to import `.ts` at runtime.
 - **Platform drift:** dev is Windows/Node 24, CI is Ubuntu/Node 22; the TypeScript 7 native compiler and esbuild are platform-specific binaries.
+
+## Before a PR merges: review, then respond (always)
+
+**Every PR into `main` goes through this loop before it lands**, whoever or whatever opened it, without being asked and also when the merge itself is already approved. The one exception is a Dependabot PR that only bumps versions, with green CI.
+
+1. **`/pr-review <N>`** (`.claude/skills/pr-review/`): an adversarial self-review. Hunters on different Claude tiers search the diff through separate lenses (correctness, safety, security and privacy, rules, tests, platforms). A refuter on another tier tries to kill each finding. Only survivors are posted, as one review with inline comments, never an approval, and a `pr-review` commit status that is red while an `important` finding is open.
+2. **`/pr-respond <N>`** (`.claude/skills/pr-respond/`): answers every review item still waiting, from the self-review, a person or a bot. Each is **fixed** on the PR branch, **clarified** in the code, **declined** with evidence, **asked** about, or marked **needs-owner**. Settled threads are resolved; other people's disagreements stay open for them.
+3. Repeat, at most two rounds, until `node scripts/pr-respond.mjs status <N>` says **Clear** (it checks the `pr-review` status of the head commit too). New commits need a new review; answers without a commit only need `node scripts/pr-review.mjs status <N>`. An item marked `needs-owner` waits for the repo owner.
+
+`--depth quick` suits a docs-only or one-file PR. Use `--depth deep` before a release, and when safety rules, health data, sign-in or keys, or a database migration change.
+
+In Claude Code, the hook `.claude/hooks/require-review.mjs` refuses `gh pr merge` until that status is green. It guards against forgetting and doesn't see every form of a merge, so don't rely on it or work around it. **Never run a fork PR's code on this machine;** review it by reading. **Without these skills** (another tool, or no subagents), do the same by hand: review the full diff through each lens, try to disprove each finding, post the survivors with `node scripts/pr-review.mjs post <N> findings.json` (the file's header has the format), and answer them with `node scripts/pr-respond.mjs` (`threads`, `reply`, `comment`, `resolve`).
 
 ## Stop conditions (don't retry into bankruptcy)
 
