@@ -144,20 +144,7 @@ class RepositoryChatFactsSource @Inject constructor(
             base.copy(hrZones = hrZoneFacts(it.hrZones), paceZones = paceZoneFacts(it.paceZones, units))
         }
 
-        CoachTool.NEXT_WORKOUT_INPUTS -> {
-            val now = insights.today()
-            // The score knows nothing of a check-in: "high" would invite an ill runner out.
-            val held = adaptation.illnessToday() != IllnessKind.NONE
-            base.copy(
-                fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
-                readiness = now.readiness?.takeIf { !held }?.let(::readinessFacts),
-                note = when {
-                    held -> COACH_EASED
-                    now.readiness == null -> "No resting heart rate yet, so there is no readiness score."
-                    else -> null
-                }
-            )
-        }
+        CoachTool.NEXT_WORKOUT_INPUTS -> nextWorkoutInputs(base, units)
 
         CoachTool.PLAN_CONTEXT -> withPlan(base) { plan ->
             val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
@@ -179,6 +166,21 @@ class RepositoryChatFactsSource @Inject constructor(
 
         // Tools with input have their own call types.
         CoachTool.RECENT_ACTIVITIES, CoachTool.PLAN_WEEK, CoachTool.DAY, CoachTool.METRIC, CoachTool.PROPOSE_PLAN_CHANGE -> null
+    }
+
+    private suspend fun nextWorkoutInputs(base: ChatFacts, units: UnitSystem): ChatFacts {
+        val now = insights.today()
+        // The score knows nothing of a check-in: "high" would invite an ill runner out.
+        val held = adaptation.illnessToday() != IllnessKind.NONE
+        return base.copy(
+            fitness = if (now.form == null) null else buildTrendFacts(now, null, units).fitness,
+            readiness = now.readiness?.takeIf { !held }?.let(::readinessFacts),
+            note = when {
+                held -> COACH_EASED
+                now.readiness == null -> "No resting heart rate yet, so there is no readiness score."
+                else -> null
+            }
+        )
     }
 
     /** The resolver's current VDOT, from the inputs the plan builder reads (as [RepositoryCoachFactsSource.plan]). */

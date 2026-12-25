@@ -56,6 +56,7 @@ import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.wellness.ReadinessForm
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.formOnDay
@@ -331,12 +332,18 @@ object PlanAdapt {
     /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
     private fun todayReadiness(series: List<AdaptLoadRow>, wellness: List<WellnessDay>, today: String): Readiness? {
         if (wellness.isEmpty()) return null
+        val form = readinessForm(series, today)
+        return readiness(restingHrTrend(wellness, today), tsb = form.tsb, acwrFlag = form.acwrFlag)
+    }
+
+    /** Form and load ratio on [today] from the whole total-load series: what both readiness versions read. */
+    internal fun readinessForm(series: List<AdaptLoadRow>, today: String): ReadinessForm {
         // Today's TSB, with the rest days since the last recompute carried forward (#916).
         val latest = series.lastOrNull { it.date <= today }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         val loads = series.filter { it.load > 0 }
             .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
         val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today)).lastOrNull()
-        return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
+        return ReadinessForm(tsb = latest?.tsb, acwrFlag = acwr?.flag)
     }
 
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
