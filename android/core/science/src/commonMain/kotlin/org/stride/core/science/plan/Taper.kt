@@ -249,7 +249,9 @@ data class RaceWeek(
     val days: List<RaceWeekDay>,
     val lastQDaysOut: Int,
     val easyDaysBeforeRace: Int,
-    val eMinutesAreMaxima: Boolean
+    val eMinutesAreMaxima: Boolean,
+    /** E runs kept on days the athlete cannot run, see [raceWeekAround]. */
+    val runsOnDaysOff: Int? = null
 )
 
 private fun mileT(reps: Int, src: String) = RaceWeekWorkout(
@@ -330,6 +332,72 @@ fun raceWeek(distance: RaceDistanceOrMetres, importance: RaceImportance = RaceIm
     days.add(RaceWeekDay(0, RaceWeekDayKind.RACE, source = "goal race"))
     val lastQDaysOut = days.filter { it.kind == RaceWeekDayKind.Q }.minOf { it.daysOut }
     return RaceWeek(cls, importance, days, lastQDaysOut, lastQDaysOut - 1, cls == TaperDistance.MARATHON)
+}
+
+/** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3-5). Mirrors taper.ts#RACE_WEEK_Q_DAYS_OUT. */
+val RACE_WEEK_Q_DAYS_OUT = 3..5
+
+/** The race week's rest days as short E runs until it has [RACE_WEEK_MIN_RUNS]; free days first. Returns the runs on days off. */
+private fun fillRaceWeek(days: MutableList<RaceWeekDay>, off: Set<Int>, minutes: Double): Int {
+    var runsOnDaysOff = 0
+    for (onDayOff in listOf(false, true)) {
+        for (i in days.indices) {
+            val d = days[i]
+            val runs = days.count { it.daysOut <= 6 && it.kind != RaceWeekDayKind.REST && it.kind != RaceWeekDayKind.RACE }
+            if (runs >= RACE_WEEK_MIN_RUNS) return runsOnDaysOff
+            if (d.kind != RaceWeekDayKind.REST || d.daysOut > 6 || (d.daysOut in off) != onDayOff) continue
+            days[i] = RaceWeekDay(d.daysOut, RaceWeekDayKind.E, minutes = minutes, source = ENG)
+            if (onDayOff) runsOnDaysOff++
+        }
+    }
+    return runsOnDaysOff
+}
+
+/**
+ * The race week around the days the athlete cannot run (#1163): those days are off, a Q on one of them moves to the
+ * nearest free day 3-5 days out or is dropped, and the week keeps [RACE_WEEK_MIN_RUNS] runs. Mirrors
+ * taper.ts#raceWeekAround.
+ */
+fun raceWeekAround(rw: RaceWeek, unavailablePlanDays: List<Int>): RaceWeek {
+    val off = unavailablePlanDays.map { 7 - it }.filter { it > 0 }.toSet()
+    if (off.isEmpty()) return rw
+    val q = rw.days.find { it.kind == RaceWeekDayKind.Q }
+    val qDaysOut = if (q != null && q.daysOut in off) {
+        rw.days.map { it.daysOut }
+            .filter { it in RACE_WEEK_Q_DAYS_OUT && it !in off }
+            .minWithOrNull(compareBy<Int> { abs(it - q.daysOut) }.thenByDescending { it })
+    } else {
+        q?.daysOut
+    }
+    val days = rw.days.map { d ->
+        when {
+            q != null && d.daysOut == qDaysOut -> q.copy(daysOut = d.daysOut)
+            d.daysOut in off || d.kind == RaceWeekDayKind.Q -> RaceWeekDay(d.daysOut, RaceWeekDayKind.REST, source = "unavailable day")
+            else -> d
+        }
+    }.toMutableList()
+    val minutes = rw.days.filter { it.kind == RaceWeekDayKind.E }.minOf { it.minutes ?: 0.0 }
+    val runsOnDaysOff = fillRaceWeek(days, off, minutes)
+    val lastQDaysOut = qDaysOut ?: rw.lastQDaysOut
+    return rw.copy(
+        days = days,
+        lastQDaysOut = lastQDaysOut,
+        easyDaysBeforeRace = lastQDaysOut - 1,
+        runsOnDaysOff = runsOnDaysOff.takeIf { it > 0 }
+    )
+}
+
+private fun raceWeekQText(rw: RaceWeek): String = if (rw.days.any { it.kind == RaceWeekDayKind.Q }) {
+    "last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days"
+} else {
+    "no quality session fits your available days"
+}
+
+private fun raceWeekDaysOffText(rw: RaceWeek): String = if (rw.runsOnDaysOff == null) {
+    ""
+} else {
+    " $RACE_WEEK_MIN_RUNS runs do not fit your available days, so an easy run is on a day you marked unavailable; " +
+        "skip it if you cannot run."
 }
 
 private fun isRunSession(s: WorkoutSuggestion) = s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING
@@ -767,7 +835,9 @@ data class ApplyTaperOptions(
     val importance: RaceImportance? = null,
     val vdot: Double? = null,
     val goalTimeSec: Double? = null,
-    val raceName: String? = null
+    val raceName: String? = null,
+    /** Plan days (1 ... 7) the athlete cannot run; race day (7) is always the race. */
+    val unavailableDays: List<Int>? = null
 )
 
 /** Mirrors taper.ts#TaperResult. */
@@ -952,7 +1022,7 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
     val normalRuns = refRuns.maxOf(::weekRuns)
     val longRef = normalLong(if (refs.isNotEmpty()) refs else sorted.subList(0, start + 1))
 
-    val rw = raceWeek(named(cls.race), importance)
+    val rw = raceWeekAround(raceWeek(named(cls.race), importance), o.unavailableDays ?: emptyList())
     val race = goalRaceSession(
         GoalRaceOptions(
             distanceM = distanceM,
@@ -976,8 +1046,7 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
             val pct = jsString(jsRound((1 - weekVolumeKm(built) / referenceKm) * 100))
             built = built.copy(
                 phase = PlanPhase.TAPER,
-                focus = "Race week: last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days; " +
-                    "volume $pct% below normal (race excluded)."
+                focus = "Race week: ${raceWeekQText(rw)}; volume $pct% below normal (race excluded).${raceWeekDaysOffText(rw)}"
             )
         } else {
             val cap = minus7?.minutes

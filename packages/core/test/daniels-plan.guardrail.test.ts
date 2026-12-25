@@ -21,6 +21,7 @@ import {
   weekDistanceM,
   weekVolumeKm,
 } from '../src/coach/index';
+import { addDays, isoWeekday } from '../src/science/dates';
 import { eRangeViolations } from './e-range';
 
 const DISTANCES: readonly RaceDistance[] = ['5k', '10k', 'half'];
@@ -180,4 +181,79 @@ describe('race-week distance (PLAN-029 property grid)', () => {
       }
     },
   );
+});
+
+describe("guardrail: a race on any weekday, around the athlete's days (#1162, #1163)", () => {
+  const START = '2026-12-14';
+  const AVAILABILITY = [
+    {},
+    { longRunDay: 6, qualityDays: [2, 4] },
+    { unavailableDays: [1, 5] },
+    { runDaysPerWeek: 4, unavailableDays: [2, 3, 5] },
+    { runDaysPerWeek: 3, unavailableDays: [1, 2, 3, 4] },
+  ];
+
+  it('is valid, and runs only on available weekdays', { timeout: 60_000 }, () => {
+    for (const distance of ['5k', '10k', 'half', 'marathon'] as const) {
+      for (const weeks of [2, 8, 16]) {
+        for (let extra = 0; extra < 7; extra++) {
+          for (const preferences of AVAILABILITY) {
+            const date = addDays(START, weeks * 7 - 1 + extra);
+            const name = JSON.stringify({ distance, weeks, date, preferences });
+            // Throws when the plan does not validate.
+            const { plan, validation } = buildDanielsPlan({
+              goal: { distance, date },
+              vdot: 45,
+              recentWeeklyKm: 45,
+              startDate: START,
+              weeks,
+              asOf: `${START}T00:00:00Z`,
+              planId: 'any-weekday',
+              preferences,
+            });
+            expect(validation.valid, name).toBe(true);
+            const last = plan.weeks[plan.weeks.length - 1] as PlanWeek;
+            const off = plan.weeks.flatMap((w) =>
+              w.days.filter(
+                (d) =>
+                  d.sessions.some((s) => s.type !== 'rest' && s.type !== 'race') &&
+                  preferences.unavailableDays?.includes(isoWeekday(d.date as string)),
+              ),
+            );
+            // Race week needs three runs: at most one stays, and the plan says so.
+            expect(off.length, name).toBeLessThanOrEqual(
+              last.focus.includes('unavailable') ? 1 : 0,
+            );
+            const longDays = plan.weeks
+              .filter((w) => w.phase !== 'taper')
+              .flatMap((w) => w.days.filter((d) => d.sessions.some((s) => s.type === 'long')))
+              .map((d) => isoWeekday(d.date as string));
+            if (!preferences.unavailableDays) {
+              expect(new Set(longDays), name).toEqual(
+                new Set(longDays.length ? [preferences.longRunDay ?? 7] : []),
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('writes the race-week quality session in miles for a runner who uses them (#1166)', () => {
+    const { plan } = buildDanielsPlan({
+      goal: { distance: '10k', date: '2027-02-07' },
+      vdot: 45,
+      recentWeeklyKm: 45,
+      startDate: START,
+      weeks: 8,
+      asOf: `${START}T00:00:00Z`,
+      planId: 'miles',
+      preferences: { units: 'mi' },
+    });
+    const texts = plan.weeks.flatMap((w) =>
+      w.days.flatMap((d) => d.sessions.flatMap((s) => (s.steps ? [s.title, s.description] : []))),
+    );
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.filter((t) => /\d km|1609 m/.test(t ?? ''))).toEqual([]);
+  });
 });

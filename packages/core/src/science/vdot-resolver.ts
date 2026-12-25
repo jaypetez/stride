@@ -435,6 +435,10 @@ export function resolveCurrentVdot(input: ResolveVdotInput): VdotResolution {
       conditions: [],
     };
     if (!(pv > 0)) reject(profile, 'untrusted_pace', 'The profile VDOT is not a positive number.');
+    // The stamp is a UTC instant, the reference day a local one: up to a day ahead is today (#1154).
+    else if (ageDays !== null && ageDays < -1) {
+      reject(profile, 'future', `Dated ${date}, after the reference day.`);
+    }
     others.push(profile);
   }
   let training: Work | null = null;

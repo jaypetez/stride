@@ -543,6 +543,132 @@
         "activity": {
           "averageHeartrate": 140,
           "averageSpeed": 3.0303030303030303,
+          "distance": 10000,
+          "elapsedTime": 3300,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 3300,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-12T09:00:00Z",
+          "startDateLocal": "2026-07-12T09:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "50 min session.",
+              "label": "T",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "targetDistanceM": 10000,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 278,
+              "targetTss": 83,
+              "title": "Race (50 min)",
+              "type": "race"
+            }
+          }
+        ]
+      },
+      "name": "race finished at an easy heart rate: completed",
+      "output": {
+        "actualLevel": 0,
+        "dayGap": 0,
+        "key": "2026-07-12.0",
+        "plannedLevel": 1,
+        "ratio": 1.1,
+        "status": "completed"
+      }
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 6000,
+          "elapsedTime": 1980,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 1980,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-12T09:00:00Z",
+          "startDateLocal": "2026-07-12T09:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "50 min session.",
+              "label": "T",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "targetDistanceM": 10000,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 278,
+              "targetTss": 83,
+              "title": "Race (50 min)",
+              "type": "race"
+            }
+          }
+        ]
+      },
+      "name": "race cut short: partial",
+      "output": {
+        "actualLevel": 0,
+        "dayGap": 0,
+        "key": "2026-07-12.0",
+        "plannedLevel": 1,
+        "ratio": 0.66,
+        "status": "partial"
+      }
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
           "distance": 8000,
           "elapsedTime": 2640,
           "hasHeartrate": true,
@@ -2595,7 +2721,7 @@
     }
   ],
   "meta": {
-    "caseCount": 26,
+    "caseCount": 28,
     "description": "Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; ported to Kotlin in PLAN-060).",
     "formatVersion": 1,
     "functions": {
