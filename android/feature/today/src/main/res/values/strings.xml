@@ -63,6 +63,7 @@
     <string name="readiness_watch">Take care today</string>
     <string name="readiness_ease">Go easy today</string>
     <string name="readiness_unknown">Getting to know you</string>
+    <string name="readiness_waiting">Waiting for today\'s reading</string>
     <string name="readiness_learning">Learning, %1$s</string>
     <string name="readiness_open">See what this means</string>
     <string name="today_recent_load">Recent load</string>

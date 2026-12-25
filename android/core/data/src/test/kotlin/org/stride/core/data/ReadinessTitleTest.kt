@@ -26,8 +26,8 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.wellness.LoadDay
+import org.stride.core.science.wellness.ReadinessRule
 import org.stride.core.science.wellness.ReadinessV2Input
-import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.morningReport
@@ -84,8 +84,8 @@ class ReadinessTitleTest {
     fun withoutWellnessDataThereIsNoReadiness() {
         assertEquals(GENERIC_TITLE, title(emptyList()))
         val stopped = usual.drop(2)
-        assertEquals(ReadinessVerdict.READY, readinessV2(insights(stopped).readinessInput).verdict, "older readings still count")
-        assertEquals(GENERIC_TITLE, title(stopped), "but they are no all-clear for today")
+        assertEquals(ReadinessRule.NO_READING_TODAY, readinessV2(insights(stopped).readinessInput).rule)
+        assertEquals(GENERIC_TITLE, title(stopped), "older readings are no all-clear for today")
         val empty = usual.first().copy(restingHr = null, hrvLastNightMs = null, sleepSec = null)
         assertEquals(GENERIC_TITLE, title(listOf(empty) + usual.drop(1)), "nor is a day without readings")
     }

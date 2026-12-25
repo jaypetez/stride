@@ -1,5 +1,8 @@
 package org.stride.feature.today
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Rule
@@ -21,6 +25,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.wellness.LoadDay
+import org.stride.core.science.wellness.ReadinessV2Input
+import org.stride.core.science.wellness.RecoveryDay
+import org.stride.core.shared.readiness.readinessScreen
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
@@ -99,5 +107,28 @@ class TodayScreenTest {
         for (jargon in listOf("TSB", "ACWR", "CTL", "ATL", "TSS", "VDOT")) {
             compose.onAllNodesWithText(jargon, substring = true).assertCountEquals(0)
         }
+    }
+
+    /** The watch has not synced today: older normal readings are no all-clear, and the runner is no beginner either. */
+    @Test
+    fun theReadyCardWaitsForTodaysReading() {
+        val day = LocalDate.parse("2026-12-10")
+        fun card(newest: Long) = readinessScreen(
+            ReadinessV2Input(
+                asOf = day.toString(),
+                days = (newest..40L).map { RecoveryDay(day.minusDays(it).toString(), restingHr = 48.0, hrvMs = 60.0, sleepHours = 7.5) },
+                loads = (1L..60L).map { LoadDay(day.minusDays(it).toString(), 50.0) }
+            ),
+            null,
+            null,
+            null
+        )
+        var model by mutableStateOf(card(newest = 0))
+        compose.setContent { StrideTheme { ReadyCard(model, onOpen = {}) } }
+        compose.onNodeWithText("Ready to go").assertIsDisplayed()
+
+        model = card(newest = 2)
+        compose.onNodeWithText("Waiting for today's reading").assertIsDisplayed()
+        for (wrong in listOf("Ready to go", "Getting to know you")) compose.onAllNodesWithText(wrong).assertCountEquals(0)
     }
 }

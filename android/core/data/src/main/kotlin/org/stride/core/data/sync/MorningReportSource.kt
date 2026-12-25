@@ -14,8 +14,6 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.TodayAdaptation
-import org.stride.core.science.wellness.ReadinessV2
-import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
@@ -81,23 +79,11 @@ fun TodayInsights.toTodayData(
     wellness = wellness,
     nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
     readiness = null,
-    recovery = shownReadiness(wellness, illness),
+    recovery = readinessV2(readinessInput).takeIf { illness == IllnessKind.NONE },
     hasPlan = view != null,
     // A stop holds without a plan, and before the plan's view has caught up with it.
     plan = if (illness == IllnessKind.CARDIAC && view?.halted != true) stoppedToday(today) else view?.let(::planTodayView),
     illness = illness
 )
-
-/**
- * Readiness for the texts outside the app: none under a check-in, and no "High" from old readings. Readiness counts a
- * resting HR for a week, so after the watch stops syncing it would otherwise go on giving the all-clear.
- */
-private fun TodayInsights.shownReadiness(latest: DailyWellness?, illness: IllnessKind): ReadinessV2? {
-    val measuredToday = latest != null && latest.date == today &&
-        (latest.restingHr != null || latest.hrvLastNightMs != null || (latest.sleepSec ?: 0) > 0)
-    return readinessV2(readinessInput).takeIf {
-        illness == IllnessKind.NONE && (it.verdict != ReadinessVerdict.READY || measuredToday)
-    }
-}
 
 private fun WeeklyVolume.toShared() = TodayVolume(distanceM, durationSec, load, runs)

@@ -90,7 +90,8 @@ internal fun VerdictRow(model: ReadinessScreenModel, modifier: Modifier = Modifi
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(model.verdict.title), style = MaterialTheme.typography.titleMedium)
+            val title = if (model.waitingForToday) R.string.readiness_waiting else model.verdict.title
+            Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = model.headline,
                 style = MaterialTheme.typography.bodyMedium,
