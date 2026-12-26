@@ -584,7 +584,14 @@ describe('raceDayReadiness', () => {
       projectedCtl: 50,
       projectedAtl: 42,
       verdict: 'in-window',
+      message: 'Your form today, 8, is inside the +5 to +25 taper window.',
     });
+    // Too late to change the taper: no advice about it.
+    for (const tsb of [-4, 40]) {
+      const { message } = raceDayReadiness(p, [eve, { ...today, tsb }] as never);
+      expect(message).toMatch(/^Your form today/);
+      expect(message).not.toMatch(/Consider/);
+    }
   });
 
   it('a real skeleton plan from a steady base tapers into the window', () => {

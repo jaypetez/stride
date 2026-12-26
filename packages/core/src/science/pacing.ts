@@ -557,18 +557,26 @@ export function raceDayReadiness(plan: TrainingPlan, pmc: PmcPoint[]): RaceDayRe
   const beforeRace = series.length > 1 ? series[series.length - 2] : last;
   const prev = daysToRace === 0 ? (pmc[pmc.length - 2] ?? last) : beforeRace;
   const projectedTsb = r1(raceDay.tsb);
-  const verdict: RaceDayVerdict =
+  const verdict: Exclude<RaceDayVerdict, 'unknown'> =
     projectedTsb < TAPER_TSB_MIN
       ? 'too-fatigued'
       : projectedTsb > TAPER_TSB_MAX
         ? 'too-fresh'
         : 'in-window';
-  const message =
+  const today = `Your form today, ${projectedTsb}, is`;
+  // On race morning no advice about the taper helps any more.
+  const morning = {
+    'too-fatigued': `${today} below +${TAPER_TSB_MIN}: you may still be a little tired.`,
+    'too-fresh': `${today} above +${TAPER_TSB_MAX}: you are very well rested.`,
+    'in-window': `${today} inside the +${TAPER_TSB_MIN} to +${TAPER_TSB_MAX} taper window.`,
+  };
+  const projected =
     verdict === 'in-window'
       ? `Projected race-day form ${projectedTsb} is inside the +${TAPER_TSB_MIN} to +${TAPER_TSB_MAX} taper window.`
       : verdict === 'too-fatigued'
         ? `Projected race-day form ${projectedTsb} is below +${TAPER_TSB_MIN}: you may still be tired on race day. Consider a longer or deeper taper.`
         : `Projected race-day form ${projectedTsb} is above +${TAPER_TSB_MAX}: the taper may be too long and cost fitness. Consider keeping a little more volume.`;
+  const message = daysToRace === 0 ? morning[verdict] : projected;
   return {
     raceDate,
     asOfDate: last.date,

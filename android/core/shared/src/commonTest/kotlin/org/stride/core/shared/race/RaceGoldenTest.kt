@@ -242,6 +242,17 @@ class RaceGoldenTest {
                             conditions = ExpectedConditions(36.0, 30.0)
                         )
                     )
+                    raceDay(
+                        "marathon in 3:30, on race morning",
+                        RaceDayRequest(
+                            marathon,
+                            12_600.0,
+                            imperial = false,
+                            plan = b.plan,
+                            form = PmcPoint(assertNotNull(marathon.date), 60.0, 40.0, 18.0),
+                            prediction = prediction
+                        )
+                    ),
                 )
             )
         )

@@ -4437,6 +4437,11 @@ function longRunsFile(): GoldenFile {
     createdAt: '2026-03-01T00:00:00Z',
     goal,
     startDate: '2026-03-02',
+    [
+      'race today and tired: no advice about the taper',
+      taperPlan(zeros),
+      [{ date: race, ctl: 40, atl: 60, tsb: -18 }],
+    ],
     endDate: '2026-04-05',
     weeks: ['2026-03-08', '2026-03-15', '2026-03-22', '2026-03-29', '2026-04-05'].map(
       (sunday, w) => ({
