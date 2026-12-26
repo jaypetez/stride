@@ -135,11 +135,54 @@ struct CoachSetupCard: View {
     }
 }
 
+/// Nothing about training while a check-in stops it, whatever the coach was opened about (Android `CoachSafetyStop`).
+private struct CoachSafetyStopCard: View {
+    let stop: CoachSafetyStop
+
+    var body: some View {
+        StrideCard(title: stop.unreadable ? PlanAdaptText.checkInAgainTitle : PlanAdaptText.checkInStopTitle) {
+            VStack(alignment: .leading, spacing: Spacing.step3) {
+                if stop.unreadable {
+                    PlanBodyText(PlanAdaptText.unreadableEmergency, weight: .bold)
+                }
+                ForEach(stop.messages, id: \.self) { PlanBodyText($0) }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("coach.safetyStop")
+    }
+}
+
 /// The coach once it is on (Android `CoachContent`): the subject, what is sent, "Explain…", the answer.
 struct CoachContent: View {
     let model: CoachModel
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.step5) {
+            if let stop = model.safetyStop {
+                CoachSafetyStopCard(stop: stop)
+            } else {
+                explanation
+            }
+            CoachConsentStatus(model: model)
+            turnOff
+        }
+    }
+
+    private var turnOff: some View {
+        Button {
+            model.disable()
+        } label: {
+            // The label itself is the 44 pt target: the style's minimum height alone left a 20 pt hit area.
+            Text("Turn off coach and delete key")
+                .frame(minHeight: Spacing.step10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.strideText)
+        .accessibilityIdentifier("coach.turnOff")
+    }
+
+    private var explanation: some View {
         VStack(alignment: .leading, spacing: Spacing.step5) {
             subjects
             if let facts = model.facts {
@@ -152,7 +195,7 @@ struct CoachContent: View {
                 askButton
             } else if model.noData {
                 StrideCard(title: String(localized: "Nothing to explain yet"), subtitle: nil) {
-                    Text(model.planPaused ? CoachText.planPaused : CoachText.noData(model.subject))
+                    Text(CoachText.noData(model.subject))
                         .font(StrideFont.body(TypeScale.medium))
                         .foregroundStyle(BrandColors.text.color)
                         .fixedSize(horizontal: false, vertical: true)
@@ -178,17 +221,6 @@ struct CoachContent: View {
                     }
                 }
             }
-            CoachConsentStatus(model: model)
-            Button {
-                model.disable()
-            } label: {
-                // The label itself is the 44 pt target: the style's minimum height alone left a 20 pt hit area.
-                Text("Turn off coach and delete key")
-                    .frame(minHeight: Spacing.step10)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.strideText)
-            .accessibilityIdentifier("coach.turnOff")
         }
     }
 

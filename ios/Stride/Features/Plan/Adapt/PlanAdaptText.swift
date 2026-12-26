@@ -139,8 +139,9 @@ extension PlanAdaptText {
             """)
     }
 
+    static var checkInAgainTitle: String { text("Please check in again") }
     static func holdTitle(_ state: CheckInState) -> String {
-        if state.unreadable { return text("Please check in again") }
+        if state.unreadable { return checkInAgainTitle }
         switch state.phase {
         case .stopped, nil: return text("Training is paused")
         case .rest: return text("No running for now")

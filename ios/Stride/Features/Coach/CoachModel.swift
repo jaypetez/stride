@@ -37,8 +37,8 @@ final class CoachModel {
     var subject = CoachSubject.trend
     var facts: CoachFacts?
     var noData = false
-    /// ``noData`` for the plan because a check-in stops training.
-    var planPaused = false
+    /// Set while a check-in stops training: the screen shows only this, and nothing is sent.
+    var safetyStop: CoachSafetyStop?
     var asking = false
     var answer: CheckedReply?
     var message: CoachMessage?
@@ -144,7 +144,7 @@ final class CoachModel {
 
     /// "Explain…": asks for consent first if it was never given, or given to an older list.
     func ask() {
-        guard isEnabled, facts != nil, !asking else { return }
+        guard isEnabled, facts != nil, !asking, !stopsForSafety() else { return }
         hasConsent = preferences.hasAIConsent
         guard hasConsent else {
             asksAgain = preferences.hasOlderConsent
@@ -179,7 +179,8 @@ final class CoachModel {
     }
 
     private func send() {
-        guard isEnabled, preferences.hasAIConsent, let facts, !asking else { return }
+        // Checked again: the check-in may have been answered since the facts were read.
+        guard isEnabled, preferences.hasAIConsent, !asking, !stopsForSafety(), let facts else { return }
         let key: Secret
         do {
             guard let stored = try secrets.secret(for: .anthropicAPIKey) else {
@@ -210,8 +211,8 @@ final class CoachModel {
     }
 
     private func finish(_ result: Result<String, CoachLLMError>, facts: CoachFacts) {
-        // A withdrawn consent or a newer subject drops the answer.
-        guard !Task.isCancelled, preferences.hasAIConsent, facts == self.facts else {
+        // A withdrawn consent, a newer subject or a check-in that stops training drops the answer.
+        guard !Task.isCancelled, preferences.hasAIConsent, facts == self.facts, !stopsForSafety() else {
             asking = false
             return
         }
@@ -232,6 +233,7 @@ final class CoachModel {
     private func loadFacts() async {
         factsGeneration += 1
         let generation = factsGeneration
+        guard !stopsForSafety() else { return }
         let loaded: CoachFacts?
         switch subject {
         case .metric:
@@ -243,9 +245,24 @@ final class CoachModel {
         default:
             loaded = try? await source.facts(for: subject, activityId: activityId)
         }
-        guard generation == factsGeneration else { return }
+        guard generation == factsGeneration, !stopsForSafety() else { return }
         facts = loaded
         noData = facts == nil
-        planPaused = noData && subject == .plan && source.planPaused
+    }
+
+    /// True while a check-in stops training, or cannot be read. Nothing about training is left on the screen then,
+    /// for any subject, and a request on its way is cancelled (Android `CoachViewModel.safetyStop`).
+    private func stopsForSafety() -> Bool {
+        safetyStop = source.safetyStop()
+        guard safetyStop != nil else { return false }
+        pending?.cancel()
+        pending = nil
+        asking = false
+        facts = nil
+        noData = false
+        answer = nil
+        message = nil
+        showsConsent = false
+        return true
     }
 }

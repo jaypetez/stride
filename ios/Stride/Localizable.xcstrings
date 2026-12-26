@@ -1640,17 +1640,6 @@
         }
       }
     },
-    "Training is paused, so there is no plan to explain. Nothing is sent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training is paused, so there is no plan to explain. Nothing is sent."
-          }
-        }
-      }
-    },
     "Training load": {
       "extractionState": "manual",
       "localizations": {

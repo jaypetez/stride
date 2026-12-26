@@ -47,13 +47,20 @@ protocol CoachFactsSource: Sendable {
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts?
     /// The facts of one metric's page, or nil when the metric has no value to explain yet.
     func facts(for metric: CoachMetric) async throws -> CoachFacts?
-    /// Training is paused, so there is no plan to explain.
-    var planPaused: Bool { get }
+    /// Set while a check-in stops training: nothing is sent or shown for any subject, only this message.
+    func safetyStop() -> CoachSafetyStop?
+}
+
+/// The safety message that stands in for the coach while a check-in stops training (Android `SafetyStop`).
+struct CoachSafetyStop: Equatable, Sendable {
+    let messages: [String]
+    /// The answer could not be read, so it may have been a warning sign.
+    let unreadable: Bool
 }
 
 extension CoachFactsSource {
     func facts(for metric: CoachMetric) async throws -> CoachFacts? { nil }
-    var planPaused: Bool { false }
+    func safetyStop() -> CoachSafetyStop? { nil }
 }
 
 /// The facts from the on-device store (the demo season or synced Garmin data): the engine builds every value.
@@ -134,9 +141,13 @@ struct StoreCoachFactsSource: CoachFactsSource {
             today: clock.today, units: units())
     }
 
-    /// A check-in stops training: the plan is not explained.
-    var planPaused: Bool {
-        checkIns?.state(holder.current.mode, clock: clock).stopped == true
+    /// The engine's own words for a stop, or the request to check in again when the answer cannot be read.
+    func safetyStop() -> CoachSafetyStop? {
+        let mode = holder.current.mode
+        guard let checkIns, case let state = checkIns.state(mode, clock: clock), state.stopped else { return nil }
+        if state.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
+        let reasons = engine.checkInWithoutPlan(checkIns.text(mode), today: clock.today).reasons
+        return CoachSafetyStop(messages: reasons, unreadable: false)
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {

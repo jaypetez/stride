@@ -123,7 +123,8 @@ struct CoachConsentTests {
         }
         try season.checkIns.answer(.cardiac, .real, clock: clock)
         #expect(try await season.source.facts(for: .plan, activityId: nil) == nil)
-        #expect(season.source.planPaused)
+        // The rest of the stop is in `CoachSafetyStopTests`.
+        #expect(season.source.safetyStop() != nil)
     }
 
     @Test("Someone who agreed to an older list is asked again before anything is sent")
