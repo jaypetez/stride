@@ -21,23 +21,26 @@
  *   days count as what was run, not as what was planned. Repairs only ever
  *   touch regenerated days.
  * - **A gentle join:** the first rebuilt days are eased to the ones already
- *   run ({@link easeJoin}): no second long run days later, no 7-day jump
- *   (more room only when no re-plan passes without it).
+ *   run (`easeJoin`): no second long run days later, and never more in 7
+ *   days than `joinLoad` allows. Where that leaves no valid plan, an older
+ *   plan keeps its weekdays (`savedWeekdays`); else the re-plan is refused.
  *
  * Pure and deterministic: nothing reads the clock and nothing is random.
  */
-import type {
-  GuardrailViolation,
-  PlanDay,
-  PlanHold,
-  PlanProgress,
-  PlanProgressEntry,
-  PlanValidation,
-  PlanWeek,
-  TrainingPlan,
-  WorkoutSuggestion,
+import {
+  type GuardrailViolation,
+  type PlanDay,
+  type PlanHold,
+  PlanPreferences,
+  type PlanProgress,
+  type PlanProgressEntry,
+  type PlanValidation,
+  type PlanWeek,
+  type RaceGoal,
+  type TrainingPlan,
+  type WorkoutSuggestion,
 } from '@stride/schemas';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
 import { planTrainingVdot } from './checkpoints';
 import { DANIELS_BUILDER_RAMP, danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
@@ -115,7 +118,7 @@ function onlyEases(
 }
 
 /** Engineering default: bound the validate-and-repair passes over the joined plan. */
-export const REPLAN_REPAIR_PASSES = 4;
+export const REPLAN_REPAIR_PASSES = 8;
 /** The longest `replanReason` kept (the schema cap). */
 export const REPLAN_REASON_MAX = 500;
 
@@ -325,12 +328,16 @@ interface Attempt {
   regenerated: Set<string>;
   repairs: GuardrailViolation[];
   inputs: DanielsPlanInputs;
+  /** Eases the first days of a plan to the ones already run. */
+  join: (p: TrainingPlan) => TrainingPlan;
+  /** The jump left in the first days of a plan. */
+  jump: (p: TrainingPlan) => GuardrailViolation[];
+  /** True when `join` made the rebuilt plan lighter. */
+  eased: boolean;
   /** 1-based number of the first rebuilt week. */
   fromWeek: number;
   /** Errors left on kept days of the current week (reported as warnings). */
   historyFindings: number;
-  /** True when the join of the days run and the rebuilt ones was eased. */
-  eased: boolean;
 }
 
 /**
@@ -383,20 +390,22 @@ export function replan(
     !hasRace(a.plan) ? 3 : a.errors.length > 0 ? 2 : a.historyFindings > 0 ? 1 : 0;
   // With nothing to rebuild for, the days of a corrected plan stay, re-checked: a
   // finding about a day already done is no reason to rebuild them.
-  const enough = keeps ? 1 : 0;
   const attempts: Attempt[] = [];
-  const tries: Array<{ from: number; room?: number }> = keeps
-    ? [{ from: weeks.length }, { from: c }, { from: c + 1 }]
-    : [undefined, ...JOIN_ROOM].flatMap((room) => [
-        { from: c, room },
-        { from: c + 1, room },
-      ]);
-  for (const { from, room } of tries) {
-    // More room at the join is for a plan that does not pass, and helps only where the join was eased.
-    const done = attempts.some((a) => rank(a) <= (room === undefined ? enough : 1));
-    if (done || (room !== undefined && !attempts.some((a) => a.eased))) break;
+  const saved = keeps ? undefined : savedWeekdays(opts.before ?? plan, plan, asOf);
+  const both = (goal: RaceGoal, taper: boolean) =>
+    [c, c + 1].map((from) => ({ from, goal, taper }));
+  const tries = [
+    ...(keeps ? [{ from: weeks.length, goal: plan.goal, taper: false }] : []),
+    ...both(plan.goal, false),
+    ...(keeps ? [] : both(plan.goal, true)),
+    ...(saved ? both(saved, true) : []),
+  ];
+  for (const [i, { from, goal, taper }] of tries.entries()) {
+    if (attempts.some((a) => rank(a) <= (keeps || i > 1 ? 1 : 0))) break;
+    // A smaller taper only follows days that were eased.
+    if (taper && goal !== saved && !attempts.some((a) => a.eased)) continue;
     try {
-      attempts.push(attemptReplan(plan, weeks, progress, opts, asOf, c, from, room));
+      attempts.push(attemptReplan(plan, weeks, progress, opts, asOf, c, from, goal, taper));
     } catch (e) {
       if (!keeps || !(e instanceof ReplanError)) throw e;
     }
@@ -410,6 +419,46 @@ export function replan(
     // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
     return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
   }
+}
+
+/**
+ * The goal with the weekdays an older plan was built on. Before #1162 a plan
+ * took a weekday as if its race were on a Sunday, so its long run is on another
+ * day than asked. Moving it close to the race may leave no valid plan; then the
+ * rest is built on the weekdays the athlete is running already, as when the
+ * re-plan is refused. Undefined for any other plan, and when the athlete just
+ * changed the race day or the weekdays.
+ */
+function savedWeekdays(
+  before: TrainingPlan,
+  plan: TrainingPlan,
+  asOf: string,
+): RaceGoal | undefined {
+  const { goal } = plan;
+  if (plan.kind === 'build' || !goal.date) return undefined;
+  const asked = (g: RaceGoal) => JSON.stringify([g.date, g.preferences]);
+  if (asked(before.goal) !== asked(goal)) return undefined;
+  const prefs = PlanPreferences.parse(goal.preferences ?? {});
+  const race = isoWeekday(toDateKey(goal.date));
+  const was = (weekday: number) => ((weekday + race - 1) % 7) + 1;
+  const longs = plan.weeks.flatMap((w) =>
+    w.days
+      .filter((d) => d.sessions.some((s) => s.type === 'long'))
+      .map((d) => planDayDate(plan, w, d))
+      .filter((d) => d >= asOf)
+      .map(isoWeekday),
+  );
+  const on = (weekday: number) => longs.filter((d) => d === weekday).length;
+  if (on(was(prefs.longRunDay)) <= on(prefs.longRunDay)) return undefined;
+  return {
+    ...goal,
+    preferences: {
+      ...prefs,
+      longRunDay: was(prefs.longRunDay),
+      ...(prefs.qualityDays ? { qualityDays: prefs.qualityDays.map(was) } : {}),
+      ...(prefs.unavailableDays ? { unavailableDays: prefs.unavailableDays.map(was) } : {}),
+    },
+  };
 }
 
 /** `kept`, the attempt that keeps every day, without its repairs: the days as they were saved. */
@@ -469,9 +518,11 @@ function checked(
           progress,
           asOf,
           kit.guardCtx(limits, asOf),
+          chosen.join,
         ) ?? joined);
-  if (kept && !kept.validation.valid) {
-    const errors = kept.validation.violations.filter((v) => v.severity === 'error');
+  const jump = kept ? chosen.jump(kept.plan) : [];
+  if (kept && (!kept.validation.valid || jump.length > 0)) {
+    const errors = [...kept.validation.violations.filter((v) => v.severity === 'error'), ...jump];
     throw new ReplanError(
       'guardrail-failed',
       `The re-planned weeks do not pass the guardrails:\n${errors.map((v) => `${v.rule}: ${v.message}`).join('\n')}`,
@@ -500,20 +551,80 @@ const RUN_SPORTS = new Set(['run', 'trail_run', 'treadmill_run']);
 export const REPLAN_LONG_GAP_DAYS = 4;
 /** Engineering default: the days before the re-plan whose biggest 7 days the join is held against. */
 export const REPLAN_JOIN_LOOKBACK_DAYS = 42;
+/** Engineering default: a biggest 7 days of the last 14 under this share of the last 42 days' is a break. */
+export const REPLAN_BREAK_SHARE = 0.75;
+/** Engineering default: the days from the re-plan on in which no 7 days pass the join's limit. */
+export const REPLAN_JOIN_DAYS = 14;
 /** The shortest run the join leaves (min), just over the 10 min below which a run is rest. */
 const JOIN_MIN_RUN_MIN = 11;
 const JOIN_PASSES = 3;
-/**
- * Engineering default: when no re-plan passes with the join eased in full, the
- * taper shrinks with it, and then its 7-day limit rises by these factors, the
- * smallest that passes. Without a limit only the long-run rule is left.
- */
-const JOIN_ROOM: readonly number[] = [1, 1.1, 1.2, Number.POSITIVE_INFINITY];
 /** The taper is cut by this much more than its limits ask, so rounding never undoes it. */
 const JOIN_TAPER_MARGIN = 0.02;
+/** Rounding of a few runs. */
+const JOIN_TOLERANCE_M = 100;
+const JOIN_TAPER = 'Reduced: the taper follows a lighter week.';
 const JOIN_LONG = 'Eased: you ran long only days before.';
 const JOIN_LOAD = 'Reduced: these 7 days stay close to what you have been running.';
-const JOIN_TAPER = 'Reduced: the taper follows a lighter week.';
+
+/**
+ * The running of any 7 days of `plan` (m), past days as run, and the most the 7
+ * days across the join may hold: {@link DANIELS_BUILDER_RAMP} times the most run
+ * in any 7 of the last {@link REPLAN_JOIN_LOOKBACK_DAYS} days, or the builder's
+ * own floor for a first week when that is more. After a break (`gap`, or
+ * {@link REPLAN_BREAK_SHARE}) only the last 14 days count, and never more than
+ * was run before it.
+ */
+function joinLoad(
+  plan: TrainingPlan,
+  asOf: string,
+  ran: ReturnType<typeof ranKeys>,
+  runs: readonly RecentRun[],
+  gap: boolean,
+) {
+  const metres = (ss: readonly WorkoutSuggestion[]) =>
+    ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
+  // A session marked done by hand has no run: it counts as planned.
+  const runM = new Map<string, number>();
+  for (const [date, ss] of sessionsByDate(plan)) {
+    const marked = metres(ss.filter((_, i) => ran.has(sessionKey(date, i))));
+    if (marked > 0 && !runs.some((r) => r.date === date)) runM.set(date, marked);
+  }
+  for (const r of runs) runM.set(r.date, (runM.get(r.date) ?? 0) + r.distanceM);
+  const dayM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
+    date < asOf ? (runM.get(date) ?? 0) : metres(days.get(date) ?? []);
+  const sevenM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, end: string) =>
+    [0, 1, 2, 3, 4, 5, 6].reduce((a, k) => a + dayM(days, addDays(end, -k)), 0);
+  const most = (lastEnd: number) => {
+    let m = 0;
+    for (let k = 1; k <= lastEnd; k++) m = Math.max(m, sevenM(new Map(), addDays(asOf, -k)));
+    return m;
+  };
+  const before = most(REPLAN_JOIN_LOOKBACK_DAYS);
+  const recent = most(8);
+  const floor = PLAN_MIN_START_WEEKLY_KM * 1000;
+  const cap =
+    gap || recent < REPLAN_BREAK_SHARE * before
+      ? Math.min(Math.max(DANIELS_BUILDER_RAMP * recent, floor), before || floor)
+      : Math.max(DANIELS_BUILDER_RAMP * before, floor);
+  return { metres, dayM, sevenM, cap };
+}
+
+/** The sessions of a plan by date. */
+const sessionsByDate = (plan: TrainingPlan) =>
+  new Map(plan.weeks.flatMap((w) => w.days.map((d) => [planDayDate(plan, w, d), d.sessions])));
+
+/**
+ * The last days of the 7-day windows held against {@link joinLoad}, from the
+ * first day that may change: every window across the join, and those of the
+ * first {@link REPLAN_JOIN_DAYS} days.
+ */
+function joinEnds(may: ReadonlySet<string>, rebuilt: ReadonlySet<string>, asOf: string): string[] {
+  const first = [...rebuilt].sort()[0];
+  const from = [...may].sort()[0];
+  if (first === undefined || from === undefined) return [];
+  const last = Math.max(daysBetween(from, first) + 7, daysBetween(from, asOf) + REPLAN_JOIN_DAYS);
+  return Array.from({ length: last }, (_, k) => addDays(from, k));
+}
 
 /**
  * Ease the first rebuilt days to the ones already run. The two can come from
@@ -522,17 +633,15 @@ const JOIN_TAPER = 'Reduced: the taper follows a lighter week.';
  *
  * - a rebuilt long run within {@link REPLAN_LONG_GAP_DAYS} days of a long run
  *   already done becomes an easy run of the week's usual size;
- * - no 7 days that hold both pass {@link DANIELS_BUILDER_RAMP} times the most
- *   the athlete ran in any 7 of the last {@link REPLAN_JOIN_LOOKBACK_DAYS}
- *   days, or the builder's own floor for a first week when that is more.
+ * - no 7 days that hold both pass the limit of {@link joinLoad}.
  *   Easy running goes first; when half of it is not enough, quality goes easy.
+ *   A long run no longer than the rest is an easy one.
  *   A week cut by {@link DISRUPTION_RECOVERY_WEEK_CUT} becomes a recovery week,
  *   so the next one ramps from the last full week. No run is dropped: a week
- *   of two runs cannot keep the long-run share. When that is not enough, the
- *   days ahead kept as planned (`open`) are shortened too.
+ *   of two runs cannot keep the long-run share. The days ahead kept as
+ *   planned (`open`) are shortened with the rebuilt ones.
  *
- * `room` raises that limit (`JOIN_ROOM`). Only days ahead change, and
- * each only gets less. The race is left alone.
+ * Only days ahead change, and each only gets less. The race is left alone.
  */
 function easeJoin(
   plan: TrainingPlan,
@@ -540,23 +649,12 @@ function easeJoin(
   open: ReadonlySet<string>,
   asOf: string,
   ran: ReturnType<typeof ranKeys>,
-  runs: readonly RecentRun[],
-  room: number,
+  { metres, dayM: dayOf, sevenM, cap }: ReturnType<typeof joinLoad>,
 ): TrainingPlan {
   const first = [...rebuilt].sort()[0];
   if (first === undefined) return plan;
-  const days = new Map<string, WorkoutSuggestion[]>();
-  for (const w of plan.weeks) {
-    for (const d of w.days) days.set(planDayDate(plan, w, d), d.sessions);
-  }
-  const runM = new Map<string, number>();
-  for (const r of runs) runM.set(r.date, (runM.get(r.date) ?? 0) + r.distanceM);
-  const metres = (ss: readonly WorkoutSuggestion[]) =>
-    ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
-  const dayM = (date: string) =>
-    date < asOf ? (runM.get(date) ?? 0) : metres(days.get(date) ?? []);
-  const sevenM = (end: string) =>
-    [0, 1, 2, 3, 4, 5, 6].reduce((a, k) => a + dayM(addDays(end, -k)), 0);
+  const days = sessionsByDate(plan);
+  const dayM = (date: string) => dayOf(days, date);
 
   // Long runs.
   const doneLong = (date: string) =>
@@ -585,22 +683,12 @@ function easeJoin(
     );
   }
 
-  // Seven-day load.
-  let most = 0;
-  for (let k = 1; k <= REPLAN_JOIN_LOOKBACK_DAYS; k++) {
-    most = Math.max(most, sevenM(addDays(asOf, -k)));
-  }
-  const cap = room * Math.max(DANIELS_BUILDER_RAMP * most, PLAN_MIN_START_WEEKLY_KM * 1000);
-  // A pass more than once, because the runs held at the shortest size cut less than asked.
-  const steps = [rebuilt, open].flatMap((may) => {
-    const from = [...may].sort()[0] ?? first;
-    const ends = Array.from({ length: daysBetween(from, first) + 7 }, (_, k) => addDays(from, k));
-    return Array.from({ length: JOIN_PASSES }, () => ends.map((end) => ({ end, may }))).flat();
-  });
-  for (const { end, may } of most > 0 ? steps : []) {
-    const over = sevenM(end) - cap;
+  // Seven-day load. A pass more than once, because the runs held at the shortest size cut less than asked.
+  const ends = joinEnds(open, rebuilt, asOf);
+  for (const end of Array.from({ length: JOIN_PASSES }, () => ends).flat()) {
+    const over = sevenM(days, end) - cap;
     if (over <= 0) continue;
-    const mine = [6, 5, 4, 3, 2, 1, 0].map((b) => addDays(end, -b)).filter((d) => may.has(d));
+    const mine = [6, 5, 4, 3, 2, 1, 0].map((b) => addDays(end, -b)).filter((d) => open.has(d));
     const sum = (only: (s: WorkoutSuggestion) => boolean) =>
       mine.reduce((a, d) => a + metres((days.get(d) ?? []).filter(only)), 0);
     const flexM = sum((s) => !isQualitySession(s));
@@ -608,16 +696,20 @@ function easeJoin(
     const f = Math.max(0, 1 - over / (all ? sum(() => true) : flexM));
     const least = (s: WorkoutSuggestion) =>
       Math.min(1, Math.max(f, (JOIN_MIN_RUN_MIN * 60) / Math.max(1, s.targetDurationSec ?? 0)));
+    const secs = (s: WorkoutSuggestion) => (s.targetDurationSec ?? 0) * least(s);
+    // When all of them are easy, a long run no longer than the others is an easy one too.
+    const runs = mine.flatMap((d) => days.get(d) ?? []);
+    const others = all || !runs.some(isQualitySession) ? runs.filter((s) => s.type !== 'long') : [];
+    const notLong = Math.max(JOIN_MIN_RUN_MIN * 60, ...others.filter(kit.isRun).map(secs));
     for (const d of mine) {
       days.set(
         d,
-        (days.get(d) ?? []).map((s) =>
-          !isQualitySession(s)
-            ? kit.scaledSession(s, least(s), JOIN_LOAD)
-            : all
-              ? kit.easyInstead(s, JOIN_LOAD, Number.POSITIVE_INFINITY, least(s))
-              : s,
-        ),
+        (days.get(d) ?? []).map((s) => {
+          if ((s.type === 'long' && secs(s) <= notLong) || (all && isQualitySession(s))) {
+            return kit.easyInstead(s, JOIN_LOAD, Number.POSITIVE_INFINITY, least(s));
+          }
+          return isQualitySession(s) ? s : kit.scaledSession(s, least(s), JOIN_LOAD);
+        }),
       );
     }
   }
@@ -645,7 +737,8 @@ function easeJoin(
 /**
  * The taper of `season` cut to follow a week eased by {@link easeJoin}: its easy
  * and long runs shrink by one factor until the taper steps down from that week
- * and cuts at least {@link TAPER_GUARDRAIL_MIN_MEAN_CUT}. Quality stays as it is.
+ * and cuts at least {@link TAPER_GUARDRAIL_MIN_MEAN_CUT}. When half of them is
+ * not enough, quality goes easy and shrinks too.
  */
 function easeTaper(season: TrainingPlan): TrainingPlan {
   const t = taperSummaryOf(season.weeks, {
@@ -655,28 +748,29 @@ function easeTaper(season: TrainingPlan): TrainingPlan {
   const [first] = t.weeks;
   if (!first || t.preTaperKm === undefined) return season;
   const inTaper = new Set(t.weeks.map((w) => w.weekNumber));
-  const flexKm = (week?: number) =>
+  const runKm = (all: boolean, week?: number) =>
     season.weeks
       .filter((w) => (week === undefined ? inTaper.has(w.weekNumber) : w.weekNumber === week))
       .flatMap((w) => w.days.flatMap((d) => d.sessions))
-      .filter((s) => kit.isRun(s) && !isQualitySession(s))
+      .filter((s) => kit.isRun(s) && (all || !isQualitySession(s)))
       .reduce((a, s) => a + (s.targetDistanceM ?? 0) / 1000, 0);
   const total = t.weeks.reduce((a, w) => a + w.volumeKm, 0);
   const most = t.referenceKm * (t.weeks.length - (TAPER_GUARDRAIL_MIN_MEAN_CUT * t.lengthDays) / 7);
-  const cut = Math.max(
-    (total - most) / Math.max(1, flexKm()),
-    (first.volumeKm - t.preTaperKm) / Math.max(1, flexKm(first.weekNumber)),
-  );
+  const over = first.volumeKm - t.preTaperKm;
+  const cutOf = (all: boolean) =>
+    Math.max(
+      (total - most) / Math.max(1, runKm(all)),
+      over / Math.max(1, runKm(all, first.weekNumber)),
+    );
+  const all = cutOf(false) > 0.5;
+  const cut = cutOf(all);
   if (cut <= 0) return season;
   const f = 1 - cut - JOIN_TAPER_MARGIN;
-  const shorter = (s: WorkoutSuggestion) =>
-    isQualitySession(s)
-      ? s
-      : kit.scaledSession(
-          s,
-          Math.max(f, (JOIN_MIN_RUN_MIN * 60) / Math.max(1, s.targetDurationSec ?? 0)),
-          JOIN_TAPER,
-        );
+  const shorter = (s: WorkoutSuggestion) => {
+    const share = Math.max(f, (JOIN_MIN_RUN_MIN * 60) / Math.max(1, s.targetDurationSec ?? 0));
+    if (!isQualitySession(s)) return kit.scaledSession(s, share, JOIN_TAPER);
+    return all ? kit.easyInstead(s, JOIN_TAPER, Number.POSITIVE_INFINITY, Math.min(1, share)) : s;
+  };
   return {
     ...season,
     weeks: season.weeks.map((w) =>
@@ -687,6 +781,28 @@ function easeTaper(season: TrainingPlan): TrainingPlan {
   };
 }
 
+/** The first days that still hold more than allowed. Not when the days already done pass the limit on their own. */
+function joinJump(
+  plan: TrainingPlan,
+  may: ReadonlySet<string>,
+  ends: readonly string[],
+  { sevenM, cap }: ReturnType<typeof joinLoad>,
+): GuardrailViolation[] {
+  const days = sessionsByDate(plan);
+  const kept = new Map([...days].filter(([date]) => !may.has(date)));
+  const open = ends.filter((end) => sevenM(kept, end) <= cap);
+  const top = Math.max(0, ...open.map((end) => sevenM(days, end)));
+  if (top <= cap + JOIN_TOLERANCE_M) return [];
+  const km = (m: number) => (m / 1000).toFixed(1);
+  return [
+    {
+      rule: 'ramp',
+      severity: 'error',
+      message: `The first 7 days would hold ${km(top)} km; at most ${km(cap)} km fits what was run before.`,
+    },
+  ];
+}
+
 function attemptReplan(
   plan: TrainingPlan,
   weeks: PlanWeek[],
@@ -695,7 +811,8 @@ function attemptReplan(
   asOf: string,
   c: number,
   from: number,
-  room?: number,
+  goal: RaceGoal,
+  taper: boolean,
 ): Attempt {
   const start = toDateKey(plan.startDate);
   const total = weeks.length;
@@ -717,7 +834,7 @@ function attemptReplan(
   try {
     if (remaining > 0) {
       rebuilt = buildAthletePlan(inputs, {
-        goal: plan.goal,
+        goal,
         startDate: fromStart,
         weeks: buildWeeks,
         asOf: plan.createdAt,
@@ -803,12 +920,16 @@ function attemptReplan(
     .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
   const rebuiltDays = new Set([...regenerated].filter((d) => d >= fromStart));
+  const load = joinLoad(joined, asOf, ran, realRuns, opts.gap !== undefined);
+  const ends = joinEnds(regenerated, rebuiltDays, asOf);
+  const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
+  const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, load);
   let eased = false;
   const ease = () => {
     const before = joined.weeks;
-    joined = easeJoin(joined, rebuiltDays, regenerated, asOf, ran, realRuns, room ?? 1);
+    joined = join(joined);
     eased ||= joined.weeks.some((w, i) => w !== before[i]);
-    if (room !== undefined) joined = takeRegenerated(easeTaper(slice(joined, from, 'season')));
+    if (taper) joined = takeRegenerated(easeTaper(slice(joined, from, 'season')));
   };
   // (1) The joined plan as stored, against the real runs: validatePlan's rules.
   const joinedCtx: PlanGuardrailContext = {
@@ -931,6 +1052,7 @@ function attemptReplan(
   for (let pass = 0; pass < REPLAN_REPAIR_PASSES; pass++) {
     const e = state.errors;
     if (e.whole.length + e.tail.length + e.real.length === 0) break;
+    const was = JSON.stringify(joined.weeks);
     if (e.whole.length > 0) {
       const r = repairPlan(joined, joinedCtx);
       repairs.push(...r.fixed);
@@ -958,10 +1080,17 @@ function attemptReplan(
     }
     // A repair may move distance to another day.
     ease();
+    // Nothing left to repair: another pass would do the same.
+    if (JSON.stringify(joined.weeks) === was) break;
     state = check();
   }
   const seen = new Set<string>();
-  const errors = [...state.errors.whole, ...state.errors.tail, ...state.errors.real].filter((v) => {
+  const errors = [
+    ...state.errors.whole,
+    ...state.errors.tail,
+    ...state.errors.real,
+    ...jump(joined),
+  ].filter((v) => {
     const k = `${v.rule}|${v.message}`;
     if (seen.has(k)) return false;
     seen.add(k);
@@ -990,8 +1119,10 @@ function attemptReplan(
     keptDays,
     regenerated,
     repairs,
-    eased,
     inputs,
+    join,
+    jump,
+    eased,
     fromWeek: from + 1,
     historyFindings: state.whole.filter(
       (v) => v.severity === 'error' && (v.weekNumber ?? 0) > c && onHistory(v, 0),

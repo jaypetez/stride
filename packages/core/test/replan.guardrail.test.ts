@@ -269,6 +269,109 @@ describe('replan guardrail: a join eased close to a race on low volume', () => {
   });
 });
 
+describe('replan guardrail: the first two weeks after missed training', () => {
+  // How each runner lived the plan: the days without a run, as days before asOf and as the n-th past day.
+  const runners = {
+    'back after three weeks off': (ago: number) => ago <= 21,
+    'back for three days after two weeks off': (ago: number) => ago > 3 && ago <= 17,
+    'one session in three run': (_ago: number, n: number) => n % 3 !== 0,
+    'not run since the plan began': () => true,
+  };
+  const grid = Object.keys(runners).flatMap((runner) =>
+    (['5k', '10k', 'half', 'marathon'] as const).map(
+      (distance) => [runner as keyof typeof runners, distance] as const,
+    ),
+  );
+
+  it.each(grid)('%s, %s', (runner, distance) => {
+    const vdot = { vdot: 45, source: 'race' as const };
+    let made = 0;
+    let refused = 0;
+    for (const km of [15, 35]) {
+      for (const extra of [0, 1, 4]) {
+        const date = addDays(LIVED_FROM, 10 * 7 - 1 + extra);
+        const preferences = {
+          runDaysPerWeek: 4,
+          longRunDay: isoWeekday(date),
+          units: 'km' as const,
+        };
+        const inputs = danielsPlanInputs({
+          profile: PROFILE,
+          runs: livedHistory(km),
+          asOf: LIVED_FROM,
+          currentVdot: vdot,
+        });
+        const built = buildAthletePlan(inputs, {
+          goal: { distance, date, preferences },
+          startDate: LIVED_FROM,
+          weeks: 10,
+          asOf: LIVED_FROM,
+          planId: 'p',
+        }).result.plan;
+        const saved: TrainingPlan = {
+          ...built,
+          goal: { ...built.goal, preferences: { ...preferences, longRunDay: 7 } },
+        };
+        for (const left of [16, 20, 22, 25, 28, 31]) {
+          const asOf = addDays(date, -left);
+          const lived = live(saved, km, asOf, 0);
+          const missed = new Set(
+            [...new Set(lived.progress.entries.map((e) => e.date))].filter((d, n) =>
+              runners[runner](Math.round((Date.parse(asOf) - Date.parse(d)) / 86_400_000), n),
+            ),
+          );
+          const runs = lived.runs.filter((r) => !missed.has(r.date));
+          const entries = lived.progress.entries.map(
+            (e): PlanProgressEntry =>
+              missed.has(e.date)
+                ? { key: e.key, date: e.date, index: e.index, status: 'missed', source: 'matcher' }
+                : e,
+          );
+          const kmOn = new Map<string, number>();
+          for (const r of runs) kmOn.set(r.date, (kmOn.get(r.date) ?? 0) + r.distanceM / 1000);
+          const seven = (end: string) =>
+            [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => t + (kmOn.get(addDays(end, -k)) ?? 0), 0);
+          const best = (days: number) =>
+            Math.max(...Array.from({ length: days }, (_, k) => seven(addDays(asOf, -k - 1))));
+          const [before, recent] = [best(42), best(8)];
+          const limit =
+            recent < before * 0.75
+              ? Math.min(before, Math.max(20, recent * 1.3))
+              : Math.max(20, before * 1.3);
+          made++;
+          let plan: TrainingPlan;
+          try {
+            ({ plan } = replan(
+              saved,
+              { ...lived.progress, entries },
+              { asOf, profile: PROFILE, runs, currentVdot: vdot },
+            ));
+          } catch (e) {
+            // No safe plan: the old one stays.
+            expect(e).toMatchObject({ code: 'guardrail-failed' });
+            refused++;
+            continue;
+          }
+          for (const [day, d] of dayMap(plan)) {
+            if (day < asOf) continue;
+            const metres = d.sessions.map((s) =>
+              s.type === 'race' ? 0 : (s.targetDistanceM ?? 0),
+            );
+            kmOn.set(day, metres.reduce((a, b) => a + b, 0) / 1000);
+          }
+          for (let k = 0; k < 14; k++) {
+            const end = addDays(asOf, k);
+            expect(seven(end), `${km} km, asOf ${asOf}, 7 days to ${end}`).toBeLessThanOrEqual(
+              limit + 0.15,
+            );
+          }
+        }
+      }
+    }
+    expect(refused / made).toBeLessThan(0.15);
+  });
+});
+
 describe('replan guardrail: every re-planned plan validates and keeps its history', () => {
   const grid = cases();
 

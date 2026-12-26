@@ -1320,7 +1320,8 @@ fun easeHeldDays(
     held: List<HeldDays>,
     progress: PlanProgress?,
     asOf: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan = { it }
 ): Finalized? {
     val today = DateKeys.toDateKey(asOf)
     val ran = ranEntries(plan, progress)
@@ -1345,11 +1346,12 @@ fun easeHeldDays(
         }
     }
     if (edits.isEmpty()) return null
-    val done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx)
-    return withOwnRuns(plan, done, edits, own, progress, today, ctx)
+    val done = finalize(plan, join(applyEdits(plan, edits, today, ran)), progress, today, ctx)
+    return withOwnRuns(plan, done, edits, own, progress, today, ctx, join)
 }
 
 /** [done], or [plan] with the [own] runs of the held days in the weeks that [edits] left without any running. */
+@Suppress("LongParameterList") // the locals of its one caller
 private fun withOwnRuns(
     plan: TrainingPlan,
     done: Finalized,
@@ -1357,14 +1359,15 @@ private fun withOwnRuns(
     own: Map<String, Edit>,
     progress: PlanProgress?,
     today: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan
 ): Finalized {
     val days = daysByDate(plan)
     val empty = emptiedWeeks(plan, done.plan)
     val off = plan.goal.preferences?.unavailableDays.orEmpty()
     val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && DateKeys.isoWeekday(it) !in off }
     if (instead.isEmpty()) return done
-    val swapped = applyEdits(plan, edits + instead, today, ranEntries(plan, progress))
+    val swapped = join(applyEdits(plan, edits + instead, today, ranEntries(plan, progress)))
     val again = finalize(swapped, swapped, progress, today, ctx, known = plan)
     return if (again.validation.valid && emptiedWeeks(plan, again.plan).size < empty.size) again else done
 }

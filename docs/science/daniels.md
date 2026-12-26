@@ -823,11 +823,16 @@ Rosenblat et al. 2025.
   session counts as rest for the single-run spike rule and the CTL ramp.
   Where the days already run meet the rebuilt ones, only the rebuilt ones give
   way: a long run within 4 days of one you ran becomes easy, and no 7 days that
-  hold both pass 1.3 times the most you ran in any 7 of the last 42 days (or
-  20 km). A week that gets clearly lighter becomes a recovery week. When no
-  re-plan passes like that, close to a race on low volume, the taper's easy
-  runs shrink with the join, and only then may the 7 days hold more: 10%,
-  20% or as much as the rebuilt weeks ask, whichever passes first.
+  hold both, or lie in the first 14 days, pass 1.3 times the most you ran in
+  any 7 of the last 42 days (or 20 km). After a break, when the biggest 7 days
+  of the last 14 are under 75% of that most, only the last 14 days count, and
+  the limit is never above what you ran before the break. A week that gets
+  clearly lighter becomes a recovery week. When no re-plan passes like that,
+  close to a race on low volume, the taper shrinks with the join: its easy runs
+  first, and when half of them is not enough its quality goes easy too.
+  A plan from before race weekdays were fixed may then keep the weekdays it
+  was built on. The limit never rises: with no safe plan the re-plan is
+  refused and the old plan stays.
   Phase I is not repeated once phase II was reached. If the rebuilt current
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept
@@ -1026,10 +1031,11 @@ that its value matches the code.
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
-| `JOIN_ROOM` | 1, 1.1, 1.2, then no limit | replan.ts | Factors on that cap, tried in order when no re-plan passes with the join eased in full |
+| `REPLAN_JOIN_DAYS` | 14 days | replan.ts | The first days of a re-plan in which no 7 days pass that cap |
+| `REPLAN_BREAK_SHARE` | 0.75 | replan.ts | A biggest 7 days of the last 14 under this share of the last 42 days' is a break: the cap then comes from the last 14 days, and is at most the 42-day biggest |
 | `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
 | `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
-| `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
+| `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
 | `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race after 4 weeks of completed quality work (weak: a secondary source) |

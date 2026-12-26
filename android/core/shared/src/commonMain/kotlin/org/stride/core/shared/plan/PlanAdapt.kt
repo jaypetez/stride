@@ -555,9 +555,9 @@ object PlanAdapt {
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
      *
-     * A plan the athlete changed (own races, days off, pain rest, or findings kept by an earlier edit) may also keep
-     * findings about running already done, worked out again here. [before] is the plan only eased here; null after a
-     * rebuild, which starts without anything kept before.
+     * A plan rebuilt here, or one the athlete changed (own races, days off, pain rest, or findings kept by an earlier
+     * edit), may also keep findings about running already done, worked out again here. [before] is the plan only eased
+     * here; null after a rebuild, which starts without anything kept before.
      */
     private fun revision(
         stored: AdaptPlan,
@@ -570,7 +570,7 @@ object PlanAdapt {
         val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
         return when {
             ctx != null -> AdaptPlan(plan, ctx)
-            !eased && plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
+            before != null && !eased && plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
             else -> editedRevision(stored, plan, inputs, today, before)
         }
     }

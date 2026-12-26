@@ -24270,7 +24270,7 @@
           },
           "startDate": "2026-12-14",
           "endDate": "2027-03-07",
-          "summary": "A 7-week Daniels 10k plan: phases II → III → IV, then a progressive taper to race day.",
+          "summary": "An 8-week Daniels 10k plan: phases II → III → IV, then a progressive taper to race day.",
           "weeks": [
             {
               "weekNumber": 1,
@@ -25022,10 +25022,10 @@
             },
             {
               "weekNumber": 5,
-              "phase": "build",
-              "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
-              "targetTss": 254.0,
-              "targetDistanceKm": 50.0,
+              "phase": "recovery",
+              "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
+              "targetTss": 121.0,
+              "targetDistanceKm": 24.5,
               "days": [
                 {
                   "day": 1,
@@ -25139,15 +25139,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (58 min)",
-                      "description": "58 min at a conversational, aerobic pace.",
+                      "title": "Easy run (29 min)",
+                      "description": "29 min at a conversational, aerobic pace.",
                       "date": "2027-01-13",
-                      "targetDistanceM": 9010.0,
-                      "targetDurationSec": 3462.0,
+                      "targetDistanceM": 4549.0,
+                      "targetDurationSec": 1748.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 44.0,
-                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
+                      "targetTss": 22.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -25158,72 +25158,15 @@
                   "date": "2027-01-14",
                   "sessions": [
                     {
-                      "type": "threshold",
-                      "label": "T",
-                      "title": "20 min steady T",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-14",
-                      "targetDistanceM": 8148.0,
-                      "targetDurationSec": 2640.0,
-                      "targetPaceSecPerKm": 294.0,
-                      "targetTss": 45.0,
-                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
-                      "steps": [
-                        {
-                          "kind": "warmup",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        },
-                        {
-                          "repeat": 4,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "durationSec": 20.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "durationSec": 40.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "work",
-                          "intensity": "T",
-                          "durationSec": 1200.0,
-                          "paceRange": {
-                            "fastSecPerKm": 294.0,
-                            "slowSecPerKm": 294.0
-                          }
-                        },
-                        {
-                          "kind": "cooldown",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        }
-                      ],
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "T-A1",
-                      "source": "DRF4 Table 4.2 A1"
+                      "thresholdSpeedMps": 3.39727782170996
                     }
                   ]
                 },
@@ -25234,15 +25177,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (58 min)",
-                      "description": "58 min at a conversational, aerobic pace.",
+                      "title": "Easy run (29 min)",
+                      "description": "29 min at a conversational, aerobic pace.",
                       "date": "2027-01-15",
-                      "targetDistanceM": 9010.0,
-                      "targetDurationSec": 3462.0,
+                      "targetDistanceM": 4549.0,
+                      "targetDurationSec": 1748.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 44.0,
-                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
+                      "targetTss": 22.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -25272,15 +25215,15 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (96 min)",
-                      "description": "96 min steady long run to build aerobic durability.",
+                      "title": "Long run (42 min)",
+                      "description": "42 min steady long run to build aerobic durability.",
                       "date": "2027-01-17",
-                      "targetDistanceM": 15007.0,
-                      "targetDurationSec": 5766.0,
+                      "targetDistanceM": 6527.0,
+                      "targetDurationSec": 2508.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 78.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 15.0 km to stay within 30% of the week (Daniels' long-run cap).",
+                      "targetTss": 34.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km to stay within 30% of the week (Daniels' long-run cap).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -25293,7 +25236,7 @@
               "weekNumber": 6,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
-              "targetTss": 136.0,
+              "targetTss": 137.0,
               "targetDistanceKm": 27.4,
               "days": [
                 {
@@ -25320,221 +25263,9 @@
                     {
                       "type": "repetition",
                       "label": "R",
-                      "title": "8 × 200 m R w/200 m jg",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg + 10 min E",
-                      "date": "2027-01-19",
-                      "targetDistanceM": 6466.0,
-                      "targetDurationSec": 2178.0,
-                      "targetPaceSecPerKm": 250.0,
-                      "targetTss": 31.0,
-                      "rationale": "Repetitions build speed and economy with full recoveries. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
-                      "steps": [
-                        {
-                          "kind": "warmup",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        },
-                        {
-                          "repeat": 4,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "durationSec": 20.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "durationSec": 40.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "repeat": 6,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "distanceM": 200.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "distanceM": 200.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "cooldown",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        }
-                      ],
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "R-A1",
-                      "source": "DRF4 Table 4.4 A1"
-                    }
-                  ]
-                },
-                {
-                  "day": 3,
-                  "date": "2027-01-20",
-                  "sessions": [
-                    {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run + strides (41 min)",
-                      "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-20",
-                      "targetDistanceM": 6361.0,
-                      "targetDurationSec": 2444.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 31.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 4,
-                  "date": "2027-01-21",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-21",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 5,
-                  "date": "2027-01-22",
-                  "sessions": [
-                    {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run + strides (41 min)",
-                      "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-22",
-                      "targetDistanceM": 6361.0,
-                      "targetDurationSec": 2444.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 31.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 6,
-                  "date": "2027-01-23",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-23",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-01-24",
-                  "sessions": [
-                    {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (53 min)",
-                      "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-01-24",
-                      "targetDistanceM": 8216.0,
-                      "targetDurationSec": 3157.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 43.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                }
-              ],
-              "danielsPhase": "II"
-            },
-            {
-              "weekNumber": 7,
-              "phase": "build",
-              "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
-              "targetTss": 137.0,
-              "targetDistanceKm": 27.4,
-              "days": [
-                {
-                  "day": 1,
-                  "date": "2027-01-25",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-25",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 2,
-                  "date": "2027-01-26",
-                  "sessions": [
-                    {
-                      "type": "repetition",
-                      "label": "R",
                       "title": "4 × 300 m R w/300 m jg + 1 × 400 m R",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 300 m R w/300 m jg + 400 m R + 10 min E",
-                      "date": "2027-01-26",
+                      "date": "2027-01-19",
                       "targetDistanceM": 6266.0,
                       "targetDurationSec": 2092.0,
                       "targetPaceSecPerKm": 250.0,
@@ -25624,14 +25355,14 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-01-27",
+                  "date": "2027-01-20",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (41 min)",
                       "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-27",
+                      "date": "2027-01-20",
                       "targetDistanceM": 6460.0,
                       "targetDurationSec": 2482.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25645,13 +25376,13 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-01-28",
+                  "date": "2027-01-21",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-28",
+                      "date": "2027-01-21",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25662,14 +25393,14 @@
                 },
                 {
                   "day": 5,
-                  "date": "2027-01-29",
+                  "date": "2027-01-22",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (41 min)",
                       "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-29",
+                      "date": "2027-01-22",
                       "targetDistanceM": 6460.0,
                       "targetDurationSec": 2482.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25683,13 +25414,13 @@
                 },
                 {
                   "day": 6,
-                  "date": "2027-01-30",
+                  "date": "2027-01-23",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-30",
+                      "date": "2027-01-23",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25700,14 +25431,14 @@
                 },
                 {
                   "day": 7,
-                  "date": "2027-01-31",
+                  "date": "2027-01-24",
                   "sessions": [
                     {
                       "type": "long",
                       "label": "E",
                       "title": "Long run (53 min)",
                       "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-01-31",
+                      "date": "2027-01-24",
                       "targetDistanceM": 8216.0,
                       "targetDurationSec": 3157.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25723,7 +25454,7 @@
               "danielsPhase": "II"
             },
             {
-              "weekNumber": 8,
+              "weekNumber": 7,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 hard-by-time intervals (H), plus the long run.",
               "targetTss": 138.0,
@@ -25731,13 +25462,13 @@
               "days": [
                 {
                   "day": 1,
-                  "date": "2027-02-01",
+                  "date": "2027-01-25",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-01",
+                      "date": "2027-01-25",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25748,14 +25479,14 @@
                 },
                 {
                   "day": 2,
-                  "date": "2027-02-02",
+                  "date": "2027-01-26",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5-6 × 2 min H w/1 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 2 min I w/1 min jg + 10 min E",
-                      "date": "2027-02-02",
+                      "date": "2027-01-26",
                       "targetDistanceM": 5890.0,
                       "targetDurationSec": 1980.0,
                       "targetPaceSecPerKm": 271.0,
@@ -25837,14 +25568,14 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-02-03",
+                  "date": "2027-01-27",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (43 min)",
                       "description": "43 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-03",
+                      "date": "2027-01-27",
                       "targetDistanceM": 6647.0,
                       "targetDurationSec": 2554.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25858,13 +25589,13 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-02-04",
+                  "date": "2027-01-28",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-04",
+                      "date": "2027-01-28",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25875,14 +25606,14 @@
                 },
                 {
                   "day": 5,
-                  "date": "2027-02-05",
+                  "date": "2027-01-29",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (43 min)",
                       "description": "43 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-05",
+                      "date": "2027-01-29",
                       "targetDistanceM": 6647.0,
                       "targetDurationSec": 2554.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25896,13 +25627,13 @@
                 },
                 {
                   "day": 6,
-                  "date": "2027-02-06",
+                  "date": "2027-01-30",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-06",
+                      "date": "2027-01-30",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25913,14 +25644,14 @@
                 },
                 {
                   "day": 7,
-                  "date": "2027-02-07",
+                  "date": "2027-01-31",
                   "sessions": [
                     {
                       "type": "long",
                       "label": "E",
                       "title": "Long run (53 min)",
                       "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-02-07",
+                      "date": "2027-01-31",
                       "targetDistanceM": 8216.0,
                       "targetDurationSec": 3157.0,
                       "targetPaceSecPerKm": 384.0,
@@ -25936,21 +25667,21 @@
               "danielsPhase": "II"
             },
             {
-              "weekNumber": 9,
+              "weekNumber": 8,
               "phase": "build",
               "focus": "Phase III, transition quality: Q1 intervals (I), Q2 threshold (T), plus the long run.",
-              "targetTss": 178.0,
-              "targetDistanceKm": 34.2,
+              "targetTss": 176.0,
+              "targetDistanceKm": 33.8,
               "days": [
                 {
                   "day": 1,
-                  "date": "2027-02-08",
+                  "date": "2027-02-01",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-08",
+                      "date": "2027-02-01",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -25961,14 +25692,14 @@
                 },
                 {
                   "day": 2,
-                  "date": "2027-02-09",
+                  "date": "2027-02-02",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5-6 × 2 min H w/1 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 2 min I w/1 min jg + 10 min E",
-                      "date": "2027-02-09",
+                      "date": "2027-02-02",
                       "targetDistanceM": 6498.0,
                       "targetDurationSec": 2160.0,
                       "targetPaceSecPerKm": 271.0,
@@ -26050,19 +25781,19 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-02-10",
+                  "date": "2027-02-03",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (33 min)",
-                      "description": "33 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-10",
-                      "targetDistanceM": 5171.0,
-                      "targetDurationSec": 1987.0,
+                      "title": "Easy run + strides (58 min)",
+                      "description": "58 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2027-02-03",
+                      "targetDistanceM": 9021.0,
+                      "targetDurationSec": 3466.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 26.0,
+                      "targetTss": 45.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26071,14 +25802,14 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-02-11",
+                  "date": "2027-02-04",
                   "sessions": [
                     {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
-                      "date": "2027-02-11",
+                      "date": "2027-02-04",
                       "targetDistanceM": 8148.0,
                       "targetDurationSec": 2640.0,
                       "targetPaceSecPerKm": 294.0,
@@ -26145,19 +25876,232 @@
                 },
                 {
                   "day": 5,
+                  "date": "2027-02-05",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-05",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2027-02-06",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-06",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-02-07",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (65 min)",
+                      "description": "65 min steady long run to build aerobic durability.",
+                      "date": "2027-02-07",
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 53.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                }
+              ],
+              "danielsPhase": "III"
+            },
+            {
+              "weekNumber": 9,
+              "phase": "build",
+              "focus": "Phase III, transition quality: Q1 intervals (I), plus the long run.",
+              "targetTss": 170.0,
+              "targetDistanceKm": 33.8,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-02-08",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-08",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-09",
+                  "sessions": [
+                    {
+                      "type": "interval",
+                      "label": "I",
+                      "title": "4 × 3 min H w/2 min jg",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 3 min I w/2 min jg + 10 min E",
+                      "date": "2027-02-09",
+                      "targetDistanceM": 6056.0,
+                      "targetDurationSec": 2040.0,
+                      "targetPaceSecPerKm": 271.0,
+                      "targetTss": 30.0,
+                      "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 342.0,
+                            "slowSecPerKm": 384.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 250.0,
+                                "slowSecPerKm": 250.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 342.0,
+                                "slowSecPerKm": 384.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "I",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 271.0,
+                                "slowSecPerKm": 271.0
+                              },
+                              "note": "H"
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 342.0,
+                                "slowSecPerKm": 384.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 342.0,
+                            "slowSecPerKm": 384.0
+                          }
+                        }
+                      ],
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996,
+                      "libraryId": "I-A2",
+                      "source": "DRF4 Table 4.3 A2"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2027-02-10",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (38 min)",
+                      "description": "38 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2027-02-10",
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 29.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2027-02-11",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (38 min)",
+                      "description": "38 min at a conversational, aerobic pace.",
+                      "date": "2027-02-11",
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 29.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
                   "date": "2027-02-12",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (33 min)",
-                      "description": "33 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run + strides (38 min)",
+                      "description": "38 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
                       "date": "2027-02-12",
-                      "targetDistanceM": 5171.0,
-                      "targetDurationSec": 1987.0,
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 26.0,
+                      "targetTss": 29.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26188,14 +26132,14 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (59 min)",
-                      "description": "59 min steady long run to build aerobic durability.",
+                      "title": "Long run (65 min)",
+                      "description": "65 min steady long run to build aerobic durability.",
                       "date": "2027-02-14",
-                      "targetDistanceM": 9211.0,
-                      "targetDurationSec": 3539.0,
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 48.0,
+                      "targetTss": 53.0,
                       "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26209,8 +26153,8 @@
               "weekNumber": 10,
               "phase": "peak",
               "focus": "Phase IV, final quality: Q1 threshold (T), Q2 repetitions (R), plus the long run.",
-              "targetTss": 175.0,
-              "targetDistanceKm": 34.2,
+              "targetTss": 174.0,
+              "targetDistanceKm": 33.8,
               "days": [
                 {
                   "day": 1,
@@ -26310,14 +26254,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (55 min)",
-                      "description": "55 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run + strides (53 min)",
+                      "description": "53 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
                       "date": "2027-02-17",
-                      "targetDistanceM": 8581.0,
-                      "targetDurationSec": 3297.0,
+                      "targetDistanceM": 8250.0,
+                      "targetDurationSec": 3170.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 42.0,
+                      "targetTss": 41.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26456,8 +26400,8 @@
                       "title": "Long run (65 min)",
                       "description": "65 min steady long run to build aerobic durability.",
                       "date": "2027-02-21",
-                      "targetDistanceM": 10207.0,
-                      "targetDurationSec": 3922.0,
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 53.0,
@@ -26475,7 +26419,7 @@
               "phase": "taper",
               "focus": "Taper week 1 of 2: volume 17% below normal, same paces, quality work cut 40%.",
               "targetTss": 146.0,
-              "targetDistanceKm": 28.3,
+              "targetDistanceKm": 28.0,
               "days": [
                 {
                   "day": 1,
@@ -26575,14 +26519,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (23 min)",
-                      "description": "23 min at a conversational, aerobic pace.",
+                      "title": "Easy run (22 min)",
+                      "description": "22 min at a conversational, aerobic pace.",
                       "date": "2027-02-24",
-                      "targetDistanceM": 3670.0,
-                      "targetDurationSec": 1410.0,
+                      "targetDistanceM": 3383.0,
+                      "targetDurationSec": 1300.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 18.0,
+                      "targetTss": 17.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26596,13 +26540,13 @@
                     {
                       "type": "interval",
                       "label": "I",
-                      "title": "4 × 3 min H w/2 min jg (taper: 17% less work)",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 2:29 min I w/2 min jg + 10 min E",
+                      "title": "3 × 4 min H w/3 min jg (taper: 17% less work)",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 3:19 min I w/3 min jg + 10 min E",
                       "date": "2027-02-25",
-                      "targetDistanceM": 5828.0,
-                      "targetDurationSec": 1978.0,
+                      "targetDistanceM": 6526.0,
+                      "targetDurationSec": 2198.0,
                       "targetPaceSecPerKm": 271.0,
-                      "targetTss": 29.0,
+                      "targetTss": 33.0,
                       "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
                       "steps": [
                         {
@@ -26643,7 +26587,7 @@
                             {
                               "kind": "work",
                               "intensity": "I",
-                              "durationSec": 149.0,
+                              "durationSec": 199.0,
                               "paceRange": {
                                 "fastSecPerKm": 271.0,
                                 "slowSecPerKm": 271.0
@@ -26653,7 +26597,7 @@
                             {
                               "kind": "recovery",
                               "intensity": "jog",
-                              "durationSec": 120.0,
+                              "durationSec": 180.0,
                               "paceRange": {
                                 "fastSecPerKm": 342.0,
                                 "slowSecPerKm": 384.0
@@ -26673,8 +26617,8 @@
                       ],
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "I-A2",
-                      "source": "DRF4 Table 4.3 A2"
+                      "libraryId": "I-A3",
+                      "source": "DRF4 Table 4.3 A3"
                     }
                   ]
                 },
@@ -26685,14 +26629,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (23 min)",
-                      "description": "23 min at a conversational, aerobic pace.",
+                      "title": "Easy run (22 min)",
+                      "description": "22 min at a conversational, aerobic pace.",
                       "date": "2027-02-26",
-                      "targetDistanceM": 3670.0,
-                      "targetDurationSec": 1410.0,
+                      "targetDistanceM": 3383.0,
+                      "targetDurationSec": 1300.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 18.0,
+                      "targetTss": 17.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26723,14 +26667,14 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (49 min)",
-                      "description": "49 min steady long run to build aerobic durability.",
+                      "title": "Long run (47 min)",
+                      "description": "47 min steady long run to build aerobic durability.",
                       "date": "2027-02-28",
-                      "targetDistanceM": 7725.0,
-                      "targetDurationSec": 2968.0,
+                      "targetDistanceM": 7264.0,
+                      "targetDurationSec": 2791.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 40.0,
+                      "targetTss": 38.0,
                       "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -26757,8 +26701,8 @@
                       "title": "Easy run (13 min)",
                       "description": "13 min at a conversational, aerobic pace.",
                       "date": "2027-03-01",
-                      "targetDistanceM": 2107.0,
-                      "targetDurationSec": 809.0,
+                      "targetDistanceM": 2021.0,
+                      "targetDurationSec": 776.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 10.0,
@@ -26792,11 +26736,11 @@
                     {
                       "type": "threshold",
                       "label": "T",
-                      "title": "Race-week Q: 3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
-                      "description": "3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
+                      "title": "Race-week Q: 3.21 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
+                      "description": "3.21 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
                       "date": "2027-03-03",
-                      "targetDistanceM": 6768.0,
-                      "targetDurationSec": 2345.0,
+                      "targetDistanceM": 6760.0,
+                      "targetDurationSec": 2342.0,
                       "targetPaceSecPerKm": 294.0,
                       "targetHrZone": 4,
                       "targetTss": 50.0,
@@ -26805,7 +26749,7 @@
                         {
                           "kind": "warmup",
                           "intensity": "E",
-                          "distanceM": 3219.0,
+                          "distanceM": 3213.0,
                           "paceRange": {
                             "fastSecPerKm": 342.0,
                             "slowSecPerKm": 384.0
@@ -26837,7 +26781,7 @@
                         {
                           "kind": "cooldown",
                           "intensity": "E",
-                          "distanceM": 1609.0,
+                          "distanceM": 1607.0,
                           "paceRange": {
                             "fastSecPerKm": 342.0,
                             "slowSecPerKm": 384.0
@@ -26860,8 +26804,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-04",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -26881,8 +26825,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-05",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -26902,8 +26846,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-06",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -27017,6 +26961,13 @@
               {
                 "date": "2026-12-10",
                 "distanceM": 10359.0
+              }
+            ],
+            "accepted": [
+              {
+                "rule": "daniels.r_cap",
+                "weekNumber": 5,
+                "day": 2
               }
             ]
           },
@@ -33051,7 +33002,7 @@
           },
           "startDate": "2026-12-14",
           "endDate": "2027-03-07",
-          "summary": "A 7-week Daniels 10k plan: phases II → III → IV, then a progressive taper to race day.",
+          "summary": "An 8-week Daniels 10k plan: phases II → III → IV, then a progressive taper to race day.",
           "weeks": [
             {
               "weekNumber": 1,
@@ -33803,10 +33754,10 @@
             },
             {
               "weekNumber": 5,
-              "phase": "build",
-              "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
-              "targetTss": 254.0,
-              "targetDistanceKm": 50.0,
+              "phase": "recovery",
+              "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
+              "targetTss": 121.0,
+              "targetDistanceKm": 24.5,
               "days": [
                 {
                   "day": 1,
@@ -33920,15 +33871,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (58 min)",
-                      "description": "58 min at a conversational, aerobic pace.",
+                      "title": "Easy run (29 min)",
+                      "description": "29 min at a conversational, aerobic pace.",
                       "date": "2027-01-13",
-                      "targetDistanceM": 9010.0,
-                      "targetDurationSec": 3462.0,
+                      "targetDistanceM": 4549.0,
+                      "targetDurationSec": 1748.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 44.0,
-                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
+                      "targetTss": 22.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -33939,72 +33890,15 @@
                   "date": "2027-01-14",
                   "sessions": [
                     {
-                      "type": "threshold",
-                      "label": "T",
-                      "title": "20 min steady T",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-14",
-                      "targetDistanceM": 8148.0,
-                      "targetDurationSec": 2640.0,
-                      "targetPaceSecPerKm": 294.0,
-                      "targetTss": 45.0,
-                      "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
-                      "steps": [
-                        {
-                          "kind": "warmup",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        },
-                        {
-                          "repeat": 4,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "durationSec": 20.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "durationSec": 40.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "work",
-                          "intensity": "T",
-                          "durationSec": 1200.0,
-                          "paceRange": {
-                            "fastSecPerKm": 294.0,
-                            "slowSecPerKm": 294.0
-                          }
-                        },
-                        {
-                          "kind": "cooldown",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        }
-                      ],
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "T-A1",
-                      "source": "DRF4 Table 4.2 A1"
+                      "thresholdSpeedMps": 3.39727782170996
                     }
                   ]
                 },
@@ -34015,15 +33909,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (58 min)",
-                      "description": "58 min at a conversational, aerobic pace.",
+                      "title": "Easy run (29 min)",
+                      "description": "29 min at a conversational, aerobic pace.",
                       "date": "2027-01-15",
-                      "targetDistanceM": 9010.0,
-                      "targetDurationSec": 3462.0,
+                      "targetDistanceM": 4549.0,
+                      "targetDurationSec": 1748.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 44.0,
-                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
+                      "targetTss": 22.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -34053,15 +33947,15 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (96 min)",
-                      "description": "96 min steady long run to build aerobic durability.",
+                      "title": "Long run (42 min)",
+                      "description": "42 min steady long run to build aerobic durability.",
                       "date": "2027-01-17",
-                      "targetDistanceM": 15007.0,
-                      "targetDurationSec": 5766.0,
+                      "targetDistanceM": 6527.0,
+                      "targetDurationSec": 2508.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 78.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 15.0 km to stay within 30% of the week (Daniels' long-run cap).",
+                      "targetTss": 34.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km to stay within 30% of the week (Daniels' long-run cap).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -34074,7 +33968,7 @@
               "weekNumber": 6,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
-              "targetTss": 136.0,
+              "targetTss": 137.0,
               "targetDistanceKm": 27.4,
               "days": [
                 {
@@ -34101,221 +33995,9 @@
                     {
                       "type": "repetition",
                       "label": "R",
-                      "title": "8 × 200 m R w/200 m jg",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg + 10 min E",
-                      "date": "2027-01-19",
-                      "targetDistanceM": 6466.0,
-                      "targetDurationSec": 2178.0,
-                      "targetPaceSecPerKm": 250.0,
-                      "targetTss": 31.0,
-                      "rationale": "Repetitions build speed and economy with full recoveries. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
-                      "steps": [
-                        {
-                          "kind": "warmup",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        },
-                        {
-                          "repeat": 4,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "durationSec": 20.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "durationSec": 40.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "repeat": 6,
-                          "steps": [
-                            {
-                              "kind": "work",
-                              "intensity": "R",
-                              "distanceM": 200.0,
-                              "paceRange": {
-                                "fastSecPerKm": 250.0,
-                                "slowSecPerKm": 250.0
-                              }
-                            },
-                            {
-                              "kind": "recovery",
-                              "intensity": "jog",
-                              "distanceM": 200.0,
-                              "paceRange": {
-                                "fastSecPerKm": 342.0,
-                                "slowSecPerKm": 384.0
-                              }
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "cooldown",
-                          "intensity": "E",
-                          "durationSec": 600.0,
-                          "paceRange": {
-                            "fastSecPerKm": 342.0,
-                            "slowSecPerKm": 384.0
-                          }
-                        }
-                      ],
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "R-A1",
-                      "source": "DRF4 Table 4.4 A1"
-                    }
-                  ]
-                },
-                {
-                  "day": 3,
-                  "date": "2027-01-20",
-                  "sessions": [
-                    {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run + strides (41 min)",
-                      "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-20",
-                      "targetDistanceM": 6361.0,
-                      "targetDurationSec": 2444.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 31.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 4,
-                  "date": "2027-01-21",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-21",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 5,
-                  "date": "2027-01-22",
-                  "sessions": [
-                    {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run + strides (41 min)",
-                      "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-22",
-                      "targetDistanceM": 6361.0,
-                      "targetDurationSec": 2444.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 31.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 6,
-                  "date": "2027-01-23",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-23",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-01-24",
-                  "sessions": [
-                    {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (53 min)",
-                      "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-01-24",
-                      "targetDistanceM": 8216.0,
-                      "targetDurationSec": 3157.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 43.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                }
-              ],
-              "danielsPhase": "II"
-            },
-            {
-              "weekNumber": 7,
-              "phase": "build",
-              "focus": "Phase II, early quality: Q1 repetitions (R), plus the long run.",
-              "targetTss": 137.0,
-              "targetDistanceKm": 27.4,
-              "days": [
-                {
-                  "day": 1,
-                  "date": "2027-01-25",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-25",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 2,
-                  "date": "2027-01-26",
-                  "sessions": [
-                    {
-                      "type": "repetition",
-                      "label": "R",
                       "title": "4 × 300 m R w/300 m jg + 1 × 400 m R",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 300 m R w/300 m jg + 400 m R + 10 min E",
-                      "date": "2027-01-26",
+                      "date": "2027-01-19",
                       "targetDistanceM": 6266.0,
                       "targetDurationSec": 2092.0,
                       "targetPaceSecPerKm": 250.0,
@@ -34405,14 +34087,14 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-01-27",
+                  "date": "2027-01-20",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (41 min)",
                       "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-27",
+                      "date": "2027-01-20",
                       "targetDistanceM": 6460.0,
                       "targetDurationSec": 2482.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34426,13 +34108,13 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-01-28",
+                  "date": "2027-01-21",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-28",
+                      "date": "2027-01-21",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34443,14 +34125,14 @@
                 },
                 {
                   "day": 5,
-                  "date": "2027-01-29",
+                  "date": "2027-01-22",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (41 min)",
                       "description": "41 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-29",
+                      "date": "2027-01-22",
                       "targetDistanceM": 6460.0,
                       "targetDurationSec": 2482.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34464,13 +34146,13 @@
                 },
                 {
                   "day": 6,
-                  "date": "2027-01-30",
+                  "date": "2027-01-23",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-30",
+                      "date": "2027-01-23",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34481,14 +34163,14 @@
                 },
                 {
                   "day": 7,
-                  "date": "2027-01-31",
+                  "date": "2027-01-24",
                   "sessions": [
                     {
                       "type": "long",
                       "label": "E",
                       "title": "Long run (53 min)",
                       "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-01-31",
+                      "date": "2027-01-24",
                       "targetDistanceM": 8216.0,
                       "targetDurationSec": 3157.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34504,7 +34186,7 @@
               "danielsPhase": "II"
             },
             {
-              "weekNumber": 8,
+              "weekNumber": 7,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 hard-by-time intervals (H), plus the long run.",
               "targetTss": 138.0,
@@ -34512,13 +34194,13 @@
               "days": [
                 {
                   "day": 1,
-                  "date": "2027-02-01",
+                  "date": "2027-01-25",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-01",
+                      "date": "2027-01-25",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34529,14 +34211,14 @@
                 },
                 {
                   "day": 2,
-                  "date": "2027-02-02",
+                  "date": "2027-01-26",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5-6 × 2 min H w/1 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 2 min I w/1 min jg + 10 min E",
-                      "date": "2027-02-02",
+                      "date": "2027-01-26",
                       "targetDistanceM": 5890.0,
                       "targetDurationSec": 1980.0,
                       "targetPaceSecPerKm": 271.0,
@@ -34618,14 +34300,14 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-02-03",
+                  "date": "2027-01-27",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (43 min)",
                       "description": "43 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-03",
+                      "date": "2027-01-27",
                       "targetDistanceM": 6647.0,
                       "targetDurationSec": 2554.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34639,13 +34321,13 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-02-04",
+                  "date": "2027-01-28",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-04",
+                      "date": "2027-01-28",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34656,14 +34338,14 @@
                 },
                 {
                   "day": 5,
-                  "date": "2027-02-05",
+                  "date": "2027-01-29",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (43 min)",
                       "description": "43 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-05",
+                      "date": "2027-01-29",
                       "targetDistanceM": 6647.0,
                       "targetDurationSec": 2554.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34677,13 +34359,13 @@
                 },
                 {
                   "day": 6,
-                  "date": "2027-02-06",
+                  "date": "2027-01-30",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-06",
+                      "date": "2027-01-30",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34694,14 +34376,14 @@
                 },
                 {
                   "day": 7,
-                  "date": "2027-02-07",
+                  "date": "2027-01-31",
                   "sessions": [
                     {
                       "type": "long",
                       "label": "E",
                       "title": "Long run (53 min)",
                       "description": "53 min steady long run to build aerobic durability.",
-                      "date": "2027-02-07",
+                      "date": "2027-01-31",
                       "targetDistanceM": 8216.0,
                       "targetDurationSec": 3157.0,
                       "targetPaceSecPerKm": 384.0,
@@ -34717,21 +34399,21 @@
               "danielsPhase": "II"
             },
             {
-              "weekNumber": 9,
+              "weekNumber": 8,
               "phase": "build",
               "focus": "Phase III, transition quality: Q1 intervals (I), Q2 threshold (T), plus the long run.",
-              "targetTss": 178.0,
-              "targetDistanceKm": 34.2,
+              "targetTss": 176.0,
+              "targetDistanceKm": 33.8,
               "days": [
                 {
                   "day": 1,
-                  "date": "2027-02-08",
+                  "date": "2027-02-01",
                   "sessions": [
                     {
                       "type": "rest",
                       "title": "Rest day",
                       "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-08",
+                      "date": "2027-02-01",
                       "targetDurationSec": 0.0,
                       "targetTss": 0.0,
                       "rationale": "Rest lets fitness consolidate and keeps the week safe.",
@@ -34742,14 +34424,14 @@
                 },
                 {
                   "day": 2,
-                  "date": "2027-02-09",
+                  "date": "2027-02-02",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5-6 × 2 min H w/1 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 2 min I w/1 min jg + 10 min E",
-                      "date": "2027-02-09",
+                      "date": "2027-02-02",
                       "targetDistanceM": 6498.0,
                       "targetDurationSec": 2160.0,
                       "targetPaceSecPerKm": 271.0,
@@ -34831,19 +34513,19 @@
                 },
                 {
                   "day": 3,
-                  "date": "2027-02-10",
+                  "date": "2027-02-03",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (33 min)",
-                      "description": "33 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-10",
-                      "targetDistanceM": 5171.0,
-                      "targetDurationSec": 1987.0,
+                      "title": "Easy run + strides (58 min)",
+                      "description": "58 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2027-02-03",
+                      "targetDistanceM": 9021.0,
+                      "targetDurationSec": 3466.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 26.0,
+                      "targetTss": 45.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -34852,14 +34534,14 @@
                 },
                 {
                   "day": 4,
-                  "date": "2027-02-11",
+                  "date": "2027-02-04",
                   "sessions": [
                     {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
-                      "date": "2027-02-11",
+                      "date": "2027-02-04",
                       "targetDistanceM": 8148.0,
                       "targetDurationSec": 2640.0,
                       "targetPaceSecPerKm": 294.0,
@@ -34926,19 +34608,232 @@
                 },
                 {
                   "day": 5,
+                  "date": "2027-02-05",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-05",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "date": "2027-02-06",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-06",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-02-07",
+                  "sessions": [
+                    {
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (65 min)",
+                      "description": "65 min steady long run to build aerobic durability.",
+                      "date": "2027-02-07",
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 53.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                }
+              ],
+              "danielsPhase": "III"
+            },
+            {
+              "weekNumber": 9,
+              "phase": "build",
+              "focus": "Phase III, transition quality: Q1 intervals (I), plus the long run.",
+              "targetTss": 170.0,
+              "targetDistanceKm": 33.8,
+              "days": [
+                {
+                  "day": 1,
+                  "date": "2027-02-08",
+                  "sessions": [
+                    {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-08",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-09",
+                  "sessions": [
+                    {
+                      "type": "interval",
+                      "label": "I",
+                      "title": "4 × 3 min H w/2 min jg",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 3 min I w/2 min jg + 10 min E",
+                      "date": "2027-02-09",
+                      "targetDistanceM": 6056.0,
+                      "targetDurationSec": 2040.0,
+                      "targetPaceSecPerKm": 271.0,
+                      "targetTss": 30.0,
+                      "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+                      "steps": [
+                        {
+                          "kind": "warmup",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 342.0,
+                            "slowSecPerKm": 384.0
+                          }
+                        },
+                        {
+                          "repeat": 4,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "R",
+                              "durationSec": 20.0,
+                              "paceRange": {
+                                "fastSecPerKm": 250.0,
+                                "slowSecPerKm": 250.0
+                              }
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 40.0,
+                              "paceRange": {
+                                "fastSecPerKm": 342.0,
+                                "slowSecPerKm": 384.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "repeat": 2,
+                          "steps": [
+                            {
+                              "kind": "work",
+                              "intensity": "I",
+                              "durationSec": 180.0,
+                              "paceRange": {
+                                "fastSecPerKm": 271.0,
+                                "slowSecPerKm": 271.0
+                              },
+                              "note": "H"
+                            },
+                            {
+                              "kind": "recovery",
+                              "intensity": "jog",
+                              "durationSec": 120.0,
+                              "paceRange": {
+                                "fastSecPerKm": 342.0,
+                                "slowSecPerKm": 384.0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "cooldown",
+                          "intensity": "E",
+                          "durationSec": 600.0,
+                          "paceRange": {
+                            "fastSecPerKm": 342.0,
+                            "slowSecPerKm": 384.0
+                          }
+                        }
+                      ],
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996,
+                      "libraryId": "I-A2",
+                      "source": "DRF4 Table 4.3 A2"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "date": "2027-02-10",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (38 min)",
+                      "description": "38 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2027-02-10",
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 29.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "date": "2027-02-11",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (38 min)",
+                      "description": "38 min at a conversational, aerobic pace.",
+                      "date": "2027-02-11",
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 29.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
                   "date": "2027-02-12",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (33 min)",
-                      "description": "33 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run + strides (38 min)",
+                      "description": "38 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
                       "date": "2027-02-12",
-                      "targetDistanceM": 5171.0,
-                      "targetDurationSec": 1987.0,
+                      "targetDistanceM": 5869.0,
+                      "targetDurationSec": 2255.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 26.0,
+                      "targetTss": 29.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -34969,14 +34864,14 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (59 min)",
-                      "description": "59 min steady long run to build aerobic durability.",
+                      "title": "Long run (65 min)",
+                      "description": "65 min steady long run to build aerobic durability.",
                       "date": "2027-02-14",
-                      "targetDistanceM": 9211.0,
-                      "targetDurationSec": 3539.0,
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 48.0,
+                      "targetTss": 53.0,
                       "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -34990,8 +34885,8 @@
               "weekNumber": 10,
               "phase": "peak",
               "focus": "Phase IV, final quality: Q1 threshold (T), Q2 repetitions (R), plus the long run.",
-              "targetTss": 175.0,
-              "targetDistanceKm": 34.2,
+              "targetTss": 174.0,
+              "targetDistanceKm": 33.8,
               "days": [
                 {
                   "day": 1,
@@ -35091,14 +34986,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (55 min)",
-                      "description": "55 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run + strides (53 min)",
+                      "description": "53 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
                       "date": "2027-02-17",
-                      "targetDistanceM": 8581.0,
-                      "targetDurationSec": 3297.0,
+                      "targetDistanceM": 8250.0,
+                      "targetDurationSec": 3170.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 42.0,
+                      "targetTss": 41.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -35237,8 +35132,8 @@
                       "title": "Long run (65 min)",
                       "description": "65 min steady long run to build aerobic durability.",
                       "date": "2027-02-21",
-                      "targetDistanceM": 10207.0,
-                      "targetDurationSec": 3922.0,
+                      "targetDistanceM": 10135.0,
+                      "targetDurationSec": 3894.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 53.0,
@@ -35256,7 +35151,7 @@
               "phase": "taper",
               "focus": "Taper week 1 of 2: volume 17% below normal, same paces, quality work cut 40%.",
               "targetTss": 146.0,
-              "targetDistanceKm": 28.3,
+              "targetDistanceKm": 28.0,
               "days": [
                 {
                   "day": 1,
@@ -35356,14 +35251,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (23 min)",
-                      "description": "23 min at a conversational, aerobic pace.",
+                      "title": "Easy run (22 min)",
+                      "description": "22 min at a conversational, aerobic pace.",
                       "date": "2027-02-24",
-                      "targetDistanceM": 3670.0,
-                      "targetDurationSec": 1410.0,
+                      "targetDistanceM": 3383.0,
+                      "targetDurationSec": 1300.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 18.0,
+                      "targetTss": 17.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -35377,13 +35272,13 @@
                     {
                       "type": "interval",
                       "label": "I",
-                      "title": "4 × 3 min H w/2 min jg (taper: 17% less work)",
-                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 2:29 min I w/2 min jg + 10 min E",
+                      "title": "3 × 4 min H w/3 min jg (taper: 17% less work)",
+                      "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 3:19 min I w/3 min jg + 10 min E",
                       "date": "2027-02-25",
-                      "targetDistanceM": 5828.0,
-                      "targetDurationSec": 1978.0,
+                      "targetDistanceM": 6526.0,
+                      "targetDurationSec": 2198.0,
                       "targetPaceSecPerKm": 271.0,
-                      "targetTss": 29.0,
+                      "targetTss": 33.0,
                       "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
                       "steps": [
                         {
@@ -35424,7 +35319,7 @@
                             {
                               "kind": "work",
                               "intensity": "I",
-                              "durationSec": 149.0,
+                              "durationSec": 199.0,
                               "paceRange": {
                                 "fastSecPerKm": 271.0,
                                 "slowSecPerKm": 271.0
@@ -35434,7 +35329,7 @@
                             {
                               "kind": "recovery",
                               "intensity": "jog",
-                              "durationSec": 120.0,
+                              "durationSec": 180.0,
                               "paceRange": {
                                 "fastSecPerKm": 342.0,
                                 "slowSecPerKm": 384.0
@@ -35454,8 +35349,8 @@
                       ],
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996,
-                      "libraryId": "I-A2",
-                      "source": "DRF4 Table 4.3 A2"
+                      "libraryId": "I-A3",
+                      "source": "DRF4 Table 4.3 A3"
                     }
                   ]
                 },
@@ -35466,14 +35361,14 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run (23 min)",
-                      "description": "23 min at a conversational, aerobic pace.",
+                      "title": "Easy run (22 min)",
+                      "description": "22 min at a conversational, aerobic pace.",
                       "date": "2027-02-26",
-                      "targetDistanceM": 3670.0,
-                      "targetDurationSec": 1410.0,
+                      "targetDistanceM": 3383.0,
+                      "targetDurationSec": 1300.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 18.0,
+                      "targetTss": 17.0,
                       "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -35504,14 +35399,14 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (49 min)",
-                      "description": "49 min steady long run to build aerobic durability.",
+                      "title": "Long run (47 min)",
+                      "description": "47 min steady long run to build aerobic durability.",
                       "date": "2027-02-28",
-                      "targetDistanceM": 7725.0,
-                      "targetDurationSec": 2968.0,
+                      "targetDistanceM": 7264.0,
+                      "targetDurationSec": 2791.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 40.0,
+                      "targetTss": 38.0,
                       "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
@@ -35538,8 +35433,8 @@
                       "title": "Easy run (13 min)",
                       "description": "13 min at a conversational, aerobic pace.",
                       "date": "2027-03-01",
-                      "targetDistanceM": 2107.0,
-                      "targetDurationSec": 809.0,
+                      "targetDistanceM": 2021.0,
+                      "targetDurationSec": 776.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 10.0,
@@ -35573,11 +35468,11 @@
                     {
                       "type": "threshold",
                       "label": "T",
-                      "title": "Race-week Q: 3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
-                      "description": "3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
+                      "title": "Race-week Q: 3.21 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
+                      "description": "3.21 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E",
                       "date": "2027-03-03",
-                      "targetDistanceM": 6768.0,
-                      "targetDurationSec": 2345.0,
+                      "targetDistanceM": 6760.0,
+                      "targetDurationSec": 2342.0,
                       "targetPaceSecPerKm": 294.0,
                       "targetHrZone": 4,
                       "targetTss": 50.0,
@@ -35586,7 +35481,7 @@
                         {
                           "kind": "warmup",
                           "intensity": "E",
-                          "distanceM": 3219.0,
+                          "distanceM": 3213.0,
                           "paceRange": {
                             "fastSecPerKm": 342.0,
                             "slowSecPerKm": 384.0
@@ -35618,7 +35513,7 @@
                         {
                           "kind": "cooldown",
                           "intensity": "E",
-                          "distanceM": 1609.0,
+                          "distanceM": 1607.0,
                           "paceRange": {
                             "fastSecPerKm": 342.0,
                             "slowSecPerKm": 384.0
@@ -35641,8 +35536,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-04",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -35662,8 +35557,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-05",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -35683,8 +35578,8 @@
                       "title": "Easy run (12 min)",
                       "description": "12 min at a conversational, aerobic pace.",
                       "date": "2027-03-06",
-                      "targetDistanceM": 1888.0,
-                      "targetDurationSec": 725.0,
+                      "targetDistanceM": 1914.0,
+                      "targetDurationSec": 735.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
                       "targetTss": 9.0,
@@ -35797,6 +35692,13 @@
               {
                 "date": "2026-12-10",
                 "distanceM": 10359.0
+              }
+            ],
+            "accepted": [
+              {
+                "rule": "daniels.r_cap",
+                "weekNumber": 5,
+                "day": 2
               }
             ]
           },
@@ -41924,25 +41826,31 @@
           {
             "date": "2027-01-13",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (30 min), 4.8 km",
+            "after": "Easy run (15 min), 2.4 km",
             "reason": "Day 4 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-14",
             "before": "20 min steady T, 8.1 km",
-            "after": "Easy run (23 min), 3.6 km",
+            "after": "Rest",
             "reason": "Day 5 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (45 min), 7.0 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "date": "2027-01-16",
+            "before": "Rest",
+            "after": "Rest",
+            "reason": "Day 7 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (76 min), 11.9 km",
+            "after": "Easy run (33 min), 5.1 km",
             "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -41954,7 +41862,7 @@
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "Easy run (29 min), 4.4 km",
+            "after": "Easy run (28 min), 4.3 km",
             "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -41972,7 +41880,7 @@
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (42 min), 6.4 km",
+            "after": "Easy run + strides (42 min), 6.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -41996,13 +41904,13 @@
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
+            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42014,7 +41922,7 @@
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42038,25 +41946,25 @@
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
-            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
+            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
-            "after": "Rest",
+            "after": "20 min steady T, 8.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42068,7 +41976,7 @@
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
-            "after": "Long run (53 min), 8.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42080,25 +41988,25 @@
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
-            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
+            "after": "4 × 3 min H w/2 min jg, 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
-            "after": "20 min steady T, 8.0 km",
+            "after": "Easy run (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42110,7 +42018,7 @@
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (60 min), 9.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42128,7 +42036,7 @@
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (56 min), 8.6 km",
+            "after": "Easy run + strides (57 min), 8.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42152,7 +42060,7 @@
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (66 min), 10.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42170,19 +42078,19 @@
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "after": "3 × 4 min H w/3 min jg (taper: 17% less work), 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42194,7 +42102,7 @@
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (50 min), 7.7 km",
+            "after": "Long run (49 min), 7.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -42241,7 +42149,7 @@
           }
         ],
         "today": [
-          "Easy run (30 min)"
+          "Easy run (15 min)"
         ]
       }
     },
@@ -48249,25 +48157,31 @@
           {
             "date": "2027-01-13",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (30 min), 4.8 km",
+            "after": "Easy run (15 min), 2.4 km",
             "reason": "Head cold: easy only, at most 45 min."
           },
           {
             "date": "2027-01-14",
             "before": "20 min steady T, 8.1 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "Head cold: easy only, at most 45 min."
+            "after": "Rest",
+            "reason": "Day 5 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (45 min), 7.0 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "date": "2027-01-16",
+            "before": "Rest",
+            "after": "Rest",
+            "reason": "Day 7 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (76 min), 11.9 km",
+            "after": "Easy run (33 min), 5.1 km",
             "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -48279,7 +48193,7 @@
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "Easy run (29 min), 4.4 km",
+            "after": "Easy run (28 min), 4.3 km",
             "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -48297,7 +48211,7 @@
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (42 min), 6.4 km",
+            "after": "Easy run + strides (42 min), 6.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48321,13 +48235,13 @@
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
+            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48339,7 +48253,7 @@
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48363,25 +48277,25 @@
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
-            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
+            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
-            "after": "Rest",
+            "after": "20 min steady T, 8.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48393,7 +48307,7 @@
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
-            "after": "Long run (53 min), 8.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48405,25 +48319,25 @@
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
-            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
+            "after": "4 × 3 min H w/2 min jg, 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
-            "after": "20 min steady T, 8.0 km",
+            "after": "Easy run (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48435,7 +48349,7 @@
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (60 min), 9.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48453,7 +48367,7 @@
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (56 min), 8.6 km",
+            "after": "Easy run + strides (57 min), 8.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48477,7 +48391,7 @@
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (66 min), 10.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48495,19 +48409,19 @@
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "after": "3 × 4 min H w/3 min jg (taper: 17% less work), 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48519,7 +48433,7 @@
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (50 min), 7.7 km",
+            "after": "Long run (49 min), 7.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -48566,7 +48480,7 @@
           }
         ],
         "today": [
-          "Easy run (30 min)"
+          "Easy run (15 min)"
         ]
       }
     },
@@ -54581,18 +54495,24 @@
             "date": "2027-01-14",
             "before": "20 min steady T, 8.1 km",
             "after": "Rest",
-            "reason": "Rest while ill: no running until symptom-free."
+            "reason": "Day 5 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (45 min), 7.0 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "Easy days after illness, at most 45 min, before any quality."
+          },
+          {
+            "date": "2027-01-16",
+            "before": "Rest",
+            "after": "Rest",
+            "reason": "Day 7 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (76 min), 11.9 km",
+            "after": "Easy run (33 min), 5.1 km",
             "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -54604,7 +54524,7 @@
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "Easy run (29 min), 4.4 km",
+            "after": "Easy run (28 min), 4.3 km",
             "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -54622,7 +54542,7 @@
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (42 min), 6.4 km",
+            "after": "Easy run + strides (42 min), 6.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54646,13 +54566,13 @@
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
+            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54664,7 +54584,7 @@
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
-            "after": "Easy run + strides (42 min), 6.5 km",
+            "after": "Easy run + strides (44 min), 6.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54688,25 +54608,25 @@
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
-            "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
+            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
-            "after": "Rest",
+            "after": "20 min steady T, 8.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (44 min), 6.7 km",
+            "after": "Easy run + strides (31 min), 4.8 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54718,7 +54638,7 @@
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
-            "after": "Long run (53 min), 8.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54730,25 +54650,25 @@
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
-            "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
+            "after": "4 × 3 min H w/2 min jg, 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
-            "after": "20 min steady T, 8.0 km",
+            "after": "Easy run (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (34 min), 5.2 km",
+            "after": "Easy run + strides (39 min), 6.0 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54760,7 +54680,7 @@
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (60 min), 9.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54778,7 +54698,7 @@
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (56 min), 8.6 km",
+            "after": "Easy run + strides (57 min), 8.7 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54802,7 +54722,7 @@
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (66 min), 10.2 km",
+            "after": "Long run (67 min), 10.3 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54820,19 +54740,19 @@
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "after": "3 × 4 min H w/3 min jg (taper: 17% less work), 6.4 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (24 min), 3.7 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
@@ -54844,7 +54764,7 @@
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (50 min), 7.7 km",
+            "after": "Long run (49 min), 7.5 km",
             "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {

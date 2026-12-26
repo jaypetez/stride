@@ -1514,8 +1514,8 @@ const HELD_DAY = 'No more than was planned for this day, and nothing hard for no
  * `before` (pain, time off) are held days too: what it has on them is already
  * eased, so it is the most they get. Only a light one keeps a hard session it
  * had. When that would empty a week (the runs of a moved race fall on the old
- * rest days), its held days keep the runs `before` had instead, all easy. Null
- * when nothing changes.
+ * rest days), its held days keep the runs `before` had instead, all easy.
+ * `join` eases the first days to the ones already run. Null when nothing changes.
  */
 export function easeHeldDays(
   plan: TrainingPlan,
@@ -1524,6 +1524,7 @@ export function easeHeldDays(
   progress: PlanProgress | null,
   asOf: string,
   ctx: PlanGuardrailContext,
+  join: (p: TrainingPlan) => TrainingPlan = (p) => p,
 ): { plan: TrainingPlan; validation: PlanValidation } | null {
   const today = toDateKey(asOf);
   const ran = ranEntries(plan, progress);
@@ -1549,7 +1550,7 @@ export function easeHeldDays(
     }
   }
   if (edits.size === 0) return null;
-  const done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx);
+  const done = finalize(plan, join(applyEdits(plan, edits, today, ran)), progress, today, ctx);
 
   const empty = emptiedWeeks(plan, done.plan);
   const off = plan.goal.preferences?.unavailableDays ?? [];
@@ -1559,7 +1560,7 @@ export function easeHeldDays(
     return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(isoWeekday(date));
   });
   if (instead.length === 0) return done;
-  const swapped = applyEdits(plan, new Map([...edits, ...instead]), today, ran);
+  const swapped = join(applyEdits(plan, new Map([...edits, ...instead]), today, ran));
   const again = finalize(swapped, swapped, progress, today, ctx, plan);
   const fuller = emptiedWeeks(plan, again.plan).size < empty.size;
   return again.validation.valid && fuller ? again : done;
