@@ -210,7 +210,8 @@ extension StrideEngine {
     /// guardrails; nothing is stored. The days the kept `checkIn` holds are eased, and get no more than `before`, the
     /// plan it replaces, had on them.
     public func buildFormPlan(
-        _ request: PlanFormRequest, context: PlanBuildContext, checkIn: String? = nil, replacing before: TrainingPlan? = nil
+        _ request: PlanFormRequest, context: PlanBuildContext, checkIn: String? = nil,
+        replacing before: TrainingPlan? = nil
     ) throws -> FormPlanBuild {
         let requestJson = try Bridge.json(request)
         let contextJson = try Bridge.json(context)

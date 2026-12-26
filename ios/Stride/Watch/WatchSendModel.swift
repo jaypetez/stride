@@ -6,11 +6,12 @@ import WorkoutKit
 /// Reads the saved plan's coming week as watch workouts. The engine picks the sessions and maps their steps
 /// (core:shared `WatchWorkouts`); Swift only reads the store and passes today.
 enum WatchWeekLoader {
-    /// The sessions with a watch workout over the seven days from today, with the days a check-in holds rested or eased;
-    /// empty without a saved plan and while a check-in stops training.
+    /// The sessions with a watch workout over the seven days from today, with the days a check-in holds rested or
+    /// eased; empty without a saved plan and while a check-in stops training.
     static func sessions(context: PlanContext, engine: StrideEngine = .shared) throws -> [WatchSession] {
         guard let store = context.store(), let record = try store.savedPlan() else { return [] }
-        let progress = try engine.planProgress(planId: record.planId, rows: try store.planProgress(planId: record.planId))
+        let progress = try engine.planProgress(
+            planId: record.planId, rows: try store.planProgress(planId: record.planId))
         return try engine.heldWatchWeek(
             try TrainingPlan(json: record.planJson), progress: progress, checkIn: context.checkIns.text(store.mode),
             today: context.clock.today)

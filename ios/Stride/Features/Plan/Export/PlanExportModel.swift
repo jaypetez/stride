@@ -25,8 +25,8 @@ struct PlanCalendarFile: Transferable, Equatable, Sendable {
 /// Reads the saved plan and turns it into the calendar export. The engine writes the `.ics` and the events
 /// (core:shared `PlanCalendar`, as Android); Swift only reads the store and passes the clock, zone and units.
 enum PlanExportLoader {
-    /// The saved plan as the `.ics` file, stamped with the context's clock, with the days a check-in holds as shown; nil
-    /// without a saved plan and while a check-in stops training.
+    /// The saved plan as the `.ics` file, stamped with the context's clock, with the days a check-in holds as shown;
+    /// nil without a saved plan and while a check-in stops training.
     static func file(context: PlanContext, engine: StrideEngine = .shared) throws -> PlanCalendarFile? {
         guard let saved = try savedPlan(context, engine) else { return nil }
         let ics = try engine.heldPlanIcs(

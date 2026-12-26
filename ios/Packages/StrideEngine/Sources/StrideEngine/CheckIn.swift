@@ -2,8 +2,8 @@ import Foundation
 internal import StrideEngineKt
 
 // The kept illness check-in (#1134, #1135): core:shared's `KeptCheckIn`, whose rules Android's store uses too. The app
-// keeps one text (`checkIn` below) and never reads it: the engine writes it, says what it means on a day, and applies it
-// to the plan. Nil is no answer; a text that does not read counts as a stop until the runner answers again.
+// keeps one text (`checkIn` below) and never reads it: the engine writes it, says what it means on a day, and applies
+// it to the plan. Nil is no answer; a text that does not read counts as a stop until the runner answers again.
 
 /// What a hold leaves of a day.
 public enum CheckInPhase: String, Sendable, Equatable {
@@ -86,7 +86,8 @@ extension StrideEngine {
         return CheckInResult(halted: k.halted, reasons: k.reasons, changes: [], today: k.today)
     }
 
-    /// The saved `plan` as the check-in leaves it, to draw: the held days rested or eased. The saved plan never changes.
+    /// The saved `plan` as the check-in leaves it, to draw: the held days rested or eased. The saved plan never
+    /// changes.
     public func shownPlan(_ plan: TrainingPlan, progress: PlanProgress?, checkIn: String?, today: String) throws
         -> TrainingPlan
     {

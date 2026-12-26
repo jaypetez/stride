@@ -28,8 +28,8 @@ enum PlanReplanResult: Sendable, Equatable {
 ///   from re-plans the rest of the plan, at most once a day; demo data is never changed by it.
 /// - "Re-plan now" and undo are the runner's own: they are saved in demo mode too, as a new plan is.
 /// - A mark (done, skipped, unlink) is stored as an override that beats the matcher at every later sync.
-/// - The check-in never changes the saved plan: its answer is the runner's, kept in ``CheckInStore``, and every decision
-///   here keeps to the hold it puts on the plan.
+/// - The check-in never changes the saved plan: its answer is the runner's, kept in ``CheckInStore``, and every
+///   decision here keeps to the hold it puts on the plan.
 enum PlanAdaptLoader {
     /// The loop's request for the saved plan as of the clock: every row it reads.
     static func request(
@@ -118,8 +118,8 @@ enum PlanAdaptLoader {
         }
     }
 
-    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, and while
-    /// a check-in stops training.
+    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, and
+    /// while a check-in stops training.
     static func undo(
         _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
         checkIns: CheckInStore? = nil

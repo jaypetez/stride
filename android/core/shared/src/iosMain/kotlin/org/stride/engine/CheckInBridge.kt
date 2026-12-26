@@ -84,7 +84,12 @@ object CheckInBridge {
         timeZone: String?,
         epochSec: Long,
         imperial: Boolean
-    ): String? = PlanCalendar.heldIcs(KeptCheckIn.of(checkIn, today).over(plan, progress), timeZone, PlanBuilder.createdAt(epochSec), imperial)
+    ): String? = PlanCalendar.heldIcs(
+        KeptCheckIn.of(checkIn, today).over(plan, progress),
+        timeZone,
+        PlanBuilder.createdAt(epochSec),
+        imperial
+    )
 
     /** The plan whose sessions go into a calendar as events; null while training is stopped. */
     @Throws(Throwable::class)

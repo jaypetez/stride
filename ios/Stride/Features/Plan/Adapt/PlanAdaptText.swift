@@ -97,13 +97,17 @@ enum PlanAdaptText {
     static var checkInFailed: String { text("The check-in could not be worked out. Try again.") }
     static var checkInSaved: String {
         text(
-            "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
-        )
+            """
+            Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can \
+            delete it. Check in again when your symptoms change.
+            """)
     }
     static var checkInSavedStopped: String {
         text(
-            "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
-        )
+            """
+            Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted \
+            when you confirm that a clinician has cleared you, or when you delete all data in the app.
+            """)
     }
     static var checkInSaveFailed: String {
         text("Your answer could not be saved. It counts until you close Stride. Please check in again.")
@@ -128,8 +132,11 @@ extension PlanAdaptText {
     }
     static var holdUnreadable: String {
         text(
-            "Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again."
-        )
+            """
+            Stride could not read your last health check-in, so training is paused until you answer again. If you \
+            reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that \
+            answer again.
+            """)
     }
 
     static func holdTitle(_ state: CheckInState) -> String {
@@ -148,8 +155,10 @@ extension PlanAdaptText {
             text("Stride suggests no training, and your plan waits.")
         case .rest:
             text(
-                "Rest until the end of \(state.restUntil.map(PlanDates.day) ?? ""). Then only easy running, up to \(state.easyMaxMin) minutes, for a while."
-            )
+                """
+                Rest until the end of \(state.restUntil.map(PlanDates.day) ?? ""). Then only easy running, up to \
+                \(state.easyMaxMin) minutes, for a while.
+                """)
         case .easy:
             text("Easy runs only, up to \(state.easyMaxMin) minutes. Hard sessions wait until this ends.")
         }
@@ -179,8 +188,10 @@ extension PlanAdaptText {
     static var clearedTitle: String { text("Has a clinician cleared you?") }
     static var clearedMessage: String {
         text(
-            "Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan."
-        )
+            """
+            Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train \
+            again. Stride will then go back to your plan.
+            """)
     }
     static var clearedConfirm: String { text("Yes, I am cleared to train") }
     static var takeBack: String { text("I tapped this by mistake") }

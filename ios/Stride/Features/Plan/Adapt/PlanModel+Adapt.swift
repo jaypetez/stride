@@ -89,8 +89,8 @@ extension PlanModel {
         checkIn = PlanCheckInState(open: open, hold: open ? keptCheckIn() : nil)
     }
 
-    /// The illness check-in: keeps the answer first, so a stop holds even when the plan cannot be worked out, then shows
-    /// what it changes. The saved plan never changes.
+    /// The illness check-in: keeps the answer first, so a stop holds even when the plan cannot be worked out, then
+    /// shows what it changes. The saved plan never changes.
     func runCheckIn(_ symptom: CheckInSymptom) async {
         guard !checkIn.running else { return }
         checkIn.running = true

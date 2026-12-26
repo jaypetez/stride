@@ -100,9 +100,9 @@ struct YouExportDocument: FileDocument {
 
 /// You → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no sync can write
 /// rows back, cancels background sync and the morning report's notification, removes the Today widget's snapshot,
-/// then deletes the check-in answer, both databases, every Keychain item and every preference. With the preferences gone the app is back on
-/// onboarding. While a sync runs it throws ``YouError/syncRunning`` and changes nothing, background sync included
-/// (#924).
+/// then deletes the check-in answer, both databases, every Keychain item and every preference. With the preferences
+/// gone the app is back on onboarding. While a sync runs it throws ``YouError/syncRunning`` and changes nothing,
+/// background sync included (#924).
 enum YouDataEraser {
     static func wipeEverything(services: YouServices) throws {
         guard services.lock.tryAcquire() else { throw YouError.syncRunning }

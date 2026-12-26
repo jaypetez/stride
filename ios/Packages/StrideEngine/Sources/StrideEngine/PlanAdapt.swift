@@ -210,8 +210,8 @@ extension StrideEngine {
         }
     }
 
-    /// The illness check-in: today's adapted plan for `symptom`, read-only. The kept answer in the request decides, so a
-    /// milder answer never shows an end to a stricter hold.
+    /// The illness check-in: today's adapted plan for `symptom`, read-only. The kept answer in the request decides, so
+    /// a milder answer never shows an end to a stricter hold.
     public func checkIn(_ plan: TrainingPlan, request: PlanAdaptRequest, symptom: CheckInSymptom) throws
         -> CheckInResult
     {
