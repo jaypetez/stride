@@ -134,6 +134,22 @@ export const RACE_WEEK_Q_MIN_EASY_FRACTION = 0.25;
  */
 export const RACE_WEEK_MIN_RUNS = 3;
 /**
+ * Engineering default: around days the athlete cannot run, race week shrinks
+ * rather than lengthening its easy runs ({@link applyTaper}), but not below
+ * this cut (just inside the guardrail's 70%). The marathon can go below it:
+ * there Daniels' printed minutes win ({@link RaceWeek.eMinutesAreMaxima}), and
+ * its one free rest day, 2 days out, takes only a short run (ch. 16: 0–20 min).
+ */
+export const RACE_WEEK_MAX_CUT = 0.68;
+/** Even then, no easy run the day before the race grows past this (DRF4 ch. 16: 20–30 min). */
+export const RACE_EVE_RUN_MAX_MIN = 30;
+/** An easy run the day before the race where the full race week has none (DRF4 ch. 16: 20–30 min, midpoint). */
+export const RACE_EVE_RUN_MIN = 25;
+/** Steps of 10% by which that floor may lift the size of the easy runs. */
+const RACE_WEEK_LIFT_STEPS = 40;
+/** Rounds of {@link shrinkFactors}, which converge by a fifth or more each. */
+const SHRINK_PASSES = 60;
+/**
  * Race-week Q warm-up and cool-down in miles of E: DRF4 ch. 16's marathon Q2
  * ("2 E + 5 × 800 T w/2 min + 1 E"); for the other distances an engineering
  * default borrowed from it.
@@ -265,6 +281,8 @@ export interface RaceWeek {
    * that scale to the week's volume.
    */
   eMinutesAreMaxima: boolean;
+  /** E runs kept on days the athlete cannot run, see {@link raceWeekAround}. */
+  runsOnDaysOff?: number;
 }
 
 const mileT = (reps: number, src: string): RaceWeekWorkout => ({
@@ -391,6 +409,69 @@ export function raceWeek(
     lastQDaysOut,
     easyDaysBeforeRace: lastQDaysOut - 1,
     eMinutesAreMaxima: cls === 'marathon',
+  };
+}
+
+/** The `source` of a race week's rest day the athlete cannot run on. */
+const DAY_OFF = 'unavailable day';
+
+/** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3–5). */
+export const RACE_WEEK_Q_DAYS_OUT = { min: 3, max: 5 } as const;
+
+/**
+ * The race week around the days the athlete cannot run (#1163): those days are
+ * off. A Q on one of them moves to the nearest free day
+ * {@link RACE_WEEK_Q_DAYS_OUT} days out (the earlier one on a tie, so the
+ * race keeps its easy days), in place of that day's E run, but never to the
+ * day after the race-week long run; without such a day the week has no Q. The
+ * week keeps {@link RACE_WEEK_MIN_RUNS} runs (`minRuns`): a free rest day
+ * takes a short E run first, and only then does an E run stay on an
+ * unavailable day (`runsOnDaysOff`), which the week's focus says.
+ */
+export function raceWeekAround(
+  rw: RaceWeek,
+  unavailablePlanDays: readonly number[],
+  minRuns = RACE_WEEK_MIN_RUNS,
+): RaceWeek {
+  const off = new Set(unavailablePlanDays.map((day) => 7 - day).filter((out) => out > 0));
+  if (off.size === 0) return rw;
+  const q = rw.days.find((d) => d.kind === 'Q');
+  let qDaysOut = q?.daysOut;
+  if (q && off.has(q.daysOut)) {
+    const { min, max } = RACE_WEEK_Q_DAYS_OUT;
+    const afterLong = (out: number) =>
+      !off.has(out + 1) && rw.days.some((d) => d.daysOut === out + 1 && d.kind === 'L');
+    qDaysOut = rw.days
+      .map((d) => d.daysOut)
+      .filter((out) => out >= min && out <= max && !off.has(out) && !afterLong(out))
+      .sort((a, b) => Math.abs(a - q.daysOut) - Math.abs(b - q.daysOut) || b - a)[0];
+  }
+  const days = rw.days.map((d): RaceWeekDay => {
+    if (q && d.daysOut === qDaysOut) return { ...q, daysOut: d.daysOut };
+    if (off.has(d.daysOut) || d.kind === 'Q') {
+      return { daysOut: d.daysOut, kind: 'rest', source: DAY_OFF };
+    }
+    return d;
+  });
+  const minutes = Math.min(...rw.days.flatMap((d) => (d.kind === 'E' ? [d.minutes ?? 0] : [])));
+  let runsOnDaysOff = 0;
+  // Furthest from the race first; only the race week itself (day -6 on) counts.
+  for (const onDayOff of [false, true]) {
+    days.forEach((d, i) => {
+      const runs = days.filter((x) => x.daysOut <= 6 && x.kind !== 'rest' && x.kind !== 'race');
+      if (runs.length >= minRuns) return;
+      if (d.kind !== 'rest' || d.daysOut > 6 || off.has(d.daysOut) !== onDayOff) return;
+      days[i] = { daysOut: d.daysOut, kind: 'E', minutes, source: ENG };
+      if (onDayOff) runsOnDaysOff++;
+    });
+  }
+  const lastQDaysOut = qDaysOut ?? rw.lastQDaysOut;
+  return {
+    ...rw,
+    days,
+    lastQDaysOut,
+    easyDaysBeforeRace: lastQDaysOut - 1,
+    ...(runsOnDaysOff > 0 ? { runsOnDaysOff } : {}),
   };
 }
 
@@ -546,7 +627,12 @@ interface Flex {
  * minutes of the other sessions), so the plan guardrail's long-run share
  * holds. Deterministic and bounded.
  */
-function solveFactors(budgetM: number, flex: readonly Flex[], fixedSec: number): number[] {
+function solveFactors(
+  budgetM: number,
+  flex: readonly Flex[],
+  fixedSec: number,
+  shared = true,
+): number[] {
   const n = flex.length;
   const locked: Array<number | undefined> = new Array(n).fill(undefined);
   let factors: number[] = new Array(n).fill(0);
@@ -572,6 +658,7 @@ function solveFactors(budgetM: number, flex: readonly Flex[], fixedSec: number):
     }
     if (changed) continue;
     factors = flex.map((_, i) => locked[i] ?? s);
+    if (!shared) break;
     const totalSec = fixedSec + flex.reduce((a, x, i) => a + x.durSec * (factors[i] as number), 0);
     for (let i = 0; i < n; i++) {
       const x = flex[i];
@@ -586,6 +673,23 @@ function solveFactors(budgetM: number, flex: readonly Flex[], fixedSec: number):
       }
     }
     if (!changed) break;
+  }
+  return factors;
+}
+
+/**
+ * {@link solveFactors} for runs that may not grow: the largest runs within
+ * their caps and {@link TAPER_LONG_SHARE_MAX}. What one run cannot take is
+ * left out of the week, not moved to another.
+ */
+function shrinkFactors(budgetM: number, flex: readonly Flex[], fixedSec: number): number[] {
+  let factors = solveFactors(budgetM, flex, fixedSec, false);
+  for (let iter = 0; iter < SHRINK_PASSES; iter++) {
+    const totalSec = flex.reduce((a, x, i) => a + x.durSec * (factors[i] as number), fixedSec);
+    factors = factors.map((f, i) => {
+      const sec = (flex[i] as Flex).durSec;
+      return sec > 0 ? Math.min(f, (TAPER_LONG_SHARE_MAX * totalSec) / sec) : f;
+    });
   }
   return factors;
 }
@@ -999,6 +1103,8 @@ export interface ApplyTaperOptions {
   vdot?: number;
   goalTimeSec?: number;
   raceName?: string;
+  /** Plan days (1 ... 7) the athlete cannot run; race day (7) is always the race. */
+  unavailableDays?: readonly number[];
 }
 
 export interface TaperResult {
@@ -1054,7 +1160,8 @@ function normalLong(weeks: readonly PlanWeek[]): WorkoutSuggestion | undefined {
  * no more days than a normal week: extra E days are dropped, shortest first,
  * down to {@link RACE_WEEK_MIN_RUNS}. When the Q is still over
  * {@link TAPER_FIXED_SHARE_MAX} of the minutes, the other runs are raised, so
- * race week can cut a little less than its target.
+ * race week can cut a little less than its target. With `easyMaxSec` no easy
+ * run passes its cap: the week stays smaller, and the Q is cut to fit it.
  */
 function buildRaceWeek(
   week: PlanWeek,
@@ -1066,6 +1173,8 @@ function buildRaceWeek(
     normalRuns: number;
     normalLong?: WorkoutSuggestion;
     race: WorkoutSuggestion;
+    /** Longest easy run (s) by days out; the Q then shrinks with the week. */
+    easyMaxSec?: (daysOut: number) => number;
   },
 ): PlanWeek {
   const entries = rw.days.filter((d) => d.daysOut <= 6);
@@ -1091,9 +1200,10 @@ function buildRaceWeek(
   let fixedM = 0;
   let fixedSec = 0;
   const qEntry = entries.find((e) => e.kind === 'Q' && !dropped.has(e.daysOut));
+  let reps = qEntry?.workout?.reps ?? 0;
+  let qEasy = 1;
   if (qEntry?.workout) {
     const date = dateOf(week, 7 - qEntry.daysOut);
-    let reps = qEntry.workout.reps;
     let q = raceWeekQ(qEntry.workout, reps, ctx.vdot, date, qEntry.source);
     const cap = RACE_WEEK_Q_MAX_SHARE * targetM;
     while (reps > 1 && dist(q) > cap) {
@@ -1103,8 +1213,8 @@ function buildRaceWeek(
     const easyM = qEntry.workout.warmupM + qEntry.workout.cooldownM;
     if (dist(q) > cap && easyM > 0) {
       // Still too big at one rep: shorten the warm-up and cool-down.
-      const f = Math.max(RACE_WEEK_Q_MIN_EASY_FRACTION, (cap - (dist(q) - easyM)) / easyM);
-      q = raceWeekQ(qEntry.workout, reps, ctx.vdot, date, qEntry.source, f);
+      qEasy = Math.max(RACE_WEEK_Q_MIN_EASY_FRACTION, (cap - (dist(q) - easyM)) / easyM);
+      q = raceWeekQ(qEntry.workout, reps, ctx.vdot, date, qEntry.source, qEasy);
     }
     sessions.set(qEntry.daysOut, q);
     fixedM += dist(q);
@@ -1127,6 +1237,9 @@ function buildRaceWeek(
         rationale: `Race week (${e.source}): easy running keeps you loose while the taper does its work.`,
       });
       if (rw.eMinutesAreMaxima) maxFactor = 1;
+      if (ctx.easyMaxSec && dur(s) > 0) {
+        maxFactor = Math.min(maxFactor, ctx.easyMaxSec(e.daysOut) / dur(s));
+      }
     } else if (e.kind === 'L' && ctx.normalLong && dur(ctx.normalLong) > 0) {
       const min = (dur(ctx.normalLong) / 60) * (e.longFraction ?? 1);
       s = carryPaceAnchors(
@@ -1151,9 +1264,29 @@ function buildRaceWeek(
       minFactor: minFactor ?? minFactorOf(s),
     });
   }
-  const factors = solveFactors(targetM - fixedM, flex, fixedSec);
-  // The Q must not be the week's "long run" either.
-  balanceAroundFixed(factors, flex, fixedSec, fixedSec);
+  const solve = ctx.easyMaxSec ? shrinkFactors : solveFactors;
+  let factors = solve(targetM - fixedM, flex, fixedSec);
+  if (ctx.easyMaxSec && qEntry?.workout) {
+    // The runs cannot grow around the Q, so the Q shrinks to its share of them.
+    const total = (f: (x: Flex) => number) =>
+      flex.reduce((a, x, i) => a + f(x) * (factors[i] as number), 0);
+    const fits = () =>
+      fixedM <= RACE_WEEK_Q_MAX_SHARE * (fixedM + total((x) => x.distM)) &&
+      fixedSec <= TAPER_FIXED_SHARE_MAX * (fixedSec + total((x) => x.durSec));
+    while (!fits() && (reps > 1 || qEasy > RACE_WEEK_Q_MIN_EASY_FRACTION)) {
+      if (reps > 1) reps--;
+      else qEasy = Math.max(RACE_WEEK_Q_MIN_EASY_FRACTION, qEasy - 0.05);
+      const date = dateOf(week, 7 - qEntry.daysOut);
+      const q = raceWeekQ(qEntry.workout, reps, ctx.vdot, date, qEntry.source, qEasy);
+      sessions.set(qEntry.daysOut, q);
+      fixedM = dist(q);
+      fixedSec = dur(q);
+      factors = solve(targetM - fixedM, flex, fixedSec);
+    }
+  } else {
+    // The Q must not be the week's "long run" either.
+    balanceAroundFixed(factors, flex, fixedSec, fixedSec);
+  }
   flexDays.forEach((daysOut, i) => {
     sessions.set(
       daysOut,
@@ -1178,6 +1311,73 @@ function buildRaceWeek(
   return withTotals({ ...week, days });
 }
 
+const rests = (rw: RaceWeek) => rw.days.filter((d) => d.daysOut <= 6 && d.kind === 'rest').length;
+
+function raceWeekDaysOffText(rw: RaceWeek): string {
+  if (!rw.runsOnDaysOff) return '';
+  return rw.runsOnDaysOff === 1
+    ? ' Your available days hold too few runs, so an easy run is on a day you marked unavailable; skip it if you cannot run.'
+    : ` Your available days hold too few runs, so ${rw.runsOnDaysOff} easy runs are on days you marked unavailable; skip them if you cannot run.`;
+}
+
+/** Each easy run (s) of a built race week, by days out. */
+function easyRunSecs(week: PlanWeek): Map<number, number> {
+  return new Map(
+    week.days.flatMap((d) =>
+      d.sessions.filter((s) => s.type === 'easy').map((s) => [7 - d.day, dur(s)] as const),
+    ),
+  );
+}
+
+/**
+ * The race week `rw`, changed around the days the athlete cannot run: no easy
+ * run is longer than on its day in the `full` race week (the shortest one's
+ * size on a day without one there, {@link RACE_EVE_RUN_MIN} min on race eve),
+ * so the week shrinks. Only when it would fall below `minKm` do the free rest
+ * days take a run too (the days off are its rest), and then do the runs grow,
+ * those before race eve twice as fast.
+ */
+function buildShrunkRaceWeek(
+  week: PlanWeek,
+  full: RaceWeek,
+  rw: RaceWeek,
+  targetKm: number,
+  minKm: number,
+  ctx: Parameters<typeof buildRaceWeek>[3],
+): PlanWeek {
+  const secs = easyRunSecs(buildRaceWeek(week, full, targetKm, ctx));
+  const least = Math.min(...secs.values());
+  const minutes = Math.min(...full.days.flatMap((d) => (d.kind === 'E' ? [d.minutes ?? 0] : [])));
+  const filled: RaceWeek = {
+    ...rw,
+    days: rw.days.map((d) =>
+      d.kind === 'rest' && d.source !== DAY_OFF
+        ? { daysOut: d.daysOut, kind: 'E', minutes, source: ENG }
+        : d,
+    ),
+  };
+  const build = (step: number) =>
+    capToDaniels(
+      buildRaceWeek(week, step > 0 && rests(filled) > 0 ? filled : rw, targetKm, {
+        ...ctx,
+        easyMaxSec: (daysOut) => {
+          const eve = daysOut === 1;
+          const lift = Math.max(0, step - 1);
+          const sec = secs.get(daysOut) ?? (eve ? Math.min(least, RACE_EVE_RUN_MIN * 60) : least);
+          return eve
+            ? Math.max(sec, Math.min(RACE_EVE_RUN_MAX_MIN * 60, sec * (1 + lift / 20)))
+            : sec * (1 + lift / 10);
+        },
+      }),
+    );
+  // Step 0 is the week as it is, step 1 adds the runs, the others lift them all.
+  let out = build(0);
+  for (let step = 1; step <= RACE_WEEK_LIFT_STEPS && weekVolumeKm(out) < minKm; step++) {
+    out = build(step);
+  }
+  return out;
+}
+
 /**
  * Apply the taper to the end of a training block. `weeks` is the whole block
  * as built (loading weeks, last week = race week); the result keeps the
@@ -1195,7 +1395,8 @@ function buildRaceWeek(
  *   work; other runs are shortened, never removed.
  * - Race week: {@link raceWeek}, with the goal race on day 7 at goal pace (or
  *   the VDOT-predicted pace). The marathon's −7 day (90 min E) caps the
- *   previous taper week's day 7.
+ *   previous taper week's day 7. Around days the athlete cannot run
+ *   ({@link raceWeekAround}) the week shrinks: no easy run gets longer.
  */
 export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): TaperResult {
   checkBlockWeeks(o.blockWeeks);
@@ -1247,7 +1448,9 @@ export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): Ta
   const normalRuns = Math.max(...refRuns.map(weekRuns));
   const longRef = normalLong(refs.length > 0 ? refs : sorted.slice(0, start + 1));
 
-  const rw = raceWeek(cls, importance);
+  const fullRw = raceWeek(cls, importance);
+  let rw = raceWeekAround(fullRw, o.unavailableDays ?? []);
+  const changed = rw.days.some((d, i) => d.kind !== fullRw.days[i]?.kind);
   const race = goalRaceSession({
     distanceM,
     goalTimeSec: o.goalTimeSec,
@@ -1266,19 +1469,30 @@ export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): Ta
     const targetKm = Math.min(referenceKm * (1 - c.weekCut), prevKm * (1 - TAPER_MIN_STEP_CUT));
     let built: PlanWeek;
     if (isRaceWeek) {
-      built = capToDaniels(
-        buildRaceWeek(week, rw, targetKm, {
-          vdot,
-          threshold,
-          normalRuns,
-          normalLong: longRef,
-          race,
-        }),
-      );
+      const ctx = { vdot, threshold, normalRuns, normalLong: longRef, race };
+      // The least that keeps the whole taper's mean cut inside the guardrail.
+      const cutBefore = out.slice(start).reduce((a, w) => a + (referenceKm - weekVolumeKm(w)), 0);
+      const taperDays = used.reduce((a, u) => a + u.taperDays, 0);
+      const leastKm = referenceKm * (1 - (RACE_WEEK_MAX_CUT * taperDays) / 7) + cutBefore;
+      const minKm = Math.min(targetKm, Math.max(leastKm, referenceKm * (1 - RACE_WEEK_MAX_CUT)));
+      const shrunk = (days: RaceWeek, runs: number) =>
+        buildShrunkRaceWeek(week, fullRw, days, targetKm, minKm, { ...ctx, normalRuns: runs });
+      built = changed
+        ? shrunk(rw, normalRuns)
+        : capToDaniels(buildRaceWeek(week, rw, targetKm, ctx));
+      if (changed && weekVolumeKm(built) < Math.min(targetKm, leastKm)) {
+        // Three runs, a short one the day before the race among them, cannot hold it: one more.
+        const runs = RACE_WEEK_MIN_RUNS + 1;
+        rw = raceWeekAround(fullRw, o.unavailableDays ?? [], runs);
+        built = shrunk(rw, Math.max(normalRuns, runs));
+      }
+      const lastQ = rw.days.some((d) => d.kind === 'Q')
+        ? `last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days`
+        : 'no quality session fits your available days';
       built = {
         ...built,
         phase: 'taper',
-        focus: `Race week: last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days; volume ${Math.round((1 - weekVolumeKm(built) / referenceKm) * 100)}% below normal (race excluded).`,
+        focus: `Race week: ${lastQ}; volume ${Math.round((1 - weekVolumeKm(built) / referenceKm) * 100)}% below normal (race excluded).${raceWeekDaysOffText(rw)}`,
       };
     } else {
       if (k === n - 2 && minus7?.minutes !== undefined) {

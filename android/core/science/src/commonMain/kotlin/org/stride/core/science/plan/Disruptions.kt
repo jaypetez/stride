@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one function per rule, as in disruptions.ts
+
 package org.stride.core.science.plan
 
 import kotlin.math.max
@@ -418,6 +420,14 @@ fun easyInstead(
     return boundedSession(s, WorkoutType.EASY, min(minutesOf(s), maxMin) * fraction, fraction, rationale)
 }
 
+/** [easyInstead] at [share], no further than that share of [s]: easy running covers more than standing rests. */
+private fun easyWithin(s: WorkoutSuggestion, rationale: String, share: Double): WorkoutSuggestion {
+    val easy = easyInstead(s, rationale, fraction = share)
+    val most = (s.targetDistanceM ?: 0.0) * share
+    val far = easy.targetDistanceM ?: 0.0
+    return if (most > 0 && far > most * 1.01) easyInstead(s, rationale, fraction = share * most / far) else easy
+}
+
 /** [s] at [fraction] of its duration and load (structure dropped); unchanged at 1. */
 internal fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s) || fraction >= 1) return s
@@ -593,7 +603,7 @@ private class LongestSession(val date: String, val day: PlanDay, val i: Int, val
  */
 // Mirrors the TS function rule for rule.
 @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "LoopWithTooManyJumpStatements")
-private fun fitPass(
+internal fun fitPass(
     plan: TrainingPlan,
     errors: List<GuardrailViolation>,
     asOf: String,
@@ -783,7 +793,7 @@ private fun longestAheadSec(p: TrainingPlan, weekNumber: Int, asOf: String, ran:
 }
 
 /** Whether a run still ahead is over the long-run share of its week by itself. Mirrors disruptions.ts#longRunAhead. */
-private fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+internal fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
     val total = p.weeks.find { it.weekNumber == weekNumber }?.let { weekDurationSec(it.days) } ?: 0.0
     return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION
 }
@@ -1157,8 +1167,11 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     }
     reasons += "$missedWords: re-planned from your current fitness$atVdot. Missed volume is not made up."
     var rebuilt = plan
+    fun notRebuilt(why: String) {
+        reasons += "The rest of the plan could not be rebuilt$why, so the existing plan is held to the return loads instead."
+    }
     try {
-        rebuilt = replan(
+        val r = replan(
             plan,
             progress,
             ReplanOptions(
@@ -1171,33 +1184,38 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
                 athleteContext = opts.athleteContext,
                 gap = ReplanGap(gap.days, remaining)
             )
-        ).plan
+        )
+        rebuilt = r.plan
+        if (r.savedPlanEased) notRebuilt("")
     } catch (err: ReplanException) {
-        reasons += "The rest of the plan could not be rebuilt (${replanCode(err.code)}), so the existing plan is held to the " +
-            "return loads instead."
+        notRebuilt(" (${replanCode(err.code)})")
     }
 
     // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
     val pre = preBreakKm(gap, opts, plan)
     val rtr = returnToRunPlan(gap.days.toDouble(), pre)
-    val plannedKm = plannedWeekLoads(plan).associate { it.weekNumber to it.km }
     reasons += "Return (DRF4 Table 9.2): " +
         rtr.phases.joinToString(", then ") {
             "${it.days} days at ${jsRoundLong(it.loadFraction * PERCENT)}% (about ${toFixedString(it.weeklyKm, 0)} km/week)"
         } + ", easy running only."
     val rebuiltDays = daysByDate(rebuilt)
+
+    // The share is of the rebuilt 7 days, not of the saved week: those are already lighter.
+    fun kmOf7(first: String) = (0 until DAYS_PER_WEEK).fold(0.0) { t, k ->
+        t + (rebuiltDays[DateKeys.addDays(first, k)]?.let { dayKm(it.day) } ?: 0.0)
+    }
     for (i in 0 until rtr.returnDays) {
         val date = DateKeys.addDays(back, i)
         val at = rebuiltDays[date] ?: continue
         if (!editable(date, at.day, asOf, ran)) continue
         val frac = rtr.dailyLoadFractions[i]
-        val weekKm = plannedKm[at.week.weekNumber] ?: 0.0
+        val weekKm = kmOf7(DateKeys.addDays(asOf, DateKeys.daysBetween(asOf, date) / DAYS_PER_WEEK * DAYS_PER_WEEK))
         val phase = rtr.phases.find { i + 1 >= it.startDay && i + 1 < it.startDay + it.days }
         val allowed = phase?.weeklyKm ?: (frac * pre)
         val share = if (weekKm > 0) min(1.0, allowed / weekKm) else 1.0
         val why = "Day ${i + 1} of the return from ${gap.days} days off: easy running at ${jsRoundLong(frac * PERCENT)}% of your " +
             "pre-break volume (DRF4 Table 9.2)."
-        edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, Double.POSITIVE_INFINITY, share) }, why)
+        edits[date] = Edit(at.day.sessions.map { easyWithin(it, why, share) }, why)
         dayReasons[date] = why
     }
     for ((date, at) in rebuiltDays) {
@@ -1320,7 +1338,8 @@ fun easeHeldDays(
     held: List<HeldDays>,
     progress: PlanProgress?,
     asOf: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan = { it }
 ): Finalized? {
     val today = DateKeys.toDateKey(asOf)
     val ran = ranEntries(plan, progress)
@@ -1345,11 +1364,12 @@ fun easeHeldDays(
         }
     }
     if (edits.isEmpty()) return null
-    val done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx)
-    return withOwnRuns(plan, done, edits, own, progress, today, ctx)
+    val done = finalize(plan, join(applyEdits(plan, edits, today, ran)), progress, today, ctx)
+    return withOwnRuns(plan, done, edits, own, progress, today, ctx, join)
 }
 
 /** [done], or [plan] with the [own] runs of the held days in the weeks that [edits] left without any running. */
+@Suppress("LongParameterList") // the locals of its one caller
 private fun withOwnRuns(
     plan: TrainingPlan,
     done: Finalized,
@@ -1357,14 +1377,15 @@ private fun withOwnRuns(
     own: Map<String, Edit>,
     progress: PlanProgress?,
     today: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan
 ): Finalized {
     val days = daysByDate(plan)
     val empty = emptiedWeeks(plan, done.plan)
     val off = plan.goal.preferences?.unavailableDays.orEmpty()
-    val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && days.getValue(it).day.day !in off }
+    val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && DateKeys.isoWeekday(it) !in off }
     if (instead.isEmpty()) return done
-    val swapped = applyEdits(plan, edits + instead, today, ranEntries(plan, progress))
+    val swapped = join(applyEdits(plan, edits + instead, today, ranEntries(plan, progress)))
     val again = finalize(swapped, swapped, progress, today, ctx, known = plan)
     return if (again.validation.valid && emptiedWeeks(plan, again.plan).size < empty.size) again else done
 }

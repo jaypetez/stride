@@ -408,7 +408,12 @@ fun resolveCurrentVdot(input: ResolveVdotInput): VdotResolution {
     val profile = pv?.let {
         val date = input.profile.updatedAt?.takeIf { s -> s.isNotEmpty() }?.let(DateKeys::toDateKey)
         val ageDays = date?.let { d -> DateKeys.daysBetween(d, asOfKey) }
-        scalarCandidate(VdotSource.PROFILE, "profile", date, ageDays, it, "The profile VDOT is not a positive number.")
+        scalarCandidate(VdotSource.PROFILE, "profile", date, ageDays, it, "The profile VDOT is not a positive number.").also { w ->
+            // The stamp is a UTC instant, the reference day a local one: up to a day ahead is today (#1154).
+            if (w.rejection == null && ageDays != null && ageDays < -1) {
+                w.reject(VdotRejection.FUTURE, "Dated $date, after the reference day.")
+            }
+        }
     }
     profile?.let { others += it }
     val training = input.trainingVdot?.let {

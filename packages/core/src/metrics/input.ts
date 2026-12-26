@@ -16,7 +16,7 @@ import {
 import { DEMO_PROFILE, demoHistory, demoWellness } from '../fixtures';
 import { demoRacePredictionsView, loadRacePredictionsView } from '../predictions-view';
 import { toDateKey } from '../science/dates';
-import { toDailyLoads } from '../science/pmc';
+import { runDistanceM, toDailyLoads } from '../science/pmc';
 import {
   type ConfidenceLevel,
   goalDistanceM,
@@ -130,6 +130,17 @@ export function intensityDays(
 }
 
 /**
+ * The distance run on each day with a run, oldest first. From the daily loads,
+ * which outlive the 7-day activity cache (#1182).
+ */
+export function metricRunDays(dailyLoads: readonly DailyLoad[]): MetricRunDay[] {
+  return dailyLoads
+    .map((d) => ({ date: toDateKey(d.date), distanceM: runDistanceM(d) }))
+    .filter((d) => d.distanceM > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
  * The prediction at the goal distance (10k without a goal), with the
  * confidence of the standard distance nearest it in log terms.
  */
@@ -167,6 +178,7 @@ export function buildMetricInput(src: MetricInputSources): MetricInput {
         ? { source: res.source, ageDays: res.ageDays, freshness: res.freshness }
         : null,
     prediction: metricPrediction(src.predictions, src.goal),
+    runDays: metricRunDays(src.dailyLoads),
   };
 }
 

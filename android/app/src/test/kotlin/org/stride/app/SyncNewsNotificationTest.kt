@@ -40,6 +40,7 @@ class SyncNewsNotificationTest {
         run.copy(distanceM = null, session = null),
         SyncNews.PlanChanged(change, AdaptationKind.GAP),
         SyncNews.PlanChanged(change, AdaptationKind.CHECKPOINT_RAISE),
+        SyncNews.PlanChanged(change, AdaptationKind.EASED),
         SyncNews.KeyExpires(LocalDate.parse("2026-12-31"), expired = false),
         SyncNews.KeyExpires(LocalDate.parse("2026-12-01"), expired = true)
     )
@@ -99,6 +100,14 @@ class SyncNewsNotificationTest {
         val answer = checkNotNull(shown(SyncNotification.PLAN_CHANGED))
         assertEquals("Nothing was undone", answer.title())
         assertEquals(0, answer.actions.orEmpty().size, "nothing left to undo")
+    }
+
+    @Test
+    fun anEasedPlanIsNotAnnouncedAsARaise() {
+        assertEquals(
+            "The next weeks were made easier for now. Your paces stay the same.",
+            post(SyncNews.PlanChanged(change, AdaptationKind.EASED)).text()
+        )
     }
 
     @Test

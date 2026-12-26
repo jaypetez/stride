@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.science.coach.makeSession
+import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.WorkoutType
@@ -21,6 +22,7 @@ import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotSource
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.fuel.FuelInputs
 import org.stride.core.shared.fuel.FuelScreens
 import org.stride.core.shared.fuel.RaceWeekScreens
@@ -309,6 +311,12 @@ class RaceModelsTest {
         assertNull(planVdotFrom(before))
         assertEquals(VdotSource.TIME_TRIAL, planVdotFrom(after)?.source)
         assertTrue(after.vdot!! > before.vdot!!)
+
+        // The race predictions go by it too (#1172).
+        fun source(user: VdotUserInputs) =
+            vdotSources(emptyList(), AthleteProfile(vdot = 40.0), emptyList(), null, null, "2026-12-10", user = user).predictions.source
+        assertEquals("anchor", source(VdotUserInputs())?.kind)
+        assertEquals("time_trial" to 5000.0, source(VdotUserInputs(listOf(trial)))?.let { it.kind to it.distanceM })
     }
 
     @Test

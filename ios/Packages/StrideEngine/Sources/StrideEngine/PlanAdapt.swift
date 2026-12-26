@@ -89,6 +89,8 @@ public struct PlanChange: Codable, Sendable, Equatable {
         case checkpointRaise = "checkpoint_raise"
         /// The plan adapted to a break.
         case gap
+        /// The plan was made easier for now at its old paces, while a raise waits.
+        case eased
         /// The runner re-planned by hand ("Re-plan now").
         case manual
     }

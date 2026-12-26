@@ -31,6 +31,7 @@ import type {
   WorkoutType,
 } from '@stride/schemas';
 import { createLogger } from '../log';
+import { isoWeekday } from '../science/dates';
 import { rationaleCheckFacts } from './check-facts';
 import { checkClaudeText } from './checked-text';
 import {
@@ -41,6 +42,7 @@ import {
 } from './daniels-plan';
 import { sessionDistanceM, trimSessionToCaps } from './guardrail-daniels';
 import { QUALITY_TYPES } from './planner';
+import { planDayDate } from './replan';
 import {
   DANIELS_WORKOUTS,
   type DanielsWorkoutFamily,
@@ -223,7 +225,7 @@ export function applyProposalToDanielsPlan(
     if (!proposed) return week;
     let swapped = false;
     const days = week.days.map((day): PlanDay => {
-      const p = proposed.get(day.day);
+      const p = proposed.get(isoWeekday(planDayDate(plan, week, day)));
       const s = day.sessions[0];
       if (!p || !s || day.sessions.length !== 1) return day;
       const have = sessionSlot(s);

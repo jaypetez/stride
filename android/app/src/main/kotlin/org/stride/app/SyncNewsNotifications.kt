@@ -119,6 +119,7 @@ class AndroidSyncNewsNotifier @Inject constructor(@ApplicationContext private va
         when (because) {
             AdaptationKind.CHECKPOINT_RAISE -> R.string.plan_changed_raise
             AdaptationKind.GAP -> R.string.plan_changed_gap
+            AdaptationKind.EASED -> R.string.plan_changed_eased
             AdaptationKind.MANUAL -> R.string.plan_changed_text
         }
     )

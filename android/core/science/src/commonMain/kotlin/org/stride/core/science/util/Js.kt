@@ -5,6 +5,7 @@ import kotlin.math.floor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 
 /*
@@ -93,6 +94,9 @@ object DateKeys {
 
     /** Whole calendar days from [a] to [b] (keys or ISO datetimes). Mirrors dates.ts#daysBetween. */
     fun daysBetween(a: String, b: String): Int = parseDay(a).daysUntil(parseDay(b))
+
+    /** 1 = Monday ... 7 = Sunday. Mirrors dates.ts#isoWeekday. */
+    fun isoWeekday(key: String): Int = parseDay(key).dayOfWeek.isoDayNumber
 
     /** Inclusive list of keys from [start] to [end] (empty when end < start). Mirrors dates.ts#eachDay. */
     fun eachDay(start: String, end: String): List<String> {

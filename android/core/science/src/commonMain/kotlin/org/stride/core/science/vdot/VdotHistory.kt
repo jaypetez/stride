@@ -303,7 +303,8 @@ private fun evidenceFor(e: Event, res: VdotResolution): VdotEvidence = when (e.k
             kind = e.kind,
             ref = e.ref,
             date = e.date,
-            vdot = cand?.normalized,
+            // Untrusted evidence has no VDOT to draw: 0 is not a value (#1156).
+            vdot = cand?.normalized?.takeIf { it > 0 },
             used = cand?.used ?: false,
             distanceM = e.distanceM,
             timeSec = e.timeSec,
@@ -391,6 +392,19 @@ private fun sourceRef(s: VdotSource): String = when (s) {
     VdotSource.TRAINING -> "training"
 }
 
+/** The step on the day the profile VDOT was set; null when something else decides that day. */
+private fun profileStep(date: String, res: VdotResolution, goalM: Double?): VdotHistoryStep? {
+    val vdot = res.vdot?.takeIf { res.source == VdotSource.PROFILE } ?: return null
+    return VdotHistoryStep(
+        date = date,
+        vdot = vdot,
+        source = VdotStepSource.of(VdotSource.PROFILE),
+        sourceRef = "profile",
+        goalTimeSec = goalTime(vdot, goalM),
+        evidence = listOf(VdotEvidence(VdotEvidenceKind.START, "profile", date, vdot, used = true, note = "Set in the profile."))
+    )
+}
+
 private fun steps(input: VdotHistoryInput, resolver: ResolveVdotInput, from: String, asOf: String, goalM: Double?): List<VdotHistoryStep> {
     val cps = input.checkpoints.filter { it.to > 0 }
     val steps = mutableListOf<VdotHistoryStep>()
@@ -418,9 +432,18 @@ private fun steps(input: VdotHistoryInput, resolver: ResolveVdotInput, from: Str
         )
     }
     val all = events(input, from, asOf, cps)
-    for (date in all.map { it.date }.distinct()) {
+    // The day the profile VDOT was set (a UTC stamp can be a day ahead of [asOf]) is a step of its own when nothing
+    // better decides that day (#1154).
+    val setOn = input.profile?.updatedAt?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey)
+    val profileDate = if (setOn != null && setOn > asOf && setOn <= DateKeys.addDays(asOf, 1)) asOf else setOn
+    val dates = all.map { it.date } + listOfNotNull(profileDate?.takeIf { it > from && it <= asOf })
+    for (date in dates.distinct().sorted()) {
         val todays = all.filter { it.date == date }
         val res = resolveAt(resolver, date, cps)
+        if (todays.isEmpty()) {
+            profileStep(date, res, goalM)?.takeIf { checkpointAsOf(cps, date) == null }?.let { steps += it }
+            continue
+        }
         val cp = todays.firstOrNull { it.kind == VdotEvidenceKind.CHECKPOINT }?.checkpoint
         val evidence = todays.map { evidenceFor(it, res) }
         val resVdot = res.vdot

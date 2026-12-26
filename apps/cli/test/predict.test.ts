@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LocalStore } from '@stride/core';
+import { LocalStore, vdotHistory } from '@stride/core';
 import { AthleteProfile, RaceGoal } from '@stride/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { predictCommand } from '../src/commands/predict';
+import { predictCommand, printVdotHistory } from '../src/commands/predict';
 
 // Same isolation as commands.test.ts: a throwaway data dir and a pinned clock.
 const tmpDirs: string[] = [];
@@ -94,6 +94,17 @@ describe('predictCommand VDOT history (PLAN-045)', () => {
     expect(out).toMatch(/2026-06-13\s+48\.4\s+race 5\.0 km in 20:30 \(VDOT 48\.4\)/);
     expect(out).toMatch(/2026-06-28\s+48\.4\s+race 21\.1 km .*not used/);
     expect(out).toMatch(/Band to race day 2026-09-06: 80% /);
+  });
+
+  it('says a profile VDOT set inside the window was set, not carried in', () => {
+    printVdotHistory(
+      vdotHistory({
+        asOf: '2026-07-09',
+        races: [],
+        profile: { vdot: 48, updatedAt: '2026-06-01' },
+      }),
+    );
+    expect(output()).toMatch(/2026-06-01\s+48\.0\s+set in the profile/);
   });
 
   it('adds the history to the JSON as vdotHistory', async () => {

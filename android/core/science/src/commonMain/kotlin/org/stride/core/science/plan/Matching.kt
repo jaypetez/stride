@@ -228,7 +228,12 @@ private fun pairActivity(facts: ActivityFacts, planned: PlannedSession): Session
     val ratio = coverageRatio(planned.session, facts.distanceM, facts.durationSec)
     if (ratio < PARTIAL_MIN_RATIO) return null
     val plannedLevel = plannedIntensityLevel(planned.session)
-    val status = if (ratio >= COMPLETED_MIN_RATIO && facts.level >= plannedLevel) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL
+    // A race run to the end, on its day, is done whatever its heart rate or pace says (#1164).
+    val finished = planned.session.type == WorkoutType.RACE &&
+        dayGap == 0 &&
+        facts.distanceM >= COMPLETED_MIN_RATIO * (planned.session.targetDistanceM ?: Double.POSITIVE_INFINITY)
+    val hardEnough = finished || facts.level >= plannedLevel
+    val status = if (ratio >= COMPLETED_MIN_RATIO && hardEnough) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL
     return SessionMatch(planned.key, status, ratio, dayGap, plannedLevel, facts.level)
 }
 

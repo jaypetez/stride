@@ -327,11 +327,15 @@ object PlanAdapt {
             return ManualReplan.Refused(e.code)
         }
         if (!result.validation.valid) return ManualReplan.Refused(null)
-        val next = revision(stored, result.plan, inputs, today, eased = held.isNotEmpty()) ?: return ManualReplan.Refused(null)
+        val eased = result.savedPlanEased
+        val next = revision(stored, result.plan, inputs, today, stored.plan.takeIf { eased }) ?: return ManualReplan.Refused(null)
         val revision = next.plan.revision ?: 1
-        val reasons = listOfNotNull(opts.reason, cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
+        val reasons = listOfNotNull(opts.reason, if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
         val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
-        return ManualReplan.Replanned(next.copy(log = log.copy(lastChange = change).withMoved(emptyList())), change)
+        return ManualReplan.Replanned(
+            next.copy(log = log.copy(lastChange = change).withMoved(if (eased) log.movedFrom(today) else emptyList())),
+            change
+        )
     }
 
     /**
@@ -491,6 +495,7 @@ object PlanAdapt {
     }
 
     /** Applies a raise through `replan` (PLAN-032), seeded with fitness the day before the rebuilt week, as web does. */
+    @Suppress("ReturnCount") // one early return per refusal
     private fun raise(stored: AdaptPlan, inputs: AdaptInputs, cp: CheckpointEvaluation, today: String, key: String): Step {
         val plan = stored.plan
         val applied = try {
@@ -509,11 +514,20 @@ object PlanAdapt {
             return Step.Refused("The VDOT raise could not be applied (${e.code.name.lowercase()}). ${cp.reason}")
         }
         if (!applied.result.validation.valid) return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
-        val next = revision(stored, applied.result.plan, inputs, today)
+        val eased = applied.result.savedPlanEased
+        // Undone once, the plan stays as the athlete wants it until the raise itself fits.
+        if (eased && easedKey(cp) in stored.log?.dismissed.orEmpty()) return Step.Unchanged
+        val next = revision(stored, applied.result.plan, inputs, today, plan.takeIf { eased })
             ?: return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
         return Step.Saved(
             next,
-            AppliedAdaptation(key, AdaptationKind.CHECKPOINT_RAISE, today, next.plan.revision ?: 1, listOf(cp.reason))
+            AppliedAdaptation(
+                if (eased) easedKey(cp) else key,
+                if (eased) AdaptationKind.EASED else AdaptationKind.CHECKPOINT_RAISE,
+                today,
+                next.plan.revision ?: 1,
+                listOf(if (eased) EASED_FOR_NOW else cp.reason)
+            )
         )
     }
 
@@ -542,7 +556,7 @@ object PlanAdapt {
         val adapted = g.result.plan
         if (!g.result.changed || adapted == null || adapted == stored.plan) return Step.Unchanged
         if (g.result.validation?.valid == false) return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
-        val next = revision(stored, adapted, inputs, today, before = stored.plan, eased = held.isNotEmpty())
+        val next = revision(stored, adapted, inputs, today, before = stored.plan)
             ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
         return Step.Saved(
             next,
@@ -555,24 +569,19 @@ object PlanAdapt {
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
      *
-     * A plan the athlete changed (own races, days off, pain rest, or findings kept by an earlier edit) may also keep
-     * findings about running already done, worked out again here. [before] is the plan only eased here; null after a
-     * rebuild, which starts without anything kept before.
+     * It may also keep findings about running already done, worked out again here: refusing the plan for them would leave a
+     * runner who is coming back with more running. [before] is the plan only eased here, whose findings it may keep too;
+     * null after a rebuild, which starts without anything kept before.
      */
     private fun revision(
         stored: AdaptPlan,
         plan: TrainingPlan,
         inputs: AdaptInputs,
         today: String,
-        before: TrainingPlan? = null,
-        eased: Boolean = false
+        before: TrainingPlan? = null
     ): AdaptPlan? {
         val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
-        return when {
-            ctx != null -> AdaptPlan(plan, ctx)
-            !eased && plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
-            else -> editedRevision(stored, plan, inputs, today, before)
-        }
+        return if (ctx != null) AdaptPlan(plan, ctx) else editedRevision(stored, plan, inputs, today, before)
     }
 
     /**
@@ -607,5 +616,8 @@ object PlanAdapt {
         )
     }
 
+    private const val NOT_REBUILT = "The plan could not be rebuilt, so its next weeks are held to what you have been running."
+    private const val EASED_FOR_NOW =
+        "Your plan was made easier for now, to fit what you have been running. Your paces stay the same."
     private const val HALF = 0.5
 }

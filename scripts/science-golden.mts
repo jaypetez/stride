@@ -325,6 +325,7 @@ import {
   gradeAdjustFactor,
   heatAdjustmentPct,
   heatAdjustPace,
+  isoWeekday,
   predictRaceTimeSec,
   rampRatePerWeek,
   readiness,
@@ -379,6 +380,7 @@ import {
 import {
   assessGoal,
   goalDistanceM,
+  type PredictionContext,
   type PredictionRace,
   predictRaces,
   type RacePredictions,
@@ -3862,6 +3864,100 @@ function heatFile(): GoldenFile {
   };
 }
 
+/**
+ * #1172: race predictions with time trials among the evidence. Apart from
+ * predictions.json, which iOS replays through a facade without time trials.
+ */
+function predictionsTimeTrialsFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  const race = (activityId: string, back: number, distance: number, movingTime: number) => ({
+    activityId,
+    date: addDays(asOf, -back),
+    name: 'Race',
+    distance,
+    movingTime,
+    vdot: r1(vdotFromEffort(distance, movingTime)),
+    isRace: true,
+  });
+  const trial = (id: string, back: number, distanceM: number, timeSec: number) => ({
+    id,
+    date: addDays(asOf, -back),
+    distanceM,
+    timeSec,
+  });
+  const fiveK = race('5k', 26, 5000, 1200);
+  const half = race('half', 40, 21_097.5, 5760);
+  const loads = Array.from({ length: 56 }, (_, i) => ({
+    date: addDays(asOf, -i),
+    tss: 50,
+    durationSec: 6.5 * 320,
+    distanceM: 6500,
+    method: 'rtss' as const,
+    activityIds: [],
+  }));
+  const contexts: Array<[string, Omit<PredictionContext, 'profile' | 'asOfDate'>]> = [
+    ['no race: the time trial, before the anchor', { timeTrials: [trial('a', 4, 5000, 1200)] }],
+    [
+      'newer and faster than the race: the time trial',
+      { raceResults: [fiveK], timeTrials: [trial('a', 4, 5000, 1180)] },
+    ],
+    [
+      'newer but slower: the race',
+      { raceResults: [fiveK], timeTrials: [trial('a', 4, 5000, 1230)] },
+    ],
+    [
+      'faster but older: the race',
+      { raceResults: [fiveK], timeTrials: [trial('a', 38, 5000, 1100)] },
+    ],
+    [
+      'same day as the race and faster: the time trial',
+      { raceResults: [fiveK], timeTrials: [trial('a', 26, 5000, 1180)] },
+    ],
+    [
+      'the newest of several, the faster one on a tie, a time in tenths',
+      {
+        timeTrials: [
+          trial('old', 60, 5000, 1100),
+          trial('b', 5, 5000, 1210),
+          trial('a', 5, 3000, 690.4),
+        ],
+      },
+    ],
+    [
+      'too old, in the future, too short, too long or implausible: the anchor',
+      {
+        timeTrials: [
+          trial('old', 121, 5000, 1200),
+          trial('future', -1, 5000, 1200),
+          trial('short', 5, 1000, 200),
+          trial('long', 5, 50_000, 18_000),
+          trial('fast', 5, 5000, 600),
+          trial('zero', 5, 5000, 0),
+        ],
+      },
+    ],
+    [
+      'a time trial, a half and 8 weeks of volume: Vickers 2 pairs them',
+      { raceResults: [half], timeTrials: [trial('a', 4, 5000, 1150)], dailyLoads: loads },
+    ],
+  ];
+  for (const [name, over] of contexts) {
+    const ctx: PredictionContext = { profile: PROFILES.vdotOnly, asOfDate: now, ...over };
+    run(cases, name, 'predictRaces', { ctx }, (i) => predictRaces(i.ctx));
+  }
+  return {
+    file: 'predictions-time-trials.json',
+    description:
+      'Race predictions with logged time trials among the evidence (#1153, #1172): predictRaces with ctx.timeTrials.',
+    functions: { predictRaces: 'packages/core/src/science/predictions.ts' },
+    notes: [
+      'The newest time trial in the race window and limits (the faster on a tie, then the lower id) is the source when there is no usable race, or when it is faster than the race and not older. Source factor 0.9.',
+    ],
+    cases,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // predictions.json (RACE-014)
 // ---------------------------------------------------------------------------
@@ -4341,7 +4437,20 @@ function pacingFile(now: string): GoldenFile {
     ["race tomorrow -> today's CTL - ATL", taperPlan(zeros), pmc(addDays(race, -1), 60, 50)],
     ['race-day TSS never counts', taperPlan([40, 40, 40, 40, 40, 40, 500]), pmc(today, 50, 50)],
     ['no history -> unknown', taperPlan(zeros), []],
-    ['race passed -> unknown', taperPlan(zeros), pmc(race, 40, 40)],
+    ['race passed -> unknown', taperPlan(zeros), pmc(addDays(race, 1), 40, 40)],
+    [
+      "race today -> today's TSB, yesterday's CTL and ATL (#1155)",
+      taperPlan(zeros),
+      [
+        { date: addDays(race, -1), ctl: 50, atl: 42, tsb: 5 },
+        { date: race, ctl: 51, atl: 49, tsb: 8 },
+      ],
+    ],
+    [
+      'race today and tired: no advice about the taper',
+      taperPlan(zeros),
+      [{ date: race, ctl: 40, atl: 60, tsb: -18 }],
+    ],
     ['build plan -> unknown', taperPlan(zeros, { kind: 'build' }), pmc(today, 40, 40)],
     [
       'no goal date -> plan end date',
@@ -5197,6 +5306,10 @@ function stepsFile(): GoldenFile {
         { repeat: 4, steps: [{ kind: 'work', intensity: 'I', durationSec: 240 }] },
       ],
     ],
+    [
+      'whole-metre miles: 1609 m is 1 mi (#1166)',
+      [{ repeat: 3, steps: [{ kind: 'work', intensity: 'T', distanceM: 1609 }] }],
+    ],
     ['no steps', []],
   ];
 
@@ -5816,6 +5929,32 @@ function taperFile(): GoldenFile {
       { weeks: 10, distance: 'half', vdot: 35, runDaysPerWeek: 3, easyMin: 25, longMin: 40 },
       { distance: 'half' },
     ],
+    // #1163: the race week around the days the athlete cannot run.
+    [
+      '10k, the race-week Q day unavailable: the Q moves a day earlier',
+      { weeks: 8, distance: '10k', vdot: 50 },
+      { distance: '10k', unavailableDays: [3] },
+    ],
+    [
+      'half, days 2-4 unavailable: no Q, a rest day becomes an easy run',
+      { weeks: 10, distance: 'half', vdot: 50 },
+      { distance: 'half', unavailableDays: [2, 3, 4] },
+    ],
+    [
+      'half, days 3-5 unavailable: no Q the day after the long run',
+      { weeks: 10, distance: 'half', vdot: 50 },
+      { distance: 'half', unavailableDays: [3, 4, 5] },
+    ],
+    [
+      '5k, days 1, 2 and 5 unavailable: the runs left grow only to the taper floor',
+      { weeks: 8, distance: '5k', vdot: 50 },
+      { distance: '5k', unavailableDays: [1, 2, 5] },
+    ],
+    [
+      'marathon, four days unavailable: one easy run stays on such a day',
+      { weeks: 12, distance: 'marathon', vdot: 50 },
+      { distance: 'marathon', unavailableDays: [1, 2, 3, 4] },
+    ],
   ];
   // Only the reference weeks and the taper weeks go in.
   const tail = (o: Omit<TaperCase[2], 'blockWeeks'>, weeks: number) =>
@@ -6062,6 +6201,14 @@ function vdotResolverFile(): GoldenFile {
       'undated profile beats the training estimate',
       { asOf, profile: { vdot: 47 }, trainingVdot: 45.2 },
     ],
+    [
+      'profile dated after the reference day: not used (#1154)',
+      { asOf, profile: { vdot: 55, updatedAt: ago(-5) }, trainingVdot: 45.2 },
+    ],
+    [
+      'profile stamped a day ahead (UTC): used',
+      { asOf, profile: { vdot: 47, updatedAt: ago(-1) }, trainingVdot: 45.2 },
+    ],
     ['nothing to go on', { asOf }],
   ];
   for (const [name, input] of resolve) {
@@ -6181,6 +6328,25 @@ function vdotHistoryFile(): GoldenFile {
     [
       'goal without a date: no band',
       { asOf, weeks: 6, races: [race('r', 30, 5000, 1230)], goal: { distanceM: 21_097.5 } },
+    ],
+    [
+      'profile set after the first race: never before its day (#1154)',
+      {
+        asOf,
+        races: [race('r1', 50, 5000, 1440), race('r2', 4, 5000, 1215)],
+        profile: { vdot: 49.2, updatedAt: ago(4) },
+      },
+    ],
+    [
+      'only a profile, set in the window: a step on its day',
+      { asOf, profile: { vdot: 47, updatedAt: ago(10) }, goal },
+    ],
+    [
+      'an untrusted race has no VDOT (#1156)',
+      {
+        asOf,
+        races: [race('r', 30, 10_000, 2520), { ...race('treadmill', 12, 10_000, 2400), vdot: 0 }],
+      },
     ],
     ['nothing to go on', { asOf }],
   ];
@@ -6335,6 +6501,42 @@ function matchingFile(): GoldenFile {
     ['too short', matchingRun('a', '2026-07-07T07:00:00', 2)],
     ['not a run', matchingRun('a', '2026-07-07T07:00:00', 8, { sport: 'walk' })],
   ];
+  // #1164: a finished race is completed, however easy its heart rate looks.
+  const race10k = {
+    ...makeSession('race', 50, 3.6),
+    targetDistanceM: 10_000,
+    targetDurationSec: 3000,
+  };
+  const raceDay = planSessions(matchingPlan({ 7: [race10k] }));
+  // A 4:30 marathon stopped at 30 km after 3:45: most of the time, not the distance.
+  const marathonDay = planSessions(
+    matchingPlan({
+      7: [{ ...makeSession('race', 270, 3.6), targetDistanceM: 42_195, targetDurationSec: 16_200 }],
+    }),
+  );
+  const dropOut = matchingRun('a', '2026-07-12T09:00:00', 30);
+  for (const [name, activity, sessions] of [
+    [
+      'race finished at an easy heart rate: completed',
+      matchingRun('a', '2026-07-12T09:00:00', 10),
+      raceDay,
+    ],
+    ['race cut short: partial', matchingRun('a', '2026-07-12T09:00:00', 6), raceDay],
+    [
+      'marathon stopped at 30 km, 83% of its time: partial',
+      { ...dropOut, movingTime: 13_500, elapsedTime: 13_500, averageSpeed: 30_000 / 13_500 },
+      marathonDay,
+    ],
+    [
+      'an easy run the day before the race: partial',
+      matchingRun('a', '2026-07-11T09:00:00', 8),
+      raceDay,
+    ],
+  ] as const) {
+    run(cases, name, 'matchActivityToSession', { activity, sessions, profile }, (i) =>
+      matchActivityToSession(i.activity, i.sessions, i.profile),
+    );
+  }
   for (const [name, activity] of single) {
     run(cases, name, 'matchActivityToSession', { activity, sessions, profile }, (i) =>
       matchActivityToSession(i.activity, i.sessions, i.profile),
@@ -6432,7 +6634,7 @@ function matchingFile(): GoldenFile {
       'activityIntensityLevel: intensityLevelOf(activityZoneSeconds(activity, profile)) (zones.json).',
       'coverageRatio: max of distance / targetDistanceM and duration / targetDurationSec over the targets that are > 0; 1 when neither is.',
       'planSessions: every dated, non-rest session, key = "<date>.<index within the day>", sorted by date then index.',
-      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
+      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial; a race needs no level when the activity is on its date and its distance >= 0.8 x targetDistanceM. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
       'Pairs are taken greedily in order: day gap, |1 - coverage|, |planned level - actual level|, session date, session index, activity startDate, activity id; each session and activity at most once. Activities are deduplicated by id (the last copy wins).',
       'matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, and not released by a skipped/unlink override is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).',
       'summarizeProgress: counts per status over the entries of this plan; pending = sessions - decided; adherencePct = round(100 * (completed + 0.5 * partial) / decided), null when nothing is decided.',
@@ -7216,7 +7418,9 @@ function weekTemplateFile(): GoldenFile {
       stridesDue(i.phase, i.phaseWeek),
     );
   }
-  const prefsCases: Array<[string, PlanPreferencesInput, DanielsPhase, RaceDistance, number]> = [
+  const prefsCases: Array<
+    [string, PlanPreferencesInput, DanielsPhase, RaceDistance, number, number?]
+  > = [
     ['defaults (5 days, Sunday long run), phase II', {}, 'II', '10k', 1],
     ['3 run days, phase III', { runDaysPerWeek: 3 }, 'III', '5k', 1],
     ['4 run days, phase I week 1 (no strides yet)', { runDaysPerWeek: 4 }, 'I', '10k', 1],
@@ -7255,12 +7459,29 @@ function weekTemplateFile(): GoldenFile {
       1,
     ],
   ];
-  for (const [name, prefs, phase, distance, phaseWeek] of prefsCases) {
+  // #1162: a plan for a Saturday race has weeks that start on Sunday (7).
+  prefsCases.push(
+    ['weeks start on Sunday: the Sunday long run is day 1', {}, 'II', '10k', 1, 7],
+    [
+      'weeks start on Thursday: weekday preferences and warnings',
+      { runDaysPerWeek: 5, longRunDay: 6, qualityDays: [2, 3], unavailableDays: [1, 6] },
+      'III',
+      '10k',
+      1,
+      4,
+    ],
+  );
+  for (const [name, prefs, phase, distance, phaseWeek, firstWeekday] of prefsCases) {
     run(
       cases,
       name,
       'weekTemplate',
-      { prefs, danielsPhase: phase, distance, opts: { phaseWeek } },
+      {
+        prefs,
+        danielsPhase: phase,
+        distance,
+        opts: { phaseWeek, ...(firstWeekday ? { firstWeekday } : {}) },
+      },
       (i) => weekTemplate(i.prefs, i.danielsPhase, i.distance, i.opts),
     );
   }
@@ -7384,6 +7605,17 @@ function danielsPlanFile(now: string): GoldenFile {
         entry: { skipPhaseI: true },
         recentRace: { distanceM: 10_000, timeSec: 2520 },
         preferences: { runDaysPerWeek: 5, longRunDay: 7 },
+      },
+    ],
+    [
+      '10k on a Saturday, 6 weeks, no Mondays or Wednesdays, in miles (#1162, #1163, #1166)',
+      {
+        ...base,
+        goal: { distance: '10k', date: '2027-02-27' },
+        vdot: 50,
+        recentWeeklyKm: 50,
+        weeks: 6,
+        preferences: { runDaysPerWeek: 5, longRunDay: 7, unavailableDays: [1, 3], units: 'mi' },
       },
     ],
   ];
@@ -8270,7 +8502,16 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
 }
 
 type ReplanPast =
-  'done' | 'third-missed' | 'last10-missed' | 'longer' | 'partial' | 'nothing' | 'marked';
+  | 'done'
+  | 'third-missed'
+  | 'third-run'
+  | 'last10-missed'
+  | 'last14-missed'
+  | 'last21-missed'
+  | 'longer'
+  | 'partial'
+  | 'nothing'
+  | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
 function replanOutcome(
@@ -8284,8 +8525,14 @@ function replanOutcome(
       return { f: 1 };
     case 'third-missed':
       return { f: n % 3 === 0 ? 0 : 1 };
+    case 'third-run':
+      return { f: n % 3 === 0 ? 1 : 0 };
     case 'last10-missed':
       return { f: daysBetween(date, asOf) <= 10 ? 0 : 1 };
+    case 'last14-missed':
+      return { f: daysBetween(date, asOf) <= 14 ? 0 : 1 };
+    case 'last21-missed':
+      return { f: daysBetween(date, asOf) <= 21 ? 0 : 1 };
     case 'longer':
       return { f: 1.2 };
     case 'partial':
@@ -8312,6 +8559,8 @@ interface ReplanScenario {
   held?: [number, number];
   /** A knee pain check-in on asOf, whose days are saved in the plan. */
   pain?: PainReport['severity'];
+  /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
+  raceLater?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -8327,7 +8576,16 @@ function replanScenario(c: ReplanScenario) {
   const build = c.goal === 'build';
   const goal: RaceGoal = build
     ? RaceGoal.parse({ distance: '10k', name: '10k' })
-    : { ...(c.goal as RaceGoal), date: addDays(REPLAN_START, c.weeks * 7 - 1) };
+    : {
+        ...(c.goal as RaceGoal),
+        date: addDays(REPLAN_START, c.weeks * 7 - 1 + (c.raceLater ?? 0)),
+      };
+  const old = {
+    runDaysPerWeek: 5,
+    longRunDay: isoWeekday(goal.date ?? REPLAN_START),
+    units: 'km' as const,
+  };
+  if (c.raceLater !== undefined) goal.preferences = old;
   const plan = buildAthletePlan(inputs, {
     goal,
     startDate: REPLAN_START,
@@ -8336,6 +8594,9 @@ function replanScenario(c: ReplanScenario) {
     planId: 'g',
     ...(build ? { kind: 'build' as const } : {}),
   }).result.plan;
+  if (c.raceLater !== undefined) {
+    plan.goal = { ...plan.goal, preferences: { ...old, longRunDay: 7 } };
+  }
   const asOf = addDays(REPLAN_START, c.asOfDay);
   const entries: PlanProgressEntry[] = [];
   const runs = [...before];
@@ -8468,6 +8729,50 @@ function replanFile(): GoldenFile {
       'marathon, all done, the days of severe pain saved in the plan',
       sc(marathon, 18, 40, 45, 57, 'done', { pain: 'severe' }),
     ],
+    [
+      '5k, saved with its long run on the race Saturday: no long run the day after one',
+      sc(fiveK, 10, 40, 45, 48, 'done', { raceLater: 6 }),
+    ],
+    [
+      'half, saved with its long run on the race Friday: the rebuilt days are eased',
+      sc(half, 10, 55, 45, 34, 'done', { raceLater: 5 }),
+    ],
+    [
+      '10k on 15 km a week, 23 days out: the taper shrinks with the eased join',
+      sc(tenK, 8, 15, 45, 35, 'done', { raceLater: 3 }),
+    ],
+    [
+      'marathon on 15 km a week, 24 days out: the taper shrinks with the eased join',
+      sc(marathon, 8, 15, 45, 32, 'done', { raceLater: 1 }),
+    ],
+    [
+      '10k, back after three weeks off: the first two weeks start from what was run lately',
+      sc(tenK, 10, 35, 45, 48, 'last21-missed', { raceLater: 4 }),
+    ],
+    [
+      '10k, one session in three run: no 7 days far above that',
+      sc(tenK, 10, 35, 41, 48, 'third-run', { raceLater: 3 }),
+    ],
+    [
+      'marathon, not run since the plan began, 26 days out: a small rebuild that fits',
+      sc(marathon, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
+    ],
+    [
+      '10k, not run since the plan began: the first two weeks have a limit too',
+      sc(tenK, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
+    ],
+    [
+      '10k on 6 km a week, two weeks missed: no safe rebuild, so the saved plan is eased',
+      sc(tenK, 6, 6, 45, 20, 'last14-missed', { raceLater: 3 }),
+    ],
+    [
+      'half on 70 km a week, back after two weeks off: the weeks climb to the full plan',
+      sc(half, 16, 70, 48, 56, 'last14-missed', { raceLater: 2 }),
+    ],
+    [
+      'marathon on 50 km a week, back from a 14-day break: the weeks climb to the full plan',
+      sc(marathon, 16, 50, 45, 49, 'last14-missed', { gap: { days: 14, vdotFactor: 0.97 } }),
+    ],
   ];
   for (const [name, scenario] of scenarios) {
     run(cases, name, 'replan', { scenario }, (i) => {
@@ -8511,6 +8816,7 @@ function replanFile(): GoldenFile {
           },
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
+          savedPlanEased: r.savedPlanEased ?? false,
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           repairs: r.repairs.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
@@ -8618,8 +8924,8 @@ function replanFile(): GoldenFile {
       planDayDate: 'packages/core/src/coach/replan.ts',
     },
     notes: [
-      'replan input is a scenario, built as in packages/core/test/replan.guardrail.test.ts. history: for k in 1..42 days before 2026-03-02, skip k % 7 in {0, 3}; k % 7 == 1 runs 0.3 x km, else 0.7 x km / 4 (x 1000 m, sportType run). plan = buildAthletePlan(danielsPlanInputs({ profile: {}, runs: history, asOf: 2026-03-01, currentVdot: { vdot, source: race } }), { goal, startDate: 2026-03-02, weeks, asOf: 2026-03-02, planId: g, kind: build for "build" }); a race goal gets date = start + weeks x 7 - 1; "build" uses the goal { distance: 10k, name: 10k }.',
-      'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; last10-missed 0 when daysBetween(date, asOf) <= 10; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
+      'replan input is a scenario, built as in packages/core/test/replan.guardrail.test.ts. history: for k in 1..42 days before 2026-03-02, skip k % 7 in {0, 3}; k % 7 == 1 runs 0.3 x km, else 0.7 x km / 4 (x 1000 m, sportType run). plan = buildAthletePlan(danielsPlanInputs({ profile: {}, runs: history, asOf: 2026-03-01, currentVdot: { vdot, source: race } }), { goal, startDate: 2026-03-02, weeks, asOf: 2026-03-02, planId: g, kind: build for "build" }); a race goal gets date = start + weeks x 7 - 1 + raceLater (default 0); with raceLater the plan is built with preferences { runDaysPerWeek: 5, longRunDay: the weekday of the race, units: km } and then saved with longRunDay 7; "build" uses the goal { distance: 10k, name: 10k }.',
+      'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; third-run 1 when n % 3 == 0, else 0; last10-missed 0 when daysBetween(date, asOf) <= 10; last14-missed and last21-missed the same with 14 and 21; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
       'replan options: asOf, profile {}, runs, currentVdot, reason when given, gap when given (PLAN-033: currentVdot.vdot x vdotFactor to 1 dp when 0 < vdotFactor < 1), held [a, b] as the days asOf + a to asOf + b when given (none gets more than the plan had, and nothing hard), athleteContext { seedCtl: km x 0.9, seedAtl: km, experienceLevel: intermediate } when seeded. Output: the plan projected (revision, replannedFrom, replanReason, methodology, kind, dates, summary; weeks with one row per session [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss]); progress entries as "<key> <status>"; validation violations as "<severity> <rule>@<week|->: <message>"; inputs with recentRuns as a count; repairs as "<rule>@<week|->". A ReplanError gives { error: code, violations }.',
     ],
     cases,
@@ -9618,7 +9924,7 @@ function planEditFile(): GoldenFile {
   edit('race four weeks later after days off near it', 'daniels', D(73), race4, [
     { kind: 'time_off', from: D(76), to: D(80) },
   ]);
-  // Another weekday: the new runs fall on old rest days, and the held days keep the runs they had.
+  // Another weekday: the runs keep to their weekdays, and the held days stay as they were.
   edit('race ten days later after days off', 'daniels', D(59), { kind: 'goal', date: D(93) }, [
     { kind: 'time_off', from: D(60), to: D(64) },
   ]);
@@ -11178,6 +11484,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),
+    predictionsTimeTrialsFile(now),
     pacingFile(now),
     calendarFile(now),
     seasonFile(),

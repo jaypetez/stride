@@ -527,7 +527,7 @@ export function raceDayReadiness(plan: TrainingPlan, pmc: PmcPoint[]): RaceDayRe
   }
   const last = pmc[pmc.length - 1];
   const daysToRace = daysBetween(last.date, raceDate);
-  if (!(daysToRace >= 1)) return unknown('The race day has already passed.', raceDate);
+  if (!(daysToRace >= 0)) return unknown('The race day has already passed.', raceDate);
 
   const tssByDate = new Map<string, number>();
   for (const week of plan.weeks) {
@@ -551,21 +551,32 @@ export function raceDayReadiness(plan: TrainingPlan, pmc: PmcPoint[]): RaceDayRe
     });
   }
   const series = buildPmcSeries(dailies, { seedCtl: last.ctl, seedAtl: last.atl });
-  const raceDay = series[series.length - 1];
-  const prev = series.length > 1 ? series[series.length - 2] : last;
+  // On race day itself today's point already is the form the runner starts with
+  // (its TSB comes from yesterday's CTL and ATL), whatever was run today (#1155).
+  const raceDay = series.length > 0 ? series[series.length - 1] : last;
+  const beforeRace = series.length > 1 ? series[series.length - 2] : last;
+  const prev = daysToRace === 0 ? (pmc[pmc.length - 2] ?? last) : beforeRace;
   const projectedTsb = r1(raceDay.tsb);
-  const verdict: RaceDayVerdict =
+  const verdict: Exclude<RaceDayVerdict, 'unknown'> =
     projectedTsb < TAPER_TSB_MIN
       ? 'too-fatigued'
       : projectedTsb > TAPER_TSB_MAX
         ? 'too-fresh'
         : 'in-window';
-  const message =
+  const today = `Your form today, ${projectedTsb}, is`;
+  // On race morning no advice about the taper helps any more.
+  const morning = {
+    'too-fatigued': `${today} below +${TAPER_TSB_MIN}: you may still be a little tired.`,
+    'too-fresh': `${today} above +${TAPER_TSB_MAX}: you are very well rested.`,
+    'in-window': `${today} inside the +${TAPER_TSB_MIN} to +${TAPER_TSB_MAX} taper window.`,
+  };
+  const projected =
     verdict === 'in-window'
       ? `Projected race-day form ${projectedTsb} is inside the +${TAPER_TSB_MIN} to +${TAPER_TSB_MAX} taper window.`
       : verdict === 'too-fatigued'
         ? `Projected race-day form ${projectedTsb} is below +${TAPER_TSB_MIN}: you may still be tired on race day. Consider a longer or deeper taper.`
         : `Projected race-day form ${projectedTsb} is above +${TAPER_TSB_MAX}: the taper may be too long and cost fitness. Consider keeping a little more volume.`;
+  const message = daysToRace === 0 ? morning[verdict] : projected;
   return {
     raceDate,
     asOfDate: last.date,

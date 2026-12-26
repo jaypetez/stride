@@ -52,6 +52,32 @@ data class RaceDayReadiness(
     val message: String
 )
 
+/** The verdict on race morning, when no advice about the taper helps any more. */
+private fun raceMorning(tsb: Double): Pair<RaceDayVerdict, String> {
+    val form = "Your form today, ${jsString(tsb)}, is"
+    return when {
+        tsb < TAPER_TSB_MIN -> RaceDayVerdict.TOO_FATIGUED to "$form below +$TAPER_TSB_MIN: you may still be a little tired."
+        tsb > TAPER_TSB_MAX -> RaceDayVerdict.TOO_FRESH to "$form above +$TAPER_TSB_MAX: you are very well rested."
+        else -> RaceDayVerdict.IN_WINDOW to "$form inside the +$TAPER_TSB_MIN to +$TAPER_TSB_MAX taper window."
+    }
+}
+
+/** The verdict on the form projected for a race still ahead. */
+private fun projectedForm(tsb: Double): Pair<RaceDayVerdict, String> {
+    val form = "Projected race-day form ${jsString(tsb)} is"
+    return when {
+        tsb < TAPER_TSB_MIN ->
+            RaceDayVerdict.TOO_FATIGUED to
+                "$form below +$TAPER_TSB_MIN: you may still be tired on race day. Consider a longer or deeper taper."
+
+        tsb > TAPER_TSB_MAX ->
+            RaceDayVerdict.TOO_FRESH to
+                "$form above +$TAPER_TSB_MAX: the taper may be too long and cost fitness. Consider keeping a little more volume."
+
+        else -> RaceDayVerdict.IN_WINDOW to "$form inside the +$TAPER_TSB_MIN to +$TAPER_TSB_MAX taper window."
+    }
+}
+
 /**
  * Projected race-morning form: the PMC (last point = today) carried through the plan's remaining days, checked against
  * [TAPER_TSB_MIN]..[TAPER_TSB_MAX]. It is an estimate and only reports. Mirrors pacing.ts#raceDayReadiness.
@@ -70,7 +96,7 @@ fun raceDayReadiness(plan: TrainingPlan, pmc: List<PmcPoint>): RaceDayReadiness 
     if (raceDate == null) return unknown("This plan has no race day to taper for.")
     if (last == null) return unknown("No training history yet, so race-day form cannot be projected.")
     val daysToRace = DateKeys.daysBetween(last.date, raceDate)
-    if (daysToRace < 1) return unknown("The race day has already passed.")
+    if (daysToRace < 0) return unknown("The race day has already passed.")
 
     val tssByDate = HashMap<String, Double>()
     for (week in plan.weeks) {
@@ -84,20 +110,12 @@ fun raceDayReadiness(plan: TrainingPlan, pmc: List<PmcPoint>): RaceDayReadiness 
         DailyLoad(date, if (date == raceDate) 0.0 else tssByDate[date] ?: 0.0, 0.0, 0.0, LoadMethod.NONE)
     }
     val series = buildPmcSeries(dailies, PmcOptions(seedCtl = last.ctl, seedAtl = last.atl))
-    val prev = if (series.size > 1) series[series.size - 2] else last
-    val tsb = toFixed(series.last().tsb, 1)
-    val form = "Projected race-day form ${jsString(tsb)} is"
-    val (verdict, message) = when {
-        tsb < TAPER_TSB_MIN ->
-            RaceDayVerdict.TOO_FATIGUED to
-                "$form below +$TAPER_TSB_MIN: you may still be tired on race day. Consider a longer or deeper taper."
-
-        tsb > TAPER_TSB_MAX ->
-            RaceDayVerdict.TOO_FRESH to
-                "$form above +$TAPER_TSB_MAX: the taper may be too long and cost fitness. Consider keeping a little more volume."
-
-        else -> RaceDayVerdict.IN_WINDOW to "$form inside the +$TAPER_TSB_MIN to +$TAPER_TSB_MAX taper window."
-    }
+    val today = daysToRace == 0
+    // On race day itself today's point already is the form the runner starts with (its TSB comes from yesterday's CTL
+    // and ATL), whatever was run today (#1155).
+    val prev = if (today) pmc.getOrNull(pmc.size - 2) ?: last else series.getOrNull(series.size - 2) ?: last
+    val tsb = toFixed((series.lastOrNull() ?: last).tsb, 1)
+    val (verdict, message) = if (today) raceMorning(tsb) else projectedForm(tsb)
     return RaceDayReadiness(
         raceDate = raceDate,
         asOfDate = last.date,

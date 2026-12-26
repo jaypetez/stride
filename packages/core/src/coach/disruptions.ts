@@ -33,7 +33,7 @@ import type {
   WorkoutSuggestion,
 } from '@stride/schemas';
 import { detrainingFactor, returnToRunPlan } from '../science/daniels-adjust';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import { predictRaceTimeSec } from '../science/vdot';
 import type { VdotResolution } from '../science/vdot-resolver';
 import {
@@ -283,6 +283,16 @@ export function easyInstead(
 ): WorkoutSuggestion {
   if (!isRun(s)) return s;
   return boundedSession(s, 'easy', Math.min(minutesOf(s), maxMin) * fraction, fraction, rationale);
+}
+
+/** {@link easyInstead} at `share`, no further than that share of `s`: easy running covers more than standing rests. */
+function easyWithin(s: WorkoutSuggestion, rationale: string, share: number): WorkoutSuggestion {
+  const easy = easyInstead(s, rationale, Number.POSITIVE_INFINITY, share);
+  const most = (s.targetDistanceM ?? 0) * share;
+  const far = easy.targetDistanceM ?? 0;
+  return most > 0 && far > most * 1.01
+    ? easyInstead(s, rationale, Number.POSITIVE_INFINITY, (share * most) / far)
+    : easy;
 }
 
 /** `s` at `fraction` of its duration and load (structure dropped); unchanged at 1. */
@@ -1340,8 +1350,12 @@ export function adaptForGap(
     }. Missed volume is not made up.`,
   );
   let rebuilt = plan;
+  const notRebuilt = (why: string) =>
+    reasons.push(
+      `The rest of the plan could not be rebuilt${why}, so the existing plan is held to the return loads instead.`,
+    );
   try {
-    rebuilt = replan(plan, progress, {
+    const r = replan(plan, progress, {
       asOf,
       reason: reasons[0],
       profile: opts.profile,
@@ -1350,18 +1364,17 @@ export function adaptForGap(
       trainingVdot: opts.trainingVdot ?? null,
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
       gap: { days: gap.days, vdotFactor: remaining },
-    }).plan;
+    });
+    rebuilt = r.plan;
+    if (r.savedPlanEased) notRebuilt('');
   } catch (err) {
     if (!(err instanceof ReplanError)) throw err;
-    reasons.push(
-      `The rest of the plan could not be rebuilt (${err.code}), so the existing plan is held to the return loads instead.`,
-    );
+    notRebuilt(` (${err.code})`);
   }
 
   // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
   const pre = preBreakKm(gap, opts, plan);
   const rtr = returnToRunPlan(gap.days, pre);
-  const plannedKm = new Map(plannedWeekLoads(plan).map((l) => [l.weekNumber, l.km]));
   reasons.push(
     `Return (DRF4 Table 9.2): ${rtr.phases
       .map(
@@ -1371,18 +1384,24 @@ export function adaptForGap(
       .join(', then ')}, easy running only.`,
   );
   const rebuiltDays = daysByDate(rebuilt);
+  // The share is of the rebuilt 7 days, not of the saved week: those are already lighter.
+  const kmOf7 = (first: string) =>
+    [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => {
+      const at = rebuiltDays.get(addDays(first, k));
+      return t + (at ? dayKm(at.day) : 0);
+    }, 0);
   for (let i = 0; i < rtr.returnDays; i++) {
     const date = addDays(back, i);
     const at = rebuiltDays.get(date);
     if (!at || !editable(date, at.day, asOf, ran)) continue;
     const frac = rtr.dailyLoadFractions[i] as number;
-    const weekKm = plannedKm.get(at.week.weekNumber) ?? 0;
+    const weekKm = kmOf7(addDays(asOf, Math.floor(daysBetween(asOf, date) / 7) * 7));
     const phase = rtr.phases.find((p) => i + 1 >= p.startDay && i + 1 < p.startDay + p.days);
     const allowed = phase ? phase.weeklyKm : frac * pre;
     const share = weekKm > 0 ? Math.min(1, allowed / weekKm) : 1;
     const why = `Day ${i + 1} of the return from ${gap.days} days off: easy running at ${Math.round(frac * 100)}% of your pre-break volume (DRF4 Table 9.2).`;
     edits.set(date, {
-      sessions: at.day.sessions.map((s) => easyInstead(s, why, Number.POSITIVE_INFINITY, share)),
+      sessions: at.day.sessions.map((s) => easyWithin(s, why, share)),
       reason: why,
     });
     dayReasons.set(date, why);
@@ -1514,8 +1533,8 @@ const HELD_DAY = 'No more than was planned for this day, and nothing hard for no
  * `before` (pain, time off) are held days too: what it has on them is already
  * eased, so it is the most they get. Only a light one keeps a hard session it
  * had. When that would empty a week (the runs of a moved race fall on the old
- * rest days), its held days keep the runs `before` had instead, all easy. Null
- * when nothing changes.
+ * rest days), its held days keep the runs `before` had instead, all easy.
+ * `join` eases the first days to the ones already run. Null when nothing changes.
  */
 export function easeHeldDays(
   plan: TrainingPlan,
@@ -1524,6 +1543,7 @@ export function easeHeldDays(
   progress: PlanProgress | null,
   asOf: string,
   ctx: PlanGuardrailContext,
+  join: (p: TrainingPlan) => TrainingPlan = (p) => p,
 ): { plan: TrainingPlan; validation: PlanValidation } | null {
   const today = toDateKey(asOf);
   const ran = ranEntries(plan, progress);
@@ -1549,17 +1569,17 @@ export function easeHeldDays(
     }
   }
   if (edits.size === 0) return null;
-  const done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx);
+  const done = finalize(plan, join(applyEdits(plan, edits, today, ran)), progress, today, ctx);
 
   const empty = emptiedWeeks(plan, done.plan);
   const off = plan.goal.preferences?.unavailableDays ?? [];
   const days = daysByDate(plan);
   const instead = [...own].filter(([date]) => {
     const at = days.get(date);
-    return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(at.day.day);
+    return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(isoWeekday(date));
   });
   if (instead.length === 0) return done;
-  const swapped = applyEdits(plan, new Map([...edits, ...instead]), today, ran);
+  const swapped = join(applyEdits(plan, new Map([...edits, ...instead]), today, ran));
   const again = finalize(swapped, swapped, progress, today, ctx, plan);
   const fuller = emptiedWeeks(plan, again.plan).size < empty.size;
   return again.validation.valid && fuller ? again : done;
@@ -2221,10 +2241,12 @@ export const planEditKit = {
   editable,
   applyEdits,
   finalize,
+  fitPass,
   diffChanges,
   stampRevision,
   guardCtx,
   boundedSession,
+  longRunAhead,
   easeHeldDays,
 };
 /** @internal Per-date session edits, with the reason for each. */

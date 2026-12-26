@@ -72,6 +72,8 @@ export const PrunedActivityLoad = z.object({
   durationSec: z.number().nonnegative(),
   distanceM: z.number().nonnegative(),
   method: LoadMethod,
+  /** See `DailyLoad.otherDistanceM`. */
+  otherDistanceM: z.number().nonnegative().optional(),
 });
 export type PrunedActivityLoad = z.infer<typeof PrunedActivityLoad>;
 
@@ -96,6 +98,12 @@ export const DailyLoad = z.object({
   distanceM: z.number().nonnegative(),
   method: LoadMethod,
   activityIds: z.array(z.string()).default([]),
+  /**
+   * #1182: the part of `distanceM` that was not run (rides, walks, ...), so a
+   * week's running distance outlives the 7-day cache. Absent when every metre
+   * was run, and in days written before #1182 (a rebuild fills them in).
+   */
+  otherDistanceM: z.number().nonnegative().optional(),
   /**
    * #863: the derived load of activities counted in this day whose raw data was
    * pruned from the 7-day cache while another activity of the day is still

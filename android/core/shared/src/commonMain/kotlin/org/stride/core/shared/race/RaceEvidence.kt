@@ -8,6 +8,7 @@ import org.stride.core.shared.metrics.confidenceLevelAt
 
 private const val LOW = "low"
 private const val ANCHOR = "anchor"
+private const val TIME_TRIAL = "time_trial"
 private const val DAYS_PER_WEEK = 7
 private const val MARATHON_FROM_M = 42_000.0
 
@@ -28,8 +29,8 @@ internal fun thinEvidenceText(predictions: RacePredictions, distanceM: Double): 
         ageText(source),
         when {
             source.kind == ANCHOR -> null
-            distanceM > source.distanceM * FAR_RATIO -> "that race was much shorter than this one"
-            distanceM * FAR_RATIO < source.distanceM -> "that race was much longer than this one"
+            distanceM > source.distanceM * FAR_RATIO -> "that ${effort(source)} was much shorter than this one"
+            distanceM * FAR_RATIO < source.distanceM -> "that ${effort(source)} was much longer than this one"
             else -> null
         },
         "you run little each week for a marathon".takeIf { lowVolume && distanceM >= MARATHON_FROM_M }
@@ -38,8 +39,10 @@ internal fun thinEvidenceText(predictions: RacePredictions, distanceM: Double): 
     return if (reasons.isEmpty()) "There is little to go on, so this is a rough guess." else "This is a rough guess: $reasons."
 }
 
+private fun effort(source: PredictionSource): String = if (source.kind == TIME_TRIAL) "time trial" else "race"
+
 private fun ageText(source: PredictionSource): String? {
-    val what = if (source.kind == ANCHOR) "your fitness number" else "the race it is based on"
+    val what = if (source.kind == ANCHOR) "your fitness number" else "the ${effort(source)} it is based on"
     val days = source.ageDays ?: return "$what has no date"
     return "$what is ${days / DAYS_PER_WEEK} weeks old".takeIf { days > PREDICTION_FRESH_DAYS }
 }

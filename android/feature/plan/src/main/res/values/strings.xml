@@ -169,6 +169,7 @@
     <!-- The adaptive plan (PLAN-064). -->
     <string name="plan_adapt_raise">You got fitter, so your paces are a little faster</string>
     <string name="plan_adapt_gap">Made easier after your break</string>
+    <string name="plan_adapt_eased">Made easier for now</string>
     <string name="plan_adapt_manual">You changed your plan</string>
     <string name="plan_adapt_rebuilt">You rebuilt your plan</string>
     <string name="plan_adapt_pending">Waiting for another day</string>
