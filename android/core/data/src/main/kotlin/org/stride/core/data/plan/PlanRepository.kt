@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
@@ -52,9 +53,13 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.mergePlanDays
+import org.stride.core.science.plan.planDayRecords
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.planWeekOutcomes
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
@@ -167,7 +172,8 @@ class PlanRepository @Inject constructor(
     private val prefs: UserPreferences,
     private val clock: StrideClock,
     private val recomputer: ScienceMetricsRecomputer,
-    @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
+    @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher,
+    private val days: PlanDays = InMemoryPlanDays()
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -175,6 +181,11 @@ class PlanRepository @Inject constructor(
     private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?, val deleted: DeletedPlan? = null)
 
     private val demoPlan = MutableStateFlow<DemoPlan?>(null)
+
+    /** The demo's own day log, valid as [DemoPlan] is. */
+    private class DemoDays(val db: StrideDatabase, val log: PlanDayLog)
+
+    private val demoDays = MutableStateFlow<DemoDays?>(null)
 
     /** One write at a time, so [update] never replaces a plan saved after its check. */
     private val writes = Mutex()
@@ -234,6 +245,96 @@ class PlanRepository @Inject constructor(
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
+
+    /** The past days no saved plan can tell of any more, and which were eased (#1114). It outlives the plan. */
+    internal val dayLog: Flow<PlanDayLog> = combine(days.log, holder.current, demoDays) { saved, db, demo ->
+        if (holder.isDemo) demo?.takeIf { it.db === db }?.log ?: PlanDayLog() else saved
+    }.distinctUntilChanged().flowOn(dispatcher)
+
+    /**
+     * Saves [change] to the day log; nothing is written when it changes nothing. [change] was worked out from [db], and from
+     * the plan [of] if given: when the app has other data or another plan by now, nothing is written either.
+     */
+    internal suspend fun noteDays(db: StrideDatabase = holder.db, of: TrainingPlan? = null, change: (PlanDayLog) -> PlanDayLog) =
+        writes.withLock {
+            if (holder.db === db && (of == null || current()?.plan == of)) changeDays(change = change)
+        }
+
+    /** Best effort, unless [required]: the plan never fails to save because of its day log. */
+    private suspend fun changeDays(required: Boolean = false, change: (PlanDayLog) -> PlanDayLog) {
+        val db = holder.db
+        val now = dayLog.first()
+        val next = change(now.copy(since = now.since ?: clock.today().toString()))
+        try {
+            when {
+                next == now || holder.db !== db -> Unit
+                holder.isDemo -> demoDays.value = DemoDays(db, next)
+                else -> days.save(next)
+            }
+        } catch (e: IOException) {
+            if (required) throw e
+            StrideLog.w(TAG, "the day log could not be saved: ${e::class.simpleName}")
+        }
+    }
+
+    /** Keeps how the past days of the saved plan went before [next] takes its place; none when it is deleted. */
+    private suspend fun keepPastDays(next: TrainingPlan?) {
+        val leaving = current()?.takeIf { it.plan != next }
+        if (leaving == null) {
+            // The first plan starts the log, so its days are known from the start.
+            changeDays { it }
+            return
+        }
+        val today = clock.today().toString()
+        val (progress, runs) = holder.db.done(leaving.plan, dayLog.first(), today)
+        changeDays { it.copy(days = mergePlanDays(it.days, planDayRecords(it.input(leaving, progress, today, runs)))) }
+    }
+
+    /** The progress of [plan] and the days with a run that [log] needs. */
+    private suspend fun StrideDatabase.done(plan: TrainingPlan?, log: PlanDayLog, today: String): Pair<PlanProgress?, Set<String>> {
+        val progress = plan?.let { p -> PlanProgress(p.id, "", planProgressDao().entries(p.id).map { it.toModel() }, emptyList()) }
+        return progress to runDates(log.firstRunDate, today)
+    }
+
+    /**
+     * Forgets which days were eased, and keeps only how their weeks went: those from more than [CHECK_IN_DAYS] days ago, or
+     * with [all] every week that is over, for a runner who is deleting the answers that may have eased them. That one throws
+     * when it cannot be saved. The limit holds for the runner's own days in demo mode too.
+     */
+    internal suspend fun forgetEasedDays(all: Boolean = false) = writes.withLock {
+        val today = clock.today().toString()
+        val log = dayLog.first()
+        val settled = log.settled(holder.db, current(), today, all)
+        changeDays(required = all) { it.copy(days = settled.days, excused = settled.excused, weeks = settled.weeks) }
+        if (holder.isDemo) forgetOldRealDays(today)
+    }
+
+    /** [forgetEasedDays] for the real log behind the demo; its database is only opened when there is something to forget. */
+    private suspend fun forgetOldRealDays(today: String) {
+        val log = days.log.first()
+        val oldest = DateKeys.addDays(today, -CHECK_IN_DAYS)
+        if (log.excused.none { it < oldest } && log.days.none { it.date < oldest }) return
+        val stored = (read(dataStore.data.first()) as? SavedPlan.Ready)?.stored
+        days.save(holder.withReal { log.settled(it, stored, today, all = false) })
+    }
+
+    private suspend fun PlanDayLog.settled(db: StrideDatabase, stored: StoredPlan?, today: String, all: Boolean): PlanDayLog {
+        // Before the log's first day the clock is behind: every week would look as if it had been judged too early.
+        if (!all && today < (since ?: today)) return this
+        val (progress, runs) = db.done(stored?.plan, this, today)
+        val outcomes = planWeekOutcomes(input(stored, progress, today, runs))
+        return settling(outcomes, today, DateKeys.addDays(today, -CHECK_IN_DAYS), all)
+    }
+
+    /** The days [plan] was deleted for asked for nothing. */
+    private suspend fun excuseDaysWithout(plan: TrainingPlan) {
+        val yesterday = DateKeys.addDays(clock.today().toString(), -1)
+        changeDays { log ->
+            val made = DateKeys.toDateKey(plan.createdAt)
+            val from = log.days.maxOfOrNull { DateKeys.addDays(it.date, 1) }?.let { maxOf(it, made) } ?: made
+            log.copy(excused = log.excused + DateKeys.eachDay(from, yesterday))
+        }
+    }
 
     /**
      * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
@@ -489,6 +590,7 @@ class PlanRepository @Inject constructor(
         if (raceDate != null && before != null && abs(before - resolveRaceDistanceM(goal)) >= SAME_DISTANCE_M) {
             db.forgetRaceDistance(raceDate)
         }
+        keepPastDays(stored.plan)
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, stored)
         } else {
@@ -502,12 +604,13 @@ class PlanRepository @Inject constructor(
         db.planProgressDao().clearExcept(stored.plan.id)
     }
 
-    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. */
+    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. The [dayLog] stays. */
     suspend fun delete() = writes.withLock { erase() }
 
     /** [delete] without the lock, for callers that hold it. */
     private suspend fun erase() {
         val db = holder.db
+        keepPastDays(next = null)
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, null)
         } else {
@@ -523,6 +626,8 @@ class PlanRepository @Inject constructor(
     /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
     suspend fun wipe() = writes.withLock {
         erase()
+        demoDays.value = null
+        days.clear()
         dataStore.edit { it.clear() }
     }
 
@@ -542,6 +647,7 @@ class PlanRepository @Inject constructor(
         val db = holder.db
         val dao = db.planProgressDao()
         val id = stored.plan.id
+        keepPastDays(next = null)
         val copy = DeletedPlan(
             stored,
             PlanProgress(id, "", dao.entries(id).map { it.toModel() }, dao.overrides(id).map { it.toModel() })
@@ -563,6 +669,7 @@ class PlanRepository @Inject constructor(
         val copy = deleted.first()
         if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
         val plan = copy.stored.plan
+        excuseDaysWithout(plan)
         write(copy.stored)
         holder.db.planProgressDao().replace(
             plan.id,
@@ -606,3 +713,6 @@ class PlanRepository @Inject constructor(
         private val DELETED = stringPreferencesKey("plan_deleted")
     }
 }
+
+/** How long the days of a check-in are kept, and those it held with them (ADR 0011). */
+internal const val CHECK_IN_DAYS = 56

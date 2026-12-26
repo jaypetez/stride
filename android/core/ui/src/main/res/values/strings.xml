@@ -209,7 +209,7 @@
     <string name="metric_training_paces">Threshold pace</string>
     <string name="metric_weekly_volume">Weekly volume</string>
     <string name="metric_intensity">Easy running</string>
-    <string name="metric_streak">Week streak</string>
+    <string name="metric_streak">Weeks with a run</string>
     <!-- PLAN-069: send a session to a Garmin watch as a FIT workout file. -->
     <string name="watch_send">Send to watch</string>
     <string name="watch_title">Send “%1$s” to your watch</string>
@@ -252,4 +252,6 @@
         <item>Stressed</item>
         <item>Very stressed</item>
     </string-array>
+    <!-- Deleting, clearing or taking back a kept check-in did not work (Today and Plan). -->
+    <string name="check_in_change_failed">That did not work, so nothing changed. Please try again.</string>
 </resources>

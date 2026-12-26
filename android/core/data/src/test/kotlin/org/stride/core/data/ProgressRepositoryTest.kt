@@ -49,7 +49,7 @@ class ProgressRepositoryTest {
             clock,
             d
         )
-        return ProgressRepository(insights(d), reviews, holder, prefs, clock, d)
+        return ProgressRepository(insights(d), reviews, progress, holder, prefs, clock, d)
     }
 
     @Test

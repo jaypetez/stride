@@ -66,10 +66,9 @@
     <string name="fitness_slower_than">slower than %1$s</string>
 
     <string name="fitness_calendar_title">Training calendar</string>
-    <string name="fitness_streak_longest">Longest %1$d</string>
     <string name="fitness_calendar_less">Less</string>
     <string name="fitness_calendar_more">More</string>
-    <string name="fitness_calendar_description">Training calendar heatmap from %1$s to %2$s; darker means more load. Active days: %3$d. Day streak: %4$d, longest %5$d. Week streak: %6$d, longest %7$d.</string>
+    <string name="fitness_calendar_description">Training calendar heatmap from %1$s to %2$s; darker means more load. Days trained: %3$d.</string>
     <!-- NAV-020: the Progress hub and the metric pages. Numbers, status words, empty reasons and explanations come from
          the engine (core:shared metrics); these are the labels around them. -->
     <string name="progress_loading">Loading progress</string>
@@ -155,7 +154,17 @@
     <string name="hero_chart_description">Fitness and fatigue from %1$s to %2$s. Fitness went from %3$s to %4$s. Fatigue is %5$s now.</string>
     <string name="hero_chart_day">%1$s: fitness %2$s, fatigue %3$s, form %4$s</string>
 
-    <string name="fitness_streak_weeks">Weeks in a row</string>
+    <!-- #1114: calm facts, never a loss or a reason to run. The rule is docs/science/daniels.md#weeks-on-plan. -->
+    <string name="weeks_on_plan">Weeks on plan</string>
+    <string name="weeks_on_plan_first">This week</string>
+    <string name="weeks_on_plan_first_caption">In progress</string>
+    <string name="weeks_on_plan_in_progress">This week is in progress</string>
+    <string name="weeks_on_plan_waiting">Last week counts after the next sync</string>
+    <plurals name="weeks_on_plan_total">
+        <item quantity="one">%1$d week on plan in all</item>
+        <item quantity="other">%1$d weeks on plan in all</item>
+    </plurals>
+    <string name="weeks_on_plan_method">Weeks in a row, Monday to Sunday, in which you did what your plan asked. Rest days count, and so do easier days and days held for illness, pain or time off. One session left out in a week is fine. Running more than planned changes nothing.</string>
     <string name="fitness_calendar_days_trained">Days trained</string>
     <plurals name="fitness_calendar_in_weeks">
         <item quantity="one">in %1$d week</item>

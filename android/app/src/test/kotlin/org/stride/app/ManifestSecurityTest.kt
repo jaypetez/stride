@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.data.healthconnect.HealthConnectPermission
 import org.stride.core.data.plan.SavedCheckInStore
+import org.stride.core.data.plan.SavedPlanDays
 import org.stride.core.testing.ScreenshotDefaults
 import org.w3c.dom.Element
 
@@ -71,6 +72,7 @@ class ManifestSecurityTest {
         assertTrue("file" to "datastore/stride_secrets.preferences_pb" in transfer)
         assertTrue("sharedpref" to "stride_tink_keyset.xml" in transfer)
         assertTrue("file" to "datastore/${SavedCheckInStore.FILE_NAME}.preferences_pb" in transfer, "the check-in stays on this phone")
+        assertTrue("file" to "datastore/${SavedPlanDays.FILE_NAME}.preferences_pb" in transfer, "and so do the days it held")
     }
 
     @Test
