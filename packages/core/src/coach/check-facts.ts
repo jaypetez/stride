@@ -5,10 +5,14 @@
  * knows the units of. Nothing here is a new calculation.
  *
  * Left out on purpose, so a sentence that quotes one is dropped:
- * - the names of runs: someone typed "20 miler", nothing measured it;
+ * - every word the athlete typed (the goals, the goal's name, the names of runs):
+ *   "build up to 100 km weeks" must not come back as "run 100 km this week";
  * - most thresholds of the cached persona and the prompts ("20% hard", "a TSB of
  *   -30"): they are general knowledge, and as facts they would let through
- *   "add 20% next week". The phones drop them too.
+ *   "add 20% next week". The phones drop them too;
+ * - the caps and book chapters in the reasons Stride writes for plan sessions
+ *   ("never over 35 km or 150 min", "DRF4 ch. 4"): a cap is not a target. The
+ *   plan prompt does not show them and asks for reasons without numbers.
  */
 import type {
   Activity,
@@ -23,7 +27,7 @@ import type {
 import { danielsPaces } from '../science/daniels';
 import { formatRaceTime, type GoalAssessment, goalDistanceM } from '../science/predictions';
 import { formatPace } from '../science/util';
-import { CLOCK } from './allowed-facts';
+import { isQualitySession } from './disruptions';
 import { weekIntensityVsCaps } from './plan-visuals';
 import { CONTEXT_RUNS_SHOWN } from './prompts';
 import { describeSteps, flattenSteps } from './steps';
@@ -64,18 +68,11 @@ export function checkDocument(...parts: CheckFacts[]): Record<string, unknown> {
 const minutes = (sec: Maybe<number>) => (sec === null || sec === undefined ? null : sec / 60);
 const km = (m: Maybe<number>) => (m ? m / 1000 : null);
 
-/**
- * The athlete's own words are theirs to hear back, except a clock time: the "3:30"
- * of "sub 3:30 marathon" would also let through "run at 3:30 per km".
- */
-const typed = (words: Maybe<string>) => words?.replace(CLOCK, ' ');
-
-/** The race: its name, date, distance and goal time. */
+/** The race: its date, distance and goal time. */
 export function goalCheckFacts(goal: Maybe<RaceGoal>): CheckFacts {
   if (!goal) return {};
   return facts({
     date: [goal.date],
-    title: [typed(goal.name)],
     distance: [km(goalDistanceM(goal))],
     time: [goal.goalTimeSec ? formatRaceTime(goal.goalTimeSec) : null],
     duration_min: [minutes(goal.goalTimeSec)],
@@ -89,7 +86,6 @@ export function contextCheckFacts(ctx: Maybe<CoachContext>): CheckFacts {
   const runs = ctx.recentActivities.slice(0, CONTEXT_RUNS_SHOWN);
   const own = facts({
     date: [ctx.generatedAt, ctx.today, ...runs.map((r) => r.date)],
-    title: [typed(profile.goals)],
     steps: [profile.age ? `${profile.age} years` : null],
     days: [ctx.daysToRace],
     scores: [
@@ -157,7 +153,7 @@ export function sessionCheckFacts(s: WorkoutSuggestion, units: Units = 'metric')
     s.targetPaceSecPerKm,
     ...ranges.flatMap((r) => [r.fastSecPerKm, r.slowSecPerKm]),
   ].filter((sec) => sec !== undefined);
-  // A race's description holds its name as the athlete typed it (`typed`).
+  // A race's description holds its name as the athlete typed it.
   const described = s.type === 'race' ? null : s.description;
   return facts({
     title: [s.title],
@@ -167,6 +163,21 @@ export function sessionCheckFacts(s: WorkoutSuggestion, units: Units = 'metric')
     scores: [s.targetTss, s.vdot],
     pace: [...new Set(paces.map(formatPace))],
   });
+}
+
+/**
+ * The next run, for the reason Claude writes: also the numbers of the reason Stride
+ * would show itself, except the share it aims at ("~20%"): see the top of this file.
+ */
+export function nextCheckFacts(
+  next: WorkoutSuggestion,
+  ctx: CoachContext,
+): Record<string, unknown> {
+  return checkDocument(
+    sessionCheckFacts(next),
+    facts({ explanation: [next.rationale.replace(/~\d+%/g, ' ')] }),
+    contextCheckFacts(ctx),
+  );
 }
 
 /** What a session's reason may quote: the session, its week's number, volume and focus, and the race. */
@@ -190,6 +201,8 @@ export function rationaleCheckFacts(
 
 /** The plan prompts name every session but the easy ones. */
 const UNNAMED: ReadonlySet<WorkoutSuggestion['type']> = new Set(['easy', 'recovery', 'rest']);
+
+const NO_RUN: ReadonlySet<WorkoutSuggestion['type']> = new Set(['rest', 'cross_training']);
 
 /** The numbers of the plan summary prompt's outline and Daniels facts. */
 export function planCheckFacts(
@@ -222,11 +235,16 @@ export function planCheckFacts(
     );
   }
   for (const week of plan.weeks) {
+    const running = week.days.map((d) => d.sessions.filter((s) => !NO_RUN.has(s.type)));
+    const quality = running.map((day) => day.filter(isQualitySession));
     const caps = weekIntensityVsCaps(week);
     parts.push(
       facts({
         week: [week.weekNumber],
         week_focus: [week.focus],
+        // How many runs and quality sessions the week has, and on how many days.
+        runs: [running.flat().length, quality.flat().length],
+        days: [running, quality].map((days) => days.filter((d) => d.length > 0).length),
         scores: [week.targetTss],
         distance: [
           week.targetDistanceKm,

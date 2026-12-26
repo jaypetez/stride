@@ -25,9 +25,10 @@ import {
   checkDocument,
   contextCheckFacts,
   goalCheckFacts,
+  nextCheckFacts,
   planCheckFacts,
-  sessionCheckFacts,
 } from './check-facts';
+import { checkClaudeText } from './checked-text';
 import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
 import {
   applyProposalToDanielsPlan,
@@ -41,7 +42,6 @@ import {
   repairPlan,
   validatePlan,
 } from './guardrail';
-import { checkReplyNumbers } from './number-check';
 import { formatDanielsPlanFacts, planVdot } from './plan-facts';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './plan-inputs';
 import {
@@ -116,12 +116,13 @@ function logLlmFailure(msg: string, err: unknown): void {
 /**
  * Claude's prose as it may be shown, or null when the text Stride wrote itself
  * must stay: the reply was refused, cut off or empty, or too many of its numbers
- * are not in `facts` (#1144). Single sentences with such a number are dropped.
+ * are not in `facts` (#1144). Single sentences with such a number are dropped, unless
+ * one of them was a warning: then Stride's own text stays.
  * Logs that it happened, never the text.
  */
 function checkedProse(res: CompleteResult, facts: unknown, path: string): string | null {
   if (!res.text || res.refused || res.stopReason === 'max_tokens') return null;
-  const checked = checkReplyNumbers(res.text, facts);
+  const checked = checkClaudeText(res.text, facts);
   if (checked.rejected || checked.removed.length > 0) {
     log.debug(
       checked.rejected
@@ -311,8 +312,8 @@ export async function suggestNextWorkout(params: {
         prompt: buildNextPrompt(context, suggestion.title),
         path: 'next',
       });
-      const facts = checkDocument(sessionCheckFacts(suggestion), contextCheckFacts(context));
-      suggestion.rationale = checkedProse(res, facts, 'next') ?? suggestion.rationale;
+      suggestion.rationale =
+        checkedProse(res, nextCheckFacts(suggestion, context), 'next') ?? suggestion.rationale;
     } catch (err) {
       logLlmFailure('LLM next-workout rationale failed; using deterministic rationale', err);
     }
