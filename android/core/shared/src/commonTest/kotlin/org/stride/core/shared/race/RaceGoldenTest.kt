@@ -19,6 +19,7 @@ import org.stride.core.science.race.RaceDecider
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.PredictionContext
 import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.science.vdot.predictRaceTimeSec
 import org.stride.core.science.vdot.predictRaces
 import org.stride.core.science.vdot.predictionRangeAt
@@ -117,7 +118,8 @@ class RaceGoldenTest {
         distanceM: Double,
         raceDaysAgo: Int?,
         raceM: Double = 21_097.5,
-        weeklyKm: Double = 60.0
+        weeklyKm: Double = 60.0,
+        timeTrial: VdotTimeTrial? = null
     ): JsonObject {
         val today = "2027-03-14"
         val predictions = predictRaces(
@@ -139,7 +141,8 @@ class RaceGoldenTest {
                             distanceM = weeklyKm * 1000 / 7,
                             method = LoadMethod.RTSS
                         )
-                    }
+                    },
+                timeTrials = listOfNotNull(timeTrial)
             )
         )
         val b = RaceFixtures.built(RaceFixtures.MARATHON)
@@ -155,6 +158,7 @@ class RaceGoldenTest {
                 put("raceDaysAgo", raceDaysAgo)
                 put("raceM", raceM)
                 put("weeklyKm", weeklyKm)
+                timeTrial?.let { put("timeTrial", "${it.distanceM.toInt()} m in ${it.timeSec.toInt()} s on ${it.date}") }
             },
             buildJsonObject {
                 put("confidence", assertNotNull(confidenceLevelAt(predictions, distanceM)))
@@ -180,7 +184,13 @@ class RaceGoldenTest {
                     evidence("marathon from an old 5K on few kilometres", 42_195.0, 100, 5_000.0, weeklyKm = 20.0),
                     evidence("5K from an old marathon", 5_000.0, 100, 42_195.0),
                     evidence("10K from a fitness number without a date", 10_000.0, null),
-                    evidence("marathon from a fitness number on few kilometres", 42_195.0, null, weeklyKm = 20.0)
+                    evidence("marathon from a fitness number on few kilometres", 42_195.0, null, weeklyKm = 20.0),
+                    evidence(
+                        "marathon from a 5K time trial, newer and faster than the race",
+                        42_195.0,
+                        70,
+                        timeTrial = VdotTimeTrial("tt", "2027-01-17", 5_000.0, 1_290.0)
+                    )
                 )
             )
         )
@@ -232,16 +242,6 @@ class RaceGoldenTest {
                         ),
                         course = true
                     ),
-                    raceDay("10K in 45:00, km", RaceDayRequest(RaceGoal(distance = RaceDistance.TEN_K), 2700.0, imperial = false)),
-                    raceDay(
-                        "10K, too hot to pace",
-                        RaceDayRequest(
-                            RaceGoal(distance = RaceDistance.TEN_K),
-                            2700.0,
-                            imperial = false,
-                            conditions = ExpectedConditions(36.0, 30.0)
-                        )
-                    )
                     raceDay(
                         "marathon in 3:30, on race morning",
                         RaceDayRequest(
@@ -253,6 +253,16 @@ class RaceGoldenTest {
                             prediction = prediction
                         )
                     ),
+                    raceDay("10K in 45:00, km", RaceDayRequest(RaceGoal(distance = RaceDistance.TEN_K), 2700.0, imperial = false)),
+                    raceDay(
+                        "10K, too hot to pace",
+                        RaceDayRequest(
+                            RaceGoal(distance = RaceDistance.TEN_K),
+                            2700.0,
+                            imperial = false,
+                            conditions = ExpectedConditions(36.0, 30.0)
+                        )
+                    )
                 )
             )
         )

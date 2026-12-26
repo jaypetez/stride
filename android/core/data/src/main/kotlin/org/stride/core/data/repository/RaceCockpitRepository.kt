@@ -181,6 +181,7 @@ class RaceCockpitRepository @Inject constructor(
         races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
         plan = stored.plan,
         profileGoal = null,
-        asOf = clock.today().toString()
+        asOf = clock.today().toString(),
+        user = db.vdotUserInputs()
     ).predictions
 }

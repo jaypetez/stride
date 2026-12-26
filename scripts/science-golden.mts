@@ -379,6 +379,7 @@ import {
 import {
   assessGoal,
   goalDistanceM,
+  type PredictionContext,
   type PredictionRace,
   predictRaces,
   type RacePredictions,
@@ -3854,6 +3855,100 @@ function heatFile(): GoldenFile {
   };
 }
 
+/**
+ * #1172: race predictions with time trials among the evidence. Apart from
+ * predictions.json, which iOS replays through a facade without time trials.
+ */
+function predictionsTimeTrialsFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  const race = (activityId: string, back: number, distance: number, movingTime: number) => ({
+    activityId,
+    date: addDays(asOf, -back),
+    name: 'Race',
+    distance,
+    movingTime,
+    vdot: r1(vdotFromEffort(distance, movingTime)),
+    isRace: true,
+  });
+  const trial = (id: string, back: number, distanceM: number, timeSec: number) => ({
+    id,
+    date: addDays(asOf, -back),
+    distanceM,
+    timeSec,
+  });
+  const fiveK = race('5k', 26, 5000, 1200);
+  const half = race('half', 40, 21_097.5, 5760);
+  const loads = Array.from({ length: 56 }, (_, i) => ({
+    date: addDays(asOf, -i),
+    tss: 50,
+    durationSec: 6.5 * 320,
+    distanceM: 6500,
+    method: 'rtss' as const,
+    activityIds: [],
+  }));
+  const contexts: Array<[string, Omit<PredictionContext, 'profile' | 'asOfDate'>]> = [
+    ['no race: the time trial, before the anchor', { timeTrials: [trial('a', 4, 5000, 1200)] }],
+    [
+      'newer and faster than the race: the time trial',
+      { raceResults: [fiveK], timeTrials: [trial('a', 4, 5000, 1180)] },
+    ],
+    [
+      'newer but slower: the race',
+      { raceResults: [fiveK], timeTrials: [trial('a', 4, 5000, 1230)] },
+    ],
+    [
+      'faster but older: the race',
+      { raceResults: [fiveK], timeTrials: [trial('a', 38, 5000, 1100)] },
+    ],
+    [
+      'same day as the race and faster: the time trial',
+      { raceResults: [fiveK], timeTrials: [trial('a', 26, 5000, 1180)] },
+    ],
+    [
+      'the newest of several, the faster one on a tie, a time in tenths',
+      {
+        timeTrials: [
+          trial('old', 60, 5000, 1100),
+          trial('b', 5, 5000, 1210),
+          trial('a', 5, 3000, 690.4),
+        ],
+      },
+    ],
+    [
+      'too old, in the future, too short, too long or implausible: the anchor',
+      {
+        timeTrials: [
+          trial('old', 121, 5000, 1200),
+          trial('future', -1, 5000, 1200),
+          trial('short', 5, 1000, 200),
+          trial('long', 5, 50_000, 18_000),
+          trial('fast', 5, 5000, 600),
+          trial('zero', 5, 5000, 0),
+        ],
+      },
+    ],
+    [
+      'a time trial, a half and 8 weeks of volume: Vickers 2 pairs them',
+      { raceResults: [half], timeTrials: [trial('a', 4, 5000, 1150)], dailyLoads: loads },
+    ],
+  ];
+  for (const [name, over] of contexts) {
+    const ctx: PredictionContext = { profile: PROFILES.vdotOnly, asOfDate: now, ...over };
+    run(cases, name, 'predictRaces', { ctx }, (i) => predictRaces(i.ctx));
+  }
+  return {
+    file: 'predictions-time-trials.json',
+    description:
+      'Race predictions with logged time trials among the evidence (#1153, #1172): predictRaces with ctx.timeTrials.',
+    functions: { predictRaces: 'packages/core/src/science/predictions.ts' },
+    notes: [
+      'The newest time trial in the race window and limits (the faster on a tie, then the lower id) is the source when there is no usable race, or when it is faster than the race and not older. Source factor 0.9.',
+    ],
+    cases,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // predictions.json (RACE-014)
 // ---------------------------------------------------------------------------
@@ -4342,6 +4437,11 @@ function pacingFile(now: string): GoldenFile {
         { date: race, ctl: 51, atl: 49, tsb: 8 },
       ],
     ],
+    [
+      'race today and tired: no advice about the taper',
+      taperPlan(zeros),
+      [{ date: race, ctl: 40, atl: 60, tsb: -18 }],
+    ],
     ['build plan -> unknown', taperPlan(zeros, { kind: 'build' }), pmc(today, 40, 40)],
     [
       'no goal date -> plan end date',
@@ -4437,11 +4537,6 @@ function longRunsFile(): GoldenFile {
     createdAt: '2026-03-01T00:00:00Z',
     goal,
     startDate: '2026-03-02',
-    [
-      'race today and tired: no advice about the taper',
-      taperPlan(zeros),
-      [{ date: race, ctl: 40, atl: 60, tsb: -18 }],
-    ],
     endDate: '2026-04-05',
     weeks: ['2026-03-08', '2026-03-15', '2026-03-22', '2026-03-29', '2026-04-05'].map(
       (sunday, w) => ({
@@ -11273,6 +11368,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),
+    predictionsTimeTrialsFile(now),
     pacingFile(now),
     calendarFile(now),
     seasonFile(),

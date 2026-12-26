@@ -93,7 +93,9 @@ data class PredictionContext(
     val raceResults: List<PredictionRace> = emptyList(),
     val asOfDate: String,
     /** Null: no daily-load series (no Vickers or Tanda). */
-    val dailyLoads: List<DailyLoad>? = null
+    val dailyLoads: List<DailyLoad>? = null,
+    /** The athlete's logged time trials, used like races (#1153). */
+    val timeTrials: List<VdotTimeTrial> = emptyList()
 )
 
 /** One model's estimate for a distance. Mirrors predictions.ts#PredictionEstimator (`role`: fused | optimistic-bound). */
@@ -104,7 +106,7 @@ data class PredictionEstimator(val id: String, val timeSec: Double, val role: St
 @Serializable
 data class PredictionRange(val medianSec: Double, val lowSec: Double, val highSec: Double, val coverage: Double)
 
-/** The effort every prediction is scaled from (`kind`: race | anchor). Mirrors predictions.ts#PredictionSource. */
+/** The effort every prediction is scaled from (`kind`: race | time_trial | anchor). Mirrors predictions.ts#PredictionSource. */
 @Serializable
 data class PredictionSource(
     val kind: String,
@@ -223,44 +225,69 @@ private sealed interface Picked {
 private fun usableRace(r: PredictionRace): Boolean =
     r.isRace && r.vdot > 0 && r.movingTime > 0 && r.distance >= PREDICTION_MIN_DISTANCE_M && r.distance <= PREDICTION_MAX_DISTANCE_M
 
+/** The newest usable time trial in the window (the faster one on a tie) with its VDOT. Mirrors predictions.ts#bestTimeTrial. */
+private fun bestTimeTrial(ctx: PredictionContext, from: String, asOf: String): Pair<VdotTimeTrial, Double>? = ctx.timeTrials
+    .filter { it.timeSec > 0 && it.date in from..asOf && it.distanceM in PREDICTION_MIN_DISTANCE_M..PREDICTION_MAX_DISTANCE_M }
+    .map { it to vdotFromEffort(it.distanceM, jsRound(it.timeSec)) }
+    .filter { (_, vdot) -> inVdotRange(vdot) }
+    .minWithOrNull(compareByDescending<Pair<VdotTimeTrial, Double>> { it.first.date }.thenByDescending { it.second }.thenBy { it.first.id })
+
+private fun timeTrialSource(t: VdotTimeTrial, vdot: Double, asOf: String): Picked.Source {
+    val timeSec = jsRound(t.timeSec)
+    return Picked.Source(
+        PredictionSource(
+            kind = "time_trial",
+            vdot = toFixed(vdot, 1),
+            distanceM = t.distanceM,
+            timeSec = timeSec,
+            date = t.date,
+            ageDays = DateKeys.daysBetween(t.date, asOf),
+            description = "Time trial on ${t.date}: ${formatKm(t.distanceM)} in ${formatRaceTime(timeSec)}"
+        ),
+        vdot
+    )
+}
+
+/** The newest usable race in the window; a same-day tie goes to the higher VDOT, then the lower activity id. */
+private fun bestRace(ctx: PredictionContext, from: String, asOf: String): Pair<PredictionRace, Double>? = ctx.raceResults
+    .filter { usableRace(it) && it.date in from..asOf }
+    .map { it to vdotFromEffort(it.distance, jsRound(it.movingTime)) }
+    .filter { (_, vdot) -> inVdotRange(vdot) }
+    .minWithOrNull(compareByDescending<Pair<PredictionRace, Double>> { it.first.date }.thenByDescending { it.second }.thenBy { it.first.activityId })
+
+private fun raceSource(race: PredictionRace, vdot: Double, asOf: String): Picked.Source {
+    val timeSec = jsRound(race.movingTime)
+    return Picked.Source(
+        PredictionSource(
+            kind = "race",
+            vdot = toFixed(vdot, 1),
+            distanceM = race.distance,
+            timeSec = timeSec,
+            date = race.date,
+            ageDays = DateKeys.daysBetween(race.date, asOf),
+            activityId = race.activityId,
+            name = race.name,
+            decidedBy = race.decidedBy ?: RaceDecider.SCORER,
+            description = "${race.name} on ${race.date}: ${formatKm(race.distance)} in ${formatRaceTime(timeSec)}"
+        ),
+        vdot
+    )
+}
+
+/**
+ * The race or time trial to predict from. A time trial never lowers a race inside the window (PLAN-003), and gives way
+ * to a newer race; otherwise the newer, faster effort is the better guide.
+ */
+private fun effortSource(ctx: PredictionContext, from: String, asOf: String): Picked.Source? {
+    val race = bestRace(ctx, from, asOf)
+    val trial = bestTimeTrial(ctx, from, asOf)
+        ?.takeIf { (t, vdot) -> race == null || (vdot > race.second && t.date >= race.first.date) }
+    return trial?.let { (t, vdot) -> timeTrialSource(t, vdot, asOf) } ?: race?.let { (r, vdot) -> raceSource(r, vdot, asOf) }
+}
+
 private fun pickSource(ctx: PredictionContext): Picked {
     val asOf = DateKeys.toDateKey(ctx.asOfDate)
-    val from = DateKeys.addDays(asOf, -PREDICTION_RACE_WINDOW_DAYS)
-    var best: PredictionRace? = null
-    var bestVdot = 0.0
-
-    // Newest first; a same-day tie goes to the higher VDOT, then the lower activity id.
-    fun beats(r: PredictionRace, vdot: Double, b: PredictionRace): Boolean = when {
-        r.date != b.date -> r.date > b.date
-        vdot != bestVdot -> vdot > bestVdot
-        else -> r.activityId < b.activityId
-    }
-    for (r in ctx.raceResults.filter { usableRace(it) && it.date >= from && it.date <= asOf }) {
-        val vdot = vdotFromEffort(r.distance, jsRound(r.movingTime))
-        val b = best
-        if (inVdotRange(vdot) && (b == null || beats(r, vdot, b))) {
-            best = r
-            bestVdot = vdot
-        }
-    }
-    best?.let { race ->
-        val timeSec = jsRound(race.movingTime)
-        return Picked.Source(
-            PredictionSource(
-                kind = "race",
-                vdot = toFixed(bestVdot, 1),
-                distanceM = race.distance,
-                timeSec = timeSec,
-                date = race.date,
-                ageDays = DateKeys.daysBetween(race.date, asOf),
-                activityId = race.activityId,
-                name = race.name,
-                decidedBy = race.decidedBy ?: RaceDecider.SCORER,
-                description = "${race.name} on ${race.date}: ${formatKm(race.distance)} in ${formatRaceTime(timeSec)}"
-            ),
-            bestVdot
-        )
-    }
+    effortSource(ctx, DateKeys.addDays(asOf, -PREDICTION_RACE_WINDOW_DAYS), asOf)?.let { return it }
     val anchor = currentAnchorVdot(ctx.profile)
     if (anchor <= 0) {
         return Picked.Reason(
@@ -340,7 +367,7 @@ private fun marathonEstimators(p: PredictionInputs, vol: TrainingVolume): List<P
             "Vickers model 1: ${formatKm(source.distanceM)} in ${formatRaceTime(source.timeSec)} at $volLabel"
         )
     }
-    val pair = if (source.kind == "race") pairFor(source, p.recent) else null
+    val pair = if (source.kind != "anchor") pairFor(source, p.recent) else null
     if (pair != null) {
         val m2 = jsRound(
             vickersModel2(MaximalEffort(source.distanceM, source.timeSec), MaximalEffort(pair.distance, jsRound(pair.movingTime)), miles)

@@ -258,11 +258,14 @@ object RaceCockpits {
             medianText = RaceText.time(at.medianSec),
             rangeText = "${RaceText.time(at.lowSec)} to ${RaceText.time(at.highSec)}",
             paceText = RaceText.averagePace(at.medianSec, distanceM, r.imperial),
-            basisText = if (source.kind == "race" && name != null && date != null) {
-                "An estimate from $name on ${RaceText.shortDate(date)}. 8 times out of 10 you should finish in this range."
-            } else {
-                "An estimate from your current fitness. 8 times out of 10 you should finish in this range."
-            },
+            basisText = when {
+                source.kind == "race" && name != null && date != null -> "An estimate from $name on ${RaceText.shortDate(date)}."
+
+                source.kind == "time_trial" && date != null ->
+                    "An estimate from your ${RaceText.distance(source.distanceM, r.imperial)} time trial on ${RaceText.shortDate(date)}."
+
+                else -> "An estimate from your current fitness."
+            } + " 8 times out of 10 you should finish in this range.",
             evidenceText = thinEvidenceText(predictions, distanceM)
         )
     }
