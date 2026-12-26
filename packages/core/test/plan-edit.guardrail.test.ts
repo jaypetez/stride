@@ -898,6 +898,52 @@ describe('the date of a race that is almost here', () => {
     for (const n of Object.values(seen)) expect(n, JSON.stringify(seen)).toBeGreaterThan(20);
   }, 120_000);
 
+  it('a corrected race can go back to any day up to its first one', { timeout: 120_000 }, () => {
+    const rnd = prng(1188);
+    const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)] as T;
+    let moved = 0;
+    for (let walk = 0; walk < 250; walk++) {
+      const goal = pick(GOALS);
+      const km = pick([20, 30, 40, 60, 75]);
+      let now = buildPlan(goal, pick([6, 12, 16]), km, 48);
+      if (!now) continue;
+      const first = now.goal.date as string;
+      const min = newRaceMinDays(resolveRaceDistanceM(now.goal));
+      const asOf = addDays(first, -(4 + Math.floor(rnd() * (min - 4))));
+      const lived = live(now, km, asOf, 0);
+      const steps = [`${goal.distance} ${km} km from ${asOf}, race ${first}`];
+      const move = (q: PlanEditRequest) => {
+        const r = editPlan(now as TrainingPlan, lived.progress, q, {
+          ...optsAt(now as TrainingPlan, asOf, lived),
+        });
+        steps.push(`${JSON.stringify(q)}${r.plan ? '' : ` refused: ${r.reason}`}`);
+        now = r.plan ?? now;
+        return r.plan !== null;
+      };
+      if (rnd() < 0.5) move({ kind: 'days', runDaysPerWeek: pick([3, 4, 5]) });
+      if (!move({ kind: 'goal', date: addDays(first, -3) })) continue;
+      while ((now.goal.date as string) < first) {
+        const left = daysBetween(now.goal.date as string, first);
+        const date = addDays(now.goal.date as string, 1 + Math.floor(rnd() * left));
+        const before = dayMap(now);
+        const old = now.goal.date as string;
+        expect(move({ kind: 'goal', date }), steps.join(' | ')).toBe(true);
+        for (const [d, day] of dayMap(now)) {
+          if (d < asOf || d >= date) continue;
+          const was = d < old ? work(before.get(d)) : [0, 0, 0, 0];
+          const now4 = work(day);
+          if (d >= old) expect(now4[3], `${steps.join(' | ')}: ${d}`).toBe(0);
+          else
+            now4.forEach((x, i) => {
+              expect(x, `${steps.join(' | ')}: ${d} [${i}]`).toBeLessThanOrEqual(was[i] as number);
+            });
+        }
+        moved++;
+      }
+    }
+    expect(moved).toBeGreaterThan(150);
+  });
+
   it('a new name changes no training, whenever it is given', () => {
     const plan = buildPlan(GOALS[3] as (typeof GOALS)[number], 14, 50, 48) as TrainingPlan;
     for (const left of [70, 30, 9, 1]) {

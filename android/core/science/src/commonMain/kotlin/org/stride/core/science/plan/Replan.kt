@@ -315,9 +315,20 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
     return try {
         checked(plan, progress, opts, asOf, chosen)
     } catch (e: ReplanException) {
-        if (!keeps) throw e
-        // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
-        checked(plan, progress, opts, asOf, attempts.first().asSaved(weeks))
+        when {
+            // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
+            keeps -> checked(plan, progress, opts, asOf, attempts.first().asSaved(weeks))
+
+            // The runs stay on their dates and none is added, so a share of a week that ends on another day is a warning too.
+            onlyMoved(plan, opts, asOf) -> try {
+                val kept = attemptReplan(plan, weeks, progress, opts, asOf, c, weeks.size)
+                checked(plan, progress, opts, asOf, if (kept.errors.isEmpty()) kept else kept.asSaved(weeks))
+            } catch (_: ReplanException) {
+                throw e
+            }
+
+            else -> throw e
+        }
     }
 }
 
@@ -490,6 +501,18 @@ private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOpti
         },
         close = true
     )
+}
+
+/**
+ * True when [plan] is the athlete's plan with its corrected race on another day, up to the one the plan was built for, and
+ * still too close for a new taper. Its own days can stay then, with rest where it has none, when the rebuilt ones break a
+ * limit. Mirrors replan.ts#onlyMoved.
+ */
+private fun onlyMoved(plan: TrainingPlan, opts: ReplanOptions, asOf: String): Boolean {
+    val before = opts.before?.takeIf { it !== plan && opts.gap == null } ?: return false
+    val built = stillBuiltFor(before, asOf) ?: return false
+    return raceIsClose(plan.goal, asOf) && DateKeys.toDateKey(plan.goal.date!!) <= built &&
+        before.goal.copy(date = null) == plan.goal.copy(date = null)
 }
 
 /** The rebuilt remainder of a season: [buildAthletePlan] over the weeks from [from]. */

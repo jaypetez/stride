@@ -374,6 +374,39 @@ class PlanEditPropertyTest {
         assertTrue(days > 1000, "$days")
     }
 
+    /** Moves the race of [plan] three days forward and back again a day at a time; how often it moved back. */
+    private fun moveBack(plan: TrainingPlan, km: Double, left: Int, runDays: Int?, words: String): Int {
+        val first = plan.goal.date!!
+        val asOf = DateKeys.addDays(first, -left)
+        val lived = disruptionLived(plan, km, asOf, 0)
+        val opts = PlanEditOptions(asOf, AthleteProfile(), lived.runs, VDOT_48)
+        fun edit(p: TrainingPlan, q: PlanEditRequest) = editPlan(p, lived.progress, q, opts)
+        val start = runDays?.let { edit(plan, PlanEditRequest.Days(runDaysPerWeek = it)).plan } ?: plan
+        var now = edit(start, PlanEditRequest.Goal(date = DateKeys.addDays(first, -3))).plan ?: return 0
+        for (back in listOf(2, 1, 0)) {
+            val label = "$words, $left left, $runDays days, $back before"
+            val r = edit(now, PlanEditRequest.Goal(date = DateKeys.addDays(first, -back)))
+            val next = assertNotNull(r.plan, "$label: ${r.reason}")
+            assertNoMore(now, next, asOf, label)
+            now = next
+        }
+        return 3
+    }
+
+    /** A corrected race can go back to any day up to its first one, and nothing is added on the way (#1188). */
+    @Test
+    fun aCorrectedRaceCanGoBackPartOfTheWay() {
+        var moved = 0
+        for (distance in listOf(RaceDistance.TEN_K, RaceDistance.HALF, RaceDistance.MARATHON)) {
+            for ((weeks, km) in listOf(6 to 20.0, 12 to 40.0, 16 to 60.0)) {
+                val plan = planFor(distance, weeks, km) ?: continue
+                val words = "$distance $weeks weeks $km km"
+                moved += (5..9).sumOf { left -> listOf(null, 3).sumOf { moveBack(plan, km, left, it, words) } }
+            }
+        }
+        assertTrue(moved > 100, "$moved")
+    }
+
     private fun replanned(s: Scene): TrainingPlan {
         val opts = ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
         return replan(s.plan, s.lived.progress, opts).plan

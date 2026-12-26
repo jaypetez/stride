@@ -396,10 +396,36 @@ export function replan(
     return checked(plan, progress, opts, asOf, chosen, hasRace);
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
-    if (!keeps) throw e;
     // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
-    return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
+    if (keeps) {
+      return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
+    }
+    if (!onlyMoved(plan, opts, asOf)) throw e;
+    // The runs stay on their dates and none is added, so a share of a week that ends on another day is a warning too.
+    try {
+      const kept = attemptReplan(plan, weeks, progress, opts, asOf, c, weeks.length);
+      const safe = kept.errors.length > 0 ? asSaved(kept, weeks) : kept;
+      return checked(plan, progress, opts, asOf, safe, hasRace);
+    } catch (again) {
+      throw again instanceof ReplanError ? e : again;
+    }
   }
+}
+
+/**
+ * True when `plan` is the athlete's plan with its corrected race on another day,
+ * up to the one the plan was built for, and still too close for a new taper. Its
+ * own days can stay then, with rest where it has none, when the rebuilt ones
+ * break a limit.
+ */
+function onlyMoved(plan: TrainingPlan, opts: ReplanOptions, asOf: string): boolean {
+  const { before } = opts;
+  if (!before || before === plan || opts.gap || !raceIsClose(plan.goal, asOf)) return false;
+  const { date: _was, ...was } = before.goal;
+  const { date: _now, ...now } = plan.goal;
+  const built = stillBuiltFor(before, asOf);
+  if (!built || toDateKey(plan.goal.date as string) > built) return false;
+  return JSON.stringify(was) === JSON.stringify(now);
 }
 
 /** `kept`, the attempt that keeps every day, without its repairs: the days as they were saved. */

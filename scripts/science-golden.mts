@@ -10088,42 +10088,49 @@ function planEditRacesFile(): GoldenFile {
     const s = scene({ kind: 'daniels', ...i });
     return editPlanView(replan(s.plan, s.progress, s.opts).plan);
   });
-  // Replays on 40 km a week: null is "re-plan now". Each plan has its race, and none is refused.
+  // Replays, on 12 weeks and 40 km a week when not given: null is "re-plan now". Each plan has its race, and none is refused.
   const replay = (
     name: string,
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
+    { weeks, km = 40 }: { weeks?: number; km?: number } = {},
   ) =>
-    run(cases, name, 'replay', { distance, km: 40, vdot: 48, asOf, steps }, (i) => {
-      const currentVdot = { vdot: i.vdot, source: 'race' as const };
-      const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
-      let plan = buildAthletePlan(
-        danielsPlanInputs({
-          profile: profile({}),
-          runs: start,
-          asOf: addDays(D_START, -1),
-          currentVdot,
-        }),
-        {
-          goal: { distance: i.distance, name: i.distance, date: D(83) },
-          startDate: D_START,
-          weeks: 12,
-          asOf: D_START,
-          planId: 'p',
-        },
-      ).result.plan;
-      const lived = disruptionLived(plan, i.km, i.asOf, 0);
-      const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
-      for (const q of i.steps) {
-        const next = q
-          ? editPlan(plan, lived.progress, q, opts).plan
-          : replan(plan, lived.progress, opts).plan;
-        if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
-        plan = next;
-      }
-      return editPlanView(plan);
-    });
+    run(
+      cases,
+      name,
+      'replay',
+      { distance, km, vdot: 48, asOf, steps, ...(weeks ? { weeks } : {}) },
+      (i) => {
+        const currentVdot = { vdot: i.vdot, source: 'race' as const };
+        const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
+        let plan = buildAthletePlan(
+          danielsPlanInputs({
+            profile: profile({}),
+            runs: start,
+            asOf: addDays(D_START, -1),
+            currentVdot,
+          }),
+          {
+            goal: { distance: i.distance, name: i.distance, date: D((i.weeks ?? 12) * 7 - 1) },
+            startDate: D_START,
+            weeks: i.weeks ?? 12,
+            asOf: D_START,
+            planId: 'p',
+          },
+        ).result.plan;
+        const lived = disruptionLived(plan, i.km, i.asOf, 0);
+        const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
+        for (const q of i.steps) {
+          const next = q
+            ? editPlan(plan, lived.progress, q, opts).plan
+            : replan(plan, lived.progress, opts).plan;
+          if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
+          plan = next;
+        }
+        return editPlanView(plan);
+      },
+    );
   replay('a corrected race moved back a day keeps its race', 'half', D(76), [later(80), later(81)]);
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
   replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
@@ -10134,6 +10141,13 @@ function planEditRacesFile(): GoldenFile {
     { kind: 'days', runDaysPerWeek: 7 },
   ]);
   replay('a race two days later in race week adds nothing hard', '10k', D(78), [later(85)]);
+  replay(
+    'a corrected race moved part of the way back',
+    'half',
+    D(104),
+    [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
+    { weeks: 16, km: 60 },
+  );
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],
