@@ -161,7 +161,13 @@ private struct EngineMetrics: Encodable {
     init(_ row: ActivityMetricsRecord) {
         activityId = row.activityId
         load = row.load
-        loadMethod = row.loadMethod
+        // The store's word in the engine's spelling, as Android's `ActivityMetricsEntity.toModel()` reads it.
+        loadMethod =
+            switch row.loadMethod {
+            case "rtss": "RTSS"
+            case "trimp": "TRIMP"
+            default: "DURATION"
+            }
         ngpMps = row.ngpMps
         intensityFactor = row.intensityFactor
         trimp = row.trimp
