@@ -13,8 +13,8 @@ import org.stride.core.science.plan.ILLNESS_SYSTEMIC_EASY_MAX_MIN
 import org.stride.core.science.plan.READINESS_EASY_MAX_MIN
 import org.stride.core.science.plan.danielsWeekTotals
 import org.stride.core.science.plan.easyInstead
+import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
-import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.util.DateKeys
@@ -63,7 +63,7 @@ const val EASY_FOR_NOW = "Easy running only for now."
 fun IllnessKind.suggestionInHold(next: WorkoutSuggestion, phase: CheckInPhase? = null, share: Double = 1.0): WorkoutSuggestion? {
     val easyDay = this == IllnessKind.ABOVE_NECK || (this == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY)
     return when {
-        allows(next, phase, share) && !(easyDay && isPlannedQuality(next)) -> next
+        allows(next, phase, share) && !(easyDay && hasHardWork(next)) -> next
 
         !easyDay -> null
 

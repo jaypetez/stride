@@ -18,12 +18,12 @@ import { addDays, daysBetween, toDateKey } from '../science/dates';
 import { danielsWeekTotals } from './daniels-plan';
 import {
   easyInstead,
+  hasHardWork,
   ILLNESS_ABOVE_NECK_CLEAR_DAYS,
   ILLNESS_ABOVE_NECK_MAX_MIN,
   ILLNESS_MIN_EASY_DAYS,
   ILLNESS_SYSTEMIC_CLEAR_DAYS,
   ILLNESS_SYSTEMIC_EASY_MAX_MIN,
-  isQualitySession,
 } from './disruptions';
 import { sessionKey } from './matching';
 import { holdOn } from './plan-keep';
@@ -132,7 +132,7 @@ export function suggestionInHold(
   const maxMin =
     share *
     (hold.symptom === 'above_neck' ? ILLNESS_ABOVE_NECK_MAX_MIN : ILLNESS_SYSTEMIC_EASY_MAX_MIN);
-  const easy = (next.type === 'easy' || next.type === 'recovery') && !isQualitySession(next);
+  const easy = (next.type === 'easy' || next.type === 'recovery') && !hasHardWork(next);
   if (easy && (next.targetDurationSec ?? Number.POSITIVE_INFINITY) <= maxMin * 60) return next;
   const eased = easyInstead(next, EASY_FOR_NOW, maxMin);
   return eased.type === 'easy' || eased.type === 'rest' ? eased : null;

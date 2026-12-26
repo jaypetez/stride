@@ -56,7 +56,13 @@ import {
   repairPlan,
   validatePlan,
 } from './guardrail';
-import { CAP_RULES, danielsVolumeCaps, LOAD_RULES, singleRunSpikes } from './guardrail-daniels';
+import {
+  CAP_RULES,
+  danielsVolumeCaps,
+  LOAD_RULES,
+  sessionWorkVolume,
+  singleRunSpikes,
+} from './guardrail-daniels';
 import { plannedIntensityLevel, sessionKey, TYPE_LEVEL } from './matching';
 import type { PlanHistoryRun } from './plan-inputs';
 import {
@@ -215,6 +221,17 @@ function isRun(s: WorkoutSuggestion): boolean {
 /** A planned Z2/Z3 session (M/T/I/R work), never the race. */
 export function isQualitySession(s: WorkoutSuggestion): boolean {
   return isRun(s) && plannedIntensityLevel(s) >= 1;
+}
+
+/**
+ * Any hard work, however little: a hard type, or M, T, I or R steps, which a long
+ * warm-up and cool-down can hide from {@link isQualitySession}. A held day has
+ * none of it. Strides do not count, in an easy run they stay.
+ */
+export function hasHardWork(s: WorkoutSuggestion): boolean {
+  if (!isRun(s)) return false;
+  if (isQualitySession(s) || TYPE_LEVEL[s.type] > 0) return true;
+  return Object.values(sessionWorkVolume(s.steps ?? [])).some((w) => w.bouts > 0);
 }
 
 function minutesOf(s: WorkoutSuggestion): number {
@@ -1499,7 +1516,7 @@ function atMostPlanned(
     ratio(minutes(before) || undefined, minutes(runs)),
     ratio(metres(before) || undefined, metres(runs)),
   );
-  const harder = runs.some(isQualitySession) && !before.some(isQualitySession);
+  const harder = [isQualitySession, hasHardWork].some((f) => runs.some(f) && !before.some(f));
   if (share >= 1 && !harder) return sessions;
   return sessions.map((s) => easyInstead(s, why, Number.POSITIVE_INFINITY, share));
 }
@@ -1539,12 +1556,10 @@ export function easeHeldDays(
     const ceiling = planned?.every((s) => s.type !== 'race') ? planned : undefined;
     const kept = ceiling ? atMostPlanned(day.sessions, ceiling, HELD_DAY) : day.sessions;
     const sessions =
-      isIn(easy, date) && kept.some(isQualitySession)
-        ? kept.map((s) => easyInstead(s, HELD_DAY))
-        : kept;
+      isIn(easy, date) && kept.some(hasHardWork) ? kept.map((s) => easyInstead(s, HELD_DAY)) : kept;
     if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
     if (ceiling?.some(isRun)) {
-      const run = ceiling.map((s) => (isQualitySession(s) ? easyInstead(s, HELD_DAY) : s));
+      const run = ceiling.map((s) => (hasHardWork(s) ? easyInstead(s, HELD_DAY) : s));
       own.set(date, { sessions: atMostPlanned(run, ceiling, HELD_DAY), reason: HELD_DAY });
     }
   }

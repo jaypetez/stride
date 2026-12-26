@@ -9,8 +9,8 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.danielsWeekTotals
+import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
-import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
@@ -175,7 +175,7 @@ fun TrainingPlan.noLongerThan(shown: TrainingPlan, today: String, illness: Illne
     val illnessMax = illness?.let { it.easyMaxMin * painShare(today) * SECONDS_PER_MINUTE }
     fun keep(s: WorkoutSuggestion, was: WorkoutSuggestion): WorkoutSuggestion {
         val most = was.targetDurationSec ?: return s
-        val longer = isAdaptable(s) && !isPlannedQuality(was) && most < (s.targetDurationSec ?: 0.0)
+        val longer = isAdaptable(s) && !hasHardWork(was) && most < (s.targetDurationSec ?: 0.0)
         return if (longer && (illnessMax == null || most in 1.0..<illnessMax)) was.copy(rationale = s.rationale) else s
     }
     return copy(
@@ -211,7 +211,7 @@ private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Bool
     val time = s.targetDurationSec
     val most = r.targetDurationSec
     val rests = s.type == WorkoutType.REST && r.type != WorkoutType.RACE
-    val shorter = r.type != WorkoutType.REST && !isPlannedQuality(s) && time != null && most != null && time <= most
+    val shorter = r.type != WorkoutType.REST && !hasHardWork(s) && time != null && most != null && time <= most
     s == r || rests || shorter
 }
 

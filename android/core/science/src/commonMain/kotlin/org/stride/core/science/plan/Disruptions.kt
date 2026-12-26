@@ -1294,7 +1294,7 @@ private fun atMostPlanned(
     val maxMin = before.sumOf(::minutesOf).takeIf { it > 0 }
     val maxM = metres(before).takeIf { it > 0 }
     val share = minOf(1.0, ratio(maxMin, runs.sumOf(::minutesOf)), ratio(maxM, metres(runs)))
-    val harder = runs.any(::isPlannedQuality) && before.none(::isPlannedQuality)
+    val harder = listOf(::isPlannedQuality, ::hasHardWork).any { runs.any(it) && before.none(it) }
     return when {
         runs.isEmpty() -> sessions
         before.isEmpty() -> sessions.map { restInstead(it, why) }
@@ -1336,11 +1336,11 @@ fun easeHeldDays(
         if (race || !isIn(all, date) || !editable(date, day, today, ran)) continue
         val planned = old[date]?.day?.sessions?.takeIf { ss -> ss.none { it.type == WorkoutType.RACE } }
         val kept = planned?.let { atMostPlanned(day.sessions, it, HELD_DAY) } ?: day.sessions
-        val hard = isIn(easy, date) && kept.any(::isPlannedQuality)
+        val hard = isIn(easy, date) && kept.any(::hasHardWork)
         val sessions = if (hard) kept.map { easyInstead(it, HELD_DAY) } else kept
         if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)
         if (planned?.any(::isAdaptableRun) == true) {
-            val run = planned.map { if (isPlannedQuality(it)) easyInstead(it, HELD_DAY) else it }
+            val run = planned.map { if (hasHardWork(it)) easyInstead(it, HELD_DAY) else it }
             own[date] = Edit(atMostPlanned(run, planned, HELD_DAY), HELD_DAY)
         }
     }

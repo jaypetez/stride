@@ -12,8 +12,8 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.easyInstead
+import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
-import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.plainDate
 
 /*
@@ -123,7 +123,7 @@ fun PlanHold.shareLeft(saved: TrainingPlan?, date: String): Double = minOf(1.0, 
  */
 internal fun easedByPain(s: WorkoutSuggestion, reason: String, share: Double): WorkoutSuggestion {
     if (s.type == WorkoutType.RACE) return raceInPain(s)
-    val changes = share < 1 || isPlannedQuality(s) || s.type == WorkoutType.LONG
+    val changes = share < 1 || hasHardWork(s) || s.type == WorkoutType.LONG
     return if (changes) easyInstead(s, reason, fraction = share) else s
 }
 

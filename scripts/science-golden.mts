@@ -8498,6 +8498,8 @@ interface ReplanScenario {
   todayDone: boolean;
   reason?: string;
   gap?: ReplanGap;
+  /** Days the race is after the Sunday of the last week. */
+  extra?: number;
   /** Held days, counted from asOf: [first, last]. */
   held?: [number, number];
   /** A knee pain check-in on asOf, whose days are saved in the plan. */
@@ -8517,7 +8519,7 @@ function replanScenario(c: ReplanScenario) {
   const build = c.goal === 'build';
   const goal: RaceGoal = build
     ? RaceGoal.parse({ distance: '10k', name: '10k' })
-    : { ...(c.goal as RaceGoal), date: addDays(REPLAN_START, c.weeks * 7 - 1) };
+    : { ...(c.goal as RaceGoal), date: addDays(REPLAN_START, c.weeks * 7 - 1 + (c.extra ?? 0)) };
   const plan = buildAthletePlan(inputs, {
     goal,
     startDate: REPLAN_START,
@@ -8653,6 +8655,18 @@ function replanFile(): GoldenFile {
     [
       'half, everything 20% longer, CTL seed, a week held from yesterday',
       sc(half, 12, 55, 50, 15, 'longer', { seeded: true, held: [-1, 6] }),
+    ],
+    [
+      '10k, 3 days a week, a week held: no intervals inside a long easy run',
+      sc(
+        RaceGoal.parse({ ...tenK, preferences: { runDaysPerWeek: 3, longRunDay: 7 } }),
+        16,
+        40,
+        52,
+        91,
+        'done',
+        { extra: 4, held: [0, 5] },
+      ),
     ],
     [
       'marathon, all done, the days of severe pain saved in the plan',

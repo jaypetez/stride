@@ -98,7 +98,9 @@ data class ReplanScenario(
     /** Held days, counted from asOf: first and last. */
     val held: List<Int>? = null,
     /** A knee pain check-in on asOf, whose days are saved in the plan. */
-    val pain: PainSeverity? = null
+    val pain: PainSeverity? = null,
+    /** Days the race is after the Sunday of the last week. */
+    val extra: Int = 0
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -142,7 +144,7 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             currentVdot = GivenVdot(c.vdot, VdotSource.RACE)
         )
     )
-    val goal = c.goal.race?.copy(date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1))
+    val goal = c.goal.race?.copy(date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1 + c.extra))
         ?: RaceGoal(distance = RaceDistance.TEN_K, name = "10k")
     return buildAthletePlan(
         inputs,
