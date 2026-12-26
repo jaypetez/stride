@@ -406,7 +406,8 @@ after the half's long run; without such a day it is left out. The other runs do
 not make up for it: each easy run stays at its size in the full race week, and
 the week shrinks. Only when it, or the whole taper on average, would fall more
 than 68% below normal do free rest days take a short run too, and then do the
-easy runs grow; the one the day before the race never past 30 min.
+easy runs grow; the one the day before the race never past 30 min. A marathon
+race week can still fall further: its printed minutes are the most it runs.
 
 There is one exception to "unavailable means rest". Race week needs three runs
 besides the race, because no run may be over 45% of a week. With too few free
