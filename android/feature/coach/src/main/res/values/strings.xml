@@ -169,7 +169,9 @@
     <string name="chat_key_saved">Your saved Anthropic key will be used.</string>
     <string name="chat_turn_on">Turn on chat</string>
     <string name="chat_keep_off">Keep the chat off</string>
+    <string name="chat_keep_off_deletes_key">Keeping the chat off deletes your saved key.</string>
     <string name="chat_turn_off">Turn off chat</string>
+    <string name="chat_turn_off_deletes_key">Turning off the chat deletes your saved key.</string>
 
     <string name="chat_cost_title">What it costs</string>
     <string name="chat_cost_estimate">About US$%1$s per question. This is an estimate.</string>
