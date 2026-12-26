@@ -16,6 +16,7 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -701,6 +702,23 @@ class HealthConnectSyncerTest {
         assertNull(day.sleepSec)
         assertNull(day.healthConnectFields)
         assertNull(env.day("2026-10-30"), "nothing else was stored for that day")
+    }
+
+    /** #1160: 04:00 in Berlin is still the evening before in New York, so the day's first reading lies before its midnight there. */
+    @Test
+    fun aFlightWestKeepsTheRestingHrOfTheDayBefore() = test { env, client ->
+        fun reading(id: String, time: String, offset: String, bpm: Long) =
+            RestingHeartRateRecord(Instant.parse(time), ZoneOffset.of(offset), bpm, healthMetadata(id))
+        env.clock.zoneId = ZoneId.of("Europe/Berlin")
+        client.put(reading("berlin", "2026-10-30T03:00:00Z", "+01:00", 44))
+        env.read()
+        assertEquals(44, env.day("2026-10-30")?.restingHr)
+
+        env.clock.zoneId = ZoneId.of("America/New_York")
+        client.put(reading("new-york", "2026-10-31T10:00:00Z", "-04:00", 46))
+        env.read()
+        assertEquals(46, env.day("2026-10-31")?.restingHr)
+        assertEquals(44, env.day("2026-10-30")?.restingHr, "still in Health Connect, so still here")
     }
 
     @Test
