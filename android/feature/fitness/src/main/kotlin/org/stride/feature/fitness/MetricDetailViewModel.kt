@@ -25,6 +25,7 @@ import org.stride.core.data.insights.normalRange
 import org.stride.core.data.insights.trend
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
@@ -54,7 +55,9 @@ data class MetricDetailUiState(
     /** The runner's normal range, to shade behind the series. */
     val normal: ClosedFloatingPointRange<Double>? = null,
     /** The related tiles' lines. */
-    val sparks: Map<MetricId, MetricSpark> = emptyMap()
+    val sparks: Map<MetricId, MetricSpark> = emptyMap(),
+    /** The weeks in a row on plan, on the pages with the calendar; null when there is nothing to say. */
+    val weeksOnPlan: WeeksOnPlan? = null
 )
 
 /** The page of [detail], computed from [metrics]. */
@@ -63,20 +66,23 @@ internal fun metricPageState(
     metrics: ProgressMetrics,
     sparks: Map<MetricId, MetricSpark> = emptyMap(),
     units: UnitSystem = UnitSystem.METRIC,
-    fitness: FitnessInsights? = null
+    fitness: FitnessInsights? = null,
+    weeksOnPlan: WeeksOnPlan? = null
 ) = MetricDetailUiState(
     isLoading = false,
     metric = detail.id,
     range = detail.range,
     detail = detail,
     explanation = metricExplanation(detail),
-    related = detail.related.map(metrics::tile),
+    // With a plan the streak's page is about the plan, and the calendar card already says it.
+    related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,
     units = units,
     fitness = fitness,
     trend = detail.trend(),
     normal = detail.normalRange(),
-    sparks = sparks
+    sparks = sparks,
+    weeksOnPlan = weeksOnPlan
 )
 
 /** One metric's page (NAV-020): `metricDetail` for the chosen range, recomputed when the stored rows change. */
@@ -97,9 +103,10 @@ class MetricDetailViewModel @AssistedInject constructor(
     }) {
         val id = metric ?: return@flow flowOf(MetricDetailUiState(isLoading = false))
         val fitness: Flow<FitnessInsights?> = if (usesFitnessCards(id)) insights.observeFitness() else flowOf(null)
-        combine(insights.observeMetrics(), ranges.range(id), prefs.settings, fitness) { metrics, range, settings, cards ->
+        val weeks = if (id == MetricId.STREAK || id == MetricId.WEEKLY_VOLUME) progress.observeWeeksOnPlan() else flowOf(null)
+        combine(insights.observeMetrics(), ranges.range(id), prefs.settings, fitness, weeks) { metrics, range, settings, cards, onPlan ->
             val detail = insights.metricDetail(metrics, id, range)
-            metricPageState(detail, metrics, progress.sparks(metrics, detail.related), settings.unitSystem, cards)
+            metricPageState(detail, metrics, progress.sparks(metrics, detail.related), settings.unitSystem, cards, onPlan)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MetricDetailUiState(metric = metric))
 

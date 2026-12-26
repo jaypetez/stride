@@ -290,13 +290,18 @@ internal class PainHolds(
      * between still has an answer to delete.
      */
     suspend fun delete(): Boolean {
+        if (!canDelete()) return false
         val kept = store.keptPain(holder.isDemo).first()
-        val saved = kept is KeptPain.Answer || store.painDays(holder.isDemo).first().isNotEmpty()
-        if (!saved && !plans.namesPain.first()) return false
+        val saved = kept.isSaved()
         plans.forgetPain()
         if (saved) store.writePain(if (kept == KeptPain.Unreadable) kept else KeptPain.None, holder.isDemo)
         return true
     }
+
+    /** There is something for [delete] to delete. */
+    suspend fun canDelete(): Boolean = store.keptPain(holder.isDemo).first().isSaved() || plans.namesPain.first()
+
+    private suspend fun KeptPain.isSaved() = this is KeptPain.Answer || store.painDays(holder.isDemo).first().isNotEmpty()
 
     @Suppress("TooGenericExceptionCaught") // the stages hold without a proposal; cancellation is rethrown
     private suspend fun stateOf(kept: KeptPain, stored: StoredPlan?): PainToday? {

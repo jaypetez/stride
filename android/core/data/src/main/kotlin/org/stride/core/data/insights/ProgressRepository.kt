@@ -17,6 +17,7 @@ import kotlinx.datetime.toKotlinLocalDate
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.toModel
@@ -26,10 +27,10 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.CalendarHeatmap
-import org.stride.core.science.calendar.Streaks
 import org.stride.core.science.model.Units
 import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.RunSpike
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.plan.recentRunSpike
 import org.stride.core.science.pmc.LoadOverview
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
@@ -38,7 +39,6 @@ import org.stride.core.science.pmc.loadOverview
 import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.shared.fitness.fitnessCalendar
-import org.stride.core.shared.fitness.fitnessStreaks
 import org.stride.core.shared.metrics.METRIC_WEEK_DAYS
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
@@ -90,13 +90,14 @@ data class SeasonPoint(
 data class MetricSpark(val values: List<Double?>, val normal: ClosedFloatingPointRange<Double>? = null)
 
 /** Everything on the Progress hub that is quick to compute. */
-class ProgressOverview(
+data class ProgressOverview(
     val metrics: ProgressMetrics,
     /** About three months of fitness, fatigue and form, oldest first; empty without load. */
     val season: List<SeasonPoint>,
     val sparks: Map<MetricId, MetricSpark>,
     val calendar: CalendarHeatmap?,
-    val streaks: Streaks?,
+    /** The weeks in a row the runner did what the plan asked; null when there is nothing to say. */
+    val weeksOnPlan: WeeksOnPlan?,
     val load: LoadOverview?,
     val loadWeeks: List<WeekLoadSplit>
 )
@@ -120,12 +121,18 @@ data class RunningLoadInsights(
 class ProgressRepository @Inject constructor(
     private val insights: InsightsRepository,
     private val reviews: RunReviewRepository,
+    private val planProgress: PlanProgressRepository,
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    fun observeOverview(): Flow<ProgressOverview> = insights.observeMetrics().mapLatest(::overview).flowOn(dispatcher)
+    fun observeOverview(): Flow<ProgressOverview> =
+        combine(insights.observeMetrics().mapLatest(::overview), observeWeeksOnPlan()) { o, weeks -> o.copy(weeksOnPlan = weeks) }
+            .flowOn(dispatcher)
+
+    /** The weeks in a row the runner did what the plan asked (#1114); null when there is nothing to say. */
+    fun observeWeeksOnPlan(): Flow<WeeksOnPlan?> = planProgress.weeksOnPlan
 
     /** The running-load page for [range]. */
     fun observeRunningLoad(range: Flow<MetricRange>): Flow<RunningLoadInsights> =
@@ -166,7 +173,7 @@ class ProgressRepository @Inject constructor(
             season = season(pages),
             sparks = metrics.tiles.tiles.associate { it.id to sparkOf(it, pages.getValue(it.id)) },
             calendar = fitnessCalendar(rows, today.toKotlinLocalDate()).takeIf { it.activeDays > 0 },
-            streaks = fitnessStreaks(rows, today.toKotlinLocalDate()).takeIf { rows.isNotEmpty() },
+            weeksOnPlan = null,
             load = overviewOf(loads, today),
             loadWeeks = weeklyLoadSplit(series, today.toString(), LOAD_TILE_WEEKS)
         )

@@ -20,6 +20,8 @@
         <exclude domain="file" path="datastore/stride_secrets.preferences_pb" />
         <!-- The runner's own health answer (the check-in) stays on the phone it was given on. -->
         <exclude domain="file" path="datastore/stride_checkin.preferences_pb" />
+        <!-- Which days were held or eased, for the weeks on plan: next to the plan it would tell of such an answer. -->
+        <exclude domain="file" path="datastore/stride_plan_days.preferences_pb" />
         <!-- The coach's conversations stay on the phone they were had on. -->
         <exclude domain="file" path="datastore/stride_coach.preferences_pb" />
         <exclude domain="file" path="datastore/stride_coach_demo.preferences_pb" />
