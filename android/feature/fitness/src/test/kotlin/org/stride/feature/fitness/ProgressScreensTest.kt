@@ -43,11 +43,11 @@ import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.run.DurabilityRun
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunDurability
 import org.stride.core.science.run.durabilityTrend
-import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricId
@@ -266,7 +266,9 @@ class ProgressScreensTest {
             overview = fx.progress.observeOverview().first()
         }
         compose.setContent { StrideTheme { ProgressHubScreen(state = hubState(overview), onOpenPage = {}) } }
-        val label = compose.onNodeWithTag("progress.tile.streak").fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val label = compose.onNodeWithTag(
+            "progress.tile.streak"
+        ).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
         assertTrue(label.startsWith("Training calendar"), label)
         assertTrue(listOf("streak", "in a row", "Run this week", "on plan").none { it in label }, label)
     }
@@ -293,6 +295,16 @@ class ProgressScreensTest {
         compose.onNodeWithTag("metric.coach").assertDoesNotExist()
         compose.onNode(hasText("Read the method")).performScrollTo().performClick()
         assertEquals(listOf("weeks-on-plan"), opened)
+    }
+
+    /** The streak's page is about the plan when there is one, so no tile named after the weeks with a run leads there. */
+    @Test
+    fun weeklyVolumeLinksToTheWeeksWithARunOnlyWithoutAPlan() {
+        val metrics = metrics()
+        val detail = metrics.detail(MetricId.WEEKLY_VOLUME, MetricRange.THREE_MONTHS)
+        val weeks = WeeksOnPlan("2026-11-01", current = 3, total = 7, inProgress = true, waiting = false, weeks = emptyList())
+        assertTrue(metricPageState(detail, metrics).related.any { it.id == MetricId.STREAK })
+        assertTrue(metricPageState(detail, metrics, weeksOnPlan = weeks).related.none { it.id == MetricId.STREAK })
     }
 
     /** Dragging over the chart moves the headline to that day; the range switch lets it go. */

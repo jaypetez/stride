@@ -23,13 +23,13 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.RunDistance
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.plan.recentRunSpike
 import org.stride.core.science.run.DurabilityReason
 import org.stride.core.science.run.DurabilityRun
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunDurability
 import org.stride.core.science.run.durabilityTrend
-import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.review.ReviewPlanChange

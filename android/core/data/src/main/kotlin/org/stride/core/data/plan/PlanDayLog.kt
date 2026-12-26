@@ -58,4 +58,10 @@ private fun List<WorkoutSuggestion>?.runs(): List<WorkoutSuggestion> =
 
 /** The days from [from] through [to] with a run; none without a [from]. */
 internal suspend fun StrideDatabase.runDates(from: String?, to: String): Set<String> =
-    if (from == null) emptySet() else activityDao().between(from, to).filter { it.toModel().sport.isRun }.mapTo(mutableSetOf()) { it.localDate }
+    if (from ==
+        null
+    ) {
+        emptySet()
+    } else {
+        activityDao().between(from, to).filter { it.toModel().sport.isRun }.mapTo(mutableSetOf()) { it.localDate }
+    }

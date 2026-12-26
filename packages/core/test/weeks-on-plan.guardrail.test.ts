@@ -36,9 +36,7 @@ function plan(weeks = 6, over: Partial<TrainingPlan> = {}, pattern = 'REQRERL'):
       days: [...pattern].map((c, d) => ({
         day: d + 1,
         date: addDays(start, w * 7 + d),
-        sessions: [
-          { type: TYPES[c] as WorkoutType, title: c, description: '', rationale: '' },
-        ],
+        sessions: [{ type: TYPES[c] as WorkoutType, title: c, description: '', rationale: '' }],
       })),
     })),
     ...over,
@@ -73,7 +71,13 @@ function weeks(
   over: Partial<WeeksOnPlanInput> = {},
 ) {
   const p = over.plan ?? plan();
-  return weeksOnPlan({ plan: p, progress: progress(p, asOf, except), asOf, syncedOn: asOf, ...over });
+  return weeksOnPlan({
+    plan: p,
+    progress: progress(p, asOf, except),
+    asOf,
+    syncedOn: asOf,
+    ...over,
+  });
 }
 
 /** The second week, Tuesday to Sunday: two sessions left out, which ends the run of weeks. */
@@ -82,7 +86,12 @@ const MONDAY_4 = '2026-06-22';
 
 describe('weeksOnPlan', () => {
   it('counts weeks in a row, rest days included', () => {
-    expect(weeks(MONDAY_4)).toMatchObject({ current: 3, total: 3, inProgress: true, waiting: false });
+    expect(weeks(MONDAY_4)).toMatchObject({
+      current: 3,
+      total: 3,
+      inProgress: true,
+      waiting: false,
+    });
   });
 
   it('keeps a week of nothing but rest', () => {
@@ -220,10 +229,12 @@ describe('a plan that was changed, replaced or deleted', () => {
   it('joins a week two plans share', () => {
     const next = plan(3, { id: 'next', startDate: START, createdAt: '2026-06-11T08:00:00Z' });
     const earlier = records(plan(3), '2026-06-11', { '2026-06-09': 'missed' });
-    expect(weeks('2026-06-15', { '2026-06-14': 'missed' }, { plan: next, earlier })?.weeks).toEqual([
-      { weekStart: START, state: 'kept' },
-      { weekStart: '2026-06-08', state: 'not_kept' },
-    ]);
+    expect(weeks('2026-06-15', { '2026-06-14': 'missed' }, { plan: next, earlier })?.weeks).toEqual(
+      [
+        { weekStart: START, state: 'kept' },
+        { weekStart: '2026-06-08', state: 'not_kept' },
+      ],
+    );
   });
 
   it('never turns a kept day into a missed one, and lets a late run count', () => {
