@@ -69,7 +69,11 @@ export const PlanPreferences = z.object({
   longRunDay: PlanWeekday.default(7),
   /** Preferred days for quality (Q) sessions. */
   qualityDays: z.array(PlanWeekday).max(7).optional(),
-  /** Days the athlete cannot run; always rest. */
+  /**
+   * Days the athlete cannot run; rest. The one exception is race week, which
+   * needs three runs: with too few free days one easy run stays on such a day,
+   * and the week's focus says it can be skipped.
+   */
   unavailableDays: z.array(PlanWeekday).max(7).optional(),
   /** Display units for the plan. */
   units: z.enum(['km', 'mi']).default('km'),

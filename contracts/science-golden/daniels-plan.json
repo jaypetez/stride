@@ -837,18 +837,18 @@
           {
             "danielsPhase": "IV",
             "days": [
-              [1, "easy", null, 6362, 2125, 27, null],
+              [1, "easy", null, 5000, 1670, 21, null],
               [2, "rest"],
               [3, "threshold", null, 8808, 2581, 56, "2 mi E + 2 × 1 mi T w/2 min jg + 1 mi E"],
               [4, "rest"],
-              [5, "easy", null, 3817, 1275, 16, null],
-              [6, "easy", null, 2545, 850, 11, null],
+              [5, "easy", null, 3000, 1002, 13, null],
+              [6, "easy", null, 1907, 637, 8, null],
               [7, "race", null, 10000, 2480, 69, null]
             ],
-            "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
+            "focus": "Race week: last quality 4 days out, then 3 easy days; volume 65% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 31.5,
-            "targetTss": 179,
+            "targetDistanceKm": 28.7,
+            "targetTss": 167,
             "weekNumber": 6
           }
         ]

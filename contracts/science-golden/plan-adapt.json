@@ -25024,8 +25024,8 @@
               "weekNumber": 5,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
-              "targetTss": 257.0,
-              "targetDistanceKm": 50.4,
+              "targetTss": 254.0,
+              "targetDistanceKm": 50.0,
               "days": [
                 {
                   "day": 1,
@@ -25139,15 +25139,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (59 min)",
-                      "description": "59 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run (58 min)",
+                      "description": "58 min at a conversational, aerobic pace.",
                       "date": "2027-01-13",
-                      "targetDistanceM": 9135.0,
-                      "targetDurationSec": 3510.0,
+                      "targetDistanceM": 9010.0,
+                      "targetDurationSec": 3462.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 45.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "targetTss": 44.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -25234,15 +25234,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (59 min)",
-                      "description": "59 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run (58 min)",
+                      "description": "58 min at a conversational, aerobic pace.",
                       "date": "2027-01-15",
-                      "targetDistanceM": 9135.0,
-                      "targetDurationSec": 3510.0,
+                      "targetDistanceM": 9010.0,
+                      "targetDurationSec": 3462.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 45.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "targetTss": 44.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -25272,15 +25272,15 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (97 min)",
-                      "description": "97 min steady long run to build aerobic durability.",
+                      "title": "Long run (96 min)",
+                      "description": "96 min steady long run to build aerobic durability.",
                       "date": "2027-01-17",
-                      "targetDistanceM": 15116.0,
-                      "targetDurationSec": 5808.0,
+                      "targetDistanceM": 15007.0,
+                      "targetDurationSec": 5766.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 79.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+                      "targetTss": 78.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 15.0 km to stay within 30% of the week (Daniels' long-run cap).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -33805,8 +33805,8 @@
               "weekNumber": 5,
               "phase": "build",
               "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
-              "targetTss": 257.0,
-              "targetDistanceKm": 50.4,
+              "targetTss": 254.0,
+              "targetDistanceKm": 50.0,
               "days": [
                 {
                   "day": 1,
@@ -33920,15 +33920,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (59 min)",
-                      "description": "59 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run (58 min)",
+                      "description": "58 min at a conversational, aerobic pace.",
                       "date": "2027-01-13",
-                      "targetDistanceM": 9135.0,
-                      "targetDurationSec": 3510.0,
+                      "targetDistanceM": 9010.0,
+                      "targetDurationSec": 3462.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 45.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "targetTss": 44.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -34015,15 +34015,15 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (59 min)",
-                      "description": "59 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "title": "Easy run (58 min)",
+                      "description": "58 min at a conversational, aerobic pace.",
                       "date": "2027-01-15",
-                      "targetDistanceM": 9135.0,
-                      "targetDurationSec": 3510.0,
+                      "targetDistanceM": 9010.0,
+                      "targetDurationSec": 3462.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 45.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "targetTss": 44.0,
+                      "rationale": "Reduced: these 7 days stay close to what you have been running. Took on extra distance from the capped long run.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -34053,15 +34053,15 @@
                     {
                       "type": "long",
                       "label": "E",
-                      "title": "Long run (97 min)",
-                      "description": "97 min steady long run to build aerobic durability.",
+                      "title": "Long run (96 min)",
+                      "description": "96 min steady long run to build aerobic durability.",
                       "date": "2027-01-17",
-                      "targetDistanceM": 15116.0,
-                      "targetDurationSec": 5808.0,
+                      "targetDistanceM": 15007.0,
+                      "targetDurationSec": 5766.0,
                       "targetPaceSecPerKm": 384.0,
                       "targetHrZone": 2,
-                      "targetTss": 79.0,
-                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+                      "targetTss": 78.0,
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 15.0 km to stay within 30% of the week (Daniels' long-run cap).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -41924,7 +41924,7 @@
           {
             "date": "2027-01-13",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (30 min), 4.7 km",
+            "after": "Easy run (30 min), 4.8 km",
             "reason": "Day 4 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -41936,13 +41936,13 @@
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (46 min), 7.2 km",
+            "after": "Easy run (45 min), 7.0 km",
             "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (77 min), 12.0 km",
+            "after": "Easy run (76 min), 11.9 km",
             "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -48249,7 +48249,7 @@
           {
             "date": "2027-01-13",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (30 min), 4.7 km",
+            "after": "Easy run (30 min), 4.8 km",
             "reason": "Head cold: easy only, at most 45 min."
           },
           {
@@ -48261,13 +48261,13 @@
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
-            "after": "Easy run (46 min), 7.2 km",
+            "after": "Easy run (45 min), 7.0 km",
             "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (77 min), 12.0 km",
+            "after": "Easy run (76 min), 11.9 km",
             "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
@@ -54592,8 +54592,8 @@
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Easy run (74 min), 11.6 km",
-            "reason": "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+            "after": "Easy run (76 min), 11.9 km",
+            "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-18",

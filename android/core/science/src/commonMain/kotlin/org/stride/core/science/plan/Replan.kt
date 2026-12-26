@@ -1,6 +1,7 @@
 package org.stride.core.science.plan
 
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.makeSession
@@ -15,6 +16,7 @@ import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
@@ -41,6 +43,7 @@ import org.stride.core.science.util.toFixed
  * - Guardrails: the joined plan passes validatePlan against the real runs, the rebuilt season passes
  *   validateDanielsPlan, and the remaining weeks pass the single-run spike rule (and, with a CTL seed, the ramp)
  *   against the real history. Repairs only ever touch regenerated days.
+ * - A gentle join: the first rebuilt days are eased to the ones already run (JoinEaser).
  *
  * Pure and deterministic.
  */
@@ -561,6 +564,116 @@ private class Check(
     val count: Int get() = wholeErrors.size + tailErrors.size + realErrors.size
 }
 
+/** Engineering default: a rebuilt long run this soon after a long run already done becomes easy. */
+const val REPLAN_LONG_GAP_DAYS = 4
+
+/** Engineering default: the days before the re-plan whose biggest 7 days the join is held against. */
+const val REPLAN_JOIN_LOOKBACK_DAYS = 42
+private const val WEEK_DAYS = 7
+
+/** The shortest run the join leaves (min), just over the 10 min below which a run is rest. */
+private const val JOIN_MIN_RUN_MIN = 11.0
+private const val JOIN_PASSES = 3
+private const val JOIN_LONG = "Eased: you ran long only days before."
+private const val JOIN_LOAD = "Reduced: these 7 days stay close to what you have been running."
+
+/**
+ * Eases the first rebuilt days to the ones already run: no second long run within [REPLAN_LONG_GAP_DAYS] days, and no 7
+ * days that hold both above [DANIELS_BUILDER_RAMP] times the most run in any 7 of the last [REPLAN_JOIN_LOOKBACK_DAYS]
+ * days (or the builder's floor for a first week). A clearly lighter week becomes a recovery week. [rebuilt]
+ * days give way first, then the [open] ones: days ahead kept as planned. Each only gets less. Mirrors
+ * replan.ts#easeJoin.
+ */
+private class JoinEaser(
+    private val plan: TrainingPlan,
+    private val rebuilt: Set<String>,
+    private val open: Set<String>,
+    private val asOf: String,
+    private val ran: Map<String, PlanProgressEntry>,
+    runs: List<RecentRun>
+) {
+    private val days = LinkedHashMap<String, List<WorkoutSuggestion>>()
+    private val runM = HashMap<String, Double>()
+
+    init {
+        for (w in plan.weeks) for (d in w.days) days[planDayDate(plan, w, d)] = d.sessions
+        for (r in runs) runM[r.date] = (runM[r.date] ?: 0.0) + r.distanceM
+    }
+
+    private fun metres(ss: List<WorkoutSuggestion>) = ss.fold(0.0) { a, s ->
+        a + if (isAdaptableRun(s)) (s.targetDistanceM ?: 0.0) else 0.0
+    }
+
+    private fun dayM(date: String) = if (date < asOf) runM[date] ?: 0.0 else metres(days[date].orEmpty())
+
+    private fun sevenM(end: String) = (0 until WEEK_DAYS).fold(0.0) { a, k -> a + dayM(DateKeys.addDays(end, -k)) }
+
+    fun ease(): TrainingPlan {
+        val first = rebuilt.minOrNull() ?: return plan
+        for (k in 0 until REPLAN_LONG_GAP_DAYS) easeLong(DateKeys.addDays(first, k))
+        val most = (1..REPLAN_JOIN_LOOKBACK_DAYS).maxOf { sevenM(DateKeys.addDays(asOf, -it)) }
+        val cap = max(DANIELS_BUILDER_RAMP * most, PLAN_MIN_START_WEEKLY_KM * 1000)
+        // A pass more than once, because the runs held at the shortest size cut less than asked.
+        val steps = if (most > 0) listOf(rebuilt, open) else emptyList()
+        for (may in steps) {
+            val from = may.min()
+            val ends = (0 until DateKeys.daysBetween(from, first) + WEEK_DAYS).map { DateKeys.addDays(from, it) }
+            repeat(JOIN_PASSES) { for (end in ends) easeWeek(end, cap, may) }
+        }
+        return plan.copy(
+            weeks = plan.weeks.map { w ->
+                val next = w.days.map { d -> d.copy(sessions = days[planDayDate(plan, w, d)] ?: d.sessions) }
+                if (next == w.days) w else lighter(w, danielsWeekTotals(w.copy(days = next)))
+            }
+        )
+    }
+
+    private fun lighter(before: PlanWeek, eased: PlanWeek): PlanWeek {
+        val cut = (eased.targetTss ?: 0.0) < (before.targetTss ?: 0.0) * (1 - DISRUPTION_RECOVERY_WEEK_CUT)
+        return if (cut && before.phase != PlanPhase.TAPER) eased.copy(phase = PlanPhase.RECOVERY) else eased
+    }
+
+    private fun doneLong(date: String): Boolean = days[date].orEmpty().withIndex().any { (i, s) ->
+        s.type == WorkoutType.LONG &&
+            (date >= asOf || sessionKey(date, i) in ran || dayM(date) >= (s.targetDistanceM ?: Double.POSITIVE_INFINITY) / 2)
+    }
+
+    private fun easeLong(date: String) {
+        val ss = days[date]
+        if (ss == null || date !in rebuilt || ss.none { it.type == WorkoutType.LONG }) return
+        val near = (1..REPLAN_LONG_GAP_DAYS).map { DateKeys.addDays(date, -it) }
+        if (near.none { it !in rebuilt && doneLong(it) }) return
+        val easy = plan.weeks.find { w -> w.days.any { planDayDate(plan, w, it) == date } }
+            ?.days.orEmpty().flatMap { it.sessions }.filter { it.type == WorkoutType.EASY }
+        val mean = if (easy.isEmpty()) {
+            Double.POSITIVE_INFINITY
+        } else {
+            easy.fold(0.0) { a, s -> a + (s.targetDurationSec ?: 0.0) } / easy.size / 60
+        }
+        days[date] = ss.map { if (it.type == WorkoutType.LONG) easyInstead(it, JOIN_LONG, mean) else it }
+    }
+
+    /** Easy running goes first; when half of it is not enough, quality goes easy. */
+    private fun easeWeek(end: String, cap: Double, may: Set<String>) {
+        val over = sevenM(end) - cap
+        if (over <= 0) return
+        val mine = (WEEK_DAYS - 1 downTo 0).map { DateKeys.addDays(end, -it) }.filter { it in may }
+        val flexM = mine.fold(0.0) { a, d -> a + metres(days[d].orEmpty().filterNot(::isPlannedQuality)) }
+        val all = over > flexM / 2
+        val f = max(0.0, 1 - over / (if (all) mine.fold(0.0) { a, d -> a + metres(days[d].orEmpty()) } else flexM))
+        fun least(s: WorkoutSuggestion) = min(1.0, max(f, JOIN_MIN_RUN_MIN * 60 / max(1.0, s.targetDurationSec ?: 0.0)))
+        for (d in mine) {
+            days[d] = days[d].orEmpty().map { s ->
+                when {
+                    !isPlannedQuality(s) -> scaledSession(s, least(s), JOIN_LOAD)
+                    all -> easyInstead(s, JOIN_LOAD, Double.POSITIVE_INFINITY, least(s))
+                    else -> s
+                }
+            }
+        }
+    }
+}
+
 @Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // mirrors the TS function step for step
 private fun attemptReplan(
     plan: TrainingPlan,
@@ -661,6 +774,8 @@ private fun attemptReplan(
         .map { RecentRun(DateKeys.toDateKey(it.date), jsRound(it.distanceM)) }
         .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
     val athlete = opts.athleteContext
+    val rebuiltDays = regenerated.filterTo(HashSet()) { it >= fromStart }
+    joined = JoinEaser(joined, rebuiltDays, regenerated, asOf, ran, realRuns).ease()
     // (1) The joined plan as stored, against the real runs: validatePlan's rules.
     val joinedCtx = PlanGuardrailContext(recentRuns = realRuns, experienceLevel = athlete?.experienceLevel)
     // (2) The weeks from `from` as stored: the rebuilt season, taper included.
@@ -793,6 +908,8 @@ private fun attemptReplan(
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
+        // A repair may move distance to another day.
+        joined = JoinEaser(joined, rebuiltDays, regenerated, asOf, ran, realRuns).ease()
         state = check()
     }
     val errors = (state.wholeErrors + state.tailErrors + state.realErrors).distinctBy { "${it.rule}|${it.message}" }

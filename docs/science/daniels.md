@@ -74,6 +74,7 @@ rules below (PLAN-023, PLAN-024) and the plan is marked
   then the default baseline (25% of the starting week).
 - **Availability:** your run days, long-run day, quality days and unavailable
   days (`--run-days`, `--long-run-day`, or `preferences` on the API and MCP).
+  Unavailable days are rest, with one exception in [race week](#taper).
 - **Goal time:** sets the race-day pace, and a marathon's goal VDOT.
 
 Plans saved before PLAN-026 still load, render and track progress. Also live:
@@ -397,6 +398,20 @@ most 90 min in each of the last 4 weeks.
   otherwise), then short E runs.
 - **5k and 10k:** 3 x 1 mile T with 2 min recovery 4 days out before a goal
   race (3 days out otherwise), then short E runs.
+
+**Race week and unavailable days.** The days you cannot run are off
+([`raceWeekAround`](../../packages/core/src/coach/taper.ts)). A quality session
+on one of them moves to the nearest free day 3-5 days out, never to the day
+after the half's long run; without such a day it is left out. The other runs do
+not make up for it: each easy run stays at its size in the full race week, and
+the week shrinks. Only when it, or the whole taper on average, would fall more
+than 68% below normal do free rest days take a short run too, and then do the
+easy runs grow; the one the day before the race never past 30 min.
+
+There is one exception to "unavailable means rest". Race week needs three runs
+besides the race, because no run may be over 45% of a week. With too few free
+days, one easy run stays on a day you marked unavailable (two when the week
+would still be too light). The week's text says so, and that you can skip it.
 
 **Race-week distance.** A week's planned distance counts the race: the race is
 a session you run that week, and Daniels logs race-day running in the week's
@@ -791,7 +806,8 @@ Rosenblat et al. 2025.
 - **What you ran.** [`matchPlan`](../../packages/core/src/coach/matching.ts)
   matches runs to planned sessions on the same day or one day either side. A
   session is `completed` at 80% of its planned distance or time at its
-  planned intensity or harder, `partial` from 40%, and `missed` when its day
+  planned intensity or harder (a race at 80% of its distance on the day,
+  whatever the intensity), `partial` from 40%, and `missed` when its day
   ends with no match.
 - **Re-planning.** [`replan`](../../packages/core/src/coach/replan.ts)
   (`stride plan --replan`, `POST /plan/replan`) rebuilds the rest of the
@@ -804,6 +820,10 @@ Rosenblat et al. 2025.
   lower start. The new weeks must pass the guardrails twice. First against
   the plan as stored. Then against what was actually run, where a missed
   session counts as rest for the single-run spike rule and the CTL ramp.
+  Where the days already run meet the rebuilt ones, only the rebuilt ones give
+  way: a long run within 4 days of one you ran becomes easy, and no 7 days that
+  hold both pass 1.3 times the most you ran in any 7 of the last 42 days (or
+  20 km). A week that gets clearly lighter becomes a recovery week.
   Phase I is not repeated once phase II was reached. If the rebuilt current
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept
@@ -967,7 +987,10 @@ that its value matches the code.
 | `TAPER_MIN_RUN_MIN` | 10 min | taper.ts | A shortened taper run never goes below this |
 | `RACE_WEEK_Q_MAX_SHARE` | 50% | taper.ts | Race-week quality session's most of the week |
 | `RACE_WEEK_Q_MIN_EASY_FRACTION` | 25% | taper.ts | Its warm-up and cool-down shrink no further |
-| `RACE_WEEK_MIN_RUNS` | 3 runs | taper.ts | Runs kept in race week besides the race |
+| `RACE_WEEK_MIN_RUNS` | 3 runs | taper.ts | Runs kept in race week besides the race, on an unavailable day if need be |
+| `RACE_WEEK_MAX_CUT` | 68% | taper.ts | A race week with unavailable days shrinks no further than this cut |
+| `RACE_EVE_RUN_MAX_MIN` | 30 min | taper.ts | The easy run the day before the race grows no further in such a week (ch. 16's 20-30 min) |
+| `RACE_EVE_RUN_MIN` | 25 min | taper.ts | An easy run the day before the race where the full race week has none (ch. 16's 20-30 min) |
 | `RACE_WEEK_Q_WARMUP_MI` | 2 mi | taper.ts | Race-week Q warm-up below the marathon (borrowed from ch. 16) |
 | `RACE_WEEK_Q_COOLDOWN_MI` | 1 mi | taper.ts | Race-week Q cool-down below the marathon |
 | `TAPER_CLASS_MAX_M` | 7.5 km, 15 km, 30 km | taper.ts | Custom distances classed as 5k, 10k, half |
@@ -996,6 +1019,8 @@ that its value matches the code.
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
+| `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
+| `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
 | `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
