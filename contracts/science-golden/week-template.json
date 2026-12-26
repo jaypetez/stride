@@ -582,6 +582,86 @@
       }
     },
     {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "10k",
+        "opts": {"firstWeekday": 7, "phaseWeek": 1},
+        "prefs": {}
+      },
+      "name": "weeks start on Sunday: the Sunday long run is day 1",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "L"},
+          {"day": 2, "slot": "rest"},
+          {"day": 3, "slot": "Q1"},
+          {
+            "day": 4,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 5, "slot": "Q2"},
+          {
+            "day": 6,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 7, "slot": "rest"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "10k",
+        "opts": {"firstWeekday": 4, "phaseWeek": 1},
+        "prefs": {
+          "longRunDay": 6,
+          "qualityDays": [2, 3],
+          "runDaysPerWeek": 5,
+          "unavailableDays": [1, 6]
+        }
+      },
+      "name": "weeks start on Thursday: weekday preferences and warnings",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "Q1"},
+          {
+            "day": 2,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 3, "slot": "rest"},
+          {"day": 4, "slot": "L"},
+          {"day": 5, "slot": "rest"},
+          {"day": 6, "slot": "Q2"},
+          {
+            "day": 7,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          }
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {"message": "Long run moved from day 6 to day 7.", "relaxed": "rest"},
+          {"message": "Quality moved off the preferred days: Q1 on day 4.", "relaxed": "rest"}
+        ]
+      }
+    },
+    {
       "fn": "templateSpacingViolations",
       "input": {
         "days": [
@@ -647,7 +727,7 @@
     }
   ],
   "meta": {
-    "caseCount": 32,
+    "caseCount": 34,
     "description": "Week templates (PLAN-021): where the long run, the Q sessions, the E days (with strides) and the rest days fall, from the athlete preferences (not ported to Kotlin yet).",
     "formatVersion": 1,
     "functions": {

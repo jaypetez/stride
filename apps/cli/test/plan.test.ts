@@ -153,7 +153,9 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     for (const w of plan.weeks.slice(0, -1)) {
       const runDays = w.days.filter((d: any) => d.sessions.some((s: any) => s.type !== 'rest'));
       expect(runDays.length).toBeLessThanOrEqual(4);
-      expect(w.days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+      // Saturday, whatever weekday the plan starts on (#1162).
+      const saturday = w.days.find((d: any) => new Date(d.date).getUTCDay() === 6);
+      expect(saturday?.sessions[0]?.type).toBe('long');
     }
     const goal = await new LocalStore(dir).loadGoal();
     expect(goal?.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });

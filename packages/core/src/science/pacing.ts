@@ -527,7 +527,7 @@ export function raceDayReadiness(plan: TrainingPlan, pmc: PmcPoint[]): RaceDayRe
   }
   const last = pmc[pmc.length - 1];
   const daysToRace = daysBetween(last.date, raceDate);
-  if (!(daysToRace >= 1)) return unknown('The race day has already passed.', raceDate);
+  if (!(daysToRace >= 0)) return unknown('The race day has already passed.', raceDate);
 
   const tssByDate = new Map<string, number>();
   for (const week of plan.weeks) {
@@ -551,8 +551,11 @@ export function raceDayReadiness(plan: TrainingPlan, pmc: PmcPoint[]): RaceDayRe
     });
   }
   const series = buildPmcSeries(dailies, { seedCtl: last.ctl, seedAtl: last.atl });
-  const raceDay = series[series.length - 1];
-  const prev = series.length > 1 ? series[series.length - 2] : last;
+  // On race day itself today's point already is the form the runner starts with
+  // (its TSB comes from yesterday's CTL and ATL), whatever was run today (#1155).
+  const raceDay = series.length > 0 ? series[series.length - 1] : last;
+  const beforeRace = series.length > 1 ? series[series.length - 2] : last;
+  const prev = daysToRace === 0 ? (pmc[pmc.length - 2] ?? last) : beforeRace;
   const projectedTsb = r1(raceDay.tsb);
   const verdict: RaceDayVerdict =
     projectedTsb < TAPER_TSB_MIN

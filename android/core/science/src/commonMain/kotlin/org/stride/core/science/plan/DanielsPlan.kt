@@ -380,6 +380,26 @@ private fun isStrideBlock(step: WorkoutStep): Boolean = step is RepeatStep &&
         l.kind != StepKind.WORK || (l.intensity == StepIntensity.R && l.distanceM == null && (l.durationSec ?: 0.0) <= STRIDE_MAX_SEC)
     }
 
+/**
+ * The plan with every metric session text in [units]: the taper and the guardrail repairs write theirs in metric
+ * (#1166). Mirrors daniels-plan.ts#inUnits.
+ */
+private fun inUnits(plan: TrainingPlan, units: Units): TrainingPlan {
+    if (units == Units.METRIC) return plan
+    fun convert(s: WorkoutSuggestion): WorkoutSuggestion {
+        val steps = s.steps?.takeIf { it.isNotEmpty() } ?: return s
+        val metric = describeSteps(steps)
+        val own = describeSteps(steps, units)
+        return s.copy(
+            title = if (s.title.endsWith(metric)) s.title.removeSuffix(metric) + own else s.title,
+            description = if (s.description == metric) own else s.description
+        )
+    }
+    return plan.copy(
+        weeks = plan.weeks.map { w -> w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map(::convert)) }) }
+    )
+}
+
 private fun restep(s: WorkoutSuggestion, steps: List<WorkoutStep>, units: Units): WorkoutSuggestion =
     withSteps(s, steps).copy(description = describeSteps(steps, units))
 
@@ -1011,6 +1031,8 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     }
     val tplDistance = if (cls == TaperDistance.MARATHON) RaceDistance.MARATHON else goal.distance
 
+    // The preferences name weekdays; a race plan's weeks end on race day (#1162).
+    val firstWeekday = DateKeys.isoWeekday(startDate)
     val templates = LinkedHashMap<String, WeekTemplate>()
     val phaseWeeks = mutableListOf<Int>()
     val counts = DanielsPhase.entries.associateWith { 0 }.toMutableMap()
@@ -1022,7 +1044,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         phaseWeeks.add(phaseWeek)
         if (phase != DanielsPhase.I) rotation++
         val key = "${phase.name}:${if (phase == DanielsPhase.I) min(phaseWeek, 4) else 4}"
-        val t = templates.getOrPut(key) { weekTemplate(prefs, phase, tplDistance, WeekTemplateOptions(phaseWeek)) }
+        val t = templates.getOrPut(key) { weekTemplate(prefs, phase, tplDistance, WeekTemplateOptions(phaseWeek, firstWeekday)) }
         val beforeRaceWeek = !build && i == weeks - 2
         val emphasis = weekEmphasis(cls, phase, phaseWeek, if (beforeRaceWeek && rotation % 2 == 0) rotation + 1 else rotation, build)
         emphases.add(emphasis)
@@ -1160,7 +1182,8 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
                 importance = params.importance ?: RaceImportance.GOAL,
                 vdot = weekAnchors(weeks - 1).vdot,
                 goalTimeSec = goal.goalTimeSec,
-                raceName = goal.name
+                raceName = goal.name,
+                unavailableDays = prefs.unavailableDays?.map { planDayOfWeekday(it, firstWeekday) }
             )
         ).weeks
     }
@@ -1205,6 +1228,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         val errors = validation.violations.filter { it.severity == "error" }.joinToString("\n") { "${it.rule}: ${it.message}" }
         throw DanielsPlanException("buildDanielsPlan: the plan does not validate:\n$errors")
     }
+    plan = inUnits(plan, units)
     if (!marathon) return DanielsPlanResult(plan, guardrailContext, repairs, validation)
     val info = marathonInfo(
         plan,

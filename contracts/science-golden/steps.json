@@ -828,6 +828,100 @@
     {
       "fn": "flattenSteps",
       "input": {
+        "steps": [
+          {
+            "repeat": 3,
+            "steps": [
+              {"distanceM": 1609, "intensity": "T", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "whole-metre miles: 1609 m is 1 mi (#1166)",
+      "output": [
+        {"distanceM": 1609, "intensity": "T", "kind": "work"},
+        {"distanceM": 1609, "intensity": "T", "kind": "work"},
+        {"distanceM": 1609, "intensity": "T", "kind": "work"}
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {
+            "repeat": 3,
+            "steps": [
+              {"distanceM": 1609, "intensity": "T", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "whole-metre miles: 1609 m is 1 mi (#1166)",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 0, "durationSec": 0},
+          "I": {"distanceM": 0, "durationSec": 0},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 0, "durationSec": 0},
+          "T": {"distanceM": 4827, "durationSec": 0},
+          "jog": {"distanceM": 0, "durationSec": 0},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 4827,
+        "durationSec": 0
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 3,
+            "steps": [
+              {"distanceM": 1609, "intensity": "T", "kind": "work"}
+            ]
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "whole-metre miles: 1609 m is 1 mi (#1166) (metric)",
+      "output": "3 × 1.61 km T"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 3,
+            "steps": [
+              {"distanceM": 1609, "intensity": "T", "kind": "work"}
+            ]
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "whole-metre miles: 1609 m is 1 mi (#1166) (imperial)",
+      "output": "3 × 1 mi T"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {
+            "repeat": 3,
+            "steps": [
+              {"distanceM": 1609, "intensity": "T", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "whole-metre miles: 1609 m is 1 mi (#1166)",
+      "output": 0
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
         "steps": []
       },
       "name": "no steps",
@@ -1197,7 +1291,7 @@
     }
   ],
   "meta": {
-    "caseCount": 37,
+    "caseCount": 42,
     "description": "Structured workout steps: flattening, totals, Daniels notation, Daniels points, explicit pace anchors and heat on structured sessions (PLAN-010; not ported to Kotlin yet).",
     "formatVersion": 1,
     "functions": {

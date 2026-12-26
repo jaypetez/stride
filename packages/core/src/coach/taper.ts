@@ -265,6 +265,8 @@ export interface RaceWeek {
    * that scale to the week's volume.
    */
   eMinutesAreMaxima: boolean;
+  /** E runs kept on days the athlete cannot run, see {@link raceWeekAround}. */
+  runsOnDaysOff?: number;
 }
 
 const mileT = (reps: number, src: string): RaceWeekWorkout => ({
@@ -391,6 +393,59 @@ export function raceWeek(
     lastQDaysOut,
     easyDaysBeforeRace: lastQDaysOut - 1,
     eMinutesAreMaxima: cls === 'marathon',
+  };
+}
+
+/** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3–5). */
+export const RACE_WEEK_Q_DAYS_OUT = { min: 3, max: 5 } as const;
+
+/**
+ * The race week around the days the athlete cannot run (#1163): those days are
+ * off. A Q on one of them moves to the nearest free day
+ * {@link RACE_WEEK_Q_DAYS_OUT} days out (the earlier one on a tie, so the
+ * race keeps its easy days), in place of that day's E run; without one the
+ * week has no Q. The week keeps {@link RACE_WEEK_MIN_RUNS} runs: a free rest
+ * day takes a short E run first, and only then does an E run stay on an
+ * unavailable day (`runsOnDaysOff`), which the week's focus says.
+ */
+export function raceWeekAround(rw: RaceWeek, unavailablePlanDays: readonly number[]): RaceWeek {
+  const off = new Set(unavailablePlanDays.map((day) => 7 - day).filter((out) => out > 0));
+  if (off.size === 0) return rw;
+  const q = rw.days.find((d) => d.kind === 'Q');
+  let qDaysOut = q?.daysOut;
+  if (q && off.has(q.daysOut)) {
+    const { min, max } = RACE_WEEK_Q_DAYS_OUT;
+    qDaysOut = rw.days
+      .map((d) => d.daysOut)
+      .filter((out) => out >= min && out <= max && !off.has(out))
+      .sort((a, b) => Math.abs(a - q.daysOut) - Math.abs(b - q.daysOut) || b - a)[0];
+  }
+  const days = rw.days.map((d): RaceWeekDay => {
+    if (q && d.daysOut === qDaysOut) return { ...q, daysOut: d.daysOut };
+    if (off.has(d.daysOut) || d.kind === 'Q') {
+      return { daysOut: d.daysOut, kind: 'rest', source: 'unavailable day' };
+    }
+    return d;
+  });
+  const minutes = Math.min(...rw.days.flatMap((d) => (d.kind === 'E' ? [d.minutes ?? 0] : [])));
+  let runsOnDaysOff = 0;
+  // Furthest from the race first; only the race week itself (day -6 on) counts.
+  for (const onDayOff of [false, true]) {
+    days.forEach((d, i) => {
+      const runs = days.filter((x) => x.daysOut <= 6 && x.kind !== 'rest' && x.kind !== 'race');
+      if (runs.length >= RACE_WEEK_MIN_RUNS) return;
+      if (d.kind !== 'rest' || d.daysOut > 6 || off.has(d.daysOut) !== onDayOff) return;
+      days[i] = { daysOut: d.daysOut, kind: 'E', minutes, source: ENG };
+      if (onDayOff) runsOnDaysOff++;
+    });
+  }
+  const lastQDaysOut = qDaysOut ?? rw.lastQDaysOut;
+  return {
+    ...rw,
+    days,
+    lastQDaysOut,
+    easyDaysBeforeRace: lastQDaysOut - 1,
+    ...(runsOnDaysOff > 0 ? { runsOnDaysOff } : {}),
   };
 }
 
@@ -999,6 +1054,8 @@ export interface ApplyTaperOptions {
   vdot?: number;
   goalTimeSec?: number;
   raceName?: string;
+  /** Plan days (1 ... 7) the athlete cannot run; race day (7) is always the race. */
+  unavailableDays?: readonly number[];
 }
 
 export interface TaperResult {
@@ -1247,7 +1304,7 @@ export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): Ta
   const normalRuns = Math.max(...refRuns.map(weekRuns));
   const longRef = normalLong(refs.length > 0 ? refs : sorted.slice(0, start + 1));
 
-  const rw = raceWeek(cls, importance);
+  const rw = raceWeekAround(raceWeek(cls, importance), o.unavailableDays ?? []);
   const race = goalRaceSession({
     distanceM,
     goalTimeSec: o.goalTimeSec,
@@ -1275,10 +1332,13 @@ export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): Ta
           race,
         }),
       );
+      const lastQ = rw.days.some((d) => d.kind === 'Q')
+        ? `last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days`
+        : 'no quality session fits your available days';
       built = {
         ...built,
         phase: 'taper',
-        focus: `Race week: last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days; volume ${Math.round((1 - weekVolumeKm(built) / referenceKm) * 100)}% below normal (race excluded).`,
+        focus: `Race week: ${lastQ}; volume ${Math.round((1 - weekVolumeKm(built) / referenceKm) * 100)}% below normal (race excluded).${rw.runsOnDaysOff ? ` ${RACE_WEEK_MIN_RUNS} runs do not fit your available days, so an easy run is on a day you marked unavailable; skip it if you cannot run.` : ''}`,
       };
     } else {
       if (k === n - 2 && minus7?.minutes !== undefined) {

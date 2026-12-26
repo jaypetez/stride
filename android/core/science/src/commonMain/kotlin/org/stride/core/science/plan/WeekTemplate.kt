@@ -9,8 +9,9 @@ import org.stride.core.science.model.RaceDistance
 
 /*
  * Week templates (PLAN-021): where the long run (L), the quality sessions (Q1-Q3), the easy days (E, E+strides) and
- * the rest days fall in a week, given the athlete's availability. Days are 1 = Monday ... 7 = Sunday and every spacing
- * rule is cyclic. An exhaustive search over the 7-day week. Mirrors packages/core/src/coach/week-template.ts; warning
+ * the rest days fall in a week, given the athlete's availability. The preferences name weekdays, 1 = Monday ... 7 =
+ * Sunday; the template's days are plan days, 1 ... 7 from the plan's first weekday (#1162), and every spacing rule is
+ * cyclic. An exhaustive search over the 7-day week. Mirrors packages/core/src/coach/week-template.ts; warning
  * messages are contract text.
  */
 
@@ -92,7 +93,13 @@ data class WeekTemplate(
 
 /** Options for [weekTemplate]. Mirrors week-template.ts#WeekTemplateOptions. */
 @Serializable
-data class WeekTemplateOptions(val phaseWeek: Int? = null)
+data class WeekTemplateOptions(val phaseWeek: Int? = null, val firstWeekday: Int? = null)
+
+/** The plan day (1 ... 7) a weekday falls on when plan weeks start on [firstWeekday]. Mirrors week-template.ts. */
+fun planDayOfWeekday(weekday: Int, firstWeekday: Int): Int = (weekday - firstWeekday + 7) % 7 + 1
+
+/** The weekday (1 = Monday ... 7 = Sunday) of a plan day when plan weeks start on [firstWeekday]. Mirrors week-template.ts. */
+fun weekdayOfPlanDay(day: Int, firstWeekday: Int): Int = (day + firstWeekday - 2) % 7 + 1
 
 /** Q sessions per week: 1 for <= 3 runs, 2 for 4-6, 3 for 7; a marathon caps at 2. Mirrors week-template.ts. */
 fun qualityCountForRunDays(runDays: Int, distance: RaceDistance? = null): Int {
@@ -170,8 +177,10 @@ fun weekTemplate(
     distance: RaceDistance? = null,
     opts: WeekTemplateOptions = WeekTemplateOptions()
 ): WeekTemplate {
-    val preferredQ = (prefs.qualityDays ?: emptyList()).toSet()
-    val unavailMask = (prefs.unavailableDays ?: emptyList()).toSet().fold(0) { m, d -> m or bit(d) }
+    val first = opts.firstWeekday ?: 1
+    val longRunDay = planDayOfWeekday(prefs.longRunDay, first)
+    val preferredQ = (prefs.qualityDays ?: emptyList()).map { planDayOfWeekday(it, first) }.toSet()
+    val unavailMask = (prefs.unavailableDays ?: emptyList()).map { planDayOfWeekday(it, first) }.toSet().fold(0) { m, d -> m or bit(d) }
     val preferredQMask = preferredQ.fold(0) { m, d -> m or bit(d) }
     val maxRuns = min(prefs.runDaysPerWeek, 7 - MIN_REST_DAYS)
     val targetQuality = qualityCountForRunDays(prefs.runDaysPerWeek, distance)
@@ -187,7 +196,7 @@ fun weekTemplate(
             q,
             if (!due || eDays >= STRIDES_DAYS_PER_WEEK) 1 else 0,
             runs,
-            if (longDay == prefs.longRunDay) 1 else 0,
+            if (longDay == longRunDay) 1 else 0,
             (qMask and preferredQMask).countOneBits(),
             minCyclicGap(hard),
             minCyclicGap(daysOf(runMask)),
@@ -256,16 +265,19 @@ fun weekTemplate(
         }
         warnings.add(WeekTemplateWarning(WeekTemplateRelaxation.REST, "$runDays run days instead of ${prefs.runDaysPerWeek}: $why."))
     }
-    if (chosen.longDay != 0 && chosen.longDay != prefs.longRunDay) {
+    if (chosen.longDay != 0 && chosen.longDay != longRunDay) {
         warnings.add(
-            WeekTemplateWarning(WeekTemplateRelaxation.REST, "Long run moved from day ${prefs.longRunDay} to day ${chosen.longDay}.")
+            WeekTemplateWarning(
+                WeekTemplateRelaxation.REST,
+                "Long run moved from day ${prefs.longRunDay} to day ${weekdayOfPlanDay(chosen.longDay, first)}."
+            )
         )
     }
     if (preferredQ.isNotEmpty()) {
         val off = days.filter { it.slot.isQ && it.day !in preferredQ }
         val wanted = min(quality, preferredQ.size)
         if ((chosen.qMask and preferredQMask).countOneBits() < wanted) {
-            val list = off.joinToString(", ") { "${slotName(it.slot)} on day ${it.day}" }
+            val list = off.joinToString(", ") { "${slotName(it.slot)} on day ${weekdayOfPlanDay(it.day, first)}" }
             warnings.add(WeekTemplateWarning(WeekTemplateRelaxation.REST, "Quality moved off the preferred days: $list."))
         }
     }

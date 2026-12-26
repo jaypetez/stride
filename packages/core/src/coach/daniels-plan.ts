@@ -67,7 +67,7 @@ import type {
 import { PlanPreferences } from '@stride/schemas';
 import { danielsPaces } from '../science/daniels';
 import { easyDaysAfterRace } from '../science/daniels-adjust';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import {
   FUSION_LOW_VOLUME_KM,
   MARATHON_PACE_VOLUME_KM,
@@ -134,6 +134,7 @@ import {
 } from './taper';
 import {
   E_DAY_MIN_MINUTES,
+  planDayOfWeekday,
   STRIDES,
   type WeekTemplate,
   type WeekTemplateDay,
@@ -543,6 +544,31 @@ function isStrideBlock(step: WorkoutStep): boolean {
           (l.durationSec ?? 0) <= STRIDE_MAX_SEC),
     )
   );
+}
+
+/**
+ * The plan with every metric session text in `units`: the taper and the
+ * guardrail repairs write theirs in metric (#1166).
+ */
+function inUnits(plan: TrainingPlan, units: Units): TrainingPlan {
+  if (units === 'metric') return plan;
+  const convert = (s: WorkoutSuggestion): WorkoutSuggestion => {
+    if (!s.steps?.length) return s;
+    const metric = describeSteps(s.steps);
+    const own = describeSteps(s.steps, units);
+    return {
+      ...s,
+      ...(s.title?.endsWith(metric) ? { title: s.title.slice(0, -metric.length) + own } : {}),
+      ...(s.description === metric ? { description: own } : {}),
+    };
+  };
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({ ...d, sessions: d.sessions.map(convert) })),
+    })),
+  };
 }
 
 function restep(s: WorkoutSuggestion, steps: WorkoutStep[], units: Units): WorkoutSuggestion {
@@ -1322,6 +1348,8 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const tplDistance = cls === 'marathon' ? 'marathon' : goal.distance;
 
   // Templates and fills for every week first (a long run looks at the next day).
+  // The preferences name weekdays; a race plan's weeks end on race day (#1162).
+  const firstWeekday = isoWeekday(startDate);
   const templates = new Map<string, WeekTemplate>();
   const phaseWeeks: number[] = [];
   const counts: Record<DanielsPhase, number> = { I: 0, II: 0, III: 0, IV: 0 };
@@ -1335,7 +1363,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     const key = `${phase}:${phase === 'I' ? Math.min(phaseWeek, 4) : 4}`;
     let t = templates.get(key);
     if (!t) {
-      t = weekTemplate(prefs, phase, tplDistance, { phaseWeek });
+      t = weekTemplate(prefs, phase, tplDistance, { phaseWeek, firstWeekday });
       templates.set(key, t);
     }
     // Half: the week before race week holds a long run, not an M session,
@@ -1543,6 +1571,9 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         vdot: weekAnchors(weeks - 1).vdot,
         ...(goal.goalTimeSec !== undefined ? { goalTimeSec: goal.goalTimeSec } : {}),
         ...(goal.name !== undefined ? { raceName: goal.name } : {}),
+        unavailableDays: (prefs.unavailableDays ?? []).map((d) =>
+          planDayOfWeekday(d, firstWeekday),
+        ),
       }).weeks;
 
   const phaseList = (['I', 'II', 'III', 'IV'] as const).filter((p) => phases.includes(p));
@@ -1583,6 +1614,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       .map((v) => `${v.rule}: ${v.message}`);
     throw new Error(`buildDanielsPlan: the plan does not validate:\n${errors.join('\n')}`);
   }
+  plan = inUnits(plan, units);
   if (!marathon) return { plan, guardrailContext, repairs, validation };
   const info = marathonInfo(plan, {
     currentVdot: anchors.vdot,

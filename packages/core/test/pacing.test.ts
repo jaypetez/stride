@@ -563,7 +563,7 @@ describe('raceDayReadiness', () => {
     expect(noHistory.verdict).toBe('unknown');
     expect(noHistory.raceDate).toBe(race);
     expect(noHistory.asOfDate).toBeNull();
-    const passed = raceDayReadiness(p, pmcAt(race, 40, 40));
+    const passed = raceDayReadiness(p, pmcAt(addDays(race, 1), 40, 40));
     expect(passed.message).toMatch(/passed/);
     expect(passed.projectedTsb).toBeNull();
     const noDate = raceDayReadiness(
@@ -571,6 +571,20 @@ describe('raceDayReadiness', () => {
       pmcAt(today, 40, 40),
     );
     expect(noDate.message).toMatch(/no race day/);
+  });
+
+  it('on race day: the form the race is started with, not "passed" (#1155)', () => {
+    const p = plan(race, [0, 0, 0, 0, 0, 0, 0]);
+    const eve = { date: addDays(race, -1), tss: 0, ctl: 50, atl: 42, tsb: 5 };
+    // Today's own load is already in CTL and ATL, never in TSB.
+    const today = { date: race, tss: 90, ctl: 51, atl: 49, tsb: 8 };
+    expect(raceDayReadiness(p, [eve, today] as never)).toMatchObject({
+      daysToRace: 0,
+      projectedTsb: 8,
+      projectedCtl: 50,
+      projectedAtl: 42,
+      verdict: 'in-window',
+    });
   });
 
   it('a real skeleton plan from a steady base tapers into the window', () => {

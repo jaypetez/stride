@@ -4333,7 +4333,15 @@ function pacingFile(now: string): GoldenFile {
     ["race tomorrow -> today's CTL - ATL", taperPlan(zeros), pmc(addDays(race, -1), 60, 50)],
     ['race-day TSS never counts', taperPlan([40, 40, 40, 40, 40, 40, 500]), pmc(today, 50, 50)],
     ['no history -> unknown', taperPlan(zeros), []],
-    ['race passed -> unknown', taperPlan(zeros), pmc(race, 40, 40)],
+    ['race passed -> unknown', taperPlan(zeros), pmc(addDays(race, 1), 40, 40)],
+    [
+      "race today -> today's TSB, yesterday's CTL and ATL (#1155)",
+      taperPlan(zeros),
+      [
+        { date: addDays(race, -1), ctl: 50, atl: 42, tsb: 5 },
+        { date: race, ctl: 51, atl: 49, tsb: 8 },
+      ],
+    ],
     ['build plan -> unknown', taperPlan(zeros, { kind: 'build' }), pmc(today, 40, 40)],
     [
       'no goal date -> plan end date',
@@ -5189,6 +5197,10 @@ function stepsFile(): GoldenFile {
         { repeat: 4, steps: [{ kind: 'work', intensity: 'I', durationSec: 240 }] },
       ],
     ],
+    [
+      'whole-metre miles: 1609 m is 1 mi (#1166)',
+      [{ repeat: 3, steps: [{ kind: 'work', intensity: 'T', distanceM: 1609 }] }],
+    ],
     ['no steps', []],
   ];
 
@@ -5808,6 +5820,22 @@ function taperFile(): GoldenFile {
       { weeks: 10, distance: 'half', vdot: 35, runDaysPerWeek: 3, easyMin: 25, longMin: 40 },
       { distance: 'half' },
     ],
+    // #1163: the race week around the days the athlete cannot run.
+    [
+      '10k, the race-week Q day unavailable: the Q moves a day earlier',
+      { weeks: 8, distance: '10k', vdot: 50 },
+      { distance: '10k', unavailableDays: [3] },
+    ],
+    [
+      'half, days 2-4 unavailable: no Q, a rest day becomes an easy run',
+      { weeks: 10, distance: 'half', vdot: 50 },
+      { distance: 'half', unavailableDays: [2, 3, 4] },
+    ],
+    [
+      'marathon, four days unavailable: one easy run stays on such a day',
+      { weeks: 12, distance: 'marathon', vdot: 50 },
+      { distance: 'marathon', unavailableDays: [1, 2, 3, 4] },
+    ],
   ];
   // Only the reference weeks and the taper weeks go in.
   const tail = (o: Omit<TaperCase[2], 'blockWeeks'>, weeks: number) =>
@@ -6054,6 +6082,14 @@ function vdotResolverFile(): GoldenFile {
       'undated profile beats the training estimate',
       { asOf, profile: { vdot: 47 }, trainingVdot: 45.2 },
     ],
+    [
+      'profile dated after the reference day: not used (#1154)',
+      { asOf, profile: { vdot: 55, updatedAt: ago(-5) }, trainingVdot: 45.2 },
+    ],
+    [
+      'profile stamped a day ahead (UTC): used',
+      { asOf, profile: { vdot: 47, updatedAt: ago(-1) }, trainingVdot: 45.2 },
+    ],
     ['nothing to go on', { asOf }],
   ];
   for (const [name, input] of resolve) {
@@ -6173,6 +6209,25 @@ function vdotHistoryFile(): GoldenFile {
     [
       'goal without a date: no band',
       { asOf, weeks: 6, races: [race('r', 30, 5000, 1230)], goal: { distanceM: 21_097.5 } },
+    ],
+    [
+      'profile set after the first race: never before its day (#1154)',
+      {
+        asOf,
+        races: [race('r1', 50, 5000, 1440), race('r2', 4, 5000, 1215)],
+        profile: { vdot: 49.2, updatedAt: ago(4) },
+      },
+    ],
+    [
+      'only a profile, set in the window: a step on its day',
+      { asOf, profile: { vdot: 47, updatedAt: ago(10) }, goal },
+    ],
+    [
+      'an untrusted race has no VDOT (#1156)',
+      {
+        asOf,
+        races: [race('r', 30, 10_000, 2520), { ...race('treadmill', 12, 10_000, 2400), vdot: 0 }],
+      },
     ],
     ['nothing to go on', { asOf }],
   ];
@@ -6327,6 +6382,22 @@ function matchingFile(): GoldenFile {
     ['too short', matchingRun('a', '2026-07-07T07:00:00', 2)],
     ['not a run', matchingRun('a', '2026-07-07T07:00:00', 8, { sport: 'walk' })],
   ];
+  // #1164: a finished race is completed, however easy its heart rate looks.
+  const race10k = {
+    ...makeSession('race', 50, 3.6),
+    targetDistanceM: 10_000,
+    targetDurationSec: 3000,
+  };
+  const raceDay = planSessions(matchingPlan({ 7: [race10k] }));
+  for (const [name, km] of [
+    ['race finished at an easy heart rate: completed', 10],
+    ['race cut short: partial', 6],
+  ] as const) {
+    const activity = matchingRun('a', '2026-07-12T09:00:00', km);
+    run(cases, name, 'matchActivityToSession', { activity, sessions: raceDay, profile }, (i) =>
+      matchActivityToSession(i.activity, i.sessions, i.profile),
+    );
+  }
   for (const [name, activity] of single) {
     run(cases, name, 'matchActivityToSession', { activity, sessions, profile }, (i) =>
       matchActivityToSession(i.activity, i.sessions, i.profile),
@@ -7208,7 +7279,9 @@ function weekTemplateFile(): GoldenFile {
       stridesDue(i.phase, i.phaseWeek),
     );
   }
-  const prefsCases: Array<[string, PlanPreferencesInput, DanielsPhase, RaceDistance, number]> = [
+  const prefsCases: Array<
+    [string, PlanPreferencesInput, DanielsPhase, RaceDistance, number, number?]
+  > = [
     ['defaults (5 days, Sunday long run), phase II', {}, 'II', '10k', 1],
     ['3 run days, phase III', { runDaysPerWeek: 3 }, 'III', '5k', 1],
     ['4 run days, phase I week 1 (no strides yet)', { runDaysPerWeek: 4 }, 'I', '10k', 1],
@@ -7247,12 +7320,29 @@ function weekTemplateFile(): GoldenFile {
       1,
     ],
   ];
-  for (const [name, prefs, phase, distance, phaseWeek] of prefsCases) {
+  // #1162: a plan for a Saturday race has weeks that start on Sunday (7).
+  prefsCases.push(
+    ['weeks start on Sunday: the Sunday long run is day 1', {}, 'II', '10k', 1, 7],
+    [
+      'weeks start on Thursday: weekday preferences and warnings',
+      { runDaysPerWeek: 5, longRunDay: 6, qualityDays: [2, 3], unavailableDays: [1, 6] },
+      'III',
+      '10k',
+      1,
+      4,
+    ],
+  );
+  for (const [name, prefs, phase, distance, phaseWeek, firstWeekday] of prefsCases) {
     run(
       cases,
       name,
       'weekTemplate',
-      { prefs, danielsPhase: phase, distance, opts: { phaseWeek } },
+      {
+        prefs,
+        danielsPhase: phase,
+        distance,
+        opts: { phaseWeek, ...(firstWeekday ? { firstWeekday } : {}) },
+      },
       (i) => weekTemplate(i.prefs, i.danielsPhase, i.distance, i.opts),
     );
   }
@@ -7376,6 +7466,17 @@ function danielsPlanFile(now: string): GoldenFile {
         entry: { skipPhaseI: true },
         recentRace: { distanceM: 10_000, timeSec: 2520 },
         preferences: { runDaysPerWeek: 5, longRunDay: 7 },
+      },
+    ],
+    [
+      '10k on a Saturday, 6 weeks, no Mondays or Wednesdays, in miles (#1162, #1163, #1166)',
+      {
+        ...base,
+        goal: { distance: '10k', date: '2027-02-27' },
+        vdot: 50,
+        recentWeeklyKm: 50,
+        weeks: 6,
+        preferences: { runDaysPerWeek: 5, longRunDay: 7, unavailableDays: [1, 3], units: 'mi' },
       },
     ],
   ];
