@@ -69,6 +69,19 @@ class DailyRefreshTest {
         job.cancel()
     }
 
+    /** #1187: every reader hears of it at once, not at its next check. */
+    @Test
+    fun aNewTimeZoneMovesTheDateAtOnceForEveryReader() = runTest {
+        val clock = FakeStrideClock(Instant.parse("2027-01-23T19:00:00Z"), ZoneId.of("Pacific/Auckland"))
+        val seen = List(2) { mutableListOf<LocalDate>() }
+        val jobs = seen.map { days -> launch(UnconfinedTestDispatcher(testScheduler)) { clock.dates().collect { days += it } } }
+        clock.moveTo(ZoneId.of("America/Los_Angeles"))
+        testScheduler.runCurrent()
+        assertEquals(List(2) { listOf(LocalDate.parse("2027-01-24"), LocalDate.parse("2027-01-23")) }, seen)
+        assertEquals(0, testScheduler.currentTime, "nothing was waited for")
+        jobs.forEach { it.cancel() }
+    }
+
     @Test
     fun restoringStaleDemoRegeneratesItAnchoredToToday() = runTest(UnconfinedTestDispatcher()) {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
