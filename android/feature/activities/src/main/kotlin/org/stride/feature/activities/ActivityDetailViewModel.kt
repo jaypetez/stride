@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -110,12 +109,10 @@ class ActivityDetailViewModel @AssistedInject constructor(
     private val retryable = Retryable()
     private val again = MutableStateFlow(MissingDetails())
 
-    private val failedBefore = prefs.syncMemory.fitFailures.map { activityId in it }.distinctUntilChanged()
-
-    /** The state of the missing detail, for a run a sync noted as failed. */
+    /** The state of the missing detail, for a run whose file a sync asked for and did not get: broken, refused or never answered. */
     private val missing: Flow<MissingDetails?> =
-        combine(failedBefore, prefs.settings, again) { failed, settings, state ->
-            state.takeIf { failed && !settings.demoMode }
+        combine(prefs.syncMemory.isFitMissing(activityId), prefs.settings, again) { missing, settings, state ->
+            state.takeIf { missing && !settings.demoMode }
         }
 
     /** The stored run and its reduced streams: hours of samples become a few hundred points once, not on every change. */

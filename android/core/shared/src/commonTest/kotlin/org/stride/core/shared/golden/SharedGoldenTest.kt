@@ -23,14 +23,18 @@ import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.shared.coach.AllowedFacts
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.HoldSamples
 import org.stride.core.shared.coach.PLAN_TODAY
+import org.stride.core.shared.coach.PaceFacts
 import org.stride.core.shared.coach.Samples
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.TrendInputs
 import org.stride.core.shared.coach.buildActivityFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.coach.checkReplyNumbers
 import org.stride.core.shared.coach.coachUserPrompt
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.coach.unverifiedNumbers
 import org.stride.core.shared.demo.DemoActivity
 import org.stride.core.shared.demo.DemoDataGenerator
@@ -275,6 +279,7 @@ class SharedGoldenTest {
         val lowRatio = facts(buildTrendFacts(Samples.today.copy(acwr = 0.9), 48.27, UnitSystem.METRIC))
         val run = facts(buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC))
         val plan = facts(buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution))
+        val tired = Json.parseToJsonElement("""{"distance_unit":"km","readiness":55,"duration_min":45}""")
         checkKotlinGolden(
             "coach-number-check.json",
             doc(
@@ -294,7 +299,76 @@ class SharedGoldenTest {
                     unverifiedCase("plan weeks", "This is week 5 of 12.", plan),
                     unverifiedCase("a plan week that is not", "Peak volume comes in week 9.", plan),
                     unverifiedCase("a load ratio of 0.9 is not 90 minutes", "Hold 90 minutes today.", lowRatio),
-                    unverifiedCase("a load ratio of 0.9 is 90%", "This week is 90% of your usual load.", lowRatio)
+                    unverifiedCase("a load ratio of 0.9 is 90%", "This week is 90% of your usual load.", lowRatio),
+                    unverifiedCase("ranges share their unit", "Run 9 to 10 km, 9-10 km, or between 9 and 10 km.", run),
+                    unverifiedCase("compound times are one time", "That took 50 minutes, not 1 hour 20 minutes, 1h20 or 5 min 30 s.", run),
+                    unverifiedCase("dates in words", "You ran on 1st Nov 2026, not on November 2 or 1 November 2025.", run),
+                    unverifiedCase("another unit of the same kind", "10,000 m is not 3,000 m, and 0.8 hours is not two hours.", run),
+                    unverifiedCase("long number words", "You ran one hundred and twenty minutes, then twenty-five more.", run),
+                    unverifiedCase("a 400 m split is not a pace", "I reps are 1:42 per 400 m, never 1:42 per km or 4:16 per 400 m.", plan),
+                    unverifiedCase("a week label is not a pointer", "Week 5 has 48 km; next week 9 is a lot.", plan),
+                    unverifiedCase("reps, step text and rep distances", "Do 5 × 2 min with 1 min jogs, not 6 reps or the 800s.", plan),
+                    unverifiedCase("periods that are no window", "Rest for 7 days after the last 9 weeks, not the past 14 days.", trend),
+                    unverifiedCase("a score out of 100", "Your readiness is 55/100, so skip hard running today.", tired),
+                    unverifiedCase("a score is not the run's minutes", "Readiness is 45/100, 45 out of 100 or 100/100.", tired),
+                    unverifiedCase("minutes per km are a pace", "Reps at 2 min/km, 2 minutes per km or 2-minute kilometres.", plan),
+                    unverifiedCase(
+                        "a pace in minutes that is a fact",
+                        "You held 5 min/km, 5 min 0 s per km or 300 seconds per km, not 5 min/mile, 5.1 min/km or 4 to 5 min/km.",
+                        run
+                    ),
+                    unverifiedCase("a speed is not a distance", "You ran 10 km, not at 10 km/h, 10 km per hour or 10 kph.", run),
+                    unverifiedCase("seconds per 400 m", "I reps are 102 seconds per 400 m, not 2 minutes per 400 m or 2 min/400 m.", plan),
+                    unverifiedCase("80/20 is a name", "Keep the 80/20 balance; do not add 20%.", trend)
+                )
+            )
+        )
+    }
+
+    private fun holdCase(name: String, limit: TrainingLimit, paces: PaceFacts?, replies: List<String>): JsonObject = case(
+        name,
+        "keepsToLimit",
+        buildJsonObject {
+            put("maxMin", limit.maxMin)
+            put("paces", paces?.let { json.encodeToJsonElement(PaceFacts.serializer(), it) } ?: JsonNull)
+            put("replies", JsonArray(replies.map(::JsonPrimitive)))
+        },
+        JsonArray(replies.map { JsonPrimitive(keepsToLimit(it, limit, paces)) })
+    )
+
+    @Test
+    fun coachHoldCheckGolden() {
+        val easy = with(HoldSamples) { easyAllowed + easyAllowedLength + easyBlockedHarder + easyBlockedLonger }
+        val rest = HoldSamples.restAllowed + HoldSamples.restBlocked
+        checkKotlinGolden(
+            "coach-hold-check.json",
+            doc(
+                "Whether each reply keeps to the day's limit (keepsToLimit): maxMin is the longest run in minutes, 0 for a rest " +
+                    "day; without the easy pace no pace or distance passes. Output: one verdict per reply, true when it may be shown.",
+                listOf(
+                    holdCase("a rest day", TrainingLimit.REST, HoldSamples.paces, rest),
+                    holdCase("an easy day", TrainingLimit.EASY, HoldSamples.paces, easy),
+                    holdCase("easy-day sentences on a rest day", TrainingLimit.REST, HoldSamples.paces, easy),
+                    holdCase("rest-day sentences on an easy day", TrainingLimit.EASY, HoldSamples.paces, rest),
+                    holdCase("no easy pace", TrainingLimit.EASY, null, easy),
+                    holdCase("a shorter limit", TrainingLimit(30), HoldSamples.paces, easy),
+                    holdCase(
+                        "paces per mile",
+                        TrainingLimit.EASY,
+                        HoldSamples.milePaces,
+                        easy + "Run 4.6 miles easy today." + "Run 4.8 miles easy today."
+                    ),
+                    holdCase(
+                        "whole replies",
+                        TrainingLimit.EASY,
+                        HoldSamples.paces,
+                        listOf(
+                            "Your fitness is 52.4. Keep it easy today.",
+                            "Your fitness is 52.4. Do your intervals today.",
+                            "- Keep it easy.\n- You could add strides.",
+                            ""
+                        )
+                    )
                 )
             )
         )
