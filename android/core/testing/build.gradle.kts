@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(project(":core:common"))
     api(project(":core:model"))
+    api(libs.androidx.lifecycle.viewmodel)
     api(libs.junit4)
     api(libs.kotlin.test)
     api(libs.kotlinx.coroutines.test)

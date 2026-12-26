@@ -846,7 +846,9 @@ planned for it, with missed sessions counted as zero.
 - **Illness.** The safety layer screens first: chest pain, palpitations,
   fainting or disproportionate breathlessness halt with a referral and no
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
-  easy, at most 45 min, until symptom-free for 24 h. Fever, chest, body aches
+  easy, at most 45 min, until symptom-free for 24 h. A note to `next` eases the
+  suggested run by the same rule, and Claude's reason may not go beyond it. "Sore legs, no fever" is
+  no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.
 - **Low readiness** (Vesterinen et al. 2016; meta-analyses show fewer hard
@@ -996,6 +998,8 @@ that its value matches the code.
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
+| `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
+| `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
 | `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |

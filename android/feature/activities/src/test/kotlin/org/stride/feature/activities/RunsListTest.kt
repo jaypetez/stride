@@ -82,7 +82,7 @@ class RunsListTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val races = fx.races.observeRaceIds().first()
-        val vm = fx.listViewModel()
+        val vm = main.closing(fx.listViewModel())
         vm.uiState.test {
             val all = awaitWhere { !it.isLoading && it.raceIds.isNotEmpty() }
             vm.show(RunsFilter.Races)
@@ -100,7 +100,7 @@ class RunsListTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val id = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity.id
-        val vm = fx.detailViewModel(id)
+        val vm = main.closing(fx.detailViewModel(id))
         vm.uiState.test {
             assertNull(assertNotNull(awaitWhere { it.model != null }.model).feel)
             vm.saveFeel(7, "Windy")
@@ -127,7 +127,7 @@ class RunsListTest {
             distanceM = 20_000.0
         )
         fx.holder.db.activityDao().upsert(listOf(long.toEntity(fx.clock.zone())))
-        val vm = fx.detailViewModel(long.id)
+        val vm = main.closing(fx.detailViewModel(long.id))
         vm.uiState.test {
             assertEquals(long.id, awaitWhere { it.fuel?.draft != null }.fuel?.draft?.run?.activityId)
             vm.logFuel(StomachComfort.GOOD, 50.0)
@@ -160,10 +160,12 @@ class RunsListTest {
         fx.holder.db.activityDao().upsert(listOf(run.copy(hasStreams = false)))
         val asked = CompletableDeferred<Unit>()
         var answer = CompletableDeferred(DetailsRetry.OFFLINE)
-        val vm = fx.detailViewModel(run.id, details = {
-            asked.complete(Unit)
-            answer.await()
-        })
+        val vm = main.closing(
+            fx.detailViewModel(run.id, details = {
+                asked.complete(Unit)
+                answer.await()
+            })
+        )
         vm.uiState.test {
             assertNull(awaitWhere { it.model != null }.missing, "no failure is known: the next sync brings it")
             fx.prefs.syncMemory.noteFitFailure(run.id, 0)
@@ -192,7 +194,7 @@ class RunsListTest {
         val run = fx.holder.db.activityDao().allChronological().last { it.sport == "RUN" }
         fx.holder.db.activityDao().upsert(listOf(run.copy(hasStreams = false)))
         fx.prefs.syncMemory.noteFitUnanswered(run.id, 0)
-        fx.detailViewModel(run.id).uiState.test {
+        main.closing(fx.detailViewModel(run.id)).uiState.test {
             assertEquals(MissingDetails(), awaitWhere { it.missing != null }.missing)
             cancelAndIgnoreRemainingEvents()
         }
@@ -205,7 +207,7 @@ class RunsListTest {
         fx.loadDemo()
         val id = fx.activities.observeActivities().first().first { it.activity.hasStreams }.activity.id
         val background = CountingDispatcher(StandardTestDispatcher(testScheduler))
-        fx.detailViewModel(id, dispatcher = background).uiState.test {
+        main.closing(fx.detailViewModel(id, dispatcher = background)).uiState.test {
             assertNotNull(awaitWhere { !it.isLoading }.charts)
             assertTrue(background.dispatched > 0)
             cancelAndIgnoreRemainingEvents()

@@ -1,11 +1,8 @@
 package org.stride.feature.settings
 
-import androidx.lifecycle.viewModelScope
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +29,7 @@ class ShoesViewModelTest {
     @Test
     fun aRetiredAndADeletedPairCanBeBroughtBack() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = ShoesViewModel(fx.shoes, fx.prefs)
+        val vm = main.closing(ShoesViewModel(fx.shoes, fx.prefs))
         vm.save(ShoeEntry(name = "Daily pair", isDefault = true))
         // The pair and the default are two tables, each with its own update.
         val pair = vm.uiState.first { it.inUse.any { shoe -> shoe.mileage.primary } }.inUse.single().mileage
@@ -53,7 +50,5 @@ class ShoesViewModelTest {
 
         vm.save(ShoeEntry(name = " "))
         assertEquals(ShoesMessage.Failed, vm.message())
-        // Nothing of it may still run on Room's threads when the next test swaps Main.
-        vm.viewModelScope.coroutineContext.job.cancelAndJoin()
     }
 }

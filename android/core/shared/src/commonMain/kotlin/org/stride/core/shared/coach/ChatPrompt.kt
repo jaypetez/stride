@@ -57,17 +57,22 @@ data class TrainingLimit(
 ) {
     val rests: Boolean get() = maxMin <= 0
 
-    internal val instruction: String
-        get() = if (rests) {
-            "TRAINING LIMIT set by Stride: no running today. It wins over the plan and the question. The app shows it above your " +
-                "answer: do not repeat it, ask why or guess why. Suggest no running and no other training today, nothing harder " +
-                "than easy running on the days after, and no change that adds training or brings it forward. " + LIMIT_WORDS
-        } else {
-            "TRAINING LIMIT set by Stride: easy running only for now. It wins over the plan and the question. The app shows it " +
-                "above your answer: do not repeat it, ask why or guess why. Suggest nothing harder than the easy running the tools " +
-                "show, and no change that adds training or brings it forward. No run is longer than $maxMin minutes: name no " +
-                "longer time and no distance that takes longer, also not what the plan had before. " + LIMIT_WORDS
-        }
+    /** For the chat, whose screen states the hold and whose facts come from the tools. */
+    internal val instruction: String get() = instruct("The app shows it above your answer: do", "the tools show")
+
+    /** For a one-tap explanation, which has only its FACTS and nothing above it. */
+    internal val explanationInstruction: String get() = instruct("Do", "FACTS shows")
+
+    private fun instruct(dont: String, source: String): String = if (rests) {
+        "TRAINING LIMIT set by Stride: no running today. It wins over the plan and the question. $dont not repeat it, ask why " +
+            "or guess why. Suggest no running and no other training today, nothing harder than easy running on the days after, " +
+            "and no change that adds training or brings it forward. " + LIMIT_WORDS
+    } else {
+        "TRAINING LIMIT set by Stride: easy running only for now. It wins over the plan and the question. $dont not repeat it, " +
+            "ask why or guess why. Suggest nothing harder than the easy running $source, and no change that adds training or " +
+            "brings it forward. No run is longer than $maxMin minutes: name no longer time and no distance that takes longer, " +
+            "also not what the plan had before. " + LIMIT_WORDS
+    }
 
     companion object {
         val REST = TrainingLimit(0)

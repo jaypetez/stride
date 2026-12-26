@@ -27,7 +27,7 @@ class ZonesViewModelTest {
     @Test
     fun theZonesFollowTheSavedThresholdHeartRate() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = ZonesViewModel(fx.prefs, fx.activities, fx.recomputer)
+        val vm = main.closing(ZonesViewModel(fx.prefs, fx.activities, fx.recomputer))
         assertTrue(vm.zones.first { it != null }!!.hr.isEmpty(), "nothing to work from yet")
         fx.prefs.updateProfile(fx.prefs.current().profile.copy(thresholdHr = 170, maxHr = 188))
         assertEquals(computeHrZones(170.0, 188.0), vm.zones.first { it?.hr?.isNotEmpty() == true }!!.hr)

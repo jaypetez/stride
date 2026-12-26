@@ -168,6 +168,15 @@ describe('MCP action tools put the safety flags first (#1051)', () => {
     expect(plan.text).toContain('6-week 10k plan (valid)');
   });
 
+  it('#1194: an illness note rests or eases the suggested run', async () => {
+    expect((await toolNext(state, true, 'feverish since last night')).data).toMatchObject({
+      type: 'rest',
+    });
+    const cold = await toolNext(state, true, 'I have a cold');
+    expect(cold.data).toMatchObject({ type: 'easy' });
+    expect(cold.text).toContain('Head cold: easy only, at most 45 min.');
+  });
+
   it('an empty store says there is nothing to analyze', async () => {
     const r = await toolAnalyze(makeState(), false);
     expect(r.text).toMatch(/^No activities yet/);

@@ -8,11 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,7 +50,7 @@ class ShoesUndoTest {
             fx.shoes.save(ShoeEntry(name = "Daily pair", isDefault = true))
             fx.shoes.shoes.first().single().mileage
         }
-        val vm = ShoesViewModel(fx.shoes, fx.prefs)
+        val vm = main.closing(ShoesViewModel(fx.shoes, fx.prefs))
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             CompositionLocalProvider(LocalNavigator provides NoOpNavigator) { StrideTheme { ShoesFlow(viewModel = vm) } }
@@ -73,7 +70,6 @@ class ShoesUndoTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         compose.onAllNodesWithText("Daily pair deleted").assertCountEquals(0)
-        runBlocking { vm.viewModelScope.coroutineContext.job.cancelAndJoin() }
     }
 
     private companion object {

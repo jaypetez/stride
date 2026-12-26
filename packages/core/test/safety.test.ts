@@ -10,6 +10,7 @@ import {
   screenReadiness,
   shouldHalt,
 } from '../src/coach/safety';
+import { RULED_OUT_NOTES, STILL_ILL_NOTES, STILL_STOP_NOTES } from './illness-notes.fixtures';
 
 const stopFor = (text: string) => shouldHalt(detectRedFlags({ text }));
 
@@ -372,6 +373,40 @@ describe('classifyIllness: the neck check after the safety layer (PLAN-033)', ()
     ['breathless walking up the stairs', 'cardiac'],
   ] as const)('%s -> %s', (text, kind) => {
     expect(classifyIllness(text)).toBe(kind);
+  });
+
+  it.each(RULED_OUT_NOTES)('%j rules the illness out', (text) => {
+    expect(classifyIllness(text)).toBe('none');
+  });
+
+  it.each(STILL_ILL_NOTES)('%j stays an illness', (text) => {
+    expect(['systemic', 'above_neck']).toContain(classifyIllness(text));
+  });
+
+  it.each(STILL_STOP_NOTES)('%j still stops', (text) => {
+    expect(classifyIllness(text)).toBe('cardiac');
+  });
+
+  it('is an illness again as soon as a word is added that it does not know', () => {
+    const joined = [
+      'fever',
+      'chills',
+      'ache',
+      'yesterday',
+      'maybe',
+      '39',
+      'hot',
+      'tired',
+      '?',
+      'not',
+    ];
+    for (const note of ['sore legs, no fever', 'no fever or chills', 'feeling good, no fever']) {
+      for (const word of joined) {
+        for (const text of [`${note} ${word}`, `${word} ${note}`, `${note}, ${word}`]) {
+          expect(classifyIllness(text), text).toBe('systemic');
+        }
+      }
+    }
   });
 
   it('cardiac is exactly a STOP red flag', () => {

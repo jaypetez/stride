@@ -37,7 +37,7 @@ class RacesViewModelTest {
     fun showsTheDemoRacesAndRecordsAndTheUsersVerdictWins() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = RacesViewModel(fx.races, fx.prefs)
+        val vm = main.closing(RacesViewModel(fx.races, fx.prefs))
         vm.uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertTrue(state.demo)
@@ -67,7 +67,7 @@ class RacesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val raceIds = fx.races.observeRaces().first().filter { it.isRace }.map { it.activityId }.toSet()
-        fx.listViewModel().uiState.test {
+        main.closing(fx.listViewModel()).uiState.test {
             assertEquals(raceIds, awaitWhere { !it.isLoading && it.raceIds.isNotEmpty() }.raceIds)
             cancelAndIgnoreRemainingEvents()
         }
@@ -79,7 +79,7 @@ class RacesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = RacesViewModel(fx.races, flaky)
+        val vm = main.closing(RacesViewModel(fx.races, flaky))
         vm.uiState.test {
             assertTrue(awaitWhere { it.loadFailed }.races.isEmpty())
             vm.retry()

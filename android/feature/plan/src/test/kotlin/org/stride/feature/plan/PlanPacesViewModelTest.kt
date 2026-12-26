@@ -45,7 +45,7 @@ class PlanPacesViewModelTest {
     }
 
     private fun DemoDataFixture.viewModel() =
-        PlanPacesViewModel(plans, RaceInputsRepository(holder, clock, dispatcher), prefs, clock)
+        main.closing(PlanPacesViewModel(plans, RaceInputsRepository(holder, clock, dispatcher), prefs, clock))
 
     @Test
     fun thePlansPacesAndTheSamePacesInTheHeat() = runTest {

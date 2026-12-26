@@ -21,9 +21,13 @@ val COACH_SYSTEM_PROMPT = """
 
 /**
  * The per-request user turn. [COACH_SYSTEM_PROMPT] never changes: a plan's Daniels instructions go here, worded as in
- * the TS plan prompt (PLAN-027), and the plan facts follow them.
+ * the TS plan prompt (PLAN-027), and the plan facts follow them. On a day with a [limit] the prompt ends with it; the
+ * reply is still checked with [keepsToLimit].
  */
-fun coachUserPrompt(facts: CoachFacts): String {
+fun coachUserPrompt(facts: CoachFacts, limit: TrainingLimit? = null): String =
+    listOfNotNull(factsPrompt(facts), limit?.explanationInstruction).joinToString("\n\n")
+
+private fun factsPrompt(facts: CoachFacts): String {
     val question = when (facts.subject) {
         CoachFacts.SUBJECT_ACTIVITY ->
             "Explain this activity: what kind of session it was, how hard it was and what it did for my training."

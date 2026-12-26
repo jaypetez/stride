@@ -21,14 +21,7 @@ final class YouUITests: XCTestCase {
 
     @MainActor
     private func openYou(in app: XCUIApplication) {
-        let tab = app.tabBars.buttons["You"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = app.descendants(matching: .any)["nav.you"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for You")
-            row.tap()
-        }
+        app.openDestination("You", id: "you", timeout: Self.timeout)
         let content = app.descendants(matching: .any)["you.content"].firstMatch
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout), "You's cards are on screen")
     }
