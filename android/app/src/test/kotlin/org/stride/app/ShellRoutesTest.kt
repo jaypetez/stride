@@ -34,6 +34,7 @@ import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.LocalSharedTransitionScope
 import org.stride.core.designsystem.theme.LocalStrideAnimatedScope
+import org.stride.core.designsystem.theme.StrideMotion
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
@@ -135,11 +136,43 @@ class ShellRoutesTest {
         compose.onNodeWithText("Row 80").assertIsDisplayed()
     }
 
+    /** Lets [millis] pass frame by frame: a new screen is composed between frames, not on the test's clock. */
+    private fun advanceFrames(millis: Int) = repeat(millis / FRAME_MILLIS) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+    }
+
+    /** Back while the page is still coming in: the list under it is where it was left, during the way back and after it. */
+    @Test
+    fun goingBackDuringATransitionKeepsTheScrollPosition() {
+        show({ entry<ReadinessRoute> { Text("Readiness screen") } })
+        compose.onNodeWithTag("list").performScrollToIndex(80)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { nav.navigate(ReadinessRoute) }
+        advanceFrames(StrideMotion.STANDARD_MILLIS / 2)
+        // Both screens are there, so the transition is still running.
+        compose.onNodeWithText("Readiness screen").assertExists()
+        compose.onNodeWithTag("list").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        advanceFrames(StrideMotion.QUICK_MILLIS / 2)
+        compose.onNodeWithText("Row 80").assertExists()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Row 80").assertIsDisplayed()
+        compose.onNodeWithText("Readiness screen").assertDoesNotExist()
+        assertEquals(1, nav.currentStack.size)
+    }
+
     @Test
     fun screensGetTheSharedElementScopes() {
         show()
         open("stride://plan")
         assertNotNull(nav)
         assertEquals(true, sharedScopes)
+    }
+
+    private companion object {
+        const val FRAME_MILLIS = 16
     }
 }

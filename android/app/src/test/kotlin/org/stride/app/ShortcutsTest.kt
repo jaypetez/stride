@@ -19,7 +19,7 @@ import org.w3c.dom.Element
 
 /** The launcher shortcuts open what they say, in the release and the debug app. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [ScreenshotDefaults.SDK])
+@Config(sdk = [28, ScreenshotDefaults.SDK])
 class ShortcutsTest {
     private val main = File("src/main/res/xml/shortcuts.xml")
     private val debug = File("src/debug/res/xml/shortcuts.xml")

@@ -123,9 +123,24 @@ class RaceHubRepository @Inject constructor(
         val progress: PlanProgress?,
         val imperial: Boolean,
         val kept: CheckInHoldState,
-        val today: TodayAdaptation?,
-        val plan: TrainingPlan?
+        val shown: Shown
     )
+
+    /**
+     * The [plan] as Today showed it on [day], and today's [view], which can be of another day just past midnight. Until it is
+     * [settled] the plan is the saved one, without what a break or a deload eased.
+     */
+    private data class Shown(val view: TodayAdaptation?, val plan: TrainingPlan?, val day: String, val settled: Boolean) {
+        /** The view of [today], once the plan is of that day too: a part that is a day behind says nothing of today's session. */
+        fun viewOn(today: String): TodayAdaptation? = view?.takeIf { it.date == today && day == today }
+
+        /** The sessions of [date] can show: a day behind us always, today with its own view, a later one unless it may still be eased. */
+        fun knows(date: String, today: String): Boolean = when {
+            date < today -> true
+            date == today -> settled && viewOn(today) != null
+            else -> settled
+        }
+    }
 
     /**
      * Today's view of the plan, the one Today shows; worked out here when no screen has asked for it yet. Nothing is
@@ -145,10 +160,14 @@ class RaceHubRepository @Inject constructor(
         false
     }
 
-    /** [adapted] with the plan as Today shows it. Today is a moment behind: until it is there, the saved session would show. */
-    private val shownNow: Flow<Pair<TodayAdaptation?, TrainingPlan?>> = combine(adapted, today.observe(), ::Pair)
-        .filter { (view, snapshot) -> view == null || snapshot.settled }
-        .map { (view, snapshot) -> view to snapshot.planToRun() }
+    /**
+     * [adapted] with the plan as Today shows it. Today is a moment behind: until it is there, the saved session would show.
+     * Parts of two days are not waited for: the page shows, and [Shown.knows] leaves out today's session, and the later ones too
+     * while the plan is only the saved one. Without a view at all only today's session is left out.
+     */
+    private val shownNow: Flow<Shown> = combine(adapted, today.observe(), ::Pair)
+        .filter { (view, snapshot) -> view == null || snapshot.settled || view.date != snapshot.data.today }
+        .map { (view, snapshot) -> Shown(view, snapshot.planToRun(), snapshot.data.today, view == null || snapshot.settled) }
         .distinctUntilChanged()
 
     /** Today's answer once it is known, for the recovery card: both must say the same about today. */
@@ -182,11 +201,12 @@ class RaceHubRepository @Inject constructor(
         val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
         val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
-        val now = combine(progress.progress, units, adaptation.hold, shownNow) { done, imperial, kept, (view, shown) ->
-            Now(done, imperial, kept, view, shown)
+        val now = combine(progress.progress, units, adaptation.hold, shownNow) { done, imperial, kept, shown ->
+            Now(done, imperial, kept, shown)
         }
         return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), n ->
-            val shown = n.plan?.takeIf { it.id == plan.id } ?: n.today?.plan ?: plan
+            val shown = n.shown.plan?.takeIf { it.id == plan.id } ?: n.shown.view?.plan ?: plan
+            val viewNow = n.shown.viewOn(today)
             val week = RaceWeekScreens.build(today, shown, edits, fuelNow.model)
             val halted = n.kept.stopped
             val hold = n.kept.raceHold(plan, raceDate, today)
@@ -202,10 +222,11 @@ class RaceHubRepository @Inject constructor(
                     fuel = fuelNow,
                     outcome = paced?.outcome.takeUnless { noTargets },
                     target = paced?.target.takeUnless { noTargets },
-                    // Without today's view the saved session might be one it rules out: better none than a wrong one.
+                    // The saved session might be one today's rules take out or ease: better none than a wrong one.
+                    // When the view failed, the later days stay as saved on purpose, as in TodaySnapshot.weekPlan and the Plan tab.
                     sessions = RaceWeekScreens.sessions(shown, n.progress, week.week, today, n.imperial)
-                        .filterKeys { it != today || n.today != null },
-                    todayWas = n.today?.let { view ->
+                        .filterKeys { n.shown.knows(it, today) },
+                    todayWas = viewNow?.let { view ->
                         val now = view.today?.let { shown.sessionsOn(today) }
                         RaceWeekScreens.changedFrom(view.copy(today = now), n.imperial)
                     },

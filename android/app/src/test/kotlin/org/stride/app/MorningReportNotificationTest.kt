@@ -20,7 +20,7 @@ import org.stride.core.testing.ScreenshotDefaults
 
 /** The morning report's buttons: what they open, and that a safety stop leaves no workout and no way to one. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [ScreenshotDefaults.SDK], application = Application::class)
+@Config(sdk = [28, ScreenshotDefaults.SDK], application = Application::class)
 class MorningReportNotificationTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val notifier = AndroidMorningReportNotifier(app)

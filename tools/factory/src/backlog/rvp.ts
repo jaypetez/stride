@@ -906,7 +906,7 @@ This changes load for runners with hikes on purpose. The demo season must stay b
 **Build.** Independent signals, each with its value, personal normal band, word and age: resting heart rate, HRV, sleep against the runner's own typical, training strain, and an optional ten-second self-report (legs, energy, sleep). A headline such as "4 of 5 signals normal", what moved it, and a page at \`ReadinessRoute\` where each row opens its metric. The load ratio leaves the score, and copy stops calling it an injury predictor. The current score stays available to web and iOS until they move.`,
       acceptance: [
         'Tests cover each signal missing, stale, normal and out of band, and all of them missing',
-        'Non-heart-rate signals need at least two out of band before a session is eased (test)',
+        'Measured signals other than heart rate need at least two out of band before a session is eased; a clearly bad self-report or a reported illness may ease it alone (test)',
         EASE_ONLY,
         'A missing signal is shown as not enough data, never as a neutral score',
         'The self-report is stored by day, editable, in the export, and optional',
@@ -937,7 +937,7 @@ This changes load for runners with hikes on purpose. The demo season must stay b
 
 **Build.** Keep the sport on each stored load. Total load feeds fatigue and readiness; running load feeds running fitness and the plan's limits. Read non-run sessions from Health Connect, stop collapsing named sports to "other", and accept an optional effort rating when there is no heart rate. The load page shows both, stacked by sport.`,
       acceptance: [
-        'With runs only, both numbers equal the old one, and existing goldens are unchanged (test)',
+        'With runs only, both numbers equal the old one, and existing goldens are unchanged, except `plan-adapt.json`, where a break now counts days without running (test)',
         'A ride raises total load, and changes neither running load nor a run guardrail (test)',
         'Replacing runs with rides is seen as a break in running (test)',
         'Health Connect rides, hikes and strength sessions are imported once, and duplicates of a Garmin activity are dropped (test)',
@@ -1054,7 +1054,7 @@ This changes load for runners with hikes on purpose. The demo season must stay b
         'Guardrail test over the full table: a pain answer never adds load, and a changed stride always stops hard sessions',
         'Pain reported for several days shows the clinician message (test)',
         'The app names no diagnosis and gives no rehab routine',
-        'The answer survives a sync and a restart, can be corrected the same day, and is in the export (test)',
+        'The answer survives a sync and a restart and can be corrected the same day; it stays on the phone, out of the export, and erase removes it (test)',
         GENERAL_INFO,
         ENGINE_FIRST,
         DEFAULTS,

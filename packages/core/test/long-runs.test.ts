@@ -1,7 +1,7 @@
 import { RaceGoal } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildDanielsPlan } from '../src/coach/daniels-plan';
-import { longRunProgress, longRunThresholdM } from '../src/coach/long-runs';
+import { longRunProgress, longRunReadiness, longRunThresholdM } from '../src/coach/long-runs';
 import { planSessions } from '../src/coach/matching';
 import { sessionTotals } from '../src/coach/steps';
 
@@ -63,5 +63,52 @@ describe('longRunProgress', () => {
   it('sets the threshold by race class', () => {
     expect(longRunThresholdM(42_195)).toBe(30_000);
     expect(longRunThresholdM(10_000)).toBe(14_000);
+  });
+});
+
+describe('longRunReadiness', () => {
+  // The last ten weeks before 1 November start on Monday 24 August.
+  const run = (date: string, distanceM: number, sportType = 'run') => ({
+    date,
+    distanceM,
+    sportType,
+  });
+  const at = (asOf: string, runs: ReturnType<typeof run>[] = []) =>
+    longRunReadiness({ plan, runs, asOf });
+
+  it('goes by the plan while its long runs are ahead, as the builder does', () => {
+    expect(at('2026-06-28')).toEqual({
+      windowStart: '2026-08-24',
+      basis: 'planned',
+      longestM: marathon?.longestFinalWeeksM,
+      isShort: false,
+    });
+  });
+
+  it('goes by the runs done once those weeks are over', () => {
+    const late = '2026-10-31';
+    expect(at(late, [run('2026-09-20', 18_000)])).toMatchObject({
+      basis: 'done',
+      longestM: 18_000,
+      isShort: true,
+    });
+    expect(at(late, [run('2026-09-20', 30_000)])).toMatchObject({ basis: 'done', isShort: false });
+    // 24.8 km on the watch is a 25 km run.
+    expect(at(late, [run('2026-09-20', 24_800)])?.isShort).toBe(false);
+    expect(at(late, [run('2026-09-20', 24_700)])?.isShort).toBe(true);
+  });
+
+  it('leaves out older runs, rides and the race itself', () => {
+    const runs = [
+      run('2026-08-23', 32_000),
+      run('2026-09-20', 60_000, 'ride'),
+      run('2026-11-01', 42_195),
+    ];
+    expect(at('2026-11-01', runs)).toMatchObject({ basis: 'done', longestM: null, isShort: true });
+  });
+
+  it('has nothing to say without a race date', () => {
+    const { date: _, ...goal } = plan.goal;
+    expect(longRunReadiness({ plan: { ...plan, goal }, runs: [], asOf: '2026-10-01' })).toBeNull();
   });
 });

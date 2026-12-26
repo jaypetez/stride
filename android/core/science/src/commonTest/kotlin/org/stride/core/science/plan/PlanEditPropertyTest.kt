@@ -3,6 +3,7 @@ package org.stride.core.science.plan
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -118,6 +119,21 @@ class PlanEditPropertyTest {
                 }
             }
         }
+    }
+
+    /** plan-edit.test.ts: the reason names the rule, and one day before the last three weeks it does not apply. */
+    @Test
+    fun aSecondRaceInTheLastThreeWeeksIsRefusedWithThatReason() {
+        val race = assertNotNull(plan.goal.date)
+        val s = Scene(plan, day(16))
+        fun second(firstDaysOut: Int): PlanEditResult {
+            val first = assertNotNull(s.edit(PlanEditRequest.AddTuneUp(DateKeys.addDays(race, -firstDaysOut), 5000.0)).plan)
+            return editPlan(first, s.lived.progress, PlanEditRequest.AddTuneUp(DateKeys.addDays(race, -9), 5000.0), s.opts)
+        }
+        val refused = second(TUNE_UP_FINAL_DAYS)
+        assertEquals(PlanEditStatus.REFUSED, refused.status)
+        assertEquals("One race in the last three weeks before your goal race is enough.", refused.reason)
+        assertFalse("One race in the last three weeks" in second(TUNE_UP_FINAL_DAYS + 1).reason.orEmpty())
     }
 
     @Test
