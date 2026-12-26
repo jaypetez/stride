@@ -191,6 +191,94 @@
           "answer": "No plan today. Suggested: Easy run (45 min). 45 min at a conversational, aerobic pace."
         }
       }
+    },
+    {
+      "name": "race day with a fever: the race is not offered",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2027-01-31",
+        "now": "2027-01-31T12:00:00Z",
+        "zone": "UTC",
+        "plan": true,
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2027-01-31\",\"since\":\"2027-01-31\"}"
+      },
+      "output": {
+        "metric": {
+          "date": "2027-01-31",
+          "kind": "rest",
+          "sessions": [],
+          "planned": [
+            "Race"
+          ],
+          "note": "Do not race while you are recovering.",
+          "week": {
+            "weekNumber": 12,
+            "doneText": "0.0 km",
+            "plannedText": "43.2 km",
+            "fraction": 0.0
+          },
+          "answer": "Today is a rest day. Do not race while you are recovering."
+        },
+        "imperial": {
+          "date": "2027-01-31",
+          "kind": "rest",
+          "sessions": [],
+          "planned": [
+            "Race"
+          ],
+          "note": "Do not race while you are recovering.",
+          "week": {
+            "weekNumber": 12,
+            "doneText": "0.0 mi",
+            "plannedText": "26.8 mi",
+            "fraction": 0.0
+          },
+          "answer": "Today is a rest day. Do not race while you are recovering."
+        }
+      }
+    },
+    {
+      "name": "the demo day with a fever after its run: said to be run, with no pace",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "plan": true,
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-12-10\",\"since\":\"2026-12-10\"}"
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "kind": "done",
+          "sessions": [],
+          "planned": [],
+          "note": "Interval run.",
+          "week": {
+            "weekNumber": 5,
+            "doneText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.425
+          },
+          "answer": "Already run today: Interval run."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "kind": "done",
+          "sessions": [],
+          "planned": [],
+          "note": "Interval run.",
+          "week": {
+            "weekNumber": 5,
+            "doneText": "12.7 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.425
+          },
+          "answer": "Already run today: Interval run."
+        }
+      }
     }
   ]
 }

@@ -32,7 +32,7 @@ tags:
     timeout: 30000
 
 # The illness check-in: a cardiac red flag replaces the questions (and Check in)
-# with the safety message; only Close is left.
+# with the safety message and pauses training until a clinician's clearance is confirmed.
 - scrollUntilVisible:
     element:
       id: "plan.checkIn"
@@ -62,6 +62,27 @@ tags:
       id: "plan.checkIn.close"
     centerElement: true
 - takeScreenshot: plan-checkin-stop
+- scrollUntilVisible:
+    element:
+      id: "plan.checkIn.cleared"
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: "plan.checkIn.cleared"
+- extendedWaitUntil:
+    visible:
+      id: "plan.checkIn.confirm"
+    timeout: 10000
+- tapOn:
+    id: "plan.checkIn.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.checkIn.CARDIAC"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "plan.checkIn.close"
+    centerElement: true
 - tapOn:
     id: "plan.checkIn.close"
 - extendedWaitUntil:

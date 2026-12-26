@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -69,6 +70,24 @@ class WidgetContentTest {
         sessionDay.copy(today = today(TodayWidgetKind.SESSION, listOf(tempo, strides))),
         TodayGlanceWidget.WIDE,
         present = listOf("and Strides")
+    )
+
+    /** The snapshot of a race day under a check-in: the race is not offered, and the widget says why in place of its own line. */
+    @Test
+    fun aHeldRaceIsNotOffered() = today(
+        restDay.copy(today = today(TodayWidgetKind.REST, answer = "Today is a rest day. $NO_RACE_FOR_NOW", note = NO_RACE_FOR_NOW)),
+        TodayGlanceWidget.WIDE,
+        present = listOf("Rest day", NO_RACE_FOR_NOW),
+        absent = listOf("No run planned today")
+    )
+
+    /** A check-in after today's run: a record of it, and nothing to run. */
+    @Test
+    fun aHeldDayAlreadyRunSaysSo() = today(
+        restDay.copy(today = today(TodayWidgetKind.DONE, answer = "Already run today: Tempo run.", note = "Tempo run.")),
+        TodayGlanceWidget.WIDE,
+        present = listOf("Already run today", "Tempo run."),
+        absent = listOf("Rest day", "Nothing more to run today")
     )
 
     @Test

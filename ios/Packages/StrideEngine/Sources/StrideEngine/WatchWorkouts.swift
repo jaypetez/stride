@@ -96,7 +96,7 @@ extension StrideEngine {
         return try Self.decodeWatch([WatchSession].self, json)
     }
 
-    private static func decodeWatch<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+    static func decodeWatch<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
         do {
             return try JSONDecoder().decode(T.self, from: Data(json.utf8))
         } catch {

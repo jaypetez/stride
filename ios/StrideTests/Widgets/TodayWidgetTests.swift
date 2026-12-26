@@ -130,12 +130,24 @@ struct TodayWidgetTests {
         #expect(session.title == demo.sessions.first?.title)
         #expect(session.session == demo.sessions.first)
         #expect(session.inline == WidgetText.inlineRun(session.title))
-        let done = demo.week.doneText
-        #expect(session.weekLine == WidgetText.weekProgress(done, of: try #require(demo.week.plannedText)))
+        let weekDone = demo.week.doneText
+        #expect(session.weekLine == WidgetText.weekProgress(weekDone, of: try #require(demo.week.plannedText)))
 
         let rest = TodayWidgetContent(snapshot: try TodayWidgetFixture.snapshot(kind: .rest), isCurrent: true)
         #expect(rest.title == WidgetText.restDay)
         #expect(rest.session == nil)
+        #expect(rest.message == WidgetText.restMessage)
+        let held = TodayWidgetContent(
+            snapshot: try TodayWidgetFixture.snapshot(kind: .rest, note: "Do not race."), isCurrent: true)
+        #expect(held.title == WidgetText.restDay)
+        #expect(held.message == "Do not race.")
+
+        let done = TodayWidgetContent(
+            snapshot: try TodayWidgetFixture.snapshot(kind: .done, note: "Easy run."), isCurrent: true)
+        #expect(done.title == WidgetText.done)
+        #expect(done.message == "Easy run.")
+        #expect(done.session == nil)
+        #expect(done.inline == WidgetText.done)
 
         let halted = TodayWidgetContent(
             snapshot: try TodayWidgetFixture.snapshot(kind: .halted, note: "See a doctor."), isCurrent: true)

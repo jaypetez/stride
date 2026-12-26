@@ -4,7 +4,6 @@ import kotlin.math.roundToInt
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -12,6 +11,7 @@ import org.stride.core.science.plan.danielsWeekTotals
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.EASY_FOR_NOW
@@ -21,6 +21,7 @@ import org.stride.core.shared.today.leaves
 import org.stride.core.shared.today.painShare
 import org.stride.core.shared.today.phaseOn
 import org.stride.core.shared.today.planInHold
+import org.stride.core.shared.today.ranKeys
 import org.stride.core.shared.today.sessionInHold
 import org.stride.core.shared.today.shareLeft
 import org.stride.core.shared.today.withRacesHeld
@@ -82,8 +83,7 @@ fun heldPlan(
     val until = hold?.until
     if (stopped || hold?.phase == CheckInPhase.STOPPED) return HeldPlan(saved, stopped = true)
     if (hold == null || until == null) return HeldPlan(saved).withEasedToday(saved, today, view)
-    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.key }.toSet()
-    val safe = planInHold(saved, hold, today, run).byDate()
+    val safe = planInHold(saved, hold, today, ranKeys(saved, progress)).byDate()
     val other = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
     val held = saved.byDate().filterKeys { it in today..until }.mapValues { (date, planned) ->
         val rule = safe[date] ?: planned
@@ -122,7 +122,8 @@ fun HeldPlan.withPain(
 ): HeldPlan {
     val last = stages.maxOfOrNull { it.to }
     if (stopped || last == null || last < today) return this
-    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.date }.toSet()
+    val ran = ranKeys(saved, progress)
+    val run = planSessions(saved).filter { it.key in ran }.map { it.date }.toSet()
     val proposed = eased?.takeIf { it.id == saved.id }?.byDate().orEmpty()
     val seen = view?.takeIf { it.id == saved.id }?.byDate().orEmpty()
     val more = saved.byDate().filterKeys { it >= today }.mapNotNull { (date, planned) ->
@@ -155,9 +156,8 @@ fun HeldPlan.withPain(
 /** This plan with the races on days of a pain stage in the [saved] plan held too ([TrainingPlan.withRacesHeld]). */
 fun HeldPlan.withRacesHeld(saved: TrainingPlan, progress: PlanProgress?, today: String): HeldPlan {
     if (stopped) return this
-    val run = progress?.takeIf { it.planId == saved.id }?.entries.orEmpty().filter { it.status in RUN }.map { it.key }.toSet()
     val before = plan.byDate()
-    val now = plan.withRacesHeld(saved, today, run)
+    val now = plan.withRacesHeld(saved, today, ranKeys(saved, progress))
     val held = now.byDate().filter { (date, sessions) -> sessions != before[date] }
     if (held.isEmpty()) return this
     val planned = saved.byDate()
@@ -202,9 +202,6 @@ private fun PlanHold.strictest(before: WorkoutSuggestion, rule: WorkoutSuggestio
     val both = leaves(before, left)
     return if (before.type == WorkoutType.RACE || listOf(both).easesOn(listOf(rule))) both else rule
 }
-
-/** Already run, in whole or in part: it stays as it was planned. */
-private val RUN = setOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL)
 
 /** Every session is the [rule]'s own, a rest, or an easy run that is provably no longer. */
 private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Boolean = size == rule.size && zip(rule).all { (s, r) ->

@@ -13,6 +13,8 @@
     <string name="widget_readiness_low">Low readiness</string>
     <string name="widget_rest_title">Rest day</string>
     <string name="widget_rest_message">No run planned today.</string>
+    <string name="widget_done_title">Already run today</string>
+    <string name="widget_done_message">Nothing more to run today.</string>
     <string name="widget_paused_title">Coaching is paused today</string>
     <string name="widget_paused_message">Open Stride to see why.</string>
     <string name="widget_empty_title">Nothing planned yet</string>

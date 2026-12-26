@@ -68,8 +68,8 @@ struct StoreMorningReportReader: MorningReportReading, @unchecked Sendable {
     let preferences: SyncPreferences
     let units: UnitsSetting
     let clock: StrideClock
-    /// Where today's check-in answer is kept; nil ignores it.
-    var checkIns: CheckInMemory?
+    /// Where the check-in answer is kept; nil ignores it.
+    var checkIns: CheckInStore?
 
     func morningReport() throws -> MorningReport {
         // The mode of the very store that is read: demo mode may be entered or left at any moment.

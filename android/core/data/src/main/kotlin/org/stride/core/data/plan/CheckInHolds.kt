@@ -17,7 +17,6 @@ import org.stride.core.data.race.raceDate
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.RECOVERY_MAX_DAYS
 import org.stride.core.science.plan.RecoverySignal
@@ -34,6 +33,7 @@ import org.stride.core.shared.plan.withRacesHeld
 import org.stride.core.shared.race.RaceHold
 import org.stride.core.shared.race.RaceHolds
 import org.stride.core.shared.today.AfterDeleting
+import org.stride.core.shared.today.CHECK_IN_TAKE_BACK_MINUTES
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInEnd
 import org.stride.core.shared.today.CheckInHold
@@ -43,6 +43,7 @@ import org.stride.core.shared.today.SickDays
 import org.stride.core.shared.today.checkInHold
 import org.stride.core.shared.today.easedOnLowReadiness
 import org.stride.core.shared.today.planInHold
+import org.stride.core.shared.today.ranKeys
 import org.stride.core.shared.today.recordCheckIn
 import org.stride.core.shared.today.sickDaysAfter
 import org.stride.core.shared.today.withRacesHeld
@@ -157,15 +158,6 @@ fun TodayAdaptation?.planInHold(
     return if (state.stopped) held else held.withRacesHeld(saved, today, ran)
 }
 
-/** This view with the hold applied to its plan and its sessions: no rule after the illness rule can put a hard day back. */
-internal fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAdaptation {
-    val plan = plan ?: return this
-    if (hold == null) return this
-    val held = planInHold(plan, hold, date, ranKeys(plan, progress))
-    val day = held.weeks.firstNotNullOfOrNull { w -> w.days.lastOrNull { planDayDate(held, w, it) == date } }
-    return copy(plan = held, today = today?.let { day?.sessions ?: it })
-}
-
 /** This view with today's run kept to what low readiness leaves of a day with a pain stage on it. */
 internal fun TodayAdaptation.easedOnLowReadiness(saved: TrainingPlan, progress: PlanProgress?): TodayAdaptation {
     val eased = plan?.easedOnLowReadiness(saved, date, ranKeys(saved, progress)) ?: return this
@@ -175,11 +167,6 @@ internal fun TodayAdaptation.easedOnLowReadiness(saved: TrainingPlan, progress: 
 }
 
 private const val SHORTER_ON_LOW_READINESS = "Readiness is low today, so the run is shorter."
-
-/** The sessions of [plan] that were run, by key. */
-private fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
-    .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
-    .mapTo(mutableSetOf()) { it.key }
 
 /**
  * The kept answer and what may end it. The rule is core:shared's [checkInHold]; callers take turns
@@ -287,6 +274,6 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     companion object {
         /** How long "right after answering" is. */
-        val TAKE_BACK: Duration = Duration.ofMinutes(10)
+        val TAKE_BACK: Duration = Duration.ofMinutes(CHECK_IN_TAKE_BACK_MINUTES.toLong())
     }
 }

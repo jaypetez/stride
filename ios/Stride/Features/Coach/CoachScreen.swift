@@ -10,7 +10,7 @@ struct CoachScreen: View {
     let metric: CoachMetric?
     @State private var model: CoachModel
     /// Consent withdrawn in You stops the coach here too.
-    @AppStorage(CoachPreferences.Key.aiConsent) private var storedConsent = false
+    @AppStorage(CoachPreferences.Key.consentVersion) private var storedConsent = 0
 
     init(
         activityId: Int64?, metric: CoachMetric? = nil, model: @autoclosure () -> CoachModel = CoachLive.model()
@@ -53,12 +53,13 @@ struct CoachScreen: View {
         .task(id: Topic(activityId: activityId, metric: metric)) {
             await model.load(activityId: activityId, metric: metric)
         }
-        .onChange(of: storedConsent) { _, allowed in
-            if !allowed { model.withdrawConsent() }
+        .onChange(of: storedConsent) { _, version in
+            if version < CoachPreferences.consentVersion { model.withdrawConsent() }
         }
         .sheet(isPresented: $model.showsConsent) {
             CoachConsentView(
-                lines: model.facts?.lines ?? [], onAllow: { model.allowAI() }, onDecline: { model.declineAI() })
+                lines: model.facts?.lines ?? [], asksAgain: model.asksAgain, onAllow: { model.allowAI() },
+                onDecline: { model.declineAI() })
         }
     }
 }
@@ -134,11 +135,54 @@ struct CoachSetupCard: View {
     }
 }
 
+/// Nothing about training while a check-in stops it, whatever the coach was opened about (Android `CoachSafetyStop`).
+private struct CoachSafetyStopCard: View {
+    let stop: CoachSafetyStop
+
+    var body: some View {
+        StrideCard(title: stop.unreadable ? PlanAdaptText.checkInAgainTitle : PlanAdaptText.checkInStopTitle) {
+            VStack(alignment: .leading, spacing: Spacing.step3) {
+                if stop.unreadable {
+                    PlanBodyText(PlanAdaptText.unreadableEmergency, weight: .bold)
+                }
+                ForEach(stop.messages, id: \.self) { PlanBodyText($0) }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("coach.safetyStop")
+    }
+}
+
 /// The coach once it is on (Android `CoachContent`): the subject, what is sent, "Explain…", the answer.
 struct CoachContent: View {
     let model: CoachModel
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.step5) {
+            if let stop = model.safetyStop {
+                CoachSafetyStopCard(stop: stop)
+            } else {
+                explanation
+            }
+            CoachConsentStatus(model: model)
+            turnOff
+        }
+    }
+
+    private var turnOff: some View {
+        Button {
+            model.disable()
+        } label: {
+            // The label itself is the 44 pt target: the style's minimum height alone left a 20 pt hit area.
+            Text("Turn off coach and delete key")
+                .frame(minHeight: Spacing.step10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.strideText)
+        .accessibilityIdentifier("coach.turnOff")
+    }
+
+    private var explanation: some View {
         VStack(alignment: .leading, spacing: Spacing.step5) {
             subjects
             if let facts = model.facts {
@@ -177,17 +221,6 @@ struct CoachContent: View {
                     }
                 }
             }
-            CoachConsentStatus(model: model)
-            Button {
-                model.disable()
-            } label: {
-                // The label itself is the 44 pt target: the style's minimum height alone left a 20 pt hit area.
-                Text("Turn off coach and delete key")
-                    .frame(minHeight: Spacing.step10)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.strideText)
-            .accessibilityIdentifier("coach.turnOff")
         }
     }
 

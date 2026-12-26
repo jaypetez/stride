@@ -43,7 +43,7 @@ import Testing
             MetricTilesRequest(
                 activities: season.activities.map(\.activity), profile: profile, dailyLoads: dailyLoads,
                 wellness: season.wellness, today: today, zone: zone, raceResults: races,
-                intensity: storedSplits ? intensity : []),
+                intensity: storedSplits ? intensity : [], runsOnlyVolume: true),
             plan: plan)
         let streams = Dictionary(
             season.activities.compactMap(\.streams).map { ($0.activityId, $0) },
@@ -161,6 +161,32 @@ import Testing
         // The method does not depend on data.
         #expect(try session.method(of: form) != nil)
         #expect(form.methodsAnchor == "load")
+    }
+
+    /// #1182: a 40 km ride in the week adds nothing to the weekly volume once the app asks for runs only.
+    @Test func aRideIsNotInTheRunsOnlyWeeklyVolume() throws {
+        // Wednesday 9 December 2026, 08:00 UTC, the day before the hub's day.
+        let start: Int64 = 1_796_803_200
+        func activity(_ id: Int64, _ sport: String, _ distanceM: Double) -> RecordedActivity {
+            RecordedActivity(
+                id: id, name: "Morning", sport: sport, startEpochSec: start + id * 7_200, timeZone: "UTC",
+                durationSec: 3_600, movingTimeSec: 3_600, distanceM: distanceM, elevationGainM: nil, avgHr: nil,
+                maxHr: nil, avgSpeedMps: nil, maxSpeedMps: nil, avgCadenceSpm: nil, calories: nil, source: "GARMIN",
+                hasStreams: false, isRaceFlagged: false)
+        }
+        func volume(_ activities: [RecordedActivity], runsOnly: Bool) throws -> Double? {
+            let session = try engine.metricTilesSession(
+                MetricTilesRequest(
+                    activities: activities, profile: RunnerProfile(),
+                    dailyLoads: [StoredDailyLoad(date: "2026-12-09", load: 90, ctl: 2, atl: 12, tsb: -10, acwr: nil)],
+                    wellness: [], today: "2026-12-10", zone: "UTC", runsOnlyVolume: runsOnly))
+            return try session.tiles().tiles.first { $0.id == .weeklyVolume }?.value
+        }
+        let run = activity(1, "RUN", 10_000)
+        let ride = activity(2, "CYCLE", 40_000)
+        #expect(try volume([run, ride], runsOnly: true) == 10)
+        #expect(try volume([run], runsOnly: true) == 10)
+        #expect(try volume([run, ride], runsOnly: false) == 50)
     }
 
     @Test func weeklyVolumeKilometresPrintAsDistance() {

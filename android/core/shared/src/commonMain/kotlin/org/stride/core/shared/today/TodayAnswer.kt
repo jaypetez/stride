@@ -21,6 +21,7 @@ import org.stride.core.science.plan.PAIN_EASE_SHARE
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.easyPaceRange
 import org.stride.core.science.plan.flattenSteps
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.seasonStrip
 import org.stride.core.science.plan.sessionPaces
 import org.stride.core.science.plan.stepAmount
@@ -92,6 +93,8 @@ data class TodaySessionView(
     val isHard: Boolean,
     /** Already done today. */
     val done: Boolean,
+    /** A race of which only a part was run, as a warm-up is ([ran]): while a check-in holds, it is still ahead. */
+    val raceAhead: Boolean = false,
     /** The runner marked it skipped. */
     val skipped: Boolean,
     /** The run it was done as. */
@@ -123,13 +126,15 @@ data class TodayAnswer(
 /**
  * Today's answer from [data]. [progress] is the saved plan's stored progress (what is done already) and [change] what the
  * rules did to today's session, from the readiness screen. [painHeld]: a pain stage saved in the plan covers today.
+ * [saved] is the plan as saved, whose race still has its targets; without it the ones of today's session count.
  */
 fun todayAnswer(
     data: TodayData,
     progress: PlanProgress?,
     change: SessionChange?,
     imperial: Boolean,
-    painHeld: Boolean = false
+    painHeld: Boolean = false,
+    saved: TrainingPlan? = null
 ): TodayAnswer {
     val plan = data.plan
     val changed = change?.takeIf { it.kind in CHANGES }
@@ -141,7 +146,9 @@ fun todayAnswer(
         // The plan's view of another day: it cannot say that the plan leaves today free.
         plan != null && plan.date != data.today -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
 
-        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial, held = data.illness != IllnessKind.NONE || painHeld)
+        plan != null && plan.scheduled -> {
+            planAnswer(plan, progress, changed, imperial, held = data.illness != IllnessKind.NONE || painHeld, saved)
+        }
 
         else -> suggestion(data, changed, imperial)
     }
@@ -218,9 +225,9 @@ fun answerAfterPain(
     return when {
         pain.level == PainLevel.HALT -> TodayAnswer(TodayAnswerKind.HALTED, answer.date, messages = pain.messages)
 
-        answer.kind in SETTLED -> answer
+        answer.kind in SETTLED && session?.raceAhead != true -> answer
 
-        answer.kind == TodayAnswerKind.RACE && pain.level != PainLevel.CLEAR ->
+        (answer.kind == TodayAnswerKind.RACE || session?.raceAhead == true) && pain.level != PainLevel.CLEAR ->
             noRacing(answer.date, session?.title, if (pain.runToday) NO_RACE_ASK_FIRST else advice)
 
         !pain.runToday -> TodayAnswer(
@@ -265,21 +272,32 @@ private fun TodayAnswer.eased(session: TodaySessionView, advice: String, ease: (
 
 private fun WorkoutSuggestion.seconds(): Double = targetDurationSec ?: 0.0
 
+/** Today's sessions of [plan] as the hero shows them. Whether a race was run is asked of the [saved] plan's. */
+private fun todayViews(plan: TodayPlan, progress: PlanProgress?, imperial: Boolean, saved: TrainingPlan?): List<TodaySessionView> {
+    val races = saved?.let(::planSessions).orEmpty()
+        .filter { it.date == plan.date && it.session.type == WorkoutType.RACE }
+        .associate { it.index to it.session }
+    return plan.todaySessions.mapIndexed { i, s ->
+        val entry = progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }
+        val view = sessionView(s, i, entry, imperial)
+        view.copy(raceAhead = view.done && s.type == WorkoutType.RACE && entry?.ran(races[i] ?: s) == false)
+    }
+}
+
 private fun planAnswer(
     plan: TodayPlan,
     progress: PlanProgress?,
     change: SessionChange?,
     imperial: Boolean,
-    held: Boolean
+    held: Boolean,
+    saved: TrainingPlan?
 ): TodayAnswer {
-    val views = plan.todaySessions.mapIndexed { i, s ->
-        sessionView(s, i, progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }, imperial)
-    }
+    val views = todayViews(plan, progress, imperial, saved)
+    fun open(v: TodaySessionView) = (!v.done && !v.skipped) || (held && v.raceAhead)
     // The first session still to run leads; with none left, the last one done, then the last one skipped.
-    val lead = views.firstOrNull { !it.done && !it.skipped } ?: views.lastOrNull { it.done } ?: views.lastOrNull()
+    val lead = views.firstOrNull(::open) ?: views.lastOrNull { it.done } ?: views.lastOrNull()
         ?: return TodayAnswer(TodayAnswerKind.REST, plan.date, change = change)
-    val open = !lead.done && !lead.skipped
-    if (held && open && lead.session.type == WorkoutType.RACE) {
+    if (held && open(lead) && lead.session.type == WorkoutType.RACE) {
         // The plan keeps the race, but nobody races while a check-in holds: the day says so and offers no run.
         // An illness has taken the targets off already, and says why; the saved plan still has them on a day of a pain stage.
         val why = lead.session.rationale.takeIf { it == NO_RACE_FOR_NOW } ?: NO_RACE_ASK_FIRST

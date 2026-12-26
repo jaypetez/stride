@@ -47,10 +47,20 @@ protocol CoachFactsSource: Sendable {
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts?
     /// The facts of one metric's page, or nil when the metric has no value to explain yet.
     func facts(for metric: CoachMetric) async throws -> CoachFacts?
+    /// Set while a check-in stops training: nothing is sent or shown for any subject, only this message.
+    func safetyStop() -> CoachSafetyStop?
+}
+
+/// The safety message that stands in for the coach while a check-in stops training (Android `SafetyStop`).
+struct CoachSafetyStop: Equatable, Sendable {
+    let messages: [String]
+    /// The answer could not be read, so it may have been a warning sign.
+    let unreadable: Bool
 }
 
 extension CoachFactsSource {
     func facts(for metric: CoachMetric) async throws -> CoachFacts? { nil }
+    func safetyStop() -> CoachSafetyStop? { nil }
 }
 
 /// The facts from the on-device store (the demo season or synced Garmin data): the engine builds every value.
@@ -62,6 +72,8 @@ struct StoreCoachFactsSource: CoachFactsSource {
     let clock: StrideClock
     var engine: StrideEngine = .shared
     var units: @Sendable () -> Units = { .metric }
+    /// Where the check-in answer is kept: the plan facts keep to its hold and never name it. Nil ignores it.
+    var checkIns: CheckInStore?
     /// The rows the metric pages read (NAV-033); without it the coach has no metric facts.
     var progress: FitnessSource?
 
@@ -121,9 +133,21 @@ struct StoreCoachFactsSource: CoachFactsSource {
     }
 
     private func planFacts() throws -> String? {
-        guard let saved = try holder.current.savedPlan() else { return nil }
-        let plan = try TrainingPlan(json: saved.planJson)
-        return try engine.coachPlanFacts(plan: plan, today: clock.today, units: units())
+        let store = holder.current
+        guard let saved = try store.savedPlan() else { return nil }
+        let progress = try engine.planProgress(planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
+        return try engine.heldCoachPlanFacts(
+            try TrainingPlan(json: saved.planJson), progress: progress, checkIn: checkIns?.text(store.mode),
+            today: clock.today, units: units())
+    }
+
+    /// The engine's own words for a stop, or the request to check in again when the answer cannot be read.
+    func safetyStop() -> CoachSafetyStop? {
+        let mode = holder.current.mode
+        guard let checkIns, case let state = checkIns.state(mode, clock: clock), state.stopped else { return nil }
+        if state.unreadable { return CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true) }
+        let reasons = engine.checkInWithoutPlan(checkIns.text(mode), today: clock.today).reasons
+        return CoachSafetyStop(messages: reasons, unreadable: false)
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {
@@ -148,7 +172,13 @@ private struct EngineMetrics: Encodable {
     init(_ row: ActivityMetricsRecord) {
         activityId = row.activityId
         load = row.load
-        loadMethod = row.loadMethod
+        // The store's word in the engine's spelling, as Android's `ActivityMetricsEntity.toModel()` reads it.
+        loadMethod =
+            switch row.loadMethod {
+            case "rtss": "RTSS"
+            case "trimp": "TRIMP"
+            default: "DURATION"
+            }
         ngpMps = row.ngpMps
         intensityFactor = row.intensityFactor
         trimp = row.trimp

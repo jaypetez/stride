@@ -3,7 +3,8 @@ import StrideEngine
 import Testing
 
 /// The morning report (MVP-027): the synced demo season through `todaySession` and `morningReport(imperial:)`
-/// reproduces morning-report.json, the report core:shared builds from the same rows (sleep in and not, plan and not).
+/// reproduces morning-report.json, the report core:shared builds from the same rows (sleep in and not, plan and
+/// not, and race day with a fever).
 @Suite struct MorningReportBridgeTests {
     let engine = StrideEngine.shared
 
@@ -18,11 +19,12 @@ import Testing
         let loads = try #require(output["dailyLoads"] as? [[String: Any]])
         let raceRows = try #require(output["raceResults"] as? [[String: Any]])
         let progressRows = try #require(output["planProgress"] as? [[String: Any]])
-        let season = try engine.demoSeason(today: today)
+        let season = try engine.demoSeason(today: try #require(sync.string("today")))
         let sleepArrived = try #require(c.string("sleep")) == "arrived"
 
         var inputs = TodayInputs(
             today: today, now: try #require(c.string("now")), zone: try #require(c.string("zone")))
+        inputs.checkIn = c.string("checkIn")
         inputs.activities = season.activities.map(\.activity)
         inputs.loads = try metrics.map { row in
             TodayActivityLoad(
@@ -71,7 +73,7 @@ import Testing
                     ]
                 }
             ])
-        #expect(checked == 3)
+        #expect(checked == 5)
     }
 
     @Test func anEmptyDatabaseHasNoSleepYet() throws {

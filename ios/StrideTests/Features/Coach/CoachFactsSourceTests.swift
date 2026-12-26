@@ -30,9 +30,9 @@ struct CoachFactsSourceTests {
             hasStreams: false, isRaceFlagged: false)
     }
 
-    private static func metrics(_ id: Int64) -> ActivityMetricsRecord {
+    private static func metrics(_ id: Int64, loadMethod: String = "rtss") -> ActivityMetricsRecord {
         ActivityMetricsRecord(
-            activityId: id, load: 68.43, loadMethod: "RTSS", ngpMps: 3.36, intensityFactor: 0.8312, trimp: 101.2,
+            activityId: id, load: 68.43, loadMethod: loadMethod, ngpMps: 3.36, intensityFactor: 0.8312, trimp: 101.2,
             hrZoneSeconds: "120.0,1500.0,1080.0,300.0,0.0", efficiencyFactor: 1.3219, decouplingPct: 3.84,
             vdot: 48.27, engineVersion: 1, anchorsHash: "test")
     }
@@ -47,6 +47,15 @@ struct CoachFactsSourceTests {
         #expect(facts.lines == (try StrideEngine.shared.coachFactLines(factsJson: facts.json)))
         #expect(try await source.facts(for: .activity, activityId: 2) == nil)
         #expect(try await source.facts(for: .activity, activityId: nil) == nil)
+    }
+
+    @Test(
+        "Every load method a sync stores can be explained",
+        arguments: [("rtss", "rTSS (pace)"), ("trimp", "TRIMP (heart rate)"), ("duration", "Duration estimate")])
+    func storedLoadMethods(stored: String, label: String) async throws {
+        let source = try source(rows: [Self.run(1, day: "2026-11-02"), Self.metrics(1, loadMethod: stored)])
+        let facts = try #require(try await source.facts(for: .activity, activityId: 1))
+        #expect(facts.json.contains("\"load_method\":\"\(label)\""))
     }
 
     @Test("The trend from the daily loads and this and last week's runs")

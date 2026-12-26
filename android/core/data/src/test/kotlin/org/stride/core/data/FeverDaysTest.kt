@@ -24,7 +24,6 @@ import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.checkInNote
-import org.stride.core.data.plan.inHold
 import org.stride.core.data.plan.planInHold
 import org.stride.core.data.plan.toAdapt
 import org.stride.core.data.sync.RoomMorningReportSource
@@ -50,6 +49,7 @@ import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.checkInHold
+import org.stride.core.shared.today.inHold
 
 /**
  * A fever over the same hard day, answered so that the day is in turn its last rest day, its first and last easy day and

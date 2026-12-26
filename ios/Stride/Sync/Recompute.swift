@@ -2,8 +2,15 @@ import Foundation
 import StrideEngine
 
 extension StrideClock {
-    /// The current instant as ISO-8601 (`2026-12-10T12:00:00Z`): races' `detectedAt`, matches' `matchedAt`.
+    /// The current instant as ISO-8601 in UTC (`2026-12-10T12:00:00Z`), for values that are only timestamps.
     var nowISO: String { now.formatted(Date.ISO8601FormatStyle()) }
+
+    /// The current instant as ISO-8601 in ``zone`` (`2026-12-10T22:00:00-08:00`; `Z` in UTC; Android `nowLocalIso`).
+    /// The engine reads the day as its first ten characters, which in UTC is tomorrow on an evening in America and
+    /// yesterday on a morning in New Zealand (#1181).
+    var nowLocalISO: String {
+        now.formatted(Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: zone))
+    }
 }
 
 /// Recomputes per-activity metrics, the daily load / PMC / ACWR series, best efforts and races after data changes,
@@ -36,7 +43,7 @@ struct MetricsRecomputer: Sendable {
             MetricsPassRequest(
                 activities: rows.map(RecordedActivity.init), profile: preferences.profile,
                 stored: try store.storedMetricsRefs(), changedActivityIds: changed.map { $0.sorted() }, fromDate: from,
-                today: clock.today, now: clock.nowISO, zone: clock.zone.identifier))
+                today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier))
         let withStreams = Set(rows.filter(\.hasStreams).map(\.id))
         // One activity's streams at a time, so a full rebuild never holds every stream in memory.
         let computed = try session.toComputeIds.map { id in
@@ -78,7 +85,7 @@ struct PlanProgressRefresher: Sendable {
         }
         let stored = try store.planProgress(planId: saved.planId)
         let matched = try matcher.match(
-            entries: stored.entries, overrides: stored.overrides, asOf: clock.nowISO, extra: extra)
+            entries: stored.entries, overrides: stored.overrides, asOf: clock.nowLocalISO, extra: extra)
         let next = ProgressRows(
             entries: matched.entries, overrides: matched.overrides.sorted { $0.sessionKey < $1.sessionKey })
         if next != stored {
