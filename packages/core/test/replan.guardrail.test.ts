@@ -287,7 +287,7 @@ describe('replan guardrail: the first four weeks after missed training', () => {
   );
 
   // The plan the athlete ends up with, whether the re-plan was refused or not.
-  it.each(grid)('%s, %s', { timeout: 30_000 }, (runner, distance) => {
+  it.each(grid)('%s, %s', (runner, distance) => {
     const vdot = { vdot: 45, source: 'race' as const };
     let breaks = 0;
     for (const km of [15, 35, 70]) {
