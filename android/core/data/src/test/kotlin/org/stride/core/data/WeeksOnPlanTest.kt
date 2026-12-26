@@ -365,7 +365,7 @@ class WeeksOnPlanTest {
     }
 
     /** A run on each day [on] accepts, counted from the first session, synced daily: each gap is a break Stride eases the plan for. */
-    private suspend fun TestEnv.runSeldom(on: (Long) -> Boolean) {
+    private suspend fun TestEnv.runSeldom(atMost: Int = 1, on: (Long) -> Boolean) {
         clock.instant = PLAN_CREATED_AT
         val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest.build(16))).plan
         val run = planRuns(plan, LocalDate.parse("2026-11-09")).first()
@@ -383,7 +383,7 @@ class WeeksOnPlanTest {
             adaptation.afterSync()
             totals += weeks()?.total ?: 0
         }
-        assertTrue(totals.max() <= 1, "the count climbed: ${weeks()}")
+        assertTrue(totals.max() <= atMost, "the count climbed: ${weeks()}")
     }
 
     @Test
@@ -395,8 +395,12 @@ class WeeksOnPlanTest {
     @Test
     fun oneRunEveryTwoWeeksDoesNotMakeTheCountClimb() = test { runSeldom { it % 14 == 0L } }
 
+    /**
+     * Known and accepted (#1206): the return from twelve days off is all but empty, so the two runs are what the plan still
+     * asks for in their week. Those weeks count, 7 of 16; the weeks without a run never do.
+     */
     @Test
-    fun twoRunsEverySecondWeekDoNotMakeTheCountClimb() = test { runSeldom { it % 14 < 2 } }
+    fun twoRunsEverySecondWeekCountAtMostEverySecondWeek() = test { runSeldom(atMost = 7) { it % 14 < 2 } }
 
     /** Every session of the plan as it is that day, but one midweek each week, synced daily for 12 weeks. */
     private suspend fun TestEnv.leaveOutOneMidweek(runDays: Int) {
