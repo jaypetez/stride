@@ -83,6 +83,9 @@ export interface VdotHistoryInput extends ResolveVdotInput {
 
 export type VdotEvidenceKind = 'start' | 'race' | 'time_trial' | 'checkpoint' | 'break';
 
+/** The note of a `start` that is a profile value dated inside the window, not one carried into it. */
+export const PROFILE_SET_NOTE = 'Set in the profile.';
+
 /** One piece of evidence behind a step. */
 export interface VdotEvidence {
   kind: VdotEvidenceKind;
@@ -428,7 +431,7 @@ export function vdotHistory(input: VdotHistoryInput): VdotHistory {
         sourceRef: 'profile',
         goalTimeSec: goalTime(vdot, goalIn?.distanceM),
         evidence: [
-          { kind: 'start', ref: 'profile', date, vdot, used: true, note: 'Set in the profile.' },
+          { kind: 'start', ref: 'profile', date, vdot, used: true, note: PROFILE_SET_NOTE },
         ],
       });
       continue;

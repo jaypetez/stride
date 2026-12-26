@@ -1,4 +1,4 @@
-import type { VdotEvidence, VdotHistory } from '@stride/core/science';
+import { PROFILE_SET_NOTE, type VdotEvidence, type VdotHistory } from '@stride/core/science';
 import {
   Area,
   CartesianGrid,
@@ -63,8 +63,12 @@ const KIND_LABEL: Record<VdotEvidence['kind'], string> = {
   break: 'Training break',
 };
 
+/** A profile VDOT dated inside the window: set that day, not carried in. */
+const setInProfile = (e: VdotEvidence) => e.kind === 'start' && e.note === PROFILE_SET_NOTE;
+
 /** One readable phrase per evidence item (core's numbers, formatted). */
 export function describeEvidence(e: VdotEvidence): string {
+  if (setInProfile(e)) return 'Set in the profile';
   if (e.kind === 'start') return `Carried in from the ${e.ref.replace('_', ' ')}`;
   if (e.kind === 'break') return `${e.gapDays}-day break (× ${e.factor})`;
   if (e.kind === 'checkpoint') return `Checkpoint: ${e.note}`;
@@ -82,7 +86,7 @@ function VdotTooltip({ active, payload, goalLabel }: TipProps & { goalLabel: str
   if (p.evidence) {
     rows.push({
       key: 'ev',
-      label: KIND_LABEL[p.evidence.kind],
+      label: setInProfile(p.evidence) ? 'Profile' : KIND_LABEL[p.evidence.kind],
       value: describeEvidence(p.evidence),
     });
   }

@@ -74,6 +74,7 @@ rules below (PLAN-023, PLAN-024) and the plan is marked
   then the default baseline (25% of the starting week).
 - **Availability:** your run days, long-run day, quality days and unavailable
   days (`--run-days`, `--long-run-day`, or `preferences` on the API and MCP).
+  Unavailable days are rest, with one exception in [race week](#taper).
 - **Goal time:** sets the race-day pace, and a marathon's goal VDOT.
 
 Plans saved before PLAN-026 still load, render and track progress. Also live:
