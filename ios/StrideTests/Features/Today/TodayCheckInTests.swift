@@ -142,7 +142,8 @@ struct TodayCheckInTests {
         let report = try Self.report(fixture, checkIns)
         let sessions = try #require(report.plan?.sessions)
         #expect(!sessions.isEmpty)
-        #expect(TodayText.planLine(sessions, phase: report.checkIn?.phase).hasPrefix("Already run today: "))
+        let line = TodayText.planLine(sessions, phase: report.checkIn?.phase)
+        #expect(line.hasPrefix("Already run today: "))
         #expect(TodayText.planLine(sessions, phase: nil).hasPrefix("Today: "))
         #expect(TodayText.planLine([], phase: .rest) == "Today: rest")
     }
