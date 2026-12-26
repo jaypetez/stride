@@ -1077,6 +1077,8 @@ private class JoinEaser(
  * enough, quality goes easy and shrinks too. Mirrors replan.ts#easeTaper.
  */
 private fun easeTaper(season: TrainingPlan): TrainingPlan {
+    // Nothing was rebuilt after the last week.
+    if (season.weeks.isEmpty()) return season
     val distance = RaceDistanceOrMetres.Metres(resolveRaceDistanceM(season.goal))
     val t = taperSummaryOf(season.weeks, TaperSummaryOptions(distance, season.weeks.size))
     val first = t.weeks.firstOrNull()

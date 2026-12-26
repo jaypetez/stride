@@ -1083,6 +1083,8 @@ function easeJoin(
  * not enough, quality goes easy and shrinks too.
  */
 function easeTaper(season: TrainingPlan): TrainingPlan {
+  // Nothing was rebuilt after the last week.
+  if (season.weeks.length === 0) return season;
   const t = taperSummaryOf(season.weeks, {
     distance: resolveRaceDistanceM(season.goal),
     blockWeeks: season.weeks.length,

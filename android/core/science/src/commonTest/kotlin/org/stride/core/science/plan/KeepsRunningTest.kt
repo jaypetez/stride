@@ -6,6 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
@@ -30,11 +31,19 @@ class KeepsRunningTest {
     private val goals = listOf(RaceDistance.FIVE_K to 5000.0, RaceDistance.TEN_K to 10_000.0) +
         listOf(RaceDistance.HALF to 21_097.5, RaceDistance.MARATHON to 42_195.0)
 
-    private fun planFor(distance: RaceDistance, weeks: Int, km: Double, runDays: Int): TrainingPlan? {
+    @Suppress("LongParameterList") // the scene, named at the calls that differ
+    private fun planFor(
+        distance: RaceDistance,
+        weeks: Int,
+        km: Double,
+        runDays: Int,
+        extra: Int = 0,
+        at: Double = 48.0
+    ): TrainingPlan? {
         val history = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
-        val vdot = GivenVdot(48.0, VdotSource.RACE)
+        val vdot = GivenVdot(at, VdotSource.RACE)
         val inputs = DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(D_START, -1), currentVdot = vdot)
-        val date = DateKeys.addDays(D_START, weeks * 7 - 1)
+        val date = DateKeys.addDays(D_START, weeks * 7 - 1 + extra)
         val goal = RaceGoal(distance, name = "race", date = date, preferences = PlanPreferences(runDaysPerWeek = runDays))
         val params = AthletePlanParams(goal = goal, startDate = D_START, weeks = weeks, asOf = D_START, planId = "p")
         return runCatching { buildAthletePlan(danielsPlanInputs(inputs), params).result.plan }.getOrNull()
@@ -131,5 +140,38 @@ class KeepsRunningTest {
         fun saturday(p: TrainingPlan) = running(p, c.asOf).getValue("2026-05-16").first
         assertTrue(saturday(plan) > 0)
         assertEquals(0.0, saturday(assertNotNull(c.edit(PlanEditRequest.Days(unavailableDays = listOf(6)), 48.0))))
+    }
+
+    /** [c] without the runs of the [off] days that ended [back] days before the re-plan. */
+    private fun without(c: Case, off: Int, back: Int): DisruptionLived {
+        fun lost(d: String) = d >= DateKeys.addDays(c.asOf, -back - off) && d < DateKeys.addDays(c.asOf, -back)
+        val entries = c.lived.progress.entries.map {
+            if (lost(it.date)) it.copy(status = PlanSessionStatus.MISSED, activityId = null, actualDistanceM = null) else it
+        }
+        return c.lived.copy(runs = c.lived.runs.filterNot { lost(it.date) }, progress = c.lived.progress.copy(entries = entries))
+    }
+
+    private fun answered(c: Case, lived: DisruptionLived) {
+        val vdot = GivenVdot(41.0, VdotSource.RACE)
+        val opts = PlanEditOptions(c.asOf, AthleteProfile(), lived.runs, vdot)
+        // Any exception but the refusal fails the test.
+        for (later in listOf(0, 1, 3)) {
+            editPlan(c.plan, lived.progress, PlanEditRequest.Goal(date = DateKeys.addDays(c.race, later)), opts)
+        }
+        try {
+            replan(c.plan, lived.progress, ReplanOptions(c.asOf, AthleteProfile(), lived.runs, currentVdot = vdot))
+        } catch (e: ReplanException) {
+            assertTrue(e.message.orEmpty().isNotEmpty())
+        }
+    }
+
+    @Test
+    fun everyRePlanAndEditAfterABreakIsAPlanOrARefusal() {
+        for ((distance, _) in goals) {
+            val plan = assertNotNull(planFor(distance, 16, 25.0, 3, extra = 1, at = 41.0))
+            for (c in listOf(1, 2, 4, 6, 8).map { Case(plan, 25.0, it) }) {
+                for ((off, back) in listOf(14 to 4, 28 to 1)) answered(c, without(c, off, back))
+            }
+        }
     }
 }

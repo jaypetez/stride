@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest';
 import {
   acceptedFindings,
   applyCheckpoint,
+  buildAthletePlan,
   type CheckpointEvaluation,
+  danielsPlanInputs,
   editPlan,
   isQualitySession,
   neverAddsLoad,
@@ -22,6 +24,7 @@ import {
   painLevel,
   planDayDate,
   RACE_CORRECTION_MAX_DAYS,
+  ReplanError,
   replan,
   resolveRaceDistanceM,
   TUNE_UP_FINAL_DAYS,
@@ -32,6 +35,7 @@ import { addDays, daysBetween, easyDaysAfterRace, isoWeekday } from '../src/scie
 import {
   buildPlan,
   GOALS,
+  history,
   type Lived,
   live,
   onlyShare,
@@ -664,6 +668,88 @@ describe('a re-plan close to the race', () => {
     const later = [...dayMap(next)].filter(([d]) => d > asOf && isoWeekday(d) === 6);
     expect(later.map(([, d]) => work(d)[0])).toEqual(later.map(() => 0));
     checkStorable(s, next, undefined, plan);
+  });
+
+  /** `goal` over `weeks` weeks and `extra` days, for a runner on `km` a week. */
+  const planOf = (
+    goal: (typeof GOALS)[number],
+    weeks: number,
+    extra: number,
+    km: number,
+    vdot: number,
+    preferences: PlanPreferences,
+  ) =>
+    buildAthletePlan(
+      danielsPlanInputs({
+        profile: PROFILE,
+        runs: history(km),
+        asOf: addDays(START, -1),
+        currentVdot: { vdot, source: 'race' },
+      }),
+      {
+        goal: { ...goal, date: addDays(START, weeks * 7 - 1 + extra), preferences },
+        startDate: START,
+        weeks,
+        asOf: START,
+        planId: 'p',
+      },
+    ).result.plan;
+
+  /** `lived` without the runs of the `off` days that ended `back` days before `asOf`. */
+  const without = (lived: Lived, asOf: string, off: number, back: number): Lived => {
+    const lost = (d: string) => d >= addDays(asOf, -back - off) && d < addDays(asOf, -back);
+    const entries = lived.progress.entries.map((e) =>
+      lost(e.date)
+        ? ({
+            key: e.key,
+            date: e.date,
+            index: e.index,
+            status: 'missed',
+            source: 'matcher',
+          } as const)
+        : e,
+    );
+    return {
+      ...lived,
+      runs: lived.runs.filter((r) => !lost(r.date)),
+      progress: { ...lived.progress, entries },
+    };
+  };
+
+  it('answers every re-plan and edit after a break with a plan or a refusal', {
+    timeout: 60_000,
+  }, () => {
+    let n = 0;
+    for (const goal of GOALS) {
+      for (const [weeks, km, days, vdot] of [
+        [16, 25, 3, 41],
+        [8, 40, 5, 48],
+      ] as const) {
+        const plan = planOf(goal, weeks, 1, km, vdot, prefs(days));
+        const date = plan.goal.date as string;
+        for (const left of [1, 2, 4, 6, 8]) {
+          for (const [off, back] of [
+            [14, 4],
+            [28, 1],
+          ] as const) {
+            const asOf = addDays(date, -left);
+            const lived = without(live(plan, km, asOf, 0), asOf, off, back);
+            const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+            for (const later of [0, 1, 3]) {
+              const q: PlanEditRequest = { kind: 'goal', date: addDays(date, later) };
+              expect(() => editPlan(plan, lived.progress, q, optsOf(s, vdot))).not.toThrow();
+              n++;
+            }
+            try {
+              replan(plan, lived.progress, optsOf(s, vdot));
+            } catch (e) {
+              expect(e).toBeInstanceOf(ReplanError);
+            }
+          }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(200);
   });
 
   it('keeps the threshold session as it was when nothing about the runner changed', () => {
