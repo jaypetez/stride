@@ -291,8 +291,11 @@ class OneBreakOnceTest {
         }
     }
 
-    /** The first day after the whole return from [gap]. */
-    private fun returned(gap: TrainingGap): String = DateKeys.addDays(gap.lastDay!!, gapReturnDays(gap.days) + 1)
+    /** The easy-only days after [off] days off. */
+    private fun easyDays(off: Int): Int = if (off < 7) 2 else gapReturnDays(off)
+
+    /** The first day after the easy-only days that follow [gap]. */
+    private fun returned(gap: TrainingGap): String = DateKeys.addDays(gap.lastDay!!, easyDays(gap.days) + 1)
 
     /** A raise rebuilds the plan: it comes the day after the return is over, and the result that earned it is not lost. */
     @Test
@@ -300,7 +303,7 @@ class OneBreakOnceTest {
         for (off in listOf(3, 6, 7, 10, 13)) {
             val back = DateKeys.addDays(BREAK, off)
             val trial = VdotTimeTrial("tt", back, 5000.0, 1130.0)
-            val pattern = "x".repeat(off) + "R".repeat(gapReturnDays(off) + 3)
+            val pattern = "x".repeat(off) + "R".repeat(easyDays(off) + 3)
             val plain = live(pattern).saves.single()
             val lived = live(pattern, trials = listOf(trial))
             val eased = lived.saves.single()
@@ -314,6 +317,13 @@ class OneBreakOnceTest {
             val now = PlanAdapt.replanNow(waiting.last, waiting.inputs, null, waiting.today)
             assertNull(assertIs<ManualReplan.Replanned>(now, pattern).next.plan.checkpoints, pattern)
         }
+    }
+
+    /** The same days missed every week are a gap every week: a result still counts, on the Monday after it. */
+    @Test
+    fun aGapEveryWeekStillGetsARaise() {
+        val trial = VdotTimeTrial("tt", DateKeys.addDays(BREAK, 5), 5000.0, 1130.0)
+        assertEquals(DateKeys.addDays(BREAK, 7), live("RRxxxRx".repeat(3), trials = listOf(trial)).raises.firstOrNull()?.date)
     }
 
     /** Any mix of rest, rides and runs, with a time trial or without: no raise falls into a break or the return from it. */

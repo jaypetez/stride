@@ -486,13 +486,35 @@ describe('stored checkpoints (sync and --replan)', () => {
     expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
   });
 
+  it('a runner who misses Wednesday to Friday every week still gets a raise', async () => {
+    const plan = makePlan();
+    // A Saturday; on Monday the easy-only days after that week's gap are over.
+    const trial = addDays(START, 26);
+    const asOf = addDays(START, 28);
+    const since = planSessions(plan)
+      .filter((s) => s.date <= asOf && s.date !== trial && ![3, 4, 5].includes(isoWeekday(s.date)))
+      .map((s) => ({
+        date: s.date,
+        distanceM: s.session.targetDistanceM ?? 5000,
+        sportType: 'run' as const,
+      }));
+    const store = new LocalStore(dir);
+    const run = { date: trial, distanceM: 5000, sportType: 'run' as const };
+    await seed(store, plan, START, 40, [...since, run]);
+    await store.upsertTimeTrial({ id: 'tt1', date: trial, distanceM: 5000, timeSec: 1130 });
+    expect(await checkpointStoredPlan(store, `${asOf}T20:00:00Z`)).toMatchObject({
+      applied: true,
+      checkpoint: { action: 'raise', source: 'time_trial', sourceRef: 'tt1' },
+    });
+  });
+
   it.each([4, 9])('a raise waits for the return from %i days off, then comes', async (atLeast) => {
     const plan = makePlan();
     const sessions = planSessions(plan);
     // Back on a day with a session: a run on another day could stand in for one that was missed.
     const back = sessions.find((s) => s.date >= addDays(START, 14 + atLeast))?.date as string;
     const off = daysBetween(START, back) - 14;
-    const days = gapReturnDays(off);
+    const days = off < 7 ? 2 : gapReturnDays(off);
     const at = async (day: number) => {
       const store = new LocalStore(path.join(dir, `${off}-${day}`));
       const asOf = addDays(back, day);

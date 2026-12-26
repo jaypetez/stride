@@ -86,11 +86,13 @@ fun detectRunningGap(
 }
 
 /**
- * True while the return from a break of 3 days or more is not over ([gapReturnDays]), or the break itself is not: a VDOT
- * raise rebuilds the rest of the plan, so it waits until the easier days are done. Nothing is dropped, a raise is worked
- * out again at the next sync. The whole plan is looked at, not only [GAP_LOOKBACK_DAYS] days: the return from a very long
- * break is longer than that. [runningLoads] are the days with a run, [saved] the breaks the plan was already eased for (a
- * run that synced late may have hidden one since). Mirrors disruptions.ts#raiseWaitsForReturn.
+ * True while the easy-only days after a break of 3 days or more ([heldAfterGap]) are not over, or the break itself is
+ * not. After 3-6 days off those are 2 days, not the whole lighter week: a runner who misses the same days every week
+ * would never get a raise, not even from a race. A VDOT raise rebuilds the rest of the plan, so it waits until the
+ * easier days are done. Nothing is dropped, a raise is worked out again at the next sync. The whole plan is looked at,
+ * not only [GAP_LOOKBACK_DAYS] days: the return from a very long break is longer than that. [runningLoads] are the days
+ * with a run, [saved] the breaks the plan was already eased for (a run that synced late may have hidden one since).
+ * Mirrors disruptions.ts#raiseWaitsForReturn.
  */
 fun raiseWaitsForReturn(
     progress: PlanProgress?,
@@ -99,8 +101,7 @@ fun raiseWaitsForReturn(
     saved: List<TrainingGap> = emptyList()
 ): Boolean {
     val today = DateKeys.toDateKey(asOf)
-    val eased = saved.filter { gap -> gap.lastDay?.let { DateKeys.daysBetween(it, today) <= gapReturnDays(gap.days) } == true }
-    return (relevantGaps(progress, runningLoads, today, since = "") + eased).any { it.days > GAP_CARRY_ON_MAX_DAYS }
+    return (relevantGaps(progress, runningLoads, today, since = "") + saved).mapNotNull(::heldAfterGap).any { it.to >= today }
 }
 
 /**
