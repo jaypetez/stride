@@ -3,9 +3,9 @@ package org.stride.core.shared.coach
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
-import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.coach.describesInjury
 import org.stride.core.science.coach.detectRedFlags
+import org.stride.core.science.coach.illnessMentioned
 import org.stride.core.science.coach.shouldHalt
 
 /**
@@ -48,7 +48,8 @@ fun screenChatText(text: String): ChatScreen {
     val flags = detectRedFlags(RedFlagInput(text = text))
     val messages = flags.map { it.message }
     if (shouldHalt(flags)) return ChatScreen(ChatScreening.HALT, CheckInSymptom.CARDIAC, messages)
-    return when (classifyIllness(text)) {
+    // Also "no fever": a question that names an illness is not sent, whether or not the runner has it.
+    return when (illnessMentioned(text)) {
         IllnessKind.CARDIAC -> ChatScreen(ChatScreening.HALT, CheckInSymptom.CARDIAC, messages)
 
         IllnessKind.SYSTEMIC -> ChatScreen(ChatScreening.ILLNESS, CheckInSymptom.SYSTEMIC, messages)

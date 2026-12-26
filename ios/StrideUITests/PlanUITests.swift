@@ -25,24 +25,11 @@ final class PlanUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    @MainActor
-    private func openPlan(in app: XCUIApplication) {
-        let tab = app.tabBars.buttons["Plan"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = element("nav.plan", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Plan")
-            row.tap()
-        }
-        XCTAssertTrue(element("screen.plan", in: app).waitForExistence(timeout: Self.timeout))
-    }
-
     /// The demo database keeps a plan between launches on the same day: delete it so the form shows. The form is
     /// known by its plan-type picker, the plan by its summary sentence.
     @MainActor
     private func showForm(in app: XCUIApplication) {
-        openPlan(in: app)
+        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let form = element("plan.kind", in: app)
         let content = element("plan.summary", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
