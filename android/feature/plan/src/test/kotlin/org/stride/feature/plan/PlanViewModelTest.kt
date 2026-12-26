@@ -48,7 +48,7 @@ class PlanViewModelTest {
         return item
     }
 
-    private fun DemoDataFixture.viewModel() = planViewModel()
+    private fun DemoDataFixture.viewModel() = main.closing(planViewModel())
 
     @Test
     fun todayInsideThePlanIsTheCurrentWeek() = runTest {
@@ -212,7 +212,7 @@ class PlanViewModelTest {
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         val (flaky, _) = fx.flakyPrefs(failures = 1)
-        val vm = fx.planViewModel(prefs = flaky)
+        val vm = main.closing(fx.planViewModel(prefs = flaky))
         vm.uiState.test {
             awaitWhere { it.loadFailed }
             vm.retry()

@@ -44,7 +44,7 @@ class ActivitiesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val total = fx.activities.observeActivities().first().size
-        fx.listViewModel().uiState.test {
+        main.closing(fx.listViewModel()).uiState.test {
             val state = awaitWhere { !it.isLoading }
             val flat = state.months.flatMap { it.activities }
             assertEquals(total, flat.size)
@@ -61,7 +61,7 @@ class ActivitiesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val run = fx.activities.observeActivities().first().first { it.activity.hasStreams && it.activity.sport.isRun }
-        fx.detailViewModel(run.activity.id).uiState.test {
+        main.closing(fx.detailViewModel(run.activity.id)).uiState.test {
             val state = awaitWhere { !it.isLoading }
             val detail = assertNotNull(state.detail)
             assertEquals(run.activity.id, detail.activity.id)
@@ -89,14 +89,14 @@ class ActivitiesViewModelTest {
         fx.holder.db.routeDao().upsert(stored.toEntity())
         // Demo mode stores MAP-004's synthetic route for every outdoor run; drop one to stand in for a run without GPS.
         fx.holder.db.routeDao().delete(withoutGps)
-        fx.detailViewModel(withGps).uiState.test {
+        main.closing(fx.detailViewModel(withGps)).uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertEquals(stored, assertNotNull(state.detail).route)
             val route = assertNotNull(state.route)
             assertEquals(pointCount, route.points.size)
             cancelAndIgnoreRemainingEvents()
         }
-        fx.detailViewModel(withoutGps).uiState.test {
+        main.closing(fx.detailViewModel(withoutGps)).uiState.test {
             assertNull(awaitWhere { !it.isLoading }.route)
             cancelAndIgnoreRemainingEvents()
         }
@@ -118,7 +118,7 @@ class ActivitiesViewModelTest {
         fx.holder.db.routeDao().upsert(ActivityRoute(short, shortLine, null, null).toEntity())
         val full = assertNotNull(Polyline.route(DEMO_ROUTE_POLYLINE))
 
-        fx.detailViewModel(long).uiState.test {
+        main.closing(fx.detailViewModel(long)).uiState.test {
             assertEquals(full, awaitWhere { !it.isLoading }.route, "Off draws the whole route")
             fx.prefs.setRouteTrimM(500)
             val trimmed = awaitWhere { it.route != full }
@@ -127,7 +127,7 @@ class ActivitiesViewModelTest {
             assertEquals(stored, assertNotNull(trimmed.detail).route, "the stored route is untouched")
             cancelAndIgnoreRemainingEvents()
         }
-        fx.detailViewModel(short).uiState.test {
+        main.closing(fx.detailViewModel(short)).uiState.test {
             assertNull(awaitWhere { !it.isLoading }.route, "shorter than twice the trim: no map")
             fx.prefs.setRouteTrimM(0)
             assertNotNull(awaitWhere { it.route != null }.route)
@@ -141,7 +141,7 @@ class ActivitiesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = fx.listViewModel(flaky)
+        val vm = main.closing(fx.listViewModel(flaky))
         vm.uiState.test {
             assertTrue(awaitWhere { it.loadFailed }.months.isEmpty())
             vm.retry()
@@ -156,7 +156,7 @@ class ActivitiesViewModelTest {
         fx.loadDemo()
         val run = fx.activities.observeActivities().first().first()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = fx.detailViewModel(run.activity.id, flaky)
+        val vm = main.closing(fx.detailViewModel(run.activity.id, flaky))
         vm.uiState.test {
             assertNull(awaitWhere { it.loadFailed }.detail)
             vm.retry()
@@ -168,7 +168,7 @@ class ActivitiesViewModelTest {
     @Test
     fun unknownActivityIsNotFound() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        fx.detailViewModel(424_242L).uiState.test {
+        main.closing(fx.detailViewModel(424_242L)).uiState.test {
             assertNull(awaitWhere { !it.isLoading }.detail)
             cancelAndIgnoreRemainingEvents()
         }

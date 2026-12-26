@@ -1,7 +1,5 @@
 package org.stride.app
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -12,9 +10,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -76,6 +72,7 @@ import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.testing.closeAndJoin
 import org.stride.feature.coach.ChatHold
 import org.stride.feature.coach.RepositoryChatFactsSource
 import org.stride.feature.coach.RepositoryCoachFactsSource
@@ -192,7 +189,7 @@ class CheckInSurfacesTest {
             return try {
                 vm.uiState.first { it.screen !is SessionScreenState.Waiting && it.screen != null }.screen
             } finally {
-                vm.close()
+                vm.closeAndJoin()
             }
         }
 
@@ -242,12 +239,6 @@ class CheckInSurfacesTest {
 
         private suspend fun planTab(): List<String> = planDay()?.sessions.orEmpty().map { it.type }.runs()
 
-        /**
-         * Ends a view model as leaving its screen does, and waits until it has. It follows the date for as long as it lives, and
-         * a query of its that is still answering when [MainDispatcherRule] resets `Dispatchers.Main` fails this test and hangs the next one.
-         */
-        private suspend fun ViewModel.close() = viewModelScope.coroutineContext.job.cancelAndJoin()
-
         /** Today on the Plan tab; null while it shows no plan. */
         private suspend fun planDay(): PlanWeekDay? {
             val vm = PlanViewModel(plans, editing, progress, fx.prefs, fx.clock, PlanCalendarExporter(fx.context, d), adaptation)
@@ -255,7 +246,7 @@ class CheckInSurfacesTest {
                 val state = vm.uiState.first { !it.isLoading }
                 if (state.paused) null else state.weeks.flatMap { it.days }.firstOrNull { it.date == date }
             } finally {
-                vm.close()
+                vm.closeAndJoin()
             }
         }
 
@@ -324,7 +315,7 @@ class CheckInSurfacesTest {
             val tab = try {
                 vm.uiState.first { !it.isLoading }.weeks.flatMap { it.days }
             } finally {
-                vm.close()
+                vm.closeAndJoin()
             }
             val shown = strip.map { it.date }
             return strip.filter { it.isHard }.map { it.date } to

@@ -1,7 +1,6 @@
 package org.stride.feature.coach
 
 import android.content.Context
-import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -13,10 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -57,6 +54,7 @@ import org.stride.core.shared.race.RaceConditions
 import org.stride.core.shared.race.TimeTrialEntry
 import org.stride.core.shared.race.TimeTrialOutcome
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.testing.closeAndJoin
 
 /** Both coach paths against the screens they talk about, over the real repositories: VDOT, readiness, holds and plan changes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -457,7 +455,7 @@ class CoachAgreementTest {
                 assertNull(preview.take(), "offered once")
             } finally {
                 // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
-                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+                vm.closeAndJoin()
             }
         }
     }
@@ -502,7 +500,7 @@ class CoachAgreementTest {
                 assertFalse(wrong in turn.answer)
             } finally {
                 // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
-                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+                vm.closeAndJoin()
             }
         }
     }
@@ -537,7 +535,7 @@ class CoachAgreementTest {
             assertEquals(R.string.coach_error_over_easy, vm.uiState.first { it.error != null }.error?.res, "the check is still there")
             assertTrue("No run is longer than ${limit.maxMin} minutes" in prompts.single(), prompts.single())
         } finally {
-            vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+            vm.closeAndJoin()
         }
     }
 
