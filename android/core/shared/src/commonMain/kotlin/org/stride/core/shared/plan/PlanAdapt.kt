@@ -555,9 +555,9 @@ object PlanAdapt {
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
      *
-     * A plan the athlete changed (own races, days off, pain rest, or findings kept by an earlier edit) may also keep
-     * findings about running already done, worked out again here. [before] is the plan only eased here; null after a
-     * rebuild, which starts without anything kept before.
+     * A plan rebuilt here, or one the athlete changed (own races, days off, pain rest, or findings kept by an earlier
+     * edit), may also keep findings about running already done, worked out again here. [before] is the plan only eased
+     * here; null after a rebuild, which starts without anything kept before.
      */
     private fun revision(
         stored: AdaptPlan,
@@ -570,7 +570,7 @@ object PlanAdapt {
         val ctx = contexts(stored, inputs, today).firstOrNull { validatePlan(plan, it).valid }
         return when {
             ctx != null -> AdaptPlan(plan, ctx)
-            !eased && plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
+            before != null && !eased && plan.tuneUps == null && plan.holds == null && stored.context.accepted == null -> null
             else -> editedRevision(stored, plan, inputs, today, before)
         }
     }
@@ -578,7 +578,8 @@ object PlanAdapt {
     /**
      * The new revision after the athlete's own edit. Less running in a week can leave a run already done over its
      * share of it, which no edit can change: the context records those findings ([acceptedFindings]), and the ones
-     * [before] (the plan it was edited from; null after a rebuild) already had. Null when a day ahead breaks a limit.
+     * [before] (the plan it was edited from; null after a rebuild) already had. After a rebuild a run no longer than it was
+     * may be a bigger share of its week. Null when a day ahead breaks a limit.
      */
     internal fun editedRevision(
         stored: AdaptPlan,
@@ -587,7 +588,10 @@ object PlanAdapt {
         today: String,
         before: TrainingPlan?
     ): AdaptPlan? = contexts(stored, inputs, today)
-        .mapNotNull { ctx -> acceptedFindings(plan, inputs.progress, today, ctx, before)?.let { ctx.copy(accepted = it.ifEmpty { null }) } }
+        .mapNotNull { ctx ->
+            acceptedFindings(plan, inputs.progress, today, ctx, before, rebuiltFrom = stored.plan.takeIf { before == null })
+                ?.let { ctx.copy(accepted = it.ifEmpty { null }) }
+        }
         .minByOrNull { it.accepted?.size ?: 0 }
         ?.let { AdaptPlan(plan, it) }
 
