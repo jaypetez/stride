@@ -49,7 +49,7 @@ enum AppServices {
         let syncer = GarminSyncer(
             client: URLSessionGarminClient(secrets: KeychainSecretStore()), holder: holder, preferences: preferences,
             demo: DemoPreferences(), clock: clock, status: status, lock: syncLock,
-            adapter: PlanAdaptationRunner(preferences: preferences, clock: clock))
+            adapter: PlanAdaptationRunner(preferences: preferences, clock: clock, checkIns: .app))
         // The morning report (IOS-105) reads the same database through the Today session.
         let morning = MorningReporter(
             setting: MorningReportSetting(), notifier: SystemMorningNotifier(),

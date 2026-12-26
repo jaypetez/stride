@@ -5,17 +5,21 @@ import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldCause
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
 import org.stride.core.science.plan.ILLNESS_SYSTEMIC_EASY_MAX_MIN
 import org.stride.core.science.plan.READINESS_EASY_MAX_MIN
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.danielsWeekTotals
 import org.stride.core.science.plan.easyInstead
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.util.DateKeys
 
@@ -86,6 +90,10 @@ const val NO_RACE_ASK_FIRST = "Do not race while you are recovering. Ask a profe
 /** The planned minutes a session title ends with, e.g. "Race (22 min)": a target too. */
 private val TITLE_MINUTES = Regex(""" \(\d+ min\)$""")
 
+/** [s]'s title on a held day: a race without the minutes to chase. */
+internal fun titleInHold(s: WorkoutSuggestion): String =
+    if (s.type == WorkoutType.RACE) s.title.replace(TITLE_MINUTES, "") else s.title
+
 /** The race stays in the plan, with its distance (that is the event), but without a pace, a time or steps to chase. */
 internal fun raceInHold(race: WorkoutSuggestion, phase: CheckInPhase): WorkoutSuggestion =
     raceWithoutTargets(race, if (phase == CheckInPhase.STOPPED) NO_RACE_WHILE_PAUSED else NO_RACE_FOR_NOW)
@@ -95,7 +103,7 @@ internal fun raceInPain(race: WorkoutSuggestion): WorkoutSuggestion = raceWithou
 
 private fun raceWithoutTargets(race: WorkoutSuggestion, why: String): WorkoutSuggestion = WorkoutSuggestion(
     type = race.type,
-    title = race.title.replace(TITLE_MINUTES, ""),
+    title = titleInHold(race),
     date = race.date,
     targetDistanceM = race.targetDistanceM,
     description = why,
@@ -201,4 +209,24 @@ fun planInHold(plan: TrainingPlan, hold: CheckInHold?, today: String, ran: Set<S
         if (days == week.days) week else danielsWeekTotals(week.copy(days = days))
     }
     return plan.copy(weeks = weeks)
+}
+
+/** This view with the hold applied to its plan and its sessions: no rule after the illness rule can put a hard day back. */
+fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAdaptation {
+    val plan = plan ?: return this
+    if (hold == null) return this
+    val held = planInHold(plan, hold, date, ranKeys(plan, progress))
+    val day = held.weeks.firstNotNullOfOrNull { w -> w.days.lastOrNull { planDayDate(held, w, it) == date } }
+    return copy(plan = held, today = today?.let { day?.sessions ?: it })
+}
+
+/**
+ * The sessions of [plan] that were run, by key, for the rules of a check-in. A run cut short counts, but not on a race: a
+ * warm-up jog can match one in part, and the race is then still ahead.
+ */
+fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> {
+    val entries = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+    val races = planSessions(plan).filter { it.session.type == WorkoutType.RACE }.map { it.key }.toSet()
+    return entries.filter { it.status == PlanSessionStatus.COMPLETED || (it.status == PlanSessionStatus.PARTIAL && it.key !in races) }
+        .mapTo(mutableSetOf()) { it.key }
 }

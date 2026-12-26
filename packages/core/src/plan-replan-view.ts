@@ -29,6 +29,7 @@ import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/pl
 import { painHoldAhead } from './coach/plan-keep';
 import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
 import { detectRedFlags } from './coach/safety';
+import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
 import type { VdotResolution } from './science/vdot-resolver';
@@ -73,6 +74,8 @@ export type ReplanViewError =
 /** The athlete's state a re-plan reads. */
 interface ReplanState {
   plan: TrainingPlan;
+  /** When the plan was made, on the athlete's day; the plan's own `createdAt` when absent. */
+  madeAt?: string;
   progress: PlanProgress | null;
   profile: AthleteProfile;
   activities: readonly Activity[];
@@ -88,7 +91,8 @@ const CHECKPOINT_FLAG_LOOKBACK_DAYS = 56;
 /** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan. */
 function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
   const day = toDateKey(nowIso);
-  const evaluated = evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
+  const plan = state.madeAt ? { ...state.plan, createdAt: state.madeAt } : state.plan;
+  const evaluated = evaluateCheckpoint(plan, state.progress, state.currentVdot, day, {
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
   return evaluated.action === 'raise' && painHoldAhead(state.plan, day)
@@ -218,15 +222,17 @@ export function demoReplanView(nowIso: string, reason?: string): ReplanView | Re
  * revision for one level of undo. Progress is first recomputed (as
  * `stride sync` would store it) so today's matched runs count as history.
  * A reason that describes a STOP symptom is refused and changes nothing.
+ * `clock` is the config, so a pinned STRIDE_NOW stays independent of the zone.
  */
 export async function replanStoredPlan(
   store: LocalStore,
   nowIso: string,
   reason?: string,
+  clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<ReplanView | ReplanViewError> {
   const stop = reasonStop(reason);
   if (stop) return stop;
-  const state = await loadReplanState(store, nowIso);
+  const state = await loadReplanState(store, nowIso, clock);
   if (!state) return { error: 'no_plan' };
   const out = runReplan(state, nowIso, reason);
   if ('error' in out) return out;
@@ -241,6 +247,7 @@ export async function replanStoredPlan(
 async function loadReplanState(
   store: LocalStore,
   nowIso: string,
+  clock: Pick<StrideConfig, 'now'>,
 ): Promise<(ReplanState & { stored: PlanProgress | null }) | null> {
   const plan = await store.loadPlan();
   if (!plan) return null;
@@ -255,7 +262,8 @@ async function loadReplanState(
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
-  return { plan, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
+  const madeAt = localCreatedAt(plan.createdAt, clock);
+  return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
 }
 
 /** What a sync-time checkpoint did (PLAN-032). */
@@ -278,8 +286,9 @@ export interface PlanCheckpointRun {
 export async function checkpointStoredPlan(
   store: LocalStore,
   nowIso: string,
+  clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<PlanCheckpointRun | null> {
-  const state = await loadReplanState(store, nowIso);
+  const state = await loadReplanState(store, nowIso, clock);
   if (!state) return null;
   const checkpoint = evaluateStateCheckpoint(state, nowIso);
   if (checkpoint.action !== 'raise') return { checkpoint, applied: false };

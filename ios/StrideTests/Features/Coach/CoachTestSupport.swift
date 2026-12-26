@@ -57,10 +57,26 @@ enum CoachFixtures {
     }
 }
 
+/// A check-in that stops training, given or taken back at any moment of a test.
+final class StopSwitch: Sendable {
+    static let warning = CoachSafetyStop(messages: ["Stop training and see a clinician."], unreadable: false)
+
+    private let state = Mutex<CoachSafetyStop?>(nil)
+
+    var current: CoachSafetyStop? { state.withLock { $0 } }
+
+    func set(_ stop: CoachSafetyStop?) {
+        state.withLock { $0 = stop }
+    }
+}
+
 /// A fact source with fixed answers per subject; the metric subject's answer is only for `metric`'s page.
 struct FixedCoachFacts: CoachFactsSource {
     var facts: [CoachSubject: CoachFacts] = [:]
     var metric: CoachMetric?
+    var stop = StopSwitch()
+
+    func safetyStop() -> CoachSafetyStop? { stop.current }
 
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts? {
         facts[subject]
@@ -79,6 +95,7 @@ struct CoachTestbed {
     let preferences: CoachPreferences
     let secrets = InMemorySecretStore()
     let model: CoachModel
+    let stop = StopSwitch()
 
     init(facts: [CoachSubject: CoachFacts] = [:], metric: CoachMetric? = nil, llm: (any CoachLLM)? = nil) {
         let suite = "coach-tests-\(UUID().uuidString)"
@@ -89,8 +106,8 @@ struct CoachTestbed {
         let client = AnthropicClient(
             session: server.session, baseURL: server.baseURL, hasConsent: { preferences.hasAIConsent })
         model = CoachModel(
-            preferences: preferences, secrets: secrets, source: FixedCoachFacts(facts: facts, metric: metric),
-            llm: llm ?? client)
+            preferences: preferences, secrets: secrets,
+            source: FixedCoachFacts(facts: facts, metric: metric, stop: stop), llm: llm ?? client)
     }
 
     /// The requests that reached the stubbed Anthropic host.

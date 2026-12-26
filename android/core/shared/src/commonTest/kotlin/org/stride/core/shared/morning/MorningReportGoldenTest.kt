@@ -9,16 +9,21 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.today.KeptCheckIn
 import org.stride.core.shared.today.TodayGolden
 import org.stride.core.shared.today.TodayRequest
 import org.stride.core.shared.today.TodaySession
 
 /**
  * Writes and checks contracts/science-golden/morning-report.json (MVP-027): the demo season after a full sync (the
- * rows today-screen.json reads), with last night's sleep in and not, with the plan saved and not, in km and miles.
+ * rows today-screen.json reads), with last night's sleep in and not, with the plan saved and not, and on race day with a fever,
+ * in km and miles.
  * The iOS facade's `MorningReportBridgeTests` replays it.
  */
 class MorningReportGoldenTest {
@@ -48,8 +53,25 @@ class MorningReportGoldenTest {
         put("body", report.body)
     }
 
-    private fun case(name: String, sleepArrived: Boolean, withPlan: Boolean): JsonObject {
-        val session = session(request(sleepArrived), withPlan)
+    /** Race day with a fever answered that morning; the demo's last night is weeks ago by then. */
+    private fun raceDayWithAFever(): TodayRequest {
+        val day = planSessions(SyncRecomputeGolden.plan).first { it.session.type == WorkoutType.RACE }.date
+        val checkIn = KeptCheckIn.of(null, day).answered(CheckInSymptom.SYSTEMIC)
+        return TodayGolden.request().copy(today = day, now = "${day}T12:00:00Z", checkIn = checkIn)
+    }
+
+    /** A fever answered on the demo day, whose session was run before it. */
+    private fun feverAfterTheRun(): TodayRequest = request(sleepArrived = true).let {
+        it.copy(checkIn = KeptCheckIn.of(null, it.today).answered(CheckInSymptom.SYSTEMIC))
+    }
+
+    private fun case(
+        name: String,
+        sleepArrived: Boolean,
+        withPlan: Boolean,
+        request: TodayRequest = request(sleepArrived)
+    ): JsonObject {
+        val session = session(request, withPlan)
         val metric = session.morningReport(imperial = false)
         assertEquals(sleepArrived, metric.sleepArrived, name)
         return buildJsonObject {
@@ -59,11 +81,12 @@ class MorningReportGoldenTest {
                 "input",
                 buildJsonObject {
                     put("rows", "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness")
-                    put("today", SyncRecomputeGolden.TODAY)
-                    put("now", SyncRecomputeGolden.NOW)
+                    put("today", request.today)
+                    put("now", request.now)
                     put("zone", SyncRecomputeGolden.ZONE)
                     put("sleep", if (sleepArrived) "arrived" else "missing")
                     put("plan", withPlan)
+                    request.checkIn?.let { put("checkIn", it) }
                 }
             )
             put(
@@ -81,7 +104,9 @@ class MorningReportGoldenTest {
         val cases = listOf(
             case("last night's sleep is in, with the coach-facts Daniels half plan saved", sleepArrived = true, withPlan = true),
             case("last night's sleep is not in yet, with the plan saved", sleepArrived = false, withPlan = true),
-            case("last night's sleep is in, without a plan (the suggested workout)", sleepArrived = true, withPlan = false)
+            case("last night's sleep is in, without a plan (the suggested workout)", sleepArrived = true, withPlan = false),
+            case("race day with a fever: the race is not offered", sleepArrived = false, withPlan = true, request = raceDayWithAFever()),
+            case("the demo day with a fever after its run", sleepArrived = true, withPlan = true, request = feverAfterTheRun())
         )
         val arrived = session(request(true), withPlan = true).morningReport(imperial = false)
         assertTrue(arrived.title.startsWith("Readiness "))

@@ -28,11 +28,13 @@ enum PlanReplanResult: Sendable, Equatable {
 ///   from re-plans the rest of the plan, at most once a day; demo data is never changed by it.
 /// - "Re-plan now" and undo are the runner's own: they are saved in demo mode too, as a new plan is.
 /// - A mark (done, skipped, unlink) is stored as an override that beats the matcher at every later sync.
-/// - The check-in is read-only: nothing is saved; Today keeps the answer in memory for the day (``CheckInMemory``).
+/// - The check-in never changes the saved plan: its answer is the runner's, kept in ``CheckInStore``, and every
+///   decision here keeps to the hold it puts on the plan.
 enum PlanAdaptLoader {
     /// The loop's request for the saved plan as of the clock: every row it reads.
     static func request(
-        _ store: StrideStore, record: SavedPlanRecord, preferences: SyncPreferences, clock: StrideClock
+        _ store: StrideStore, record: SavedPlanRecord, preferences: SyncPreferences, clock: StrideClock,
+        checkIns: CheckInStore? = nil
     ) throws -> PlanAdaptRequest {
         var rows = PlanAdaptRows()
         rows.activities = try store.activitiesChronological().map(RecordedActivity.init)
@@ -47,7 +49,8 @@ enum PlanAdaptLoader {
         rows.dailyLoads = try store.read { db in try DailyLoadRecord.order(Column("date")).fetchAll(db) }
             .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
         return PlanAdaptRequest(
-            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier, checkIn: checkIns?.text(store.mode))
     }
 
     /// The banner's facts for the saved plan.
@@ -62,11 +65,13 @@ enum PlanAdaptLoader {
     /// Runs the loop as of the clock and saves what it decided (never in demo data). Nil without a plan.
     @discardableResult
     static func adapt(
-        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
+        checkIns: CheckInStore? = nil
     ) throws -> PlanAdaptDecision? {
         guard let record = try store.savedPlan() else { return nil }
         let plan = try TrainingPlan(json: record.planJson)
-        let request = try request(store, record: record, preferences: preferences, clock: clock)
+        let request = try request(
+            store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
         let decision = try engine.adaptPlan(plan, request: request)
         guard store.mode == .real else { return decision }
         if let next = decision.plan {
@@ -81,21 +86,24 @@ enum PlanAdaptLoader {
     /// Runs the loop when it has not run yet today (the first open of a new day). Nil when it did not run.
     @discardableResult
     static func adaptIfNewDay(
-        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
+        checkIns: CheckInStore? = nil
     ) throws -> PlanAdaptDecision? {
         guard store.mode == .real, let record = try store.savedPlan() else { return nil }
         guard try engine.adaptBanner(stateJson: record.stateJson).checkedOn != clock.today else { return nil }
-        return try adapt(store, preferences: preferences, clock: clock, engine: engine)
+        return try adapt(store, preferences: preferences, clock: clock, engine: engine, checkIns: checkIns)
     }
 
     /// "Re-plan now": rebuilds the rest of the plan as of today and saves it, keeping the previous revision for
     /// one undo.
     static func replanNow(
-        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
+        checkIns: CheckInStore? = nil
     ) throws -> PlanReplanResult {
         guard let record = try store.savedPlan() else { return .refused(message: PlanAdaptText.replanFailed) }
         let plan = try TrainingPlan(json: record.planJson)
-        let request = try request(store, record: record, preferences: preferences, clock: clock)
+        let request = try request(
+            store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
         switch try engine.replanNow(plan, request: request, reason: nil) {
         case .replanned(let next, let state, _):
             try store.savePlan(id: next.id, json: next.json, state: state, keepingPrevious: true)
@@ -105,13 +113,18 @@ enum PlanAdaptLoader {
             return .refused(message: PlanAdaptText.replanRefused(code))
         case .legacy:
             return .refused(message: PlanAdaptText.replanLegacy)
+        case .paused:
+            return .refused(message: PlanAdaptText.replanPaused)
         }
     }
 
-    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo.
+    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo, and
+    /// while a check-in stops training.
     static func undo(
-        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared,
+        checkIns: CheckInStore? = nil
     ) throws -> Bool {
+        guard checkIns?.state(store.mode, clock: clock).stopped != true else { return false }
         let restored = try store.restorePreviousPlan { current, previous in
             try engine.undoState(current: current, previous: previous)
         }
@@ -130,17 +143,24 @@ enum PlanAdaptLoader {
         try refreshProgress(store, preferences: preferences, clock: clock, extra: extra)
     }
 
-    /// The illness check-in: today's plan for `symptom`, read-only. The answer is kept in `checkIns` first, so a stop
-    /// holds even when the plan cannot be worked out. Nil without a plan.
+    /// The illness check-in: today's plan after `symptom`, read-only, under the hold of the answer kept in `checkIns`.
+    /// Without a plan, or when it cannot be worked out while training is stopped, the message alone.
     static func checkIn(
         _ symptom: CheckInSymptom, store: StrideStore, preferences: SyncPreferences, clock: StrideClock,
-        engine: StrideEngine = .shared, checkIns: CheckInMemory? = nil
-    ) throws -> CheckInResult? {
-        guard let record = try store.savedPlan() else { return nil }
-        checkIns?.remember(symptom, planId: record.planId, date: clock.today)
-        let plan = try TrainingPlan(json: record.planJson)
-        let request = try request(store, record: record, preferences: preferences, clock: clock)
-        return try engine.checkIn(plan, request: request, symptom: symptom)
+        engine: StrideEngine = .shared, checkIns: CheckInStore? = nil
+    ) throws -> CheckInResult {
+        let kept = checkIns?.text(store.mode)
+        do {
+            if let record = try store.savedPlan() {
+                let plan = try TrainingPlan(json: record.planJson)
+                let request = try request(
+                    store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
+                return try engine.checkIn(plan, request: request, symptom: symptom)
+            }
+        } catch {
+            guard engine.checkInState(kept, today: clock.today).stopped else { throw error }
+        }
+        return engine.checkInWithoutPlan(kept, today: clock.today)
     }
 
     private static func refreshProgress(
@@ -161,9 +181,11 @@ enum PlanMarkAction: String, CaseIterable, Sendable {
 struct PlanAdaptationRunner: PlanAdapting {
     let preferences: SyncPreferences
     let clock: StrideClock
+    /// Where the check-in answer is kept; nil ignores it.
+    var checkIns: CheckInStore?
 
     func afterSync(store: StrideStore) throws {
-        try PlanAdaptLoader.adapt(store, preferences: preferences, clock: clock)
+        try PlanAdaptLoader.adapt(store, preferences: preferences, clock: clock, checkIns: checkIns)
     }
 }
 

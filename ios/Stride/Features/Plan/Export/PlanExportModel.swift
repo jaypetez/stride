@@ -25,24 +25,40 @@ struct PlanCalendarFile: Transferable, Equatable, Sendable {
 /// Reads the saved plan and turns it into the calendar export. The engine writes the `.ics` and the events
 /// (core:shared `PlanCalendar`, as Android); Swift only reads the store and passes the clock, zone and units.
 enum PlanExportLoader {
-    /// The saved plan as the `.ics` file, stamped with the context's clock; nil without a saved plan.
+    /// The saved plan as the `.ics` file, stamped with the context's clock, with the days a check-in holds as shown;
+    /// nil without a saved plan and while a check-in stops training.
     static func file(context: PlanContext, engine: StrideEngine = .shared) throws -> PlanCalendarFile? {
-        guard let plan = try savedPlan(context) else { return nil }
-        let ics = try engine.planCalendarIcs(
-            plan, timeZone: context.clock.zone.identifier,
-            epochSec: Int64(context.clock.now.timeIntervalSince1970), units: context.units())
+        guard let saved = try savedPlan(context, engine) else { return nil }
+        let ics = try engine.heldPlanIcs(
+            saved.plan, progress: saved.progress, checkIn: saved.checkIn, today: context.clock.today,
+            timeZone: context.clock.zone.identifier, epochSec: context.clock.epochSec, units: context.units())
+        guard let ics else { return nil }
         return PlanCalendarFile(fileName: engine.planCalendarFileName, ics: ics)
     }
 
-    /// The saved plan's sessions as calendar events; empty without a saved plan.
+    /// The same sessions as calendar events; empty when there is no ``file(context:engine:)``.
     static func events(context: PlanContext, engine: StrideEngine = .shared) throws -> [PlanCalendarEvent] {
-        guard let plan = try savedPlan(context) else { return [] }
+        guard let saved = try savedPlan(context, engine) else { return [] }
+        let plan = try engine.exportedPlan(
+            saved.plan, progress: saved.progress, checkIn: saved.checkIn, today: context.clock.today)
+        guard let plan else { return [] }
         return try engine.planCalendarEvents(plan, units: context.units())
     }
 
-    private static func savedPlan(_ context: PlanContext) throws -> TrainingPlan? {
-        guard let record = try context.store()?.savedPlan() else { return nil }
-        return try TrainingPlan(json: record.planJson)
+    private struct Saved {
+        let plan: TrainingPlan
+        let progress: PlanProgress
+        /// The kept check-in as it is stored.
+        let checkIn: String?
+    }
+
+    private static func savedPlan(_ context: PlanContext, _ engine: StrideEngine) throws -> Saved? {
+        guard let store = context.store(), let record = try store.savedPlan() else { return nil }
+        return Saved(
+            plan: try TrainingPlan(json: record.planJson),
+            progress: try engine.planProgress(
+                planId: record.planId, rows: try store.planProgress(planId: record.planId)),
+            checkIn: context.checkIns.text(store.mode))
     }
 }
 

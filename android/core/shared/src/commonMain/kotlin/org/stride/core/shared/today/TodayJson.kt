@@ -99,6 +99,8 @@ private fun planJson(p: TodayPlanCard) = buildJsonObject {
     put("deferredWhy", p.deferredWhy)
     put("reasons", strings(p.reasons))
     put("halted", p.halted)
+    put("alreadyRun", p.alreadyRun)
+    put("noRace", p.noRace)
 }
 
 private fun runJson(r: TodayRunCard) = buildJsonObject {

@@ -82,6 +82,7 @@ final class DemoMode: Sendable {
     func exit() throws {
         try busy.withLock { _ in
             try holder.discardDemo()
+            CheckInStore.app.endDemo()
             preferences.isOn = false
             preferences.seasonDay = nil
         }

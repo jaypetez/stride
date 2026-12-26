@@ -18,6 +18,7 @@ import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
 import { planHistoryRuns } from './coach/plan-inputs';
+import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoHistory, demoWellness } from './fixtures';
 import { demoReplanPlan } from './plan-replan-view';
 import { addDays, toDateKey } from './science/dates';
@@ -132,11 +133,15 @@ export function demoPlanToday(
   );
 }
 
-/** The saved plan today; null without one. Progress is matched as `stride sync` would store it. */
+/**
+ * The saved plan today; null without one. Progress is matched as `stride sync` would store it.
+ * `clock` is the config, so a pinned STRIDE_NOW stays independent of the zone.
+ */
 export async function loadPlanToday(
   store: LocalStore,
   nowIso: string,
   opts: { note?: string; readiness?: Readiness | null; wellness?: readonly WellnessDay[] } = {},
+  clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<PlanTodayView | null> {
   const plan = await store.loadPlan();
   if (!plan) return null;
@@ -151,8 +156,9 @@ export async function loadPlanToday(
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
+  const dated = { ...plan, createdAt: localCreatedAt(plan.createdAt, clock) };
   return view(
-    { plan, progress, profile, activities, dailyLoads, currentVdot, wellness },
+    { plan: dated, progress, profile, activities, dailyLoads, currentVdot, wellness },
     nowIso,
     opts,
   );

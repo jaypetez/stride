@@ -24,6 +24,7 @@ import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.ManualReplanResult
+import org.stride.core.data.plan.MarkResult
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanEditing
@@ -44,9 +45,15 @@ import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.data.today.TodayRepository
+import org.stride.core.database.toEntity
+import org.stride.core.model.Activity
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.DataSource
+import org.stride.core.model.SportType
 import org.stride.core.science.fuel.FuelVisibility
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
@@ -68,6 +75,7 @@ import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.TodayWidgetKind
@@ -286,6 +294,59 @@ class CheckInSurfacesTest {
             val shown = assertNotNull(widget.snapshot())
             val said = report.report()
             return listOfNotNull(shown.today?.answer, shown.today?.note, said.title, said.body).joinToString("\n")
+        }
+
+        /** The widget, its spoken answer and the morning report say not to race, and name no race. */
+        suspend fun assertNoRaceOutside(case: String) {
+            val shown = assertNotNull(assertNotNull(widget.snapshot()).today, case)
+            val body = report.report().body
+            assertEquals(NO_RACE_FOR_NOW, shown.note, case)
+            assertEquals("Today is a rest day. $NO_RACE_FOR_NOW", shown.answer, case)
+            assertTrue(body.endsWith("Today: rest day. $NO_RACE_FOR_NOW"), "$case: $body")
+        }
+
+        /** The widget, its spoken answer and the report say that today was run, and give nothing to run by. */
+        suspend fun assertAlreadyRunOutside(case: String) {
+            val shown = assertNotNull(assertNotNull(widget.snapshot()).today, case)
+            val said = report.report()
+            assertEquals(TodayWidgetKind.DONE.wire, shown.kind, case)
+            assertTrue(shown.sessions.isEmpty() && shown.planned.isEmpty(), case)
+            assertTrue(shown.answer.startsWith("Already run today: "), "$case: ${shown.answer}")
+            assertTrue(said.body.endsWith(shown.answer), "$case: ${said.body}")
+            assertFalse(said.planSession, case)
+            val outside = outsideTexts()
+            assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$case: $outside")
+        }
+
+        suspend fun markTodayDone() {
+            assertIs<MarkResult.Marked>(progress.mark("$date.0", PlanProgressAction.DONE))
+        }
+
+        /** A sync brings an easy 10 km on the morning of the half marathon: it matches the race in part. */
+        suspend fun syncAWarmUp() {
+            val warmUp = Activity(
+                id = WARM_UP_ID,
+                name = "Warm-up",
+                sport = SportType.RUN,
+                startEpochSec = fx.clock.instant.epochSecond - 4_500,
+                timeZone = null,
+                durationSec = 3_600.0,
+                movingTimeSec = 3_600.0,
+                distanceM = 10_000.0,
+                elevationGainM = null,
+                avgHr = null,
+                maxHr = null,
+                avgSpeedMps = 10_000.0 / 3_600.0,
+                maxSpeedMps = null,
+                avgCadenceSpm = null,
+                calories = null,
+                source = DataSource.GARMIN
+            )
+            fx.holder.db.activityDao().upsert(listOf(warmUp.toEntity(fx.clock.zone())))
+            fx.recomputer.recompute(null, null)
+            progress.refresh()
+            val entry = assertNotNull(progress.progress.first()).entries.single { it.date == date }
+            assertEquals(PlanSessionStatus.PARTIAL, entry.status)
         }
 
         /** Today's easy run as every surface that gives a length gives it, "34m", Today's own first. */
@@ -581,6 +642,7 @@ class CheckInSurfacesTest {
         val answer = today.observe().first { it.settled }.answer
         assertEquals(TodayAnswerKind.REST, answer.kind, case)
         assertEquals("No racing today", answer.change?.word, case)
+        assertNoRaceOutside(case)
         for ((surface, targets) in raceTargets()) assertEquals(emptyList(), targets, "$case: $surface")
         val outside = outsideTexts()
         assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$case: $outside")
@@ -629,6 +691,40 @@ class CheckInSurfacesTest {
                     now.assertNoRacing(case)
                 }
             }
+        }
+    }
+
+    /** A warm-up jog matches the race in part, and then the runner reports something: the race is still held. */
+    @Test
+    fun aWarmUpIsNotTheRace() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
+        val pain = pains.first()
+        val answers = mapOf<String, suspend (App) -> Unit>(
+            "a fever" to { it.today.checkIn(CheckInSymptom.SYSTEMIC) },
+            "a head cold" to { it.today.checkIn(CheckInSymptom.ABOVE_NECK) },
+            "pain, not saved" to { it.today.checkInPain(pain.report) },
+            "pain, saved" to { it.confirm(it.today.checkInPain(pain.report), pain.report, pain.name) }
+        )
+        for ((name, answer) in answers) {
+            val app = openOn(low = false) { _, race -> race }
+            app.syncAWarmUp()
+            answer(app)
+            App(app.fx).assertNoRacing("$name after a warm-up")
+        }
+    }
+
+    /** Today's session was run before the check-in: nothing outside the app gives it as the run to do. */
+    @Test
+    fun aRunBeforeTheCheckInIsSaidToBeRun() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
+        val pain = pains.first()
+        val answers = mapOf<String, suspend (App) -> Unit>(
+            "a fever" to { it.today.checkIn(CheckInSymptom.SYSTEMIC) },
+            "pain" to { it.today.checkInPain(pain.report) }
+        )
+        for ((name, answer) in answers) {
+            val app = openOnAHardDay()
+            app.markTodayDone()
+            answer(app)
+            App(app.fx).assertAlreadyRunOutside(name)
         }
     }
 
@@ -727,6 +823,7 @@ class CheckInSurfacesTest {
         /** Each case loads its own season, and eight of them take close to runTest's own minute on CI. */
         val EIGHT_SEASONS = 4.minutes
         const val PLAN_WEEKS = 13L
+        const val WARM_UP_ID = 9_100_001L
 
         /** Long enough that 45 minutes, and three quarters of it, are both shorter. */
         const val LONG_MIN = 62

@@ -64,6 +64,7 @@ import org.stride.core.shared.today.CHECK_IN_UNREADABLE
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.PainRedFlag
+import org.stride.core.shared.today.inHold
 import org.stride.core.shared.today.redFlag
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */

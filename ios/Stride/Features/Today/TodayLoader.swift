@@ -62,12 +62,14 @@ struct TodayLoader: Sendable {
     /// Miles instead of kilometres (``UnitsSetting``).
     var imperial = false
     var engine: StrideEngine = .shared
-    /// Where today's check-in answer is kept; nil ignores it.
-    var checkIns: CheckInMemory?
+    /// Where the check-in answer is kept; nil ignores it.
+    var checkIns: CheckInStore?
 
-    /// Today's report, in the display units. Blocking: call it off the main thread.
+    /// Today's report, in the display units, with the check-in's hold. Blocking: call it off the main thread.
     func load() throws -> TodayReport {
-        try session().report(imperial: imperial)
+        var report = try session().report(imperial: imperial)
+        report.checkIn = checkIns?.state(store.mode, clock: clock)
+        return report
     }
 
     /// The morning notification's report for today (IOS-105, MVP-027), from the same session. Blocking.
@@ -82,7 +84,7 @@ struct TodayLoader: Sendable {
 
     /// The engine's Today session for the stored rows, with the week's streams added.
     private func session() throws -> TodayEngineSession {
-        var inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+        var inputs = TodayInputs(today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
         inputs.activities = try store.activitiesChronological().map(RecordedActivity.init)
         inputs.loads = try store.activityLoads()
         inputs.profile = preferences.profile
@@ -90,6 +92,8 @@ struct TodayLoader: Sendable {
         inputs.wellness = try store.wellnessDays()
         inputs.races = try store.raceResults()
         inputs.raceOverrides = try store.raceVerdicts()
+        // With or without a plan: the answer is the runner's, not the plan's.
+        inputs.checkIn = checkIns?.text(store.mode)
         var plan: TrainingPlan?
         if let saved = try store.savedPlan() {
             plan = try TrainingPlan(json: saved.planJson)
@@ -97,7 +101,6 @@ struct TodayLoader: Sendable {
             inputs.progress = progress.entries
             inputs.progressOverrides = progress.overrides
             inputs.planState = saved.stateJson
-            inputs.checkIn = checkIns?.symptom(planId: saved.planId, date: clock.today)
         }
         let session = try engine.todaySession(inputs, plan: plan)
         for id in session.streamIds {

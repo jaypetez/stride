@@ -59,7 +59,7 @@ export async function planReplanCommand(opts: {
   const nowIso = refNowIso(app.config, opts.demo);
   const result = opts.demo
     ? demoReplanView(nowIso, reason || undefined)
-    : await replanStoredPlan(app.store, nowIso, reason || undefined);
+    : await replanStoredPlan(app.store, nowIso, reason || undefined, app.config);
   if ('error' in result) {
     if (opts.json) {
       console.log(JSON.stringify({ saved: false, ...result }, null, 2));

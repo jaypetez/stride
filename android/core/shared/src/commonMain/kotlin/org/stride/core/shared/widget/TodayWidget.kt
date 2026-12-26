@@ -6,6 +6,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.plan.PlanSessionView
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.plan.SessionPaceView
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayScreenModel
 import org.stride.core.shared.today.TodaySession
@@ -24,6 +25,9 @@ import org.stride.core.shared.today.todayScreen
 enum class TodayWidgetKind(val wire: String) {
     /** Today's plan sessions after the rules. */
     SESSION("session"),
+
+    /** A check-in holds today, and its sessions were run before it: nothing more to run. */
+    DONE("done"),
 
     /** The plan has nothing to run today. */
     REST("rest"),
@@ -73,13 +77,15 @@ data class TodayWidget(
     val date: String,
     /** [TodayWidgetKind.wire]. */
     val kind: String,
-    /** What to run today; empty on a rest day, when halted and with no data. */
+    /** What to run today; empty on a rest day, on a held day already run, when halted and with no data. */
     val sessions: List<TodayWidgetSession>,
     /** The planned titles, only when the rules changed today. */
     val planned: List<String>,
     /**
-     * A message under the widget's title; null: the widget's own words. Null when halted too: the safety layer's message
-     * names symptoms, and the widget and its snapshot file are visible outside the app (#1130). Today shows it instead.
+     * A message under the widget's title; null: the widget's own words. Set when a check-in holds today's race
+     * ([NO_RACE_FOR_NOW], which names no symptom), and to what was run when it holds a day already run. Null when
+     * halted: the safety layer's message names symptoms, and the widget and its snapshot file are visible outside the
+     * app (#1130). Today shows it instead.
      */
     val note: String?,
     val week: TodayWidgetWeek,
@@ -106,6 +112,7 @@ object TodayWidgets {
         val kind = when {
             plan != null && plan.halted -> TodayWidgetKind.HALTED
             plan != null && plan.todaySessions.isEmpty() -> TodayWidgetKind.REST
+            plan != null && plan.alreadyRun -> TodayWidgetKind.DONE
             plan != null -> TodayWidgetKind.SESSION
             workout == null || screen.isEmpty -> TodayWidgetKind.EMPTY
             workout.typeName == REST_TYPE_NAME -> TodayWidgetKind.REST
@@ -120,15 +127,17 @@ object TodayWidgets {
 
             else -> emptyList()
         }
-        val planned = plan?.planned.orEmpty()
+        val ran = plan?.ranText?.takeIf { kind == TodayWidgetKind.DONE }
+        val planned = plan?.planned.orEmpty().takeIf { ran == null }.orEmpty()
+        val noRace = NO_RACE_FOR_NOW.takeIf { plan?.raceHeld == true }
         return TodayWidget(
             date = screen.today,
             kind = kind.wire,
             sessions = sessions,
             planned = planned,
-            note = null,
+            note = listOfNotNull(ran?.let { "$it." }, noRace).joinToString(" ").ifEmpty { null },
             week = week(savedPlan, progress, screen, imperial),
-            answer = answer(kind, sessions, planned)
+            answer = listOfNotNull(ran?.let { "Already run today: $it." } ?: answer(kind, sessions, planned), noRace).joinToString(" ")
         )
     }
 
@@ -189,7 +198,7 @@ object TodayWidgets {
         when (kind) {
             TodayWidgetKind.HALTED -> "Coaching is paused today. Open Stride to see why."
 
-            TodayWidgetKind.REST -> "Today is a rest day."
+            TodayWidgetKind.REST, TodayWidgetKind.DONE -> "Today is a rest day."
 
             TodayWidgetKind.EMPTY -> "Nothing is planned yet. Open Stride to sync your runs or make a plan."
 

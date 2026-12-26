@@ -153,3 +153,7 @@ and is not encrypted by the app:
 
 The residual risk is the same as on Android: a forensic image of an unlocked
 device can read the data.
+- The last illness check-in (#1134, #1135) is a file of its own in the same
+  directory, `check-in.json`, with the same protection class and backup
+  exclusion. It is never exported, sent or logged, and the demo's answer is
+  only in memory. `CheckInStoreTests` checks this.

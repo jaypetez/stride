@@ -13,7 +13,8 @@ enum CoachLive {
         let source: any CoachFactsSource
         if let holder = AppServices.holder {
             source = StoreCoachFactsSource(
-                holder: holder, clock: AppServices.clock, units: { UnitsSetting().units }, progress: .live)
+                holder: holder, clock: AppServices.clock, units: { UnitsSetting().units }, checkIns: .app,
+                progress: .live)
         } else {
             source = NoCoachFacts()
         }
