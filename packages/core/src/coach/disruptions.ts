@@ -1208,17 +1208,22 @@ export function detectRunningGap(
 }
 
 /**
- * True while the return from a break of 3 days or more is not over ({@link gapReturnDays}), or the break itself is not:
- * a VDOT raise rebuilds the rest of the plan, so it waits until the easier days are done. Nothing is dropped, a raise is
- * worked out again at the next sync. The whole plan is looked at, not only {@link GAP_LOOKBACK_DAYS} days: the return
- * from a very long break is longer than that. `runningLoads` are the days with a run.
+ * True while the easy-only days after a break of 3 days or more ({@link heldAfterGap}) are not over, or the break
+ * itself is not. After 3-6 days off those are 2 days, not the whole lighter week: a runner who misses the same days
+ * every week would never get a raise, not even from a race. A VDOT raise rebuilds the rest of the plan, so it waits
+ * until the easier days are done. Nothing is dropped, a raise is worked out again at the next sync. The whole plan is
+ * looked at, not only {@link GAP_LOOKBACK_DAYS} days: the return from a very long break is longer than that.
+ * `runningLoads` are the days with a run.
  */
 export function raiseWaitsForReturn(
   progress: PlanProgress | null,
   runningLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
   asOf: string,
 ): boolean {
-  return relevantGaps(progress, runningLoads, asOf, '').some((g) => g.days > GAP_CARRY_ON_MAX_DAYS);
+  const today = toDateKey(asOf);
+  return relevantGaps(progress, runningLoads, asOf, '').some(
+    (g) => (heldAfterGap(g)?.to ?? '') >= today,
+  );
 }
 
 /**

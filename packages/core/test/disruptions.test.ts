@@ -137,11 +137,12 @@ describe('raiseWaitsForReturn', () => {
   };
   const waits = (off: number, day: number) => after(off, day).waits;
 
-  it('waits to the last day of the return, also after a break longer than the look back', () => {
+  it('waits to the last easy-only day, also after a break longer than the look back', () => {
     for (const off of [3, 6, 7, 13, 14, 27, 28, 56, 70]) {
       expect(waits(off, 0), `${off} days, first day back`).toBe(true);
-      expect(waits(off, gapReturnDays(off) - 1), `${off} days, last day`).toBe(true);
-      expect(waits(off, gapReturnDays(off)), `${off} days, the day after`).toBe(false);
+      const easy = off < 7 ? 2 : gapReturnDays(off);
+      expect(waits(off, easy - 1), `${off} days, last day`).toBe(true);
+      expect(waits(off, easy), `${off} days, the day after`).toBe(false);
     }
     expect(waits(2, 0)).toBe(false);
   });

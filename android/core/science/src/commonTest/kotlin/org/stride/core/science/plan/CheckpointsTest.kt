@@ -155,11 +155,12 @@ class CheckpointsTest {
 
     /** The same table as disruptions.test.ts. */
     @Test
-    fun aRaiseWaitsToTheLastDayOfTheReturn() {
+    fun aRaiseWaitsToTheLastEasyOnlyDay() {
         for (off in listOf(3, 6, 7, 13, 14, 27, 28, 56, 70)) {
             assertTrue(waits(off, 0), "$off days, first day back")
-            assertTrue(waits(off, gapReturnDays(off) - 1), "$off days, last day")
-            assertFalse(waits(off, gapReturnDays(off)), "$off days, the day after")
+            val easy = if (off < 7) 2 else gapReturnDays(off)
+            assertTrue(waits(off, easy - 1), "$off days, last day")
+            assertFalse(waits(off, easy), "$off days, the day after")
         }
         assertFalse(waits(2, 0))
         // The plan is still eased for a break that a late run has hidden since.

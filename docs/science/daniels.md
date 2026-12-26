@@ -905,13 +905,12 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   the quality sessions were completed and resting HR was never elevated, and
   only once until a race proves more. Marathon plans skip that step: their
   goal-VDOT schedule is the ceiling. No raise is applied during a break of 3
-  days or more, or the return from it (a week after 3-6 days off, else Table
-  9.2); a race or time trial from those days counts once the return is over.
-  After 7 days off or more in the last 42, the re-plan of a raise starts from
-  what was run lately, as the one for the break did.
-  A slower race never lowers VDOT; with a
-  readiness or illness flag in the week before it, the answer is a deload
-  week. VDOT only goes down through a break (Table 9.1) or an expired source.
+  days or more, or the easy-only days after it (2 after 3-6 days off, else
+  the Table 9.2 return); a race or time trial from those days counts once
+  they are over. After 7 days off or more in the last 42, the re-plan of a
+  raise starts from what was run lately, as the one for the break did.
+  A slower race never lowers VDOT; with a readiness or illness flag in the
+  week before it, the answer is a deload week. VDOT only goes down through a break (Table 9.1) or an expired source.
   A raise re-plans from that day, so sessions already run keep their paces,
   and it is recorded in the plan's `checkpoints` for the VDOT chart.
 
