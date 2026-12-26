@@ -579,17 +579,17 @@ describe("numbers in Claude's text (#1144)", () => {
     }
   });
 
-  it('keeps a warning that is right when another one had to go', async () => {
-    const kept = 'Your readiness is 55/100, so rest tomorrow.';
-    const said = `${kept} Never go over 143 bpm on easy runs. Your training is on track.`;
-    expect((await nextOn(lowReadiness, said)).rationale).toBe(`${kept} Your training is on track.`);
-  });
-
-  it('does not take "an easy run" for the warning that was dropped', async () => {
+  it('takes no sentence that stays for the warning that was dropped', async () => {
     const own = (await nextOn(lowReadiness)).rationale;
-    const said =
-      'Your readiness is 45/100, so skip hard running. An easy run keeps your legs moving.';
-    expect((await nextOn(lowReadiness, said)).rationale).toBe(own);
+    for (const kept of [
+      'An easy run keeps your legs moving.',
+      'You have no pain or injury on record, so go ahead with the intervals.',
+      'Your resting heart rate is normal, so push today.',
+      'Your readiness is 55/100, so rest tomorrow.',
+    ]) {
+      const said = `Stop if your calf hurts after 9 km. ${kept}`;
+      expect((await nextOn(lowReadiness, said)).rationale, kept).toBe(own);
+    }
   });
 
   it("may say every number of Stride's own reason for the next run, except the 20% target", async () => {
