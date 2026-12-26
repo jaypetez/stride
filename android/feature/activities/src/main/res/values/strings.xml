@@ -88,7 +88,7 @@
     <string name="run_feel_remove">Remove</string>
     <string name="run_shoe_title">Shoes</string>
     <string name="run_shoe_empty">None chosen</string>
-    <string name="run_shoe_choose">Which shoes did you run in?</string>
+    <string name="run_shoe_choose">Which shoes did you wear?</string>
     <string name="run_shoe_none">None of these</string>
     <string name="run_shoe_default">Use the default for that day</string>
     <!-- Fuel on a long run. -->

@@ -167,8 +167,8 @@ class RunPageTest {
         compose.setContent {
             StrideTheme {
                 Column {
-                    RunShoeCard(shoe, onChoose = {})
-                    RunShoeChoices(shoe, onChoose = { chosen += it })
+                    RunShoeCard(shoe, isRun = true, onChoose = {})
+                    RunShoeChoices(shoe, isRun = true, onChoose = { chosen += it })
                 }
             }
         }

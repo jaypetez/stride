@@ -248,8 +248,8 @@ class ActivitiesScreenshotTest {
     @Composable
     private fun Shoes() = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column {
-            RunShoeCard(demoShoes(), onChoose = {})
-            RunShoeChoices(demoShoes(), onChoose = {}, modifier = Modifier.padding(top = 24.dp))
+            RunShoeCard(demoShoes(), isRun = true, onChoose = {})
+            RunShoeChoices(demoShoes(), isRun = true, onChoose = {}, modifier = Modifier.padding(top = 24.dp))
         }
     }
 

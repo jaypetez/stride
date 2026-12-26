@@ -55,9 +55,9 @@ sealed interface ShoeChoice {
     data object Default : ShoeChoice
 }
 
-/** The shoes of the run (RVP-082), and the way to change them. */
+/** The shoes of the run (RVP-082), and the way to change them. Only a run ([isRun]) has a default, a walk is always picked. */
 @Composable
-internal fun RunShoeCard(shoe: RunShoe, onChoose: (ShoeChoice) -> Unit, modifier: Modifier = Modifier) {
+internal fun RunShoeCard(shoe: RunShoe, isRun: Boolean, onChoose: (ShoeChoice) -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     Surface(
         onClick = { open = true },
@@ -87,7 +87,7 @@ internal fun RunShoeCard(shoe: RunShoe, onChoose: (ShoeChoice) -> Unit, modifier
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.testTag(RUN_SHOE_SHEET_TAG)
         ) {
-            RunShoeChoices(shoe, onChoose = {
+            RunShoeChoices(shoe, isRun, onChoose = {
                 open = false
                 onChoose(it)
             })
@@ -95,9 +95,9 @@ internal fun RunShoeCard(shoe: RunShoe, onChoose: (ShoeChoice) -> Unit, modifier
     }
 }
 
-/** What the sheet holds: every pair in use, none, and the way back to the default. One tap chooses. */
+/** What the sheet holds: every pair in use, none, and for a run the way back to the default. One tap chooses. */
 @Composable
-internal fun RunShoeChoices(shoe: RunShoe, onChoose: (ShoeChoice) -> Unit, modifier: Modifier = Modifier) {
+internal fun RunShoeChoices(shoe: RunShoe, isRun: Boolean, onChoose: (ShoeChoice) -> Unit, modifier: Modifier = Modifier) {
     val worn = shoe.shoe?.mileage?.id
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text(
@@ -124,7 +124,7 @@ internal fun RunShoeChoices(shoe: RunShoe, onChoose: (ShoeChoice) -> Unit, modif
                 modifier = Modifier.testTag(RUN_SHOE_NONE_TAG)
             )
         }
-        if (shoe.picked) {
+        if (shoe.picked && isRun) {
             StrideTextButton(
                 text = stringResource(R.string.run_shoe_default),
                 onClick = { onChoose(ShoeChoice.Default) },

@@ -175,7 +175,7 @@ private fun ColumnScope.RunBody(
     model?.execution?.let { ExecutionCard(it) }
     model?.session?.let { session -> SessionLinkCard(session, onOpen = { actions.onOpenSession(session) }) }
     if (detail.activity.sport.isRun) FeelCard(model?.feel, actions.onSaveFeel)
-    state.shoe?.let { RunShoeCard(it, actions.onChooseShoe) }
+    state.shoe?.let { RunShoeCard(it, detail.activity.sport.isRun, actions.onChooseShoe) }
     state.fuel?.let { RunFuelCard(it, actions.onLogFuel, actions.onOpenFuel) }
     state.charts?.let { charts ->
         // The small route shows the moment too, but only when the app knows where the runner was.
