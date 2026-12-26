@@ -11252,7 +11252,10 @@ function weeksOnPlanFile(): GoldenFile {
     ['held, stopped or eased days', input(two, { excusedDates: twoDates })],
     [
       'easy days of a comeback, back that week',
-      input({ ...two, '2026-06-16': 'skipped', '2026-06-17': 'missed' }, { comebackDates: twoDates }),
+      input(
+        { ...two, '2026-06-16': 'skipped', '2026-06-17': 'missed' },
+        { comebackDates: twoDates },
+      ),
     ],
     [
       'easy days of a comeback, away all week',

@@ -17,6 +17,7 @@ import org.stride.core.science.plan.GapBand
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.gapBand
 import org.stride.core.science.plan.gapReturnDays
 import org.stride.core.science.util.DateKeys
@@ -188,11 +189,17 @@ internal fun AdaptationLog?.settledBreaks(): List<TrainingGap> = breaksOf(this?.
 internal fun AdaptationLog?.savedBreaks(): List<TrainingGap> =
     breaksOf(this?.applied.orEmpty() - this?.dismissed.orEmpty().toSet())
 
-/** The easy days after each break of 3 days or more saved in the plan (`WeeksOnPlanInput.comebackDates`): a shorter one eases nothing. */
-fun AdaptationLog?.comebackDates(): Set<String> = savedBreaks().filter { it.band > GapBand.CARRY_ON }
-    .flatMapTo(mutableSetOf()) { gap ->
-        gap.lastDay?.let { DateKeys.eachDay(DateKeys.addDays(it, 1), DateKeys.addDays(it, gapReturnDays(gap.days))) }.orEmpty()
-    }
+/** The easy days after each break saved in the plan (`WeeksOnPlanInput.comebackDates`). */
+fun AdaptationLog?.comebackDates(): Set<String> = savedBreaks().flatMapTo(mutableSetOf()) { it.easyDays() }
+
+/** The same for [gap] while it is not in the plan and only today's view eases it: empty while the runner is still away. */
+fun AdaptationLog?.comebackDates(gap: TrainingGap): Set<String> =
+    if (gap.ongoing || breakSettled(settledBreaks(), gap)) emptySet() else gap.easyDays().toSet()
+
+/** The days after this break that are eased; a break of a day or two eases nothing. */
+private fun TrainingGap.easyDays(): List<String> = lastDay?.takeIf { band > GapBand.CARRY_ON }
+    ?.let { DateKeys.eachDay(DateKeys.addDays(it, 1), DateKeys.addDays(it, gapReturnDays(days))) }
+    .orEmpty()
 
 /** This log for a view of today that does not ease for [gap]; never to be saved. */
 fun AdaptationLog?.withoutBreak(gap: TrainingGap): AdaptationLog =

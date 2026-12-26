@@ -26,7 +26,7 @@ data class PlanDayLog(
     val days: List<PlanDayRecord> = emptyList(),
     /**
      * Days no session can be left out on: held, stopped, eased, or without a plan because it was deleted for a while. The
-     * easy days of a comeback are not here: the plan's own log has them ([comebackDates]).
+     * easy days of a comeback are only here when they are not in the plan, whose own log has them ([comebackDates]).
      */
     val excused: Set<String> = emptySet(),
     /** Weeks whose days are gone from here, as they were judged. */
@@ -77,7 +77,7 @@ data class PlanDayLog(
 
     /**
      * This with the day of [view], when it stops, rests or eases what was planned, and with the [held] days. [view] leaves
-     * out the easing for a break the runner is still in.
+     * out the easing for a break, which only excuses the days of a comeback among [held].
      */
     internal fun noting(view: TodayAdaptation, held: Collection<String>): PlanDayLog {
         val planned = view.planned.runs()

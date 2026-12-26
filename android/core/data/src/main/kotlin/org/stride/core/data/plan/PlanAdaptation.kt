@@ -37,8 +37,10 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
@@ -59,9 +61,10 @@ import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.comebackDates
 import org.stride.core.shared.plan.isNews
-import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.plan.toCheckInOutcome
+import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CHECK_IN_UNREADABLE
 import org.stride.core.shared.today.CheckInHold
@@ -229,15 +232,19 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * Notes what [view] of [stored], worked out from [db], and the check-ins ask of today, and the days the check-ins held
-     * before it. Easing for a break the runner is still in excuses nothing, so today counts as without it.
+     * before it. Easing for a break excuses by its own rule only (docs/science/daniels.md#weeks-on-plan): the easy days once
+     * the runner is back, in a week with a session done. Those saved in the plan are read from its log, the others noted here.
      */
     private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: Spell, view: TodayAdaptation) {
-        val away = view.gap.ongoing || view.gap.band == GapBand.CARRY_ON
-        val asked = if (away) view(stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap)), inputs, spell) else view
+        val asked = if (view.gap.band != GapBand.NONE) view(stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap)), inputs, spell) else view
         val hold = holdNow()
         val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
         val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
-        val held = hold.signals(since, view.date).map { it.date } + hurt + listOfNotNull(view.date.takeIf { hold.stopped })
+        val weeksBack = inputs.progress?.entries.orEmpty()
+            .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
+            .mapTo(mutableSetOf()) { weekStartOf(it.date) }
+        val back = stored.adaptation.comebackDates(view.gap).filter { it <= view.date && weekStartOf(it) in weeksBack }
+        val held = hold.signals(since, view.date).map { it.date } + hurt + back + listOfNotNull(view.date.takeIf { hold.stopped })
         plans.noteDays(db, of = stored.plan) { it.noting(asked, held) }
     }
 

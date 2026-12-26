@@ -330,9 +330,28 @@ class WeeksOnPlanTest {
         leaveOutTwoDaysOfAComeback("2026-11-20", lastEasy = 6, week = "2026-11-23".."2026-11-29")
     }
 
+    /** Back after 11 days: here the eased plan breaks a guardrail, so it is never saved and only Today's view is eased. */
+    private suspend fun TestEnv.backInAPlanThatStaysAsItWas(runs: (List<String>) -> List<String>): PlanWeekState {
+        val plan = firstPlan()
+        sync(plan, "2026-11-16")
+        val back = planSessions(plan).first { it.date >= "2026-11-26" }.date
+        val ran = listOf(back) + runs(planSessions(plan).map { it.date }.filter { it in "2026-11-30".."2026-12-06" })
+        for (date in DateKeys.eachDay(back, "2026-12-07")) {
+            at(date)
+            run(plan, DateKeys.addDays(date, 1)) { it in ran }
+        }
+        assertEquals(plan, plans.current()?.plan, "the fixture needs a plan that was not eased")
+        return assertNotNull(weeks()).weeks.last().state
+    }
+
     @Test
     fun theEasedDaysAfterALongBreakCanBeLeftOut() = test {
-        leaveOutTwoDaysOfAComeback("2026-11-26", lastEasy = 9, week = "2026-11-30".."2026-12-06")
+        assertEquals(PlanWeekState.KEPT, backInAPlanThatStaysAsItWas { it.drop(2) })
+    }
+
+    @Test
+    fun oneRunAfterALongBreakIsNoComeback() = test {
+        assertEquals(PlanWeekState.NOT_KEPT, backInAPlanThatStaysAsItWas { emptyList() })
     }
 
     /** A plan rebuilt while an answer holds days: the answer excuses them, also once they are in the plan. */
@@ -361,6 +380,8 @@ class WeeksOnPlanTest {
         adaptation.checkIn(CheckInSymptom.SYSTEMIC)
         adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false))
         at("2026-11-17")
+        progress.refresh()
+        adaptation.afterSync()
         days.full = true
         assertFailsWith<IOException> { adaptation.deleteCheckIn() }
         assertFailsWith<IOException> { adaptation.deletePain() }
