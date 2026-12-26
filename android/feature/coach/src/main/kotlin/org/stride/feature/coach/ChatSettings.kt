@@ -67,7 +67,10 @@ internal fun ChatOptIn(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenE
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() }
         )
-        Text(stringResource(R.string.chat_optin_intro), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(if (state.askAgain) R.string.chat_optin_again else R.string.chat_optin_intro),
+            style = MaterialTheme.typography.bodyLarge
+        )
         StrideCard(title = stringResource(R.string.chat_garmin_title)) {
             Text(stringResource(R.string.chat_garmin_text), style = MaterialTheme.typography.bodyMedium)
         }
@@ -87,6 +90,13 @@ internal fun ChatOptIn(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenE
         }
         CostCard(state)
         Consent(state, onEvent)
+        // Kept from when the chat was on: it can go without agreeing to anything.
+        if (state.turns.isNotEmpty()) {
+            StrideCard(title = stringResource(R.string.chat_history_title)) {
+                Text(stringResource(R.string.chat_history_text), style = MaterialTheme.typography.bodyMedium)
+                DeleteConversation(state, onEvent)
+            }
+        }
         StrideTextButton(text = stringResource(R.string.chat_open_explain), onClick = onOpenExplain)
         Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -140,6 +150,13 @@ private fun Consent(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
             enabled = setup.accepted,
             modifier = Modifier.fillMaxWidth().testTag("coach.turnOn")
         )
+        if (state.askAgain) {
+            StrideTextButton(
+                text = stringResource(R.string.chat_keep_off),
+                onClick = { onEvent(ChatEvent.TurnOff) },
+                modifier = Modifier.testTag("coach.keepOff")
+            )
+        }
     }
 }
 
@@ -182,7 +199,6 @@ fun ChatSettingsScreen(
     onOpenExplain: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     Scaffold(
         modifier = modifier,
@@ -210,12 +226,7 @@ fun ChatSettingsScreen(
             }
             StrideCard(title = stringResource(R.string.chat_history_title)) {
                 Text(stringResource(R.string.chat_history_text), style = MaterialTheme.typography.bodyMedium)
-                StrideTextButton(
-                    text = stringResource(R.string.chat_history_delete),
-                    onClick = { confirmDelete = true },
-                    enabled = state.turns.isNotEmpty(),
-                    modifier = Modifier.testTag("coach.history.delete")
-                )
+                DeleteConversation(state, onEvent)
             }
             if (!state.demo) StrideTextButton(text = stringResource(R.string.chat_open_explain), onClick = onOpenExplain)
             if (state.enabled && !state.demo) {
@@ -230,6 +241,18 @@ fun ChatSettingsScreen(
             }
         }
     }
+}
+
+/** The button that deletes the kept conversation, and its question. */
+@Composable
+private fun DeleteConversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    StrideTextButton(
+        text = stringResource(R.string.chat_history_delete),
+        onClick = { confirmDelete = true },
+        enabled = state.turns.isNotEmpty(),
+        modifier = Modifier.testTag("coach.history.delete")
+    )
     if (confirmDelete) {
         DeleteDialog(
             onConfirm = {

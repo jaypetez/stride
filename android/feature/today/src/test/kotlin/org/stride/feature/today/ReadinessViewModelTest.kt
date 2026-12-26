@@ -28,7 +28,7 @@ class ReadinessViewModelTest {
     fun showsEverySignalAndSavesTheSelfReport() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = ReadinessViewModel(fx.readiness)
+        val vm = main.closing(ReadinessViewModel(fx.readiness))
         vm.uiState.test {
             var state = awaitItem()
             while (state.model == null) state = awaitItem()
@@ -46,7 +46,7 @@ class ReadinessViewModelTest {
     fun aRefusedSelfReportSaysSo() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = ReadinessViewModel(fx.readiness)
+        val vm = main.closing(ReadinessViewModel(fx.readiness))
         vm.uiState.test {
             var state = awaitItem()
             while (state.model == null) state = awaitItem()

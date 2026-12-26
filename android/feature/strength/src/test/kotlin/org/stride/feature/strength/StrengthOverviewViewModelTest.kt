@@ -38,7 +38,7 @@ class StrengthOverviewViewModelTest {
     @Test
     fun turningOnSchedulesTwoSessionsAndEveryPreferenceIsKept() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val viewModel = StrengthOverviewViewModel(fx.strength())
+        val viewModel = main.closing(StrengthOverviewViewModel(fx.strength()))
         viewModel.uiState.test {
             assertFalse(awaitStrength { true }.isOn)
             viewModel.turnOn()
@@ -70,7 +70,7 @@ class StrengthOverviewViewModelTest {
         repository.updatePreferences { it.copy(sessionsPerWeek = 2) }
         fx.clock.instant = fx.clock.instant.plusSeconds(86_400)
         val id = repository.log("mobility.hips", 60, completed = false, feel = StrengthFeel.HURT)
-        val viewModel = StrengthOverviewViewModel(repository)
+        val viewModel = main.closing(StrengthOverviewViewModel(repository))
         fun paused(state: StrengthState) = state.outlook.week.days.any { it.dropReason == StrengthDropReason.PAIN }
         viewModel.uiState.test {
             assertEquals(id, awaitStrength(::paused).log.single().id)
@@ -89,7 +89,7 @@ class StrengthOverviewViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         StrengthDemoRows().load(DemoTarget(fx.holder.db, fx.clock.today(), scenario = null))
-        StrengthOverviewViewModel(fx.strength()).uiState.test {
+        main.closing(StrengthOverviewViewModel(fx.strength())).uiState.test {
             val state = awaitStrength { true }
             assertTrue(state.isOn)
             assertNotNull(state.outlook.next)

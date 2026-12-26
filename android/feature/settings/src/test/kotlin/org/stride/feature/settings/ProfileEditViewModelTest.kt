@@ -41,16 +41,18 @@ class ProfileEditViewModelTest {
 
     private val saved = AthleteProfile(name = "Ada", birthYear = 1990, sex = Sex.FEMALE, maxHr = 188, thresholdPaceSecPerKm = 255.0)
 
-    private class Env(ready: Boolean = true) {
+    private inner class Env(ready: Boolean = true) {
         val store = InMemoryDataStore(ready)
         val prefs = UserPreferences(store)
         val recomputes = mutableListOf<Pair<Set<Long>?, String?>>()
 
-        fun vm(appScope: CoroutineScope) = ProfileEditViewModel(
-            prefs,
-            { ids, from -> recomputes += ids to from },
-            FakeStrideClock(),
-            appScope
+        fun vm(appScope: CoroutineScope) = main.closing(
+            ProfileEditViewModel(
+                prefs,
+                { ids, from -> recomputes += ids to from },
+                FakeStrideClock(),
+                appScope
+            )
         )
     }
 
@@ -142,7 +144,7 @@ class ProfileEditViewModelTest {
     @Test
     fun saveIsIgnoredBeforeTheProfileLoads() = runTest {
         val env = Env(ready = false)
-        val vm = ProfileEditViewModel(env.prefs, { _, _ -> error("must not recompute") }, FakeStrideClock(), backgroundScope)
+        val vm = main.closing(ProfileEditViewModel(env.prefs, { _, _ -> error("must not recompute") }, FakeStrideClock(), backgroundScope))
         // DataStore has not emitted yet, so the form is still loading.
         assertTrue(vm.uiState.value.loading)
         vm.save()
@@ -186,7 +188,7 @@ class ProfileEditViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.prefs.updateProfile(AthleteProfile(name = "Ada"))
         val (flaky, _) = fx.flakyPrefs()
-        val vm = ProfileEditViewModel(flaky, fx.recomputer, fx.clock, backgroundScope)
+        val vm = main.closing(ProfileEditViewModel(flaky, fx.recomputer, fx.clock, backgroundScope))
         assertTrue(vm.uiState.first { !it.loading }.loadFailed)
 
         vm.load()

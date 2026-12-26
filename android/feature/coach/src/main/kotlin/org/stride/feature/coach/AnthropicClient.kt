@@ -19,6 +19,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.ui.UiText
 
 /** Why the coach could not answer. Messages never contain the API key; they are string resources (AUD-034). */
@@ -192,7 +193,8 @@ class OkHttpAnthropicClient(
 val COACH_SYSTEM_PROMPT: String = org.stride.core.shared.coach.COACH_SYSTEM_PROMPT
 
 /** The per-request user turn (shared with iOS since IOS-051: core:shared `CoachPrompt.kt`). */
-fun coachUserPrompt(facts: CoachFacts): String = org.stride.core.shared.coach.coachUserPrompt(facts)
+fun coachUserPrompt(facts: CoachFacts, limit: TrainingLimit? = null): String =
+    org.stride.core.shared.coach.coachUserPrompt(facts, limit)
 
 /** Suspends until the call completes; cancelling the coroutine cancels the call (same helper as the Garmin client). */
 internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->

@@ -1,7 +1,7 @@
 package org.stride.feature.coach
 
 import android.content.Context
-import androidx.lifecycle.viewModelScope
+import androidx.test.core.app.ApplicationProvider
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -13,10 +13,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -43,6 +41,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
@@ -50,6 +49,7 @@ import org.stride.core.shared.coach.PendingPlanPreview
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
 import org.stride.core.shared.coach.SessionFacts
+import org.stride.core.shared.coach.chatUserTurn
 import org.stride.core.shared.coach.planVdot
 import org.stride.core.shared.coach.readinessFacts
 import org.stride.core.shared.metrics.MetricId
@@ -57,6 +57,7 @@ import org.stride.core.shared.race.RaceConditions
 import org.stride.core.shared.race.TimeTrialEntry
 import org.stride.core.shared.race.TimeTrialOutcome
 import org.stride.core.testing.MainDispatcherRule
+import org.stride.core.testing.closeAndJoin
 
 /** Both coach paths against the screens they talk about, over the real repositories: VDOT, readiness, holds and plan changes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -202,13 +203,31 @@ class CoachAgreementTest {
         check("below par with a raised resting heart rate")
     }
 
+    /** Whatever [sent] may hold is named before the runner agrees, in both notes; the limit without its reason. */
+    @Test
+    fun bothNotesNameEverythingThatIsSent() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val named =
+            listOf("fitness", "heart-rate zone", "plan", "resting heart rate", "HRV", "sleep", "readiness", "longest you may run today")
+        for ((note, noReason) in listOf(R.string.coach_caveat to "does not send why", R.string.chat_sent_text to "but not why")) {
+            val text = context.getString(note)
+            for (word in named + "should not run" + noReason) assertTrue(word in text, "$word: $text")
+        }
+        assertTrue("does not send why" in context.getString(R.string.coach_note_text), "asked again")
+        val never = context.getString(R.string.chat_never_sent_text)
+        for (word in listOf("energy", "soreness", "stress", "illness", "pain")) assertTrue(word in never, "$word: $never")
+    }
+
     private val healthWords = Regex("(?i)\\b(ill|illness|sick|fever|symptoms?|cold|chest|neck|clinician|pain|faint\\w*)\\b")
 
     /** Everything either path could send now. */
     private suspend fun App.sent(): String {
         val simple = CoachTool.entries.mapNotNull { chat.run(CoachToolCall.Simple(it))?.toJson() }
         val more = listOf(CoachToolCall.PlanWeek(null), CoachToolCall.RecentActivities(3)).mapNotNull { chat.run(it)?.toJson() }
-        return (simple + more + listOfNotNull(explain.trend()?.toJson(), explain.plan()?.toJson())).joinToString("\n")
+        val limit = explain.limit()
+        val prompts = listOfNotNull(explain.trend(), explain.plan()).map { coachUserPrompt(it, limit) }
+        val turn = chatUserTurn("How is my week?", fx.clock.today().toString(), AnswerStyle.NORMAL, emptyList(), limit)
+        return (simple + more + prompts + turn).joinToString("\n")
     }
 
     /** What both paths call today's sessions; null for a path that explains nothing now. */
@@ -282,6 +301,7 @@ class CoachAgreementTest {
             assertEquals(hold == ChatHold.NONE, app.explain.trend()?.readiness != null, case)
             val sent = app.sent()
             assertFalse(healthWords.containsMatchIn(sent), "$case: ${healthWords.find(sent)?.value}")
+            assertEquals(hold != ChatHold.NONE, "TRAINING LIMIT" in sent, "$case: the limit itself is sent")
         }
         val skip = PlanProposal(PlanProposalKind.SKIP_SESSION, "2026-11-17")
         for (planned in listOf(false, true)) {
@@ -457,7 +477,7 @@ class CoachAgreementTest {
                 assertNull(preview.take(), "offered once")
             } finally {
                 // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
-                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+                vm.closeAndJoin()
             }
         }
     }
@@ -502,8 +522,42 @@ class CoachAgreementTest {
                 assertFalse(wrong in turn.answer)
             } finally {
                 // Waits for its last query: one still answering when Dispatchers.Main is reset fails this test and the next.
-                vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+                vm.closeAndJoin()
             }
+        }
+    }
+
+    /** #1173: the first easy day after a fever, over the real check-in: the prompt has the limit its answer is held to. */
+    @Test
+    fun anExplanationAfterAFeverIsToldItsLimit() = runTest(main.testDispatcher) {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.holder.switchTo(false)
+        fx.loadDemo()
+        fx.prefs.setDemoMode(false)
+        val app = App(fx)
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val start = fx.clock.instant
+        val days = generateSequence(1L) { it + 1 }.take(10).iterator()
+        while (fx.today.current(fresh = true).chatHold() != ChatHold.EASY) fx.clock.instant = start.plusSeconds(days.next() * 86_400)
+        val limit = assertNotNull(app.explain.limit())
+        assertTrue(limit.maxMin in 1..45, "$limit")
+
+        val secrets = SecretStore(InMemoryPreferences(), Cipher).also { it.saveAnthropicKey("sk-ant-1") }
+        fx.prefs.acceptCoachNote()
+        val prompts = mutableListOf<String>()
+        val llm = CoachLlm { _, _, user ->
+            prompts += user
+            CoachLlmResult.Ok("Run easy for ${limit.maxMin + 1} minutes today.")
+        }
+        val vm = CoachViewModel(fx.prefs, secrets, app.explain, llm, ChatStore(InMemoryPreferences(), InMemoryPreferences()))
+        try {
+            vm.setSubject(activityId = null)
+            vm.uiState.first { it.enabled && it.facts != null }
+            vm.onEvent(CoachEvent.Ask)
+            assertEquals(R.string.coach_error_over_easy, vm.uiState.first { it.error != null }.error?.res, "the check is still there")
+            assertTrue("No run is longer than ${limit.maxMin} minutes" in prompts.single(), prompts.single())
+        } finally {
+            vm.closeAndJoin()
         }
     }
 

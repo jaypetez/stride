@@ -122,7 +122,7 @@ fun ProgressionChart(
     val description = remember(contentDescription, entries, phrases) { ChartSummary.progression(contentDescription, entries, phrases) }
     // Only TalkBack steps through the entries; nothing is drawn for it.
     var at by remember(entries) { mutableStateOf<Int?>(null) }
-    val progress = rememberEntryProgress(data)
+    val progress by rememberEntryProgressState(data)
     val measurer = rememberTextMeasurer()
     val colors = StrideTheme.colors
     val scheme = MaterialTheme.colorScheme
