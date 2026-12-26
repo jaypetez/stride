@@ -7,7 +7,7 @@ final class PlanUITests: XCTestCase {
     private static let timeout: TimeInterval = 60
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES",
@@ -16,6 +16,9 @@ final class PlanUITests: XCTestCase {
             "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
         ]
+        if let textSize {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+        }
         app.launch()
         return app
     }
@@ -160,9 +163,13 @@ final class PlanUITests: XCTestCase {
     /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
     /// Send is not tapped: the permission prompt and the scheduler are the system's. A plan to build fitness starts
     /// on the Monday after the pinned Thursday, so the next seven days always hold runs.
+    ///
+    /// The audit leaves out Dynamic Type, only here, and the test measures the texts at two text sizes instead (#1207).
+    /// On the iPad the audit failed every text of this sheet at once in runs 51968362955 and 52008917751 and none in
+    /// others with the same code. The recording of run 52008917751 shows them all growing at each size the audit set.
     @MainActor
     func testSendToAppleWatchShowsTheWeek() throws {
-        let app = launch()
+        let app = launch(textSize: "UICTContentSizeCategoryL")
         showForm(in: app)
         element("plan.kind", in: app).buttons["Build fitness"].firstMatch.tap()
         createPlan(in: app)
@@ -170,13 +177,51 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("watch.empty", in: app).exists)
         settle()
-        try AuditRules.audit(app)
+        try AuditRules.audit(
+            app,
+            for: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped])
+        let standard = try watchSheetTexts(in: app)
         closeWatchSheet(in: app)
+
+        // The demo keeps the plan between launches.
+        let larger = launch(textSize: "UICTContentSizeCategoryXXXL")
+        larger.openDestination("Plan", id: "plan", timeout: Self.timeout)
+        XCTAssertTrue(element("plan.summary", in: larger).waitForExistence(timeout: Self.timeout))
+        openWatchSheet(in: larger)
+        XCTAssertTrue(larger.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
+        settle()
+        let grown = try watchSheetTexts(in: larger)
+        for text in ["The next seven days", "Dec 15", "Easy run", "No structured steps", "Preview", "Send to Apple"] {
+            XCTAssertTrue(standard.keys.contains { $0.contains(text) }, "'\(text)' was not measured")
+        }
+        for (label, area) in standard {
+            let after = try XCTUnwrap(grown[label], "'\(label)' is missing at the larger text size")
+            XCTAssertGreaterThan(after, area * 1.1, "'\(label)' does not grow with the text size")
+        }
+        closeWatchSheet(in: larger)
+    }
+
+    /// The area of every text and button of the watch sheet's page, by label. An area, as a short text grows both ways
+    /// and one that wraps grows down. The navigation bar's own texts are the system's.
+    @MainActor
+    private func watchSheetTexts(in app: XCUIApplication) throws -> [String: CGFloat] {
+        var areas: [String: CGFloat] = [:]
+        func collect(_ element: any XCUIElementSnapshot) {
+            let isText = element.elementType == .staticText || element.elementType == .button
+            if isText, !element.label.isEmpty {
+                // A button and the text in it can share a label: the text, the smaller one, says more.
+                let area = element.frame.width * element.frame.height
+                areas[element.label] = min(areas[element.label] ?? area, area)
+            }
+            for child in element.children { collect(child) }
+        }
+        collect(try app.scrollViews.containing(.button, identifier: "watch.send").firstMatch.snapshot())
+        return areas
     }
 
     /// The form's own race plan ends on a Thursday, so it starts eight days after the pinned day: the next seven
-    /// days hold no run, and the sheet says so and offers nothing to send. Its text is the plan's body text, whose
-    /// audit is the test above.
+    /// days hold no run, and the sheet says so and offers nothing to send. Its text is the plan's body text, which the
+    /// test above checks.
     @MainActor
     func testSendToAppleWatchSaysWhenTheWeekHoldsNoRun() {
         let app = launch()
