@@ -15,6 +15,7 @@ import org.stride.core.data.demo.DemoScenarios
 import org.stride.core.data.demo.FuelDemoRows
 import org.stride.core.data.demo.RunFeelDemoRows
 import org.stride.core.data.demo.SelfReportDemoRows
+import org.stride.core.data.demo.ShoeDemoRows
 import org.stride.core.data.export.CoachChatExport
 import org.stride.core.data.healthconnect.AndroidHealthConnectGateway
 import org.stride.core.data.healthconnect.HealthConnectController
@@ -89,6 +90,10 @@ abstract class DataModule {
     @Binds
     @IntoSet
     abstract fun runFeelDemoRows(impl: RunFeelDemoRows): DemoRows
+
+    @Binds
+    @IntoSet
+    abstract fun shoeDemoRows(impl: ShoeDemoRows): DemoRows
 
     @Binds
     @IntoSet

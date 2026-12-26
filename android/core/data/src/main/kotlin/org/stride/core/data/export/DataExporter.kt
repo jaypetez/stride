@@ -12,6 +12,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.exportedFuel
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.repository.exportedShoes
 import org.stride.core.data.repository.toConditions
 import org.stride.core.data.repository.toInputs
 import org.stride.core.data.repository.toModel
@@ -85,7 +86,8 @@ class DataExporter @Inject constructor(
             runFeels = db.runFeelDao().all().map { it.toModel() },
             strength = exportStrength(db),
             racePlans = db.racePlanDao().all().map { it.toInputs() },
-            coachChat = coachChats.flatMap { it.turns(holder.isDemo) }
+            coachChat = coachChats.flatMap { it.turns(holder.isDemo) },
+            shoes = db.exportedShoes()
         )
     }
 

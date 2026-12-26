@@ -34,6 +34,8 @@ import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.data.repository.RunShoe
+import org.stride.core.data.repository.ShoeRepository
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.sync.RunDetailsLoader
 import org.stride.core.datastore.UserPreferences
@@ -77,7 +79,9 @@ data class ActivityDetailUiState(
     /** What the runner took on this run, or the log to fill in; null when there is nothing to say. */
     val fuel: RunFuel? = null,
     /** Garmin's file with this run's laps, streams and route could not be fetched; null when nothing is known to be missing. */
-    val missing: MissingDetails? = null
+    val missing: MissingDetails? = null,
+    /** The run's shoes and what else can be picked; null without any shoes. */
+    val shoe: RunShoe? = null
 ) {
     val route: Route? get() = layers?.route
 }
@@ -101,6 +105,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
     private val feels: RunFeelRepository,
     fuelHub: FuelHubRepository,
     private val fuelLog: FuelRepository,
+    private val shoes: ShoeRepository,
     prefs: UserPreferences,
     private val clock: StrideClock,
     private val details: RunDetailsLoader,
@@ -128,6 +133,10 @@ class ActivityDetailViewModel @AssistedInject constructor(
     private val fuel = fuelHub.observeRun(activityId).map<RunFuel, RunFuel?> { it }.catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** As with [fuel], the page works without it. */
+    private val shoe = shoes.observeRun(activityId).catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Everything here is worked out on [dispatcher], so a long run never holds up a frame. */
     val uiState: StateFlow<ActivityDetailUiState> = retryable.flow(onError = {
         ActivityDetailUiState(isLoading = false, loadFailed = true)
@@ -137,8 +146,8 @@ class ActivityDetailViewModel @AssistedInject constructor(
             review.observeRunDetail(activityId),
             races.observeRaceIds(),
             combine(prefs.settings, missing, ::Pair),
-            insights.paceBandVdot().combine(fuel, ::Pair)
-        ) { stored, model, raceIds, (settings, missing), (vdot, fuel) ->
+            combine(insights.paceBandVdot(), fuel, shoe, ::Triple)
+        ) { stored, model, raceIds, (settings, missing), (vdot, fuel, shoe) ->
             ActivityDetailUiState(
                 isLoading = false,
                 detail = stored.detail,
@@ -153,6 +162,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
                 splits = splitViews(stored.detail, model, settings.unitSystem, vdot, TimeZone.of(clock.zone().id)),
                 isRace = activityId in raceIds,
                 fuel = fuel,
+                shoe = shoe,
                 missing = missing.takeIf { stored.detail?.activity?.hasStreams == false }
             )
         }
@@ -173,6 +183,16 @@ class ActivityDetailViewModel @AssistedInject constructor(
     /** Keeps how the run felt; nothing entered removes it. The note stays on the phone. */
     fun saveFeel(effort: Int?, note: String?) {
         viewModelScope.launch { feels.save(activityId, effort, note) }
+    }
+
+    /** Says which shoes the run was done in. */
+    fun chooseShoe(choice: ShoeChoice) {
+        viewModelScope.launch {
+            when (choice) {
+                is ShoeChoice.Pick -> shoes.pick(activityId, choice.id)
+                ShoeChoice.Default -> shoes.clearPick(activityId)
+            }
+        }
     }
 
     /** What was offered to log, kept so that a second quick tap still counts once the first is saved. */

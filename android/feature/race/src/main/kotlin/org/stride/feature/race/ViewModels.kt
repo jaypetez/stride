@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,8 +41,10 @@ import org.stride.core.data.race.FuelHubRepository
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.CourseResult
+import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.data.repository.RaceInputsRepository
 import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.data.repository.ShoeRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.fuel.StomachComfort
@@ -196,7 +200,12 @@ class PacingViewModel @Inject constructor(
     }
 }
 
-data class RaceDayUiState(val race: RaceUiState = RaceUiState(), val clock: RaceClock = RaceClock(RaceClockPhase.UNSET)) {
+data class RaceDayUiState(
+    val race: RaceUiState = RaceUiState(),
+    val clock: RaceClock = RaceClock(RaceClockPhase.UNSET),
+    /** The pairs kept for races. */
+    val shoes: List<OwnedShoe> = emptyList()
+) {
     /** Race day itself, until the race is known to be over. */
     val isRaceDay: Boolean get() = race.ahead?.week?.week?.phase == RaceWeekPhase.RACE_DAY
 }
@@ -207,12 +216,19 @@ class RaceDayViewModel @Inject constructor(
     hub: RaceHubRepository,
     private val racePlans: RacePlanRepository,
     private val fuel: FuelRepository,
+    shoes: ShoeRepository,
     private val clock: StrideClock
 ) : ViewModel() {
     private val source = Retryable()
 
+    /** The page never waits for them, and works without them. */
+    private val raceShoes = shoes.shoes.map { all -> all.filter { it.forRaces && !it.mileage.retired } }
+        .onStart { emit(emptyList()) }
+        .catch { emit(emptyList()) }
+
     val state: StateFlow<RaceDayUiState> = source.flow({ RaceDayUiState(RaceUiState(isLoading = false, loadFailed = true)) }) {
         hub.observe().distinctUntilChanged().flatMapLatest { found -> clocked(RaceUiState(isLoading = false, hub = found)) }
+            .combine(raceShoes) { state, shoes -> state.copy(shoes = shoes) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RaceDayUiState())
 
     /** On race day the clock ticks each second while the screen is open; otherwise there is nothing to count. */

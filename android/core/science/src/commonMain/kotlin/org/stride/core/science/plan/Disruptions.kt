@@ -1011,7 +1011,16 @@ fun detectGap(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: Stri
     relevantGaps(progress, dailyLoads, asOf).firstOrNull() ?: NO_GAP
 
 /** The breaks whose return period still covers [asOf], the longest first (the latest on a tie). */
-internal fun relevantGaps(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String): List<TrainingGap> {
+internal fun relevantGaps(
+    progress: PlanProgress?,
+    dailyLoads: List<TrainingDay>,
+    asOf: String,
+    since: String = DateKeys.addDays(DateKeys.toDateKey(asOf), -GAP_LOOKBACK_DAYS)
+): List<TrainingGap> = gapsSince(progress, dailyLoads, asOf, since)
+    .filter { DateKeys.daysBetween(it.lastDay!!, DateKeys.toDateKey(asOf)) <= gapReturnDays(it.days) }
+
+/** Every break since [since], in the same order. */
+internal fun gapsSince(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String, since: String): List<TrainingGap> {
     val today = DateKeys.toDateKey(asOf)
     val active = HashSet<String>()
     for (d in dailyLoads) if (d.durationSec > 0) active += DateKeys.toDateKey(d.date)
@@ -1026,7 +1035,7 @@ internal fun relevantGaps(progress: PlanProgress?, dailyLoads: List<TrainingDay>
     }
     val known = (active + missed.keys).sorted()
     if (known.isEmpty()) return emptyList()
-    val first = maxOf(known.first(), DateKeys.addDays(today, -GAP_LOOKBACK_DAYS))
+    val first = maxOf(known.first(), since)
 
     val gaps = mutableListOf<TrainingGap>()
     var runStart: String? = null
@@ -1062,9 +1071,7 @@ internal fun relevantGaps(progress: PlanProgress?, dailyLoads: List<TrainingDay>
     }
     close(DateKeys.addDays(today, -1))
 
-    return gaps
-        .filter { DateKeys.daysBetween(it.lastDay!!, today) <= gapReturnDays(it.days) }
-        .sortedWith(compareByDescending<TrainingGap> { it.days }.thenByDescending { it.lastDay })
+    return gaps.sortedWith(compareByDescending<TrainingGap> { it.days }.thenByDescending { it.lastDay })
 }
 
 private fun preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): Double {
@@ -1832,6 +1839,13 @@ data class TodayAdaptation(
 private fun todaySessions(plan: TrainingPlan?, date: String): List<WorkoutSuggestion>? =
     plan?.let { daysByDate(it)[date]?.day?.sessions }
 
+/** [cp] as the break rule may use it: a raise does not come in with the days that ease a break. */
+private fun raiseForToday(input: TodayAdaptationInput, cp: CheckpointEvaluation, asOf: String): CheckpointEvaluation {
+    val waits = cp.action == CheckpointAction.RAISE &&
+        raiseWaitsForReturn(input.progress, input.runningLoads ?: input.dailyLoads, asOf, input.savedGaps)
+    return if (waits) cp.withoutRaise() else cp
+}
+
 /**
  * The disruption rules in order, as the surfaces apply them for today: a break first (it may re-plan), then illness
  * (the safety layer can halt), then readiness, then an injury (rest today). Each step only reduces or defers. Mirrors
@@ -1847,7 +1861,7 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
     val resolved = input.resolved
     val cp = resolved?.let { evaluateCheckpoint(input.plan, input.progress, it, asOf, flags) }
     val currentVdot = if (cp != null && resolved != null) {
-        gapCurrentVdot(cp, resolved, input.savedGaps, gap)
+        gapCurrentVdot(raiseForToday(input, cp, asOf), resolved, input.savedGaps, gap)
     } else {
         input.gap.currentVdot
     }

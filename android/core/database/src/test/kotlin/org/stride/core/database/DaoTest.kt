@@ -26,7 +26,9 @@ import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RacePlanEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.RunShoeEntity
 import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.database.entity.ShoeDefaultEntity
 import org.stride.core.database.entity.StrengthLogEntity
 import org.stride.core.database.entity.StrengthPreferencesEntity
 import org.stride.core.database.entity.StrengthRecordedEntity
@@ -237,6 +239,22 @@ class DaoTest {
 
         dao.delete(3)
         assertNull(dao.get(3))
+    }
+
+    /** The shoe picked for a run follows the run's other record, and one already there wins. */
+    @Test
+    fun shoePicksMoveAndTheDefaultIsReplacedAsAWhole() = runTest {
+        val dao = db.shoeDao()
+        dao.upsertPicks(listOf(RunShoeEntity(2, "a"), RunShoeEntity(4, null)))
+        dao.movePick(fromId = 2, toId = 3)
+        dao.movePick(fromId = 4, toId = 3)
+        assertEquals("a", dao.picks().single { it.activityId == 3L }.shoeId)
+        dao.deletePick(3)
+        assertEquals(listOf(4L), dao.picks().map { it.activityId })
+
+        dao.replaceDefaults(listOf(ShoeDefaultEntity(10, "a"), ShoeDefaultEntity(20, null)))
+        dao.replaceDefaults(listOf(ShoeDefaultEntity(10, "b")))
+        assertEquals(listOf(ShoeDefaultEntity(10, "b")), dao.defaults())
     }
 
     /** INTEG-015: a day's Health Connect fields round-trip, and a day can be deleted. */

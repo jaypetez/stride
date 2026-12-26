@@ -71,7 +71,15 @@ import {
   resolveRaceDistanceM,
   thresholdFromSession,
 } from './planner';
-import { planDayDate, REPLAN_REASON_MAX, ReplanError, type ReplanOptions, replan } from './replan';
+import {
+  planDayDate,
+  REPLAN_JOIN_LOOKBACK_DAYS,
+  REPLAN_REASON_MAX,
+  ReplanError,
+  type ReplanGap,
+  type ReplanOptions,
+  replan,
+} from './replan';
 import {
   classifyIllness,
   describesInjury,
@@ -1167,11 +1175,12 @@ export function detectGap(
   return relevantGaps(progress, dailyLoads, asOf)[0] ?? NO_GAP;
 }
 
-/** The breaks whose return period still covers `asOf`, the longest first (the latest on a tie). */
-function relevantGaps(
+/** Every break since `since`, the longest first (the latest on a tie). */
+function gapsSince(
   progress: PlanProgress | null,
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
   asOf: string,
+  since: string,
 ): TrainingGap[] {
   const today = toDateKey(asOf);
   const active = new Set<string>();
@@ -1186,7 +1195,7 @@ function relevantGaps(
   }
   const known = [...active, ...missed.keys()].sort();
   if (known.length === 0) return [];
-  const first = [known[0] as string, addDays(today, -GAP_LOOKBACK_DAYS)].sort().at(-1) as string;
+  const first = [known[0] as string, since].sort().at(-1) as string;
 
   const gaps: TrainingGap[] = [];
   let runStart: string | null = null;
@@ -1213,13 +1222,21 @@ function relevantGaps(
   }
   close(addDays(today, -1));
 
-  const relevant = gaps.filter(
-    (g) => daysBetween(g.lastDay as string, today) <= gapReturnDays(g.days),
-  );
-  relevant.sort(
+  return gaps.sort(
     (a, b) => b.days - a.days || (b.lastDay as string).localeCompare(a.lastDay as string),
   );
-  return relevant;
+}
+
+/** The breaks whose return period still covers `asOf`, in the same order. */
+function relevantGaps(
+  progress: PlanProgress | null,
+  dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+  since: string = addDays(toDateKey(asOf), -GAP_LOOKBACK_DAYS),
+): TrainingGap[] {
+  return gapsSince(progress, dailyLoads, asOf, since).filter(
+    (g) => daysBetween(g.lastDay as string, toDateKey(asOf)) <= gapReturnDays(g.days),
+  );
 }
 
 /** True when two breaks share a day. */
@@ -1253,6 +1270,35 @@ export function detectRunningGap(
   const running = breaks[0] ?? NO_GAP;
   if (running.days > Math.max(any.days, GAP_CARRY_ON_MAX_DAYS)) return running;
   return breaks.some((g) => g.ongoing && overlaps(g, any)) ? { ...any, ongoing: true } : any;
+}
+
+/**
+ * True while the return from a break of 3 days or more is not over ({@link gapReturnDays}), or the break itself is not:
+ * a VDOT raise rebuilds the rest of the plan, so it waits until the easier days are done. Nothing is dropped, a raise is
+ * worked out again at the next sync. The whole plan is looked at, not only {@link GAP_LOOKBACK_DAYS} days: the return
+ * from a very long break is longer than that. `runningLoads` are the days with a run.
+ */
+export function raiseWaitsForReturn(
+  progress: PlanProgress | null,
+  runningLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+): boolean {
+  return relevantGaps(progress, runningLoads, asOf, '').some((g) => g.days > GAP_CARRY_ON_MAX_DAYS);
+}
+
+/**
+ * A break of 7 days or more in the last {@link REPLAN_JOIN_LOOKBACK_DAYS} days, for the re-plan of a raise: the rebuilt
+ * days then start from what was run lately, never from the floor of a new plan, as the re-plan for the break itself did.
+ * The VDOT of the raise is taken as it is.
+ */
+export function breakBeforeRaise(
+  progress: PlanProgress | null,
+  runningLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+): ReplanGap | undefined {
+  const since = addDays(toDateKey(asOf), -REPLAN_JOIN_LOOKBACK_DAYS);
+  const days = gapsSince(progress, runningLoads, asOf, since)[0]?.days ?? 0;
+  return days > GAP_RESUME_MAX_DAYS ? { days, vdotFactor: 1 } : undefined;
 }
 
 /** What {@link adaptForGap} needs beyond the plan: the `replan` inputs for 7+ days off. */
@@ -2410,10 +2456,14 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   const cp = input.resolved
     ? evaluateCheckpoint(input.plan, input.progress, input.resolved, asOf, { flags })
     : null;
+  // A raise does not come in with the days that ease a break.
+  const waits =
+    cp?.action === 'raise' &&
+    raiseWaitsForReturn(input.progress, input.runningLoads ?? input.dailyLoads, asOf);
   const currentVdot =
     cp && input.resolved
       ? {
-          ...checkpointVdot(input.plan, cp, input.resolved),
+          ...checkpointVdot(input.plan, waits ? { ...cp, action: 'none' } : cp, input.resolved),
           adjustments: input.resolved.adjustments,
         }
       : input.currentVdot;

@@ -158,7 +158,6 @@
         <item quantity="other">Planned: %1$s, %2$d minutes. Up to %3$d minutes for now.</item>
     </plurals>
     <string name="plan_held_race">Do not race while you are recovering.</string>
-    <string name="plan_hold_failed">That did not work, so nothing changed. Please try again.</string>
     <string name="plan_paused_title">Your plan waits</string>
     <string name="plan_paused_text">While training is paused, Stride shows no runs or paces and changes nothing. Your plan is saved and comes back when the pause ends.</string>
     <string name="plan_paused_none">You can build a plan when the pause ends.</string>

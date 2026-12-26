@@ -39,6 +39,7 @@ import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
+import org.stride.core.science.plan.breakBeforeRaise
 import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.breaksOverlap
 import org.stride.core.science.plan.checkpointVdot
@@ -52,10 +53,12 @@ import org.stride.core.science.plan.illnessFlags
 import org.stride.core.science.plan.illnessHeld
 import org.stride.core.science.plan.painHoldAhead
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.raiseWaitsForReturn
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.withoutRaise
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.buildAcwrSeries
@@ -206,8 +209,8 @@ object PlanAdapt {
     /**
      * What the loop does as of [today]; [note] is the athlete's check-in note (illness and the safety layer) and [hold] the
      * kept check-in it stands for, as in [view]: no change for a break adds running to a day the illness holds, or to one of
-     * [alsoHeld], the days of another check-in that the plan does not know of. A raise waits for both, and for the days a
-     * pain check-in saved in the plan holds.
+     * [alsoHeld], the days of another check-in that the plan does not know of. A raise waits for both, for the days a
+     * pain check-in saved in the plan holds, and for the return from a break.
      */
     @Suppress("LongParameterList") // the loop's state, passed explicitly
     fun decide(
@@ -223,7 +226,7 @@ object PlanAdapt {
         val d = Decision(before)
         val gap = detectRunningGap(inputs.progress, inputs.training, inputs.running, today)
         val halted = illness == IllnessKind.CARDIAC
-        val waits = illness != IllnessKind.NONE || raiseWaits(stored.plan, alsoHeld, today)
+        val waits = illness != IllnessKind.NONE || raiseWaits(stored, inputs, alsoHeld, today)
         var checkpoint: CheckpointEvaluation? = null
         if (!halted && stored.plan.methodology == PlanMethodology.DANIELS) {
             // 1. The VDOT checkpoint (PLAN-032): only a raise is saved.
@@ -280,12 +283,14 @@ object PlanAdapt {
         return listOfNotNull(illnessHeld(illness))
     }
 
-    /** A raise waits while a day of [held], or one a pain check-in saved in [plan] holds, is today or ahead. */
-    private fun raiseWaits(plan: TrainingPlan, held: List<HeldDays>, today: String): Boolean =
-        held.any { it.to >= today } || painHoldAhead(plan, today)
-
-    private fun CheckpointEvaluation.withoutRaise() =
-        if (action == CheckpointAction.RAISE) copy(action = CheckpointAction.NONE, to = null, source = null, sourceRef = null) else this
+    /**
+     * A raise waits while a day of [held], or one a pain check-in saved in the plan holds, is today or ahead, and until the
+     * return from a break is over.
+     */
+    private fun raiseWaits(stored: AdaptPlan, inputs: AdaptInputs, held: List<HeldDays>, today: String): Boolean =
+        held.any { it.to >= today } ||
+            painHoldAhead(stored.plan, today) ||
+            raiseWaitsForReturn(inputs.progress, inputs.running ?: inputs.training, today, stored.log.savedBreaks())
 
     /**
      * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of [today], as web's `POST /plan/replan` does
@@ -306,7 +311,7 @@ object PlanAdapt {
         val log = stored.log ?: AdaptationLog()
         val evaluated = evaluateCheckpoint(stored.plan, inputs.progress, inputs.resolved, today, inputs.flags)
         // A raise the athlete undid stays undone, and one waits for the held days: rebuild at the plan's own VDOT instead.
-        val waits = raiseWaits(stored.plan, held, today)
+        val waits = raiseWaits(stored, inputs, held, today)
         val cp = if (waits || checkpointKey(evaluated) in log.dismissed) evaluated.withoutRaise() else evaluated
         val opts = ReplanOptions(
             asOf = today,
@@ -318,7 +323,8 @@ object PlanAdapt {
         )
         val result = try {
             if (cp.action == CheckpointAction.RAISE) {
-                applyCheckpoint(stored.plan, inputs.progress, cp, opts).result
+                val gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today)
+                applyCheckpoint(stored.plan, inputs.progress, cp, opts.copy(gap = gap)).result
             } else {
                 val v = checkpointVdot(cp, inputs.resolved)
                 replan(stored.plan, inputs.progress, opts.copy(currentVdot = GivenVdot(v.vdot, v.source)))
@@ -507,7 +513,8 @@ object PlanAdapt {
                     asOf = today,
                     profile = inputs.profile,
                     runs = inputs.runs,
-                    athleteContext = athleteContext(plan, inputs, today)
+                    athleteContext = athleteContext(plan, inputs, today),
+                    gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today)
                 )
             )
         } catch (e: ReplanException) {

@@ -76,6 +76,7 @@ import org.stride.core.navigation.NotificationsRoute
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.RaceRoute
+import org.stride.core.navigation.ShoesRoute
 import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.YouEntry
 import org.stride.core.shared.widget.RaceCountdown
@@ -314,6 +315,13 @@ private fun TrainingRows(state: SettingsUiState, onNavigate: (NavKey) -> Unit) {
             icon = StrideIcon.Pulse.vector,
             onClick = { onNavigate(StrengthRoute()) },
             modifier = Modifier.testTag(TestTags.YOU_STRENGTH)
+        )
+        LinkRow(
+            title = stringResource(R.string.shoes_title),
+            subtitle = stringResource(R.string.you_shoes_text),
+            icon = StrideIcon.Sneaker.vector,
+            onClick = { onNavigate(ShoesRoute) },
+            modifier = Modifier.testTag(TestTags.YOU_SHOES)
         )
     }
 }

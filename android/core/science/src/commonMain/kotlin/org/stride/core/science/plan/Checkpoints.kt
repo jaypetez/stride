@@ -341,6 +341,10 @@ fun checkpointVdot(e: CheckpointEvaluation, resolved: VdotResolution): Checkpoin
     return if (lowers) CheckpointVdot(v, resolved.source) else CheckpointVdot(from, fallback)
 }
 
+/** The same with a raise taken out: the plan keeps the VDOT it has for now. */
+fun CheckpointEvaluation.withoutRaise(): CheckpointEvaluation =
+    if (action == CheckpointAction.RAISE) copy(action = CheckpointAction.NONE, to = null, source = null, sourceRef = null) else this
+
 /** Add a checkpoint to the plan's record (kept oldest first). Mirrors checkpoints.ts#withCheckpoint. */
 fun withCheckpoint(plan: TrainingPlan, cp: PlanCheckpoint): TrainingPlan =
     plan.copy(checkpoints = ((plan.checkpoints ?: emptyList()) + cp).sortedBy { it.date })

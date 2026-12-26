@@ -277,7 +277,7 @@ Headings are real headings on every platform. The back button reads
 | `trainingPaces` | threshold pace over time; `PaceLadder` under it | `ZoneTablesCard` pace zones | `FitnessZonesCard` pace zones | `paces` |
 | `weeklyVolume` | `WeeklyVolumeChart` | `CalendarCard` weekly totals | `TrainingCalendarCard` | `season` |
 | `intensity` | `ZoneChart` + HR zone table | `ZonesCard` + `ZoneTablesCard` HR zones | `IntensityCard` + `FitnessZonesCard` | `history` |
-| `streak` | `CalendarHeatmap` | `CalendarCard` | `TrainingCalendarCard` | `history` |
+| `streak` | `CalendarHeatmap` | `CalendarCard`; with a plan the page is about the weeks on plan (below) | `TrainingCalendarCard` | `history`; `weeks-on-plan` with a plan on Android |
 
 Every metric has a section since NAV-004 (`#load`, `#body`, `#history` were
 added to `docs/science/daniels.md`). The "How Stride works it out" sentence is
@@ -486,6 +486,16 @@ engine, the metric ids, the tile test tags and the spoken labels are the same.
   fitness and fatigue tiles. Then the week review card and four groups: Load,
   Body, Race fitness and Consistency. The training calendar is the streak tile.
   A group never leaves a hole in its last row.
+- **Weeks on plan (Android, #1114).** The main streak is the weeks in a row in
+  which the runner did what the plan asked
+  ([the rule](../science/daniels.md#weeks-on-plan)). It leads the training
+  calendar on the hub and has the streak's page: the number, the rule in
+  words, the calendar and the related tiles; no chart, status word, target or
+  coach button. This week is "in progress" and never shown as broken. After a
+  week that did not count the card says "This week, in progress", not zero, with
+  every week kept so far in all on the page. Without a plan nothing is said about
+  one, and the page counts the weeks with a run. The day streak is gone. Words
+  state facts: no loss, no warning, no notification, no reason to run.
 - **Lines.** A metric that jumps from day to day (form, fatigue, load ratio,
   resting HR, HRV, sleep) shows the engine's 7-day average (`metricTrend`), over
   the normal range where the engine has one. Tiles for paces and race times are

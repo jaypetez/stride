@@ -40,6 +40,7 @@ import org.stride.core.data.demo.DemoRows
 import org.stride.core.data.demo.FuelDemoRows
 import org.stride.core.data.demo.RunFeelDemoRows
 import org.stride.core.data.demo.SelfReportDemoRows
+import org.stride.core.data.demo.ShoeDemoRows
 import org.stride.core.data.healthconnect.HealthConnectScheduling
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
@@ -48,6 +49,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.repository.ShoeRepository
 import org.stride.core.data.strength.StrengthDemoRows
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
@@ -71,6 +73,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.shoes.ShoeStatus
 import org.stride.core.science.strength.StrengthEquipment
 import org.stride.core.science.strength.StrengthInput
 import org.stride.core.science.strength.StrengthPreferences
@@ -171,7 +174,9 @@ class ScenarioIsolationTest {
             assertTrue(target.db === holder.db && target.db.activityDao().count() > 0, "rows come after the activities")
             rowsSeen += target.scenario
         }
-        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows(context))
+        val realRows =
+            setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), ShoeDemoRows(), StrengthDemoRows(), ScenarioRaceRows(context))
+        val shoes = ShoeRepository(holder, clock, Dispatchers.Default)
         val demo =
             DemoMode(context, holder, prefs, clock, recomputer, Dispatchers.IO, setOf(rows) + realRows, Optional.of(scenarios))
         val switch = DemoSwitch(demo, scenarios, overlay, scope)
@@ -225,6 +230,23 @@ class ScenarioIsolationTest {
         db.metricsDao().allActivityMetrics(),
         db.raceDao().allResults()
     )
+
+    /** RVP-082: three pairs with runs, and only the default one close to its limit. */
+    @Test
+    fun everyDemoButTheNewRunnersHasThreeShoesWithRuns() = runBlocking {
+        for (scenario in DemoScenario.entries) {
+            env.enter(scenario)
+            val shoes = env.shoes.shoes.first().map { it.mileage }
+            if (scenario == DemoScenario.NEW_USER) {
+                assertTrue(shoes.isEmpty())
+                continue
+            }
+            assertEquals(3, shoes.size, "$scenario")
+            assertTrue(shoes.all { it.activityCount > 0 }, "$scenario: $shoes")
+            assertEquals(listOf(ShoeStatus.WARN, ShoeStatus.OK, ShoeStatus.OK), shoes.map { it.status }, "$scenario: $shoes")
+            assertTrue(shoes.first().primary)
+        }
+    }
 
     @Test
     fun leavingAScenarioBringsBackExactlyTheRealData() = runBlocking {
