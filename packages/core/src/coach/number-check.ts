@@ -7,7 +7,15 @@
  * and the check cases of `coach-facts.json`; `number-check.test.ts` replays both.
  * Change the Kotlin rule, its golden and this file together.
  */
-import { AllowedFacts, CLOCK, DATE, NAMED, WRITTEN_DATES, ZONE_REF } from './allowed-facts';
+import {
+  AllowedFacts,
+  CLOCK,
+  DATE,
+  NAMED,
+  PER_400M,
+  WRITTEN_DATES,
+  ZONE_REF,
+} from './allowed-facts';
 import { isLooseWord, quantitiesIn } from './quantities';
 
 /** Claude's text after the check. */
@@ -36,7 +44,11 @@ function unverified(sentence: string, allowed: AllowedFacts): string[] {
   for (const m of rest.matchAll(CLOCK)) {
     if (!allowed.holdsClock(m[0], rest, m.index)) bad.push(m[0]);
   }
-  rest = rest.replace(CLOCK, ' ').replace(ZONE_REF, ' ').replace(NAMED, ' ');
+  rest = rest
+    .replace(CLOCK, ' ')
+    .replace(ZONE_REF, ' ')
+    .replace(NAMED, ' ')
+    .replace(PER_400M, 'per lap');
   for (const q of quantitiesIn(rest)) {
     if (!q.isWindow && !isLooseWord(q) && !allowed.holds(q)) bad.push(q.text);
   }

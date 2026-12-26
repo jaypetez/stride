@@ -15,13 +15,18 @@ import {
   MINUTES,
   MONTHS,
   PERCENT,
+  paceSeconds,
   type Quantity,
+  type QuantityKind,
   type QuantityUnit,
   quantitiesIn,
   RATIO,
   RUNS,
   restates,
+  SEC_PER_KM,
+  SEC_PER_MI,
   SECONDS,
+  samePace,
   WEEKS,
   YEARS,
 } from './quantities';
@@ -34,10 +39,13 @@ export const ZONE_REF =
   /\b(?:(?:zones?|z)\s?[1-5](?:\s?(?:-|–|to|and)\s?[1-5])?|zones?\s(?:one|two|three|four|five)(?:\s(?:to|and)\s(?:one|two|three|four|five))?)\b/gi;
 
 /**
- * Names that contain digits but are not numbers: VO2max, 5K / 10K races, and the
- * "per 400 m" unit Daniels splits are given in (the split itself is still checked).
+ * Names that contain digits but are not numbers: VO2max, 5K / 10K races and the
+ * 80/20 balance of easy and hard running.
  */
-export const NAMED = /\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b|\bper\s400\s?m\b/gi;
+export const NAMED = /\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b|\b80\s?\/\s?20\b(?!\s?\/)/gi;
+
+/** The unit Daniels splits are given in; the split itself is still checked. */
+export const PER_400M = /\bper\s400\s?m\b/gi;
 
 const MONTH_NAMES = [
   'Jan',
@@ -116,8 +124,8 @@ const METRIC_UNITS: ReadonlyMap<string, QuantityUnit> = new Map([
   ['ms', MILLISECONDS],
   ['hours', HOURS],
   ['seconds', SECONDS],
-  ['secPerKm', SECONDS],
-  ['secPerMi', SECONDS],
+  ['secPerKm', SEC_PER_KM],
+  ['secPerMi', SEC_PER_MI],
   ['km', KILOMETRES],
   ['mi', MILES],
   ['weeks', WEEKS],
@@ -129,6 +137,10 @@ const RANGE_UNITS: ReadonlyMap<string, QuantityUnit> = new Map([
   ['m', MONTHS],
   ['y', YEARS],
 ]);
+
+/** "4:38" or "1:02:03" in seconds. */
+const clockSeconds = (clock: string) =>
+  clock.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
 
 export class AllowedFacts {
   private readonly quantities: Array<{ value: number; unit: QuantityUnit | null }> = [];
@@ -192,7 +204,17 @@ export class AllowedFacts {
   /** True when `stated` is one of the facts, or the year of one of its dates. */
   holds(stated: Quantity): boolean {
     if (this.quantities.some((fact) => restates(stated, fact))) return true;
+    const pace = paceSeconds(stated);
+    if (pace !== null) return this.holdsPace(pace, stated.unit?.kind);
     return stated.unit === null && [...this.dates].some((d) => d.slice(0, 4) === stated.text);
+  }
+
+  /** True when a pace written in minutes ("5 min/km") is a clock time of the facts ("5:00") over that distance. */
+  private holdsPace(seconds: number, kind: QuantityKind | undefined): boolean {
+    const same = (clock: string) => samePace(clockSeconds(clock), seconds);
+    if (kind === 'pacePerLap') return [...this.splits].some(same);
+    const unit = kind === 'pacePerKm' ? 'km' : 'mi';
+    return (this.distanceUnit ?? unit) === unit && [...this.clocks].some(same);
   }
 
   /**

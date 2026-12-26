@@ -25,7 +25,7 @@ const CHECKS: Record<string, (input: GoldenCase['input']) => unknown> = {
 describe('the number check matches the phones (goldens written by core:shared)', () => {
   it('has a check for every case of coach-number-check.json', () => {
     const all = cases('coach-number-check.json');
-    expect(all.length).toBeGreaterThanOrEqual(23);
+    expect(all.length).toBeGreaterThanOrEqual(30);
     expect(all.filter((c) => !(c.fn in CHECKS))).toEqual([]);
   });
 
@@ -74,6 +74,9 @@ describe('number check edge cases', () => {
     ['full stops', '. '],
     ['clocks', '1:23:'],
     ['commas', '1,111'],
+    ['scores', '55/100 '],
+    ['paces', '5 min/km '],
+    ['pace starts', '5 min per '],
   ])('answers a very long reply of %s', (_name, piece) => {
     const reply = `x${piece.repeat(Math.ceil(200_000 / piece.length))}x`;
     expect(checkReplyNumbers(reply, facts).text.length).toBeLessThanOrEqual(reply.length);

@@ -275,6 +275,7 @@ class SharedGoldenTest {
         val lowRatio = facts(buildTrendFacts(Samples.today.copy(acwr = 0.9), 48.27, UnitSystem.METRIC))
         val run = facts(buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC))
         val plan = facts(buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution))
+        val tired = Json.parseToJsonElement("""{"distance_unit":"km","readiness":55,"duration_min":45}""")
         checkKotlinGolden(
             "coach-number-check.json",
             doc(
@@ -303,7 +304,18 @@ class SharedGoldenTest {
                     unverifiedCase("a 400 m split is not a pace", "I reps are 1:42 per 400 m, never 1:42 per km or 4:16 per 400 m.", plan),
                     unverifiedCase("a week label is not a pointer", "Week 5 has 48 km; next week 9 is a lot.", plan),
                     unverifiedCase("reps, step text and rep distances", "Do 5 × 2 min with 1 min jogs, not 6 reps or the 800s.", plan),
-                    unverifiedCase("periods that are no window", "Rest for 7 days after the last 9 weeks, not the past 14 days.", trend)
+                    unverifiedCase("periods that are no window", "Rest for 7 days after the last 9 weeks, not the past 14 days.", trend),
+                    unverifiedCase("a score out of 100", "Your readiness is 55/100, so skip hard running today.", tired),
+                    unverifiedCase("a score is not the run's minutes", "Readiness is 45/100, 45 out of 100 or 100/100.", tired),
+                    unverifiedCase("minutes per km are a pace", "Reps at 2 min/km, 2 minutes per km or 2-minute kilometres.", plan),
+                    unverifiedCase(
+                        "a pace in minutes that is a fact",
+                        "You held 5 min/km, 5 min 0 s per km or 300 seconds per km, not 5 min/mile, 5.1 min/km or 4 to 5 min/km.",
+                        run
+                    ),
+                    unverifiedCase("a speed is not a distance", "You ran 10 km, not at 10 km/h, 10 km per hour or 10 kph.", run),
+                    unverifiedCase("seconds per 400 m", "I reps are 102 seconds per 400 m, not 2 minutes per 400 m or 2 min/400 m.", plan),
+                    unverifiedCase("80/20 is a name", "Keep the 80/20 balance; do not add 20%.", trend)
                 )
             )
         )

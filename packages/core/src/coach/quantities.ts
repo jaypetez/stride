@@ -26,7 +26,15 @@ export type QuantityKind =
   | 'weeks'
   | 'months'
   | 'years'
-  | 'milliseconds';
+  | 'milliseconds'
+  /** Points out of 100, "55/100": only a bare score is one, never a time or a distance. */
+  | 'score'
+  /** Minutes a kilometre, a mile or a 400 m lap: "5 min/km" is not a run of five minutes. */
+  | 'pacePerKm'
+  | 'pacePerMi'
+  | 'pacePerLap'
+  /** "12 km/h". No fact is a speed, so it never matches one. */
+  | 'speed';
 
 /** A unit: its kind and how many base units (metres, minutes, ...) it is. */
 export interface QuantityUnit {
@@ -51,9 +59,17 @@ export const WEEKS = unitOf('weeks');
 export const MONTHS = unitOf('months');
 export const YEARS = unitOf('years');
 export const MILLISECONDS = unitOf('milliseconds');
+export const SEC_PER_KM = unitOf('pacePerKm', 1 / 60);
+export const SEC_PER_MI = unitOf('pacePerMi', 1 / 60);
+const SCORE = unitOf('score');
 
 /** The words each unit is written with, as regex alternatives. */
 const UNIT_WORDS: ReadonlyArray<readonly [string, QuantityUnit]> = [
+  // Before the distances: the first alternative that fits is taken.
+  [
+    'kph|mph|(?:km|kilomet(?:re|er)s?|mi|miles?)(?:\\s?\\/\\s?|\\s(?:per|an)\\s)(?:h|hr|hour)',
+    unitOf('speed'),
+  ],
   ['km|kms|k|kilomet(?:re|er)s?', KILOMETRES],
   ['mi|miles?', MILES],
   ['m|met(?:re|er)s?', METRES],
@@ -84,6 +100,20 @@ const UNIT_AFTER = new RegExp(
   `^(?:st|nd|rd|th)?[\\s-]?(?:(?:${FILLERS})[\\s-]){0,2}(${UNIT_WORDS.map(([w]) => w).join('|')})(?![A-Za-z])`,
   'i',
 );
+
+/** The scale of a score: "55/100", "55 out of 100". */
+const SCALE_AFTER = /^\s?(?:\/|out\sof)\s?100(?!\d|[.,]\d)/i;
+
+const KM_WORD = 'km|kms|kilomet(?:re|er)s?';
+const MILE_WORD = 'mi|miles?';
+/** What makes minutes a pace: "5 min/km", "5 minutes per mile", "90 s a lap", "5-minute kilometres". */
+const PACE_AFTER = new RegExp(
+  `^(?:\\s?(?:\\/|per\\s|an?\\s|(?:for\\s)?(?:each|every)\\s)\\s?(?:(${KM_WORD})|(${MILE_WORD})|lap|400\\s?m(?:et(?:re|er)s?)?)|` +
+    `[\\s-](?:(${KM_WORD})|(${MILE_WORD})))(?![A-Za-z])`,
+  'i',
+);
+/** The distance after a bare number: "5/km", "5 per km" is five minutes. */
+const BARE_PACE = /^\s?(?:\/|per\s)/i;
 
 const ONES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const TEENS = [
@@ -179,6 +209,16 @@ export function isLooseWord(q: Quantity): boolean {
   return q.unit === null ? q.value < LOOSE_WORD_BELOW : q.value === 1 && COUNTED.has(q.unit.kind);
 }
 
+const PACES: ReadonlySet<QuantityKind> = new Set(['pacePerKm', 'pacePerMi', 'pacePerLap']);
+
+/** The seconds of a pace, or null when `q` is none. A pace is compared to the second, never rounded. */
+export function paceSeconds(q: { value: number; unit: QuantityUnit | null }): number | null {
+  return q.unit && PACES.has(q.unit.kind) ? Math.abs(q.value) * q.unit.factor * 60 : null;
+}
+
+/** True when two paces are the same to the second. */
+export const samePace = (a: number, b: number) => Math.abs(a - b) <= 0.5 + EPSILON;
+
 const near = (a: number, b: number, tolerance: number) =>
   Math.abs(Math.abs(a) - Math.abs(b)) <= tolerance;
 
@@ -191,11 +231,16 @@ export function restates(
   const from = stated.unit;
   const to = fact.unit;
   if (from === null) return near(stated.value, fact.value, written);
-  if (to === null) return false;
+  // A score out of 100 is a bare score in the facts.
+  if (to === null) return from.kind === 'score' && near(stated.value, fact.value, written);
   if (from.kind === 'percent' && to.kind === 'ratio') {
     return near(stated.value, fact.value * 100, written);
   }
-  if (from.kind !== to.kind) return false;
+  // "5 seconds faster" restates a change of 5 seconds per km.
+  const same = from.kind === to.kind || (from.kind === 'minutes' && PACES.has(to.kind));
+  if (!same) return false;
+  const pace = paceSeconds(stated);
+  if (pace !== null) return samePace(pace, paceSeconds(fact) ?? 0);
   if (from.factor === to.factor) return near(stated.value, fact.value, written);
   const base = fact.value * to.factor;
   return near(
@@ -255,10 +300,24 @@ function findQuantity(text: string, m: RegExpMatchArray): Found {
         (METHOD_WINDOW_DAYS.has(value) && afterText.slice(1).toLowerCase() === 'day')
       : unit?.kind === 'weeks' && lookBack && LOOK_BACK_WEEKS.has(value);
 
+  let end = numberEnd + afterText.length;
+  const rest = text.slice(end, end + AFTER_WINDOW);
+  const scale = after ? null : SCALE_AFTER.exec(rest);
+  const pace =
+    unit?.kind === 'minutes' || (!after && BARE_PACE.test(rest)) ? PACE_AFTER.exec(rest) : null;
+  if (scale) {
+    unit = SCORE;
+    end += scale[0].length;
+  } else if (pace) {
+    const kind = pace[1] || pace[3] ? 'pacePerKm' : pace[2] || pace[4] ? 'pacePerMi' : 'pacePerLap';
+    unit = unitOf(kind, unit?.factor ?? 1);
+    end += pace[0].length;
+  }
+
   return {
     start,
     numberEnd,
-    end: numberEnd + afterText.length,
+    end,
     quantity: {
       text: m[0],
       value,
@@ -275,9 +334,9 @@ function compoundTime(text: string, a: Found, b: Found): Found | null {
   const gap = text.slice(a.end, b.start);
   const big = a.quantity.unit;
   const small = b.quantity.unit ?? (gap === '' && big === HOURS ? MINUTES : null);
-  if (big?.kind !== 'minutes' || small?.kind !== 'minutes' || small.factor >= big.factor) {
-    return null;
-  }
+  if (big?.kind !== 'minutes' || !small || small.factor >= big.factor) return null;
+  // "5 min 30 s per km" is one pace.
+  if (small.kind !== 'minutes' && !PACES.has(small.kind)) return null;
   if (gap.trim() !== '' && !AND.test(gap)) return null;
   return {
     start: a.start,
@@ -311,6 +370,8 @@ export function quantitiesIn(text: string): Quantity[] {
   // Right to left, so a range's first number finds the unit of the second.
   for (const m of [...text.matchAll(NUMBER)].reverse()) {
     const found = findQuantity(text, m);
+    // The 100 of "55/100" and the 400 of "/400 m" belong to the number before them.
+    while ((out.at(-1)?.start ?? found.end) < found.end) out.pop();
     const next = out.at(-1);
     const time = next ? compoundTime(text, found, next) : null;
     if (time) {
