@@ -356,8 +356,8 @@ jobs:
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
           udid=$(./settle-simulator.sh --boot-only "$SIMULATOR")
-          # What stalled the UI tests (#1170): the simulator's push daemon cannot finish a TLS handshake with
-          # Apple's server here, so it tries again several times a second, all run long, and two log daemons
+          # What stalled the UI tests (#1170): the simulator's push daemon never keeps its connection to
+          # Apple's server here: it connects again several times a second, all run long, and two log daemons
           # carry every line it writes. Together they took most of one of the Mac's three cores and left
           # nothing idle (run 51933581346). Stride has no push notifications, so stop it. Spotlight has
           # nothing to do here either.

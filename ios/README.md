@@ -287,9 +287,9 @@ tests, then a separate Maestro job), and neither waits for another macOS job:
 
 A UI test that fails with `Failed to get matching snapshots: Timed out while
 evaluating UI query` met a simulator that stood still, not a wrong screen. The
-cause found in #1170 was the simulator's push daemon, `apsd`: on GitHub's Macs its
-TLS handshake with Apple's push server fails, it tries again several times a
-second, and every try is logged. With the two log daemons it took most of one of
+cause found in #1170 was the simulator's push daemon, `apsd`: on GitHub's Macs it
+never keeps its connection to Apple's push server, connects again several times a
+second, and logs every try. With the two log daemons it took most of one of
 the three cores for the whole run. `ios.yml` stops it once the simulator has
 booted, and turns Spotlight off. The app has no push notifications; if it ever
 gets them, their tests need `apsd` back.
