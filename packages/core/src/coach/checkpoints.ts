@@ -392,7 +392,7 @@ export function withCheckpoint(plan: TrainingPlan, cp: PlanCheckpoint): Training
  * Apply a raise: {@link replan} as of `opts.asOf` at the new VDOT, so the
  * sessions from the checkpoint day on are re-paced (and the season re-checked
  * against the guardrails) while every kept day keeps its paces; then record
- * the checkpoint. Throws a `ReplanError` as {@link replan} does, and a
+ * the checkpoint, unless the saved plan could only be eased. Throws a `ReplanError` as {@link replan} does, and a
  * `RangeError` when `e` is not a raise.
  */
 export function applyCheckpoint(
@@ -408,6 +408,8 @@ export function applyCheckpoint(
     reason: opts.reason ?? cp.reason,
     currentVdot: { vdot: cp.to, source: cp.source === 'unproven' ? 'profile' : cp.source },
   });
+  // Its days are only eased, at their old paces: the raise is still to come.
+  if (r.savedPlanEased) return { ...r, checkpoint: cp };
   return { ...r, plan: withCheckpoint(r.plan, cp), checkpoint: cp };
 }
 

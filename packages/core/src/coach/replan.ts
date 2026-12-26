@@ -223,6 +223,11 @@ export interface ReplanResult {
   regeneratedDays: string[];
   /** What the repair passes changed on regenerated days. */
   repairs: GuardrailViolation[];
+  /**
+   * True when the rest could not be rebuilt and the saved plan is far too much
+   * for what the athlete has been running: its days are eased, at their old paces.
+   */
+  savedPlanEased?: boolean;
 }
 
 /** A plan day's date: its own, else the plan start plus its offset. */
@@ -394,31 +399,141 @@ export function replan(
   const saved = keeps ? undefined : savedWeekdays(opts.before ?? plan, plan, asOf);
   const both = (goal: RaceGoal, taper: boolean) =>
     [c, c + 1].map((from) => ({ from, goal, taper }));
-  const tries = [
+  const tries: Try[] = [
     ...(keeps ? [{ from: weeks.length, goal: plan.goal, taper: false }] : []),
     ...both(plan.goal, false),
     ...(keeps ? [] : both(plan.goal, true)),
     ...(saved ? both(saved, true) : []),
   ];
-  for (const [i, { from, goal, taper }] of tries.entries()) {
+  const now = stateOf(plan, progress, opts, asOf, c);
+  const failed: ReplanError[] = [];
+  for (const [i, next] of tries.entries()) {
     if (attempts.some((a) => rank(a) <= (keeps || i > 1 ? 1 : 0))) break;
     // A smaller taper only follows days that were eased.
-    if (taper && goal !== saved && !attempts.some((a) => a.eased)) continue;
+    if (next.taper && next.goal !== saved && !attempts.some((a) => a.eased)) continue;
     try {
-      attempts.push(attemptReplan(plan, weeks, progress, opts, asOf, c, from, goal, taper));
+      attempts.push(attemptReplan(plan, weeks, progress, opts, now, next));
     } catch (e) {
-      if (!keeps || !(e instanceof ReplanError)) throw e;
+      if (!(e instanceof ReplanError)) throw e;
+      failed.push(e);
     }
   }
-  const chosen = attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a));
-  if (!keeps) return checked(plan, progress, opts, asOf, chosen, hasRace);
+  const chosen = attempts.length
+    ? attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a))
+    : undefined;
   try {
+    if (!chosen) throw failed[0];
     return checked(plan, progress, opts, asOf, chosen, hasRace);
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
-    return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
+    if (keeps) {
+      return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
+    }
+    const eased = hasRace(plan) ? easeSaved(plan, progress, opts, now, chosen?.plan) : null;
+    if (!eased) throw e;
+    return eased;
   }
+}
+
+/** One attempt to make: rebuild from week index `from` for `goal`, with or without a taper cut to follow the join. */
+interface Try {
+  from: number;
+  goal: RaceGoal;
+  taper: boolean;
+}
+
+/** What every attempt starts from: the athlete's real running and the limit it sets. */
+function stateOf(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: ReplanOptions,
+  asOf: string,
+  /** 0-based index of the current week. */
+  c: number,
+) {
+  const ran = ranKeys(plan, progress);
+  // Every run before asOf (the spike walker keeps its 30 days).
+  const realRuns: RecentRun[] = opts.runs
+    .filter((r) => r.distanceM > 0 && RUN_SPORTS.has(r.sportType) && toDateKey(r.date) < asOf)
+    .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
+  const inputs = danielsPlanInputs({
+    profile: opts.profile,
+    runs: opts.runs,
+    asOf,
+    currentVdot: gapVdot(opts.currentVdot ?? null, opts.gap),
+    trainingVdot: opts.trainingVdot ?? null,
+  });
+  return {
+    asOf,
+    c,
+    ran,
+    realRuns,
+    inputs,
+    load: joinLoad(plan, asOf, ran, realRuns, opts.gap !== undefined),
+  };
+}
+
+/**
+ * The saved plan held to the limit of {@link joinLoad}, for when the rest cannot
+ * be rebuilt: refusing would leave a runner who is coming back with more running
+ * than was refused. No 7 days of the first {@link REPLAN_JOIN_DAYS} x 2 days get
+ * more than the limit or than `refused`, the best attempt, had. Null when the
+ * saved plan is the lighter one, so that refusing is right, and when the plan was
+ * changed for the re-plan (`opts.before`): then the athlete keeps the plan they had.
+ */
+function easeSaved(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: ReplanOptions,
+  { asOf, ran, inputs, load }: ReturnType<typeof stateOf>,
+  refused: TrainingPlan | undefined,
+): ReplanResult | null {
+  if ((opts.before ?? plan) !== plan) return null;
+  const ahead = plan.weeks.flatMap((w) =>
+    w.days.map((d) => ({ d, date: planDayDate(plan, w, d) })),
+  );
+  const open = new Set(
+    ahead.filter(({ d, date }) => !isKeptDay(date, d, asOf, ran)).map(({ date }) => date),
+  );
+  const had = refused ? sessionsByDate(refused) : null;
+  const limit = (end: string) =>
+    Math.min(load.limit(end), had ? load.sevenM(had, end) : Number.POSITIVE_INFINITY);
+  const join = (p: TrainingPlan) => easeJoin(p, open, open, asOf, ran, { ...load, limit });
+  if (join(plan).weeks.every((w, i) => w === plan.weeks[i])) return null;
+  const ctx = kit.guardCtx(
+    { asOf, runs: opts.runs, experienceLevel: opts.athleteContext?.experienceLevel },
+    asOf,
+  );
+  const done =
+    kit.easeHeldDays(plan, plan, opts.held, progress, asOf, ctx, join) ??
+    kit.finalize(plan, join(plan), progress, asOf, ctx);
+  if (!done.validation.valid) return null;
+  const start = toDateKey(plan.startDate);
+  const replannedFrom = asOf < start ? start : asOf;
+  const { replanReason: _previousReason, ...rest } = done.plan;
+  const reason = opts.reason?.trim();
+  return {
+    plan: {
+      ...rest,
+      revision: (plan.revision ?? 1) + 1,
+      replannedFrom,
+      ...(reason ? { replanReason: reason.slice(0, REPLAN_REASON_MAX) } : {}),
+    },
+    progress,
+    validation: done.validation,
+    inputs,
+    replannedFrom,
+    fromWeek: plan.weeks.length + 1,
+    keptDays: ahead
+      .map(({ date }) => date)
+      .filter((d) => d >= replanWeekStart(plan, asOf) && !open.has(d))
+      .sort(),
+    regeneratedDays: [...open].sort(),
+    repairs: [],
+    savedPlanEased: true,
+  };
 }
 
 /**
@@ -553,7 +668,7 @@ export const REPLAN_LONG_GAP_DAYS = 4;
 export const REPLAN_JOIN_LOOKBACK_DAYS = 42;
 /** Engineering default: a biggest 7 days of the last 14 under this share of the last 42 days' is a break. */
 export const REPLAN_BREAK_SHARE = 0.75;
-/** Engineering default: the days from the re-plan on in which no 7 days pass the join's limit. */
+/** Engineering default: the days from the re-plan on in which no 7 days pass the join's limit. After them it climbs. */
 export const REPLAN_JOIN_DAYS = 14;
 /** The shortest run the join leaves (min), just over the 10 min below which a run is rest. */
 const JOIN_MIN_RUN_MIN = 11;
@@ -572,7 +687,9 @@ const JOIN_LOAD = 'Reduced: these 7 days stay close to what you have been runnin
  * in any 7 of the last {@link REPLAN_JOIN_LOOKBACK_DAYS} days, or the builder's
  * own floor for a first week when that is more. After a break (`gap`, or
  * {@link REPLAN_BREAK_SHARE}) only the last 14 days count, and never more than
- * was run before it.
+ * was run before it. `limit` is that most for the 7 days that end on a date: the
+ * same for the first {@link REPLAN_JOIN_DAYS} days, then {@link DANIELS_BUILDER_RAMP}
+ * times more every week.
  */
 function joinLoad(
   plan: TrainingPlan,
@@ -583,10 +700,13 @@ function joinLoad(
 ) {
   const metres = (ss: readonly WorkoutSuggestion[]) =>
     ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
-  // A session marked done by hand has no run: it counts as planned.
+  // A session without its run counts as its progress says; one marked done by hand, as planned.
   const runM = new Map<string, number>();
   for (const [date, ss] of sessionsByDate(plan)) {
-    const marked = metres(ss.filter((_, i) => ran.has(sessionKey(date, i))));
+    const marked = ss.reduce((a, s, i) => {
+      const e = ran.get(sessionKey(date, i));
+      return a + (e && kit.isRun(s) ? (e.actualDistanceM ?? s.targetDistanceM ?? 0) : 0);
+    }, 0);
     if (marked > 0 && !runs.some((r) => r.date === date)) runM.set(date, marked);
   }
   for (const r of runs) runM.set(r.date, (runM.get(r.date) ?? 0) + r.distanceM);
@@ -606,7 +726,14 @@ function joinLoad(
     gap || recent < REPLAN_BREAK_SHARE * before
       ? Math.min(Math.max(DANIELS_BUILDER_RAMP * recent, floor), before || floor)
       : Math.max(DANIELS_BUILDER_RAMP * before, floor);
-  return { metres, dayM, sevenM, cap };
+  // After the first days the limit climbs by the builder's ramp, a step a week.
+  const limit = (end: string) => {
+    let most = cap;
+    for (let k = REPLAN_JOIN_DAYS; k <= daysBetween(asOf, end); k += 7)
+      most *= DANIELS_BUILDER_RAMP;
+    return most;
+  };
+  return { metres, dayM, sevenM, limit };
 }
 
 /** The sessions of a plan by date. */
@@ -615,14 +742,17 @@ const sessionsByDate = (plan: TrainingPlan) =>
 
 /**
  * The last days of the 7-day windows held against {@link joinLoad}, from the
- * first day that may change: every window across the join, and those of the
- * first {@link REPLAN_JOIN_DAYS} days.
+ * first day that may change: every window across the join, those of the first
+ * {@link REPLAN_JOIN_DAYS} days, and those of as many days after them.
  */
 function joinEnds(may: ReadonlySet<string>, rebuilt: ReadonlySet<string>, asOf: string): string[] {
   const first = [...rebuilt].sort()[0];
   const from = [...may].sort()[0];
   if (first === undefined || from === undefined) return [];
-  const last = Math.max(daysBetween(from, first) + 7, daysBetween(from, asOf) + REPLAN_JOIN_DAYS);
+  const last = Math.max(
+    daysBetween(from, first) + 7,
+    daysBetween(from, asOf) + 2 * REPLAN_JOIN_DAYS,
+  );
   return Array.from({ length: last }, (_, k) => addDays(from, k));
 }
 
@@ -649,7 +779,7 @@ function easeJoin(
   open: ReadonlySet<string>,
   asOf: string,
   ran: ReturnType<typeof ranKeys>,
-  { metres, dayM: dayOf, sevenM, cap }: ReturnType<typeof joinLoad>,
+  { metres, dayM: dayOf, sevenM, limit }: ReturnType<typeof joinLoad>,
 ): TrainingPlan {
   const first = [...rebuilt].sort()[0];
   if (first === undefined) return plan;
@@ -686,7 +816,7 @@ function easeJoin(
   // Seven-day load. A pass more than once, because the runs held at the shortest size cut less than asked.
   const ends = joinEnds(open, rebuilt, asOf);
   for (const end of Array.from({ length: JOIN_PASSES }, () => ends).flat()) {
-    const over = sevenM(days, end) - cap;
+    const over = sevenM(days, end) - limit(end);
     if (over <= 0) continue;
     const mine = [6, 5, 4, 3, 2, 1, 0].map((b) => addDays(end, -b)).filter((d) => open.has(d));
     const sum = (only: (s: WorkoutSuggestion) => boolean) =>
@@ -781,24 +911,33 @@ function easeTaper(season: TrainingPlan): TrainingPlan {
   };
 }
 
-/** The first days that still hold more than allowed. Not when the days already done pass the limit on their own. */
+/**
+ * The first 7 days that still hold more than allowed, which refuses the rebuilt
+ * plan. Not when the days already done pass the limit on their own, and not when
+ * `saved`, the plan the athlete keeps then, holds at least as much.
+ */
 function joinJump(
   plan: TrainingPlan,
   may: ReadonlySet<string>,
   ends: readonly string[],
-  { sevenM, cap }: ReturnType<typeof joinLoad>,
+  saved: TrainingPlan,
+  { sevenM, limit }: ReturnType<typeof joinLoad>,
 ): GuardrailViolation[] {
   const days = sessionsByDate(plan);
   const kept = new Map([...days].filter(([date]) => !may.has(date)));
-  const open = ends.filter((end) => sevenM(kept, end) <= cap);
-  const top = Math.max(0, ...open.map((end) => sevenM(days, end)));
-  if (top <= cap + JOIN_TOLERANCE_M) return [];
+  const old = sessionsByDate(saved);
+  const end = ends.find(
+    (d) =>
+      sevenM(kept, d) <= limit(d) &&
+      sevenM(days, d) > Math.max(limit(d), sevenM(old, d)) + JOIN_TOLERANCE_M,
+  );
+  if (end === undefined) return [];
   const km = (m: number) => (m / 1000).toFixed(1);
   return [
     {
       rule: 'ramp',
       severity: 'error',
-      message: `The first 7 days would hold ${km(top)} km; at most ${km(cap)} km fits what was run before.`,
+      message: `The 7 days to ${end} would hold ${km(sevenM(days, end))} km; at most ${km(limit(end))} km fits what was run before.`,
     },
   ];
 }
@@ -808,11 +947,8 @@ function attemptReplan(
   weeks: PlanWeek[],
   progress: PlanProgress | null,
   opts: ReplanOptions,
-  asOf: string,
-  c: number,
-  from: number,
-  goal: RaceGoal,
-  taper: boolean,
+  { asOf, c, ran, realRuns, inputs, load }: ReturnType<typeof stateOf>,
+  { from, goal, taper }: Try,
 ): Attempt {
   const start = toDateKey(plan.startDate);
   const total = weeks.length;
@@ -820,29 +956,37 @@ function attemptReplan(
   const fromStart = addDays(start, from * 7);
   const build = plan.kind === 'build';
 
-  const inputs = danielsPlanInputs({
-    profile: opts.profile,
-    runs: opts.runs,
-    asOf,
-    currentVdot: gapVdot(opts.currentVdot ?? null, opts.gap),
-    trainingVdot: opts.trainingVdot ?? null,
-  });
   // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes
   // the first weeks of one (it has no taper to cut off).
   const buildWeeks = build ? Math.max(BUILD_MIN_WEEKS, remaining) : remaining;
+  // Coming back from missed training, the weeks climb from the join's limit to the plan's own level.
+  const weekMaxKm = Array.from({ length: Math.max(0, buildWeeks) }, (_, i) => {
+    const first = addDays(fromStart, i * 7);
+    return Number((load.limit(first < asOf ? asOf : first) / 1000).toFixed(1));
+  });
+  const slow = weekMaxKm.some((km) => km < inputs.recentWeeklyKm);
+  const buildFrom = (climb: boolean) =>
+    buildAthletePlan(inputs, {
+      goal,
+      startDate: fromStart,
+      weeks: buildWeeks,
+      asOf: plan.createdAt,
+      planId: plan.id,
+      entry: replanEntryOptions(weeks.slice(0, from)),
+      ...(build ? { kind: 'build' as const } : {}),
+      ...(climb ? { weekMaxKm } : {}),
+      ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
+    }).result.plan;
   let rebuilt: TrainingPlan = { ...plan, startDate: fromStart, weeks: [] };
   try {
     if (remaining > 0) {
-      rebuilt = buildAthletePlan(inputs, {
-        goal,
-        startDate: fromStart,
-        weeks: buildWeeks,
-        asOf: plan.createdAt,
-        planId: plan.id,
-        entry: replanEntryOptions(weeks.slice(0, from)),
-        ...(build ? { kind: 'build' as const } : {}),
-        ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
-      }).result.plan;
+      try {
+        rebuilt = buildFrom(slow);
+      } catch (err) {
+        if (!slow) throw err;
+        // Too little running for the builder: build its smallest weeks, which the join then eases.
+        rebuilt = buildFrom(false);
+      }
     }
   } catch (err) {
     throw new ReplanError(
@@ -857,7 +1001,6 @@ function attemptReplan(
     );
   }
 
-  const ran = ranKeys(plan, progress);
   const keptDays: string[] = [];
   const regenerated = new Set<string>();
   const newWeeks = [...rebuilt.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
@@ -914,16 +1057,10 @@ function attemptReplan(
     weeks: joinedWeeks,
   };
 
-  // The real history: every run before asOf (the spike walker keeps its 30 days).
-  const realRuns: RecentRun[] = opts.runs
-    .filter((r) => r.distanceM > 0 && RUN_SPORTS.has(r.sportType) && toDateKey(r.date) < asOf)
-    .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
   const rebuiltDays = new Set([...regenerated].filter((d) => d >= fromStart));
-  const load = joinLoad(joined, asOf, ran, realRuns, opts.gap !== undefined);
   const ends = joinEnds(regenerated, rebuiltDays, asOf);
   const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
-  const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, load);
+  const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
   let eased = false;
   const ease = () => {
     const before = joined.weeks;
@@ -1082,6 +1219,17 @@ function attemptReplan(
     ease();
     // Nothing left to repair: another pass would do the same.
     if (JSON.stringify(joined.weeks) === was) break;
+    state = check();
+  }
+  // The repairs aim at a limit itself, and easing can tip a week back over it. These aim just under it.
+  for (let pass = 0; pass < JOIN_PASSES; pass++) {
+    const e = state.errors;
+    if (e.whole.length + e.tail.length === 0) break;
+    joined = takeRegenerated(kit.fitPass(joined, e.whole, asOf, ran, joinedCtx));
+    joined = takeRegenerated(
+      kit.fitPass(slice(joined, from, 'season'), e.tail, asOf, ran, tailCtx),
+    );
+    ease();
     state = check();
   }
   const seen = new Set<string>();

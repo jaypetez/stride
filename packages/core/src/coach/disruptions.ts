@@ -1340,8 +1340,12 @@ export function adaptForGap(
     }. Missed volume is not made up.`,
   );
   let rebuilt = plan;
+  const notRebuilt = (why: string) =>
+    reasons.push(
+      `The rest of the plan could not be rebuilt${why}, so the existing plan is held to the return loads instead.`,
+    );
   try {
-    rebuilt = replan(plan, progress, {
+    const r = replan(plan, progress, {
       asOf,
       reason: reasons[0],
       profile: opts.profile,
@@ -1350,12 +1354,12 @@ export function adaptForGap(
       trainingVdot: opts.trainingVdot ?? null,
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
       gap: { days: gap.days, vdotFactor: remaining },
-    }).plan;
+    });
+    rebuilt = r.plan;
+    if (r.savedPlanEased) notRebuilt('');
   } catch (err) {
     if (!(err instanceof ReplanError)) throw err;
-    reasons.push(
-      `The rest of the plan could not be rebuilt (${err.code}), so the existing plan is held to the return loads instead.`,
-    );
+    notRebuilt(` (${err.code})`);
   }
 
   // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
@@ -2222,6 +2226,7 @@ export const planEditKit = {
   editable,
   applyEdits,
   finalize,
+  fitPass,
   diffChanges,
   stampRevision,
   guardCtx,

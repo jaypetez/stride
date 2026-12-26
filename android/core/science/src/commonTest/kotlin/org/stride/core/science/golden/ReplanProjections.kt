@@ -92,6 +92,7 @@ private fun replanView(r: ReplanResult): JsonObject = buildJsonObject {
     )
     put("replannedFrom", r.replannedFrom)
     put("fromWeek", r.fromWeek)
+    put("savedPlanEased", r.savedPlanEased)
     put("keptDays", encode(r.keptDays))
     put("regeneratedDays", encode(r.regeneratedDays))
     put("repairs", JsonArray(r.repairs.map { JsonPrimitive("${it.rule}@${it.weekNumber ?: "-"}") }))

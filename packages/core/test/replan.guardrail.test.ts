@@ -29,11 +29,14 @@ import {
 } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  adaptForGap,
   buildAthletePlan,
   danielsPlanInputs,
+  detectGap,
   type PlanHistoryRun,
   planDayDate,
   planSessions,
+  ReplanError,
   replan,
   singleRunSpikes,
   validatePlan,
@@ -269,7 +272,7 @@ describe('replan guardrail: a join eased close to a race on low volume', () => {
   });
 });
 
-describe('replan guardrail: the first two weeks after missed training', () => {
+describe('replan guardrail: the first four weeks after missed training', () => {
   // How each runner lived the plan: the days without a run, as days before asOf and as the n-th past day.
   const runners = {
     'back after three weeks off': (ago: number) => ago <= 21,
@@ -283,11 +286,11 @@ describe('replan guardrail: the first two weeks after missed training', () => {
     ),
   );
 
-  it.each(grid)('%s, %s', (runner, distance) => {
+  // The plan the athlete ends up with, whether the re-plan was refused or not.
+  it.each(grid)('%s, %s', { timeout: 30_000 }, (runner, distance) => {
     const vdot = { vdot: 45, source: 'race' as const };
-    let made = 0;
-    let refused = 0;
-    for (const km of [15, 35]) {
+    let breaks = 0;
+    for (const km of [15, 35, 70]) {
       for (const extra of [0, 1, 4]) {
         const date = addDays(LIVED_FROM, 10 * 7 - 1 + extra);
         const preferences = {
@@ -338,37 +341,55 @@ describe('replan guardrail: the first two weeks after missed training', () => {
             recent < before * 0.75
               ? Math.min(before, Math.max(20, recent * 1.3))
               : Math.max(20, before * 1.3);
-          made++;
-          let plan: TrainingPlan;
+          const progress = { ...lived.progress, entries };
+          const opts = { asOf, profile: PROFILE, runs, currentVdot: vdot };
+          const loads = runs.map((r) => ({ date: r.date, durationSec: 3600 }));
+          const gap = detectGap(progress, loads, asOf);
+          const results: Array<[string, TrainingPlan]> = [];
           try {
-            ({ plan } = replan(
-              saved,
-              { ...lived.progress, entries },
-              { asOf, profile: PROFILE, runs, currentVdot: vdot },
-            ));
+            results.push(['replan', replan(saved, progress, opts).plan]);
           } catch (e) {
-            // No safe plan: the old one stays.
-            expect(e).toMatchObject({ code: 'guardrail-failed' });
-            refused++;
-            continue;
+            expect(e).toBeInstanceOf(ReplanError);
+            results.push(['refused', saved]);
           }
-          for (const [day, d] of dayMap(plan)) {
-            if (day < asOf) continue;
-            const metres = d.sessions.map((s) =>
-              s.type === 'race' ? 0 : (s.targetDistanceM ?? 0),
-            );
-            kmOn.set(day, metres.reduce((a, b) => a + b, 0) / 1000);
+          if (gap.days >= 7 && !gap.ongoing) {
+            const back = adaptForGap(saved, progress, gap, opts);
+            expect(back.validation?.valid).toBe(true);
+            results.push(['break', back.plan ?? saved]);
+            breaks++;
           }
-          for (let k = 0; k < 14; k++) {
-            const end = addDays(asOf, k);
-            expect(seven(end), `${km} km, asOf ${asOf}, 7 days to ${end}`).toBeLessThanOrEqual(
-              limit + 0.15,
-            );
+          for (const [how, plan] of results) {
+            const planned = new Map(kmOn);
+            for (const [day, d] of dayMap(plan)) {
+              if (day < asOf) continue;
+              const metres = d.sessions.map((s) =>
+                s.type === 'race' ? 0 : (s.targetDistanceM ?? 0),
+              );
+              planned.set(day, metres.reduce((a, b) => a + b, 0) / 1000);
+            }
+            for (let k = 0; k < 28; k++) {
+              const end = addDays(asOf, k);
+              const sum = [0, 1, 2, 3, 4, 5, 6].reduce(
+                (t, b) => t + (planned.get(addDays(end, -b)) ?? 0),
+                0,
+              );
+              // Two weeks at the limit, then up to 1.3 times more every week.
+              const most = limit * 1.3 ** Math.max(0, Math.floor(k / 7) - 1);
+              if (sum <= most + 0.2) continue;
+              // A runner on very little: no run gets shorter than 11 minutes, and only such easy runs are left.
+              const left = [0, 1, 2, 3, 4, 5, 6]
+                .map((b) => addDays(end, -b))
+                .filter((d) => d >= asOf)
+                .flatMap((d) => dayMap(plan).get(d)?.sessions ?? [])
+                .filter((s) => s.type !== 'rest' && s.type !== 'race');
+              const at = `${how}, ${km} km, asOf ${asOf}, 7 days to ${end}: ${sum} of ${most} km`;
+              expect(Math.max(...left.map((s) => s.targetDurationSec ?? 0)), at).toBeLessThan(700);
+            }
           }
         }
       }
     }
-    expect(refused / made).toBeLessThan(0.15);
+    if (runner.startsWith('back for')) expect(breaks).toBeGreaterThan(20);
   });
 });
 

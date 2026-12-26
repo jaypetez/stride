@@ -172,6 +172,29 @@ class OneBreakOnceTest {
         assertEasedOnce("cccccccccR")
     }
 
+    /** The saved plan holds two weeks to what was run lately, and then grows by at most 1.3 times a week. */
+    @Test
+    fun theSavedPlanClimbsFromWhatWasRunLately() {
+        for (off in listOf(7, 10, 14, 21, 28)) {
+            for (run in listOf("R", "xR", "cR")) {
+                val pattern = "x".repeat(off) + run
+                val lived = live(pattern)
+                val save = assertNotNull(lived.saves.singleOrNull(), pattern)
+                val ran = lived.inputs.runs.filter { it.date < save.date && it.sportType == "run" }.groupBy { it.date }
+                    .mapValues { (_, runs) -> runs.sumOf { it.distanceM } }
+                fun on(day: String) = if (day < save.date) ran[day] ?: 0.0 else metresOn(save.plan, day)
+                fun seven(end: String) = (0..6).sumOf { on(DateKeys.addDays(end, -it)) }
+                fun most(ends: Int) = (1..ends).maxOf { seven(DateKeys.addDays(save.date, -it)) }
+                val limit = minOf(most(42), maxOf(20_000.0, most(8) * 1.3))
+                for (k in 0 until 28) {
+                    val now = seven(DateKeys.addDays(save.date, k))
+                    val allowed = (2..k / 7).fold(limit) { a, _ -> a * 1.3 }
+                    assertTrue(now <= allowed + 2 * ROUNDING_M, "$pattern: $now m in the 7 days to day $k, at most $allowed")
+                }
+            }
+        }
+    }
+
     @Test
     fun nothingIsSavedWhileOnlyRiding() {
         for (pattern in listOf("cccccccccccc", "xxxxcccccccc", "xcxcxcxcxcxc")) {

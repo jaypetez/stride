@@ -171,7 +171,7 @@ class PlanAdaptGoldenTest {
             json.encodeToJsonElement(AdaptState.serializer(), AdaptState(builtState.context, afterBreak.adaptation?.afterUndo()))
         )
         val cases = listOf(
-            decideCase("back from a 10-day break: the adapted plan breaks the guardrails, so nothing is saved", builtState),
+            decideCase("back from a 10-day break: eased, though a run already done is now over its share of the week", builtState),
             decideCase("the break waits for tomorrow after a re-plan today", sameDay),
             decideCase("the loop runs again the same day: the log is unchanged", afterBreak),
             replanCase("re-plan now with a reason", builtState, "Back from a cold"),

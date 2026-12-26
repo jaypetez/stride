@@ -166,7 +166,12 @@ data class ReplanResult(
     /** Dates of the regenerated days. */
     val regeneratedDays: List<String>,
     /** What the repair passes changed on regenerated days. */
-    val repairs: List<GuardrailViolation>
+    val repairs: List<GuardrailViolation>,
+    /**
+     * True when the rest could not be rebuilt and the saved plan is far too much for what the athlete has been running:
+     * its days are eased, at their old paces.
+     */
+    val savedPlanEased: Boolean = false
 )
 
 /** A plan day's date: its own, else the plan start plus its offset. Mirrors replan.ts#planDayDate. */
@@ -351,6 +356,8 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
     } else {
         rebuilds(plan, savedWeekdays(opts.before ?: plan, plan, asOf), c)
     }
+    val now = replanState(plan, progress, opts, asOf, c)
+    val failed = mutableListOf<ReplanException>()
     val attempts = mutableListOf<Attempt>()
     for ((i, next) in tries.withIndex()) {
         // With nothing to rebuild for, the days of a corrected plan stay, re-checked: a finding about a day already
@@ -359,20 +366,97 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
         // A smaller taper only follows days that were eased.
         if (!next.taper || next.goal != plan.goal || attempts.any { it.eased }) {
             try {
-                attempts += attemptReplan(plan, weeks, progress, opts, asOf, c, next)
+                attempts += attemptReplan(plan, weeks, opts, now, next)
             } catch (e: ReplanException) {
-                if (!keeps) throw e
+                failed += e
             }
         }
     }
-    val chosen = attempts.minBy(::rank)
+    val chosen = attempts.minByOrNull(::rank)
     return try {
-        checked(plan, progress, opts, asOf, chosen)
+        checked(plan, progress, opts, asOf, chosen ?: throw failed.first())
     } catch (e: ReplanException) {
-        if (!keeps) throw e
-        // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
-        checked(plan, progress, opts, asOf, attempts.first().asSaved(weeks))
+        if (keeps) {
+            // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
+            checked(plan, progress, opts, asOf, attempts.first().asSaved(weeks))
+        } else {
+            easeSaved(plan, progress, opts, now, chosen?.plan) ?: throw e
+        }
     }
+}
+
+/** What every attempt starts from: the athlete's real running and the limit it sets. Mirrors replan.ts#stateOf. */
+private class ReplanState(
+    val asOf: String,
+    /** 0-based index of the current week. */
+    val c: Int,
+    val ran: Map<String, PlanProgressEntry>,
+    /** Every run before [asOf] (the spike walker keeps its 30 days). */
+    val realRuns: List<RecentRun>,
+    val inputs: DanielsPlanInputs,
+    val load: JoinLoad
+)
+
+private fun replanState(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String, c: Int): ReplanState {
+    val ran = ranKeys(plan, progress)
+    val realRuns = opts.runs
+        .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < asOf }
+        .map { RecentRun(DateKeys.toDateKey(it.date), jsRound(it.distanceM)) }
+        .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
+    val inputs = danielsPlanInputs(
+        DanielsPlanInputsParams(
+            profile = opts.profile,
+            runs = opts.runs,
+            asOf = asOf,
+            currentVdot = gapVdot(opts.currentVdot, opts.gap),
+            trainingVdot = opts.trainingVdot
+        )
+    )
+    return ReplanState(asOf, c, ran, realRuns, inputs, JoinLoad(plan, asOf, ran, realRuns, opts.gap != null))
+}
+
+/**
+ * The saved plan held to the limit of [JoinLoad], for when the rest cannot be rebuilt: refusing would leave a runner who
+ * is coming back with more running than was refused. No 7 days of the first [REPLAN_JOIN_DAYS] x 2 days get more than the
+ * limit or than [refused], the best attempt, had. Null when the saved plan is the lighter one, so that refusing is right,
+ * and when the plan was changed for the re-plan ([ReplanOptions.before]): then the athlete keeps the plan they had.
+ * Mirrors replan.ts#easeSaved.
+ */
+private fun easeSaved(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    opts: ReplanOptions,
+    now: ReplanState,
+    refused: TrainingPlan?
+): ReplanResult? {
+    val asOf = now.asOf
+    if ((opts.before != null && opts.before !== plan) || !hasRace(plan, asOf)) return null
+    val ahead = plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }
+    val open = ahead.filterNot { (date, d) -> isKeptDay(date, d, asOf, now.ran) }.map { it.first }.toSet()
+    val load = refused?.let { now.load.atMost(sessionsByDate(it)) } ?: now.load
+    fun join(p: TrainingPlan) = JoinEaser(p, open, open, asOf, now.ran, load).ease()
+    val eased = join(plan)
+    if (eased.weeks == plan.weeks) return null
+    val ctx = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
+    val done = easeHeldDays(plan, plan, opts.held, progress, asOf, ctx, ::join) ?: finalize(plan, eased, progress, asOf, ctx)
+    val replannedFrom = maxOf(asOf, DateKeys.toDateKey(plan.startDate))
+    val reason = opts.reason?.trim()
+    return ReplanResult(
+        plan = done.plan.copy(
+            revision = (plan.revision ?: 1) + 1,
+            replannedFrom = replannedFrom,
+            replanReason = reason?.takeIf { it.isNotEmpty() }?.take(REPLAN_REASON_MAX)
+        ),
+        progress = progress,
+        validation = done.validation,
+        inputs = now.inputs,
+        replannedFrom = replannedFrom,
+        fromWeek = plan.weeks.size + 1,
+        keptDays = ahead.map { it.first }.filter { it >= replanWeekStart(plan, asOf) && it !in open }.sorted(),
+        regeneratedDays = open.sorted(),
+        repairs = emptyList(),
+        savedPlanEased = true
+    ).takeIf { done.validation.valid }
 }
 
 /** A plan never loses its race, whatever else would fit: true when [plan] has it, or has none still to come. */
@@ -498,13 +582,15 @@ private fun onlyEases(
 }
 
 /** The rebuilt remainder of a season: [buildAthletePlan] over the weeks from [from]. */
+@Suppress("LongParameterList") // the state of one attempt
 private fun rebuildRemainder(
     plan: TrainingPlan,
     weeks: List<PlanWeek>,
     opts: ReplanOptions,
     inputs: DanielsPlanInputs,
     from: Int,
-    goal: RaceGoal
+    goal: RaceGoal,
+    load: JoinLoad
 ): TrainingPlan {
     val remaining = weeks.size - from
     val fromStart = DateKeys.addDays(DateKeys.toDateKey(plan.startDate), from * 7)
@@ -512,20 +598,25 @@ private fun rebuildRemainder(
     // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes the first weeks of one.
     val buildWeeks = if (build) max(BUILD_MIN_WEEKS, remaining) else remaining
     if (remaining <= 0) return plan.copy(startDate = fromStart, weeks = emptyList())
+    // Coming back from missed training, the weeks climb from the join's limit to the plan's own level.
+    val weekMaxKm = List(buildWeeks) { i ->
+        toFixed(load.limit(maxOf(DateKeys.toDateKey(opts.asOf), DateKeys.addDays(fromStart, i * 7))) / 1000, 1)
+    }
+    val params = AthletePlanParams(
+        goal = goal,
+        startDate = fromStart,
+        weeks = buildWeeks,
+        asOf = plan.createdAt,
+        planId = plan.id,
+        entry = replanEntryOptions(weeks.take(from)),
+        kind = if (build) PlanKind.BUILD else null,
+        athleteContext = opts.athleteContext,
+        weekMaxKm = weekMaxKm.takeIf { km -> km.any { it < inputs.recentWeeklyKm } }
+    )
     return try {
-        buildAthletePlan(
-            inputs,
-            AthletePlanParams(
-                goal = goal,
-                startDate = fromStart,
-                weeks = buildWeeks,
-                asOf = plan.createdAt,
-                planId = plan.id,
-                entry = replanEntryOptions(weeks.take(from)),
-                kind = if (build) PlanKind.BUILD else null,
-                athleteContext = opts.athleteContext
-            )
-        ).result.plan
+        // Too little running for the builder: build its smallest weeks, which the join then eases.
+        val climbing = params.weekMaxKm?.let { runCatching { buildAthletePlan(inputs, params) }.getOrNull() }
+        (climbing ?: buildAthletePlan(inputs, params.copy(weekMaxKm = null))).result.plan
     } catch (e: IllegalArgumentException) {
         throw ReplanException(ReplanErrorCode.BUILD_FAILED, "The remaining weeks could not be built: ${e.message}")
     } catch (e: IllegalStateException) {
@@ -554,7 +645,7 @@ private const val WEEK_DAYS = 7
 /** Engineering default: a biggest 7 days of the last 14 under this share of the last 42 days' is a break. */
 const val REPLAN_BREAK_SHARE = 0.75
 
-/** Engineering default: the days from the re-plan on in which no 7 days pass the join's limit. */
+/** Engineering default: the days from the re-plan on in which no 7 days pass the join's limit. After them it climbs. */
 const val REPLAN_JOIN_DAYS = 14
 
 /** The last days of the 7-day windows that lie in the last 14 days. */
@@ -581,31 +672,41 @@ private fun metres(ss: List<WorkoutSuggestion>) = ss.fold(0.0) { a, s ->
 private fun sessionsByDate(plan: TrainingPlan): Map<String, List<WorkoutSuggestion>> =
     plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it.sessions } }.toMap()
 
+/** The metres run on every day with a run. */
+private fun runMetres(plan: TrainingPlan, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>): Map<String, Double> {
+    val runM = HashMap<String, Double>()
+    // A session without its run counts as its progress says; one marked done by hand, as planned.
+    for ((date, ss) in sessionsByDate(plan)) {
+        val marked = ss.withIndex().fold(0.0) { a, (i, s) ->
+            val e = ran[sessionKey(date, i)]
+            a + if (e != null && isAdaptableRun(s)) e.actualDistanceM ?: s.targetDistanceM ?: 0.0 else 0.0
+        }
+        if (marked > 0 && runs.none { it.date == date }) runM[date] = marked
+    }
+    for (r in runs) runM[r.date] = (runM[r.date] ?: 0.0) + r.distanceM
+    return runM
+}
+
 /**
  * The running of any 7 days (m), past days as run, and the most the 7 days across the join may hold:
  * [DANIELS_BUILDER_RAMP] times the most run in any 7 of the last [REPLAN_JOIN_LOOKBACK_DAYS] days, or the builder's own
  * floor for a first week when that is more. After a break ([gap], or [REPLAN_BREAK_SHARE]) only the last 14 days
- * count, and never more than was run before it. Mirrors replan.ts#joinLoad.
+ * count, and never more than was run before it. [limit] is that most for the 7 days that end on a date: the same for the
+ * first [REPLAN_JOIN_DAYS] days, then [DANIELS_BUILDER_RAMP] times more every week. Mirrors replan.ts#joinLoad.
  */
-private class JoinLoad(
-    plan: TrainingPlan,
+private class JoinLoad private constructor(
     private val asOf: String,
-    ran: Map<String, PlanProgressEntry>,
-    runs: List<RecentRun>,
-    gap: Boolean
+    private val runM: Map<String, Double>,
+    private val gap: Boolean,
+    /** No 7 days pass these either: the plan a re-plan was refused for. */
+    private val most: Map<String, List<WorkoutSuggestion>>?
 ) {
-    private val runM = HashMap<String, Double>()
+    constructor(plan: TrainingPlan, asOf: String, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>, gap: Boolean) :
+        this(asOf, runMetres(plan, ran, runs), gap, null)
 
-    init {
-        // A session marked done by hand has no run: it counts as planned.
-        for ((date, ss) in sessionsByDate(plan)) {
-            val marked = metres(ss.filterIndexed { i, _ -> sessionKey(date, i) in ran })
-            if (marked > 0 && runs.none { it.date == date }) runM[date] = marked
-        }
-        for (r in runs) runM[r.date] = (runM[r.date] ?: 0.0) + r.distanceM
-    }
+    fun atMost(most: Map<String, List<WorkoutSuggestion>>) = JoinLoad(asOf, runM, gap, most)
 
-    val cap: Double = run {
+    private val cap: Double = run {
         fun most(ends: Int) = (1..ends).maxOf { sevenM(emptyMap(), DateKeys.addDays(asOf, -it)) }
         val before = most(REPLAN_JOIN_LOOKBACK_DAYS)
         val recent = most(JOIN_RECENT_ENDS)
@@ -617,6 +718,16 @@ private class JoinLoad(
         }
     }
 
+    fun limit(end: String): Double {
+        var limit = cap
+        var k = REPLAN_JOIN_DAYS
+        while (k <= DateKeys.daysBetween(asOf, end)) {
+            limit *= DANIELS_BUILDER_RAMP
+            k += WEEK_DAYS
+        }
+        return if (most == null) limit else min(limit, sevenM(most, end))
+    }
+
     fun dayM(days: Map<String, List<WorkoutSuggestion>>, date: String) =
         if (date < asOf) runM[date] ?: 0.0 else metres(days[date].orEmpty())
 
@@ -626,26 +737,37 @@ private class JoinLoad(
 
 /**
  * The last days of the 7-day windows held against [JoinLoad], from the first day that may change: every window across
- * the join, and those of the first [REPLAN_JOIN_DAYS] days. Mirrors replan.ts#joinEnds.
+ * the join, those of the first [REPLAN_JOIN_DAYS] days, and those of as many days after them. Mirrors replan.ts#joinEnds.
  */
 private fun joinEnds(may: Set<String>, rebuilt: Set<String>, asOf: String): List<String> {
     val first = rebuilt.minOrNull() ?: return emptyList()
     val from = may.minOrNull() ?: return emptyList()
-    val last = max(DateKeys.daysBetween(from, first) + WEEK_DAYS, DateKeys.daysBetween(from, asOf) + REPLAN_JOIN_DAYS)
+    val last = max(DateKeys.daysBetween(from, first) + WEEK_DAYS, DateKeys.daysBetween(from, asOf) + 2 * REPLAN_JOIN_DAYS)
     return (0 until last).map { DateKeys.addDays(from, it) }
 }
 
 /**
- * The first days that still hold more than allowed. Not when the days already done pass the limit on their own.
+ * The first 7 days that still hold more than allowed, which refuses the rebuilt plan. Not when the days already done pass
+ * the limit on their own, and not when [saved], the plan the athlete keeps then, holds at least as much.
  * Mirrors replan.ts#joinJump.
  */
-private fun joinJump(plan: TrainingPlan, may: Set<String>, ends: List<String>, load: JoinLoad): List<GuardrailViolation> {
+private fun joinJump(
+    plan: TrainingPlan,
+    may: Set<String>,
+    ends: List<String>,
+    saved: TrainingPlan,
+    load: JoinLoad
+): List<GuardrailViolation> {
     val days = sessionsByDate(plan)
     val kept = days.filterKeys { it !in may }
-    val top = ends.filter { load.sevenM(kept, it) <= load.cap }.maxOfOrNull { load.sevenM(days, it) } ?: 0.0
-    if (top <= load.cap + JOIN_TOLERANCE_M) return emptyList()
+    val old = sessionsByDate(saved)
+    val end = ends.find {
+        load.sevenM(kept, it) <= load.limit(it) &&
+            load.sevenM(days, it) > max(load.limit(it), load.sevenM(old, it)) + JOIN_TOLERANCE_M
+    } ?: return emptyList()
     fun km(m: Double) = toFixed(m / 1000, 1)
-    val message = "The first 7 days would hold ${km(top)} km; at most ${km(load.cap)} km fits what was run before."
+    val message = "The 7 days to $end would hold ${km(load.sevenM(days, end))} km; " +
+        "at most ${km(load.limit(end))} km fits what was run before."
     return listOf(GuardrailViolation(rule = RULE_RAMP, message = message, severity = ERROR))
 }
 
@@ -705,7 +827,7 @@ private class JoinEaser(
 
     /** Easy running goes first; when half of it is not enough, quality goes easy. A long run no longer than the rest is easy. */
     private fun easeWeek(end: String) {
-        val over = load.sevenM(days, end) - load.cap
+        val over = load.sevenM(days, end) - load.limit(end)
         if (over <= 0) return
         val mine = (WEEK_DAYS - 1 downTo 0).map { DateKeys.addDays(end, -it) }.filter { it in open }
         val flexM = mine.fold(0.0) { a, d -> a + metres(days[d].orEmpty().filterNot(::isPlannedQuality)) }
@@ -771,32 +893,26 @@ private fun easeTaper(season: TrainingPlan): TrainingPlan {
     )
 }
 
-@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // mirrors the TS function step for step
+@Suppress("CyclomaticComplexMethod", "LongMethod") // mirrors the TS function step for step
 private fun attemptReplan(
     plan: TrainingPlan,
     weeks: List<PlanWeek>,
-    progress: PlanProgress?,
     opts: ReplanOptions,
-    asOf: String,
-    c: Int,
+    now: ReplanState,
     next: Try
 ): Attempt {
+    val asOf = now.asOf
+    val c = now.c
+    val ran = now.ran
+    val realRuns = now.realRuns
+    val load = now.load
     val (from, goal, taper) = next
     val start = DateKeys.toDateKey(plan.startDate)
     val total = weeks.size
     val remaining = total - from
     val fromStart = DateKeys.addDays(start, from * 7)
 
-    val inputs = danielsPlanInputs(
-        DanielsPlanInputsParams(
-            profile = opts.profile,
-            runs = opts.runs,
-            asOf = asOf,
-            currentVdot = gapVdot(opts.currentVdot, opts.gap),
-            trainingVdot = opts.trainingVdot
-        )
-    )
-    val rebuilt = rebuildRemainder(plan, weeks, opts, inputs, from, goal)
+    val rebuilt = rebuildRemainder(plan, weeks, opts, now.inputs, from, goal, load)
     if (DateKeys.toDateKey(rebuilt.startDate) != fromStart) {
         throw ReplanException(
             ReplanErrorCode.MISALIGNED,
@@ -804,7 +920,6 @@ private fun attemptReplan(
         )
     }
 
-    val ran = ranKeys(plan, progress)
     val keptDays = mutableListOf<String>()
     val regenerated = LinkedHashSet<String>()
     val newWeeks = rebuilt.weeks.sortedBy { it.weekNumber }
@@ -866,11 +981,6 @@ private fun attemptReplan(
         raceBuiltFor = stillBuiltFor(plan, asOf)
     )
 
-    // The real history: every run before asOf (the spike walker keeps its 30 days).
-    val realRuns = opts.runs
-        .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < asOf }
-        .map { RecentRun(DateKeys.toDateKey(it.date), jsRound(it.distanceM)) }
-        .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
     val athlete = opts.athleteContext
     val rebuiltDays = regenerated.filterTo(HashSet()) { it >= fromStart }
     // (1) The joined plan as stored, against the real runs: validatePlan's rules.
@@ -977,10 +1087,9 @@ private fun attemptReplan(
         return Check(whole, tail, actionable(whole, 0), actionable(tail, from), actionable(real, c))
     }
 
-    val load = JoinLoad(joined, asOf, ran, realRuns, opts.gap != null)
     val ends = joinEnds(regenerated, rebuiltDays, asOf)
     fun join(p: TrainingPlan) = JoinEaser(p, rebuiltDays, regenerated, asOf, ran, load).ease()
-    fun jump(p: TrainingPlan) = joinJump(p, regenerated, ends, load)
+    fun jump(p: TrainingPlan) = joinJump(p, regenerated, ends, opts.before ?: plan, load)
     var eased = false
     fun ease() {
         val before = joined
@@ -1026,6 +1135,15 @@ private fun attemptReplan(
         moved = joined != was
         if (moved) state = check()
     }
+    // The repairs aim at a limit itself, and easing can tip a week back over it. These aim just under it.
+    repeat(JOIN_PASSES) {
+        if (state.wholeErrors.isNotEmpty() || state.tailErrors.isNotEmpty()) {
+            joined = takeRegenerated(fitPass(joined, state.wholeErrors, asOf, ran, joinedCtx))
+            joined = takeRegenerated(fitPass(slice(joined, from, real = false), state.tailErrors, asOf, ran, tailCtx))
+            ease()
+            state = check()
+        }
+    }
     val errors = (state.wholeErrors + state.tailErrors + state.realErrors + jump(joined)).distinctBy { "${it.rule}|${it.message}" }
 
     // The reported validation: the joined plan's findings plus the rebuilt season's taper; findings on kept history
@@ -1049,7 +1167,7 @@ private fun attemptReplan(
         keptDays = keptDays,
         regenerated = regenerated,
         repairs = repairs,
-        inputs = inputs,
+        inputs = now.inputs,
         join = ::join,
         jump = ::jump,
         eased = eased,

@@ -233,6 +233,12 @@ export interface DanielsPlanParams {
   planId: string;
   /** `race` (default) or `build` (no race, no taper; MVP-026). */
   kind?: PlanKind;
+  /**
+   * The most km of each week from the first on, for a runner coming back after
+   * missed training: the weeks climb to the plan's own level instead of starting
+   * at it. A week past the end of the list has no such limit.
+   */
+  weekMaxKm?: readonly number[];
   /** The peak weekly km; default {@link DANIELS_DEFAULT_PEAK_FACTOR} x current. */
   peakKm?: number;
   /** Where the season starts (DRF4 ch. 10 skip rules, see `danielsEntryOptions`). */
@@ -1486,6 +1492,9 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             });
       km = twoQ(i) ? Math.min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) : level;
     }
+    // A runner coming back: a week held under its level does not lower the level itself.
+    const fullKm = km;
+    km = Math.min(km, params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY);
     const plannedKm = km;
     const mPace = weekMPace(i);
     const longMax = weekLongMaxM(i);
@@ -1547,9 +1556,10 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     }
     prevTss = week.targetTss;
     // A week the ramp pass shrank is the level the next step builds on.
-    levelHistory.push(km < plannedKm ? km : level);
-    kmHistory.push(km);
-    if (phase === 'I') phaseIKm.push(km);
+    const shrunk = km < plannedKm && !params.weekMaxKm;
+    levelHistory.push(shrunk ? km : level);
+    kmHistory.push(shrunk ? km : fullKm);
+    if (phase === 'I') phaseIKm.push(shrunk ? km : fullKm);
     for (const d of week.days) {
       for (const s of d.sessions) {
         if (s.type !== 'rest' && dist(s) > 0) {
