@@ -2,6 +2,7 @@ package org.stride.core.science.plan
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
@@ -250,6 +251,32 @@ class KeepsRunningTest {
             }
             assertTrue(seven <= 20_100, "$seven m in the 7 days to day $k")
         }
+    }
+
+    /** A raise weeks after a break is no return from it: only the return holds the days to less. */
+    @Test
+    fun aRealReturnHoldsTheDaysAndARaiseDoesNot() {
+        var less = 0
+        for ((distance, _) in goals.filter { (_, metres) -> newRaceMinDays(metres) > 13 }) {
+            val plan = assertNotNull(planFor(distance, 12, 15.0, 6, at = 50.0, longRunDay = 6))
+            val c = Case(plan, 15.0, 13)
+            val lived = without(c, 7, 21)
+            fun after(gap: ReplanGap): TrainingPlan {
+                val vdot = GivenVdot(51.5, VdotSource.RACE)
+                val opts = ReplanOptions(c.asOf, AthleteProfile(), lived.runs, currentVdot = vdot, gap = gap)
+                return replan(plan, lived.progress, opts).plan
+            }
+            fun total(p: TrainingPlan) = running(p, c.asOf).values.sumOf { it.first }
+            fun runs(p: TrainingPlan) = running(p, c.asOf).values.count { it.first > 0 }
+            val back = after(ReplanGap(8, 1.0))
+            val raise = after(ReplanGap(8, 1.0, raise = true))
+            assertFalse(asksMore(plan, back, c.asOf), "$distance")
+            assertTrue(total(raise) <= total(plan) + 1, "$distance")
+            assertTrue(total(back) <= total(raise), "$distance")
+            // A lost run finds no other day.
+            if (runs(back) < runs(raise)) less++
+        }
+        assertTrue(less > 0)
     }
 
     @Test

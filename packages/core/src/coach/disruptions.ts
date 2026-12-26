@@ -1294,7 +1294,7 @@ export function raiseWaitsForReturn(
 /**
  * A break of 7 days or more in the last {@link REPLAN_JOIN_LOOKBACK_DAYS} days, for the re-plan of a raise: the rebuilt
  * days then start from what was run lately, never from the floor of a new plan, as the re-plan for the break itself did.
- * The VDOT of the raise is taken as it is.
+ * The VDOT of the raise is taken as it is, and the runner is no longer returning (`raise`).
  */
 export function breakBeforeRaise(
   progress: PlanProgress | null,
@@ -1303,7 +1303,7 @@ export function breakBeforeRaise(
 ): ReplanGap | undefined {
   const since = addDays(toDateKey(asOf), -REPLAN_JOIN_LOOKBACK_DAYS);
   const days = gapsSince(progress, runningLoads, asOf, since)[0]?.days ?? 0;
-  return days > GAP_RESUME_MAX_DAYS ? { days, vdotFactor: 1 } : undefined;
+  return days > GAP_RESUME_MAX_DAYS ? { days, vdotFactor: 1, raise: true } : undefined;
 }
 
 /** What {@link adaptForGap} needs beyond the plan: the `replan` inputs for 7+ days off. */

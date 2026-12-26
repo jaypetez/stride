@@ -149,7 +149,7 @@ describe('raiseWaitsForReturn', () => {
 
   it("tells the raise's re-plan about 7 days off or more in the last 42", () => {
     expect(after(6, 7).told).toBeUndefined();
-    expect(after(7, 7).told).toEqual({ days: 7, vdotFactor: 1 });
+    expect(after(7, 7).told).toEqual({ days: 7, vdotFactor: 1, raise: true });
     expect(after(13, 35).told?.days).toBe(7);
     expect(after(13, 36).told).toBeUndefined();
   });

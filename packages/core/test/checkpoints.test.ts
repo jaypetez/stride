@@ -26,14 +26,17 @@ import {
   checkpointFor,
   checkpointVdot,
   danielsPlanInputs,
+  editPlan,
   evaluateCheckpoint,
   gapReturnDays,
+  newRaceMinDays,
   type PlanHistoryRun,
   planDayDate,
   planSessions,
   planTrainingVdot,
   QUALITY_TYPES,
   readinessFlags,
+  resolveRaceDistanceM,
   withCheckpoint,
 } from '../src/coach/index';
 import { checkpointStoredPlan, replanStoredPlan } from '../src/plan-replan-view';
@@ -47,6 +50,7 @@ import {
 } from '../src/science/index';
 import { LocalStore } from '../src/store/index';
 import { loadVdotHistoryView } from '../src/vdot-history-view';
+import { GOALS, live, history as steady } from './disruptions.fixtures';
 
 const START = '2026-03-02';
 const PROFILE = AthleteProfile.parse({});
@@ -413,6 +417,19 @@ describe('stored checkpoints (sync and --replan)', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  const asActivity = (r: PlanHistoryRun, i: number) =>
+    Activity.parse({
+      id: `h${i}`,
+      source: 'strava',
+      sportType: 'run',
+      name: 'Run',
+      startDate: `${r.date}T07:00:00Z`,
+      startDateLocal: `${r.date}T07:00:00Z`,
+      distance: r.distanceM,
+      movingTime: Math.round(r.distanceM * 0.33),
+      elapsedTime: Math.round(r.distanceM * 0.34),
+    });
+
   async function seed(
     store: LocalStore,
     plan: TrainingPlan,
@@ -425,21 +442,7 @@ describe('stored checkpoints (sync and --replan)', () => {
       AthleteProfile.parse({ vdot: 50, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
     );
     const { runs } = progressOf(plan, upTo, undefined, weeklyKm);
-    await store.saveActivities(
-      [...runs, ...more].map((r, i) =>
-        Activity.parse({
-          id: `h${i}`,
-          source: 'strava',
-          sportType: 'run',
-          name: 'Run',
-          startDate: `${r.date}T07:00:00Z`,
-          startDateLocal: `${r.date}T07:00:00Z`,
-          distance: r.distanceM,
-          movingTime: Math.round(r.distanceM * 0.33),
-          elapsedTime: Math.round(r.distanceM * 0.34),
-        }),
-      ),
-    );
+    await store.saveActivities([...runs, ...more].map(asActivity));
   }
 
   it('without a race nothing changes at 2 weeks, and the plan is not re-saved', async () => {
@@ -545,6 +548,76 @@ describe('stored checkpoints (sync and --replan)', () => {
       applied: true,
       checkpoint: { action: 'raise', source: 'time_trial', sourceRef: 'tt1' },
     });
+  });
+
+  it.each([
+    ['a race that moved', 35, 36, 1524, 5, 7, 5, '2026-05-26', '2026-06-02'],
+    ['the race as it was', 15, 50, 1149, 6, 6, 0, '2026-05-11', undefined],
+  ] as const)('a raise three weeks after a break leaves the runs before %s', async (...scene) => {
+    const [, km, vdot, timeSec, runDaysPerWeek, longRunDay, extra, asOf, moved] = scene;
+    const off = (d: string) => d >= addDays(asOf, -28) && d < addDays(asOf, -21);
+    const metres = (p: TrainingPlan) => {
+      const out = new Map<string, number>();
+      for (const s of planSessions(p)) {
+        if (s.date < asOf || s.session.type === 'race') continue;
+        out.set(s.date, (out.get(s.date) ?? 0) + (s.session.targetDistanceM ?? 0));
+      }
+      return out;
+    };
+    const race = moved ?? addDays(START, 83 + extra);
+    // Further away than a taper is long, the days are planned anew.
+    const close = GOALS.filter(
+      (g) => daysBetween(asOf, race) < newRaceMinDays(resolveRaceDistanceM(g)),
+    );
+    expect(close.length).toBeGreaterThan(0);
+    for (const goal of close) {
+      const profile = AthleteProfile.parse({
+        vdot,
+        anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z`,
+      });
+      const currentVdot = { vdot, source: 'race' as const };
+      const inputs = danielsPlanInputs({
+        profile: PROFILE,
+        runs: steady(km),
+        asOf: addDays(START, -1),
+        currentVdot,
+      });
+      const preferences = { units: 'km' as const, runDaysPerWeek, longRunDay };
+      const built = buildAthletePlan(inputs, {
+        goal: { ...goal, date: addDays(START, 83 + extra), preferences },
+        startDate: START,
+        weeks: 12,
+        asOf: START,
+        planId: 'p1',
+      }).result.plan;
+      const lived = live(built, km, asOf, 0);
+      const runs = lived.runs.filter((r) => !off(r.date));
+      const entries = lived.progress.entries.map((e) =>
+        off(e.date) ? { ...e, status: 'missed' as const, actualDistanceM: undefined } : e,
+      );
+      const plan = moved
+        ? (editPlan(
+            built,
+            { ...lived.progress, entries },
+            { kind: 'goal', date: moved },
+            { asOf, profile: PROFILE, runs, currentVdot },
+          ).plan as TrainingPlan)
+        : built;
+      const store = new LocalStore(path.join(dir, goal.distance));
+      await store.savePlan(plan);
+      await store.saveProfile(profile);
+      await store.saveActivities(runs.map(asActivity));
+      const trial = { id: 'tt1', date: addDays(asOf, -1), distanceM: 5000, timeSec };
+      await store.upsertTimeTrial(trial);
+      const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+      expect(run, goal.distance).toMatchObject({ applied: true, checkpoint: { action: 'raise' } });
+      const was = metres(plan);
+      const now = metres((await store.loadPlan()) as TrainingPlan);
+      const days = (m: Map<string, number>) => [...m].filter(([, x]) => x > 0).map(([d]) => d);
+      expect(days(was).length, goal.distance).toBeGreaterThan(2);
+      expect(days(now), goal.distance).toEqual(days(was));
+      for (const [d, m] of now) expect(m, d).toBeLessThanOrEqual((was.get(d) ?? 0) + 1);
+    }
   });
 
   it('a raise that can only ease the saved plan is not applied, and still to come', async () => {

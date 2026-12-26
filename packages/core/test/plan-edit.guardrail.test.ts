@@ -11,6 +11,7 @@ import {
   acceptedFindings,
   adaptForGap,
   applyCheckpoint,
+  asksMore,
   buildAthletePlan,
   type CheckpointEvaluation,
   danielsPlanInputs,
@@ -27,6 +28,7 @@ import {
   planDayDate,
   RACE_CORRECTION_MAX_DAYS,
   ReplanError,
+  type ReplanGap,
   replan,
   resolveRaceDistanceM,
   TUNE_UP_FINAL_DAYS,
@@ -717,6 +719,34 @@ describe('a re-plan close to the race', () => {
       progress: { ...lived.progress, entries },
     };
   };
+
+  it('holds the days of a real return from a break to less, unlike a raise weeks after one', () => {
+    let less = 0;
+    const asOf = '2026-05-11';
+    const race = '2026-05-24';
+    const close = GOALS.filter(
+      (g) => daysBetween(asOf, race) < newRaceMinDays(resolveRaceDistanceM(g)),
+    );
+    for (const goal of close) {
+      const plan = planOf(goal, 12, 0, 15, 50, week(6, 6));
+      const lived = without(live(plan, 15, asOf, 0), asOf, 7, 21);
+      const currentVdot = { vdot: 51.5, source: 'race' as const };
+      const at = (gap: ReplanGap) =>
+        replan(plan, lived.progress, { asOf, profile: PROFILE, runs: lived.runs, currentVdot, gap })
+          .plan;
+      const back = at({ days: 8, vdotFactor: 1 });
+      const raise = at({ days: 8, vdotFactor: 1, raise: true });
+      const ahead = (p: TrainingPlan) => [...dayMap(p)].filter(([d]) => d >= asOf && d < race);
+      const total = (p: TrainingPlan) => ahead(p).reduce((n, [d]) => n + runM(p, d), 0);
+      const runs = (p: TrainingPlan) => ahead(p).filter(([d]) => runM(p, d) > 0).length;
+      expect(asksMore(plan, back, asOf)).toBe(false);
+      expect(total(raise)).toBeLessThanOrEqual(total(plan) + 1);
+      expect(total(back)).toBeLessThanOrEqual(total(raise));
+      // A lost run finds no other day.
+      if (runs(back) < runs(raise)) less++;
+    }
+    expect(less).toBeGreaterThan(0);
+  });
 
   it('answers every re-plan and edit after a break with a plan or a refusal', {
     timeout: 60_000,

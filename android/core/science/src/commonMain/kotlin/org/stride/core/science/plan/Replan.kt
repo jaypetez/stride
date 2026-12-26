@@ -137,7 +137,12 @@ data class ReplanGap(
     /** Whole days without training. */
     val days: Int,
     /** DRF4 ch. 9, Table 9.1 multiplier on the current VDOT (detrainingFactor), 0-1. */
-    val vdotFactor: Double
+    val vdotFactor: Double,
+    /**
+     * The break is over and this is the re-plan of a VDOT raise weeks later: only the join limit counts it. The runner is
+     * well, so their days close to the race stay as for anyone else.
+     */
+    val raise: Boolean = false
 )
 
 /** The current VDOT after a break's Table 9.1 factor; unchanged without one. Mirrors replan.ts#gapVdot. */
@@ -794,7 +799,7 @@ private class Limit(
     val most: DayLimit = DayLimit.LENGTH,
     /** The race is too close for a new taper. */
     val close: Boolean = false,
-    /** The athlete is not held and did not have a break. */
+    /** The athlete is not held and not returning from a break. */
     val well: Boolean = false
 )
 
@@ -807,6 +812,8 @@ private class Limit(
  */
 private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOptions, asOf: String): Limit {
     val held = opts.held
+    // A raise that comes after a break is no return from it.
+    val returning = opts.gap?.raise == false
     val race = before.goal.date?.takeIf { it.isNotEmpty() && before.kind != PlanKind.BUILD }?.let(DateKeys::toDateKey)
     if (race == null || !raceIsClose(next.goal, asOf)) return Limit(before, held)
     val date = DateKeys.toDateKey(next.goal.date!!)
@@ -817,11 +824,11 @@ private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOpti
         held = held + after,
         most = when {
             stillBuiltFor(before, asOf) != null -> DayLimit.LENGTH
-            opts.gap != null || held.isNotEmpty() -> DayLimit.WORK
+            returning || held.isNotEmpty() -> DayLimit.WORK
             else -> DayLimit.PLANNED
         },
         close = true,
-        well = opts.gap == null && held.isEmpty()
+        well = !returning && held.isEmpty()
     )
 }
 

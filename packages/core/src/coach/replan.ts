@@ -125,7 +125,11 @@ function onlyEases(
   return {
     before: { ...before, holds: [...(before.holds ?? []), light] },
     held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
-    most: stillBuiltFor(before, asOf) ? 'length' : gap || held.length > 0 ? 'work' : 'planned',
+    most: stillBuiltFor(before, asOf)
+      ? 'length'
+      : isReturn(gap) || held.length > 0
+        ? 'work'
+        : 'planned',
   };
 }
 
@@ -197,7 +201,15 @@ export interface ReplanGap {
   days: number;
   /** DRF4 ch. 9, Table 9.1 multiplier on the current VDOT (`detrainingFactor`), 0-1. */
   vdotFactor: number;
+  /**
+   * The break is over and this is the re-plan of a VDOT raise weeks later: only the join limit counts it.
+   * The runner is well, so their days close to the race stay as for anyone else.
+   */
+  raise?: true;
 }
+
+/** True when the re-plan is the return from a break, not a raise that comes after one. */
+const isReturn = (gap: ReplanGap | undefined): boolean => gap !== undefined && !gap.raise;
 
 /** The current VDOT after a break's Table 9.1 factor (PLAN-033); unchanged without one. */
 function gapVdot(
@@ -726,7 +738,7 @@ function checked(
   const close = onlyEases(before, plan, opts, asOf);
   const limit = close ?? { before, held: opts.held, most: 'length' };
   // A run a healthy athlete loses to the limit of its day goes to another of their days.
-  const well = close !== null && !opts.gap && !opts.held?.length;
+  const well = close !== null && !isReturn(opts.gap) && !opts.held?.length;
   const refill = well && !inPain(before, asOf);
   const easedTo = (most: DayLimit, fill: boolean) =>
     kit.easeHeldDays(
