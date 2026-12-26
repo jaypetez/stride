@@ -55,6 +55,10 @@ class ShoeRepositoryTest {
 
         suspend fun km(name: String): Double = shoe(name).mileage.distanceKm
 
+        fun pass(seconds: Long) {
+            env.clock.instant = env.clock.instant.plusSeconds(seconds)
+        }
+
         fun daysPass(days: Long) {
             env.clock.instant = env.clock.instant.plusSeconds(days * DAY_SEC)
         }
@@ -158,6 +162,82 @@ class ShoeRepositoryTest {
         shoes.undo(undo)
         assertEquals(14.0 to 6.0, km("A") to km("B"))
         assertTrue(shoe("B").mileage.primary)
+    }
+
+    @Test
+    fun twoDeletedShoesBothComeBackWithTheirRuns() = test {
+        val a = add("A", isDefault = true)
+        run(1, daysAgo = 0, km = 10.0)
+        daysPass(1)
+        val b = add("B", isDefault = true)
+        daysPass(1)
+        run(2, daysAgo = 0, km = 6.0)
+        val undoA = assertNotNull(shoes.delete(a))
+        pass(5)
+        val undoB = assertNotNull(shoes.delete(b))
+        pass(5)
+        shoes.undo(undoA)
+        assertEquals(10.0, km("A"))
+        assertNull(shoes.observeRun(2).first()!!.shoe, "B is still deleted")
+        shoes.undo(undoB)
+        assertEquals(10.0 to 6.0, km("A") to km("B"))
+        assertTrue(shoe("B").mileage.primary && !shoe("A").mileage.primary)
+        daysPass(1)
+        run(3, daysAgo = 0, km = 3.0)
+        assertEquals(9.0, km("B"), "it is the default again")
+    }
+
+    @Test
+    fun theDefaultShoeComesBackWithItsRunsWhenAnotherIsTheDefaultNow() = test {
+        val a = add("A", isDefault = true)
+        run(1, daysAgo = 0, km = 10.0)
+        daysPass(1)
+        val undo = assertNotNull(shoes.delete(a))
+        pass(5)
+        val c = add("C", isDefault = true)
+        pass(60)
+        run(2, daysAgo = 0, km = 4.0)
+        shoes.undo(undo)
+        assertEquals(10.0 to 4.0, km("A") to km("C"))
+        assertTrue(shoe("C").mileage.primary && !shoe("A").mileage.primary, "the newer choice stays")
+
+        // The other way round: C goes too, and only its own time comes back.
+        val undoC = assertNotNull(shoes.delete(c))
+        pass(5)
+        shoes.undo(undoC)
+        assertEquals(10.0 to 4.0, km("A") to km("C"))
+        assertTrue(shoe("C").mileage.primary)
+    }
+
+    @Test
+    fun theNextDefaultDoesNotTakeTheRunsOfADeletedOne() = test {
+        val a = add("A", isDefault = true)
+        daysPass(1)
+        run(1, daysAgo = 0, km = 10.0)
+        pass(3600)
+        shoes.delete(a)
+        pass(60)
+        add("B", isDefault = true)
+        assertEquals(0.0, km("B"), "this morning's run was in A")
+        pass(60)
+        run(2, daysAgo = 0, km = 5.0)
+        assertEquals(5.0, km("B"))
+    }
+
+    /** Retired, then deleted: the older undo no longer brings it back. */
+    @Test
+    fun undoingRetireDoesNotBringBackAShoeDeletedSince() = test {
+        val a = add("A", isDefault = true)
+        run(1, daysAgo = 0, km = 10.0)
+        pass(60)
+        val retired = assertNotNull(shoes.retire(a))
+        pass(5)
+        val deleted = assertNotNull(shoes.delete(a))
+        shoes.undo(retired)
+        assertTrue(shoes.shoes.first().isEmpty())
+        shoes.undo(deleted)
+        assertTrue(shoe("A").mileage.retired)
+        assertEquals(10.0, km("A"))
     }
 
     @Test

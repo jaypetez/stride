@@ -39,6 +39,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.race.RunFuel
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.SportType
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.StepStatus
@@ -182,6 +183,20 @@ class RunPageTest {
         compose.onNodeWithTag(RUN_SHOE_NONE_TAG).assertIsSelected()
         compose.onNodeWithTag(RUN_SHOE_DEFAULT_TAG).performClick()
         assertEquals(listOf(ShoeChoice.Pick("b"), ShoeChoice.Pick(null), ShoeChoice.Default), chosen)
+    }
+
+    @Test
+    fun `a walk is not asked about running, nor offered a default it never gets`() {
+        val detail = ActivitySamples.detail.detail!!
+        val walk = ActivitySamples.detail.copy(
+            detail = detail.copy(activity = detail.activity.copy(sport = SportType.WALK)),
+            shoe = demoShoes(picked = true)
+        )
+        compose.setContent { StrideTheme { ActivityDetailScreen(walk, RunDetailActions()) } }
+        compose.onNodeWithTag(RUN_SHOE_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(RUN_SHOE_NONE_TAG).assertExists()
+        compose.onNodeWithText("Which shoes did you wear?").assertExists()
+        compose.onNodeWithTag(RUN_SHOE_DEFAULT_TAG).assertDoesNotExist()
     }
 
     @Test
