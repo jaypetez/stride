@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.map
 /** What was already told: runs up to a start time, the last plan change and the last key expiry. */
 data class ToldNews(val runsUntilEpochSec: Long?, val planChange: String?, val keyExpiry: String?)
 
-/** A FIT file that could not be downloaded or read: how often, and when last (null when an earlier version noted it). */
+/**
+ * A FIT file that could not be downloaded or read: how often, and when last (null when an earlier version noted it).
+ * No [tries] at all: the user asked for it, so the count starts over.
+ */
 data class FitFailure(val tries: Int, val lastEpochSec: Long? = null)
 
 /** A FIT file asked for without any answer: how often in a row, and when last. */
@@ -30,6 +33,11 @@ class SyncMemory internal constructor(private val dataStore: DataStore<Preferenc
     val fitUnanswered: Flow<Map<Long, FitUnanswered>> =
         dataStore.data.map { unansweredOf(it[FIT_UNANSWERED]) }.distinctUntilChanged()
 
+    /** A sync asked for [activityId]'s FIT file and has not got it, whether it failed or nothing answered. */
+    fun isFitMissing(activityId: Long): Flow<Boolean> =
+        dataStore.data.map { activityId in fitFailuresOf(it[FIT_FAILURES]) || activityId in unansweredOf(it[FIT_UNANSWERED]) }
+            .distinctUntilChanged()
+
     suspend fun noteFitUnanswered(activityId: Long, nowEpochSec: Long) {
         dataStore.edit { p ->
             val times = (unansweredOf(p[FIT_UNANSWERED])[activityId]?.times ?: 0) + 1
@@ -42,6 +50,14 @@ class SyncMemory internal constructor(private val dataStore: DataStore<Preferenc
         dataStore.edit { p ->
             val tries = (fitFailuresOf(p[FIT_FAILURES])[activityId]?.tries ?: 0) + 1
             p[FIT_FAILURES] = p[FIT_FAILURES].without(activityId) + "$activityId:$tries:$nowEpochSec"
+            p.keep(FIT_UNANSWERED, p[FIT_UNANSWERED].without(activityId))
+        }
+    }
+
+    /** The user asks for [activityId]'s FIT file: it is still missing, but its tries count from the start again. */
+    suspend fun startFitOver(activityId: Long) {
+        dataStore.edit { p ->
+            p[FIT_FAILURES] = p[FIT_FAILURES].without(activityId) + "$activityId:0"
             p.keep(FIT_UNANSWERED, p[FIT_UNANSWERED].without(activityId))
         }
     }

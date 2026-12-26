@@ -31,6 +31,7 @@ import org.stride.core.data.sync.FitRetry
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.datastore.FitFailure
+import org.stride.core.datastore.FitUnanswered
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
@@ -169,6 +170,26 @@ class MissingRunDetailsTest {
         assertTrue(env.db.activityDao().get(good)!!.hasStreams)
         assertEquals(listOf(good) + runs.take(3).map { it.id }, client.fitRequests.toList(), "each asked for once, the slow ones last")
         assertEquals(emptyMap(), env.prefs.syncMemory.fitFailures.first())
+    }
+
+    /** #1074: a file that never gets an answer is given up on as well, until the user asks for it. */
+    @Test
+    fun aFileThatNeverGetsAnAnswerIsGivenUpAndCountedAgainWhenTheUserAsks() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val run = history.first()
+        val client = FakeGarminClient(listOf(run), wellness).apply { fitError = GarminError.Network("timeout") }
+        suspend fun daysAskedOn(days: Int) = (0 until days).filter {
+            val before = client.fitRequests.size
+            assertIs<SyncOutcome.Success>(env.syncer(client).sync())
+            env.clock.instant = env.clock.instant.plusSeconds(86_400)
+            client.fitRequests.size > before
+        }
+        assertEquals(listOf(0, 1, 2, 3, 5, 9, 16), daysAskedOn(40))
+        assertEquals(emptyMap(), env.prefs.syncMemory.fitFailures.first(), "no broken file")
+
+        assertEquals(DetailsRetry.OFFLINE, env.syncer(client).retryDetails(run.id))
+        assertEquals(FitUnanswered(1, env.clock.now().epochSecond), env.prefs.syncMemory.fitUnanswered.first()[run.id])
+        assertEquals(listOf(0, 1, 2, 4, 8, 15), daysAskedOn(40), "from the start again")
     }
 
     /**
@@ -334,11 +355,17 @@ class MissingRunDetailsTest {
         assertIs<SyncOutcome.Success>(syncer.sync())
         repeat(FitRetry.MAX_TRIES) { env.prefs.syncMemory.noteFitFailure(run.id, env.clock.now().epochSecond) }
 
+        val memory = env.prefs.syncMemory
+        val now = env.clock.now().epochSecond
         assertEquals(DetailsRetry.UNAVAILABLE, syncer.retryDetails(run.id))
+        assertEquals(FitFailure(1, now), memory.fitFailures.first()[run.id], "counted from the start again")
         client.fitError = GarminError.Network("down")
         assertEquals(DetailsRetry.OFFLINE, syncer.retryDetails(run.id))
+        assertEquals(FitUnanswered(1, now), memory.fitUnanswered.first()[run.id])
         client.fitError = GarminError.RateLimited(60)
         assertEquals(DetailsRetry.BUSY, syncer.retryDetails(run.id))
+        assertEquals(FitFailure(0), memory.fitFailures.first()[run.id], "still missing, and due at the next sync")
+        assertEquals(emptyMap(), memory.fitUnanswered.first())
         client.fitError = GarminError.KeyMissing
         assertEquals(DetailsRetry.KEY, syncer.retryDetails(run.id))
         val summaryOnly = env.db.metricsDao().activityMetricsFor(listOf(run.id)).single()

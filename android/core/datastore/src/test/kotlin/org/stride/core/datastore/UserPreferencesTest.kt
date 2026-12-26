@@ -52,6 +52,25 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun aFitFileTheUserAsksForIsStillMissingButCountsFromTheStart() = runTest(UnconfinedTestDispatcher()) {
+        val memory = UserPreferences(
+            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "over.preferences_pb") }
+        ).syncMemory
+        assertEquals(false, memory.isFitMissing(9).first())
+        memory.noteFitUnanswered(9, 100)
+        assertEquals(true, memory.isFitMissing(9).first(), "no answer")
+        repeat(4) { memory.noteFitFailure(9, 200) }
+        assertEquals(true, memory.isFitMissing(9).first(), "failed")
+        memory.startFitOver(9)
+        assertEquals(mapOf(9L to FitFailure(0)), memory.fitFailures.first())
+        assertEquals(true, memory.isFitMissing(9).first())
+        memory.noteFitFailure(9, 300)
+        assertEquals(mapOf(9L to FitFailure(1, 300)), memory.fitFailures.first())
+        memory.clearFitFailure(9)
+        assertEquals(false, memory.isFitMissing(9).first())
+    }
+
+    @Test
     fun anUnansweredFitFileIsForgottenOnceItIsAnsweredOrCleared() = runTest(UnconfinedTestDispatcher()) {
         val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "unanswered.preferences_pb") }
         store.edit { it[stringSetPreferencesKey("unanswered_fits")] = setOf("9:500") }

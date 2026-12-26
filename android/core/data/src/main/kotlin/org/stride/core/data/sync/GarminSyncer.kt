@@ -221,9 +221,10 @@ class GarminSyncer @Inject constructor(
     /**
      * Newest first, but files that failed before come last, wait longer each time and are given up on ([FitRetry]).
      *
-     * A lost connection says nothing about a file: it costs none of its tries, the file only steps behind the others for
-     * the next sync. A server error does count, as Garmin had just listed the runs, unless [MAX_OUTAGES] files in a row got
-     * no answer: then Garmin is down. Of those only the last counts, so the next sync asks for another file in its place.
+     * A lost connection says little about a file: it costs none of its tries, and the file steps behind the others for the
+     * next sync. Only one that gets no answer time after time is given up on too ([FitRetry.MAX_UNANSWERED]). A server error
+     * does count, as Garmin had just listed the runs, unless [MAX_OUTAGES] files in a row got no answer: then Garmin is down.
+     * Of those only the last counts, so the next sync asks for another file in its place.
      *
      * A signal that drops now and then does not end the downloads, but no more than [MAX_LOST_TIME] of a sync goes into
      * files that did not come, the client's own retries included: the plan and the end of the sync come after this, and
@@ -325,6 +326,7 @@ class GarminSyncer @Inject constructor(
         // Gone, or fetched by a sync this waited for.
         val stored = db.activityDao().get(id) ?: return DetailsRetry.UNAVAILABLE
         if (stored.hasStreams) return DetailsRetry.LOADED
+        prefs.syncMemory.startFitOver(id)
         return when (fetchDetails(db, id)) {
             null -> {
                 ensureStillOn(db)
@@ -340,7 +342,10 @@ class GarminSyncer @Inject constructor(
                 DetailsRetry.KEY
             }
 
-            is GarminError.Network -> DetailsRetry.OFFLINE
+            is GarminError.Network -> {
+                prefs.syncMemory.noteFitUnanswered(id, clock.now().epochSecond)
+                DetailsRetry.OFFLINE
+            }
 
             is GarminError.RateLimited -> DetailsRetry.BUSY
 
