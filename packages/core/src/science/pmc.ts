@@ -5,6 +5,7 @@ import type {
   LoadMethod,
   PmcPoint,
   PrunedActivityLoad,
+  SportType,
 } from '@stride/schemas';
 import { eachDay, toDateKey } from './dates';
 import { computeActivityLoad } from './load';
@@ -21,6 +22,26 @@ const METHOD_RANK: Record<LoadMethod, number> = {
 export function strongerLoadMethod(a: LoadMethod, b: LoadMethod): LoadMethod {
   return METHOD_RANK[b] > METHOD_RANK[a] ? b : a;
 }
+
+/** The sports that are running. */
+export const RUNNING_SPORTS: ReadonlySet<SportType> = new Set<SportType>([
+  'run',
+  'trail_run',
+  'treadmill_run',
+]);
+
+/** What a day (or an activity) has of a distance that was not run; nothing when it all was. */
+export function otherDistance(...parts: Array<number | undefined>): { otherDistanceM?: number } {
+  const otherDistanceM = parts.reduce<number>((sum, m) => sum + (m ?? 0), 0);
+  return otherDistanceM > 0 ? { otherDistanceM } : {};
+}
+
+/** A day's running distance (#1182): its distance without the rides, walks and other sports. */
+export function runDistanceM(day: Pick<DailyLoad, 'distanceM' | 'otherDistanceM'>): number {
+  return Math.max(0, day.distanceM - (day.otherDistanceM ?? 0));
+}
+
+const notRun = (a: Activity) => (RUNNING_SPORTS.has(a.sportType) ? 0 : a.distance);
 
 /** One activity's load in its day (#863): what a day keeps once that activity's raw is pruned. */
 export interface ActivityDayLoad extends PrunedActivityLoad {
@@ -43,6 +64,7 @@ export function toActivityLoads(
       durationSec: load.durationSec,
       distanceM: load.distanceM,
       method: load.method,
+      ...otherDistance(notRun(activity)),
     };
   });
 }
@@ -58,6 +80,7 @@ export function toDailyLoads(activities: Activity[], profile: AthleteProfile): D
       existing.tss += load.tss;
       existing.durationSec += load.durationSec;
       existing.distanceM += load.distanceM;
+      Object.assign(existing, otherDistance(existing.otherDistanceM, notRun(activity)));
       existing.activityIds.push(activity.id);
       if (METHOD_RANK[load.method] > METHOD_RANK[existing.method]) {
         existing.method = load.method;
@@ -70,6 +93,7 @@ export function toDailyLoads(activities: Activity[], profile: AthleteProfile): D
         distanceM: load.distanceM,
         method: load.method,
         activityIds: [activity.id],
+        ...otherDistance(notRun(activity)),
       });
     }
   }

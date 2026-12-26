@@ -774,6 +774,31 @@ describe('syncStrava — a day whose activities expire on different syncs (#863)
     expect(frozen?.prunedLoads).toBeUndefined();
   });
 
+  it('remembers what was not run, before and after the raw is gone (#1182)', async () => {
+    const store = await seededStore();
+    const raw = [{ ...runA(), sport_type: 'Ride' }, runB()];
+    const { fetchImpl } = mockStrava({ raw });
+    const day = async () => {
+      const d = (await store.loadDailyLoads()).find((x) => x.date === D);
+      return { distanceM: d?.distanceM, otherDistanceM: d?.otherDistanceM };
+    };
+    const expected = { distanceM: 16_000, otherDistanceM: 8000 };
+    raw.pop();
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T1 });
+    raw.push(runB());
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T2 });
+    expect(await day()).toEqual(expected);
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3 });
+    expect((await store.loadActivities()).map((a) => a.id)).toEqual(['502']); // the ride expired
+    expect(await day()).toEqual(expected);
+    await syncStrava({
+      ...baseParams(store, fetchImpl),
+      nowMs: Date.parse('2026-07-26T00:00:00Z'),
+    });
+    expect(await store.loadActivities()).toHaveLength(0);
+    expect(await day()).toEqual(expected);
+  });
+
   it('counts a pruned run once when a backfill fetches it again', async () => {
     const { store, fetchImpl } = await prunedOneOfTwo();
     await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3, backfill: true });

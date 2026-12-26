@@ -7,14 +7,17 @@
 import type { Activity, AcwrPoint, AthleteProfile, DailyLoad, SportType } from '@stride/schemas';
 import { buildAcwrSeries } from './acwr';
 import { addDays, toDateKey } from './dates';
-import { type ActivityDayLoad, buildPmcSeries, strongerLoadMethod, toActivityLoads } from './pmc';
+import {
+  type ActivityDayLoad,
+  buildPmcSeries,
+  otherDistance,
+  RUNNING_SPORTS,
+  strongerLoadMethod,
+  toActivityLoads,
+} from './pmc';
 
 /** The sports whose load counts as running load. */
-export const RUNNING_LOAD_SPORTS: ReadonlySet<SportType> = new Set<SportType>([
-  'run',
-  'trail_run',
-  'treadmill_run',
-]);
+export const RUNNING_LOAD_SPORTS: ReadonlySet<SportType> = RUNNING_SPORTS;
 
 export const TOTAL_LOAD_TEXT =
   'Total load counts every activity: runs, rides, swims, walks and gym work. It shows how tired training has made you.';
@@ -41,6 +44,7 @@ function sumByDay(rows: readonly SportLoad[]): DailyLoad[] {
       day.tss += r.tss;
       day.durationSec += r.durationSec;
       day.distanceM += r.distanceM;
+      Object.assign(day, otherDistance(day.otherDistanceM, r.otherDistanceM));
       day.activityIds.push(r.id);
       day.method = strongerLoadMethod(day.method, r.method);
     } else {
@@ -51,6 +55,7 @@ function sumByDay(rows: readonly SportLoad[]): DailyLoad[] {
         distanceM: r.distanceM,
         method: r.method,
         activityIds: [r.id],
+        ...otherDistance(r.otherDistanceM),
       });
     }
   }
