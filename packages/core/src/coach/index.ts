@@ -14,6 +14,7 @@ export * from './fuel-plan';
 export * from './guardrail';
 export * from './guardrail-daniels';
 export * from './guardrail-taper';
+export * from './hold-check';
 export * from './ics';
 export * from './llm-log';
 export * from './long-runs';

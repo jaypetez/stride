@@ -48,6 +48,18 @@ describe('Stride API', () => {
     expect(live.planToday ?? null).toBeNull();
   });
 
+  it('#1194: GET /next limits the suggested run on an illness note, as the plan does', async () => {
+    const ask = async (note: string) =>
+      (await (await app.request(`/next?demo=true&note=${encodeURIComponent(note)}`)).json()) as any;
+    const systemic = await ask('feverish since last night');
+    expect(systemic.workout.type).toBe('rest');
+    expect(systemic.planToday.illness).toBe('systemic');
+    const cold = await ask('I have a cold');
+    expect(['easy', 'recovery']).toContain(cold.workout.type);
+    expect(cold.workout.targetDurationSec).toBeLessThanOrEqual(45 * 60);
+    expect(cold.planToday.illness).toBe('above_neck');
+  });
+
   it('POST /plan (demo) returns a valid 6-week plan', async () => {
     const res = await app.request('/plan', {
       method: 'POST',
