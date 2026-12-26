@@ -13,6 +13,8 @@ struct PlanContext: Sendable {
     var preferences = SyncPreferences()
     /// Where the check-in's answer is kept.
     var checkIns = CheckInStore()
+    /// Takes back this morning's notification when an answer holds or stops today.
+    var notifier: any MorningNotifying = SystemMorningNotifier()
 
     static let live = PlanContext(
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },

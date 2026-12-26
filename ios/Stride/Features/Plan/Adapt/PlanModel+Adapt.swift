@@ -137,10 +137,14 @@ extension PlanModel {
         if let message = checkIn.message { announce(message) }
     }
 
-    /// The plan, the widget (through ``load()``) and the workouts already on the watch follow the kept answer.
+    /// The plan, the widget (through ``load()``), the morning report and the workouts already on the watch follow the
+    /// kept answer.
     private func checkInChanged() async {
         checkIn.hold = keptCheckIn()
         checkInRevision += 1
+        // This morning's report may name a session the answer now rests, or readiness beside a held day. A later one
+        // reads the kept answer (Android `withdrawReportWhenHeld`).
+        if checkIn.hold?.phase != nil { context.notifier.cancel() }
         await load()
         guard !AppServices.isTestHost, let snapshot, let saved = snapshot.saved else { return }
         let memory = WatchSendMemory()
