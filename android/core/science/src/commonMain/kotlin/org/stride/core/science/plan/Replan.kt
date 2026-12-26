@@ -1090,8 +1090,10 @@ private fun attemptReplan(
         val at = SESSION_FINDING.find(v.message)
         val day = when {
             at != null -> week.days.find { it.day == at.groupValues[1].toInt() }
+
             // A long run already done must not hide one still ahead: the plan could not be saved.
             v.rule == RULE_LONG -> longestRunDay(week)?.takeUnless { longRunAhead(joined, week.weekNumber, asOf, ran) }
+
             else -> null
         }
         return day != null && planDayDate(joined, week, day) !in regenerated
