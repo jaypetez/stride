@@ -61,7 +61,7 @@ final class TodayModel {
 extension TodayLoader {
     /// The report with no data at all: the empty state.
     static func empty(clock: StrideClock, engine: StrideEngine = .shared) throws -> TodayReport {
-        let inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+        let inputs = TodayInputs(today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
         return try engine.todaySession(inputs, plan: nil).report(imperial: false)
     }
 }

@@ -1,8 +1,10 @@
 package org.stride.core.shared.plan
 
 import kotlin.math.abs
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
@@ -174,8 +176,11 @@ object PlanBuilder {
         }
     }
 
-    /** A whole-second instant as `Instant.toString` prints it ("2026-12-09T12:00:00Z"), for a plan's createdAt. */
-    fun createdAt(epochSec: Long): String = kotlin.time.Instant.fromEpochSeconds(epochSec).toString()
+    /**
+     * A plan's createdAt for a whole-second instant, in the runner's [zone] ("2026-12-09T18:00:00-08:00"; "Z" in UTC): the
+     * VDOT checkpoints read its first ten characters as the day the plan was made.
+     */
+    fun createdAt(epochSec: Long, zone: TimeZone = TimeZone.UTC): String = Instant.fromEpochSeconds(epochSec).isoIn(zone)
 
     /** The id of a plan created at [epochSec], as Android names it. */
     fun planId(epochSec: Long): String = "plan-$epochSec"
@@ -350,7 +355,7 @@ data class PlanActivityRow(
 data class PlanBuildContext(
     /** YYYY-MM-DD. */
     val today: String,
-    /** ISO-8601 instant. */
+    /** ISO-8601 instant in the runner's zone ([PlanBuilder.createdAt]). */
     val createdAt: String,
     val planId: String,
     val profile: AthleteProfile = AthleteProfile(),

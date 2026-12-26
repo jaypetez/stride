@@ -13,7 +13,7 @@ import type {
   TrainingPlan,
 } from '@stride/schemas';
 import { LlmPlanProposal } from '@stride/schemas';
-import { DEFAULT_MODELS, type ModelConfig } from '../config';
+import { DEFAULT_MODELS, localOffsetIso, type ModelConfig } from '../config';
 import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
 import type { GoalAssessment } from '../science/predictions';
@@ -68,8 +68,9 @@ function models(deps?: CoachDeps): ModelConfig {
   return deps?.models ?? DEFAULT_MODELS;
 }
 
+/** When a plan is made: the checkpoints read its first ten characters as the day, so it must be the athlete's. */
 function nowIso(deps?: CoachDeps): string {
-  return deps?.nowIso ? deps.nowIso() : new Date().toISOString();
+  return deps?.nowIso ? deps.nowIso() : localOffsetIso();
 }
 
 /**

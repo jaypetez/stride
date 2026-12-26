@@ -18,6 +18,7 @@ import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
 import { planHistoryRuns } from './coach/plan-inputs';
+import { localCreatedAt } from './config';
 import { DEMO_PROFILE, demoActivity, demoHistory, demoWellness } from './fixtures';
 import { demoReplanPlan } from './plan-replan-view';
 import { addDays, toDateKey } from './science/dates';
@@ -151,8 +152,9 @@ export async function loadPlanToday(
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
+  const dated = { ...plan, createdAt: localCreatedAt(plan.createdAt) };
   return view(
-    { plan, progress, profile, activities, dailyLoads, currentVdot, wellness },
+    { plan: dated, progress, profile, activities, dailyLoads, currentVdot, wellness },
     nowIso,
     opts,
   );

@@ -5,6 +5,8 @@ import {
   expandHome,
   isLoopbackHost,
   loadConfig,
+  localCreatedAt,
+  localOffsetIso,
   localTodayKey,
   localWallClockIso,
   resolveLocalNowIso,
@@ -138,6 +140,27 @@ describe('local today (#864)', () => {
     const config = loadConfig({});
     expect(resolveLocalNowIso(config)).toBe('2026-07-09T08:00:00.000Z');
     expect(localTodayKey(config)).toBe('2026-07-09');
+  });
+
+  it('localOffsetIso is the true instant, written on the local day (#1181)', () => {
+    at('America/Los_Angeles', '2026-12-11T06:00:00Z'); // 22:00 PST on 10 December
+    expect(localOffsetIso()).toBe('2026-12-10T22:00:00.000-08:00');
+    expect(Date.parse(localOffsetIso())).toBe(Date.now());
+    at('Pacific/Auckland', '2026-12-09T17:00:00Z'); // 06:00 NZDT on 10 December
+    expect(localOffsetIso()).toBe('2026-12-10T06:00:00.000+13:00');
+    expect(Date.parse(localOffsetIso())).toBe(Date.now());
+    at('UTC', '2026-12-09T17:00:00Z');
+    expect(localOffsetIso()).toBe('2026-12-09T17:00:00.000Z');
+  });
+
+  it('localCreatedAt re-dates a plan stored in UTC only to an earlier day', () => {
+    process.env.TZ = 'America/Los_Angeles';
+    expect(localCreatedAt('2026-12-11T06:00:00.000Z')).toBe('2026-12-10T22:00:00.000-08:00');
+    expect(localCreatedAt('2026-12-10T20:00:00.000Z')).toBe('2026-12-10T20:00:00.000Z');
+    expect(localCreatedAt('2026-12-11T06:00:00+13:00')).toBe('2026-12-11T06:00:00+13:00');
+    expect(localCreatedAt('not a time')).toBe('not a time');
+    process.env.TZ = 'Pacific/Auckland';
+    expect(localCreatedAt('2026-12-09T17:00:00.000Z')).toBe('2026-12-09T17:00:00.000Z');
   });
 
   it('a pinned STRIDE_NOW is used unchanged (deterministic)', () => {

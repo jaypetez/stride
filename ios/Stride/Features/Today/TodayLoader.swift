@@ -82,7 +82,7 @@ struct TodayLoader: Sendable {
 
     /// The engine's Today session for the stored rows, with the week's streams added.
     private func session() throws -> TodayEngineSession {
-        var inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+        var inputs = TodayInputs(today: clock.today, now: clock.nowLocalISO, zone: clock.zone.identifier)
         inputs.activities = try store.activitiesChronological().map(RecordedActivity.init)
         inputs.loads = try store.activityLoads()
         inputs.profile = preferences.profile

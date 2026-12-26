@@ -22,6 +22,7 @@ import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.checkInNote
+import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.toCheckInOutcome
 
@@ -32,6 +33,7 @@ internal data class AdaptRequest(
     val stateJson: String? = null,
     val rows: AdaptRows = AdaptRows(),
     val today: String,
+    /** The current instant in the phone's zone: the engine reads its first ten characters as the day. */
     val now: String,
     val zone: String
 )
@@ -182,8 +184,9 @@ object PlanAdaptBridge {
     private fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
         val r = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson)
         val state = decodeState(r.stateJson)
-        val stored = AdaptPlan(plan, state.context ?: PlanGuardrailContext(), state.adaptation)
-        val sources = r.rows.sources(plan, r.today, zoneOrNull(r.zone) ?: TimeZone.UTC)
+        val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
+        val stored = AdaptPlan(plan.datedIn(zone), state.context ?: PlanGuardrailContext(), state.adaptation)
+        val sources = r.rows.sources(plan, r.today, zone)
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
     }
 

@@ -212,6 +212,32 @@ export function localWallClockIso(ms: number = Date.now()): string {
 }
 
 /**
+ * The instant `ms` as ISO text in this machine's zone (`2026-11-01T18:00:00.000-08:00`; `Z` in UTC): a true
+ * timestamp whose first ten characters are the athlete's local day. For stored times that are also read as a day,
+ * such as a plan's `createdAt` (#1181).
+ */
+export function localOffsetIso(ms: number = Date.now()): string {
+  const behind = new Date(ms).getTimezoneOffset();
+  if (behind === 0) return new Date(ms).toISOString();
+  const min = Math.abs(behind);
+  const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+  const offset = `${behind > 0 ? '-' : '+'}${two(min / 60)}:${two(min % 60)}`;
+  return localWallClockIso(ms).replace('Z', offset);
+}
+
+/**
+ * A plan's `createdAt`, read where the athlete is. Earlier versions stored it in UTC, so a plan made on an evening in
+ * America was dated tomorrow and a race on that day never counted as new evidence. Only ever moved to an earlier day:
+ * that can let a result count, never lose one.
+ */
+export function localCreatedAt(createdAt: string): string {
+  const ms = createdAt.endsWith('Z') ? Date.parse(createdAt) : Number.NaN;
+  if (Number.isNaN(ms)) return createdAt;
+  const local = localOffsetIso(ms);
+  return local.slice(0, 10) < createdAt.slice(0, 10) ? local : createdAt;
+}
+
+/**
  * The reference clock for deciding the athlete's "today" (plan progress, the
  * plan's today, check-ins, time trials, calendar streaks): the pinned
  * STRIDE_NOW unchanged when set (deterministic), else this machine's local

@@ -130,7 +130,7 @@ public struct TodayInputs: Encodable, Sendable {
     public var planState: String?
     /// YYYY-MM-DD in the phone's zone.
     public var today: String
-    /// The current instant (ISO-8601).
+    /// The current instant (ISO-8601) in the phone's zone: the engine reads its first ten characters as the day.
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String

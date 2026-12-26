@@ -29,6 +29,7 @@ import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/pl
 import { painHoldAhead } from './coach/plan-keep';
 import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
 import { detectRedFlags } from './coach/safety';
+import { localCreatedAt } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
 import type { VdotResolution } from './science/vdot-resolver';
@@ -73,6 +74,8 @@ export type ReplanViewError =
 /** The athlete's state a re-plan reads. */
 interface ReplanState {
   plan: TrainingPlan;
+  /** When the plan was made, on the athlete's day; the plan's own `createdAt` when absent. */
+  madeAt?: string;
   progress: PlanProgress | null;
   profile: AthleteProfile;
   activities: readonly Activity[];
@@ -88,7 +91,8 @@ const CHECKPOINT_FLAG_LOOKBACK_DAYS = 56;
 /** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan. */
 function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
   const day = toDateKey(nowIso);
-  const evaluated = evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
+  const plan = state.madeAt ? { ...state.plan, createdAt: state.madeAt } : state.plan;
+  const evaluated = evaluateCheckpoint(plan, state.progress, state.currentVdot, day, {
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
   return evaluated.action === 'raise' && painHoldAhead(state.plan, day)
@@ -255,7 +259,8 @@ async function loadReplanState(
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
-  return { plan, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
+  const madeAt = localCreatedAt(plan.createdAt);
+  return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
 }
 
 /** What a sync-time checkpoint did (PLAN-032). */

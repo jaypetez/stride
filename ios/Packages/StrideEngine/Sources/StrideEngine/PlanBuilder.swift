@@ -187,10 +187,12 @@ extension StrideEngine {
         Self.plans.raceDistanceFor(metres: metres).flatMap(RaceDistance.init(rawValue:))
     }
 
-    /// The id and createdAt of a plan made at `epochSec` (whole seconds).
-    public func newPlanIdentity(epochSec: Int64) -> PlanIdentity {
+    /// The id and createdAt of a plan made at `epochSec` (whole seconds) in `zone` (IANA or offset): the engine reads
+    /// the day it was made from createdAt.
+    public func newPlanIdentity(epochSec: Int64, zone: String) -> PlanIdentity {
         PlanIdentity(
-            planId: Self.plans.planId(epochSec: epochSec), createdAt: Self.plans.createdAt(epochSec: epochSec))
+            planId: Self.plans.planId(epochSec: epochSec),
+            createdAt: Self.plans.createdAt(epochSec: epochSec, zone: zone))
     }
 
     /// The last 4 weeks of running as of `today`; nil with fewer than 3 runs.

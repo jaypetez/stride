@@ -1,6 +1,7 @@
 package org.stride.engine
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,6 +27,7 @@ import org.stride.core.science.plan.VisualZone
 import org.stride.core.science.plan.WeekIntensityVsCaps
 import org.stride.core.science.plan.WorkoutGlyph
 import org.stride.core.science.plan.ZoneVsCap
+import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.PlanActivityRow
 import org.stride.core.shared.plan.PlanBuildContext
@@ -104,8 +106,8 @@ object PlanBridge {
     /** The standard race (wire name) closest to [metres], or null. */
     fun raceDistanceFor(metres: Double): String? = PlanBuilder.raceDistanceFor(metres)?.wire
 
-    /** A plan's createdAt for a whole-second instant. */
-    fun createdAt(epochSec: Long): String = PlanBuilder.createdAt(epochSec)
+    /** A plan's createdAt for a whole-second instant, on the runner's day in [zone] (IANA or offset; UTC when unknown). */
+    fun createdAt(epochSec: Long, zone: String): String = PlanBuilder.createdAt(epochSec, zoneOrNull(zone) ?: TimeZone.UTC)
 
     /** A plan's id for a whole-second instant. */
     fun planId(epochSec: Long): String = PlanBuilder.planId(epochSec)

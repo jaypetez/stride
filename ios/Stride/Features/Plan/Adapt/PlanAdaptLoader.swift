@@ -47,7 +47,8 @@ enum PlanAdaptLoader {
         rows.dailyLoads = try store.read { db in try DailyLoadRecord.order(Column("date")).fetchAll(db) }
             .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
         return PlanAdaptRequest(
-            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier)
     }
 
     /// The banner's facts for the saved plan.

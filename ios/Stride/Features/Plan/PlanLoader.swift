@@ -90,7 +90,8 @@ enum PlanLoader {
         _ request: PlanFormRequest, context: PlanContext, engine: StrideEngine = .shared
     ) throws -> PlanCreation {
         let today = context.clock.today
-        let identity = engine.newPlanIdentity(epochSec: Int64(context.clock.now.timeIntervalSince1970))
+        let identity = engine.newPlanIdentity(
+            epochSec: Int64(context.clock.now.timeIntervalSince1970), zone: context.clock.zone.identifier)
         var build = PlanBuildContext(today: today, createdAt: identity.createdAt, planId: identity.planId)
         let store = context.store()
         if let store {

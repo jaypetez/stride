@@ -34,6 +34,7 @@ import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.plan.checkInNote
+import org.stride.core.shared.plan.datedIn
 
 /** One stored activity's load (`activity_metrics.load`). */
 @Serializable
@@ -85,7 +86,7 @@ data class TodayRequest(
     val planState: String? = null,
     /** YYYY-MM-DD in the phone's zone. */
     val today: String,
-    /** The current instant (ISO-8601, as java.time prints it). */
+    /** The current instant as ISO-8601 in [zone]: its first ten characters are read as the day. */
     val now: String,
     /** The phone's zone (IANA or offset): dates an activity without one. */
     val zone: String,
@@ -175,9 +176,10 @@ const val WELLNESS_LOOKBACK_DAYS = 90
  * The Today screen's numbers for one set of stored rows (IOS-041). The caller adds the streams of [streamIds] one at a
  * time ([addStreams]), then reads [data] or a [screen]: everything is computed once. [plan] is the saved plan, if any.
  */
-class TodaySession(private val request: TodayRequest, private val plan: TrainingPlan?) {
+class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
     private val today: LocalDate = LocalDate.parse(request.today)
     private val zone: TimeZone = zoneOrNull(request.zone) ?: TimeZone.UTC
+    private val plan: TrainingPlan? = plan?.datedIn(zone)
     private val activities = request.activities.sortedWith(compareBy<Activity> { it.startEpochSec }.thenBy { it.id })
     private val streams = mutableMapOf<Long, ActivityStreams>()
     private val nowEpochSec: Long = kotlin.time.Instant.parse(request.now).epochSeconds
