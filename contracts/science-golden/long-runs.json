@@ -1209,18 +1209,1312 @@
         "thresholdM": 30000,
         "windowStart": "2026-01-12"
       }
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-03-20",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"date": "2026-04-05", "distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "runs": [
+            {"date": "2026-01-24", "distanceM": 33000, "sportType": "run"},
+            {"date": "2026-03-08", "distanceM": 18000, "sportType": "run"},
+            {"date": "2026-04-05", "distanceM": 42195, "sportType": "run"}
+          ]
+        }
+      },
+      "name": "longer runs still planned",
+      "output": {"basis": "planned", "isShort": false, "longestM": 32000, "windowStart": "2026-01-26"}
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-04-05",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"date": "2026-04-05", "distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "runs": [
+            {"date": "2026-01-24", "distanceM": 33000, "sportType": "run"},
+            {"date": "2026-03-08", "distanceM": 18000, "sportType": "run"},
+            {"date": "2026-04-05", "distanceM": 42195, "sportType": "run"}
+          ]
+        }
+      },
+      "name": "the long runs are over: the longest one done, without an older one or the race",
+      "output": {"basis": "done", "isShort": true, "longestM": 18000, "windowStart": "2026-01-26"}
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-03-20",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"date": "2026-04-05", "distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "progress": {
+            "entries": [
+              {
+                "date": "2026-03-22",
+                "index": 0,
+                "key": "2026-03-22.0",
+                "source": "matcher",
+                "status": "skipped"
+              },
+              {
+                "date": "2026-03-29",
+                "index": 0,
+                "key": "2026-03-29.0",
+                "source": "matcher",
+                "status": "skipped"
+              }
+            ],
+            "overrides": [],
+            "planId": "plan-long",
+            "updatedAt": "2026-03-20T00:00:00Z"
+          },
+          "runs": [
+            {"date": "2026-01-24", "distanceM": 33000, "sportType": "run"},
+            {"date": "2026-03-08", "distanceM": 18000, "sportType": "run"},
+            {"date": "2026-04-05", "distanceM": 42195, "sportType": "run"}
+          ]
+        }
+      },
+      "name": "long runs skipped: the plan no longer counts them",
+      "output": {"basis": "done", "isShort": true, "longestM": 18000, "windowStart": "2026-01-26"}
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-04-04",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"date": "2026-04-05", "distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "runs": [
+            {"date": "2026-03-15", "distanceM": 24800, "sportType": "run"}
+          ]
+        }
+      },
+      "name": "the long runs are over: 24.8 km counts as 25",
+      "output": {"basis": "done", "isShort": false, "longestM": 24800, "windowStart": "2026-01-26"}
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-04-04",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"date": "2026-04-05", "distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "runs": []
+        }
+      },
+      "name": "no run at all",
+      "output": {"basis": "done", "isShort": true, "longestM": null, "windowStart": "2026-01-26"}
+    },
+    {
+      "fn": "longRunReadiness",
+      "input": {
+        "input": {
+          "asOf": "2026-03-20",
+          "plan": {
+            "createdAt": "2026-03-01T00:00:00Z",
+            "endDate": "2026-04-05",
+            "goal": {"distance": "marathon"},
+            "id": "plan-long",
+            "startDate": "2026-03-02",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-03-02",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-08",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-08",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3000,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-09",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-15",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 30000,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-16",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-22",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "date": "2026-03-22",
+                        "description": "",
+                        "rationale": "",
+                        "steps": [
+                          {
+                            "distanceM": 5000,
+                            "durationSec": 1700,
+                            "intensity": "E",
+                            "kind": "warmup"
+                          },
+                          {
+                            "durationSec": 3600,
+                            "intensity": "M",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                          },
+                          {
+                            "repeat": 2,
+                            "steps": [
+                              {
+                                "distanceM": 1000,
+                                "intensity": "M",
+                                "kind": "work",
+                                "paceRange": {"fastSecPerKm": 295, "slowSecPerKm": 305}
+                              },
+                              {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+                            ]
+                          }
+                        ],
+                        "targetDistanceM": 26000,
+                        "title": "M run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-23",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-03-29",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 32000.4,
+                        "title": "Long run",
+                        "type": "long"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "build",
+                "weekNumber": 4
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-03-30",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Rest", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "day": 7,
+                    "sessions": [
+                      {
+                        "description": "",
+                        "rationale": "",
+                        "targetDistanceM": 42195,
+                        "title": "Race day",
+                        "type": "race"
+                      }
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "taper",
+                "weekNumber": 5
+              }
+            ]
+          },
+          "runs": [
+            {"date": "2026-01-24", "distanceM": 33000, "sportType": "run"},
+            {"date": "2026-03-08", "distanceM": 18000, "sportType": "run"},
+            {"date": "2026-04-05", "distanceM": 42195, "sportType": "run"}
+          ]
+        }
+      },
+      "name": "no race date",
+      "output": null
     }
   ],
   "meta": {
-    "caseCount": 9,
+    "caseCount": 15,
     "description": "Long-run progress toward a goal race: the longest run, runs over the threshold, what the plan still holds, and time at marathon pace.",
     "formatVersion": 1,
     "functions": {
       "longRunProgress": "packages/core/src/coach/long-runs.ts",
+      "longRunReadiness": "packages/core/src/coach/long-runs.ts",
       "longRunThresholdM": "packages/core/src/coach/long-runs.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["Threshold: 30000 m for a marathon-class distance (over 30 km), else 14000 m. A run or session counts from 0.99 of it.", "Window: the 84 days ending asOf. Only run, trail_run and treadmill_run. longestM is Math.round; ties take the later date.", "Planned: sessions dated asOf or later without a progress entry; race, rest and cross-training excluded. Marathon-pace seconds come from sessionTotals(steps).byIntensity.M over the whole plan; done = sessions with status completed."],
+    "notes": ["Threshold: 30000 m for a marathon-class distance (over 30 km), else 14000 m. A run or session counts from 0.99 of it.", "Window: the 84 days ending asOf. Only run, trail_run and treadmill_run. longestM is Math.round; ties take the later date.", "Planned: sessions dated asOf or later without a progress entry; race, rest and cross-training excluded. Marathon-pace seconds come from sessionTotals(steps).byIntensity.M over the whole plan; done = sessions with status completed.", "Readiness: the 70 days ending on race day, race day itself left out. planned = sessions dated asOf or later without a progress entry, done = runs up to asOf. isShort: planned under 25000 m and done under 0.99 of it."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

@@ -1,6 +1,10 @@
 import type { PlanProgress, TrainingPlan } from '@stride/schemas';
 import { addDays, toDateKey } from '../science/dates';
-import { MARATHON_LONG_RUN_MIN_M } from './marathon-plan';
+import {
+  MARATHON_LONG_RUN_MIN_M,
+  MARATHON_READINESS_LONG_RUN_M,
+  MARATHON_READINESS_WINDOW_WEEKS,
+} from './marathon-plan';
 import { planSessions } from './matching';
 import type { PlanHistoryRun } from './plan-inputs';
 import { RECENT_LONG_RUN_MIN_KM, resolveRaceDistanceM } from './planner';
@@ -112,5 +116,55 @@ export function longRunProgress(input: LongRunProgressInput): LongRunProgress {
     plannedLongestM,
     marathonPaceDoneSec,
     marathonPacePlannedSec,
+  };
+}
+
+/** The longest run of a marathon's last weeks: the one run, or a longer one the plan still holds. */
+export interface LongRunReadiness {
+  /** First day of the {@link MARATHON_READINESS_WINDOW_WEEKS} weeks that end on race day. */
+  windowStart: string;
+  /** `planned` while the plan still holds a longer run than any done in the window, else `done`. */
+  basis: 'planned' | 'done';
+  /** That run, whole metres; null when nothing was run and nothing is left. */
+  longestM: number | null;
+  /** Under the {@link MARATHON_READINESS_LONG_RUN_M} the marathon builder warns below. */
+  isShort: boolean;
+}
+
+/**
+ * Whether the longest run before a marathon is short, by what was really run
+ * once the plan holds nothing longer. Null without a race date. It only
+ * reports: no caller may turn it into a longer run than the plan holds.
+ */
+export function longRunReadiness(input: LongRunProgressInput): LongRunReadiness | null {
+  if (!input.plan.goal.date) return null;
+  const asOf = toDateKey(input.asOf);
+  const raceDate = toDateKey(input.plan.goal.date);
+  const windowStart = addDays(raceDate, -(MARATHON_READINESS_WINDOW_WEEKS * 7 - 1));
+  const inWindow = (date: string) => date >= windowStart && date < raceDate;
+
+  let done = 0;
+  for (const r of input.runs) {
+    const date = toDateKey(r.date);
+    if (!RUN_TYPES.has(r.sportType) || !inWindow(date) || date > asOf) continue;
+    done = Math.max(done, Math.round(r.distanceM));
+  }
+  const entries =
+    input.progress && input.progress.planId === input.plan.id ? input.progress.entries : [];
+  const settled = new Set(entries.map((e) => `${e.date}.${e.index}`));
+  let planned = 0;
+  for (const { key, date, session } of planSessions(input.plan)) {
+    if (session.type === 'race' || session.type === 'cross_training') continue;
+    if (!inWindow(date) || date < asOf || settled.has(key)) continue;
+    planned = Math.max(planned, Math.round(session.targetDistanceM ?? 0));
+  }
+  const longest = Math.max(done, planned);
+  return {
+    windowStart,
+    basis: planned > done ? 'planned' : 'done',
+    longestM: longest > 0 ? longest : null,
+    isShort:
+      planned < MARATHON_READINESS_LONG_RUN_M &&
+      done < MARATHON_READINESS_LONG_RUN_M * LONG_RUN_TOLERANCE,
   };
 }

@@ -53,7 +53,7 @@ import org.stride.core.ui.TestTags
 /** #1087: a shortcut, a notification and "Undo" do what they say when Stride was not running. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE, application = HiltTestApplication::class)
+@Config(sdk = [28, ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE, application = HiltTestApplication::class)
 class ColdStartTest {
     private val hilt = HiltAndroidRule(this)
     private val compose = createEmptyComposeRule()

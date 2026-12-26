@@ -182,6 +182,29 @@ class ContrastTest {
         }
     }
 
+    /**
+     * RVP-015: in the light theme lime is text only for the goal over the predicted range on the race hero
+     * (PredictionRange). That hero is dark in both themes, so the rule for lime text is 4.5:1 along its whole gradient, and
+     * never on a light surface.
+     */
+    @Test
+    fun limeIsTextOnlyOnTheDarkHero() {
+        for ((name, s, c) in themes) {
+            for (step in 0..10) {
+                val fill = lerp(HeroTone.Go.start, HeroTone.Go.end, step / 10f)
+                assertContrast(4.5, name, mapOf("achievement/hero $step" to (c.achievement to fill)))
+            }
+            if (name == "light") {
+                for ((surface, fill) in s.textSurfaces()) {
+                    assertTrue(
+                        contrast(c.achievement, fill) < 4.5,
+                        "lime can not be text on $surface"
+                    )
+                }
+            }
+        }
+    }
+
     /** RVP-015: a done bar uses the form colour. The achievement lime is only a fill behind navy ink, never a bar in light. */
     @Test
     fun progressBarsStandOutFromTheirTrack() {

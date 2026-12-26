@@ -80,7 +80,11 @@ import {
 } from '../packages/core/src/coach/guardrail-daniels.ts';
 import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
 import { describeIcsSession, planToIcs } from '../packages/core/src/coach/ics.ts';
-import { longRunProgress, longRunThresholdM } from '../packages/core/src/coach/long-runs.ts';
+import {
+  longRunProgress,
+  longRunReadiness,
+  longRunThresholdM,
+} from '../packages/core/src/coach/long-runs.ts';
 import {
   marathon2QWeek,
   marathonBaseWeeks,
@@ -4528,6 +4532,38 @@ function longRunsFile(): GoldenFile {
   for (const [name, input] of inputs) {
     run(cases, name, 'longRunProgress', { input }, (i) => longRunProgress(i.input));
   }
+  const short = [r('2026-01-24', 33_000), r('2026-03-08', 18_000), r('2026-04-05', 42_195)];
+  const readiness: Array<[string, Parameters<typeof longRunReadiness>[0]]> = [
+    ['longer runs still planned', { plan: plan(marathon), runs: short, asOf: '2026-03-20' }],
+    [
+      'the long runs are over: the longest one done, without an older one or the race',
+      { plan: plan(marathon), runs: short, asOf: '2026-04-05' },
+    ],
+    [
+      'long runs skipped: the plan no longer counts them',
+      {
+        plan: plan(marathon),
+        runs: short,
+        progress: progress([
+          ['2026-03-22', 'skipped'],
+          ['2026-03-29', 'skipped'],
+        ]),
+        asOf: '2026-03-20',
+      },
+    ],
+    [
+      'the long runs are over: 24.8 km counts as 25',
+      { plan: plan(marathon), runs: [r('2026-03-15', 24_800)], asOf: '2026-04-04' },
+    ],
+    ['no run at all', { plan: plan(marathon), runs: [], asOf: '2026-04-04' }],
+    [
+      'no race date',
+      { plan: plan(RaceGoal.parse({ distance: 'marathon' })), runs: short, asOf: '2026-03-20' },
+    ],
+  ];
+  for (const [name, input] of readiness) {
+    run(cases, name, 'longRunReadiness', { input }, (i) => longRunReadiness(i.input));
+  }
   return {
     file: 'long-runs.json',
     description:
@@ -4535,11 +4571,13 @@ function longRunsFile(): GoldenFile {
     functions: {
       longRunThresholdM: 'packages/core/src/coach/long-runs.ts',
       longRunProgress: 'packages/core/src/coach/long-runs.ts',
+      longRunReadiness: 'packages/core/src/coach/long-runs.ts',
     },
     notes: [
       'Threshold: 30000 m for a marathon-class distance (over 30 km), else 14000 m. A run or session counts from 0.99 of it.',
       'Window: the 84 days ending asOf. Only run, trail_run and treadmill_run. longestM is Math.round; ties take the later date.',
       'Planned: sessions dated asOf or later without a progress entry; race, rest and cross-training excluded. Marathon-pace seconds come from sessionTotals(steps).byIntensity.M over the whole plan; done = sessions with status completed.',
+      'Readiness: the 70 days ending on race day, race day itself left out. planned = sessions dated asOf or later without a progress entry, done = runs up to asOf. isShort: planned under 25000 m and done under 0.99 of it.',
     ],
     cases,
   };

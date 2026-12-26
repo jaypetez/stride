@@ -315,6 +315,21 @@ describe('tune-up races', () => {
     const close = edit(plan, { kind: 'add_tune_up', date: day(81), distanceM: 5000 }, asOf);
     expect(close.nearest).toEqual({ kind: 'add_tune_up', date: day(76), distanceM: 5000 });
   });
+
+  it('refuses a second race in the last three weeks and says why', () => {
+    // The race is on day 83, so its last three weeks start on day 62.
+    const first = (n: number) =>
+      edit(plan, { kind: 'add_tune_up', date: day(n), distanceM: 5000 }, asOf).plan as TrainingPlan;
+    const second = (p: TrainingPlan) =>
+      edit(p, { kind: 'add_tune_up', date: day(74), distanceM: 5000 }, asOf);
+    expect(second(first(62))).toMatchObject({
+      status: 'refused',
+      reason: 'One race in the last three weeks before your goal race is enough.',
+      plan: null,
+    });
+    // One day earlier it is outside them.
+    expect(second(first(61)).reason ?? '').not.toContain('One race in the last three weeks');
+  });
 });
 
 describe('moving a tune-up race', () => {

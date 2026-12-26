@@ -210,8 +210,8 @@
         <item quantity="one">%1$d long run could not be compared fairly</item>
         <item quantity="other">%1$d long runs could not be compared fairly</item>
     </plurals>
-    <string name="durability_method" tools:ignore="PluralsCandidate">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with hills taken out. The first 10 minutes are left out as a warm-up.</string>
-    <string name="durability_limits">Heat changes this number too, and so does how rested you were, so one run says little. It does not change your plan.</string>
+    <string name="durability_method" tools:ignore="PluralsCandidate">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with the pace corrected for hills where height was recorded. The first 10 minutes are left out as a warm-up.</string>
+    <string name="durability_limits">Hills and heat still change this number, and so does how rested you were, so one run says little. Very hilly runs are left out, and so are hot ones when Stride knows the weather. It does not change your plan.</string>
     <!-- After "lost late in your last long run". -->
     <plurals name="durability_missing">
         <item quantity="one">%1$s. %2$d more steady long run for a trend</item>

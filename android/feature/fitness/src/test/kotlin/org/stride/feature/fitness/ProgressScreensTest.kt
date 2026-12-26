@@ -149,13 +149,13 @@ class ProgressScreensTest {
     }
 
     @Test
-    fun theDurabilityPageSaysHeatMattersAndThePlanDoesNotChange() {
+    fun theDurabilityPageSaysHillsAndHeatMatterAndThePlanDoesNotChange() {
         compose.setContent {
             StrideTheme {
                 DurabilityScreen(DurabilityUiState(isLoading = false, trend = comparable(2)), onBack = {}, onOpenRun = {}, onAskCoach = {})
             }
         }
-        compose.onNodeWithText("Heat changes this number too", substring = true).assertExists()
+        compose.onNodeWithText("Hills and heat still change this number", substring = true).assertExists()
         compose.onNodeWithText("It does not change your plan.", substring = true).assertExists()
     }
 

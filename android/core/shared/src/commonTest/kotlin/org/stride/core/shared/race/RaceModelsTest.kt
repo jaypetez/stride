@@ -12,6 +12,7 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.pacing.PacingStrategy
+import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.PredictionAt
@@ -51,6 +52,56 @@ class RaceModelsTest {
         assertEquals(info.readinessWarning != null, shown.any { it.id == "long_run_short" })
         assertEquals(info.goalVdot > info.currentVdot, shown.any { it.id == "goal_ahead" })
         assertNull(RaceFixtures.built("5K race in 9 weeks").marathon)
+    }
+
+    /** The race is on 2027-05-30, so its last ten weeks start on Monday 2027-03-22. */
+    @Test
+    fun theLongRunWarningGoesByTheRunsDoneOnceThoseWeeksAreOver() {
+        fun warning(today: String, vararg runs: Pair<String, Double>): String? = assertNotNull(
+            RaceCockpits.build(
+                RaceCockpitRequest(
+                    plan = marathon.plan,
+                    today = today,
+                    imperial = false,
+                    runs = runs.map { (date, m) -> PlanHistoryRun(date, m, "run") },
+                    marathon = marathon.marathon
+                )
+            )
+        ).advisories.find { it.id == "long_run_short" }?.text
+
+        assertTrue(warning("2027-03-14").orEmpty().startsWith("The longest run planned for the last 10 weeks before the race is 18.6 km."))
+        assertTrue(warning("2027-03-23").orEmpty().startsWith("The longest run still planned before the race is"))
+        val raceWeek = "2027-05-25"
+        val done = warning(raceWeek, "2027-04-04" to 15_000.0, "2027-03-07" to 32_000.0).orEmpty()
+        assertTrue(done.startsWith("Your longest run in the 10 weeks before the race is 15 km, and nothing longer is planned."), done)
+        // Without a run on record: what is left of the plan, then on race day nothing at all.
+        val left = warning(raceWeek).orEmpty()
+        assertTrue(left.startsWith("The longest run still planned before the race is"), left)
+        val none = warning("2027-05-30").orEmpty()
+        assertTrue(none.startsWith("Stride has no run of yours"), none)
+        // Long enough after all, whatever the plan held.
+        assertNull(warning(raceWeek, "2027-04-04" to 28_000.0))
+        // Late in the build it never asks for more running.
+        for (text in listOf(done, left, none)) assertTrue("do not add a long" in text.lowercase(), text)
+    }
+
+    /** A plan whose long runs were long enough says nothing about them, until they were not run. */
+    @Test
+    fun aLongRunThatWasPlannedButNotRunIsNotCounted() {
+        val plan = marathon.plan.copy(
+            weeks = marathon.plan.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        d.copy(sessions = d.sessions.map { if (it.type == WorkoutType.LONG) it.copy(targetDistanceM = 28_000.0) else it })
+                    }
+                )
+            }
+        )
+        fun warns(today: String) = assertNotNull(
+            RaceCockpits.build(RaceCockpitRequest(plan, today, imperial = false, marathon = marathon.marathon))
+        ).advisories.any { it.id == "long_run_short" }
+        assertFalse(warns("2027-03-23"))
+        assertTrue(warns("2027-05-29"))
     }
 
     @Test

@@ -7,8 +7,10 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.LongRunBasis
 import org.stride.core.science.plan.LongRunProgress
 import org.stride.core.science.plan.LongRunProgressInput
+import org.stride.core.science.plan.LongRunReadiness
 import org.stride.core.science.plan.MARATHON_READINESS_WINDOW_WEEKS
 import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.MarathonVolumeTier
@@ -17,6 +19,7 @@ import org.stride.core.science.plan.RaceDistanceOrMetres
 import org.stride.core.science.plan.TaperSummary
 import org.stride.core.science.plan.TaperSummaryOptions
 import org.stride.core.science.plan.longRunProgress
+import org.stride.core.science.plan.longRunReadiness
 import org.stride.core.science.plan.taperSummaryOf
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.RacePredictions
@@ -183,7 +186,8 @@ object RaceCockpits {
         val daysToRace = DateKeys.daysBetween(r.today, raceDate)
         if (daysToRace < 0) return null
         val distanceM = resolveRaceDistanceM(r.plan.goal)
-        val longRuns = longRunProgress(LongRunProgressInput(r.plan, r.runs, r.progress, r.today))
+        val longRunInput = LongRunProgressInput(r.plan, r.runs, r.progress, r.today)
+        val longRuns = longRunProgress(longRunInput)
         val taper = taper(r, raceDate, distanceM)
         val goal = goal(r, distanceM)
         return RaceCockpit(
@@ -199,7 +203,7 @@ object RaceCockpits {
             goal = goal,
             prediction = prediction(r, distanceM),
             longRuns = longRunsView(longRuns, r.imperial),
-            advisories = r.marathon?.let { advisories(it, r.plan.goal.goalTimeSec, r.imperial) }.orEmpty(),
+            advisories = r.marathon?.let { advisories(it, longRunReadiness(longRunInput), r) }.orEmpty(),
             taper = taper,
             checklist = Checklist(r, daysToRace, longRuns, taper, goal).items()
         )
@@ -280,17 +284,9 @@ object RaceCockpits {
     }
 
     /** The builder's advisories (`MarathonPlanInfo.advisories`), re-worded from the numbers behind them in the athlete's unit. */
-    private fun advisories(m: MarathonPlanInfo, goalTimeSec: Double?, imperial: Boolean): List<CockpitNote> = buildList {
-        if (m.readinessWarning != null) {
-            add(
-                CockpitNote(
-                    "long_run_short",
-                    "The longest run planned for the last $MARATHON_READINESS_WINDOW_WEEKS weeks before the race is " +
-                        "${RaceText.distance(m.longestFinalWeeksM, imperial)}. That is short for a marathon, so start slower than " +
-                        "your goal pace."
-                )
-            )
-        }
+    private fun advisories(m: MarathonPlanInfo, longest: LongRunReadiness?, r: RaceCockpitRequest): List<CockpitNote> = buildList {
+        val goalTimeSec = r.plan.goal.goalTimeSec
+        longest?.takeIf { it.isShort }?.let { add(CockpitNote("long_run_short", shortLongRunText(it, r))) }
         when (m.volumeTier) {
             MarathonVolumeTier.LOW ->
                 add(CockpitNote("low_volume", "Your weekly distance is low for a marathon, so your finish time is harder to predict."))
@@ -315,6 +311,29 @@ object RaceCockpits {
             add(CockpitNote("volume_estimate", if (faster) "$text Your goal is faster than that." else text))
         }
         add(CockpitNote("after_race", "After the race, plan ${RaceText.days(m.postRaceEasyDays)} of easy running only."))
+    }
+
+    /**
+     * The builder judges the plan; once nothing longer is planned, only what was run counts. No version asks for a longer
+     * run: this close to the race the answer to a short one is a slower start.
+     */
+    private fun shortLongRunText(l: LongRunReadiness, r: RaceCockpitRequest): String {
+        val weeks = MARATHON_READINESS_WINDOW_WEEKS
+        val slower = "That is short for a marathon, so start slower than your goal pace."
+        val longest = l.longestM?.let { RaceText.distance(it, r.imperial) }
+        return when {
+            longest == null ->
+                "Stride has no run of yours from the $weeks weeks before the race. If you ran none, start slower than your goal " +
+                    "pace, and do not add a long run now."
+
+            l.basis == LongRunBasis.DONE ->
+                "Your longest run in the $weeks weeks before the race is $longest, and nothing longer is planned. $slower " +
+                    "Do not add a longer run now."
+
+            r.today < l.windowStart -> "The longest run planned for the last $weeks weeks before the race is $longest. $slower"
+
+            else -> "The longest run still planned before the race is $longest. $slower Do not add a longer one."
+        }
     }
 
     private fun taper(r: RaceCockpitRequest, raceDate: String, distanceM: Double): CockpitTaper? {

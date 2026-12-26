@@ -1,5 +1,6 @@
 package org.stride.core.science.plan
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.RECENT_LONG_RUN_MIN_KM
 import org.stride.core.science.coach.resolveRaceDistanceM
@@ -99,5 +100,55 @@ fun longRunProgress(input: LongRunProgressInput): LongRunProgress {
         plannedLongestM = plannedLongestM,
         marathonPaceDoneSec = doneSec,
         marathonPacePlannedSec = plannedSec
+    )
+}
+
+/** Where the longest run of the last weeks comes from. Mirrors long-runs.ts#LongRunReadiness.basis. */
+@Serializable
+enum class LongRunBasis {
+    @SerialName("planned")
+    PLANNED,
+
+    @SerialName("done")
+    DONE
+}
+
+/** The longest run of a marathon's last weeks. Mirrors long-runs.ts#LongRunReadiness. */
+@Serializable
+data class LongRunReadiness(
+    /** First day of the [MARATHON_READINESS_WINDOW_WEEKS] weeks that end on race day. */
+    val windowStart: String,
+    /** Planned while the plan still holds a longer run than any done in the window, else done. */
+    val basis: LongRunBasis,
+    /** That run, whole metres; null when nothing was run and nothing is left. */
+    val longestM: Double?,
+    /** Under the [MARATHON_READINESS_LONG_RUN_M] the marathon builder warns below. */
+    val isShort: Boolean
+)
+
+/**
+ * Whether the longest run before a marathon is short, by what was really run once the plan holds nothing longer. Null
+ * without a race date. It only reports: no caller may turn it into a longer run than the plan holds. Mirrors
+ * long-runs.ts#longRunReadiness.
+ */
+fun longRunReadiness(input: LongRunProgressInput): LongRunReadiness? {
+    val asOf = DateKeys.toDateKey(input.asOf)
+    val raceDate = DateKeys.toDateKey(input.plan.goal.date?.takeIf { it.isNotEmpty() } ?: return null)
+    val windowStart = DateKeys.addDays(raceDate, -(MARATHON_READINESS_WINDOW_WEEKS * 7 - 1))
+    fun inWindow(date: String) = date >= windowStart && date < raceDate
+
+    val done = input.runs.filter { it.sportType in LONG_RUN_TYPES }
+        .filter { r -> DateKeys.toDateKey(r.date).let { inWindow(it) && it <= asOf } }
+        .maxOfOrNull { jsRound(it.distanceM) } ?: 0.0
+    val settled = input.progress?.takeIf { it.planId == input.plan.id }?.entries.orEmpty().map { sessionKey(it.date, it.index) }.toSet()
+    val planned = planSessions(input.plan)
+        .filter { it.session.type != WorkoutType.RACE && it.session.type != WorkoutType.CROSS_TRAINING }
+        .filter { inWindow(it.date) && it.date >= asOf && it.key !in settled }
+        .maxOfOrNull { jsRound(it.session.targetDistanceM ?: 0.0) } ?: 0.0
+    return LongRunReadiness(
+        windowStart = windowStart,
+        basis = if (planned > done) LongRunBasis.PLANNED else LongRunBasis.DONE,
+        longestM = maxOf(done, planned).takeIf { it > 0 },
+        isShort = planned < MARATHON_READINESS_LONG_RUN_M && done < MARATHON_READINESS_LONG_RUN_M * LONG_RUN_TOLERANCE
     )
 }

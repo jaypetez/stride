@@ -21,6 +21,7 @@ import org.stride.core.science.pacing.raceDayReadiness
 import org.stride.core.science.pacing.resampleProfile
 import org.stride.core.science.plan.LongRunProgressInput
 import org.stride.core.science.plan.longRunProgress
+import org.stride.core.science.plan.longRunReadiness
 import org.stride.core.science.plan.longRunThresholdM
 import org.stride.core.science.plan.validateNextWorkoutHeat
 
@@ -64,7 +65,8 @@ class RaceDayGoldenTest {
             "long-runs.json",
             mapOf(
                 "longRunThresholdM" runs { c -> JsonPrimitive(longRunThresholdM(c.arg("distanceM"))) },
-                "longRunProgress" runs { c -> encode(longRunProgress(c.arg<LongRunProgressInput>("input"))) }
+                "longRunProgress" runs { c -> encode(longRunProgress(c.arg<LongRunProgressInput>("input"))) },
+                "longRunReadiness" runs { c -> longRunReadiness(c.arg<LongRunProgressInput>("input"))?.let { encode(it) } ?: JsonNull }
             )
         )
     }
