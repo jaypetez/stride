@@ -44,20 +44,6 @@ final class AccessibilityAuditTests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// The tab on iPhone, the sidebar row on iPad, then the screen.
-    @MainActor
-    private func open(_ label: String, id: String, in app: XCUIApplication) {
-        let tab = app.tabBars.buttons[label]
-        if tab.waitForExistence(timeout: 5) {
-            tab.tap()
-        } else {
-            let row = element("nav.\(id)", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for \(label)")
-            row.tap()
-        }
-        XCTAssertTrue(element("screen.\(id)", in: app).waitForExistence(timeout: Self.timeout), "\(label) did not open")
-    }
-
     /// A segment of Progress's switch, then its screen.
     @MainActor
     private func openView(_ view: String, screen id: String, in app: XCUIApplication) {
@@ -88,7 +74,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testTodayInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("Today", id: "today", in: app)
+        app.openDestination("Today", id: "today", timeout: Self.timeout)
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         try auditDark(app)
     }
@@ -97,7 +83,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testPlanInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("Plan", id: "plan", in: app)
+        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let form = element("plan.kind", in: app)
         let plan = element("plan.summary", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
@@ -111,7 +97,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testProgressOverviewInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("Progress", id: "progress", in: app)
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
         openView("overview", screen: "fitness", in: app)
         try auditDark(app)
     }
@@ -119,7 +105,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testRunsInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("Progress", id: "progress", in: app)
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
         openView("runs", screen: "runs", in: app)
         try auditDark(app)
     }
@@ -127,7 +113,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testRecordsInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("Progress", id: "progress", in: app)
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
         openView("records", screen: "races", in: app)
         try auditDark(app)
     }
@@ -135,7 +121,7 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testYouInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
-        open("You", id: "you", in: app)
+        app.openDestination("You", id: "you", timeout: Self.timeout)
         try auditDark(app)
     }
 }

@@ -1,6 +1,5 @@
 package org.stride.feature.today
 
-import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
@@ -12,12 +11,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -59,16 +54,8 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val opened = mutableListOf<TodayViewModel>()
-
     private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) =
-        TodayViewModel(today, sync, clock, readiness, strength).also(opened::add)
-
-    /** Nothing may still read the database when [main] swaps `Dispatchers.Main`: its answer would fail the next test. */
-    @After
-    fun closeViewModels() = runBlocking {
-        opened.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
-    }
+        main.closing(TodayViewModel(today, sync, clock, readiness, strength))
 
     private suspend fun ReceiveTurbine<TodayUiState>.awaitUntil(done: (TodayUiState) -> Boolean): TodayUiState {
         var state = awaitItem()

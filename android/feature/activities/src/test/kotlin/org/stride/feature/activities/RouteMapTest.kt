@@ -125,7 +125,7 @@ class RouteMapTest {
         val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity
         val stored = timedRoute(run.id)
         fx.holder.db.routeDao().upsert(stored.toEntity())
-        val vm = RouteMapViewModel(run.id, fx.activities, fx.insights, fx.prefs, fx.dispatcher)
+        val vm = main.closing(RouteMapViewModel(run.id, fx.activities, fx.insights, fx.prefs, fx.dispatcher))
         vm.uiState.test {
             val loaded = awaitWhere { it.layers?.segments?.isNotEmpty() == true }
             assertEquals(run.name, loaded.name)
@@ -150,7 +150,7 @@ class RouteMapTest {
         val withoutGps = runs.filter { it.activity.sport.isRun }[1].activity.id
         fx.holder.db.routeDao().upsert(ActivityRoute(withGps, DEMO_ROUTE_POLYLINE, null, null, size = 121).toEntity())
         fx.holder.db.routeDao().delete(withoutGps)
-        fx.listViewModel().uiState.test {
+        main.closing(fx.listViewModel()).uiState.test {
             val state = awaitWhere { !it.isLoading && withGps in it.thumbnails }
             assertEquals(thumbnailRoute(DEMO_ROUTE_POLYLINE, 0), state.thumbnails[withGps])
             assertTrue(withoutGps !in state.thumbnails, "a run without GPS has no thumbnail")

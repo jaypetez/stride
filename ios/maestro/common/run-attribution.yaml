@@ -25,9 +25,11 @@ appId: org.stride.app
       notVisible:
         id: "nav\\.progress"
     commands:
+      # The page takes four swipes, and one swipe took up to 20 s on a busy Mac (run
+      # 51959101298): the line came into view just as 30 s were over.
       - scrollUntilVisible:
           element:
             id: "run.attribution"
-          timeout: 30000
+          timeout: 120000
 - assertVisible:
     id: "run.attribution"

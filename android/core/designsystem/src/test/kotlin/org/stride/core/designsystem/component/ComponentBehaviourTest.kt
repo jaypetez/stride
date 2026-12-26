@@ -2,6 +2,9 @@ package org.stride.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,6 +78,25 @@ class ComponentBehaviourTest {
         val width = compose.onNodeWithTag("number").getUnclippedBoundsInRoot().width
         assertTrue(width <= 150.dp, "$width")
         assertTrue(width > 140.dp, "it uses the space it has: $width")
+    }
+
+    /** In a row as high as its tallest item, whether the number fits or shrinks. */
+    @Test
+    fun aHeroNumberKeepsItsHeightInARowOfEqualHeights() {
+        compose.setContent {
+            Setting {
+                for (width in listOf(300, 100)) {
+                    Box(Modifier.width(width.dp)) { HeroNumber(value = "3:26:00", modifier = Modifier.testTag("free $width")) }
+                    Row(Modifier.width(width.dp).height(IntrinsicSize.Min)) {
+                        HeroNumber(value = "3:26:00", modifier = Modifier.testTag("row $width"))
+                    }
+                }
+            }
+        }
+        for (width in listOf(300, 100)) {
+            val (free, row) = listOf("free", "row").map { compose.onNodeWithTag("$it $width").getUnclippedBoundsInRoot().height }
+            assertTrue(row >= free, "$width dp: $row in the row, $free alone")
+        }
     }
 
     @Test

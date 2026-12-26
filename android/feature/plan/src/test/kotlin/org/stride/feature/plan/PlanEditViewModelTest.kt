@@ -49,14 +49,16 @@ class PlanEditViewModelTest {
         return item
     }
 
-    private fun DemoDataFixture.editViewModel(proposal: PlanProposal? = null) = PlanEditViewModel(
-        plans,
-        planEditing(),
-        planProgress,
-        prefs,
-        clock,
-        planAdaptation(),
-        PendingPlanPreview().apply { proposal?.let(::offer) }
+    private fun DemoDataFixture.editViewModel(proposal: PlanProposal? = null) = main.closing(
+        PlanEditViewModel(
+            plans,
+            planEditing(),
+            planProgress,
+            prefs,
+            clock,
+            planAdaptation(),
+            PendingPlanPreview().apply { proposal?.let(::offer) }
+        )
     )
 
     private class Env(val fx: DemoDataFixture, val plan: TrainingPlan, val vm: PlanEditViewModel)

@@ -65,11 +65,11 @@ final class AppStoreScreenshots: XCTestCase {
         var app = launch()
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
-        select("Today", id: "today", in: app)
+        app.openDestination("Today", id: "today", timeout: Self.timeout)
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("01-today")
 
-        select("Plan", id: "plan", in: app)
+        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         showForm(in: app)
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
@@ -78,7 +78,7 @@ final class AppStoreScreenshots: XCTestCase {
         // The demo keeps the plan: a fresh launch shows it from the top, with no pull to refresh on the way.
         app.terminate()
         app = launch()
-        select("Plan", id: "plan", in: app)
+        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
         try shoot("02-plan-season")
 
@@ -164,20 +164,6 @@ final class AppStoreScreenshots: XCTestCase {
     @MainActor
     private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[id].firstMatch
-    }
-
-    /// The tab on iPhone, the sidebar row on iPad.
-    @MainActor
-    private func select(_ label: String, id: String, in app: XCUIApplication) {
-        let tab = app.tabBars.buttons[label]
-        if tab.waitForExistence(timeout: 5) {
-            tab.tap()
-        } else {
-            let row = element("nav.\(id)", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for \(label)")
-            row.tap()
-        }
-        XCTAssertTrue(element("screen.\(id)", in: app).waitForExistence(timeout: Self.timeout), "\(label) did not open")
     }
 
     /// The demo database keeps a plan between launches on the same day: delete it so the builder form shows.

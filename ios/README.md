@@ -253,7 +253,8 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
    screen, so they need not wait for its startup load to pass. Then
    [`settle-simulator.sh`](settle-simulator.sh) waits for whatever is left of the
    startup load, and the UI tests run (`-only-testing:StrideUITests`), also after a
-   failed unit test. Both gather coverage (`-enableCodeCoverage YES`).
+   failed unit test. Both gather coverage (`-enableCodeCoverage YES`). See
+   [A stalled simulator](#a-stalled-simulator) for the push daemon this step stops.
 6. *iPhone job:* the Maestro demo-smoke journey on the same simulator and app (see
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
    are uploaded as `ios-maestro-smoke-results`.
@@ -281,6 +282,28 @@ tests, then a separate Maestro job), and neither waits for another macOS job:
 - Every test still runs on both devices; none is iPhone-only to save time.
 - A device that failed, or got no runner, is re-run alone with
   `gh run rerun <id> --failed`. A red Maestro smoke re-runs the iPhone job.
+
+### A stalled simulator
+
+A UI test that fails with `Failed to get matching snapshots: Timed out while
+evaluating UI query` met a simulator that stood still, not a wrong screen. The
+cause found in #1170 was the simulator's push daemon, `apsd`: on GitHub's Macs it
+never keeps its connection to Apple's push server, connects again several times a
+second, and logs every try. With the two log daemons it took most of one of
+the three cores for the whole run. `ios.yml` stops it once the simulator has
+booted, and turns Spotlight off. The app has no push notifications; if it ever
+gets them, their tests need `apsd` back.
+
+- The UI test step ends with **What the Mac was busy with**: idle CPU, memory and
+  the busiest processes, twice a minute. Look there first. No idle CPU and a system
+  process at the top is a new cause to stop, not a test to run again.
+- An audit reads the screen once, in one snapshot, before it starts (`AuditRules`).
+  If that read hits the timeout above, it is made once more, and the run gets a
+  **Simulator stall** warning. No check has run at that point, so no result is lost.
+  No other query is retried.
+- A tab or sidebar row is tapped once (`openDestination`). "never selected" means
+  that no check saw the row selected (the tap was lost, or taken back at once), "selection reset" that the app took the selection back
+  (#1149).
 
 Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read
 the failing assertion in the step log.

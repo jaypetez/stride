@@ -53,8 +53,10 @@ already read. Android 13 and lower need the Health Connect app from the Play Sto
 - **Plan:** an optional training plan toward a race, checked by safety guardrails.
 - **AI coach (optional, off by default):** explains a run or your trend in plain
   language using your own Anthropic API key. It only ever sends computed numbers,
-  never your raw data. Garmin's developer terms may restrict AI use of Garmin
-  data, so it stays off unless you turn it on.
+  never your raw data. On a day when Stride limits your training, it also sends
+  the longest you may run today, or that you should not run, but not why.
+  Garmin's developer terms may restrict AI use of Garmin data, so it stays off
+  unless you turn it on.
 
 Stride is not medical advice. If anything in the health screening applies to you,
 talk to a doctor before increasing your training.

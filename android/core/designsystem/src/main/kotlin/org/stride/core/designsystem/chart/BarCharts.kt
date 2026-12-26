@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import org.stride.core.designsystem.theme.StrideTheme
 
 /**
@@ -189,7 +191,7 @@ fun ZoneBars(
 ) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, rows, phrases) { ChartSummary.zones(contentDescription, rows, phrases) }
-    val progress = rememberEntryProgress(rows)
+    val progress by rememberEntryProgressState(rows)
     val markerColor = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
@@ -210,12 +212,12 @@ fun ZoneBars(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
-                    val fraction = row.fraction.coerceIn(0f, 1f) * progress
+                    val fraction = row.fraction.coerceIn(0f, 1f)
                     if (fraction > 0f) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .fillMaxWidth(fraction)
+                                .fillWidth { fraction * progress }
                                 .clip(CircleShape)
                                 .background(row.color)
                         )
@@ -287,4 +289,11 @@ private fun LegendSwatch(item: LegendItem, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/** `fillMaxWidth` for a share that is animated: read while laying out, so a frame does not recompose. */
+private fun Modifier.fillWidth(share: () -> Float): Modifier = layout { measurable, constraints ->
+    val width = (constraints.maxWidth * share()).roundToInt()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
