@@ -130,8 +130,8 @@ struct TodayWidgetTests {
         #expect(session.title == demo.sessions.first?.title)
         #expect(session.session == demo.sessions.first)
         #expect(session.inline == WidgetText.inlineRun(session.title))
-        let done = demo.week.doneText
-        #expect(session.weekLine == WidgetText.weekProgress(done, of: try #require(demo.week.plannedText)))
+        let weekDone = demo.week.doneText
+        #expect(session.weekLine == WidgetText.weekProgress(weekDone, of: try #require(demo.week.plannedText)))
 
         let rest = TodayWidgetContent(snapshot: try TodayWidgetFixture.snapshot(kind: .rest), isCurrent: true)
         #expect(rest.title == WidgetText.restDay)
