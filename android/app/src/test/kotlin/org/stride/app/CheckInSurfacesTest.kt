@@ -322,8 +322,8 @@ class CheckInSurfacesTest {
             assertIs<MarkResult.Marked>(progress.mark("$date.0", PlanProgressAction.DONE))
         }
 
-        /** A sync brings an easy run without heart rate on the day of the half marathon: it matches the race in part. */
-        suspend fun syncARun(metres: Double) {
+        /** A sync brings an easy run without heart rate on the day of the half marathon: [matches] says how it matches the race. */
+        suspend fun syncARun(metres: Double, matches: PlanSessionStatus) {
             val run = Activity(
                 id = RACE_DAY_RUN_ID,
                 name = "Morning run",
@@ -346,7 +346,7 @@ class CheckInSurfacesTest {
             fx.recomputer.recompute(null, null)
             progress.refresh()
             val entry = assertNotNull(progress.progress.first()).entries.single { it.date == date }
-            assertEquals(PlanSessionStatus.PARTIAL, entry.status)
+            assertEquals(matches, entry.status)
         }
 
         /** Today's easy run as every surface that gives a length gives it, "34m", Today's own first. */
@@ -706,13 +706,13 @@ class CheckInSurfacesTest {
         )
         for ((name, answer) in answers) {
             val app = openOn(low = false) { _, race -> race }
-            app.syncARun(metres = 10_000.0)
+            app.syncARun(metres = 10_000.0, matches = PlanSessionStatus.PARTIAL)
             answer(app)
             App(app.fx).assertNoRacing("$name after a warm-up")
         }
     }
 
-    /** The whole race at a low effort also matches only in part: with sore legs or a fever after it, it stays a race run. */
+    /** The whole race is the race, however low the effort (#1164): with sore legs or a fever after it, it stays a race run. */
     @Test
     fun aRaceFinishedAtALowEffortIsOver() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
         val pain = pains.first()
@@ -722,7 +722,7 @@ class CheckInSurfacesTest {
         )
         for ((name, answer) in answers) {
             val app = openOn(low = false) { _, race -> race }
-            app.syncARun(metres = 21_097.5)
+            app.syncARun(metres = 21_097.5, matches = PlanSessionStatus.COMPLETED)
             answer(app)
             val now = App(app.fx)
             assertEquals(TodayAnswerKind.DONE, now.today.current().answer.kind, name)
