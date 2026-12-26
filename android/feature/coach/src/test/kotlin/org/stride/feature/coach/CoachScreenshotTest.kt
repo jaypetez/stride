@@ -9,8 +9,10 @@ import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CheckedReply
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.captureScreenshot
+import org.stride.core.ui.UiText
 
 /** Coach: setup (off by default), activity facts and an answer (MVP-019). */
 @RunWith(AndroidJUnit4::class)
@@ -39,6 +41,37 @@ class CoachScreenshotTest {
             facts = buildActivityFacts(Samples.detail, UnitSystem.METRIC, ZoneOffset.UTC)
         )
     )
+
+    /** A day with a limit: it is listed with what is sent. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun limit() = snap(
+        "limit",
+        CoachUiState(
+            loading = false,
+            enabled = true,
+            facts = buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC),
+            limit = TrainingLimit(45)
+        )
+    )
+
+    /** Asked again: the note has changed since it was accepted. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun noteChanged() = snap(
+        "note_changed",
+        CoachUiState(
+            loading = false,
+            enabled = true,
+            askNote = true,
+            facts = buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC),
+            error = UiText(R.string.coach_error_caveat)
+        )
+    )
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun setupFull() = snap("setup_full", CoachUiState(loading = false, caveatAccepted = true))
 
     @Test
     fun answer() = snap(

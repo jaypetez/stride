@@ -322,20 +322,68 @@ const ABOVE_NECK_KEYWORDS: RegExp[] = [
   /\bsinus(?:itis)?\b/i,
 ];
 
+const NO_NOUN =
+  '(?:fever|(?:head ?|chest )?cold|chills|flu|influenza|covid|(?:chesty )?cough|bronchitis|(?:body |muscle )?aches|nausea|vomiting|diarrho?ea|stomach (?:bug|flu|upset|virus)|food poisoning|sore throat|(?:runny|stuffy|blocked) nose|(?:chest |nasal )?congestion|sneezing|sniffles|temperature|illness|sickness|symptoms)';
+const NO_ADJECTIVE = '(?:sick|ill|feverish|nauseous|vomiting|throwing up)';
+
+/**
+ * "no fever", "without fever or chills", "not sick" (#1198): a plain negation right before
+ * the symptom, with nothing after it but the end of the clause. So "no fever yesterday",
+ * "no fever and chills" and "no longer a fever" are not one.
+ */
+const RULED_OUT = new RegExp(
+  "(?<![A-Za-z0-9_'’-])" +
+    `(?:(?:(?:i have|i've|i've got|i have got|there is|there's) )?(?:no|without) ${NO_NOUN}(?: n?or ${NO_NOUN})*|` +
+    `(?:(?:i am|i'm|im) )?not ${NO_ADJECTIVE}(?: n?or ${NO_ADJECTIVE})*)` +
+    '(?= ?(?:[,.;!]|$)| (?:and|but) )',
+  'gi',
+);
+
+const LEG = '(?:legs?|quads?|cal(?:f|ves)|hamstrings?|glutes?)';
+/** Sore legs are training, not an illness. "Sore all over" may be one. */
+const SORE_LEGS = new RegExp(
+  `(?<![A-Za-z0-9_])(?:(?:sore|tight|stiff) ${LEG}|${LEG} (?:(?:are|is|feel|feels) )?(?:(?:a bit|a little|very|really) )?(?:sore|tight|stiff))(?![A-Za-z0-9_'-])`,
+  'gi',
+);
+
+/**
+ * The only other words a note may have when a symptom in it is ruled out. Everything else, a
+ * typo, a number, a question or a word about time ("yesterday", "gone", "better"), keeps the
+ * note an illness: resting a healthy runner costs less than missing a real report.
+ */
+const HARMLESS: ReadonlySet<string> = new Set(
+  (
+    'i my legs feel feeling good great fine ok okay well strong fresh ready rested ' +
+    'and but with really very a easy long tempo run ran'
+  ).split(' '),
+);
+
+/** True when every symptom `text` names is plainly ruled out and it says nothing else that could be one. */
+function rulesIllnessOut(text: string): boolean {
+  // A new line ends a clause.
+  const note = normalizeNote(text.replace(/[\r\n\u2028\u2029]+/g, '. ')).toLowerCase();
+  const rest = note.replace(RULED_OUT, ',').replace(SORE_LEGS, ',');
+  return rest.split(/[ ,.;!]+/).every((word) => word === '' || HARMLESS.has(word));
+}
+
 /**
  * Classify a free-text note for illness (PLAN-033). The safety layer screens
  * first: a STOP red flag ({@link detectRedFlags}) is `cardiac` whatever else
  * the note says. Then any below-the-neck symptom is `systemic` (it wins over a
- * head cold), then a head cold is `above_neck`. A clinical rule of thumb (the
- * "neck check"), not a diagnosis.
+ * head cold), then a head cold is `above_neck`. "Sore legs, no fever" is `none`
+ * (#1198), but only when nothing else in the note could be an illness. A clinical
+ * rule of thumb (the "neck check"), not a diagnosis. Kept in step with `Safety.kt`.
  */
 export function classifyIllness(text: string | undefined): IllnessKind {
   const t = text ?? '';
   if (t.trim() === '') return 'none';
   if (shouldHalt(detectRedFlags({ text: t }))) return 'cardiac';
-  if (SYSTEMIC_KEYWORDS.some((re) => re.test(t))) return 'systemic';
-  if (ABOVE_NECK_KEYWORDS.some((re) => re.test(t))) return 'above_neck';
-  return 'none';
+  const kind = SYSTEMIC_KEYWORDS.some((re) => re.test(t))
+    ? 'systemic'
+    : ABOVE_NECK_KEYWORDS.some((re) => re.test(t))
+      ? 'above_neck'
+      : 'none';
+  return kind !== 'none' && rulesIllnessOut(t) ? 'none' : kind;
 }
 
 /** Short, storable labels aligned 1:1 with `PARQ_QUESTIONS`. */

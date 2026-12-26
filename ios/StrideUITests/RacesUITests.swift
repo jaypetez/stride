@@ -23,14 +23,7 @@ final class RacesUITests: XCTestCase {
 
     @MainActor
     private func openRaces(in app: XCUIApplication) {
-        let tab = app.tabBars.buttons["Progress"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Progress")
-            row.tap()
-        }
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
         let segment = app.buttons["progress.segment.records"].firstMatch
         XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "no Records segment in Progress")
         segment.tap()

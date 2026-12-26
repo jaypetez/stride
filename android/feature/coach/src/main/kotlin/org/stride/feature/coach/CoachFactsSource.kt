@@ -91,7 +91,7 @@ class RepositoryCoachFactsSource @Inject constructor(
     override suspend fun metric(metricId: String): CoachFacts? {
         val id = MetricId.of(metricId) ?: return null
         val settings = prefs.current()
-        if (id in NAMED_WITH_READINESS && !settings.coachMaySendReadiness && !settings.demoMode) return null
+        if (id in NAMED_WITH_READINESS && !settings.coachNoteAccepted && !settings.demoMode) return null
         val detail = insights.metricDetail(insights.metrics(), id, metricRanges.current(id))
         return buildMetricFacts(detail, settings.unitSystem)
     }
@@ -129,7 +129,7 @@ class RepositoryCoachFactsSource @Inject constructor(
      * accepted the note that names it.
      */
     private suspend fun readinessFor(now: TodaySnapshot): ReadinessFacts? {
-        if (now.chatHold() != ChatHold.NONE || !prefs.current().coachMaySendReadiness) return null
+        if (now.chatHold() != ChatHold.NONE || !prefs.current().coachNoteAccepted) return null
         return readiness.shown(insights.today(), now.shownView)
     }
 

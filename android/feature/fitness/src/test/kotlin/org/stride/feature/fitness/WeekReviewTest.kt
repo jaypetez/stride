@@ -57,7 +57,8 @@ class WeekReviewTest {
         return item
     }
 
-    private fun viewModel(fx: DemoDataFixture, weekStart: String?) = WeekReviewViewModel(weekStart, fx.runReviews, fx.progress, fx.clock)
+    private fun viewModel(fx: DemoDataFixture, weekStart: String?) =
+        main.closing(WeekReviewViewModel(weekStart, fx.runReviews, fx.progress, fx.clock))
 
     @Test
     fun itOpensOnThisWeekAndGoesBackAndForth() = runTest {

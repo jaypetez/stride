@@ -17,14 +17,7 @@ final class TodayUITests: XCTestCase {
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
         app.launch()
-        let tab = app.tabBars.buttons["Today"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = app.descendants(matching: .any)["nav.today"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Today")
-            row.tap()
-        }
+        app.openDestination("Today", id: "today", timeout: Self.timeout)
         return app
     }
 
@@ -142,8 +135,9 @@ final class TodayUITests: XCTestCase {
                     try AuditRules.audit(app, for: check.type, measuresContrast: true)
                     break
                 } catch {
-                    if position == positions {
+                    if position == positions || !AuditRules.isTimeout(error) {
                         XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                        break
                     } else {
                         app.nudgePage()
                     }

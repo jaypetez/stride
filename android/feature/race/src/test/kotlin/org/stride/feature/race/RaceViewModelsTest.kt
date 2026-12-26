@@ -65,7 +65,7 @@ class RaceViewModelsTest {
     fun theRacePageAsksHowItWentAndKeepsTheAnswer() = test { s ->
         s.marathon()
         s.until("2027-02-02")
-        val vm = RaceViewModel(s.data.raceHub, s.data.racePlans)
+        val vm = main.closing(RaceViewModel(s.data.raceHub, s.data.racePlans))
         backgroundScope.keep(vm.state)
         assertNull(assertIs<RaceHub.Passed>(vm.state.until { it.hub != null }.hub).outcome)
         vm.setOutcome(RaceOutcome.FINISHED)
@@ -77,7 +77,7 @@ class RaceViewModelsTest {
     @Test
     fun pacingKeepsTheTargetWeatherAndCourse() = test { s ->
         s.marathon(RaceSeason.TOO_FAST_SEC)
-        val vm = PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
+        val vm = pacing(s)
         backgroundScope.keep(vm.state)
         // The goal is too fast for now, so it is not used until the runner picks it.
         val likely = vm.state.until { it.race.ahead?.pacing != null }.race.ahead
@@ -113,7 +113,7 @@ class RaceViewModelsTest {
     }
 
     private fun pacing(s: RaceSeason) =
-        PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher)
+        main.closing(PacingViewModel(s.data.raceHub, s.data.racePlans, s.data.raceInputs, s.data.fuel, s.data.prefs, s.data.dispatcher))
 
     /** The app was closed behind the file picker: the file comes back to a new view model before the race is loaded. */
     @Test
@@ -152,7 +152,7 @@ class RaceViewModelsTest {
         s.data.clock.zoneId = ZoneId.of("Europe/Berlin")
         s.data.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-03-28"), goalTimeSec = RaceSeason.GOAL_SEC))
         s.data.clock.instant = Instant.parse("2027-03-27T23:30:00Z")
-        val vm = RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock)
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock))
         backgroundScope.keep(vm.state)
         vm.state.until { it.isRaceDay }
         vm.setStartTime(LocalTime.of(9, 30))
@@ -163,7 +163,7 @@ class RaceViewModelsTest {
     fun raceDayTicksStartsAndFinishes() = test { s ->
         s.marathon()
         s.until(RACE_DATE)
-        val vm = RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock)
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock))
         backgroundScope.keep(vm.state)
         assertEquals(RaceClockPhase.UNSET, vm.state.until { it.isRaceDay }.clock.phase)
         vm.setStartTime(LocalTime.of(9, 30))
@@ -198,7 +198,7 @@ class RaceViewModelsTest {
         s.marathon()
         s.products()
         s.until("2026-12-21")
-        val vm = FuelViewModel(s.data.fuelHub, s.data.fuel)
+        val vm = main.closing(FuelViewModel(s.data.fuelHub, s.data.fuel))
         backgroundScope.keep(vm.state)
         val planned = assertNotNull(vm.state.until { it.hub?.draft != null }.hub?.draft).plannedG
         vm.log(StomachComfort.MILD)
