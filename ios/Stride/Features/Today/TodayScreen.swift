@@ -154,7 +154,7 @@ struct TodayCards: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.step5) {
-            TodayFormCardView(form: report.form)
+            TodayFormCardView(form: report.form, held: report.checkIn?.phase != nil)
             if let readiness = report.readiness {
                 TodayReadinessCardView(readiness: readiness)
             }

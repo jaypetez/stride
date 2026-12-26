@@ -48,6 +48,10 @@ enum TodayText {
     }
 
     /// What a form band means.
+    /// ``bandDescription(_:)``, which may call it a good day for a race: nothing on a day a check-in holds.
+    static func bandAdvice(_ band: String?, held: Bool) -> String? {
+        held ? nil : band.flatMap(bandDescription)
+    }
     static func bandDescription(_ band: String) -> String? {
         switch band {
         case "FRESH": text("Well rested — a good day for a key session or a race.")

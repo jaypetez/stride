@@ -160,7 +160,12 @@ struct TodayCheckInTests {
         #expect(before.noRace == nil)
 
         try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
-        let plan = try #require(try loader.load().plan)
+        let report = try loader.load()
+        // Form is fresh on race day, which reads as "a good day for a race" without a hold.
+        #expect(report.form.band == "FRESH")
+        #expect(TodayText.bandAdvice(report.form.band, held: false) != nil)
+        #expect(TodayText.bandAdvice(report.form.band, held: report.checkIn?.phase != nil) == nil)
+        let plan = try #require(report.plan)
         let noRace = "Do not race while you are recovering."
         #expect(TodayText.planLines(plan) == [noRace])
         #expect(plan.planned == ["Race"])
