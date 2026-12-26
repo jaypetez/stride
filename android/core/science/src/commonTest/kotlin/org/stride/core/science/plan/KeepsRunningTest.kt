@@ -40,13 +40,15 @@ class KeepsRunningTest {
         runDays: Int,
         extra: Int = 0,
         at: Double = 48.0,
-        longRunDay: Int = 7
+        longRunDay: Int = 7,
+        off: List<Int>? = null
     ): TrainingPlan? {
         val history = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
         val vdot = GivenVdot(at, VdotSource.RACE)
         val inputs = DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(D_START, -1), currentVdot = vdot)
         val date = DateKeys.addDays(D_START, weeks * 7 - 1 + extra)
-        val goal = RaceGoal(distance, name = "race", date = date, preferences = PlanPreferences(runDays, longRunDay = longRunDay))
+        val days = PlanPreferences(runDays, longRunDay = longRunDay, unavailableDays = off)
+        val goal = RaceGoal(distance, name = "race", date = date, preferences = days)
         val params = AthletePlanParams(goal = goal, startDate = D_START, weeks = weeks, asOf = D_START, planId = "p")
         return runCatching { buildAthletePlan(danielsPlanInputs(inputs), params).result.plan }.getOrNull()
     }
@@ -211,6 +213,43 @@ class KeepsRunningTest {
         fun ahead(p: TrainingPlan) = running(p, c.asOf).values.sumOf { it.first }
         assertTrue(ahead(plan) > 20_000)
         assertTrue(ahead(next) > 0 && ahead(next) <= 20_100, "${ahead(next)} m")
+    }
+
+    @Test
+    fun runsStayWhenAWeekdayIsTakenOffAfterTheRaceMovedForward() {
+        val plan = assertNotNull(planFor(RaceDistance.HALF, 10, 70.0, 3, extra = 4, at = 36.0, off = listOf(1)))
+        val c = Case(plan, 70.0, DateKeys.daysBetween("2026-04-28", plan.goal.date!!))
+        val opts = PlanEditOptions(c.asOf, AthleteProfile(), c.lived.runs, GivenVdot(37.0, VdotSource.RACE))
+        val saved = assertNotNull(editPlan(plan, c.lived.progress, PlanEditRequest.Goal(date = "2026-05-11"), opts).plan)
+        val next = assertNotNull(editPlan(saved, c.lived.progress, PlanEditRequest.Days(unavailableDays = listOf(5)), opts).plan)
+        val was = running(saved, c.asOf)
+        val runs = running(next, c.asOf).filterValues { it.first > 0 }
+        assertTrue(was.values.count { it.first > 0 } >= 5, "$was")
+        assertTrue(runs.size >= 3, "$runs")
+        for ((date, run) in runs) {
+            val (metres, seconds) = was.getValue(date)
+            assertTrue(run.first <= metres + 1e-6 && run.second <= seconds + 1e-6, "$date: $run > ${was[date]}")
+        }
+    }
+
+    @Test
+    fun aRunnersOwnDaysAreHeldToWhatWasRunWhenTheRaceMovesBack() {
+        val plan = assertNotNull(planFor(RaceDistance.HALF, 12, 25.0, 6, extra = 6, at = 41.0, longRunDay = 6))
+        val c = Case(plan, 25.0, 9)
+        val lived = without(c, 14, 4)
+        val opts = PlanEditOptions(c.asOf, AthleteProfile(), lived.runs, GivenVdot(41.0, VdotSource.RACE))
+        val now = listOf("2026-05-28", "2026-05-31").fold(plan) { p, date ->
+            editPlan(p, lived.progress, PlanEditRequest.Goal(date = date), opts).plan ?: p
+        }
+        assertEquals("2026-05-31", now.goal.date)
+        val ahead = running(now, c.asOf)
+        for (k in 0 until 10) {
+            val seven = (0 until 7).sumOf { b ->
+                val date = DateKeys.addDays(c.asOf, k - b)
+                if (date < c.asOf) lived.runs.filter { it.date == date }.sumOf { it.distanceM } else ahead[date]?.first ?: 0.0
+            }
+            assertTrue(seven <= 20_100, "$seven m in the 7 days to day $k")
+        }
     }
 
     @Test

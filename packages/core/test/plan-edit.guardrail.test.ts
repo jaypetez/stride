@@ -804,6 +804,43 @@ describe('a re-plan close to the race', () => {
     expect(ahead(next)).toBeLessThanOrEqual(20_100);
   });
 
+  it('keeps runs when a weekday is taken off after the race moved forward', () => {
+    const plan = planOf(HALF, 10, 4, 70, 36, { ...week(3, 7), unavailableDays: [1] });
+    const asOf = '2026-04-28';
+    const lived = live(plan, 70, asOf, 0);
+    const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+    const o = optsOf(s, 37);
+    const forward: PlanEditRequest = { kind: 'goal', date: '2026-05-11' };
+    const saved = editPlan(plan, lived.progress, forward, o).plan as TrainingPlan;
+    const off: PlanEditRequest = { kind: 'days', unavailableDays: [5] };
+    const next = editPlan(saved, lived.progress, off, o).plan as TrainingPlan;
+    const dates = Array.from({ length: 13 }, (_, k) => addDays(asOf, k));
+    expect(dates.filter((d) => runM(saved, d) > 0).length).toBeGreaterThanOrEqual(5);
+    expect(dates.filter((d) => runM(next, d) > 0).length).toBeGreaterThanOrEqual(3);
+    expect(asksNoMore(saved, next, asOf)).toEqual([]);
+  });
+
+  it("holds a runner's own days to what was run after a break when the race moves back", () => {
+    const plan = planOf(HALF, 12, 6, 25, 41, week(6, 6));
+    const race = plan.goal.date as string;
+    const asOf = '2026-05-21';
+    const lived = without(live(plan, 25, asOf, 0), asOf, 14, 4);
+    const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+    let now = plan;
+    for (const date of ['2026-05-28', '2026-05-31']) {
+      now = editPlan(now, lived.progress, { kind: 'goal', date }, optsOf(s, 41)).plan ?? now;
+    }
+    expect(race).toBe('2026-05-30');
+    expect(now.goal.date).toBe('2026-05-31');
+    const ran = (d: string) =>
+      lived.runs.filter((r) => r.date === d).reduce((a, r) => a + r.distanceM, 0);
+    const on = (d: string) => (d < asOf ? ran(d) : runM(now, d));
+    for (let k = 0; k < 10; k++) {
+      const seven = Array.from({ length: 7 }, (_, b) => on(addDays(asOf, k - b)));
+      expect(seven.reduce((a, m) => a + m, 0)).toBeLessThanOrEqual(20_100);
+    }
+  });
+
   it('keeps short easy runs after a break close to the race, no longer than they were', () => {
     const plan = planOf(TEN, 8, 4, 20, 45, week(4, 6));
     const asOf = '2026-04-22';

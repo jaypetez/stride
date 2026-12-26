@@ -483,7 +483,7 @@ private fun ownDays(
     if (!onlyMoved(plan, opts, now.asOf, emptied)) return null
     return try {
         val kept = attemptReplan(plan, weeks, opts, now, Try(weeks.size, plan.goal, false))
-        checked(plan, progress, opts, now.asOf, if (kept.rank < 2) kept else kept.asSaved(weeks))
+        checked(plan, progress, opts, now.asOf, if (kept.rank < 2) kept else kept.asSaved(kept.join(plan.copy(weeks = weeks)).weeks))
     } catch (_: ReplanException) {
         null
     }
@@ -578,7 +578,7 @@ private fun runsAhead(plan: TrainingPlan, asOf: String) = plan.weeks.any { w ->
     }
 }
 
-/** The attempt that keeps every day, without its repairs: the days as they were saved. Mirrors replan.ts#asSaved. */
+/** The attempt that keeps every day, with [weeks], the days as they were saved, in place of its repaired ones. */
 private fun Attempt.asSaved(weeks: List<PlanWeek>) = Attempt(
     plan = plan.copy(weeks = weeks),
     validation = validation.copy(
@@ -727,8 +727,8 @@ private fun withinLimit(
     asOf: String,
     ctx: PlanGuardrailContext
 ): Finalized? {
-    // Only a healthy athlete's plan is held to its days as they were: a run lost by that goes to another of them.
-    val refill = limit.most == DayLimit.PLANNED && !inPain(before, asOf)
+    // A run a healthy athlete loses to the limit of its day goes to another of their days.
+    val refill = limit.well && !inPain(before, asOf)
     fun easedTo(most: DayLimit, fill: Boolean): Finalized? {
         val plan = joined?.plan ?: chosen.plan
         return easeHeldDays(plan, limit.before, limit.held, progress, asOf, ctx, most, fill, chosen.join) ?: joined
@@ -793,7 +793,9 @@ private class Limit(
     val held: List<HeldDays>,
     val most: DayLimit = DayLimit.LENGTH,
     /** The race is too close for a new taper. */
-    val close: Boolean = false
+    val close: Boolean = false,
+    /** The athlete is not held and did not have a break. */
+    val well: Boolean = false
 )
 
 /**
@@ -818,7 +820,8 @@ private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOpti
             opts.gap != null || held.isNotEmpty() -> DayLimit.WORK
             else -> DayLimit.PLANNED
         },
-        close = true
+        close = true,
+        well = opts.gap == null && held.isEmpty()
     )
 }
 

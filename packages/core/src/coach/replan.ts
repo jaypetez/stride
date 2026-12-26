@@ -451,7 +451,10 @@ export function replan(
     try {
       const own: Try = { from: weeks.length, goal: plan.goal, taper: false, fit: false };
       const days = attemptReplan(plan, weeks, progress, opts, now, own);
-      const safe = days.errors.length > 0 || days.emptied ? asSaved(days, weeks) : days;
+      const safe =
+        days.errors.length > 0 || days.emptied
+          ? asSaved(days, days.join({ ...plan, weeks }).weeks)
+          : days;
       return checked(plan, progress, opts, asOf, safe, hasRace);
     } catch (e) {
       if (!(e instanceof ReplanError)) throw e;
@@ -673,7 +676,7 @@ function savedWeekdays(
   };
 }
 
-/** `kept`, the attempt that keeps every day, without its repairs: the days as they were saved. */
+/** `kept`, the attempt that keeps every day, with `weeks`, the days as they were saved, in place of its repaired ones. */
 function asSaved(kept: Attempt, weeks: PlanWeek[]): Attempt {
   return {
     ...kept,
@@ -722,8 +725,9 @@ function checked(
   const before = opts.before ?? plan;
   const close = onlyEases(before, plan, opts, asOf);
   const limit = close ?? { before, held: opts.held, most: 'length' };
-  // Only a healthy athlete's plan is held to its days as they were: a run lost by that goes to another of them.
-  const refill = limit.most === 'planned' && !inPain(before, asOf);
+  // A run a healthy athlete loses to the limit of its day goes to another of their days.
+  const well = close !== null && !opts.gap && !opts.held?.length;
+  const refill = well && !inPain(before, asOf);
   const easedTo = (most: DayLimit, fill: boolean) =>
     kit.easeHeldDays(
       joined?.plan ?? chosen.plan,
