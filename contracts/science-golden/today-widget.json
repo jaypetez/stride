@@ -255,28 +255,28 @@
           "kind": "done",
           "sessions": [],
           "planned": [],
-          "note": "7-8 × 2 min H w/1 min jg.",
+          "note": "Interval run.",
           "week": {
             "weekNumber": 5,
             "doneText": "20.4 km",
             "plannedText": "48.0 km",
             "fraction": 0.425
           },
-          "answer": "Already run today: 7-8 × 2 min H w/1 min jg."
+          "answer": "Already run today: Interval run."
         },
         "imperial": {
           "date": "2026-12-10",
           "kind": "done",
           "sessions": [],
           "planned": [],
-          "note": "7-8 × 2 min H w/1 min jg.",
+          "note": "Interval run.",
           "week": {
             "weekNumber": 5,
             "doneText": "12.7 mi",
             "plannedText": "29.8 mi",
             "fraction": 0.425
           },
-          "answer": "Already run today: 7-8 × 2 min H w/1 min jg."
+          "answer": "Already run today: Interval run."
         }
       }
     }
