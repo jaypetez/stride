@@ -18,17 +18,31 @@ import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
 import type { GoalAssessment } from '../science/predictions';
 import type { VdotResolution } from '../science/vdot-resolver';
-import type { CoachLLM } from './anthropic';
+import type { CoachLLM, CompleteResult } from './anthropic';
 import { PROPOSAL_MAX_TOKENS } from './anthropic';
+import {
+  activityCheckFacts,
+  checkDocument,
+  contextCheckFacts,
+  goalCheckFacts,
+  planCheckFacts,
+  sessionCheckFacts,
+} from './check-facts';
 import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
-import { applyProposalToDanielsPlan, danielsSlotOffers, rationaleOnly } from './daniels-proposal';
+import {
+  applyProposalToDanielsPlan,
+  danielsSlotOffers,
+  planUnits,
+  rationaleOnly,
+} from './daniels-proposal';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
   repairPlan,
   validatePlan,
 } from './guardrail';
-import { formatDanielsPlanFacts } from './plan-facts';
+import { checkReplyNumbers } from './number-check';
+import { formatDanielsPlanFacts, planVdot } from './plan-facts';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './plan-inputs';
 import {
   applyHeatToWorkout,
@@ -97,6 +111,26 @@ function logLlmFailure(msg: string, err: unknown): void {
   } else {
     log.debug(msg, { err: String(err) });
   }
+}
+
+/**
+ * Claude's prose as it may be shown, or null when the text Stride wrote itself
+ * must stay: the reply was refused, cut off or empty, or too many of its numbers
+ * are not in `facts` (#1144). Single sentences with such a number are dropped.
+ * Logs that it happened, never the text.
+ */
+function checkedProse(res: CompleteResult, facts: unknown, path: string): string | null {
+  if (!res.text || res.refused || res.stopReason === 'max_tokens') return null;
+  const checked = checkReplyNumbers(res.text, facts);
+  if (checked.rejected || checked.removed.length > 0) {
+    log.debug(
+      checked.rejected
+        ? 'LLM text replaced: its numbers are not in the facts'
+        : 'LLM text trimmed: some numbers are not in the facts',
+      { path, sentencesDropped: checked.removed.length },
+    );
+  }
+  return checked.rejected ? null : checked.text;
 }
 
 /**
@@ -210,8 +244,11 @@ export async function analyzeWorkout(params: {
         prompt: buildAnalyzePrompt(activity, metrics, context),
         path: 'analyze',
       });
-      // Discard refused/truncated output → keep the deterministic explanation.
-      if (res.text && !res.refused && res.stopReason !== 'max_tokens') explanation = res.text;
+      const facts = checkDocument(
+        activityCheckFacts(activity, metrics),
+        contextCheckFacts(context),
+      );
+      explanation = checkedProse(res, facts, 'analyze') ?? explanation;
     } catch (err) {
       logLlmFailure('LLM analysis enrichment failed; using deterministic explanation', err);
     }
@@ -274,8 +311,8 @@ export async function suggestNextWorkout(params: {
         prompt: buildNextPrompt(context, suggestion.title),
         path: 'next',
       });
-      if (res.text && !res.refused && res.stopReason !== 'max_tokens')
-        suggestion.rationale = res.text;
+      const facts = checkDocument(sessionCheckFacts(suggestion), contextCheckFacts(context));
+      suggestion.rationale = checkedProse(res, facts, 'next') ?? suggestion.rationale;
     } catch (err) {
       logLlmFailure('LLM next-workout rationale failed; using deterministic rationale', err);
     }
@@ -517,8 +554,18 @@ export async function generatePlan(params: {
         ),
         path: 'plan-summary',
       });
-      if (res.text && !res.refused && res.stopReason !== 'max_tokens') {
-        result = { plan: { ...result.plan, summary: res.text }, validation: result.validation };
+      const facts = checkDocument(
+        planCheckFacts(result.plan, {
+          vdot: planVdot(result.plan),
+          units: planUnits(result.plan),
+          goalAssessment: params.goalAssessment,
+        }),
+        contextCheckFacts(context),
+        goalCheckFacts(goal),
+      );
+      const summary = checkedProse(res, facts, 'plan-summary');
+      if (summary !== null) {
+        result = { plan: { ...result.plan, summary }, validation: result.validation };
       }
     } catch (err) {
       logLlmFailure('LLM plan summary failed; using deterministic summary', err);

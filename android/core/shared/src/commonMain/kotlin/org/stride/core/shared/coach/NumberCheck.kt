@@ -7,7 +7,8 @@ import kotlinx.serialization.json.JsonElement
  * [text] keeps only sentences whose numbers all come from the facts;
  * [removed] lists the sentences that were dropped. [rejected] means too much
  * of the reply was unverifiable to show any of it. Shared Kotlin since IOS-013 (ADR 0012): Android and iOS drop
- * the same sentences, pinned by contracts/science-golden/coach-facts.json and coach-number-check.json.
+ * the same sentences, pinned by contracts/science-golden/coach-facts.json and coach-number-check.json. packages/core has a
+ * twin (number-check.ts, #1144) that replays both files: change it together with this one.
  */
 data class CheckedReply(val text: String, val removed: List<String>, val rejected: Boolean)
 

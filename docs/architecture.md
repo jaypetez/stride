@@ -138,7 +138,10 @@ byte-identical facts (GOAL §8).
 
 - **Compute-in-code, reason-in-LLM.** The firewall between numbers and prose is
   enforced structurally: the coach functions accept a facts object and only
-  overwrite prose fields with model output. See GOAL §3.
+  overwrite prose fields with model output. That output is checked too: a
+  sentence with a number that is not in the facts is dropped, and Stride's own
+  text stays when too much would go (`packages/core/src/coach/number-check.ts`,
+  the same rules as the phones). See GOAL §3.
 - **7-day raw cache vs durable derived series.** Raw Strava data expires at 7
   days (`pruneExpiredStrava`); the compliance-safe derived aggregate persists.
   [ADR 0002](adr/0002-durable-daily-load-series.md).

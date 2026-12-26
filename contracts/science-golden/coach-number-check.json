@@ -569,6 +569,453 @@
         }
       },
       "output": []
+    },
+    {
+      "name": "ranges share their unit",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Run 9 to 10 km, 9-10 km, or between 9 and 10 km.",
+        "facts": {
+          "subject": "activity",
+          "distance_unit": "km",
+          "activity": {
+            "date": "2026-11-01",
+            "sport": "Run",
+            "distance": 10.01,
+            "duration_min": 50.0,
+            "avg_pace": "5:00",
+            "avg_hr_bpm": 151.4,
+            "max_hr_bpm": 176.0,
+            "elevation_gain_m": 84.0,
+            "load": 68.4,
+            "load_method": "rTSS (pace)",
+            "intensity_factor": 0.83,
+            "hr_zone_minutes": [
+              2.0,
+              25.0,
+              18.0,
+              5.0,
+              0.0
+            ],
+            "vdot": 48.3,
+            "efficiency_factor": 1.32,
+            "aerobic_decoupling_pct": 3.8
+          }
+        }
+      },
+      "output": [
+        "9",
+        "9",
+        "9"
+      ]
+    },
+    {
+      "name": "compound times are one time",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "That took 50 minutes, not 1 hour 20 minutes, 1h20 or 5 min 30 s.",
+        "facts": {
+          "subject": "activity",
+          "distance_unit": "km",
+          "activity": {
+            "date": "2026-11-01",
+            "sport": "Run",
+            "distance": 10.01,
+            "duration_min": 50.0,
+            "avg_pace": "5:00",
+            "avg_hr_bpm": 151.4,
+            "max_hr_bpm": 176.0,
+            "elevation_gain_m": 84.0,
+            "load": 68.4,
+            "load_method": "rTSS (pace)",
+            "intensity_factor": 0.83,
+            "hr_zone_minutes": [
+              2.0,
+              25.0,
+              18.0,
+              5.0,
+              0.0
+            ],
+            "vdot": 48.3,
+            "efficiency_factor": 1.32,
+            "aerobic_decoupling_pct": 3.8
+          }
+        }
+      },
+      "output": [
+        "1 hour 20 minutes",
+        "1h20",
+        "5 min 30 s"
+      ]
+    },
+    {
+      "name": "dates in words",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "You ran on 1st Nov 2026, not on November 2 or 1 November 2025.",
+        "facts": {
+          "subject": "activity",
+          "distance_unit": "km",
+          "activity": {
+            "date": "2026-11-01",
+            "sport": "Run",
+            "distance": 10.01,
+            "duration_min": 50.0,
+            "avg_pace": "5:00",
+            "avg_hr_bpm": 151.4,
+            "max_hr_bpm": 176.0,
+            "elevation_gain_m": 84.0,
+            "load": 68.4,
+            "load_method": "rTSS (pace)",
+            "intensity_factor": 0.83,
+            "hr_zone_minutes": [
+              2.0,
+              25.0,
+              18.0,
+              5.0,
+              0.0
+            ],
+            "vdot": 48.3,
+            "efficiency_factor": 1.32,
+            "aerobic_decoupling_pct": 3.8
+          }
+        }
+      },
+      "output": [
+        "1 November 2025",
+        "November 2"
+      ]
+    },
+    {
+      "name": "another unit of the same kind",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "10,000 m is not 3,000 m, and 0.8 hours is not two hours.",
+        "facts": {
+          "subject": "activity",
+          "distance_unit": "km",
+          "activity": {
+            "date": "2026-11-01",
+            "sport": "Run",
+            "distance": 10.01,
+            "duration_min": 50.0,
+            "avg_pace": "5:00",
+            "avg_hr_bpm": 151.4,
+            "max_hr_bpm": 176.0,
+            "elevation_gain_m": 84.0,
+            "load": 68.4,
+            "load_method": "rTSS (pace)",
+            "intensity_factor": 0.83,
+            "hr_zone_minutes": [
+              2.0,
+              25.0,
+              18.0,
+              5.0,
+              0.0
+            ],
+            "vdot": 48.3,
+            "efficiency_factor": 1.32,
+            "aerobic_decoupling_pct": 3.8
+          }
+        }
+      },
+      "output": [
+        "10,000",
+        "3,000",
+        "two"
+      ]
+    },
+    {
+      "name": "long number words",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "You ran one hundred and twenty minutes, then twenty-five more.",
+        "facts": {
+          "subject": "activity",
+          "distance_unit": "km",
+          "activity": {
+            "date": "2026-11-01",
+            "sport": "Run",
+            "distance": 10.01,
+            "duration_min": 50.0,
+            "avg_pace": "5:00",
+            "avg_hr_bpm": 151.4,
+            "max_hr_bpm": 176.0,
+            "elevation_gain_m": 84.0,
+            "load": 68.4,
+            "load_method": "rTSS (pace)",
+            "intensity_factor": 0.83,
+            "hr_zone_minutes": [
+              2.0,
+              25.0,
+              18.0,
+              5.0,
+              0.0
+            ],
+            "vdot": 48.3,
+            "efficiency_factor": 1.32,
+            "aerobic_decoupling_pct": 3.8
+          }
+        }
+      },
+      "output": [
+        "one hundred and twenty"
+      ]
+    },
+    {
+      "name": "a 400 m split is not a pace",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "I reps are 1:42 per 400 m, never 1:42 per km or 4:16 per 400 m.",
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        }
+      },
+      "output": [
+        "1:42",
+        "4:16"
+      ]
+    },
+    {
+      "name": "a week label is not a pointer",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Week 5 has 48 km; next week 9 is a lot.",
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        }
+      },
+      "output": [
+        "9"
+      ]
+    },
+    {
+      "name": "reps, step text and rep distances",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Do 5 × 2 min with 1 min jogs, not 6 reps or the 800s.",
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        }
+      },
+      "output": [
+        "6",
+        "800"
+      ]
+    },
+    {
+      "name": "periods that are no window",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Rest for 7 days after the last 9 weeks, not the past 14 days.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": [
+        "7",
+        "9"
+      ]
     }
   ]
 }

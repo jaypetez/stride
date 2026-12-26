@@ -294,7 +294,16 @@ class SharedGoldenTest {
                     unverifiedCase("plan weeks", "This is week 5 of 12.", plan),
                     unverifiedCase("a plan week that is not", "Peak volume comes in week 9.", plan),
                     unverifiedCase("a load ratio of 0.9 is not 90 minutes", "Hold 90 minutes today.", lowRatio),
-                    unverifiedCase("a load ratio of 0.9 is 90%", "This week is 90% of your usual load.", lowRatio)
+                    unverifiedCase("a load ratio of 0.9 is 90%", "This week is 90% of your usual load.", lowRatio),
+                    unverifiedCase("ranges share their unit", "Run 9 to 10 km, 9-10 km, or between 9 and 10 km.", run),
+                    unverifiedCase("compound times are one time", "That took 50 minutes, not 1 hour 20 minutes, 1h20 or 5 min 30 s.", run),
+                    unverifiedCase("dates in words", "You ran on 1st Nov 2026, not on November 2 or 1 November 2025.", run),
+                    unverifiedCase("another unit of the same kind", "10,000 m is not 3,000 m, and 0.8 hours is not two hours.", run),
+                    unverifiedCase("long number words", "You ran one hundred and twenty minutes, then twenty-five more.", run),
+                    unverifiedCase("a 400 m split is not a pace", "I reps are 1:42 per 400 m, never 1:42 per km or 4:16 per 400 m.", plan),
+                    unverifiedCase("a week label is not a pointer", "Week 5 has 48 km; next week 9 is a lot.", plan),
+                    unverifiedCase("reps, step text and rep distances", "Do 5 × 2 min with 1 min jogs, not 6 reps or the 800s.", plan),
+                    unverifiedCase("periods that are no window", "Rest for 7 days after the last 9 weeks, not the past 14 days.", trend)
                 )
             )
         )
