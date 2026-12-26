@@ -705,11 +705,13 @@ interface WeekContext {
   marathonLongMaxM?: number;
 }
 
+/** Day 7 sees days -23..6: runs from this many days before a week on are in every day's window. */
+const WEEK_LIMIT_DAYS = 23;
+
 /** The longest the week's runs may be: the spike limit over runs every day of the week can see. */
 function weekLimitM(history: readonly HistoryRun[], weekStartAbs: number): number {
-  // Day 7 sees days -23..6; runs from weekStart - 23 on are in every day's window.
   const prior = history
-    .filter((r) => r.abs < weekStartAbs && r.abs >= weekStartAbs - 23)
+    .filter((r) => r.abs < weekStartAbs && r.abs >= weekStartAbs - WEEK_LIMIT_DAYS)
     .map((r) => r.distanceM);
   const base = prior.length > 0 ? Math.max(...prior) : 0;
   return singleRunLimitM(base) - BUILDER_MARGIN_M;
@@ -1401,7 +1403,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const recent = params.recentRuns ?? [];
   const inWindow = recent.filter((r) => {
     const d = daysBetween(startDate, toDateKey(r.date));
-    return d < 0 && d >= -30 && r.distanceM > 0;
+    return d < 0 && d >= -WEEK_LIMIT_DAYS && r.distanceM > 0;
   });
   const longest =
     params.longestRecentRunM ??

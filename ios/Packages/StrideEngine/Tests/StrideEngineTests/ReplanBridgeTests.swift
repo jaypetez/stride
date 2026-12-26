@@ -61,6 +61,7 @@ import Testing
                 ] as [String: Any],
                 "replannedFrom": r.replannedFrom,
                 "fromWeek": r.fromWeek,
+                "savedPlanEased": r.savedPlanEased,
                 "keptDays": r.keptDays,
                 "regeneratedDays": r.regeneratedDays,
                 "repairs": r.repairs.map { "\($0.rule)@\($0.weekNumber.map(String.init) ?? "-")" },

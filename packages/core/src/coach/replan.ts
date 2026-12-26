@@ -49,6 +49,7 @@ import {
   type HeldDays,
   isQualitySession,
   planEditKit as kit,
+  plannedWeekLoads,
 } from './disruptions';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import { LOAD_RULES, type RecentRun, repairDanielsLoad } from './guardrail-daniels';
@@ -399,7 +400,7 @@ export function replan(
   const saved = keeps ? undefined : savedWeekdays(opts.before ?? plan, plan, asOf);
   const both = (goal: RaceGoal, taper: boolean) =>
     [c, c + 1].map((from) => ({ from, goal, taper }));
-  const tries: Try[] = [
+  const tries: Omit<Try, 'fit'>[] = [
     ...(keeps ? [{ from: weeks.length, goal: plan.goal, taper: false }] : []),
     ...both(plan.goal, false),
     ...(keeps ? [] : both(plan.goal, true)),
@@ -407,17 +408,24 @@ export function replan(
   ];
   const now = stateOf(plan, progress, opts, asOf, c);
   const failed: ReplanError[] = [];
-  for (const [i, next] of tries.entries()) {
-    if (attempts.some((a) => rank(a) <= (keeps || i > 1 ? 1 : 0))) break;
-    // A smaller taper only follows days that were eased.
-    if (next.taper && next.goal !== saved && !attempts.some((a) => a.eased)) continue;
-    try {
-      attempts.push(attemptReplan(plan, weeks, progress, opts, now, next));
-    } catch (e) {
-      if (!(e instanceof ReplanError)) throw e;
-      failed.push(e);
+  const make = (fit: boolean) => {
+    for (const [i, next] of tries.entries()) {
+      if (attempts.some((a) => rank(a) <= (keeps || fit || i > 1 ? 1 : 0))) break;
+      // A smaller taper only follows days that were eased.
+      if (next.taper && next.goal !== saved && !attempts.some((a) => a.eased)) continue;
+      try {
+        attempts.push(attemptReplan(plan, weeks, progress, opts, now, { ...next, fit }));
+      } catch (e) {
+        if (!(e instanceof ReplanError)) throw e;
+        failed.push(e);
+      }
     }
-  }
+  };
+  make(false);
+  // Nothing changed and the saved days are within the limit: they are no worse than they were.
+  const kept = keeps ? attempts[0] : undefined;
+  const staysAsSaved = kept !== undefined && !kept.eased;
+  if (!staysAsSaved) make(true);
   const chosen = attempts.length
     ? attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a))
     : undefined;
@@ -426,21 +434,24 @@ export function replan(
     return checked(plan, progress, opts, asOf, chosen, hasRace);
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
-    // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
-    if (keeps) {
-      return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
-    }
-    const eased = hasRace(plan) ? easeSaved(plan, progress, opts, now, chosen?.plan) : null;
-    if (!eased) throw e;
-    return eased;
+    const eased =
+      hasRace(plan) && !staysAsSaved ? easeSaved(plan, progress, opts, now, chosen?.plan) : null;
+    if (eased) return eased;
+    if (!kept) throw e;
+    // The plan as saved: its findings are warnings.
+    return checked(plan, progress, opts, asOf, asSaved(kept, weeks), hasRace);
   }
 }
 
-/** One attempt to make: rebuild from week index `from` for `goal`, with or without a taper cut to follow the join. */
+/**
+ * One attempt to make: rebuild from week index `from` for `goal`, with or without
+ * a taper cut to follow the join. `fit`: also cut what the repairs leave just over a limit.
+ */
 interface Try {
   from: number;
   goal: RaceGoal;
   taper: boolean;
+  fit: boolean;
 }
 
 /** What every attempt starts from: the athlete's real running and the limit it sets. */
@@ -672,7 +683,12 @@ export const REPLAN_BREAK_SHARE = 0.75;
 export const REPLAN_JOIN_DAYS = 14;
 /** The shortest run the join leaves (min), just over the 10 min below which a run is rest. */
 const JOIN_MIN_RUN_MIN = 11;
-const JOIN_PASSES = 3;
+/** At most this many passes over the first days: each cuts a part of what is over, for the runs already at the shortest size cannot give theirs. */
+const JOIN_PASSES = 12;
+/** Tries to bring a rebuilt plan just under the limits it fails. */
+const FIT_PASSES = 3;
+/** Engineering default: cutting a rebuilt plan to its limits leaves every week at least this share of its running. */
+export const REPLAN_FIT_SHARE = 0.75;
 /** The taper is cut by this much more than its limits ask, so rounding never undoes it. */
 const JOIN_TAPER_MARGIN = 0.02;
 /** Rounding of a few runs. */
@@ -948,7 +964,7 @@ function attemptReplan(
   progress: PlanProgress | null,
   opts: ReplanOptions,
   { asOf, c, ran, realRuns, inputs, load }: ReturnType<typeof stateOf>,
-  { from, goal, taper }: Try,
+  { from, goal, taper, fit }: Try,
 ): Attempt {
   const start = toDateKey(plan.startDate);
   const total = weeks.length;
@@ -1162,7 +1178,9 @@ function attemptReplan(
           if (!longest || sec > longest.sec) longest = { sec, day: d };
         }
       }
-      return longest !== undefined && isKept(longest.day);
+      // A long run already done must not hide one still ahead: the plan could not be saved.
+      const ahead = kit.longRunAhead(joined, week.weekNumber, asOf, ran);
+      return longest !== undefined && isKept(longest.day) && !ahead;
     }
     return false;
   };
@@ -1222,7 +1240,8 @@ function attemptReplan(
     state = check();
   }
   // The repairs aim at a limit itself, and easing can tip a week back over it. These aim just under it.
-  for (let pass = 0; pass < JOIN_PASSES; pass++) {
+  const repaired = { joined, state };
+  for (let pass = 0; fit && pass < FIT_PASSES; pass++) {
     const e = state.errors;
     if (e.whole.length + e.tail.length === 0) break;
     joined = takeRegenerated(kit.fitPass(joined, e.whole, asOf, ran, joinedCtx));
@@ -1232,6 +1251,8 @@ function attemptReplan(
     ease();
     state = check();
   }
+  // It is there for a small excess: one ramp finding after another could leave almost no running.
+  if (tooLight(repaired.joined, joined)) ({ joined, state } = repaired);
   const seen = new Set<string>();
   const errors = [
     ...state.errors.whole,
@@ -1276,6 +1297,14 @@ function attemptReplan(
       (v) => v.severity === 'error' && (v.weekNumber ?? 0) > c && onHistory(v, 0),
     ).length,
   };
+}
+
+/** True when a week of `after` holds less than {@link REPLAN_FIT_SHARE} of its running in `before`. */
+function tooLight(before: TrainingPlan, after: TrainingPlan): boolean {
+  const km = new Map(plannedWeekLoads(after).map((l) => [l.weekNumber, l.km]));
+  return plannedWeekLoads(before).some(
+    (l) => (km.get(l.weekNumber) ?? 0) < l.km * REPLAN_FIT_SHARE,
+  );
 }
 
 /**

@@ -47,8 +47,8 @@ internal data class ProgressRowsRequest(
 class EngineDayChange(val date: String, val before: String, val after: String, val reason: String)
 
 /**
- * A change saved into the plan (`AppliedAdaptation`): [kind] is "checkpoint_raise", "gap" or "manual"; [revision] the
- * plan's revision after it.
+ * A change saved into the plan (`AppliedAdaptation`): [kind] is "checkpoint_raise", "gap", "eased" or "manual";
+ * [revision] the plan's revision after it.
  */
 class EnginePlanChange(
     val key: String,

@@ -388,12 +388,19 @@ export function withCheckpoint(plan: TrainingPlan, cp: PlanCheckpoint): Training
   return { ...plan, checkpoints };
 }
 
+/** A plan that was only eased, without the raise as its reason: only the athlete's own `reason` stays. */
+export function withoutRaise(plan: TrainingPlan, reason: string | undefined): TrainingPlan {
+  const { replanReason: _raise, ...rest } = plan;
+  return reason ? plan : rest;
+}
+
 /**
  * Apply a raise: {@link replan} as of `opts.asOf` at the new VDOT, so the
  * sessions from the checkpoint day on are re-paced (and the season re-checked
  * against the guardrails) while every kept day keeps its paces; then record
- * the checkpoint, unless the saved plan could only be eased. Throws a `ReplanError` as {@link replan} does, and a
- * `RangeError` when `e` is not a raise.
+ * the checkpoint. When the saved plan could only be eased (`savedPlanEased`) the
+ * raise is still to come, and the plan does not name it. Throws a `ReplanError`
+ * as {@link replan} does, and a `RangeError` when `e` is not a raise.
  */
 export function applyCheckpoint(
   plan: TrainingPlan,
@@ -408,8 +415,7 @@ export function applyCheckpoint(
     reason: opts.reason ?? cp.reason,
     currentVdot: { vdot: cp.to, source: cp.source === 'unproven' ? 'profile' : cp.source },
   });
-  // Its days are only eased, at their old paces: the raise is still to come.
-  if (r.savedPlanEased) return { ...r, checkpoint: cp };
+  if (r.savedPlanEased) return { ...r, plan: withoutRaise(r.plan, opts.reason), checkpoint: cp };
   return { ...r, plan: withCheckpoint(r.plan, cp), checkpoint: cp };
 }
 

@@ -59,6 +59,10 @@ export async function syncCommand(opts: {
       success(
         `VDOT checkpoint: ${cp.checkpoint.reason} Plan re-paced from today (revision ${cp.revision}).`,
       );
+    } else if (cp?.eased) {
+      info(
+        `Your plan was made easier for now, to fit what you have been running. Your paces stay the same (revision ${cp.revision}).`,
+      );
     } else if (cp?.error) {
       warn(`VDOT checkpoint not applied: ${cp.error}`);
     } else if (cp && (cp.checkpoint.action === 'deload' || cp.checkpoint.deferredUntil)) {

@@ -285,6 +285,16 @@ export function easyInstead(
   return boundedSession(s, 'easy', Math.min(minutesOf(s), maxMin) * fraction, fraction, rationale);
 }
 
+/** {@link easyInstead} at `share`, no further than that share of `s`: easy running covers more than standing rests. */
+function easyWithin(s: WorkoutSuggestion, rationale: string, share: number): WorkoutSuggestion {
+  const easy = easyInstead(s, rationale, Number.POSITIVE_INFINITY, share);
+  const most = (s.targetDistanceM ?? 0) * share;
+  const far = easy.targetDistanceM ?? 0;
+  return most > 0 && far > most * 1.01
+    ? easyInstead(s, rationale, Number.POSITIVE_INFINITY, (share * most) / far)
+    : easy;
+}
+
 /** `s` at `fraction` of its duration and load (structure dropped); unchanged at 1. */
 function scaledSession(
   s: WorkoutSuggestion,
@@ -1365,7 +1375,6 @@ export function adaptForGap(
   // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
   const pre = preBreakKm(gap, opts, plan);
   const rtr = returnToRunPlan(gap.days, pre);
-  const plannedKm = new Map(plannedWeekLoads(plan).map((l) => [l.weekNumber, l.km]));
   reasons.push(
     `Return (DRF4 Table 9.2): ${rtr.phases
       .map(
@@ -1375,18 +1384,24 @@ export function adaptForGap(
       .join(', then ')}, easy running only.`,
   );
   const rebuiltDays = daysByDate(rebuilt);
+  // The share is of the rebuilt 7 days, not of the saved week: those are already lighter.
+  const kmOf7 = (first: string) =>
+    [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => {
+      const at = rebuiltDays.get(addDays(first, k));
+      return t + (at ? dayKm(at.day) : 0);
+    }, 0);
   for (let i = 0; i < rtr.returnDays; i++) {
     const date = addDays(back, i);
     const at = rebuiltDays.get(date);
     if (!at || !editable(date, at.day, asOf, ran)) continue;
     const frac = rtr.dailyLoadFractions[i] as number;
-    const weekKm = plannedKm.get(at.week.weekNumber) ?? 0;
+    const weekKm = kmOf7(addDays(asOf, Math.floor(daysBetween(asOf, date) / 7) * 7));
     const phase = rtr.phases.find((p) => i + 1 >= p.startDay && i + 1 < p.startDay + p.days);
     const allowed = phase ? phase.weeklyKm : frac * pre;
     const share = weekKm > 0 ? Math.min(1, allowed / weekKm) : 1;
     const why = `Day ${i + 1} of the return from ${gap.days} days off: easy running at ${Math.round(frac * 100)}% of your pre-break volume (DRF4 Table 9.2).`;
     edits.set(date, {
-      sessions: at.day.sessions.map((s) => easyInstead(s, why, Number.POSITIVE_INFINITY, share)),
+      sessions: at.day.sessions.map((s) => easyWithin(s, why, share)),
       reason: why,
     });
     dayReasons.set(date, why);
@@ -2231,6 +2246,7 @@ export const planEditKit = {
   stampRevision,
   guardCtx,
   boundedSession,
+  longRunAhead,
   easeHeldDays,
 };
 /** @internal Per-date session edits, with the reason for each. */

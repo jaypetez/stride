@@ -420,6 +420,14 @@ fun easyInstead(
     return boundedSession(s, WorkoutType.EASY, min(minutesOf(s), maxMin) * fraction, fraction, rationale)
 }
 
+/** [easyInstead] at [share], no further than that share of [s]: easy running covers more than standing rests. */
+private fun easyWithin(s: WorkoutSuggestion, rationale: String, share: Double): WorkoutSuggestion {
+    val easy = easyInstead(s, rationale, fraction = share)
+    val most = (s.targetDistanceM ?: 0.0) * share
+    val far = easy.targetDistanceM ?: 0.0
+    return if (most > 0 && far > most * 1.01) easyInstead(s, rationale, fraction = share * most / far) else easy
+}
+
 /** [s] at [fraction] of its duration and load (structure dropped); unchanged at 1. */
 internal fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s) || fraction >= 1) return s
@@ -785,7 +793,7 @@ private fun longestAheadSec(p: TrainingPlan, weekNumber: Int, asOf: String, ran:
 }
 
 /** Whether a run still ahead is over the long-run share of its week by itself. Mirrors disruptions.ts#longRunAhead. */
-private fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+internal fun longRunAhead(p: TrainingPlan, weekNumber: Int, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
     val total = p.weeks.find { it.weekNumber == weekNumber }?.let { weekDurationSec(it.days) } ?: 0.0
     return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION
 }
@@ -1186,24 +1194,28 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
     val pre = preBreakKm(gap, opts, plan)
     val rtr = returnToRunPlan(gap.days.toDouble(), pre)
-    val plannedKm = plannedWeekLoads(plan).associate { it.weekNumber to it.km }
     reasons += "Return (DRF4 Table 9.2): " +
         rtr.phases.joinToString(", then ") {
             "${it.days} days at ${jsRoundLong(it.loadFraction * PERCENT)}% (about ${toFixedString(it.weeklyKm, 0)} km/week)"
         } + ", easy running only."
     val rebuiltDays = daysByDate(rebuilt)
+
+    // The share is of the rebuilt 7 days, not of the saved week: those are already lighter.
+    fun kmOf7(first: String) = (0 until DAYS_PER_WEEK).fold(0.0) { t, k ->
+        t + (rebuiltDays[DateKeys.addDays(first, k)]?.let { dayKm(it.day) } ?: 0.0)
+    }
     for (i in 0 until rtr.returnDays) {
         val date = DateKeys.addDays(back, i)
         val at = rebuiltDays[date] ?: continue
         if (!editable(date, at.day, asOf, ran)) continue
         val frac = rtr.dailyLoadFractions[i]
-        val weekKm = plannedKm[at.week.weekNumber] ?: 0.0
+        val weekKm = kmOf7(DateKeys.addDays(asOf, DateKeys.daysBetween(asOf, date) / DAYS_PER_WEEK * DAYS_PER_WEEK))
         val phase = rtr.phases.find { i + 1 >= it.startDay && i + 1 < it.startDay + it.days }
         val allowed = phase?.weeklyKm ?: (frac * pre)
         val share = if (weekKm > 0) min(1.0, allowed / weekKm) else 1.0
         val why = "Day ${i + 1} of the return from ${gap.days} days off: easy running at ${jsRoundLong(frac * PERCENT)}% of your " +
             "pre-break volume (DRF4 Table 9.2)."
-        edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, Double.POSITIVE_INFINITY, share) }, why)
+        edits[date] = Edit(at.day.sessions.map { easyWithin(it, why, share) }, why)
         dayReasons[date] = why
     }
     for ((date, at) in rebuiltDays) {

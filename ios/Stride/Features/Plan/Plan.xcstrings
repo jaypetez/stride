@@ -575,6 +575,17 @@
         }
       }
     },
+    "Made easier for now · revision %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made easier for now · revision %lld, %@"
+          }
+        }
+      }
+    },
     "Marathon": {
       "extractionState": "manual",
       "localizations": {

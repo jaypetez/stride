@@ -29,10 +29,12 @@ import {
 } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  acceptedFindings,
   adaptForGap,
   buildAthletePlan,
   danielsPlanInputs,
   detectGap,
+  editPlan,
   type PlanHistoryRun,
   planDayDate,
   planSessions,
@@ -390,6 +392,204 @@ describe('replan guardrail: the first four weeks after missed training', () => {
       }
     }
     if (runner.startsWith('back for')) expect(breaks).toBeGreaterThan(20);
+  });
+});
+
+describe('replan guardrail: a re-plan never takes the running away', () => {
+  interface Runner {
+    distance: '5k' | '10k' | 'half' | 'marathon';
+    weeks: number;
+    km: number;
+    vdot: number;
+    runDaysPerWeek: number;
+    /** Days from the re-plan to the race. */
+    left: number;
+    /** The VDOT the re-plan is made at, above the plan's own. */
+    faster?: number;
+    /** Days without a run, and the days run since. */
+    off?: number;
+    back?: number;
+  }
+
+  /** The plan after "re-plan now" and, after a break, after the break; the saved one when it is refused. */
+  function after(r: Runner) {
+    const vdot = { vdot: r.vdot, source: 'race' as const };
+    const date = addDays(LIVED_FROM, r.weeks * 7 - 1);
+    const saved = buildAthletePlan(
+      danielsPlanInputs({
+        profile: PROFILE,
+        runs: livedHistory(r.km),
+        asOf: LIVED_FROM,
+        currentVdot: vdot,
+      }),
+      {
+        goal: {
+          distance: r.distance,
+          date,
+          preferences: { runDaysPerWeek: r.runDaysPerWeek, longRunDay: 7, units: 'km' },
+        },
+        startDate: LIVED_FROM,
+        weeks: r.weeks,
+        asOf: LIVED_FROM,
+        planId: 'p',
+      },
+    ).result.plan;
+    const asOf = addDays(date, -r.left);
+    const to = addDays(asOf, -(r.back ?? 0));
+    const from = addDays(to, -(r.off ?? 0));
+    const off = (d: string) => d >= from && d < to;
+    const lived = live(saved, r.km, asOf, 0);
+    const runs = lived.runs.filter((x) => !off(x.date));
+    const entries = lived.progress.entries.map(
+      (e): PlanProgressEntry =>
+        off(e.date)
+          ? { key: e.key, date: e.date, index: e.index, status: 'missed', source: 'matcher' }
+          : e,
+    );
+    const progress = { ...lived.progress, entries };
+    const currentVdot = { ...vdot, vdot: r.vdot + (r.faster ?? 0) };
+    const opts = { asOf, profile: PROFILE, runs, currentVdot };
+    const plans: TrainingPlan[] = [];
+    try {
+      plans.push(replan(saved, progress, opts).plan);
+    } catch (e) {
+      expect(e).toBeInstanceOf(ReplanError);
+      plans.push(saved);
+    }
+    if (r.off) {
+      const loads = runs.map((x) => ({ date: x.date, durationSec: 3600 }));
+      plans.push(
+        adaptForGap(saved, progress, detectGap(progress, loads, asOf), opts).plan ?? saved,
+      );
+    }
+    return { saved, asOf, date, plans };
+  }
+
+  /** Saving a plan checks it again: a finding about a run done may stay, one about a run ahead may not. */
+  function saves(
+    plan: TrainingPlan,
+    progress: PlanProgress,
+    runs: Array<{ date: string; distanceM: number }>,
+    asOf: string,
+    before?: TrainingPlan,
+  ) {
+    const recentRuns = runs
+      .filter((x) => x.date < asOf)
+      .map((x) => ({ date: x.date, distanceM: Math.round(x.distanceM) }));
+    return acceptedFindings(plan, progress, asOf, { recentRuns }, before) !== null;
+  }
+
+  it.each(['5k', '10k', 'half', 'marathon'] as const)(
+    'can be saved after a change, %s',
+    (distance) => {
+      const vdot = { vdot: 45, source: 'race' as const };
+      let changed = 0;
+      for (const km of [15, 25, 50]) {
+        for (const [was, now] of [
+          [3, 5],
+          [4, 6],
+          [5, 3],
+        ] as const) {
+          const date = addDays(LIVED_FROM, 8 * 7 - 1);
+          const saved = buildAthletePlan(
+            danielsPlanInputs({
+              profile: PROFILE,
+              runs: livedHistory(km),
+              asOf: LIVED_FROM,
+              currentVdot: vdot,
+            }),
+            {
+              goal: {
+                distance,
+                date,
+                preferences: { runDaysPerWeek: was, longRunDay: 7, units: 'km' },
+              },
+              startDate: LIVED_FROM,
+              weeks: 8,
+              asOf: LIVED_FROM,
+              planId: 'p',
+            },
+          ).result.plan;
+          for (let left = 14; left <= 34; left++) {
+            const asOf = addDays(date, -left);
+            const { runs, progress } = live(saved, km, asOf, 0);
+            const opts = { asOf, profile: PROFILE, runs, currentVdot: vdot };
+            const at = `${km} km, ${was} to ${now} days, ${left} days left`;
+            const edit = { kind: 'days', runDaysPerWeek: now } as const;
+            const { plan } = editPlan(saved, progress, edit, opts);
+            if (plan) {
+              changed++;
+              expect(saves(plan, progress, runs, asOf), at).toBe(true);
+            }
+            const again = replan(saved, progress, opts);
+            const before = again.savedPlanEased ? saved : undefined;
+            expect(saves(again.plan, progress, runs, asOf, before), at).toBe(true);
+          }
+        }
+      }
+      expect(changed).toBeGreaterThan(50);
+    },
+  );
+
+  /** The km from `asOf` to the day before the race, and the most days in a row without a run. */
+  function ahead(plan: TrainingPlan, asOf: string, race: string) {
+    const days = [...dayMap(plan)]
+      .filter(([d]) => d >= asOf && d < race)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, d]) => d.sessions.reduce((t, s) => t + (s.targetDistanceM ?? 0), 0) / 1000);
+    let [rest, longest] = [0, 0];
+    for (const km of days) {
+      rest = km > 0 ? 0 : rest + 1;
+      longest = Math.max(longest, rest);
+    }
+    return { km: days.reduce((a, b) => a + b, 0), rest: longest };
+  }
+
+  const marathon = { distance: 'marathon', weeks: 18 } as const;
+  const known: Runner[] = [
+    { ...marathon, km: 15, vdot: 56, runDaysPerWeek: 4, left: 74 },
+    { ...marathon, km: 15, vdot: 56, runDaysPerWeek: 4, left: 74, faster: 1 },
+    { ...marathon, km: 20, vdot: 50, runDaysPerWeek: 5, left: 88 },
+    { ...marathon, km: 20, vdot: 50, runDaysPerWeek: 5, left: 88, faster: 1 },
+    { ...marathon, km: 25, vdot: 50, runDaysPerWeek: 6, left: 102 },
+    { ...marathon, km: 25, vdot: 50, runDaysPerWeek: 6, left: 102, faster: 1 },
+    {
+      distance: '5k',
+      weeks: 16,
+      km: 90,
+      vdot: 36,
+      runDaysPerWeek: 6,
+      left: 63,
+      off: 28,
+      back: 1,
+    },
+  ];
+  it.each(known)('$distance, $km km, $left days left, $off days off, VDOT +$faster', (r) => {
+    const { saved, asOf, date, plans } = after(r);
+    for (const plan of plans) {
+      const now = ahead(plan, asOf, date);
+      expect(now.rest).toBeLessThan(7);
+      if (!r.off) expect(now.km).toBeGreaterThan(ahead(saved, asOf, date).km * 0.75);
+    }
+  });
+
+  it.each(['5k', '10k', 'half', 'marathon'] as const)('without a break, %s', (distance) => {
+    for (const km of [15, 25, 50]) {
+      for (const vdot of [41, 56]) {
+        for (const runDaysPerWeek of [4, 6]) {
+          for (const left of [24, 45, 74, 95]) {
+            for (const faster of [0, 1]) {
+              const r = { distance, weeks: 16, km, vdot, runDaysPerWeek, left, faster };
+              const { saved, asOf, date, plans } = after(r);
+              const now = ahead(plans[0] as TrainingPlan, asOf, date);
+              const at = JSON.stringify(r);
+              expect(now.rest, at).toBeLessThan(7);
+              expect(now.km, at).toBeGreaterThan(ahead(saved, asOf, date).km * 0.75);
+            }
+          }
+        }
+      }
+    }
   });
 });
 

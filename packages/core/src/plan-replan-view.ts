@@ -22,6 +22,7 @@ import {
   evaluateCheckpoint,
   readinessFlags,
   withCheckpoint,
+  withoutRaise,
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
@@ -58,7 +59,8 @@ export interface ReplanView {
     repairs: GuardrailViolation[];
     /**
      * PLAN-032: the VDOT checkpoint evaluated with the re-plan. A `raise` was
-     * applied (and recorded in `plan.checkpoints`); otherwise the rest was
+     * applied (and recorded in `plan.checkpoints`) unless `savedPlanEased`;
+     * otherwise the rest was
      * rebuilt at the plan's own training VDOT.
      */
     checkpoint: CheckpointEvaluation;
@@ -133,7 +135,8 @@ function runReplan(
         experienceLevel: state.profile.experienceLevel,
       },
     });
-    const plan = cp && !r.savedPlanEased ? withCheckpoint(r.plan, cp) : r.plan;
+    let plan = r.plan;
+    if (cp) plan = r.savedPlanEased ? withoutRaise(plan, reason) : withCheckpoint(plan, cp);
     return {
       progress: r.progress,
       view: {
@@ -145,7 +148,7 @@ function runReplan(
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
           ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
-          ...(r.plan.replanReason ? { reason: r.plan.replanReason } : {}),
+          ...(plan.replanReason ? { reason: plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           vdot: r.inputs.vdot,
@@ -266,7 +269,12 @@ export interface PlanCheckpointRun {
   checkpoint: CheckpointEvaluation;
   /** True when a raise was applied and the re-planned plan saved. */
   applied: boolean;
-  /** The saved plan's revision after an applied raise. */
+  /**
+   * True when the plan was only made easier for now, at its old paces, and
+   * saved like that: the raise is still to come.
+   */
+  eased?: true;
+  /** The saved plan's revision after an applied raise or an easing. */
   revision?: number;
   /** Why an evaluated raise could not be applied (the re-plan was refused). */
   error?: string;
@@ -294,7 +302,10 @@ export async function checkpointStoredPlan(
     { plan: out.view.plan, progress: out.progress },
     { plan: state.plan, progress: state.stored },
   );
-  return { checkpoint, applied: true, revision: out.view.replan.revision };
+  const { revision, savedPlanEased } = out.view.replan;
+  return savedPlanEased
+    ? { checkpoint, applied: false, eased: true, revision }
+    : { checkpoint, applied: true, revision };
 }
 
 /**
