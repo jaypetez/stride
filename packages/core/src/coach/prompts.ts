@@ -194,7 +194,7 @@ export function buildNextPrompt(
     ...(easedBecause
       ? [
           '',
-          `The athlete's note reports an illness, so code has limited today: ${easedBecause} Give that as the reason for the session. Do not suggest anything harder or longer, for today or to make up for it later.`,
+          `The athlete's note reports an illness, so code has limited today: ${easedBecause} Give that as the reason for the session. Do not suggest anything harder or longer, for today or to make up for it later. Answer in English, do not name harder sessions and do not say when they are possible again.`,
         ]
       : []),
     '',

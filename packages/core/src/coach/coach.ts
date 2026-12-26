@@ -11,6 +11,7 @@ import type {
   RaceGoal,
   RedFlag,
   TrainingPlan,
+  WorkoutSuggestion,
 } from '@stride/schemas';
 import { LlmPlanProposal } from '@stride/schemas';
 import { DEFAULT_MODELS, type ModelConfig } from '../config';
@@ -43,6 +44,8 @@ import {
   repairPlan,
   validatePlan,
 } from './guardrail';
+import { keepsToLimit, type TrainingLimit } from './hold-check';
+import type { LimitPaces } from './hold-length';
 import { checkReplyNumbers } from './number-check';
 import { formatDanielsPlanFacts, planVdot } from './plan-facts';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './plan-inputs';
@@ -266,6 +269,15 @@ export async function analyzeWorkout(params: {
   };
 }
 
+/** What an eased run leaves room for: its own length, at no more than its own pace. */
+function easyLimit(run: WorkoutSuggestion): { limit: TrainingLimit; paces: LimitPaces | null } {
+  const pace = run.targetPaceSecPerKm;
+  return {
+    limit: { maxMin: Math.round((run.targetDurationSec ?? 0) / 60) },
+    paces: pace ? { unit: '/km', paces: [{ zone: 'E', pace: formatPace(pace) }] } : null,
+  };
+}
+
 /** Suggest the next workout: deterministic prescription + coaching rationale. */
 export async function suggestNextWorkout(params: {
   context: CoachContext;
@@ -330,7 +342,17 @@ export async function suggestNextWorkout(params: {
         ill ? { today_reasons: [HEAD_COLD_REASON] } : {},
         contextCheckFacts(context),
       );
-      suggestion.rationale = checkedProse(res, facts, 'next') ?? suggestion.rationale;
+      const text = checkedProse(res, facts, 'next');
+      // #1195: an illness limits the words too, not only the session.
+      const { limit, paces } = easyLimit(suggestion);
+      if (text !== null && (!ill || keepsToLimit(res.text, limit, paces))) {
+        suggestion.rationale = text;
+      } else if (text !== null) {
+        log.debug('LLM text replaced: it may go beyond the limit on an ill day', {
+          path: 'next',
+          maxMin: limit.maxMin,
+        });
+      }
     } catch (err) {
       logLlmFailure('LLM next-workout rationale failed; using deterministic rationale', err);
     }

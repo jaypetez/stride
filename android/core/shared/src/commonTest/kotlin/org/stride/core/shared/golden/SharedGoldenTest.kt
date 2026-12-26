@@ -23,14 +23,18 @@ import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.shared.coach.AllowedFacts
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.HoldSamples
 import org.stride.core.shared.coach.PLAN_TODAY
+import org.stride.core.shared.coach.PaceFacts
 import org.stride.core.shared.coach.Samples
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.TrendInputs
 import org.stride.core.shared.coach.buildActivityFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.coach.checkReplyNumbers
 import org.stride.core.shared.coach.coachUserPrompt
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.coach.unverifiedNumbers
 import org.stride.core.shared.demo.DemoActivity
 import org.stride.core.shared.demo.DemoDataGenerator
@@ -304,6 +308,55 @@ class SharedGoldenTest {
                     unverifiedCase("a week label is not a pointer", "Week 5 has 48 km; next week 9 is a lot.", plan),
                     unverifiedCase("reps, step text and rep distances", "Do 5 × 2 min with 1 min jogs, not 6 reps or the 800s.", plan),
                     unverifiedCase("periods that are no window", "Rest for 7 days after the last 9 weeks, not the past 14 days.", trend)
+                )
+            )
+        )
+    }
+
+    private fun holdCase(name: String, limit: TrainingLimit, paces: PaceFacts?, replies: List<String>): JsonObject = case(
+        name,
+        "keepsToLimit",
+        buildJsonObject {
+            put("maxMin", limit.maxMin)
+            put("paces", paces?.let { json.encodeToJsonElement(PaceFacts.serializer(), it) } ?: JsonNull)
+            put("replies", JsonArray(replies.map(::JsonPrimitive)))
+        },
+        JsonArray(replies.map { JsonPrimitive(keepsToLimit(it, limit, paces)) })
+    )
+
+    @Test
+    fun coachHoldCheckGolden() {
+        val easy = with(HoldSamples) { easyAllowed + easyAllowedLength + easyBlockedHarder + easyBlockedLonger }
+        val rest = HoldSamples.restAllowed + HoldSamples.restBlocked
+        checkKotlinGolden(
+            "coach-hold-check.json",
+            doc(
+                "Whether each reply keeps to the day's limit (keepsToLimit): maxMin is the longest run in minutes, 0 for a rest " +
+                    "day; without the easy pace no pace or distance passes. Output: one verdict per reply, true when it may be shown.",
+                listOf(
+                    holdCase("a rest day", TrainingLimit.REST, HoldSamples.paces, rest),
+                    holdCase("an easy day", TrainingLimit.EASY, HoldSamples.paces, easy),
+                    holdCase("easy-day sentences on a rest day", TrainingLimit.REST, HoldSamples.paces, easy),
+                    holdCase("rest-day sentences on an easy day", TrainingLimit.EASY, HoldSamples.paces, rest),
+                    holdCase("no easy pace", TrainingLimit.EASY, null, easy),
+                    holdCase("a shorter limit", TrainingLimit(30), HoldSamples.paces, easy),
+                    holdCase(
+                        "paces per mile",
+                        TrainingLimit.EASY,
+                        HoldSamples.milePaces,
+                        easy + "Run 4.6 miles easy today." + "Run 4.8 miles easy today."
+                    ),
+                    holdCase(
+                        "whole replies",
+                        TrainingLimit.EASY,
+                        HoldSamples.paces,
+                        listOf(
+                            "Your fitness is 52.4. Keep it easy today.",
+                            "Your fitness is 52.4. Do your intervals today.",
+                            "- Keep it easy.\n- You could add strides.",
+                            ""
+                        )
+                    )
                 )
             )
         )
