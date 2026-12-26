@@ -225,6 +225,16 @@ class HoldCheckTest {
         assertFalse(keepsToLimit("Keep it easy at 5:40 /km.", TrainingLimit.REST, paces))
     }
 
+    /** A pace is only compared with the easy one when it is a clock time. */
+    @Test
+    fun aPaceInMinutesOrASpeedIsUnclear() = blocked(
+        TrainingLimit.EASY,
+        "Run easy today at 4 min/km.",
+        "Run easy today at 4/km.",
+        "Run easy for 30 minutes at 15 km per hour.",
+        "Easy today, 90 minutes a mile out and back."
+    )
+
     /** The prompt's own words are among the allowed ones, and sentences are judged alone: a longer reply never heals. */
     @Test
     fun aReplyFailsForGood() {

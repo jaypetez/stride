@@ -470,6 +470,8 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
  * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest and PlanModelsGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * The check cases of `coach-facts.json` and `coach-number-check.json` do have a TypeScript twin, which only replays them
+ * (`packages/core/test/number-check.test.ts`, #1144); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([

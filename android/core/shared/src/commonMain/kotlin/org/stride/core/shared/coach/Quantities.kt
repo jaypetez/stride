@@ -26,8 +26,22 @@ internal enum class QuantityKind {
     WEEKS,
     MONTHS,
     YEARS,
-    MILLISECONDS
+    MILLISECONDS,
+
+    /** Points out of 100, "55/100": only a bare score is one, never a time or a distance. */
+    SCORE,
+
+    /** Minutes a kilometre, a mile or a 400 m lap: "5 min/km" is not a run of five minutes. */
+    PACE_PER_KM,
+    PACE_PER_MI,
+    PACE_PER_LAP,
+
+    /** "12 km/h". No fact is a speed, so it never matches one. */
+    SPEED
 }
+
+/** The kinds that are a pace. */
+internal val PACES = setOf(QuantityKind.PACE_PER_KM, QuantityKind.PACE_PER_MI, QuantityKind.PACE_PER_LAP)
 
 /** A unit: its kind and how many base units (metres, minutes, …) it is. */
 internal data class QuantityUnit(val kind: QuantityKind, val factor: Double = 1.0)
@@ -42,10 +56,15 @@ internal val MILES = QuantityUnit(QuantityKind.MILES)
 internal val HOURS = QuantityUnit(QuantityKind.MINUTES, MINUTES_PER_HOUR)
 internal val MINUTES = QuantityUnit(QuantityKind.MINUTES)
 internal val SECONDS = QuantityUnit(QuantityKind.MINUTES, 1 / SECONDS_PER_MINUTE)
+internal val SEC_PER_KM = QuantityUnit(QuantityKind.PACE_PER_KM, 1 / SECONDS_PER_MINUTE)
+internal val SEC_PER_MI = QuantityUnit(QuantityKind.PACE_PER_MI, 1 / SECONDS_PER_MINUTE)
 internal val PERCENT = QuantityUnit(QuantityKind.PERCENT)
+private val SCORE = QuantityUnit(QuantityKind.SCORE)
 
 /** The words each unit is written with, as regex alternatives. */
 private val UNIT_WORDS: List<Pair<String, QuantityUnit>> = listOf(
+    // Before the distances: the first alternative that fits is taken.
+    "kph|mph|(?:km|kilomet(?:re|er)s?|mi|miles?)(?:\\s?/\\s?|\\s(?:per|an)\\s)(?:h|hr|hour)" to QuantityUnit(QuantityKind.SPEED),
     "km|kms|k|kilomet(?:re|er)s?" to KILOMETRES,
     "mi|miles?" to MILES,
     "m|met(?:re|er)s?" to METRES,
@@ -73,6 +92,21 @@ private const val FILLERS =
 private val UNIT_AFTER = Regex(
     "(?i)^(?:st|nd|rd|th)?[\\s-]?(?:(?:$FILLERS)[\\s-]){0,2}(${UNIT_WORDS.joinToString("|") { it.first }})(?![A-Za-z])"
 )
+
+/** The scale of a score: "55/100", "55 out of 100". */
+private val SCALE_AFTER = Regex("""(?i)^\s?(?:/|out\sof)\s?100(?!\d|[.,]\d)""")
+
+private const val KM_WORD = "km|kms|kilomet(?:re|er)s?"
+private const val MILE_WORD = "mi|miles?"
+
+/** What makes minutes a pace: "5 min/km", "5 minutes per mile", "90 s a lap", "5-minute kilometres". */
+private val PACE_AFTER = Regex(
+    "(?i)^(?:\\s?(?:/|per\\s|an?\\s|(?:for\\s)?(?:each|every)\\s)\\s?" +
+        "(?:($KM_WORD)|($MILE_WORD)|lap|400\\s?m(?:et(?:re|er)s?)?)|[\\s-](?:($KM_WORD)|($MILE_WORD)))(?![A-Za-z])"
+)
+
+/** The distance after a bare number: "5/km", "5 per km" is five minutes. */
+private val BARE_PACE = Regex("""(?i)^\s?(?:/|per\s)""")
 
 private val ONES = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 private val TEENS = listOf(
@@ -141,6 +175,9 @@ internal data class Quantity(
     val isLooseWord: Boolean
         get() = isWord && if (unit == null) value < LOOSE_WORD_BELOW else value == 1.0 && unit.kind in COUNTED
 
+    /** The seconds of a pace, or null when this is none. A pace is compared to the second, never rounded. */
+    val paceSeconds: Double? get() = unit?.takeIf { it.kind in PACES }?.let { abs(value) * it.factor * SECONDS_PER_MINUTE }
+
     /** The same quantity as [fact], at the precision this one is written with. */
     fun restates(fact: Quantity): Boolean {
         val written = HALF * 10.0.pow(-decimals) + EPSILON
@@ -148,11 +185,15 @@ internal data class Quantity(
         return when {
             unit == null -> near(value, fact.value, written)
 
-            to == null -> false
+            // A score out of 100 is a bare score in the facts.
+            to == null -> unit.kind == QuantityKind.SCORE && near(value, fact.value, written)
 
             unit.kind == QuantityKind.PERCENT && to.kind == QuantityKind.RATIO -> near(value, fact.value * HUNDRED, written)
 
-            unit.kind != to.kind -> false
+            // "5 seconds faster" restates a change of 5 seconds per km.
+            unit.kind != to.kind && !(unit.kind == QuantityKind.MINUTES && to.kind in PACES) -> false
+
+            unit.kind in PACES -> samePace(paceSeconds ?: 0.0, fact.paceSeconds ?: 0.0)
 
             unit.factor == to.factor -> near(value, fact.value, written)
 
@@ -169,6 +210,13 @@ internal data class Quantity(
         val COUNTED = setOf(QuantityKind.DAYS, QuantityKind.WEEKS, QuantityKind.RUNS, QuantityKind.REPS)
     }
 }
+
+/** True when two paces are the same to the second. */
+internal fun samePace(a: Double, b: Double): Boolean = abs(a - b) <= HALF + EPSILON
+
+/** "4:38" or "1:02:03" in seconds. */
+internal fun clockSeconds(clock: String): Double =
+    clock.split(':').fold(0.0) { sum, part -> sum * SECONDS_PER_MINUTE + part.toInt() }
 
 /** A quantity still being read: where its number and its unit end. */
 private class Found(val start: Int, val numberEnd: Int, val end: Int, val quantity: Quantity)
@@ -211,19 +259,35 @@ private fun findQuantity(text: String, m: MatchResult): Found {
 
         else -> false
     }
+    val unitEnd = numberEnd + (after?.value?.length ?: 0)
+    val rate = rateAfter(text.substring(unitEnd), unit, bare = after == null)
     return Found(
         start = m.range.first,
         numberEnd = numberEnd,
-        end = numberEnd + (after?.value?.length ?: 0),
+        end = unitEnd + (rate?.first ?: 0),
         quantity = Quantity(
             text = m.value,
             value = value,
             decimals = cleaned.substringAfter('.', "").length,
-            unit = unit,
+            unit = rate?.second ?: unit,
             isWord = digits.isEmpty(),
             isWindow = isWindow
         )
     )
+}
+
+/** The scale or the pace distance [rest] starts with: its length and what it makes of [unit]; null when it has neither. */
+private fun rateAfter(rest: String, unit: QuantityUnit?, bare: Boolean): Pair<Int, QuantityUnit>? {
+    if (bare) SCALE_AFTER.find(rest)?.let { return it.value.length to SCORE }
+    val mayBePace = unit?.kind == QuantityKind.MINUTES || (bare && BARE_PACE.containsMatchIn(rest))
+    val pace = (if (mayBePace) PACE_AFTER.find(rest) else null) ?: return null
+    val (km, mile, km2, mile2) = pace.destructured
+    val kind = when {
+        km.isNotEmpty() || km2.isNotEmpty() -> QuantityKind.PACE_PER_KM
+        mile.isNotEmpty() || mile2.isNotEmpty() -> QuantityKind.PACE_PER_MI
+        else -> QuantityKind.PACE_PER_LAP
+    }
+    return pace.value.length to QuantityUnit(kind, unit?.factor ?: 1.0)
 }
 
 /** "1 hour 20 minutes", "1h20" and "5 min 30 s" as one time; null when [a] and [b] are not one. */
@@ -231,7 +295,9 @@ private fun compoundTime(text: String, a: Found, b: Found): Found? {
     val gap = text.substring(a.end, b.start)
     val big = a.quantity.unit
     val small = b.quantity.unit ?: MINUTES.takeIf { gap.isEmpty() && big == HOURS }
-    val isTime = big?.kind == QuantityKind.MINUTES && small?.kind == QuantityKind.MINUTES && small.factor < big.factor
+    // "5 min 30 s per km" is one pace.
+    val isTime = big?.kind == QuantityKind.MINUTES && small != null && small.factor < big.factor &&
+        (small.kind == QuantityKind.MINUTES || small.kind in PACES)
     if (!isTime || !(gap.isBlank() || AND.matches(gap))) return null
     val q = Quantity(
         text = text.substring(a.start, b.end).trim(),
@@ -256,6 +322,8 @@ internal fun quantitiesIn(text: String): List<Quantity> {
     val out = mutableListOf<Found>()
     // Right to left, so a range's first number finds the unit of the second.
     for (found in NUMBER.findAll(text).map { findQuantity(text, it) }.toList().asReversed()) {
+        // The 100 of "55/100" and the 400 of "/400 m" belong to the number before them.
+        while (out.isNotEmpty() && out.last().start < found.end) out.removeAt(out.lastIndex)
         val next = out.lastOrNull()
         val time = next?.let { compoundTime(text, found, it) }
         when {
