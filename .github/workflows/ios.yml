@@ -372,6 +372,17 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           ./settle-simulator.sh "$SIMULATOR"
+          # What the Mac is busy with, twice a minute, printed when the tests end: a query that
+          # times out here is a stalled simulator (#1170), and this says what stalled it.
+          load_log="$RUNNER_TEMP/load.txt"
+          while sleep 27; do
+            usage=$(top -l 2 -n 0 -s 1 | grep -E '^(CPU usage|PhysMem)' | tail -2 | tr '\n' ' ')
+            busiest=$(ps -Arc -o pcpu= -o comm= | awk 'NR <= 8 { printf "%s; ", $0 }')
+            biggest=$(ps -Amc -o rss= -o comm= | awk 'NR <= 4 { mb = int($1 / 1024); $1 = ""; printf "%d MB%s; ", mb, $0 }')
+            echo "$(date -u +%H:%M:%S) $usage| swap $(sysctl -n vm.swapusage) | $busiest| $biggest"
+          done > "$load_log" 2>&1 &
+          sampler=$!
+          trap 'kill "$sampler" || true; echo "::group::What the Mac was busy with"; cat "$load_log"; echo "::endgroup::"' EXIT
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
             -destination "platform=iOS Simulator,name=$SIMULATOR" \
