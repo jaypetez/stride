@@ -6,10 +6,12 @@ import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.COMPLETED_MIN_RATIO
 import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
 import org.stride.core.science.plan.ILLNESS_SYSTEMIC_EASY_MAX_MIN
 import org.stride.core.science.plan.READINESS_EASY_MAX_MIN
@@ -221,12 +223,27 @@ fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAd
 }
 
 /**
- * The sessions of [plan] that were run, by key, for the rules of a check-in. A run cut short counts, but not on a race: a
- * warm-up jog can match one in part, and the race is then still ahead.
+ * Whether the run matched by this entry was [planned], for the rules of a check-in. [planned] is the saved plan's session: a
+ * held race has lost its targets. A run cut short counts. A race matched in part counts only when its distance was covered,
+ * or its time when it has no distance: then the effort was low or not measured, and the race is over. Less than that is a
+ * warm-up, and the race is still ahead.
  */
+internal fun PlanProgressEntry.ran(planned: WorkoutSuggestion?): Boolean = when {
+    status == PlanSessionStatus.COMPLETED -> true
+    status != PlanSessionStatus.PARTIAL -> false
+    planned?.type != WorkoutType.RACE -> true
+    else -> {
+        val metres = planned.targetDistanceM?.takeIf { it > 0 }
+        val target = metres ?: planned.targetDurationSec?.takeIf { it > 0 }
+        val actual = if (metres != null) actualDistanceM else actualDurationSec
+        target != null && actual != null && actual / target >= COMPLETED_MIN_RATIO
+    }
+}
+
+/** The sessions of the saved [plan] that were run ([ran]), by key. */
 fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> {
-    val entries = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
-    val races = planSessions(plan).filter { it.session.type == WorkoutType.RACE }.map { it.key }.toSet()
-    return entries.filter { it.status == PlanSessionStatus.COMPLETED || (it.status == PlanSessionStatus.PARTIAL && it.key !in races) }
+    val sessions = planSessions(plan).associate { it.key to it.session }
+    return progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+        .filter { it.ran(sessions[it.key]) }
         .mapTo(mutableSetOf()) { it.key }
 }

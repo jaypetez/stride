@@ -322,27 +322,27 @@ class CheckInSurfacesTest {
             assertIs<MarkResult.Marked>(progress.mark("$date.0", PlanProgressAction.DONE))
         }
 
-        /** A sync brings an easy 10 km on the morning of the half marathon: it matches the race in part. */
-        suspend fun syncAWarmUp() {
-            val warmUp = Activity(
-                id = WARM_UP_ID,
-                name = "Warm-up",
+        /** A sync brings an easy run without heart rate on the day of the half marathon: it matches the race in part. */
+        suspend fun syncARun(metres: Double) {
+            val run = Activity(
+                id = RACE_DAY_RUN_ID,
+                name = "Morning run",
                 sport = SportType.RUN,
-                startEpochSec = fx.clock.instant.epochSecond - 4_500,
+                startEpochSec = fx.clock.instant.epochSecond - RACE_DAY_LEAD_SEC,
                 timeZone = null,
-                durationSec = 3_600.0,
-                movingTimeSec = 3_600.0,
-                distanceM = 10_000.0,
+                durationSec = metres * EASY_SEC_PER_M,
+                movingTimeSec = metres * EASY_SEC_PER_M,
+                distanceM = metres,
                 elevationGainM = null,
                 avgHr = null,
                 maxHr = null,
-                avgSpeedMps = 10_000.0 / 3_600.0,
+                avgSpeedMps = 1 / EASY_SEC_PER_M,
                 maxSpeedMps = null,
                 avgCadenceSpm = null,
                 calories = null,
                 source = DataSource.GARMIN
             )
-            fx.holder.db.activityDao().upsert(listOf(warmUp.toEntity(fx.clock.zone())))
+            fx.holder.db.activityDao().upsert(listOf(run.toEntity(fx.clock.zone())))
             fx.recomputer.recompute(null, null)
             progress.refresh()
             val entry = assertNotNull(progress.progress.first()).entries.single { it.date == date }
@@ -706,9 +706,27 @@ class CheckInSurfacesTest {
         )
         for ((name, answer) in answers) {
             val app = openOn(low = false) { _, race -> race }
-            app.syncAWarmUp()
+            app.syncARun(metres = 10_000.0)
             answer(app)
             App(app.fx).assertNoRacing("$name after a warm-up")
+        }
+    }
+
+    /** The whole race at a low effort also matches only in part: with sore legs or a fever after it, it stays a race run. */
+    @Test
+    fun aRaceFinishedAtALowEffortIsOver() = runTest(main.testDispatcher, timeout = EIGHT_SEASONS) {
+        val pain = pains.first()
+        val answers = mapOf<String, suspend (App) -> Unit>(
+            "a fever" to { it.today.checkIn(CheckInSymptom.SYSTEMIC) },
+            "pain" to { it.today.checkInPain(pain.report) }
+        )
+        for ((name, answer) in answers) {
+            val app = openOn(low = false) { _, race -> race }
+            app.syncARun(metres = 21_097.5)
+            answer(app)
+            val now = App(app.fx)
+            assertEquals(TodayAnswerKind.DONE, now.today.current().answer.kind, name)
+            now.assertAlreadyRunOutside("$name after the race")
         }
     }
 
@@ -823,7 +841,11 @@ class CheckInSurfacesTest {
         /** Each case loads its own season, and eight of them take close to runTest's own minute on CI. */
         val EIGHT_SEASONS = 4.minutes
         const val PLAN_WEEKS = 13L
-        const val WARM_UP_ID = 9_100_001L
+        const val RACE_DAY_RUN_ID = 9_100_001L
+        const val EASY_SEC_PER_M = 0.36
+
+        /** Between the start of that run and the time the day is looked at: still the same morning. */
+        const val RACE_DAY_LEAD_SEC = 6 * 3_600
 
         /** Long enough that 45 minutes, and three quarters of it, are both shorter. */
         const val LONG_MIN = 62

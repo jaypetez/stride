@@ -114,12 +114,14 @@ class TodayCheckInTest {
     }
 
     /** The demo plan's race day: the race stays in the plan, and no surface offers it while a check-in holds. */
-    private fun raceDay(symptom: CheckInSymptom?, run: String? = null): TodaySession {
+    private fun raceDay(symptom: CheckInSymptom?, run: String? = null, share: Double = 0.45): TodaySession {
         val race = planSessions(SyncRecomputeGolden.plan).first { it.session.type == WorkoutType.RACE }
         val request = TodayGolden.request()
         val done = request.progress.first {
             it.date == request.today
-        }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index, status = run.orEmpty())
+        }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index, status = run.orEmpty()).let {
+            if (run == "partial") it.copy(actualDistanceM = assertNotNull(race.session.targetDistanceM) * share) else it
+        }
         return TodaySession(
             request.copy(
                 today = race.date,
@@ -182,6 +184,30 @@ class TodayCheckInTest {
         assertTrue(plan.alreadyRun)
         assertNull(plan.noRace)
         assertEquals(raceDay(null).screen(imperial = false).plan?.sessions, plan.sessions)
+    }
+
+    /** A race run at a low effort, or without heart rate, only matches in part: over its whole distance it is a race run. */
+    @Test
+    fun aRaceFinishedAtALowEffortIsARaceRun() {
+        for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
+            val held = raceDay(symptom, run = "partial", share = 1.0)
+            val plan = assertNotNull(held.screen(imperial = false).plan)
+            assertTrue(plan.alreadyRun, "$symptom")
+            assertNull(plan.noRace, "$symptom")
+            assertEquals("Already run today: Race.", held.widget(imperial = false).answer, "$symptom")
+            assertTrue(held.morningReport(imperial = false).body.endsWith("Already run today: Race."), "$symptom")
+            assertRaceHeld(raceDay(symptom, run = "partial", share = 0.79), "$symptom, not finished")
+        }
+    }
+
+    /** Without a distance the race's time decides, as long as the saved plan is asked: a held race has none. */
+    @Test
+    fun aRaceWithoutADistanceGoesByItsTime() {
+        val race = workout(WorkoutType.RACE, minutes = 60)
+        val entry = assertNotNull(raceDay(null, run = "partial").planProgress()).entries.first { it.status == PlanSessionStatus.PARTIAL }
+        assertTrue(entry.copy(actualDurationSec = 48 * 60.0).ran(race))
+        assertEquals(false, entry.copy(actualDurationSec = 47 * 60.0).ran(race))
+        assertEquals(false, entry.ran(race.copy(targetDurationSec = null)))
     }
 
     @Test

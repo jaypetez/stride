@@ -158,13 +158,13 @@ struct TodayCheckInTests {
         #expect(morning.body.hasSuffix(widget.answer))
     }
 
-    /// A warm-up jog on race morning that matches the race in part: it is not the race.
-    private static func warmUp(on day: String, _ fixture: TodayFixture.Synced) throws {
+    /// A run on race day that matches the race only in part: too short, or at a low effort.
+    private static func partialRun(of metres: Double, on day: String, _ fixture: TodayFixture.Synced) throws {
         let plan = try #require(try fixture.store.savedPlan())
         let stored = try fixture.store.planProgress(planId: plan.planId)
         let row = ProgressRow(
             planId: plan.planId, sessionKey: "\(day).0", date: day, sessionIndex: 0, status: "partial",
-            activityId: nil, actualDistanceM: 9_500, actualDurationSec: 3_600, actualPaceSecPerKm: 379,
+            activityId: nil, actualDistanceM: metres, actualDurationSec: 3_600, actualPaceSecPerKm: 379,
             matchedAt: nil, overridden: false)
         let entries = stored.entries.filter { $0.sessionKey != row.sessionKey } + [row]
         try fixture.store.replacePlanProgress(
@@ -180,7 +180,8 @@ struct TodayCheckInTests {
         let before = try #require(try loader.load().plan)
         #expect(before.sessions.contains { $0.hasPrefix("Race") }, "it is race day")
         #expect(before.noRace == nil)
-        try Self.warmUp(on: loader.clock.today, fixture)
+        // A warm-up jog is not the race.
+        try Self.partialRun(of: 9_500, on: loader.clock.today, fixture)
 
         try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
         let report = try loader.load()
@@ -198,6 +199,13 @@ struct TodayCheckInTests {
         #expect(widget.answer == "Today is a rest day. \(noRace)")
         let morning = try loader.morningReport().body
         #expect(morning.hasSuffix("Today: rest day. \(noRace)"))
+
+        // The whole distance is, however easy it was.
+        try Self.partialRun(of: 21_097.5, on: loader.clock.today, fixture)
+        let finished = try #require(try loader.load().plan)
+        #expect(finished.alreadyRun)
+        #expect(finished.noRace == nil)
+        #expect(try loader.widget().answer == "Already run today: Race.")
     }
 
     @Test("A held day shows no readiness, and the morning report names none")
