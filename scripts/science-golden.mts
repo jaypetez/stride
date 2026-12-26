@@ -6500,12 +6500,32 @@ function matchingFile(): GoldenFile {
     targetDurationSec: 3000,
   };
   const raceDay = planSessions(matchingPlan({ 7: [race10k] }));
-  for (const [name, km] of [
-    ['race finished at an easy heart rate: completed', 10],
-    ['race cut short: partial', 6],
+  // A 4:30 marathon stopped at 30 km after 3:45: most of the time, not the distance.
+  const marathonDay = planSessions(
+    matchingPlan({
+      7: [{ ...makeSession('race', 270, 3.6), targetDistanceM: 42_195, targetDurationSec: 16_200 }],
+    }),
+  );
+  const dropOut = matchingRun('a', '2026-07-12T09:00:00', 30);
+  for (const [name, activity, sessions] of [
+    [
+      'race finished at an easy heart rate: completed',
+      matchingRun('a', '2026-07-12T09:00:00', 10),
+      raceDay,
+    ],
+    ['race cut short: partial', matchingRun('a', '2026-07-12T09:00:00', 6), raceDay],
+    [
+      'marathon stopped at 30 km, 83% of its time: partial',
+      { ...dropOut, movingTime: 13_500, elapsedTime: 13_500, averageSpeed: 30_000 / 13_500 },
+      marathonDay,
+    ],
+    [
+      'an easy run the day before the race: partial',
+      matchingRun('a', '2026-07-11T09:00:00', 8),
+      raceDay,
+    ],
   ] as const) {
-    const activity = matchingRun('a', '2026-07-12T09:00:00', km);
-    run(cases, name, 'matchActivityToSession', { activity, sessions: raceDay, profile }, (i) =>
+    run(cases, name, 'matchActivityToSession', { activity, sessions, profile }, (i) =>
       matchActivityToSession(i.activity, i.sessions, i.profile),
     );
   }
@@ -6606,7 +6626,7 @@ function matchingFile(): GoldenFile {
       'activityIntensityLevel: intensityLevelOf(activityZoneSeconds(activity, profile)) (zones.json).',
       'coverageRatio: max of distance / targetDistanceM and duration / targetDurationSec over the targets that are > 0; 1 when neither is.',
       'planSessions: every dated, non-rest session, key = "<date>.<index within the day>", sorted by date then index.',
-      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
+      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial; a race needs no level when the activity is on its date and its distance >= 0.8 x targetDistanceM. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
       'Pairs are taken greedily in order: day gap, |1 - coverage|, |planned level - actual level|, session date, session index, activity startDate, activity id; each session and activity at most once. Activities are deduplicated by id (the last copy wins).',
       'matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, and not released by a skipped/unlink override is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).',
       'summarizeProgress: counts per status over the entries of this plan; pending = sessions - decided; adherencePct = round(100 * (completed + 0.5 * partial) / decided), null when nothing is decided.',

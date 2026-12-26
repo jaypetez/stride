@@ -805,7 +805,8 @@ Rosenblat et al. 2025.
 - **What you ran.** [`matchPlan`](../../packages/core/src/coach/matching.ts)
   matches runs to planned sessions on the same day or one day either side. A
   session is `completed` at 80% of its planned distance or time at its
-  planned intensity or harder, `partial` from 40%, and `missed` when its day
+  planned intensity or harder (a race at 80% of its distance on the day,
+  whatever the intensity), `partial` from 40%, and `missed` when its day
   ends with no match.
 - **Re-planning.** [`replan`](../../packages/core/src/coach/replan.ts)
   (`stride plan --replan`, `POST /plan/replan`) rebuilds the rest of the

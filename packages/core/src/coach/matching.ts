@@ -261,9 +261,14 @@ function pairActivity(facts: ActivityFacts, planned: PlannedSession): SessionMat
   const ratio = coverageRatio(planned.session, facts.distanceM, facts.durationSec);
   if (ratio < PARTIAL_MIN_RATIO) return null;
   const plannedLevel = plannedIntensityLevel(planned.session);
-  // A finished race is done whatever its heart rate or pace says (#1164): a
-  // marathon is run below the intensity a race is planned at.
-  const hardEnough = planned.session.type === 'race' || facts.level >= plannedLevel;
+  // A race run to the end is done whatever its heart rate or pace says (#1164):
+  // a marathon is run below the intensity a race is planned at. That takes the
+  // distance on the day: hours on the feet are no finish when a runner drops out.
+  const finished =
+    planned.session.type === 'race' &&
+    dayGap === 0 &&
+    facts.distanceM >= COMPLETED_MIN_RATIO * (planned.session.targetDistanceM ?? Infinity);
+  const hardEnough = finished || facts.level >= plannedLevel;
   const status = ratio >= COMPLETED_MIN_RATIO && hardEnough ? 'completed' : 'partial';
   return { key: planned.key, status, ratio, dayGap, plannedLevel, actualLevel: facts.level };
 }
