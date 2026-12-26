@@ -61,11 +61,9 @@ import org.stride.core.designsystem.component.StatRow
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
-import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.CalendarHeatmap
-import org.stride.core.science.calendar.Streaks
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.MetricId
-import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 
@@ -102,29 +100,22 @@ internal fun CalendarHeatmap.lastWeeks(count: Int): CalendarHeatmap {
 
 /** The heatmap as one sentence for TalkBack. */
 @Composable
-private fun calendarDescription(heatmap: CalendarHeatmap, streaks: Streaks): String = stringResource(
+private fun calendarDescription(heatmap: CalendarHeatmap): String = stringResource(
     R.string.fitness_calendar_description,
     heatmap.start?.let { Format.shortDate(it) }.orEmpty(),
     heatmap.end?.let { Format.shortDate(it) }.orEmpty(),
-    heatmap.activeDays,
-    streaks.currentDays,
-    streaks.longestDays,
-    streaks.currentWeeks,
-    streaks.longestWeeks
+    heatmap.activeDays
 )
 
-/** The hub's calendar: the week streak in words over the last weeks' days, opening the streak page as its tile. */
+/** The hub's calendar: the weeks on plan (none without a plan) over the last weeks' days, opening the streak page as its tile. */
 @Composable
 internal fun CalendarTile(
     heatmap: CalendarHeatmap,
-    streaks: Streaks,
-    streak: MetricTile?,
-    units: UnitSystem,
+    weeksOnPlan: WeeksOnPlan?,
     onOpenPage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val words = streak?.let { metricTileText(it, units, null).spoken(stringResource(R.string.metric_tile_no_data)) }
-    val label = listOfNotNull(words, calendarDescription(heatmap, streaks)).joinToString(". ")
+    val label = listOfNotNull(weeksOnPlanText(weeksOnPlan)?.spoken, calendarDescription(heatmap)).joinToString(". ")
     val opens = stringResource(R.string.metric_opens_details)
     val open = { onOpenPage(MetricId.STREAK.wire) }
     StrideCard(
@@ -139,23 +130,19 @@ internal fun CalendarTile(
         },
         onClick = open
     ) {
-        CalendarStats(heatmap, streaks)
+        CalendarStats(heatmap, weeksOnPlan)
         CalendarGrid(heatmap)
         CalendarLegend()
     }
 }
 
 @Composable
-private fun CalendarStats(heatmap: CalendarHeatmap, streaks: Streaks) {
-    val weeks = streaks.currentWeeks
+private fun CalendarStats(heatmap: CalendarHeatmap, weeksOnPlan: WeeksOnPlan?) {
     StatRow(
-        listOf(
-            StatItem(
-                label = stringResource(R.string.fitness_streak_weeks),
-                value = weeks.toString(),
-                unit = pluralStringResource(R.plurals.metric_unit_weeks, weeks),
-                caption = stringResource(R.string.fitness_streak_longest, streaks.longestWeeks)
-            ),
+        listOfNotNull(
+            weeksOnPlanText(weeksOnPlan)?.let {
+                StatItem(label = stringResource(R.string.weeks_on_plan), value = it.value, unit = it.unit, caption = it.caption)
+            },
             StatItem(
                 label = stringResource(R.string.fitness_calendar_days_trained),
                 value = heatmap.activeDays.toString(),
@@ -166,13 +153,13 @@ private fun CalendarStats(heatmap: CalendarHeatmap, streaks: Streaks) {
 }
 
 /**
- * RACE-020: the streaks above a heatmap of daily load. Every number and level comes from core:science. Pressing or
+ * RACE-020: the days trained, with the [weeksOnPlan] when given, above a heatmap of daily load. Every number and level comes from core:science. Pressing or
  * dragging over the grid picks a day; its distance and load are written below, with the way to that week's review.
  */
 @Composable
 internal fun CalendarCard(
     heatmap: CalendarHeatmap,
-    streaks: Streaks,
+    weeksOnPlan: WeeksOnPlan?,
     modifier: Modifier = Modifier,
     onOpenWeek: (String) -> Unit = {},
     initialDay: String? = null
@@ -182,10 +169,10 @@ internal fun CalendarCard(
     var picked by remember(heatmap) { mutableStateOf(initialDay) }
     val day = heatmap.weeks.flatMap { it.days }.firstOrNull { it.date == picked } ?: today
     StrideCard(modifier = modifier, title = stringResource(R.string.fitness_calendar_title)) {
-        CalendarStats(heatmap, streaks)
+        CalendarStats(heatmap, weeksOnPlan)
         CalendarGrid(
             heatmap = heatmap,
-            description = calendarDescription(heatmap, streaks),
+            description = calendarDescription(heatmap),
             picked = day?.date,
             onPick = { picked = it }
         )
@@ -213,6 +200,19 @@ internal fun CalendarCard(
 
 private const val METRES_PER_KM = 1000.0
 private val MAX_CELL = 24.dp
+
+/** The least room between two month labels. */
+private val MONTH_GAP = 4.dp
+
+/** Which of [labels], in reading order (either direction), to draw: one that comes within [gap] of the last one drawn is left out. */
+internal fun labelsThatFit(labels: List<ClosedFloatingPointRange<Float>>, gap: Float): List<Int> {
+    val drawn = mutableListOf<Int>()
+    labels.forEachIndexed { i, label ->
+        val last = drawn.lastOrNull()?.let(labels::get)
+        if (last == null || label.start >= last.endInclusive + gap || label.endInclusive <= last.start - gap) drawn += i
+    }
+    return drawn
+}
 
 /** Where the cells of the grid sit, in pixels; mirrored in right-to-left layouts. */
 private class CalendarCells(val cell: Float, val gap: Float, val label: Float, val top: Float, val width: Float, val rtl: Boolean) {
@@ -286,11 +286,14 @@ private fun CalendarGrid(
         ) {
             val at = cells(this, size.width)
             val radius = CornerRadius(at.cell / 4)
-            heatmap.months.forEach { m ->
+            val names = heatmap.months.map { m ->
                 val name = LocalDate.parse("${m.month}-01").month.getDisplayName(TextStyle.SHORT, locale)
                 val layout = measurer.measure(name, labelStyle)
                 val left = if (rtl) at.x(m.weekIndex) + at.cell - layout.size.width else at.x(m.weekIndex)
-                drawText(layout, topLeft = Offset(left.coerceIn(0f, size.width - layout.size.width), 0f))
+                layout to left.coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
+            }
+            labelsThatFit(names.map { (layout, left) -> left..left + layout.size.width }, MONTH_GAP.toPx()).forEach { i ->
+                drawText(names[i].first, topLeft = Offset(names[i].second, 0f))
             }
             weekdays.forEach { (row, label) ->
                 val layout = measurer.measure(label, labelStyle)

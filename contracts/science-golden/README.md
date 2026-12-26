@@ -137,6 +137,7 @@ TypeScript engine, so web, Android and iOS draw the same route for the same run.
 | `execution.json` | `executionReport` (RVP: a run lined up with its planned session's steps) |
 | `durability.json` | `runDurability`, `durabilityTrend`, `runSplits` (RVP: long-run fade and drift, its trend over a block, and split bars) |
 | `week-review.json` | `weekReview` (RVP; the Kotlin port is in `android/core/shared`) |
+| `weeks-on-plan.json` | `weeksOnPlan`, `planDayRecords`, `mergePlanDays` (#1114: weeks in a row in which the runner did what the plan asked; ported in the same change: `core:science` `plan/WeeksOnPlan.kt`, read by `WeeksOnPlanGoldenTest`) |
 | `strength.json` | `STRENGTH_EXERCISES`, `STRENGTH_ROUTINES`, `buildStrengthSession`, `strengthSession`, `strengthSteps`, `strengthOutlook`, `validateStrengthWeek` (RVP: strength sessions placed around the running plan and the fixed library they come from; ported to Kotlin: `core:science` `strength/StrengthLibrary.kt` and `strength/StrengthSchedule.kt`, read by `StrengthGoldenTest`) |
 
 ## Format

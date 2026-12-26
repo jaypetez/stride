@@ -153,3 +153,18 @@ and is not encrypted by the app:
 
 The residual risk is the same as on Android: a forensic image of an unlocked
 device can read the data.
+
+## The days eased for the weeks on plan (#1114)
+
+The weeks on plan must not count a session left out on a day that was held,
+stopped or eased. The phone notes those dates in a file of their own
+(`stride_plan_days`), whatever eased them and never why. Next to the plan they
+could still tell of an illness or pain answer, so the limits above hold for them
+too: out of backups and device transfer, out of the JSON export, eight weeks at
+most, and gone with "Delete all data". Deleting the answers removes the dates of
+every week that is over. Those of the running week, and of a week that waits for
+a sync, go once it is judged and the limit is reached or answers are deleted
+again. The dates go before the answer does: if they cannot be removed, the
+deletion fails and the answer is still there to try again. The eight weeks hold
+for the real log in demo mode too. What stays is one word for each week: kept,
+not kept or not counted.

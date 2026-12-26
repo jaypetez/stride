@@ -219,6 +219,14 @@ import {
   weekTemplate,
 } from '../packages/core/src/coach/week-template.ts';
 import {
+  mergePlanDays,
+  type PlanBreak,
+  type PlanDayRecord,
+  planDayRecords,
+  type WeeksOnPlanInput,
+  weeksOnPlan,
+} from '../packages/core/src/coach/weeks-on-plan.ts';
+import {
   breaksBoutLimit,
   DANIELS_WORKOUT_IDS,
   DANIELS_WORKOUTS,
@@ -456,6 +464,7 @@ import {
   type PlanProgress,
   type PlanProgressEntry,
   type PlanProgressOverride,
+  type PlanSessionStatus,
   type PlanWeek,
   type RaceDistance,
   RaceGoal,
@@ -11157,6 +11166,347 @@ function strengthFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// weeks-on-plan.json (#1114)
+// ---------------------------------------------------------------------------
+
+const WEEKS_TYPES: Record<string, WorkoutType> = {
+  R: 'rest',
+  E: 'easy',
+  Q: 'tempo',
+  L: 'long',
+  C: 'cross_training',
+};
+
+/** One letter a day, Monday first. */
+function weeksPlan(
+  weeks: number,
+  over: Partial<TrainingPlan> = {},
+  pattern = 'REQRERL',
+): TrainingPlan {
+  const start = over.startDate ?? '2026-06-01';
+  return {
+    id: 'weeks',
+    createdAt: `${start}T06:00:00Z`,
+    kind: 'build',
+    goal: { distance: 'half' },
+    startDate: start,
+    weeks: Array.from({ length: weeks }, (_, w) => ({
+      weekNumber: w + 1,
+      phase: 'base' as const,
+      focus: '',
+      days: [...pattern].map((c, d) => ({
+        day: d + 1,
+        date: addDays(start, w * 7 + d),
+        sessions: [
+          { type: WEEKS_TYPES[c] as WorkoutType, title: c, description: '', rationale: '' },
+        ],
+      })),
+    })),
+    ...over,
+  };
+}
+
+/** Everything before `asOf` completed, but for `except`; null leaves a day without a verdict. */
+function weeksProgress(
+  plan: TrainingPlan,
+  asOf: string,
+  except: Record<string, PlanSessionStatus | null>,
+): PlanProgress {
+  return {
+    planId: plan.id,
+    updatedAt: asOf,
+    overrides: [],
+    entries: planSessions(plan)
+      .filter((s) => s.date < asOf && except[s.date] !== null)
+      .map((s) => ({
+        key: s.key,
+        date: s.date,
+        index: s.index,
+        status: except[s.date] ?? 'completed',
+        source: 'matcher' as const,
+      })),
+  };
+}
+
+/** `plan` without the sessions from `from` through `to`. */
+function weeksWithout(plan: TrainingPlan, from: string, to: string): TrainingPlan {
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) =>
+        d.date && d.date >= from && d.date <= to ? { ...d, sessions: [] } : d,
+      ),
+    })),
+  };
+}
+
+/** Ten weeks with only the first session on or after every `every`th day done: each gap is a break. */
+function weeksSeldom(every: number) {
+  const plan = weeksPlan(10);
+  const dates = planSessions(plan).map((s) => s.date);
+  const turn = (d: string) => Math.floor(daysBetween('2026-06-02', d) / every);
+  const first = dates.filter((d, i) => i === 0 || turn(dates[i - 1] as string) < turn(d));
+  return weeksRan(plan, (d) => first.includes(d));
+}
+
+/** `plan` with only the sessions on the days `did` accepts done, and the breaks that makes. */
+function weeksRan(plan: TrainingPlan, did: (date: string) => boolean) {
+  const dates = planSessions(plan).map((s) => s.date);
+  const ran = dates.filter(did);
+  const except: Record<string, PlanSessionStatus> = {};
+  for (const d of dates) if (!ran.includes(d)) except[d] = 'missed';
+  const breaks: PlanBreak[] = ran
+    .slice(1)
+    .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }))
+    .filter((b) => b.firstDay <= b.lastDay);
+  return { plan, except, breaks };
+}
+
+function weeksOnPlanFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = '2026-06-22';
+  const input = (
+    except: Record<string, PlanSessionStatus | null> = {},
+    over: Partial<WeeksOnPlanInput> = {},
+  ): WeeksOnPlanInput => {
+    const plan = over.plan === undefined ? weeksPlan(4) : over.plan;
+    const day = over.asOf ?? asOf;
+    return {
+      plan,
+      progress: plan ? weeksProgress(plan, day, except) : null,
+      asOf: day,
+      syncedOn: day,
+      ...over,
+    };
+  };
+  const two = { '2026-06-09': 'missed', '2026-06-10': 'missed' } as const;
+  const twoDates = Object.keys(two);
+  const away: PlanBreak = { firstDay: '2026-06-05', lastDay: '2026-06-08' };
+  const leftOut = {
+    '2026-06-05': 'missed',
+    '2026-06-07': 'missed',
+    '2026-06-10': 'missed',
+    '2026-06-12': 'missed',
+  } as const;
+  const weekday = (date: string) => daysBetween('2026-06-01', date) % 7;
+  const next = weeksPlan(4, { id: 'next', startDate: '2026-07-06' });
+  const before = (except: Record<string, PlanSessionStatus | null>) =>
+    planDayRecords({ ...input(except), plan: weeksPlan(3) });
+  const race = weeksPlan(3, { kind: 'race', goal: { distance: 'half', date: '2026-06-21' } });
+  const rows: Array<[string, WeeksOnPlanInput]> = [
+    ['three weeks as planned', input()],
+    ['one session missed', input({ '2026-06-09': 'missed' })],
+    ['two sessions missed end the run of weeks', input(two)],
+    ['one missed, one skipped', input({ '2026-06-09': 'skipped', '2026-06-14': 'missed' })],
+    ['done in part', input({ '2026-06-09': 'partial', '2026-06-10': 'partial' })],
+    ['held, stopped or eased days', input(two, { excusedDates: twoDates })],
+    ['easy days of a comeback, back that week', input(leftOut, { breaks: [away] })],
+    [
+      'easy days of a comeback, away all week',
+      input({ ...leftOut, '2026-06-09': 'missed', '2026-06-14': 'missed' }, { breaks: [away] }),
+    ],
+    [
+      'a break of two days excuses nothing',
+      input(two, { breaks: [{ firstDay: '2026-06-07', lastDay: '2026-06-08' }] }),
+    ],
+    [
+      'a week a comeback emptied, nothing run',
+      input({}, { plan: weeksWithout(weeksPlan(4), '2026-06-08', '2026-06-14'), breaks: [away] }),
+    ],
+    [
+      'a week a comeback emptied, held for a day',
+      input(
+        {},
+        {
+          plan: weeksWithout(weeksPlan(4), '2026-06-08', '2026-06-14'),
+          breaks: [away],
+          excusedDates: ['2026-06-09'],
+        },
+      ),
+    ],
+    ...[7, 10, 14].flatMap((n): Array<[string, WeeksOnPlanInput]> => {
+      const { plan, except, breaks } = weeksSeldom(n);
+      const over = { asOf: '2026-08-10', breaks };
+      const emptied = breaks.reduce(
+        (p, b) => weeksWithout(p, addDays(b.lastDay, 2), addDays(b.lastDay, 6)),
+        plan,
+      );
+      return [
+        [`one run every ${n} days`, input(except, { ...over, plan })],
+        [`one run every ${n} days, sessions taken out`, input(except, { ...over, plan: emptied })],
+      ];
+    }),
+    ...(
+      [
+        ['Friday left out every week', weeksRan(weeksPlan(12), (d) => weekday(d) !== 4)],
+        [
+          'Thursday left out every week, three runs',
+          weeksRan(weeksPlan(12, {}, 'RERQRRL'), (d) => weekday(d) !== 3),
+        ],
+        [
+          'a full week after two single misses',
+          weeksRan(weeksPlan(3), (d) => d !== '2026-06-05' && d !== '2026-06-12'),
+        ],
+        [
+          'two runs every second week',
+          weeksRan(weeksPlan(12), (d) => [1, 2].includes(daysBetween('2026-06-01', d) % 14)),
+        ],
+      ] as const
+    ).map(([name, { plan, except, breaks }]): [string, WeeksOnPlanInput] => [
+      name,
+      input(except, { plan, breaks, asOf: addDays('2026-06-01', plan.weeks.length * 7) }),
+    ]),
+    [
+      'days before the easing was noted',
+      input({ ...two, '2026-06-07': 'skipped' }, { easingKnownFrom: '2026-06-15' }),
+    ],
+    ['runs on other days change nothing', input(two, { runDates: ['2026-06-08', '2026-06-11'] })],
+    [
+      'time off in the plan',
+      input(two, {
+        plan: weeksPlan(4, {
+          holds: [{ from: '2026-06-08', to: '2026-06-10', kind: 'rest', cause: 'time_off' }],
+        }),
+      }),
+    ],
+    [
+      'race week and no start',
+      input(
+        { '2026-06-16': 'missed', '2026-06-17': 'missed', '2026-06-21': 'missed' },
+        { plan: race },
+      ),
+    ],
+    [
+      'cross-training is not judged',
+      input(
+        { '2026-06-01': 'missed', '2026-06-03': 'missed' },
+        { plan: weeksPlan(4, {}, 'CECRERL') },
+      ),
+    ],
+    [
+      'this week is in progress',
+      input({ '2026-06-16': 'missed', '2026-06-17': 'missed' }, { asOf: '2026-06-21' }),
+    ],
+    ['the first week', input({}, { asOf: '2026-06-03' })],
+    ['before the plan starts', input({}, { asOf: '2026-05-28' })],
+    ['no plan', input({}, { plan: null, earlier: before({}) })],
+    ['no verdict yet for last week', input({ '2026-06-16': null, '2026-06-17': null })],
+    [
+      'missed since the last sync is not known yet',
+      input({ '2026-06-16': 'missed', '2026-06-17': 'missed' }, { syncedOn: '2026-06-16' }),
+    ],
+    ['never synced', input({ '2026-06-16': 'missed', '2026-06-17': 'missed' }, { syncedOn: null })],
+    [
+      'made on a Friday',
+      input(
+        { '2026-06-05': 'missed', '2026-06-07': 'missed' },
+        { plan: weeksPlan(4, { createdAt: '2026-06-05T09:00:00Z' }) },
+      ),
+    ],
+    [
+      'a new plan after weeks without one',
+      input({}, { plan: next, asOf: '2026-07-13', earlier: before({}) }),
+    ],
+    [
+      'a new plan after a broken week',
+      input({}, { plan: next, asOf: '2026-07-13', earlier: before(two) }),
+    ],
+    [
+      'held days in an earlier plan',
+      input({}, { plan: next, asOf: '2026-07-13', earlier: before(two), excusedDates: twoDates }),
+    ],
+    [
+      'open days of an earlier plan, synced since',
+      input(
+        {},
+        {
+          plan: next,
+          asOf: '2026-07-13',
+          earlier: before({ '2026-06-16': null, '2026-06-17': null }),
+        },
+      ),
+    ],
+    [
+      'open days of an earlier plan with runs on them',
+      input(
+        {},
+        {
+          plan: next,
+          asOf: '2026-07-13',
+          earlier: before({ '2026-06-16': null, '2026-06-17': null }),
+          runDates: ['2026-06-16', '2026-06-17'],
+        },
+      ),
+    ],
+    ['a plan that is over', input({}, { asOf: '2026-08-10' })],
+    [
+      'weeks judged before stay as they were',
+      input(two, {
+        settled: [
+          { weekStart: '2026-05-25', state: 'kept' },
+          { weekStart: '2026-06-08', state: 'kept' },
+        ],
+      }),
+    ],
+    [
+      'weeks judged before they were over',
+      input(
+        {},
+        {
+          asOf: '2026-06-20',
+          settled: [
+            { weekStart: '2026-06-15', state: 'not_kept' },
+            { weekStart: '2026-06-22', state: 'kept' },
+          ],
+        },
+      ),
+    ],
+  ];
+  for (const [name, i] of rows) {
+    run(cases, name, 'weeksOnPlan', { input: i }, (c) => weeksOnPlan(c.input));
+  }
+  run(
+    cases,
+    'days of a plan',
+    'planDayRecords',
+    { input: input({ ...two, '2026-06-14': null }) },
+    (c) => planDayRecords({ ...c.input, plan: c.input.plan as TrainingPlan }),
+  );
+  const rec = (date: string, missed: number, open: number): PlanDayRecord => ({
+    date,
+    missed,
+    open,
+  });
+  run(
+    cases,
+    'the record with less left out counts',
+    'mergePlanDays',
+    {
+      a: [rec('2026-06-02', 1, 0), rec('2026-06-01', 0, 0), rec('2026-06-03', 0, 1)],
+      b: [rec('2026-06-01', 1, 0), rec('2026-06-02', 0, 0), rec('2026-06-03', 1, 0)],
+    },
+    (c) => mergePlanDays(c.a, c.b),
+  );
+  return {
+    file: 'weeks-on-plan.json',
+    description:
+      'Weeks on plan (#1114): weeks in a row in which the runner did what the plan asked, as eased that day.',
+    functions: {
+      weeksOnPlan: 'packages/core/src/coach/weeks-on-plan.ts',
+      planDayRecords: 'packages/core/src/coach/weeks-on-plan.ts',
+      mergePlanDays: 'packages/core/src/coach/weeks-on-plan.ts',
+    },
+    notes: [
+      'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
+      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has the record of its first day only, unless 2 or more sessions of the plan were done in it, 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
+      "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored.",
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -11214,6 +11564,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     executionFile(),
     durabilityFile(),
     weekReviewFile(),
+    weeksOnPlanFile(),
     strengthFile(),
     checkInHoldFile(),
   ];

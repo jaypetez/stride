@@ -40,6 +40,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
 import org.stride.core.navigation.WeekRoute
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
@@ -88,7 +89,7 @@ private fun MetricFlow(metricId: String, modifier: Modifier = Modifier) {
  * One metric's page (NAV-020, docs/design/progress.md §3): the headline as on the tile, one chart for the chosen range
  * that moves the headline while a day is picked, "What it means" from the engine's template, how Stride works it out
  * with a link to the Methods page (hidden without an anchor), the cards that belong to the metric, related tiles and
- * "Ask the coach about this".
+ * "Ask the coach about this". With a plan the streak's page is about the weeks on plan (#1114).
  */
 @Composable
 fun MetricDetailScreen(
@@ -105,7 +106,12 @@ fun MetricDetailScreen(
     initialPick: Int? = null
 ) {
     val metric = state.metric
-    val title = metric?.let { metricName(it, state.predictionDistanceM) } ?: stringResource(R.string.fitness_title)
+    val weeks = weeksOnPlanText(state.weeksOnPlan).takeIf { metric == MetricId.STREAK }
+    val title = when {
+        metric == null -> stringResource(R.string.fitness_title)
+        weeks != null -> stringResource(R.string.weeks_on_plan)
+        else -> metricName(metric, state.predictionDistanceM)
+    }
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = title, onBack = onBack) }) { padding ->
             val detail = state.detail
@@ -120,6 +126,14 @@ fun MetricDetailScreen(
 
                 state.isLoading || detail == null -> SkeletonScreen(modifier = Modifier.padding(padding))
 
+                weeks != null -> PageColumn(Modifier.padding(padding).testTag("metric.${metric.wire}")) {
+                    PageHeadline(weeks.value, weeks.unit, weeks.caption, MaterialTheme.colorScheme.onSurface, weeks.total, weeks.spoken)
+                    MethodSection(stringResource(R.string.weeks_on_plan_method), WEEKS_ON_PLAN_ANCHOR, onOpenMethods)
+                    // The headline is the streak: the calendar does not say it again.
+                    state.fitness?.let { FitnessCardsFor(metric, it, null, onOpenWeek) }
+                    RelatedMetrics(state, onOpenMetric)
+                }
+
                 else -> PageColumn(Modifier.padding(padding).testTag("metric.${metric.wire}")) {
                     var picked by remember(detail) { mutableStateOf(initialPick) }
                     Headline(detail, state, picked?.let(detail.series::getOrNull))
@@ -133,23 +147,27 @@ fun MetricDetailScreen(
                     if (metric == MetricId.LOAD_RATIO || metric == MetricId.FATIGUE) {
                         InlineLink(stringResource(R.string.metric_see_running_load), onOpenRunningLoad)
                     }
-                    state.fitness?.let { FitnessCardsFor(metric, it, onOpenWeek) }
+                    state.fitness?.let { FitnessCardsFor(metric, it, state.weeksOnPlan, onOpenWeek) }
                     MethodSection(metricMethod(detail), detail.methodsAnchor, onOpenMethods)
-                    if (state.related.isNotEmpty()) {
-                        SectionTitle(stringResource(R.string.metric_section_related))
-                        MetricTileGrid(
-                            tiles = state.related,
-                            units = state.units,
-                            predictionDistanceM = state.predictionDistanceM,
-                            onOpen = onOpenMetric,
-                            sparks = state.sparks
-                        )
-                    }
+                    RelatedMetrics(state, onOpenMetric)
                     AskCoachButton(onAskCoach)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun RelatedMetrics(state: MetricDetailUiState, onOpen: (MetricTile) -> Unit) {
+    if (state.related.isEmpty()) return
+    SectionTitle(stringResource(R.string.metric_section_related))
+    MetricTileGrid(
+        tiles = state.related,
+        units = state.units,
+        predictionDistanceM = state.predictionDistanceM,
+        onOpen = onOpen,
+        sparks = state.sparks
+    )
 }
 
 /** The headline: the tile's parts at the larger size, or the [day] picked on the chart with its date. */
@@ -311,7 +329,7 @@ private const val METRES_PER_KM = 1000.0
  * zones under intensity, the pace zones under training paces.
  */
 @Composable
-private fun FitnessCardsFor(metric: MetricId, fitness: FitnessInsights, onOpenWeek: (String) -> Unit) {
+private fun FitnessCardsFor(metric: MetricId, fitness: FitnessInsights, weeksOnPlan: WeeksOnPlan?, onOpenWeek: (String) -> Unit) {
     when (metric) {
         MetricId.VDOT, MetricId.RACE_PREDICTION ->
             if (fitness.vdotHistory?.steps?.isNotEmpty() == true || fitness.predictions.isNotEmpty()) {
@@ -320,9 +338,8 @@ private fun FitnessCardsFor(metric: MetricId, fitness: FitnessInsights, onOpenWe
 
         MetricId.WEEKLY_VOLUME, MetricId.STREAK -> {
             val calendar = fitness.calendar
-            val streaks = fitness.streaks
-            if (calendar != null && streaks != null && calendar.activeDays > 0) {
-                CalendarCard(calendar, streaks, onOpenWeek = onOpenWeek)
+            if (calendar != null && calendar.activeDays > 0) {
+                CalendarCard(calendar, weeksOnPlan, onOpenWeek = onOpenWeek)
             }
         }
 
