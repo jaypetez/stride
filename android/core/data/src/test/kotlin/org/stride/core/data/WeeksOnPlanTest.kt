@@ -1,9 +1,11 @@
 package org.stride.core.data
 
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -13,7 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -25,7 +29,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
+import org.stride.core.data.plan.CheckInStore
+import org.stride.core.data.plan.InMemoryPlanDays
+import org.stride.core.data.plan.ManualReplanResult
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanDayLog
+import org.stride.core.data.plan.PlanDays
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.SavedPlanDays
@@ -34,6 +45,9 @@ import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanDayRecord
 import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
@@ -266,6 +280,160 @@ class WeeksOnPlanTest {
         plans.wipe()
         assertTrue(planStore.data.first().asMap().isEmpty())
         assertEquals(PlanDayLog(), plans.dayLog.first())
+    }
+
+    /** The runs of [plan] on the days [on] accepts, in place of any run there was; ids apart from those of [sync]. */
+    private suspend fun TestEnv.run(plan: TrainingPlan, before: String, on: (String) -> Boolean) {
+        val runs = planRuns(plan, LocalDate.parse(before)).map { it.copy(id = it.id + 1000) }.map { it.toEntity(clock.zone()) }
+        db.activityDao().upsert(runs.filter { on(it.localDate) })
+        progress.refresh()
+        adaptation.afterSync()
+    }
+
+    /** #1206: today's view eases a break that is still going on, and that alone excuses nothing. */
+    @Test
+    fun aRunnerWhoStopsRunningGainsNoWeeks() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-16")
+        assertEquals(2, weeks()?.total)
+        for (date in DateKeys.eachDay("2026-11-17", "2026-12-15")) {
+            sync(plan, date, without = "2026-11-16".."2026-12-31")
+            assertNotNull(adaptation.todayView())
+            assertTrue(assertNotNull(weeks()).total <= 2, "a week without running counted by $date: ${weeks()}")
+        }
+        plan.asksEnough("2026-11-16".."2026-11-22")
+        assertEquals(0, weeks()?.current)
+        assertTrue(states().drop(2).all { it == PlanWeekState.NOT_KEPT }, states().toString())
+    }
+
+    /** #1206: the days of a comeback are saved into the plan, so today's view does not ease them any more. */
+    @Test
+    fun theEasedDaysOfAComebackCanBeLeftOut() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-16")
+        val back = planSessions(plan).first { it.date >= "2026-11-26" }.date
+        at(back)
+        run(plan, DateKeys.addDays(back, 1)) { it == back }
+        val eased = assertNotNull(plans.current())
+        assertTrue(eased.adaptation?.applied.orEmpty().any { it.startsWith("gap:") }, "the fixture needs a saved comeback")
+        val asked = planSessions(eased.plan).map { it.date }.filter { it in "2026-11-30".."2026-12-06" }
+        assertTrue(asked.size > 2, "the fixture needs a run beside the two left out: $asked")
+        assertTrue(asked[1] <= DateKeys.addDays(back, 9), "both are in the ten days of the comeback")
+        at("2026-12-07")
+        run(eased.plan, "2026-12-07") { it > back && it !in asked.take(2) }
+        assertEquals(PlanWeekState.KEPT, assertNotNull(weeks()).weeks.last().state)
+    }
+
+    /** A plan rebuilt while an answer holds days: the answer excuses them, also once they are in the plan. */
+    @Test
+    fun daysHeldInAReplanCanBeLeftOut() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-09")
+        adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        val until = assertNotNull(adaptation.holdToday().hold?.until)
+        val next = assertIs<ManualReplanResult.Replanned>(adaptation.replanNow()).plan
+        at("2026-11-17")
+        run(next, "2026-11-17") { it > until }
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
+    }
+
+    /** ADR 0011: the dates go first, so an answer is never deleted while the days it held stay. */
+    @Test
+    fun anAnswerIsNotDeletedWhileItsDaysCannotBe() = test {
+        val days = FailingDays()
+        val plans = PlanRepository(planStore, holder, prefs, clock, recomputer, UnconfinedTestDispatcher(scheduler), days)
+        val progress = PlanProgressRepository(plans, holder, clock, recomputer, UnconfinedTestDispatcher(scheduler))
+        val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, UnconfinedTestDispatcher(scheduler), checkIns)
+        clock.instant = PLAN_CREATED_AT
+        plans.create(PlanRequest.build(8))
+        at("2026-11-10")
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false))
+        at("2026-11-17")
+        days.full = true
+        assertFailsWith<IOException> { adaptation.deleteCheckIn() }
+        assertFailsWith<IOException> { adaptation.deletePain() }
+        assertNotNull(adaptation.holdToday().given, "still there to delete")
+        assertNotNull(adaptation.holdToday().pain?.given, "still there to delete")
+        days.full = false
+        assertTrue(adaptation.deleteAnswers())
+        assertNull(adaptation.holdToday().given)
+        assertTrue(plans.dayLog.first().excused.none { it < "2026-11-16" })
+    }
+
+    /** Runs [meanwhile] while the second read of the check-in, the one behind the day log, is under way. */
+    private fun TestEnv.interrupted(meanwhile: suspend () -> Unit): PlanAdaptation {
+        var reads = 0
+        val store = object : CheckInStore by checkIns {
+            override fun kept(demo: Boolean) = flow {
+                if (++reads == 2) meanwhile()
+                emitAll(checkIns.kept(demo))
+            }
+        }
+        return PlanAdaptation(plans, progress, holder, clock, recomputer, UnconfinedTestDispatcher(scheduler), store)
+    }
+
+    @Test
+    fun aViewInFlightWritesNothingAfterDeleteAllData() = test {
+        firstPlan()
+        at("2026-11-10")
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertTrue("2026-11-10" in plans.dayLog.first().excused)
+        interrupted { plans.wipe() }.todayView()
+        assertEquals(PlanDayLog(), plans.dayLog.first())
+    }
+
+    @Test
+    fun aDemoViewInFlightNeverReachesTheRealLog() = test {
+        val demo = DemoMode(context, holder, prefs, clock, recomputer, UnconfinedTestDispatcher(scheduler))
+        demo.enter()
+        makePlan()
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        interrupted { demo.exit() }.todayView()
+        assertEquals(PlanDayLog(), plans.dayLog.first())
+    }
+
+    @Test
+    fun theLimitOfEightWeeksHoldsInDemoModeToo() = test {
+        firstPlan()
+        plans.noteDays { it.copy(excused = setOf("2026-11-09")) }
+        val demo = DemoMode(context, holder, prefs, clock, recomputer, UnconfinedTestDispatcher(scheduler))
+        demo.enter()
+        at("2027-02-01")
+        adaptation.adaptIfNewDay()
+        demo.exit()
+        assertTrue(plans.dayLog.first().excused.isEmpty())
+    }
+
+    @Test
+    fun weeksSettledWhileTheClockWasWrongAreJudgedAgain() = test {
+        val plan = firstPlan()
+        plan.asksEnough(WEEK_TWO)
+        sync(plan, "2026-11-10")
+        at("2027-03-01")
+        plans.forgetEasedDays()
+        at("2026-11-10")
+        plans.forgetEasedDays()
+        assertTrue(plans.dayLog.first().weeks.none { it.weekStart >= "2026-11-09" }, plans.dayLog.first().toString())
+        sync(plan, "2026-11-17", without = WEEK_TWO)
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.NOT_KEPT), states())
+    }
+
+    @Test
+    fun aCheckInTakenBackHoldsTodayNoMore() = test {
+        val plan = firstPlan()
+        val day = planSessions(plan).first { it.date > "2026-11-09" }.date
+        sync(plan, day)
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertTrue(day in plans.dayLog.first().excused)
+        assertTrue(adaptation.takeBackCheckIn())
+        assertFalse(day in plans.dayLog.first().excused)
+    }
+
+    private class FailingDays(private val days: PlanDays = InMemoryPlanDays()) : PlanDays by days {
+        var full = false
+
+        override suspend fun save(log: PlanDayLog) = if (full) throw IOException("disk full") else days.save(log)
     }
 
     private companion object {
