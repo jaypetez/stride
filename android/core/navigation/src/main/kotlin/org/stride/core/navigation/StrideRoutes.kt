@@ -51,7 +51,13 @@ data object OnboardingRoute : NavKey
  * metric id, as in [MetricDetailRoute]) when opened from a metric page (NAV-022), else about the fitness trend.
  */
 @Serializable
-data class CoachRoute(val activityId: Long? = null, val metricId: String? = null, val sessionDate: String? = null) : NavKey
+data class CoachRoute(
+    val activityId: Long? = null,
+    val metricId: String? = null,
+    val sessionDate: String? = null,
+    /** Opened from the Plan tab: about the plan's current week. */
+    val plan: Boolean = false
+) : NavKey
 
 @Serializable
 data object LicencesRoute : NavKey

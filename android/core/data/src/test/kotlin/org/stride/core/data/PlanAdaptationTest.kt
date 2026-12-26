@@ -41,6 +41,7 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.changeRef
 import org.stride.core.data.plan.gapKey
 import org.stride.core.data.plan.inTaper
 import org.stride.core.database.entity.RaceResultEntity
@@ -244,6 +245,63 @@ class PlanAdaptationTest {
         env.backFromAFourDayBreak()
         changePlanDuringTheLoop(env) { env.plans.delete() }
         assertNull(env.plans.current())
+    }
+
+    /** #1087: "Undo" on the notification names one change of one plan. */
+    @Test
+    fun undoFromANotificationUndoesThatChangeOnceAndNothingElse() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.backFromAFourDayBreak()
+        assertNotNull(assertNotNull(env.sync()).applied)
+        val changed = assertNotNull(env.plans.current())
+        val change = assertNotNull(changed.changeRef)
+
+        // Another plan's change with the same revision, and another change of this plan.
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change.copy(planId = "another plan")))
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change.copy(key = "vdot:2026-11-13")))
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change.copy(revision = change.revision + 1)))
+        assertEquals(changed, env.plans.current(), "refused: nothing is written")
+
+        assertIs<UndoResult.Restored>(env.adaptation.undo(change))
+        assertEquals(plan, env.plans.current()?.plan)
+        val restored = env.plans.current()
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change), "a second tap")
+        assertEquals(restored, env.plans.current())
+    }
+
+    @Test
+    fun undoFromANotificationIsRefusedOnceThePlanMovedOnOrTrainingIsStopped() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        assertNotNull(assertNotNull(env.sync()).applied)
+        val change = assertNotNull(env.plans.current()?.changeRef)
+
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        val stopped = env.plans.current()
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change))
+        assertEquals(stopped, env.plans.current())
+        env.adaptation.confirmClearedByClinician()
+
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8)))
+        val fresh = env.plans.current()
+        assertEquals(UndoResult.TooLate, env.adaptation.undo(change), "a new plan")
+        assertEquals(fresh, env.plans.current())
+    }
+
+    /** The plan of before the change had full days: those a check-in holds stay eased. */
+    @Test
+    fun undoFromANotificationKeepsHeldDaysHeld() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        assertNotNull(assertNotNull(env.sync()).applied)
+        env.adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false))
+        val now = assertNotNull(env.plans.current())
+        val change = assertNotNull(now.changeRef)
+        assertIs<UndoResult.Restored>(env.adaptation.undo(change))
+        val after = assertNotNull(env.plans.current())
+        fun minutes(p: TrainingPlan) = p.weeks.flatMap { it.days }.single { it.date == "2026-11-13" }
+            .sessions.sumOf { it.targetDurationSec ?: 0.0 }
+        assertTrue(minutes(after.plan) <= minutes(now.plan), "today gets no more running than it had")
     }
 
     @Test

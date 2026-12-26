@@ -132,7 +132,9 @@ data class PlanAdaptationState(
     /** [lastChange] while it is worth showing first (`isNews`); null once it is history. */
     val news: AppliedAdaptation? = lastChange,
     /** The changes that are not [news] any more, newest first. */
-    val history: List<AppliedAdaptation> = emptyList()
+    val history: List<AppliedAdaptation> = emptyList(),
+    /** The saved plan all this is about, for whoever reads it beside the plan itself: one of the two can be a moment behind. */
+    val plan: TrainingPlan? = null
 )
 
 /**
@@ -209,7 +211,8 @@ class PlanAdaptation @Inject constructor(
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
                 movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
                 news = news,
-                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty()
+                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty(),
+                plan = s.plan
             )
         }
     }
@@ -387,6 +390,19 @@ class PlanAdaptation @Inject constructor(
     suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
             val out = plans.undo(revision, heldNow(), progress.progress.first())
+            if (out is UndoResult.Restored) progress.refresh()
+            out
+        }
+    }
+
+    /**
+     * Undoes [change] from its notification, maybe hours later and with the app closed: nothing happens when it is not the
+     * plan's last change any more, in demo mode, or while a check-in has stopped training. Held days stay held, as in [undo].
+     */
+    suspend fun undo(change: PlanChangeRef): UndoResult = withContext(dispatcher) {
+        mutex.withLock {
+            if (holder.isDemo || holdNow().stopped) return@withLock UndoResult.TooLate
+            val out = plans.undo(change.revision, heldNow(), progress.progress.first(), only = change)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }

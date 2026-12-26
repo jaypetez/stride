@@ -31,9 +31,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoGuard
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.export.CoachChatExport
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AdaptationLog
+import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.DayPain
 import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.KeptPain
@@ -55,6 +59,7 @@ import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
 import org.stride.core.science.coach.IllnessKind
@@ -64,6 +69,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.shared.export.DataExport
+import org.stride.core.shared.export.ExportedCoachTurn
 import org.stride.core.shared.export.StrideExport
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.morning.MorningReport
@@ -167,6 +173,22 @@ class ExportAndWipeTest {
         )
     }
 
+    /** The coach keeps its own conversation; the export asks it for the side that is shown. */
+    @Test
+    fun exportHoldsTheCoachChat() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val turn = ExportedCoachTurn("2026-11-01", "How is my fitness?", "Steady.", "claude")
+        val sides = mutableListOf<Boolean>()
+        val chat = CoachChatExport { demo ->
+            sides += demo
+            listOf(turn)
+        }
+        val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher, setOf(chat)).exportJson()
+        assertEquals(listOf(turn), DataExport.JSON.decodeFromString(StrideExport.serializer(), json).coachChat)
+        assertEquals(listOf(env.holder.isDemo), sides)
+    }
+
     @Test
     fun exportHoldsThePlanItsMarksAndAnUnreadablePlansText() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
@@ -184,6 +206,27 @@ class ExportAndWipeTest {
         assertEquals(env.plans.current()?.context, exported.context)
         assertEquals(listOf(key), exported.progress?.overrides?.map { it.key })
         assertNull(export.unreadablePlan)
+    }
+
+    /** #1069: what changed the plan, what the athlete undid and what still waits. */
+    @Test
+    fun exportHoldsThePlansAdaptationLog() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, UnconfinedTestDispatcher(testScheduler))
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8)))
+        val log = AdaptationLog(
+            checkedOn = "2026-11-13",
+            lastAppliedOn = "2026-11-13",
+            applied = listOf("gap:2026-11-09"),
+            dismissed = listOf("vdot:2026-11-07"),
+            lastChange = AppliedAdaptation("gap:2026-11-09", AdaptationKind.GAP, "2026-11-13", 2, listOf("4 days without running.")),
+            pending = listOf("VDOT is not changed during the taper.")
+        )
+        val stored = assertNotNull(env.plans.current())
+        assertTrue(env.plans.update(stored, stored.copy(adaptation = log)))
+
+        val export = DataExport.JSON.decodeFromString(StrideExport.serializer(), exporter.exportJson())
+        assertEquals(log, export.plan?.adaptation)
     }
 
     @Test
@@ -401,6 +444,7 @@ class ExportAndWipeTest {
         val checkIns = SavedCheckInStore(checkInDataStore(backgroundScope) { File(tmp.root, "checkin.preferences_pb") })
         checkIns.write(CARDIAC, demo = false)
         val health = FakeHealthScheduling()
+        val news = SyncAnnouncerTest.Notifier()
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         RoomDataEraser(
@@ -422,9 +466,11 @@ class ExportAndWipeTest {
             ),
             env.lock,
             dispatcher,
-            checkIns = checkIns
+            checkIns = checkIns,
+            news = news
         ).clearSyncedData()
 
+        assertEquals(listOf(SyncNotification.RUN_SYNCED), news.cancelled, "its run is gone")
         assertEquals(0, env.db.activityDao().count())
         // RVP: the athlete's own strength preferences and log are not synced data.
         assertEquals(strength, env.db.strengthDao().preferences())

@@ -1,6 +1,7 @@
 package org.stride.core.shared.coach
 
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,34 +86,45 @@ enum class CoachTool(val wire: String, val about: String, private val schema: St
     }
 }
 
-/** A tool call whose input was checked: nothing the model wrote reaches a repository unchecked. */
+/**
+ * A tool call whose input was checked: nothing the model wrote reaches a repository unchecked. Serializable so a kept
+ * answer can be compared with the same facts later.
+ */
+@Serializable
 sealed interface CoachToolCall {
     val tool: CoachTool
 
+    @Serializable
     data class Simple(override val tool: CoachTool) : CoachToolCall
 
+    @Serializable
     data class RecentActivities(val limit: Int) : CoachToolCall {
         override val tool get() = CoachTool.RECENT_ACTIVITIES
     }
 
     /** [week] null: the week holding today. */
+    @Serializable
     data class PlanWeek(val week: Int?) : CoachToolCall {
         override val tool get() = CoachTool.PLAN_WEEK
     }
 
+    @Serializable
     data class Day(val date: String) : CoachToolCall {
         override val tool get() = CoachTool.DAY
     }
 
+    @Serializable
     data class Metric(val id: MetricId) : CoachToolCall {
         override val tool get() = CoachTool.METRIC
     }
 
     /** The run the chat was opened from. Only the app makes this call: the model never sees an activity id. */
+    @Serializable
     data class OneActivity(val id: Long) : CoachToolCall {
         override val tool get() = CoachTool.RECENT_ACTIVITIES
     }
 
+    @Serializable
     data class Propose(val proposal: PlanProposal) : CoachToolCall {
         override val tool get() = CoachTool.PROPOSE_PLAN_CHANGE
     }

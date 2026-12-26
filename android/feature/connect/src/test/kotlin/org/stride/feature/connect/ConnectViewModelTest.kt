@@ -19,6 +19,7 @@ import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.data.testing.flakyPreferences
 import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminError
 import org.stride.core.testing.FakeStrideClock
@@ -52,7 +53,10 @@ class ConnectViewModelTest {
         val secrets = SecretStore(secretsStore, TestCipher, demoLock = lock)
         val prefs = UserPreferences(InMemoryPreferences())
 
-        fun vm(saved: SavedStateHandle = SavedStateHandle()) = ConnectViewModel(garmin, secrets, prefs, sync, eraser, clock, saved)
+        val news = FakeNews()
+
+        fun vm(saved: SavedStateHandle = SavedStateHandle()) =
+            ConnectViewModel(garmin, secrets, prefs, sync, eraser, clock, saved, news)
     }
 
     /** AUD-032: unreadable settings show the error state; "Try again" recovers. */
@@ -60,7 +64,7 @@ class ConnectViewModelTest {
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest(main.testDispatcher) {
         val env = Env()
         val (flaky, _) = flakyPreferences(InMemoryPreferences())
-        val vm = ConnectViewModel(env.garmin, env.secrets, flaky, env.sync, env.eraser, clock, SavedStateHandle())
+        val vm = ConnectViewModel(env.garmin, env.secrets, flaky, env.sync, env.eraser, clock, SavedStateHandle(), env.news)
         assertTrue(vm.uiState.first { !it.loading }.loadFailed)
         vm.onEvent(ConnectEvent.Retry)
         val state = vm.uiState.first { !it.loading }
@@ -235,6 +239,7 @@ class ConnectViewModelTest {
         assertEquals(1, env.sync.cancelCalls)
         assertEquals(1, env.garmin.tokenCleared)
         assertEquals(1, env.eraser.cleared)
+        assertEquals(listOf(SyncNotification.KEY_EXPIRES), env.news.cancelled, "the key it is about is gone")
     }
 
     /** In a demo the key stays, no dialog opens, and a dialog left over from before deletes nothing either. */
@@ -255,6 +260,7 @@ class ConnectViewModelTest {
         assertEquals("k", env.secrets.apiKey())
         assertEquals(0, env.sync.cancelCalls)
         assertEquals(0, env.eraser.cleared)
+        assertEquals(emptyList(), env.news.cancelled)
     }
 
     /** AUD-032: disconnecting clears the persisted sync failure, since no sync will run to clear it. */
@@ -337,8 +343,8 @@ class ConnectViewModelTest {
 
             override fun decrypt(ciphertext: String, associatedData: String): String = throw java.security.GeneralSecurityException("tag")
         }
-        val vm =
-            ConnectViewModel(env.garmin, SecretStore(env.secretsStore, broken), env.prefs, env.sync, env.eraser, clock, SavedStateHandle())
+        val secrets = SecretStore(env.secretsStore, broken)
+        val vm = ConnectViewModel(env.garmin, secrets, env.prefs, env.sync, env.eraser, clock, SavedStateHandle(), env.news)
         val state = vm.uiState.first { !it.loading }
         assertFalse(state.connected)
         assertTrue(state.keyLost)

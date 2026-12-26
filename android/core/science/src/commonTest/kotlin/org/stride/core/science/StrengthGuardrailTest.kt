@@ -60,7 +60,8 @@ class StrengthGuardrailTest {
             val input = input(plan, DateKeys.addDays(start, w * 7), sessions)
             val week = strengthWeek(input)
             assertEquals(emptyList(), validateStrengthWeek(week, input))
-            assertTrue(week.days.size <= sessions)
+            // Two a week at most, also for a stored preference of three.
+            assertTrue(week.days.size <= minOf(2, sessions))
             week.days.map { it.date }
         }
         dates.forEach { date ->

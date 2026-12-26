@@ -25,15 +25,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +50,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -64,6 +61,7 @@ import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
@@ -87,7 +85,9 @@ data class PaceActions(
     val onTrialOpen: (Boolean) -> Unit = {},
     val onTrialEdit: ((TrialForm) -> TrialForm) -> Unit = {},
     val onTrialSave: () -> Unit = {},
-    val onTrialRemove: (VdotTimeTrial) -> Unit = {}
+    val onTrialRemove: (VdotTimeTrial) -> Unit = {},
+    /** Opens the form on a logged trial. */
+    val onTrialChange: (VdotTimeTrial) -> Unit = {}
 )
 
 /** Plan → Paces: what each pace is and when to run it, the same paces on a hot day, and time trials. */
@@ -114,7 +114,9 @@ internal fun PlanPacesPage(state: PlanPacesUiState, actions: PaceActions, onWhy:
             item(key = "heat") { HeatCard(state, actions) }
         }
         item(key = "trials") { TrialsHeader(onAdd = { actions.onTrialOpen(true) }) }
-        items(state.trials, key = { it.id }) { TrialRow(it, onRemove = { actions.onTrialRemove(it) }) }
+        items(state.trials, key = { it.id }) {
+            TrialRow(it, onChange = { actions.onTrialChange(it) }, onRemove = { actions.onTrialRemove(it) })
+        }
     }
     state.trial?.let { form -> TrialSheet(form, state.today, actions) }
 }
@@ -280,7 +282,7 @@ private fun TrialsHeader(onAdd: () -> Unit) {
 }
 
 @Composable
-private fun TrialRow(trial: VdotTimeTrial, onRemove: () -> Unit) {
+private fun TrialRow(trial: VdotTimeTrial, onChange: () -> Unit, onRemove: () -> Unit) {
     val distance = trialDistance(trial.distanceM)
     val day = Format.day(trial.date)
     Row(
@@ -298,7 +300,10 @@ private fun TrialRow(trial: VdotTimeTrial, onRemove: () -> Unit) {
             )
             MutedText(day)
         }
-        IconButton(onClick = onRemove, modifier = Modifier.testTag("plan.trial.remove")) {
+        IconButton(onClick = onChange, modifier = Modifier.size(48.dp).testTag("plan.trial.edit")) {
+            Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.plan_trial_edit, distance, day))
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.size(48.dp).testTag("plan.trial.remove")) {
             Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.plan_trial_remove, distance, day))
         }
     }
@@ -310,16 +315,9 @@ private fun trialDistance(metres: Double): String {
     return if (known != null) "${(known / 1_000).roundToInt()} km" else Format.distanceWithUnit(metres, LocalUnitSystem.current, 2)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrialSheet(form: TrialForm, today: LocalDate, actions: PaceActions) {
-    ModalBottomSheet(
-        onDismissRequest = { actions.onTrialOpen(false) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // A window of its own: its tags are resource ids only when it says so too.
-        modifier = Modifier.semantics { testTagsAsResourceId = true },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
+    StrideSheet(onDismiss = { actions.onTrialOpen(false) }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         TrialContent(form, today, actions)
     }
 }
@@ -341,7 +339,7 @@ internal fun TrialContent(form: TrialForm, today: LocalDate, actions: PaceAction
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.plan_trial_title),
+            text = stringResource(if (form.editing == null) R.string.plan_trial_title else R.string.plan_trial_title_edit),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() }

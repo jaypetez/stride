@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.shared.plan.FitWorkout
@@ -63,14 +61,13 @@ fun SendToWatchButton(session: WorkoutSuggestion, date: String, modifier: Modifi
  * the file goes over USB into `GARMIN/NewFiles`), then "Share file", which writes the `.fit` to the cache dir and opens
  * the share sheet with a read-only [WorkoutFileProvider] URI.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendToWatchSheet(session: WorkoutSuggestion, date: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val chooserTitle = stringResource(R.string.watch_share_title)
     var failed by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    StrideSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

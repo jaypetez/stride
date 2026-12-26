@@ -1,8 +1,6 @@
 package org.stride.core.data.insights
 
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,6 +17,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate as KotlinLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
@@ -35,7 +34,6 @@ import org.stride.core.data.repository.toModel
 import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
-import org.stride.core.database.localDate
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.DailyLoadPoint
@@ -43,20 +41,13 @@ import org.stride.core.model.FormBand
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
-import org.stride.core.science.model.AcwrPoint
 import org.stride.core.science.model.AthleteProfile
-import org.stride.core.science.model.CoachContext
-import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.HrZone
-import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PaceZone
-import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
-import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
@@ -65,11 +56,9 @@ import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.RunSpike
 import org.stride.core.science.plan.easeWorkout
 import org.stride.core.science.plan.recentRunSpike
-import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.LoadOverview
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.SportLoad
-import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.loadOverview
 import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.vdot.VdotHistory
@@ -78,8 +67,6 @@ import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.readinessV2
-import org.stride.core.science.zones.activityZoneSeconds
-import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.fitness.FitnessVdot
 import org.stride.core.shared.fitness.fitnessCalendar
 import org.stride.core.shared.fitness.fitnessHrZones
@@ -99,10 +86,15 @@ import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
-import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.RECENT_COUNT
+import org.stride.core.shared.today.TODAY_WEEK_SEC
+import org.stride.core.shared.today.TodayRows
+import org.stride.core.shared.today.lastWeekStart
+import org.stride.core.shared.today.suggestWorkout
 import org.stride.core.shared.today.suggestionInHold
+import org.stride.core.shared.today.todayNumbers
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -111,8 +103,8 @@ const val FRESH_MIN_TSB = org.stride.core.shared.coach.FRESH_MIN_TSB
 const val NEUTRAL_MIN_TSB = org.stride.core.shared.coach.NEUTRAL_MIN_TSB
 const val PRODUCTIVE_MIN_TSB = org.stride.core.shared.coach.PRODUCTIVE_MIN_TSB
 
-/** Week-over-week volume. */
-data class WeeklyVolume(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
+/** Week-over-week volume, shared with iOS (core:shared, RVP-020). */
+typealias WeeklyVolume = org.stride.core.shared.today.TodayVolume
 
 data class TodayInsights(
     val today: String,
@@ -276,7 +268,8 @@ class InsightsRepository @Inject constructor(
             raceResults = db.raceDao().allResults().map { it.toStored() },
             raceOverrides = db.raceDao().allOverrides().map { it.toVerdictRow() },
             intensity = db.metricsDao().allIntensity().map { ActivityIntensity(it.activityId, it.easySec, it.moderateSec, it.hardSec) },
-            vdotInputs = db.vdotUserInputs()
+            vdotInputs = db.vdotUserInputs(),
+            runsOnlyVolume = true
         )
         val session = MetricTilesSession(request, plans.plan.first())
         session.streamIds.forEach { id -> db.streamDao().get(id)?.toModel()?.let(session::addStreams) }
@@ -294,93 +287,55 @@ class InsightsRepository @Inject constructor(
         }
     }.distinctUntilChanged().flowOn(dispatcher)
 
-    private suspend fun dailyLoads(db: StrideDatabase): List<DailyLoad> = db.metricsDao().allDailyLoads()
-        .filter { it.load > 0 }
-        .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
-
+    /**
+     * Today's insights: core:shared's [todayNumbers] and [suggestWorkout] over the rows they read, as on iOS, with what
+     * only Android shows added: readiness v2 and the total and running loads beside each other.
+     */
     suspend fun today(db: StrideDatabase = holder.db): TodayInsights {
-        val today = clock.today()
-        val series = db.metricsDao().allDailyLoads().map { it.toModel() }
-        // Today's form, with the rest days since the last recompute carried forward (#916).
-        val latest = series.lastOrNull { it.date <= today.toString() }?.let { row ->
-            val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, today.toString())
-            if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
-        }
-        val loads = dailyLoads(db)
-        val acwr: AcwrPoint? =
-            if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today.toString())).lastOrNull()
-        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        // Only the rows Today needs: the last two calendar weeks and the most recent runs (AUD-036).
-        val twoWeeks = db.activityDao().between(weekStart.minusWeeks(1).toString(), today.toString()).map { it.toModel() }
-        val recentNewestFirst = db.activityDao().page(RECENT_COUNT, 0).map { it.toModel() }
-        val weekActivities = db.activityDao().startedSince(clock.now().epochSecond - WEEK_SEC).map { it.toModel() }
-        val ids = (twoWeeks + recentNewestFirst + weekActivities).map { it.id }.distinct()
-        val metrics = if (ids.isEmpty()) emptyMap() else db.metricsDao().activityMetricsFor(ids).associateBy { it.activityId }
-        fun volume(from: LocalDate, to: LocalDate): WeeklyVolume {
-            val inWeek = twoWeeks.filter { a ->
-                val d = LocalDate.parse(a.localDate(clock.zone()))
-                !d.isBefore(from) && !d.isAfter(to) && a.sport.isRun
-            }
-            return WeeklyVolume(
-                distanceM = inWeek.sumOf { it.distanceM },
-                durationSec = inWeek.sumOf { it.movingTimeSec ?: it.durationSec },
-                load = inWeek.sumOf { metrics[it.id]?.load ?: 0.0 },
-                runs = inWeek.size
-            )
-        }
-        val profile = recomputer.resolvedProfile()
-        val ready = restingHr(db, today)?.let { readiness(it.trend, tsb = latest?.tsb, acwrFlag = acwr?.flag) }
+        val today = clock.today().toKotlinLocalDate()
+        val rows = todayRows(db, today)
+        val numbers = todayNumbers(rows)
         // Fatigue comes from total load; the load ratio that limits running comes from the runs alone.
         val sportLoads = db.sportLoads(clock.zone())
         val load = loadOverview(sportLoads, today.toString())
-        val readinessInput = db.recoverySources(today).input(today.toString())
-        val suggested = if (recentNewestFirst.isEmpty()) {
-            null
-        } else {
-            val inWeek = weekActivities.associate { a ->
-                a.id to a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone())
-            }
-            val weekScience = inWeek.values.toList()
-            val recent = recentNewestFirst.map { a ->
-                val m = metrics[a.id]
-                RecentActivity(
-                    date = a.localDate(clock.zone()),
-                    name = a.name,
-                    sportType = a.sport.toScience(),
-                    distanceKm = a.distanceM / 1000.0,
-                    durationSec = a.movingTimeSec ?: a.durationSec,
-                    tss = m?.load ?: 0.0,
-                    loadMethod = LoadMethod.RTSS,
-                    avgHr = a.avgHr,
-                    hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
-                )
-            }
-            val context = CoachContext(
-                generatedAt = clock.now().toString(),
-                today = today.toString(),
-                profile = profile,
-                fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
-                acwr = load?.runningRatio,
-                weeklyDistribution = if (weekScience.isEmpty()) null else zoneDistribution(weekScience, profile),
-                recentActivities = recent
-            )
-            proposeNextWorkout(context, profile)
-        }
+        val readinessInput = db.recoverySources(clock.today()).input(today.toString())
+        val suggested = suggestWorkout(rows, numbers.form, load?.runningRatio)
         return TodayInsights(
             today = today.toString(),
-            form = latest,
-            band = latest?.let { formBand(it.tsb) },
-            acwr = acwr?.acwr,
-            acwrFlag = acwr?.flag,
-            thisWeek = volume(weekStart, today),
-            lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
+            form = numbers.form,
+            band = numbers.band,
+            acwr = numbers.acwr?.acwr,
+            acwrFlag = numbers.acwr?.flag,
+            thisWeek = numbers.thisWeek,
+            lastWeek = numbers.lastWeek,
             // Readiness v2 only keeps or eases the suggestion.
             nextWorkout = eased(suggested, readinessInput),
-            readiness = ready,
+            readiness = numbers.readiness,
             readinessInput = readinessInput,
             suggestedWorkout = suggested,
             load = load,
-            runSpike = runSpike(sportLoads, profile.units, today.toString())
+            runSpike = runSpike(sportLoads, rows.profile.units, today.toString())
+        )
+    }
+
+    /** Only the rows Today needs: the last two calendar weeks, the last seven days and the most recent runs (AUD-036). */
+    private suspend fun todayRows(db: StrideDatabase, today: KotlinLocalDate): TodayRows {
+        val now = clock.now()
+        val week = db.activityDao().startedSince(now.epochSecond - TODAY_WEEK_SEC)
+        val twoWeeks = db.activityDao().between(lastWeekStart(today).toString(), today.toString())
+        val activities = (twoWeeks + db.activityDao().page(RECENT_COUNT, 0) + week).distinctBy { it.id }.map { it.toModel() }
+        val ids = activities.map { it.id }
+        val streams = week.map { it.toModel() }.filter { it.hasStreams }.associate { it.id to db.streamDao().get(it.id)?.toModel() }
+        return TodayRows(
+            activities = activities,
+            loads = if (ids.isEmpty()) emptyMap() else db.metricsDao().activityMetricsFor(ids).associate { it.activityId to it.load },
+            dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
+            restingHr = restingHrDays(db, clock.today()),
+            profile = recomputer.resolvedProfile(),
+            today = today,
+            now = now.toString(),
+            zone = clock.zone().toKotlinTimeZone(),
+            streams = streams::get
         )
     }
 
@@ -405,13 +360,14 @@ class InsightsRepository @Inject constructor(
         recentRunSpike(loads.filter { it.sportType in RUNNING_LOAD_SPORTS }.map { RunDistance(it.date, it.distanceM) }, today, units)
 
     /** Garmin resting HR over the 37-day readiness window ending today, with its trend; null without readings. */
-    private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? {
-        val asOf = today.toString()
+    private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? =
+        restingHrInsights(restingHrDays(db, today), today.toKotlinLocalDate())
+
+    private suspend fun restingHrDays(db: StrideDatabase, today: LocalDate): List<WellnessDay> {
         val from = restingHrWindowStart(today.toKotlinLocalDate()).toString()
-        val days = db.wellnessDao().restingHrBetween(from, asOf).mapNotNull { e ->
+        return db.wellnessDao().restingHrBetween(from, today.toString()).mapNotNull { e ->
             e.restingHr?.let { WellnessDay(date = e.date, restingHr = it.toDouble()) }
         }
-        return restingHrInsights(days, today.toKotlinLocalDate())
     }
 
     suspend fun fitness(db: StrideDatabase = holder.db): FitnessInsights {
@@ -482,9 +438,6 @@ class InsightsRepository @Inject constructor(
     }
 
     companion object {
-        private const val RECENT_COUNT = 14
-        private const val WEEK_SEC = 7L * 24 * 3600
-
         /** Heatmap width on the phone (core:shared, shared with iOS). */
         const val CALENDAR_WEEKS = org.stride.core.shared.fitness.CALENDAR_WEEKS
 

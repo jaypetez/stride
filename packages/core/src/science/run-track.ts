@@ -25,6 +25,13 @@ export const GRADE_WINDOW_M = 100;
  */
 export const HILLY_GAIN_M_PER_KM = 20;
 
+/** A hole in the recording shorter than this hides nothing worth a word, s. Engineering default. */
+export const RECORDING_GAP_MIN_SEC = 60;
+/** A hole is also at least this many times the usual time between samples. Engineering default. */
+export const RECORDING_GAP_SAMPLES = 4;
+/** Covering at least this speed (m/s) on average across the hole means running on, not standing. Engineering default. */
+export const RECORDING_GAP_MIN_MPS = 1.5;
+
 /** Cumulative arrays, one value per kept sample, all starting at 0. */
 export interface RunTrack {
   /** The track's clock, s: moving time plus each pause cut to `keepPauseSec`. */
@@ -165,6 +172,43 @@ export function buildRunTrack(activity: Activity, keepPauseSec = 0): RunTrack | 
   }
   if (grades) track.gainM = gain;
   return track.movingSec[n - 1] > 0 ? track : null;
+}
+
+/** A stretch that was run but not recorded, such as a lost GPS signal: `from`..`to` on the track's clock. */
+export interface RecordingGap {
+  from: number;
+  to: number;
+  /** How long it really took, s; the clock may show less. */
+  sec: number;
+  /** The part of it that the track took for a stop, s. */
+  pausedSec: number;
+}
+
+/**
+ * The holes in the distance of `activity`: no samples, or a distance that stands still, and then further on by as much
+ * as running takes. A stop is not a hole: the distance is where it was.
+ */
+export function recordingGaps(activity: Activity, track: RunTrack): RecordingGap[] {
+  const { time, distance } = activity.streams ?? {};
+  if (!time || !distance || distance.length !== time.length) return [];
+  const last = time.length - 1;
+  const minSec = Math.max(
+    RECORDING_GAP_MIN_SEC,
+    (RECORDING_GAP_SAMPLES * (time[last] - time[0])) / last,
+  );
+  const gaps: RecordingGap[] = [];
+  let seen = 0;
+  for (let i = 1; i <= last; i++) {
+    if (distance[i] <= distance[seen]) continue;
+    const sec = time[i] - time[seen];
+    const speed = sec > 0 ? (distance[i] - distance[seen]) / sec : 0;
+    if (sec >= minSec && speed >= RECORDING_GAP_MIN_MPS && speed <= MAX_RUN_MPS) {
+      const pausedSec = Math.max(0, sec - (track.movingSec[i] - track.movingSec[seen]));
+      gaps.push({ from: track.clock[seen], to: track.clock[i], sec, pausedSec });
+    }
+    seen = i;
+  }
+  return gaps;
 }
 
 /** Whether the track climbs at least `gainPerKm` metres per km; false when the climb is not known. */

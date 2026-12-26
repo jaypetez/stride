@@ -1,0 +1,1764 @@
+{
+  "meta": {
+    "generator": "android/core/shared TodayAnswerGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "Today's one answer (RVP-020), its session, the change a rule made, and the week beside it, as text in both units, for every kind of day."
+  },
+  "cases": [
+    {
+      "name": "the demo season with its plan",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-10",
+        "sessions": [
+          "7-8 × 2 min H w/1 min jg"
+        ],
+        "suggestion": "Easy run (45 min)",
+        "hasPlan": true,
+        "progress": [
+          "0 COMPLETED"
+        ]
+      },
+      "output": {
+        "metric": {
+          "kind": "DONE",
+          "date": "2026-12-10",
+          "session": {
+            "index": 0,
+            "title": "Interval run",
+            "number": "10.4",
+            "unit": "km",
+            "durationText": "51m",
+            "paceText": "4:55 /km",
+            "workText": null,
+            "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.54,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.54,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": true,
+            "skipped": false,
+            "runId": 9000000116
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+          "week": {
+            "weekNumber": 5,
+            "weekCount": 12,
+            "doneText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.4257666666666666,
+            "lastWeekText": "45.1 km",
+            "days": [
+              "2026-12-07 REST",
+              "2026-12-08 PARTIAL hard",
+              "2026-12-09 MISSED",
+              "2026-12-10 DONE today hard",
+              "2026-12-11 PLANNED",
+              "2026-12-12 REST",
+              "2026-12-13 PLANNED hard"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "DONE",
+          "date": "2026-12-10",
+          "session": {
+            "index": 0,
+            "title": "Interval run",
+            "number": "6.4",
+            "unit": "mi",
+            "durationText": "51m",
+            "paceText": "7:55 /mi",
+            "workText": null,
+            "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.54,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "R",
+                "weight": 0.38,
+                "intensity": 1.0,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 0.77,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "I",
+                "weight": 2.31,
+                "intensity": 0.8333333333333334,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 1.15,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.54,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": true,
+            "skipped": false,
+            "runId": 9000000116
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4).",
+          "week": {
+            "weekNumber": 5,
+            "weekCount": 12,
+            "doneText": "12.7 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.4257666666666666,
+            "lastWeekText": "28.0 mi",
+            "days": [
+              "2026-12-07 REST",
+              "2026-12-08 PARTIAL hard",
+              "2026-12-09 MISSED",
+              "2026-12-10 DONE today hard",
+              "2026-12-11 PLANNED",
+              "2026-12-12 REST",
+              "2026-12-13 PLANNED hard"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a threshold run is planned",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Threshold 3 × 2 km"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Tempo run",
+            "number": "11.2",
+            "unit": "km",
+            "durationText": "58m",
+            "paceText": "4:20–4:12 /km",
+            "workText": "6.0 km",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "27.2 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Tempo run",
+            "number": "7",
+            "unit": "mi",
+            "durationText": "58m",
+            "paceText": "6:58–6:46 /mi",
+            "workText": "3.7 mi",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "16.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "readiness made it easier",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Easy 8 km"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "8",
+            "unit": "km",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": {
+            "kind": "EASED",
+            "word": "Made easier",
+            "sentence": "Threshold run became Easy run.",
+            "planned": "Threshold run",
+            "today": "Easy run",
+            "movedTo": null,
+            "byReadiness": true
+          },
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "24.0 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "5",
+            "unit": "mi",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": {
+            "kind": "EASED",
+            "word": "Made easier",
+            "sentence": "Threshold run became Easy run.",
+            "planned": "Threshold run",
+            "today": "Easy run",
+            "movedTo": null,
+            "byReadiness": true
+          },
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "14.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "two sessions, the first done",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Easy 8 km",
+          "Threshold 3 × 2 km"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": [
+          "0 COMPLETED"
+        ]
+      },
+      "output": {
+        "metric": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 1,
+            "title": "Tempo run",
+            "number": "11.2",
+            "unit": "km",
+            "durationText": "58m",
+            "paceText": "4:20–4:12 /km",
+            "workText": "6.0 km",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [
+            {
+              "index": 0,
+              "title": "Easy run",
+              "number": "8.1",
+              "unit": "km",
+              "durationText": "45m",
+              "paceText": "5:35 /km",
+              "workText": null,
+              "description": "Easy 8 km.",
+              "steps": [],
+              "isHard": false,
+              "done": true,
+              "skipped": false,
+              "runId": 70
+            }
+          ],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "35.2 km",
+            "fraction": 0.8806818181818181,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "SESSION",
+          "date": "2026-12-24",
+          "session": {
+            "index": 1,
+            "title": "Tempo run",
+            "number": "7",
+            "unit": "mi",
+            "durationText": "58m",
+            "paceText": "6:58–6:46 /mi",
+            "workText": "3.7 mi",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [
+            {
+              "index": 0,
+              "title": "Easy run",
+              "number": "5.1",
+              "unit": "mi",
+              "durationText": "45m",
+              "paceText": "8:58 /mi",
+              "workText": null,
+              "description": "Easy 8 km.",
+              "steps": [],
+              "isHard": false,
+              "done": true,
+              "skipped": false,
+              "runId": 70
+            }
+          ],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "21.9 mi",
+            "fraction": 0.8806818181818181,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the session is done",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Easy 8 km"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": [
+          "0 COMPLETED"
+        ]
+      },
+      "output": {
+        "metric": {
+          "kind": "DONE",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "8.1",
+            "unit": "km",
+            "durationText": "45m",
+            "paceText": "5:35 /km",
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": true,
+            "skipped": false,
+            "runId": 70
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "24.0 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 DONE today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "DONE",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "5.1",
+            "unit": "mi",
+            "durationText": "45m",
+            "paceText": "8:58 /mi",
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": true,
+            "skipped": false,
+            "runId": 70
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "14.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 DONE today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the session is skipped",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Threshold 3 × 2 km"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": [
+          "0 SKIPPED"
+        ]
+      },
+      "output": {
+        "metric": {
+          "kind": "SKIPPED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Tempo run",
+            "number": "11.2",
+            "unit": "km",
+            "durationText": "58m",
+            "paceText": "4:20–4:12 /km",
+            "workText": "6.0 km",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": true,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "27.2 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 SKIPPED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "SKIPPED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Tempo run",
+            "number": "7",
+            "unit": "mi",
+            "durationText": "58m",
+            "paceText": "6:58–6:46 /mi",
+            "workText": "3.7 mi",
+            "description": "Threshold 3 × 2 km.",
+            "steps": [
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "T",
+                "weight": 8.96,
+                "intensity": 0.6666666666666666,
+                "isWork": true
+              },
+              {
+                "zone": null,
+                "weight": 2.1,
+                "intensity": 0.16666666666666666,
+                "isWork": false
+              },
+              {
+                "zone": "E",
+                "weight": 11.9,
+                "intensity": 0.3333333333333333,
+                "isWork": false
+              }
+            ],
+            "isHard": true,
+            "done": false,
+            "skipped": true,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Threshold 3 × 2 km.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "16.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 SKIPPED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a recovery run",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Recovery"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "RECOVERY",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Recovery run",
+            "number": "30",
+            "unit": "min",
+            "durationText": null,
+            "paceText": null,
+            "workText": null,
+            "description": "Recovery.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Recovery.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "16.0 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "RECOVERY",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Recovery run",
+            "number": "30",
+            "unit": "min",
+            "durationText": null,
+            "paceText": null,
+            "workText": null,
+            "description": "Recovery.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Recovery.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "9.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "race day",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [
+          "Half marathon"
+        ],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "RACE",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Race",
+            "number": "21.1",
+            "unit": "km",
+            "durationText": null,
+            "paceText": null,
+            "workText": null,
+            "description": "Half marathon.",
+            "steps": [],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Half marathon.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "37.1 km",
+            "fraction": 0.8355795148247979,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "RACE",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Race",
+            "number": "13.1",
+            "unit": "mi",
+            "durationText": null,
+            "paceText": null,
+            "workText": null,
+            "description": "Half marathon.",
+            "steps": [],
+            "isHard": true,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Half marathon.",
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "23.1 mi",
+            "fraction": 0.8355795148247979,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today hard",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a planned rest day",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "REST",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "16.0 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 REST today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "REST",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "9.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 REST today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a safety stop",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "HALTED",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [
+            "Stop and see a clinician."
+          ],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "27.2 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 REST today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "HALTED",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [
+            "Stop and see a clinician."
+          ],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "16.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 DONE",
+              "2026-12-23 REST",
+              "2026-12-24 REST today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the plan is not worked out yet",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "WAITING",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "31.0 km",
+            "plannedText": "27.2 km",
+            "fraction": 1.0,
+            "lastWeekText": "42.1 km",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 PLANNED",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        },
+        "imperial": {
+          "kind": "WAITING",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": 1,
+            "weekCount": 1,
+            "doneText": "19.3 mi",
+            "plannedText": "16.9 mi",
+            "fraction": 1.0,
+            "lastWeekText": "26.2 mi",
+            "days": [
+              "2026-12-21 REST",
+              "2026-12-22 PLANNED",
+              "2026-12-23 REST",
+              "2026-12-24 PLANNED today",
+              "2026-12-25 REST",
+              "2026-12-26 PLANNED",
+              "2026-12-27 REST"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no plan",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": "Easy 8 km",
+        "hasPlan": false,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "SUGGESTED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "8",
+            "unit": "km",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "31.0 km",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "42.1 km",
+            "days": []
+          }
+        },
+        "imperial": {
+          "kind": "SUGGESTED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "5",
+            "unit": "mi",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "19.3 mi",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "26.2 mi",
+            "days": []
+          }
+        }
+      }
+    },
+    {
+      "name": "the plan does not cover today",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": "Easy 8 km",
+        "hasPlan": true,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "SUGGESTED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "8",
+            "unit": "km",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "31.0 km",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "42.1 km",
+            "days": []
+          }
+        },
+        "imperial": {
+          "kind": "SUGGESTED",
+          "date": "2026-12-24",
+          "session": {
+            "index": 0,
+            "title": "Easy run",
+            "number": "5",
+            "unit": "mi",
+            "durationText": "45m",
+            "paceText": null,
+            "workText": null,
+            "description": "Easy 8 km.",
+            "steps": [],
+            "isHard": false,
+            "done": false,
+            "skipped": false,
+            "runId": null
+          },
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": "Why Easy 8 km.",
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "19.3 mi",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "26.2 mi",
+            "days": []
+          }
+        }
+      }
+    },
+    {
+      "name": "nothing to go on",
+      "fn": "todayAnswer",
+      "input": {
+        "today": "2026-12-24",
+        "sessions": [],
+        "suggestion": null,
+        "hasPlan": false,
+        "progress": []
+      },
+      "output": {
+        "metric": {
+          "kind": "NONE",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "31.0 km",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "42.1 km",
+            "days": []
+          }
+        },
+        "imperial": {
+          "kind": "NONE",
+          "date": "2026-12-24",
+          "session": null,
+          "others": [],
+          "change": null,
+          "messages": [],
+          "why": null,
+          "week": {
+            "weekNumber": null,
+            "weekCount": null,
+            "doneText": "19.3 mi",
+            "plannedText": null,
+            "fraction": null,
+            "lastWeekText": "26.2 mi",
+            "days": []
+          }
+        }
+      }
+    }
+  ]
+}

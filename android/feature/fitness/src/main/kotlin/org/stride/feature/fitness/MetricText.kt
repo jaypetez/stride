@@ -1,8 +1,9 @@
 package org.stride.feature.fitness
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import kotlin.math.abs
 import org.stride.core.model.UnitSystem
@@ -58,32 +59,36 @@ internal data class MetricValueText(val text: String, val unit: String?, val spo
 
 /** The engine's value [v] of metric [id] in [units]: the number as the engine rounded it, its unit, its spoken form. */
 @Composable
-internal fun metricValueText(id: MetricId, v: Double, units: UnitSystem): MetricValueText {
+internal fun metricValueText(id: MetricId, v: Double, units: UnitSystem): MetricValueText =
+    LocalResources.current.metricValueText(id, v, units)
+
+/** The same outside composition, for a chart that words each value as it is stepped to. */
+internal fun Resources.metricValueText(id: MetricId, v: Double, units: UnitSystem): MetricValueText {
     val def = metricDefinition(id)
     val imperial = units == UnitSystem.IMPERIAL
     val number = if (id == MetricId.FORM) Format.signed(v, def.decimals) else Format.number(v, def.decimals)
-    val spokenNumber = if (v < 0) stringResource(R.string.metric_spoken_minus, Format.number(abs(v), def.decimals)) else number
+    val spokenNumber = if (v < 0) getString(R.string.metric_spoken_minus, Format.number(abs(v), def.decimals)) else number
     return when (def.unit) {
         MetricUnit.TSS_PER_DAY, MetricUnit.RATIO, MetricUnit.VDOT -> MetricValueText(number, null, spokenNumber)
 
         MetricUnit.BPM -> MetricValueText(
             number,
-            stringResource(R.string.metric_unit_bpm),
-            stringResource(R.string.metric_spoken_bpm, number)
+            getString(R.string.metric_unit_bpm),
+            getString(R.string.metric_spoken_bpm, number)
         )
 
-        MetricUnit.MS -> MetricValueText(number, stringResource(R.string.metric_unit_ms), stringResource(R.string.metric_spoken_ms, number))
+        MetricUnit.MS -> MetricValueText(number, getString(R.string.metric_unit_ms), getString(R.string.metric_spoken_ms, number))
 
         MetricUnit.HOURS -> MetricValueText(
             number,
-            stringResource(R.string.metric_unit_hours),
-            stringResource(R.string.metric_spoken_hours, number)
+            getString(R.string.metric_unit_hours),
+            getString(R.string.metric_spoken_hours, number)
         )
 
         MetricUnit.PERCENT -> MetricValueText(
             number,
-            stringResource(R.string.metric_unit_percent),
-            stringResource(R.string.metric_spoken_percent, number)
+            getString(R.string.metric_unit_percent),
+            getString(R.string.metric_spoken_percent, number)
         )
 
         MetricUnit.SECONDS -> Format.duration(v).let { MetricValueText(it, null, it) }
@@ -92,7 +97,7 @@ internal fun metricValueText(id: MetricId, v: Double, units: UnitSystem): Metric
             MetricValueText(
                 pace,
                 Format.paceUnit(units),
-                stringResource(if (imperial) R.string.metric_spoken_per_mile else R.string.metric_spoken_per_km, pace)
+                getString(if (imperial) R.string.metric_spoken_per_mile else R.string.metric_spoken_per_km, pace)
             )
         }
 
@@ -100,15 +105,15 @@ internal fun metricValueText(id: MetricId, v: Double, units: UnitSystem): Metric
             MetricValueText(
                 d,
                 Format.distanceUnit(units),
-                stringResource(if (imperial) R.string.metric_spoken_miles else R.string.metric_spoken_km, d)
+                getString(if (imperial) R.string.metric_spoken_miles else R.string.metric_spoken_km, d)
             )
         }
 
         MetricUnit.WEEKS -> v.toInt().let { weeks ->
             MetricValueText(
                 number,
-                pluralStringResource(R.plurals.metric_unit_weeks, weeks),
-                pluralStringResource(R.plurals.metric_spoken_weeks, weeks, number)
+                getQuantityString(R.plurals.metric_unit_weeks, weeks),
+                getQuantityString(R.plurals.metric_spoken_weeks, weeks, number)
             )
         }
     }

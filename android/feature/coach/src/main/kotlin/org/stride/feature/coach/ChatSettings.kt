@@ -49,6 +49,7 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.shared.coach.AnswerStyle
+import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
 import org.stride.core.shared.coach.CHAT_PRICES_AS_OF
 import org.stride.core.shared.coach.formatUsd
 import org.stride.core.ui.R as CoreUiR
@@ -154,6 +155,15 @@ private fun CostCard(state: ChatUiState) {
                 modifier = Modifier.testTag("coach.cost.total")
             )
         }
+        Text(
+            if (state.enabled) {
+                stringResource(R.string.chat_limit_used, state.askedToday, CHAT_DAILY_QUESTIONS)
+            } else {
+                pluralStringResource(R.plurals.chat_limit_about, CHAT_DAILY_QUESTIONS, CHAT_DAILY_QUESTIONS)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("coach.limit.used")
+        )
         Text(
             stringResource(R.string.chat_cost_note, CHAT_PRICES_AS_OF),
             style = MaterialTheme.typography.bodySmall,

@@ -176,7 +176,7 @@ export type GapBand =
 
 /** The break the athlete is returning from. */
 export interface TrainingGap {
-  /** Whole days with no training (0 = none). */
+  /** Whole days with no training, or no running ({@link detectRunningGap}); 0 = none. */
   days: number;
   band: GapBand;
   /** First and last day of the break (YYYY-MM-DD), null without one. */
@@ -1089,6 +1089,15 @@ export function detectGap(
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
   asOf: string,
 ): TrainingGap {
+  return relevantGaps(progress, dailyLoads, asOf)[0] ?? NO_GAP;
+}
+
+/** The breaks whose return period still covers `asOf`, the longest first (the latest on a tie). */
+function relevantGaps(
+  progress: PlanProgress | null,
+  dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+): TrainingGap[] {
   const today = toDateKey(asOf);
   const active = new Set<string>();
   for (const d of dailyLoads) if (d.durationSec > 0) active.add(toDateKey(d.date));
@@ -1101,7 +1110,7 @@ export function detectGap(
     }
   }
   const known = [...active, ...missed.keys()].sort();
-  if (known.length === 0) return NO_GAP;
+  if (known.length === 0) return [];
   const first = [known[0] as string, addDays(today, -GAP_LOOKBACK_DAYS)].sort().at(-1) as string;
 
   const gaps: TrainingGap[] = [];
@@ -1135,7 +1144,40 @@ export function detectGap(
   relevant.sort(
     (a, b) => b.days - a.days || (b.lastDay as string).localeCompare(a.lastDay as string),
   );
-  return relevant[0] ?? NO_GAP;
+  return relevant;
+}
+
+/** True when two breaks share a day. */
+function overlaps(a: TrainingGap, b: TrainingGap): boolean {
+  if (a.firstDay === null || a.lastDay === null || b.firstDay === null || b.lastDay === null)
+    return false;
+  return a.firstDay <= b.lastDay && b.firstDay <= a.lastDay;
+}
+
+/**
+ * {@link detectGap} for the plan's return rules: rides and other sports in place of runs are a break from running
+ * (RVP-051), because legs get used to running by running. `runningLoads` are the days with a run; without them every
+ * training day counts.
+ *
+ * It may only ease the plan. So a break that only shows without the other sports has to be long enough to cut running
+ * back (over {@link GAP_CARRY_ON_MAX_DAYS} days): the shorter "carry on" can move a missed quality session, and the
+ * athlete did train.
+ *
+ * A ride does not end the break: while the athlete has not run since, the break is `ongoing`, so whoever saves the
+ * adapted plan waits for the first run and eases one break once.
+ */
+export function detectRunningGap(
+  progress: PlanProgress | null,
+  dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  runningLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>> | undefined,
+  asOf: string,
+): TrainingGap {
+  const any = detectGap(progress, dailyLoads, asOf);
+  if (!runningLoads) return any;
+  const breaks = relevantGaps(progress, runningLoads, asOf);
+  const running = breaks[0] ?? NO_GAP;
+  if (running.days > Math.max(any.days, GAP_CARRY_ON_MAX_DAYS)) return running;
+  return breaks.some((g) => g.ongoing && overlaps(g, any)) ? { ...any, ongoing: true } : any;
 }
 
 /** What {@link adaptForGap} needs beyond the plan: the `replan` inputs for 7+ days off. */
@@ -1144,8 +1186,9 @@ export interface GapOptions extends DisruptionOptions {
   profile: ReplanOptions['profile'];
   /**
    * The resolved current VDOT. When its `adjustments` already hold an applied
-   * detraining factor for a break at least this long (`resolveCurrentVdot`),
-   * the factor is not applied twice.
+   * detraining factor (`resolveCurrentVdot`), it is not applied twice: for a
+   * break at least this long nothing is left to apply, and for a shorter one
+   * (a ride ended the rest, not the break from running) only the difference is.
    */
   currentVdot?:
     | (Pick<VdotResolution, 'vdot' | 'source'> & Partial<Pick<VdotResolution, 'adjustments'>>)
@@ -1169,7 +1212,9 @@ export interface GapAdaptation extends DisruptionResult {
   gap: TrainingGap;
   /** The DRF4 Table 9.1 VDOT factor (7+ days off), else null. */
   vdot: {
+    /** For the whole break, from the VDOT before it. */
     factor: number;
+    /** The current VDOT: part of the factor may already be taken off it (`adjustments`), and only the rest is applied. */
     before: number | null;
     after: number | null;
     /** The resolver had already applied it (so the re-plan did not again). */
@@ -1280,15 +1325,17 @@ export function adaptForGap(
   // 7+ days: the DRF4 Table 9.1 factor and a re-plan from current fitness.
   const factor = detrainingFactor(gap.days, { crossTraining: opts.crossTraining });
   const before = opts.currentVdot?.vdot ?? null;
-  const alreadyApplied = (opts.currentVdot?.adjustments ?? []).some(
-    (a) => a.kind === 'detraining' && a.applied && (a.gapDays ?? 0) >= gap.days,
+  const applied = (opts.currentVdot?.adjustments ?? []).find(
+    (a) => a.kind === 'detraining' && a.applied,
   );
+  const alreadyApplied = applied !== undefined && (applied.gapDays ?? 0) >= gap.days;
+  const remaining = alreadyApplied ? 1 : Math.min(1, factor / (applied?.factor ?? 1));
   const after =
-    before === null ? null : alreadyApplied ? before : Number((before * factor).toFixed(1));
+    before === null ? null : alreadyApplied ? before : Number((before * remaining).toFixed(1));
   reasons.push(
     `${missedWords}: re-planned from your current fitness${
       after !== null && !alreadyApplied && factor < 1
-        ? ` at VDOT ${after} (x ${factor}, DRF4 Table 9.1)`
+        ? ` at VDOT ${after} (x ${factor}${remaining === factor ? '' : ' from your VDOT before the break'}, DRF4 Table 9.1)`
         : ''
     }. Missed volume is not made up.`,
   );
@@ -1302,7 +1349,7 @@ export function adaptForGap(
       currentVdot: opts.currentVdot ?? null,
       trainingVdot: opts.trainingVdot ?? null,
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
-      gap: { days: gap.days, vdotFactor: alreadyApplied ? 1 : factor },
+      gap: { days: gap.days, vdotFactor: remaining },
     }).plan;
   } catch (err) {
     if (!(err instanceof ReplanError)) throw err;
@@ -2006,6 +2053,8 @@ export interface TodayAdaptationInput extends Omit<GapOptions, 'held'> {
   progress: PlanProgress | null;
   /** The durable daily-load series (break detection). */
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
+  /** The days with a run ({@link detectRunningGap}); without them every training day counts as one. */
+  runningLoads?: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
   /** The athlete's note (illness via the safety layer). */
   note?: string;
   /** A kept check-in's spell (`checkInHold`): the illness days count from these dates, not from `asOf`. */
@@ -2068,7 +2117,7 @@ function todaySessions(plan: TrainingPlan | null, date: string): WorkoutSuggesti
 export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
   const asOf = toDateKey(input.asOf);
   const planned = todaySessions(input.plan, asOf);
-  const gap = detectGap(input.progress, input.dailyLoads, asOf);
+  const gap = detectRunningGap(input.progress, input.dailyLoads, input.runningLoads, asOf);
   // PLAN-032: the checkpoint sets the re-plan VDOT and may call for a deload.
   const flags = [...(input.flags ?? []), ...illnessFlags(classifyIllness(input.note), asOf)];
   const cp = input.resolved

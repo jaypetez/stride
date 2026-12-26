@@ -3,7 +3,6 @@ package org.stride.core.shared.today
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.serialization.Serializable
 import org.stride.core.model.Activity
@@ -15,35 +14,21 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
-import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.AcwrFlag
-import org.stride.core.science.model.AcwrPoint
 import org.stride.core.science.model.AthleteProfile
-import org.stride.core.science.model.CoachContext
-import org.stride.core.science.model.DailyLoad
-import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
-import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.enforceNextWorkoutReadiness
-import org.stride.core.science.pmc.AcwrOptions
-import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.readiness
-import org.stride.core.science.wellness.restingHrTrend
-import org.stride.core.science.zones.activityZoneSeconds
-import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.StoredRaceOverride
-import org.stride.core.shared.metrics.formOnDay
-import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
@@ -73,8 +58,8 @@ data class StoredRaceResult(
 )
 
 /**
- * What the Today screen reads from the database (IOS-041): the stored rows, as Android's `InsightsRepository.today`
- * and `PlanAdaptation.todayView` read them.
+ * What the Today screen reads from the database (IOS-041): the stored rows. The numbers are [todayNumbers]'s and
+ * [suggestWorkout]'s, as Android's are.
  */
 @Serializable
 data class TodayRequest(
@@ -96,6 +81,8 @@ data class TodayRequest(
     /** The saved plan's stored progress rows. */
     val progress: List<PlanProgressRow> = emptyList(),
     val progressOverrides: List<PlanOverrideRow> = emptyList(),
+    /** The state stored with the saved plan (an `AdaptState` as JSON): its log says which breaks the plan is eased for already. */
+    val planState: String? = null,
     /** YYYY-MM-DD in the phone's zone. */
     val today: String,
     /** The current instant (ISO-8601, as java.time prints it). */
@@ -109,7 +96,7 @@ data class TodayRequest(
     internal val illnessNote: String? get() = checkIn?.let(::checkInNote)
 }
 
-/** Week-over-week volume (Android core:data `WeeklyVolume`). */
+/** Week-over-week volume. */
 data class TodayVolume(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
 
 /** The last run and its stored load (null before the recompute has run). */
@@ -181,11 +168,6 @@ internal const val FRESH_MIN_TSB = 5.0
 private const val NEUTRAL_MIN_TSB = -10.0
 internal const val PRODUCTIVE_MIN_TSB = -30.0
 
-/** The newest runs the next-workout planner reads (Android `InsightsRepository.RECENT_COUNT`). */
-private const val RECENT_COUNT = 14
-private const val WEEK_SEC = 7L * 24 * 3600
-private const val DAYS_PER_WEEK = 7
-
 /** Days of resting HR the plan reads: the checkpoint flags plus the trend baseline (Android `WELLNESS_LOOKBACK_DAYS`). */
 const val WELLNESS_LOOKBACK_DAYS = 90
 
@@ -204,7 +186,7 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
     val profile: AthleteProfile = resolveAthleteProfile(request.profile, activities, today, zone)
 
     /** Activities whose streams the week's intensity split reads: started in the last 7 days, with streams. */
-    val streamIds: List<Long> = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC && it.hasStreams }.map { it.id }
+    val streamIds: List<Long> = activities.filter { it.startEpochSec >= nowEpochSec - TODAY_WEEK_SEC && it.hasStreams }.map { it.id }
 
     /** Adds one activity's streams for the week's intensity split. */
     fun addStreams(activityStreams: ActivityStreams) {
@@ -233,50 +215,35 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
     /** The screen in the user's units. */
     fun screen(imperial: Boolean): TodayScreenModel = todayScreen(data, imperial)
 
-    @Suppress("LongMethod") // mirrors InsightsRepository.today
     private fun compute(): TodayData {
-        val todayKey = today.toString()
-        val series = request.dailyLoads.sortedBy { it.date }
-        // Today's form, with the rest days since the last recompute carried forward (#916).
-        val latest = series.lastOrNull { it.date <= todayKey }?.let { row ->
-            val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, todayKey)
-            if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
-        }
-        val loads = series.filter { it.load > 0 }
-            .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
-        val acwr: AcwrPoint? = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = todayKey)).lastOrNull()
-        val weekStart = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
-        val metrics = request.loads.associate { it.activityId to it.load }
-        val runs = activities.filter { it.sport.isRun }
-
-        fun volume(from: LocalDate, to: LocalDate): TodayVolume {
-            val inWeek = runs.filter { a -> LocalDate.parse(a.localDate(zone)).let { it >= from && it <= to } }
-            return TodayVolume(
-                distanceM = inWeek.sumOf { it.distanceM },
-                durationSec = inWeek.sumOf { it.movingTimeSec ?: it.durationSec },
-                load = inWeek.sumOf { metrics[it.id] ?: 0.0 },
-                runs = inWeek.size
-            )
-        }
-
-        val ready = restingHr(request.wellness, today)?.let {
-            readiness(restingHrTrend(it, todayKey), tsb = latest?.tsb, acwrFlag = acwr?.flag)
-        }
-        val recentNewestFirst = activities.sortedWith(compareByDescending<Activity> { it.startEpochSec }.thenByDescending { it.id })
-            .take(RECENT_COUNT)
-        val next = if (recentNewestFirst.isEmpty()) null else nextWorkout(recentNewestFirst, metrics, latest, acwr, ready)
+        val loads = request.loads.associate { it.activityId to it.load }
+        val rows = TodayRows(
+            activities = activities,
+            loads = loads,
+            dailyLoads = request.dailyLoads,
+            restingHr = restingHr(request.wellness, today),
+            profile = profile,
+            today = today,
+            now = request.now,
+            zone = zone,
+            streams = streams::get
+        )
+        val numbers = todayNumbers(rows)
+        val ready = numbers.readiness
+        // Low readiness downgrades the suggestion; the guardrail backs the planner up (RACE-024).
+        val next = suggestWorkout(rows, numbers.form, numbers.acwr, ready)?.let { enforceNextWorkoutReadiness(it, ready) }
         val illness: IllnessKind = classifyIllness(request.illnessNote)
-        val lastRun = runs.maxByOrNull { it.startEpochSec }
+        val lastRun = activities.filter { it.sport.isRun }.maxByOrNull { it.startEpochSec }
         return TodayData(
-            today = todayKey,
-            isEmpty = activities.isEmpty() && latest == null,
-            form = latest,
-            band = latest?.let { formBand(it.tsb) },
-            acwr = acwr?.acwr,
-            acwrFlag = acwr?.flag,
-            lastRun = lastRun?.let { TodayLastRun(it, metrics[it.id]) },
-            thisWeek = volume(weekStart, today),
-            lastWeek = volume(weekStart.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), weekStart.minus(1, DateTimeUnit.DAY)),
+            today = today.toString(),
+            isEmpty = activities.isEmpty() && numbers.form == null,
+            form = numbers.form,
+            band = numbers.band,
+            acwr = numbers.acwr?.acwr,
+            acwrFlag = numbers.acwr?.flag,
+            lastRun = lastRun?.let { TodayLastRun(it, loads[it.id]) },
+            thisWeek = numbers.thisWeek,
+            lastWeek = numbers.lastWeek,
             wellness = request.wellness.maxByOrNull { it.date },
             nextWorkout = next?.takeIf(illness::allows),
             illness = illness,
@@ -286,52 +253,14 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
         )
     }
 
-    private fun nextWorkout(
-        recentNewestFirst: List<Activity>,
-        metrics: Map<Long, Double>,
-        latest: DailyLoadPoint?,
-        acwr: AcwrPoint?,
-        ready: Readiness?
-    ): WorkoutSuggestion {
-        val inWeek = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC }
-            .associate { a -> a.id to a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
-        val week = inWeek.values.toList()
-        val recent = recentNewestFirst.map { a ->
-            RecentActivity(
-                date = a.localDate(zone),
-                name = a.name,
-                sportType = a.sport.toScience(),
-                distanceKm = a.distanceM / 1000.0,
-                durationSec = a.movingTimeSec ?: a.durationSec,
-                tss = metrics[a.id] ?: 0.0,
-                loadMethod = LoadMethod.RTSS,
-                avgHr = a.avgHr,
-                hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
-            )
-        }
-        val context = CoachContext(
-            generatedAt = request.now,
-            today = request.today,
-            profile = profile,
-            fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
-            acwr = acwr,
-            weeklyDistribution = if (week.isEmpty()) null else zoneDistribution(week, profile),
-            recentActivities = recent,
-            readiness = ready
-        )
-        // Low readiness downgrades the suggestion; the guardrail backs the planner up (RACE-024).
-        return enforceNextWorkoutReadiness(proposeNextWorkout(context, profile), ready)
-    }
-
     private fun planToday(plan: TrainingPlan, ready: Readiness?): TodayPlan =
         todayPlan(TodayPlanInputs(plan, request, activities.map { it.toScience(null, zone) }, profile, ready))
 }
 
-/** Resting HR inside the 37-day readiness window ending [today]; null without readings (Android `restingHr`). */
-private fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay>? {
+/** Resting HR inside the 37-day readiness window ending [today], oldest first. */
+private fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay> {
     val from = today.minus(RHR_RECENT_DAYS + RHR_BASELINE_DAYS - 1, DateTimeUnit.DAY).toString()
     val asOf = today.toString()
-    val days = wellness.filter { it.date in from..asOf }.sortedBy { it.date }
+    return wellness.filter { it.date in from..asOf }.sortedBy { it.date }
         .mapNotNull { e -> e.restingHr?.let { WellnessDay(date = e.date, restingHr = it.toDouble()) } }
-    return days.ifEmpty { null }
 }

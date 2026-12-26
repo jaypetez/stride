@@ -14,6 +14,10 @@ object TestTags {
     const val NAV_YOU = "nav.you"
     const val DEMO_BANNER = "demo.banner"
 
+    /** The dialog that refuses to delete the runner's own data in a demo, and its way out of the demo. */
+    const val DEMO_LOCKED = "demo.locked"
+    const val DEMO_LOCKED_EXIT = "demo.locked.exit"
+
     // Onboarding: one tag per step on its content, then its controls.
     const val ONBOARDING_WELCOME = "onboarding.step.welcome"
     const val ONBOARDING_SOURCE = "onboarding.step.source"

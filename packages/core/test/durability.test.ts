@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DURABILITY_TREND_MIN_RUNS,
   type DurabilityRun,
+  durabilityRunsMissing,
   durabilityTrend,
   type RunDurability,
   runDurability,
@@ -9,6 +11,13 @@ import {
 import { reps, runOf } from './run-fixtures';
 
 const LONG = [{ sec: 7200, pace: 335 }];
+
+describe('runs missing for a trend', () => {
+  it('counts down to the trend and then stays at 0', () => {
+    expect([0, 1, 2, 3, 4, 9].map(durabilityRunsMissing)).toEqual([4, 3, 2, 1, 0, 0]);
+    expect(durabilityRunsMissing(DURABILITY_TREND_MIN_RUNS)).toBe(0);
+  });
+});
 
 describe('long-run durability', () => {
   it('compares early and late in a steady long run', () => {

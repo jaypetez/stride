@@ -2,6 +2,7 @@ package org.stride.feature.widget
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,9 +45,16 @@ internal fun openIntent(context: Context, link: String): Intent = Intent(Intent.
     .setPackage(context.packageName)
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-/** The card every widget is drawn on: one button that opens [link], read out as [spoken]. */
+/** The wallpaper's colours come with Android 12; before it, and unless the runner asks for them, the brand's are used. */
+internal fun usesWallpaperColors(snapshot: WidgetSnapshot?, sdk: Int = Build.VERSION.SDK_INT): Boolean =
+    snapshot?.dynamicColor == true && sdk >= Build.VERSION_CODES.S
+
+/**
+ * The card every widget is drawn on: one button that opens [link], read out as [spoken]. Readiness and every other
+ * status is a word in the text colour, so it reads the same in the brand's colours and in the wallpaper's.
+ */
 @Composable
-internal fun WidgetFrame(link: String, spoken: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun WidgetFrame(snapshot: WidgetSnapshot?, link: String, spoken: String, content: @Composable ColumnScope.() -> Unit) {
     val context = LocalContext.current
     val size = LocalSize.current
     val padding = when {
@@ -54,12 +62,14 @@ internal fun WidgetFrame(link: String, spoken: String, content: @Composable Colu
         size.width < ROOMY || size.height < ROOMY -> 12.dp
         else -> 16.dp
     }
-    GlanceTheme(colors = WidgetColors) {
+    val wallpaper = usesWallpaperColors(snapshot)
+    // Outside a theme Glance's colours are the system's dynamic ones.
+    GlanceTheme(colors = if (wallpaper) GlanceTheme.colors else WidgetColors) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(CardColor)
+                .background(if (wallpaper) GlanceTheme.colors.widgetBackground else CardColor)
                 .cornerRadius(24.dp)
                 .clickable(actionStartActivity(openIntent(context, link)))
                 .semantics { contentDescription = spoken }

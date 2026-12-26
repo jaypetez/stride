@@ -1,5 +1,7 @@
 package org.stride.core.data
 
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,5 +75,23 @@ class ScienceMetricsRecomputerTest {
         assertEquals(240.0, stored.thresholdPaceSecPerKm)
         assertNull(stored.vdot)
         assertNull(stored.anchorsUpdatedAt)
+    }
+
+    /** 09:00 on 2 November in Auckland is still 1 November in UTC: the race of an hour ago is not in the future. */
+    @Test
+    fun aRaceRunThisMorningInNewZealandRecalibratesTheAnchors() = runTest(UnconfinedTestDispatcher()) {
+        val env = setUp(AthleteProfile(name = "Runner", thresholdPaceSecPerKm = 330.0)) { env ->
+            env.clock.zoneId = ZoneId.of("Pacific/Auckland")
+            env.clock.instant = Instant.parse("2026-11-01T20:00:00Z")
+            run10k(env, 1, 0, 2_400.0).copy(
+                startEpochSec = Instant.parse("2026-11-01T19:00:00Z").epochSecond,
+                timeZone = "Pacific/Auckland"
+            )
+        }
+
+        val stored = env.prefs.current().profile
+        val vdot = "%.1f".format(java.util.Locale.ROOT, vdotFromEffort(10_000.0, 2_400.0)).toDouble()
+        assertEquals(vdot, stored.vdot)
+        assertEquals("2026-11-02", stored.anchorsUpdatedAt?.take(10))
     }
 }

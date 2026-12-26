@@ -98,6 +98,7 @@ fun RunningLoadScreen(
                 RatioText(overview)
                 SpikeCard(load)
                 MethodSection("$TOTAL_LOAD_TEXT $RUNNING_LOAD_TEXT", LOAD_SERIES_ANCHOR, onOpenMethods)
+                Text(text = stringResource(R.string.running_load_not_converted), style = MaterialTheme.typography.bodyLarge)
                 AskCoachButton(onAskCoach)
             }
         }

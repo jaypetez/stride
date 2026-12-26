@@ -68,7 +68,9 @@ fun StackedBarChart(
     selectedIndex: Int? = null,
     onSelectedIndexChange: ((Int?) -> Unit)? = null,
     showBubble: Boolean = true,
-    yLabel: (Double) -> String = ChartMath::defaultLabel
+    yLabel: (Double) -> String = ChartMath::defaultLabel,
+    /** What TalkBack reads for each value it steps to: exact and with its unit, where the axis is rounded. */
+    stepValue: (Double) -> String = yLabel
 ) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, bars, segmentNames, target, phrases, yLabel) {
@@ -99,7 +101,10 @@ fun StackedBarChart(
     }
     val progress = rememberEntryProgressState(bars)
     Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
+            this.contentDescription = description
+            chartValues(bars.size, picked, pick) { ChartSummary.bar(bars[it], segmentNames, phrases, stepValue) }
+        },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Canvas(

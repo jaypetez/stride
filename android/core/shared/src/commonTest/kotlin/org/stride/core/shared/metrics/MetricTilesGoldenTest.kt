@@ -38,6 +38,14 @@ class MetricTilesGoldenTest {
         assertTrue(failures.isEmpty(), "${failures.size}/${cases.size} metric-tiles.json cases failed:\n" + failures.joinToString("\n"))
     }
 
+    /** RVP-043: the volume tile over runs alone, as the week review and the plan count them. */
+    @Test
+    fun theVolumeOfRunsAloneMatchesTheTypeScript() {
+        val cases = MetricTilesGolden.tsCases("metric-volume-runs.json")
+        assertTrue(cases.isNotEmpty())
+        for (c in cases) assertEquals(emptyList(), goldenDiff(c.output, MetricTilesGolden.run(c), tolerance = TS_TOLERANCE), c.name)
+    }
+
     @Test
     fun theTemplatesRenderAsTheTypeScriptPrintsNumbers() {
         val text = renderMetricText(
@@ -87,8 +95,8 @@ object MetricTilesGolden {
         encodeDefaults = true
     }
 
-    fun tsCases(): List<MetricGoldenCase> {
-        val root = json.parseToJsonElement(readGoldenText(FILE)).jsonObject
+    fun tsCases(file: String = FILE): List<MetricGoldenCase> {
+        val root = json.parseToJsonElement(readGoldenText(file)).jsonObject
         return root.getValue("cases").jsonArray.map {
             val c = it.jsonObject
             MetricGoldenCase(

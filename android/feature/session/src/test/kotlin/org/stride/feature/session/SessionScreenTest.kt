@@ -1,11 +1,16 @@
 package org.stride.feature.session
 
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +18,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,8 +42,8 @@ class SessionScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(screen: SessionScreenState, actions: SessionActions = SessionActions()) = compose.setContent {
-        StrideTheme { SessionScreen(date = SessionSamples.DATE, index = 0, state = SessionUiState(screen = screen), actions = actions) }
+    private fun show(screen: SessionScreenState, actions: SessionActions = SessionActions(), index: Int = 0) = compose.setContent {
+        StrideTheme { SessionScreen(date = SessionSamples.DATE, index = index, state = SessionUiState(screen = screen), actions = actions) }
     }
 
     @Test
@@ -47,6 +54,47 @@ class SessionScreenTest {
         compose.onNodeWithTag(SKIP_TAG).performClick()
         val key = "${SessionSamples.DATE}.0"
         assertEquals(listOf(key to PlanProgressAction.DONE, key to PlanProgressAction.SKIPPED), marks)
+    }
+
+    /** RVP-022: each session of a day has its own page, before the day and on it, and marks only itself. */
+    @Test
+    fun aDayWithTwoSessionsHasAPageForEach() {
+        for (isToday in listOf(false, true)) {
+            val (first, second) = listOf(0, 1).map { SessionSamples.ofTwo(it, isToday).model }
+            assertEquals("${SessionSamples.DATE}.0" to "${SessionSamples.DATE}.1", first.key to second.key)
+            assertTrue(first.session.isHard && !second.session.isHard, "the morning's quality, then the easy run")
+            assertEquals(listOf(isToday, isToday), listOf(first.isToday, second.isToday))
+        }
+        val marks = mutableListOf<String>()
+        val second = SessionSamples.ofTwo(1, isToday = true)
+        show(second, SessionActions(onMark = { key, _ -> marks += key }), index = 1)
+        compose.onAllNodesWithText(second.model.session.title, substring = true).onFirst().assertIsDisplayed()
+        compose.onNodeWithTag(DONE_TAG).performClick()
+        assertEquals(listOf("${SessionSamples.DATE}.1"), marks)
+    }
+
+    /** A rest day, a day outside the plan and a session that is not there say so, and lead to the plan. */
+    @Test
+    fun aDayWithoutASessionSaysSoAndOpensThePlan() {
+        val days = listOf(SessionSamples.REST_DATE, SessionSamples.BEFORE_PLAN, SessionSamples.AFTER_PLAN).map { SessionSamples.page(it) } +
+            SessionSamples.page(SessionSamples.REST_DATE, today = SessionSamples.REST_DATE) +
+            SessionSamples.page(SessionSamples.DATE, index = 5, today = SessionSamples.BEFORE_PLAN)
+        days.forEach { assertIs<SessionScreenState.None>(it) }
+        var shown by mutableStateOf(days.first())
+        var opened = 0
+        compose.setContent {
+            StrideTheme {
+                SessionScreen(SessionSamples.DATE, 0, SessionUiState(screen = shown), actions = SessionActions(onOpenPlan = { opened++ }))
+            }
+        }
+        for (day in days) {
+            shown = day
+            compose.waitForIdle()
+            compose.onNodeWithText("No session here").assertIsDisplayed()
+            for (gone in listOf("session.hero", "session.coach", DONE_TAG, SKIP_TAG)) compose.onAllNodesWithTag(gone).assertCountEquals(0)
+            compose.onNodeWithText("See the plan").performClick()
+        }
+        assertEquals(days.size, opened)
     }
 
     /** PLAN-069: a session with steps goes to the watch, on the page Today opens. */
@@ -145,6 +193,9 @@ class SessionScreenshotTest {
 
     @Test
     fun skipped() = snap("skipped", SessionSamples.edit { it.copy(status = PlanSessionStatus.SKIPPED) })
+
+    @Test
+    fun secondOfTwoToday() = snap("second_of_two", SessionSamples.ofTwo(1, isToday = true))
 
     @Test
     fun longRunAhead() = snap("long_ahead", SessionSamples.longRun())

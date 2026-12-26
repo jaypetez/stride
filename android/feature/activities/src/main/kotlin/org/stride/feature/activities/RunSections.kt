@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.QuestionMark
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,19 +45,23 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.designsystem.chart.ZoneBarRow
 import org.stride.core.designsystem.chart.ZoneBars
 import org.stride.core.designsystem.component.LeanShape
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
@@ -87,12 +92,44 @@ const val RUN_EXECUTION_TAG = "run.execution"
 const val RUN_SESSION_TAG = "run.session"
 const val RUN_SPLITS_TABLE_TAG = "run.splits.table"
 
+const val RUN_MISSING_TAG = "run.missing"
+const val RUN_MISSING_RETRY_TAG = "run.missing.retry"
+
+/** The run came without its splits, charts and route: say so, and offer to fetch them again. */
+@Composable
+internal fun MissingDetailsCard(missing: MissingDetails, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    StrideCard(modifier = modifier.testTag(RUN_MISSING_TAG), title = stringResource(R.string.run_missing_title)) {
+        Text(text = stringResource(R.string.run_missing_text), style = MaterialTheme.typography.bodyMedium)
+        val failed = when (missing.failed) {
+            DetailsRetry.OFFLINE -> R.string.run_missing_offline
+            DetailsRetry.BUSY -> R.string.run_missing_busy
+            DetailsRetry.KEY -> R.string.run_missing_key
+            DetailsRetry.UNAVAILABLE -> R.string.run_missing_unavailable
+            DetailsRetry.LOADED, null -> null
+        }
+        if (failed != null) {
+            Text(
+                text = stringResource(failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = StrideTheme.colors.warning,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+        StrideOutlinedButton(
+            text = stringResource(if (missing.loading) R.string.run_missing_loading else R.string.run_missing_retry),
+            onClick = onRetry,
+            enabled = !missing.loading,
+            modifier = Modifier.fillMaxWidth().testTag(RUN_MISSING_RETRY_TAG)
+        )
+    }
+}
+
 /** The pace the engine asked for and got, in words: every status has its own mark, so colour is never the only cue. */
 private val StepStatus.tone: StrideTone
     get() = when (this) {
         StepStatus.ON_TARGET -> StrideTone.Positive
         StepStatus.A_LITTLE_FAST, StepStatus.A_LITTLE_SLOW, StepStatus.CUT_SHORT -> StrideTone.Caution
-        StepStatus.NOT_FOUND -> StrideTone.Neutral
+        StepStatus.NOT_FOUND, StepStatus.COULD_NOT_COMPARE -> StrideTone.Neutral
     }
 
 private val StepStatus.icon: ImageVector
@@ -102,6 +139,7 @@ private val StepStatus.icon: ImageVector
         StepStatus.A_LITTLE_SLOW -> Icons.Outlined.ArrowDownward
         StepStatus.CUT_SHORT -> Icons.Outlined.ContentCut
         StepStatus.NOT_FOUND -> Icons.Outlined.QuestionMark
+        StepStatus.COULD_NOT_COMPARE -> Icons.Outlined.VisibilityOff
     }
 
 @Composable

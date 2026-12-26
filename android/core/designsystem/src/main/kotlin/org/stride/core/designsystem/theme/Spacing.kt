@@ -2,21 +2,20 @@ package org.stride.core.designsystem.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
-/** The spacing scale (tokens.json spacing), plus the two gaps every screen shares. */
+/** The spacing scale (tokens.json floodlit.spacing), plus the two gaps every screen shares. */
 @Immutable
 data class StrideSpacing(
-    val xxs: Dp = 2.dp,
-    val xs: Dp = 4.dp,
-    val sm: Dp = 8.dp,
-    val md: Dp = 12.dp,
-    val lg: Dp = 16.dp,
-    val xl: Dp = 24.dp,
-    val xxl: Dp = 32.dp,
-    val xxxl: Dp = 48.dp,
+    val xxs: Dp = SpacingTokens.xxs,
+    val xs: Dp = SpacingTokens.xs,
+    val sm: Dp = SpacingTokens.sm,
+    val md: Dp = SpacingTokens.md,
+    val lg: Dp = SpacingTokens.lg,
+    val xl: Dp = SpacingTokens.xl,
+    val xxl: Dp = SpacingTokens.xxl,
+    val xxxl: Dp = SpacingTokens.xxxl,
     /** Page edge to content. */
-    val screen: Dp = 16.dp,
+    val screen: Dp = SpacingTokens.screen,
     /** Between two sections of a page. */
-    val section: Dp = 24.dp
+    val section: Dp = SpacingTokens.section
 )

@@ -2,6 +2,7 @@ package org.stride.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.min
 import org.stride.core.designsystem.theme.BarlowCondensedFontFamily
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.TABULAR
 
 /** tan(12°): the logo's forward lean, as sideways shift per unit of height. */
 internal const val LEAN = 0.2126f
@@ -58,14 +61,20 @@ fun LeanTag(text: String, modifier: Modifier = Modifier, color: Color = Color.Un
             .background(if (color == Color.Unspecified) colors.achievement else color, LeanShape)
             .padding(horizontal = 12.dp, vertical = 3.dp),
         color = if (contentColor == Color.Unspecified) colors.onAchievement else contentColor,
-        fontFamily = BarlowCondensedFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontStyle = FontStyle.Italic,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
+        style = LocalTextStyle.current.merge(LeanTagTextStyle),
         maxLines = 1
     )
 }
+
+/** The tag's own slant: the only italic in the app. Its figures ask for the same setting as every other number. */
+internal val LeanTagTextStyle = TextStyle(
+    fontFamily = BarlowCondensedFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontStyle = FontStyle.Italic,
+    fontSize = 16.sp,
+    lineHeight = 20.sp,
+    fontFeatureSettings = TABULAR
+)
 
 /** A bar whose sides lean 12°, from [left] at its base. Neighbouring bars with the same [bottom] nest. */
 internal fun DrawScope.leanBar(color: Color, left: Float, width: Float, top: Float, bottom: Float) {

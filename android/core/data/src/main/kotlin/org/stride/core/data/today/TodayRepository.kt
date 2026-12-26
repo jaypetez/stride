@@ -147,16 +147,21 @@ class TodayRepository @Inject constructor(
         val view: ViewNow,
         val progress: PlanProgress?,
         val hold: CheckInHoldState
-    )
+    ) {
+        val plan: TrainingPlan? get() = (saved as? SavedPlan.Ready)?.stored?.plan
 
-    /** The plan's view of [today]; null while it is worked out, and for good when that [failed]. */
-    private class ViewNow(val today: TodayAdaptation?, val failed: Boolean = false)
+        /** All of it is about one plan. The parts arrive one by one, so after a change some are still the old plan's. */
+        val whole: Boolean get() = (view.plan == null || view.plan == plan) && progress?.planId == plan?.id
+    }
+
+    /** The view of today of [plan]; null while it is worked out, and for good when that [failed]. */
+    private class ViewNow(val today: TodayAdaptation?, val plan: TrainingPlan? = null, val failed: Boolean = false)
 
     // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
     // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
     private val adaptedToday: Flow<ViewNow> = adaptation.state.transform { s ->
-        emit(ViewNow(s?.today))
-        if (s != null && s.today == null && !refreshToday()) emit(ViewNow(null, failed = true))
+        emit(ViewNow(s?.today, s?.plan))
+        if (s != null && s.today == null && !refreshToday()) emit(ViewNow(null, s.plan, failed = true))
     }.onStart { emit(ViewNow(null)) }
 
     private val planNow: Flow<PlanNow> =
@@ -173,20 +178,22 @@ class TodayRepository @Inject constructor(
         val illness = plan.hold.illness
         val phase = plan.hold.hold?.phase
         val today = insight.after(illness, phase)
-        val adapted = plan.view.today.takeIf { plan.saved is SavedPlan.Ready }
+        // Midnight and a new plan reach these parts one at a time. A view of another day or plan says nothing of today: until
+        // its own is there the answer waits, and never falls back on the suggestion.
+        val adapted = plan.view.today?.takeIf { plan.whole && it.date == today.today }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
         val view = today.toTodayData(adapted, latest, illness, phase)
         val data = view.copy(
             plan = if (plan.hold.unreadable) unreadableToday(today.today) else view.plan,
             isEmpty = all.isEmpty() && today.form == null,
             // Known before today's session is, so a plan is never passed over for the suggestion.
-            hasPlan = plan.saved is SavedPlan.Ready,
+            hasPlan = plan.saved is SavedPlan.Ready || !plan.whole,
             lastRun = lastRun?.let { TodayLastRun(it.activity, it.metrics?.load) }
         )
         val ready = readiness.screen(today, adapted)
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
         val done = plan.progress?.withTodaysRun(data)
-        val saved = (plan.saved as? SavedPlan.Ready)?.stored?.plan
+        val saved = plan.plan
         val ill = illness != IllnessKind.NONE
         val heldPlan = saved?.let {
             if (!ill && !plan.hold.stopped) {
@@ -220,7 +227,7 @@ class TodayRepository @Inject constructor(
             heldPlan = heldPlan,
             painPlan = painPlan,
             view = adapted,
-            settled = before.kind != TodayAnswerKind.WAITING || plan.view.failed
+            settled = before.kind != TodayAnswerKind.WAITING || (plan.view.failed && plan.whole)
         )
     }.flowOn(dispatcher)
 

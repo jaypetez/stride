@@ -2,7 +2,10 @@ package org.stride.feature.race
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -21,9 +24,11 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.RACE_CHECKLIST
 import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.race.ExpectedConditions
@@ -139,6 +144,19 @@ class RaceViewModelsTest {
             "<trkpt lat=\"${10 + i * 100 / 111_195.0}\" lon=\"5\"><ele>${20 + i % 40}</ele></trkpt>"
         }
         return "<?xml version=\"1.0\"?><gpx version=\"1.1\"><trk><trkseg>$track</trkseg></trk></gpx>"
+    }
+
+    /** The clocks go forward on race morning: the countdown is the time that really passes, not the wall clock's difference. */
+    @Test
+    fun theCountdownAllowsForAClockChangeOnRaceMorning() = test { s ->
+        s.data.clock.zoneId = ZoneId.of("Europe/Berlin")
+        s.data.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-03-28"), goalTimeSec = RaceSeason.GOAL_SEC))
+        s.data.clock.instant = Instant.parse("2027-03-27T23:30:00Z")
+        val vm = RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock)
+        backgroundScope.keep(vm.state)
+        vm.state.until { it.isRaceDay }
+        vm.setStartTime(LocalTime.of(9, 30))
+        assertEquals("8 h", vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }.clock.toStartText, "from 00:30 to 09:30")
     }
 
     @Test

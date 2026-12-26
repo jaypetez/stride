@@ -29,22 +29,25 @@ class StartupBenchmark {
     @Test
     fun coldStartupBaselineProfile() = coldStartup(CompilationMode.Partial(BaselineProfileMode.Require))
 
-    private fun coldStartup(mode: CompilationMode) = rule.measureRepeated(
-        packageName = TARGET_PACKAGE,
-        metrics = listOf(StartupTimingMetric()),
-        compilationMode = mode,
-        iterations = ITERATIONS,
-        startupMode = StartupMode.COLD,
-        setupBlock = {
-            // A fresh install lands on onboarding: get into the demo once, so every
-            // measured start opens on Today. COLD kills the process before measuring.
-            pressHome()
+    private fun coldStartup(mode: CompilationMode) {
+        // A plan from an earlier test changes Today, so every test starts from a new demo.
+        var fresh = false
+        rule.measureRepeated(
+            packageName = TARGET_PACKAGE,
+            metrics = listOf(StartupTimingMetric()),
+            compilationMode = mode,
+            iterations = ITERATIONS,
+            startupMode = StartupMode.COLD,
+            setupBlock = {
+                // A fresh install lands on onboarding: get into the demo once, so every measured start opens on Today.
+                // COLD kills the process before measuring.
+                if (!fresh) openFreshDemo()
+                fresh = true
+                pressHome()
+            }
+        ) {
             startActivityAndWait()
-            onboardIntoDemoIfNeeded()
-            pressHome()
+            waitForToday()
         }
-    ) {
-        startActivityAndWait()
-        waitForToday()
     }
 }

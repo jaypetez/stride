@@ -5,8 +5,10 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestScope
 import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
@@ -34,6 +36,16 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminClient
 import org.stride.core.testing.FakeStrideClock
+
+/**
+ * [dispatcher] without its virtual time. While Room works on its own threads the test thread is idle and moves virtual
+ * time to the next timer, so a time limit could pass in the middle of a download that answers at once.
+ */
+class RealTimers(private val dispatcher: CoroutineDispatcher) : CoroutineDispatcher() {
+    override fun isDispatchNeeded(context: CoroutineContext) = dispatcher.isDispatchNeeded(context)
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) = dispatcher.dispatch(context, block)
+}
 
 /** In-memory Room + temp-file DataStore wiring shared by core:data tests. */
 class TestEnv(
@@ -70,8 +82,9 @@ class TestEnv(
     val checkIns = InMemoryCheckInStore()
     val adaptation = PlanAdaptation(plans, progress, holder, clock, recomputer, dispatcher, checkIns)
 
-    fun syncer(client: GarminClient) =
-        GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+    /** The time limit of a download runs on real time, unless [io] keeps virtual time: see [RealTimers]. */
+    fun syncer(client: GarminClient, io: CoroutineDispatcher = RealTimers(dispatcher)) =
+        GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, io)
 
     /** The Health Connect side (INTEG-015), over [FakeHealthConnectClient]. */
     val health = FakeHealthGateway()

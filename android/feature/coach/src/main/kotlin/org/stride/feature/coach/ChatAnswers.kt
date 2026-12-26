@@ -65,10 +65,19 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
         val fixed = when (screen.result) {
             ChatScreening.HALT -> R.string.chat_safety_halt
             ChatScreening.ILLNESS -> R.string.chat_safety_illness
-            ChatScreening.PAIN, ChatScreening.CLEAR -> R.string.chat_safety_pain
+            else -> R.string.chat_safety_pain
         }
         return (screen.messages + reasons + text(fixed)).distinct().joinToString("\n")
     }
+
+    /** Who to ask instead of the coach; the question was sent to nobody. */
+    fun referral(topic: ChatScreening): String = text(
+        when (topic) {
+            ChatScreening.DIET -> R.string.chat_referral_diet
+            ChatScreening.REHAB -> R.string.chat_referral_rehab
+            else -> R.string.chat_referral_medical
+        }
+    )
 
     private fun text(@StringRes id: Int, vararg args: Any): String = res.getString(id, *args)
 

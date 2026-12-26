@@ -15,11 +15,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -44,6 +42,7 @@ import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
+import org.stride.core.designsystem.component.StridePullToRefresh
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
@@ -154,7 +153,6 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
  * Today (RVP-021): one hero with the day's single answer, then what the body says, a 10-second self-report, the last run,
  * the week and last night's readings. After a safety stop only the stop is shown.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: TodayActions = TodayActions()) {
     val scroll = rememberStrideTopBarScroll()
@@ -181,8 +179,8 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                 )
             }
         ) { padding ->
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
+            StridePullToRefresh(
+                refreshing = state.isRefreshing,
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.fillMaxSize().padding(padding)
             ) {

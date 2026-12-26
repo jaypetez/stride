@@ -61,9 +61,36 @@ The app gives **no volume target**. It says to drink to thirst, and always warns
 - Sweat loss = weight before minus weight after, plus what was drunk. A toilet stop makes it look larger, so
   the runner should weigh after one.
 
+## The constants
+
+Every number in `fuelling.ts` (the Kotlin port has the same names), and where it comes from. The numbers in brackets are
+the sources at the end.
+
+| Constant | Value | Source |
+|---|---|---|
+| `FUEL_MAX_G_PER_HOUR` | 90 g/h | [1], [2]: the top of both guidelines; a hard limit on every rate |
+| `FUEL_SINGLE_SOURCE_MAX_G_PER_HOUR` | 60 g/h | [2], [3]: above it a glucose and fructose mix is needed |
+| `FUEL_NONE_BELOW_MIN` | 45 min | [1] Table 2 |
+| `FUEL_SMALL_BELOW_MIN` | 75 min | [1] Table 2, keeping its lower row where the rows overlap |
+| `FUEL_MODERATE_MAX_MIN` | 150 min | [1] Table 2 |
+| `GUT_START_G_PER_HOUR` | 30 g/h | engineering default: the low end of the range in [1] |
+| `GUT_STEP_G_PER_HOUR` | 10 g/h | engineering default |
+| `GUT_STEP_MIN_DAYS` | 7 days | engineering default |
+| `GUT_LAST_STEP_DAYS_BEFORE_RACE` | 7 days | engineering default |
+| `GUT_MIN_RUN_MIN` | 75 min | engineering default: the same as `FUEL_SMALL_BELOW_MIN` |
+| `GUT_RATE_ROUND_G` | 5 g/h | engineering default: logged rates are rounded down to this |
+| `FUEL_PRODUCT_MIN_CARBS_G` | 1 g | engineering default: the smallest serving a runner can enter |
+| `FUEL_PRODUCT_MAX_CARBS_G` | 120 g | engineering default: the largest serving a runner can enter |
+| `FUEL_MIN_INTERVAL_MIN` | 15 min | engineering default |
+| `FUEL_TIME_ROUND_MIN` | 5 min | engineering default |
+
+The recovery block's constants (`coach/recovery.ts`) are in the
+[engineering defaults](../science/daniels.md#engineering-defaults) of the methods page.
+
 ## What is left out on purpose
 
-- Sodium, caffeine and supplement doses, calorie targets and anything about losing weight.
+- Sodium, caffeine and supplement doses, calorie targets and anything about losing weight. `fuelling.test.ts` fails
+  when any output mentions one of them.
 - Carbohydrate loading in grams. Reference [1] gives 10-12 g/kg per day for 36-48 hours; the checklist only
   says to eat familiar meals.
 - Every fuel target when a health-screening answer is on file or a STOP symptom halts coaching. The screen then

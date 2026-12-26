@@ -86,6 +86,7 @@ internal const val DEFAULT_MAX_POINTS = 240
  * callback the chart keeps its own. Long series are thinned to [maxPoints] real samples for drawing only.
  *
  * [contentDescription] is the TalkBack summary; the latest, low and high values, bands and thresholds are appended.
+ * TalkBack also steps through the values one by one ([chartValues]), each read after its [selectionLabel].
  */
 @Composable
 fun LineChart(
@@ -107,7 +108,9 @@ fun LineChart(
     selectionLabel: ((Int) -> String)? = null,
     showBubble: Boolean = true,
     maxPoints: Int = DEFAULT_MAX_POINTS,
-    yLabel: (Double) -> String = ChartMath::defaultLabel
+    yLabel: (Double) -> String = ChartMath::defaultLabel,
+    /** What TalkBack reads for each value it steps to: exact and with its unit, where the axis is rounded. */
+    stepValue: (Double) -> String = yLabel
 ) {
     val allBands = remember(band, bands) { listOfNotNull(band) + bands }
     val phrases = rememberChartSummaryPhrases()
@@ -138,15 +141,19 @@ fun LineChart(
     val count = series.maxOfOrNull { it.values.size } ?: 0
     var own by remember { mutableStateOf(selectedIndex) }
     val picked = (if (onSelectedIndexChange != null) selectedIndex else own)?.takeIf { it in 0 until count }
+    val pick: (Int?) -> Unit = { if (onSelectedIndexChange != null) onSelectedIndexChange(it) else own = it }
     Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
+            this.contentDescription = description
+            chartValues(count, picked, pick) { ChartSummary.point(selectionLabel?.invoke(it), it, series, phrases, stepValue) }
+        },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Plot(
             data = PlotData(series, allBands, thresholds, markers, xLabels, scale, count, zeroLine, invertY, maxPoints),
             names = PlotNames(named, inBands = roomy, bubble = showBubble, selection = selectionLabel, value = yLabel),
             picked = picked,
-            onPick = { if (onSelectedIndexChange != null) onSelectedIndexChange(it) else own = it },
+            onPick = pick,
             modifier = Modifier.fillMaxWidth().height(height)
         )
         if (legend.isNotEmpty()) ChartLegend(items = legend)

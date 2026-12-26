@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -88,10 +89,24 @@ class PlanBuilderViewModelTest {
             assertEquals(PlanBuilderEffect.UnreadableCopySaved(ok = true), vm.effects.first())
             assertEquals("not a plan", copy.readText())
 
+            // #1069: the new plan takes its place only after a yes.
+            suspend fun stored() = fx.plansStore.data.first()[stringPreferencesKey("plan_json")]
             vm.setKind(PlanKind.BUILD)
             vm.create()
-            assertNull(awaitWhere { it.unreadable == null }.unreadable)
+            awaitWhere { it.confirmReplace }
+            assertEquals("not a plan", stored())
+            vm.dismissReplace()
+            awaitWhere { !it.confirmReplace }
+            assertEquals("not a plan", stored(), "cancelled: nothing changed")
+
+            vm.create()
+            awaitWhere { it.confirmReplace }
+            vm.confirmReplace()
+            val built = awaitWhere { it.unreadable == null }
+            assertNull(built.unreadable)
+            assertFalse(built.confirmReplace)
             assertNotNull(fx.plans.current())
+            assertEquals("not a plan", fx.plans.unreadableCopy(), "the old text is still kept")
             cancelAndIgnoreRemainingEvents()
         }
     }

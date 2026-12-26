@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserSettings
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
@@ -83,6 +84,18 @@ class YouScreenTest {
     fun aRejectedKeyIsSaidOnTheFirstPage() {
         show(SettingsUiState(loading = false, garminConnected = true, garminKeyRejected = true))
         compose.onNodeWithTag(TestTags.YOU_ATTENTION).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyNotificationHasItsOwnSwitch() {
+        val events = mutableListOf<SettingsEvent>()
+        compose.setContent {
+            StrideTheme {
+                NotificationsScreen(SettingsUiState(loading = false), onEvent = { events += it }, onPhoneSettings = {}, onBack = {})
+            }
+        }
+        SyncNotification.entries.forEach { tap(syncNotificationTag(it)) }
+        assertEquals(SyncNotification.entries.map { SettingsEvent.SyncNotificationChanged(it, true) }, events.toList<SettingsEvent>())
     }
 
     @Test

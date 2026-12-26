@@ -22,8 +22,10 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
 import org.stride.core.data.local.DataEraser
+import org.stride.core.data.sync.SyncNewsNotifier
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminClient
 import org.stride.core.garmin.GarminError
@@ -132,7 +134,8 @@ class ConnectViewModel @Inject constructor(
     private val sync: SyncScheduler,
     private val eraser: DataEraser,
     private val clock: StrideClock,
-    private val savedState: SavedStateHandle
+    private val savedState: SavedStateHandle,
+    private val news: SyncNewsNotifier
 ) : ViewModel() {
     private val state = MutableStateFlow(restore(clock.today()))
     val uiState: StateFlow<ConnectUiState> = state.asStateFlow()
@@ -274,6 +277,8 @@ class ConnectViewModel @Inject constructor(
                 }
                 sync.cancelAll()
                 secrets.clearGarminKey()
+                // It is about the key that is gone.
+                news.cancel(SyncNotification.KEY_EXPIRES)
                 garmin.clearToken()
                 prefs.setGarminKeyRejected(false)
                 // No sync will run to clear it, so a stale "reconnect" message would otherwise linger (AUD-032).

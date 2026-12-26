@@ -1,6 +1,6 @@
 /**
  * Editing a plan by hand: move, swap, shorten or skip a session, take days
- * off, change the running days or the goal, add or remove a tune-up race.
+ * off, change the running days or the goal, add, move or remove a tune-up race.
  *
  * {@link editPlan} is pure and returns a preview; nothing is saved until the
  * caller stores `plan`, a new revision (so the last plan can come back). Three
@@ -14,8 +14,10 @@
  *
  * Past days and days with a run are never touched. A move, swap, shorter
  * session, skip or time off never leaves a week with more distance, load or
- * quality than planned ({@link neverAddsLoad}); a change of days or goal
- * rebuilds the future through `replan` and its guardrails. Deterministic.
+ * quality than planned ({@link neverAddsLoad}); a change of days or goal, and a
+ * tune-up race moved or taken out, rebuilds the future through `replan` and
+ * its guardrails. The date of a race that is almost here is the exception: a
+ * small correction keeps the plan and only eases it. Deterministic.
  */
 import type {
   PlanDay,
@@ -48,11 +50,12 @@ import {
   type PlanDayEdits,
 } from './disruptions';
 import { KEPT_HISTORY, validatePlan } from './guardrail';
-import { holdEdits, holdOn, tuneUpEdits } from './plan-keep';
+import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
-import { planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
+import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
 import { describeSteps, sessionTotals, stepAmount, withSteps } from './steps';
+import { goalRaceSession } from './taper';
 
 /** Engineering default: a shortened hard session keeps at least this much warm-up. */
 export const SHORTEN_MIN_WARMUP_MIN = 10;
@@ -74,6 +77,14 @@ export const TUNE_UP_FREE_DISTANCE_M = 5000;
 export const TUNE_UP_SPIKE = 1.1;
 /** Engineering default: how many later weeks are tried for a race date that does not fit. */
 export const GOAL_DATE_SEARCH_WEEKS = 8;
+
+/**
+ * Engineering default: a goal race may be brought forward this many days to a
+ * date nearer than {@link newRaceMinDays}, in total since the plan was built or
+ * last re-planned with room for a taper (`raceBuiltFor`). That corrects the date
+ * of a race the athlete is about to run; it is not a new, rushed one.
+ */
+export const RACE_CORRECTION_MAX_DAYS = 3;
 
 /** One edit. Dates are YYYY-MM-DD; a day moves with everything on it. */
 export type PlanEditRequest =
@@ -100,7 +111,8 @@ export type PlanEditRequest =
       clearGoalTime?: boolean;
     }
   | { kind: 'add_tune_up'; date: string; distanceM: number; name?: string }
-  | { kind: 'remove_tune_up'; date: string };
+  | { kind: 'remove_tune_up'; date: string }
+  | { kind: 'move_tune_up'; from: string; to: string };
 
 /** The athlete's state a rebuild starts from, as for `replan`. */
 export type PlanEditOptions = Omit<ReplanOptions, 'reason' | 'gap'>;
@@ -618,6 +630,20 @@ export function writeHolds(
   };
 }
 
+/** The race day corrections are counted from: the one before any correction, as `goalDateOf`. */
+const builtFor = (plan: TrainingPlan) =>
+  goalDateOf(plan) && plan.raceBuiltFor ? toDateKey(plan.raceBuiltFor) : goalDateOf(plan);
+
+/**
+ * A corrected plan whose race moves to `day` stays corrected, and a day past
+ * the one it counts from is counted from next. Any other plan is rebuilt for
+ * `day`, so there is nothing to keep.
+ */
+const laterBase = (plan: TrainingPlan, day: string): Partial<TrainingPlan> =>
+  plan.raceBuiltFor
+    ? { raceBuiltFor: day > toDateKey(plan.raceBuiltFor) ? day : plan.raceBuiltFor }
+    : {};
+
 /** The goal race's date, when the plan has one. */
 const goalDateOf = (plan: TrainingPlan) =>
   plan.kind !== 'build' && plan.goal.date ? toDateKey(plan.goal.date) : null;
@@ -670,16 +696,20 @@ function timeOff(c: Ctx, from: string, to: string): PlanEditResult {
 // Days and goal: rebuild the future
 // ---------------------------------------------------------------------------
 
-/** Re-plan `next` (the plan with its new goal) and describe it against the plan being edited. */
+/**
+ * Re-plan `next` (the plan with its new goal) and describe it against the plan
+ * being edited. No held day gets more running than `before` has on it.
+ */
 function rebuild(
   c: Ctx,
   next: TrainingPlan,
   summary: string,
   notes: string[] = [],
+  before: TrainingPlan = c.plan,
 ): PlanEditResult {
   let plan: TrainingPlan;
   try {
-    plan = replan(next, c.progress, { ...c.opts, reason: summary, before: c.plan }).plan;
+    plan = replan(next, c.progress, { ...c.opts, reason: summary, before }).plan;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const broken = uniqueRules(
@@ -782,12 +812,22 @@ function changeDays(c: Ctx, r: DaysRequest): PlanEditResult {
  * number of weeks away the days fall into weeks that start on another weekday
  * (so `day` and the week totals follow). Weeks past the old plan are empty
  * until the re-plan fills them, and the old race day is no longer a race.
+ * `everyDay` keeps every day of the plan, the first ones of a plan that has not
+ * begun too, and each week keeps its phase: the last ones stay the taper.
+ * The race itself is on the new day, for a week the re-plan leaves as it is.
  */
-function regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: string, asOf: string): TrainingPlan {
+function regroup(
+  plan: TrainingPlan,
+  goal: RaceGoal,
+  raceDate: string,
+  asOf: string,
+  everyDay = false,
+): TrainingPlan {
   const oldStart = toDateKey(plan.startDate);
   const oldEnd = addDays(oldStart, plan.weeks.length * 7 - 1);
   const shift = ((daysBetween(oldEnd, raceDate) % 7) + 7) % 7;
-  const start = shift === 0 ? oldStart : addDays(oldStart, asOf <= oldStart ? shift : shift - 7);
+  const start =
+    shift === 0 ? oldStart : addDays(oldStart, asOf <= oldStart && !everyDay ? shift : shift - 7);
   const count = Math.floor((daysBetween(start, raceDate) + 1) / 7);
   const days = kit.daysByDate(plan);
   const oldRace = goalDateOf(plan);
@@ -796,12 +836,20 @@ function regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: string, asOf: str
     .filter(kit.isRun)
     .map(thresholdFromSession)[0];
   const rest = (date: string) => makeSession('rest', 0, threshold ?? 3, { date });
+  const old =
+    oldRace === null ? undefined : days.get(oldRace)?.day.sessions.find((s) => s.type === 'race');
+  const race = old && raceFor(old, plan.goal, goal, raceDate);
   const lastKnown = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber).at(-1) as PlanWeek;
   const weeks: PlanWeek[] = [];
   for (let w = 0; w < count; w++) {
     const dates = Array.from({ length: 7 }, (_, i) => addDays(start, w * 7 + i));
-    const from = dates.map((d) => days.get(d)?.week).find((x) => x !== undefined) ?? lastKnown;
-    if (shift === 0 && dates.every((d) => days.has(d) && (d !== oldRace || d < asOf))) {
+    const from =
+      (everyDay
+        ? plan.weeks.find((x) => x.weekNumber === w + 1)
+        : dates.map((d) => days.get(d)?.week).find((x) => x !== undefined)) ?? lastKnown;
+    const asIs = (d: string) =>
+      days.has(d) && (d !== oldRace || d < asOf) && (d !== raceDate || race === undefined);
+    if (shift === 0 && dates.every(asIs)) {
       weeks.push(from);
       continue;
     }
@@ -810,6 +858,7 @@ function regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: string, asOf: str
         ...from,
         weekNumber: w + 1,
         days: dates.map((date, i) => {
+          if (race && date === raceDate) return { day: i + 1, date, sessions: [race] };
           const day = days.get(date)?.day;
           return day && (date < asOf || date !== oldRace)
             ? { ...day, day: i + 1 }
@@ -819,6 +868,151 @@ function regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: string, asOf: str
     );
   }
   return { ...plan, goal, startDate: start, endDate: raceDate, weeks };
+}
+
+/**
+ * The goal race a few days earlier, with too little time left for a rebuild:
+ * the plan stays as it is and the race goes in on `goal.date`. The days before
+ * it are easy, the races in `lost` come out and the days after it are gone. No
+ * day gets more running than it had, and no week, counted back from the race,
+ * more than it had before. No race goes onto a held day.
+ */
+function correctRaceDate(
+  c: Ctx,
+  goal: RaceGoal & { date: string },
+  lost: readonly TuneUpRace[],
+  summary: string,
+  notes: string[],
+): PlanEditResult {
+  const { date } = goal;
+  const held = [...(c.opts.held ?? []), ...(c.plan.holds ?? []).filter((h) => h.kind !== 'light')];
+  if (held.some((h) => date >= h.from && date <= h.to)) {
+    return refused(summary, `${plainDate(date)} is a rest day or an easy day for now.`);
+  }
+  const old = c.days
+    .get(goalDateOf(c.plan) as string)
+    ?.day.sessions.find((s) => s.type === 'race') as WorkoutSuggestion | undefined;
+  const race = old && raceFor(old, c.plan.goal, goal, date);
+  if (!race) return refused(summary, 'There is no safe plan for that with the time left.');
+  const moved = regroup(c.plan, goal, date, c.asOf, true);
+  const edits: PlanDayEdits = new Map();
+  const from = addDays(date, -easyDaysBeforeRace({ important: true }));
+  for (const [d, { day }] of kit.daysByDate(moved)) {
+    if (d < from || d >= date) continue;
+    const reason = 'Easy before your race.';
+    edits.set(d, {
+      reason,
+      sessions: day.sessions.map((s) =>
+        s.type === 'long'
+          ? kit.easyInstead(s, reason, Number.POSITIVE_INFINITY, TUNE_UP_LONG_SHARE)
+          : isQualitySession(s)
+            ? kit.easyInstead(s, reason)
+            : s,
+      ),
+    });
+  }
+  for (const t of lost) {
+    const d = toDateKey(t.date);
+    edits.set(d, {
+      reason: 'The race is off.',
+      sessions: [makeSession('rest', 0, thresholdFromSession(old), { date: d })],
+    });
+  }
+  edits.set(date, { reason: 'Your race.', sessions: [race] });
+  const { goal: g, startDate, endDate, weeks } = kit.applyEdits(moved, edits, c.asOf, c.ran);
+  const tuneUps = c.plan.tuneUps?.filter((t) => !lost.includes(t));
+  const result = settle(c, edits, summary, {
+    extra: {
+      goal: g,
+      startDate,
+      endDate,
+      weeks,
+      ...(tuneUps ? { tuneUps } : {}),
+      raceBuiltFor: builtFor(c.plan) as string,
+    },
+    notes: [...notes, 'The race is close, so the plan only gets easier.'],
+  });
+  if (!result.plan) return result;
+  // The weeks now end on another weekday: compare each with what the plan had on the same days.
+  const raceOnly: PlanDayEdits = new Map([[date, { sessions: [race], reason: '' }]]);
+  const sameDays = kit.applyEdits(moved, raceOnly, c.asOf, c.ran);
+  return { ...result, weeks: editedWeeks(sameDays, result.plan) };
+}
+
+/** The race of a goal with another name: only the words change. */
+function renamed(s: WorkoutSuggestion, from?: string, to?: string): WorkoutSuggestion {
+  const words = (name?: string) => `Race day: ${name ?? 'goal race'}.`;
+  return s.type === 'race' && s.description?.startsWith(words(from))
+    ? { ...s, description: words(to) + s.description.slice(words(from).length) }
+    : s;
+}
+
+/** `old`, the race of the goal `was`, as the race of `goal` on `date`; undefined when it says too little. */
+function raceFor(
+  old: WorkoutSuggestion,
+  was: RaceGoal,
+  goal: RaceGoal,
+  date: string,
+): WorkoutSuggestion | undefined {
+  const distanceM = resolveRaceDistanceM(goal);
+  const sameDistance = distanceM === resolveRaceDistanceM(was);
+  if (sameDistance && (goal.goalTimeSec === was.goalTimeSec || old.vdot === undefined)) {
+    return { ...renamed(old, was.name, goal.name), date };
+  }
+  if (old.vdot === undefined) return undefined;
+  return goalRaceSession({
+    distanceM,
+    goalTimeSec: goal.goalTimeSec,
+    vdot: old.vdot,
+    date,
+    name: goal.name,
+    marathon: sameDistance ? old.label === 'M' : goal.distance === 'marathon',
+  });
+}
+
+/** `plan` with its race as the race of `goal`, on the same day: a week the re-plan leaves as it is has it too. */
+function withGoal(plan: TrainingPlan, goal: RaceGoal): TrainingPlan {
+  const date = goalDateOf(plan);
+  return {
+    ...plan,
+    goal,
+    weeks: plan.weeks.map((week) => {
+      const at = week.days.find((d) => planDayDate(plan, week, d) === date);
+      const old = at?.sessions.find((s) => s.type === 'race');
+      const race = old && raceFor(old, plan.goal, goal, date as string);
+      if (!race) return week;
+      const days = week.days.map((d) => (d === at ? { ...d, sessions: [race] } : d));
+      return danielsWeekTotals({ ...week, days });
+    }),
+  };
+}
+
+/** Another name for the race: the training stays as it is. */
+function renameGoal(c: Ctx, goal: RaceGoal, summary: string): PlanEditResult {
+  const race = goalDateOf(c.plan);
+  const plan: TrainingPlan = {
+    ...c.plan,
+    goal,
+    weeks: c.plan.weeks.map((week) => ({
+      ...week,
+      days: week.days.map((d) =>
+        race !== null && planDayDate(c.plan, week, d) === race
+          ? { ...d, sessions: d.sessions.map((s) => renamed(s, c.plan.goal.name, goal.name)) }
+          : d,
+      ),
+    })),
+  };
+  return {
+    status: 'ready',
+    summary,
+    reason: null,
+    broken: [],
+    changes: [],
+    weeks: [],
+    notes: ['Only the name changes, your training stays the same.'],
+    nearest: null,
+    plan: kit.stampRevision(c.plan, plan, c.asOf, summary),
+  };
 }
 
 function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
@@ -848,16 +1042,17 @@ function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
   if (newDistance) parts.push(formatDistanceWords(resolveRaceDistanceM(goal)));
   if (r.date !== undefined && date !== oldDate) parts.push(`race on ${plainDate(date as string)}`);
   if (time !== oldTime) parts.push(time === undefined ? 'no goal time' : `goal ${clock(time)}`);
+  const onlyName = parts.length === 0 && name !== undefined && name !== oldName;
+  if (name !== undefined && name !== oldName) parts.push(`named ${name}`);
   const summary = `Change your goal: ${parts.join(', ') || 'nothing'}`;
   if (c.plan.kind === 'build') {
     return refused(summary, 'This plan has no race. Make a new plan for a race.');
   }
-  if (parts.length === 0 && name === oldName) {
-    return refused(summary, 'Nothing would change.');
-  }
+  if (parts.length === 0) return refused(summary, 'Nothing would change.');
   if (oldDate !== null && oldDate < c.asOf) {
     return refused(summary, 'Your plan is over, so there is nothing left to change.');
   }
+  if (onlyName) return renameGoal(c, goal, summary);
   if (date === null || date <= c.asOf) {
     return refused(summary, 'The race needs a date after today.');
   }
@@ -868,25 +1063,69 @@ function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
   const base: TrainingPlan = tuneUps
     ? { ...bare, tuneUps: tuneUps.filter((t) => !gone(t)) }
     : c.plan;
+  const notes = lost.map(
+    (t) =>
+      `The ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)} is too close to the new race and comes out.`,
+  );
+  const minDays = newRaceMinDays(resolveRaceDistanceM(goal));
+  // The same race a few days earlier, with no time left for a new taper: only its date was wrong.
+  // Counted from the date the plan was built for, so corrections do not add up to more.
+  const built = builtFor(c.plan);
+  const isCorrection = (day: string) =>
+    oldDate !== null &&
+    built !== null &&
+    !newDistance &&
+    day < oldDate &&
+    daysBetween(day, built) <= RACE_CORRECTION_MAX_DAYS &&
+    daysBetween(c.asOf, day) < minDays;
   const attempt = (day: string) =>
-    rebuild(
-      c,
-      day === oldDate ? { ...base, goal } : regroup(base, { ...goal, date: day }, day, c.asOf),
-      summary,
-      lost.map(
-        (t) =>
-          `The ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)} is too close to the new race and comes out.`,
-      ),
-    );
-  const result = attempt(date);
+    isCorrection(day)
+      ? correctRaceDate(c, { ...goal, date: day }, lost, summary, notes)
+      : rebuild(
+          c,
+          day === oldDate
+            ? withGoal(base, goal)
+            : {
+                ...regroup(base, { ...goal, date: day }, day, c.asOf),
+                ...laterBase(c.plan, day),
+              },
+          summary,
+          notes,
+        );
+  const tooClose =
+    oldDate !== null &&
+    date < oldDate &&
+    daysBetween(c.asOf, date) < minDays &&
+    !isCorrection(date);
+  const result = tooClose
+    ? refused(
+        summary,
+        `That is too close: leave at least ${minDays} days from today, so there is time to ease off before the race.`,
+      )
+    : attempt(date);
   if (result.status !== 'refused') return result;
-  for (let k = 1; k <= GOAL_DATE_SEARCH_WEEKS; k++) {
-    const later = addDays(date, k * 7);
-    if (attempt(later).status !== 'refused') {
-      return { ...result, nearest: { ...r, date: later } };
-    }
+  const earlier = oldDate !== null && date < oldDate;
+  const dates: string[] = [];
+  if (built !== null && earlier && isCorrection(addDays(built, -RACE_CORRECTION_MAX_DAYS))) {
+    // The corrections that are allowed, the closest to the date asked for first.
+    for (let n = 1; n <= RACE_CORRECTION_MAX_DAYS; n++) dates.push(addDays(built, -n));
+    const off = (d: string) => Math.abs(daysBetween(date, d));
+    dates.sort((x, y) => off(x) - off(y) || x.localeCompare(y));
+  } else {
+    // The first date that is far enough away, then the same weekday later on.
+    const first = tooClose ? addDays(c.asOf, minDays) : addDays(date, 7);
+    for (let k = 0; k < GOAL_DATE_SEARCH_WEEKS; k++) dates.push(addDays(first, k * 7));
   }
-  return result;
+  // A race brought forward is never offered a date after the one it has.
+  const onlyDate = !newDistance && time === oldTime && name === oldName;
+  const nearest = dates.find(
+    (d) =>
+      d > c.asOf &&
+      d !== date &&
+      !(earlier && (d > oldDate || (d === oldDate && onlyDate))) &&
+      attempt(d).status !== 'refused',
+  );
+  return nearest ? { ...result, nearest: { ...r, date: nearest } } : result;
 }
 
 /** "1:45:00" or "42:30". */
@@ -1040,7 +1279,69 @@ function removeTuneUp(c: Ctx, date: string): PlanEditResult {
     c,
     { ...without, tuneUps: (c.plan.tuneUps ?? []).filter((t) => t !== race) },
     summary,
+    [],
+    // A race taken off a held day leaves rest there, not another run.
+    without,
   );
+}
+
+/**
+ * The race on `from` run on `to` instead, as one change: `from` and the days
+ * around it get their training back (a rebuild, as {@link removeTuneUp}), then
+ * the race goes in on `to` under every rule of {@link addTuneUp}. No race goes
+ * onto a held day, and held days get no more running than they had.
+ */
+function moveTuneUp(c: Ctx, from: string, to: string): PlanEditResult {
+  const race = c.plan.tuneUps?.find((t) => toDateKey(t.date) === from);
+  if (!race) return refused(`Move the race on ${plainDate(from)}`, 'There is no race that day.');
+  const words = `Move the ${formatDistanceWords(race.distanceM)} race from ${plainDate(from)}`;
+  const summary = `${words} to ${plainDate(to)}`;
+  if (from === to) return refused(summary, 'That is the same day.');
+  const lock = locked(c, from);
+  if (lock) return refused(summary, lock);
+  const off = removeTuneUp(c, from);
+  if (!off.plan) return refused(summary, off.reason ?? 'It would break a training limit.');
+  const without: Ctx = { ...c, plan: off.plan, days: kit.daysByDate(off.plan) };
+
+  const attempt = (date: string): { result: PlanEditResult; fix?: string } => {
+    const title = `${words} to ${plainDate(date)}`;
+    if ((c.opts.held ?? []).some((h) => date >= h.from && date <= h.to)) {
+      return { result: refused(title, `${plainDate(date)} is a rest day or an easy day for now.`) };
+    }
+    const moved = { ...race, date };
+    const p = tuneUpProblem(without, moved);
+    if (p) return { result: refused(title, p.reason), ...(p.date ? { fix: p.date } : {}) };
+    const edits = tuneUpEdits(without.plan, moved, c.asOf, c.ran);
+    if (!edits) {
+      return { result: refused(title, 'That race alone is more running than the week holds.') };
+    }
+    const tuneUps = [...(without.plan.tuneUps ?? []), moved].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+    const put = settle(without, edits, title, { extra: { tuneUps } });
+    if (!put.plan) return { result: put };
+    // One revision on from the plan being edited, and described against it.
+    const plan: TrainingPlan = {
+      ...put.plan,
+      revision: (c.plan.revision ?? 1) + 1,
+      replannedFrom: (off.plan as TrainingPlan).replannedFrom,
+    };
+    const reasons = new Map([...edits].map(([d, e]) => [d, e.reason]));
+    return {
+      result: {
+        ...put,
+        changes: kit.diffChanges(c.plan, plan, c.asOf, reasons, 'Rebuilt for your change.'),
+        weeks: editedWeeks(c.plan, plan),
+        notes: [...off.notes, 'Your training paces follow the result.'],
+        plan,
+      },
+    };
+  };
+  const first = attempt(to);
+  if (first.result.status !== 'refused' || !first.fix || first.fix === from) return first.result;
+  return attempt(first.fix).result.status === 'refused'
+    ? first.result
+    : { ...first.result, nearest: { kind: 'move_tune_up', from, to: first.fix } };
 }
 
 // ---------------------------------------------------------------------------
@@ -1080,5 +1381,7 @@ export function editPlan(
       return addTuneUp(c, request);
     case 'remove_tune_up':
       return removeTuneUp(c, toDateKey(request.date));
+    case 'move_tune_up':
+      return moveTuneUp(c, toDateKey(request.from), toDateKey(request.to));
   }
 }

@@ -65,3 +65,9 @@ fun formatUsd(nanoUsd: Long): String {
 }
 
 private const val NANO_PER_CENT = 10_000_000L
+
+/**
+ * Questions a day the runner's own key pays for; at the usual cost that is a few cents. An engineering default, against a
+ * surprising bill. Questions Stride answers itself (safety messages, referrals, the demo) do not count.
+ */
+const val CHAT_DAILY_QUESTIONS = 20

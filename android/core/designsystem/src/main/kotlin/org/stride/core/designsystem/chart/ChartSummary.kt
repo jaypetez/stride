@@ -27,7 +27,9 @@ internal data class ChartSummaryPhrases(
     /** band label, from, to (a phase band on the season strip, PLAN-050). */
     val phaseBand: String,
     /** label, value, cap text (a caps bar, PLAN-050). */
-    val cap: String
+    val cap: String,
+    /** A day without a reading. */
+    val noValue: String
 )
 
 /**
@@ -78,13 +80,26 @@ internal object ChartSummary {
         target: ThresholdLine? = null
     ): String {
         val parts = buildList {
-            bars.forEach { bar ->
-                val values = bar.values.mapIndexed { i, v -> phrases.segment.format(segmentNames.getOrElse(i) { "${i + 1}" }, format(v)) }
-                add(phrases.row.format(bar.label, values.joinToString(", ")))
-            }
+            bars.forEach { add(bar(it, segmentNames, phrases, format)) }
             target?.label?.let { add(phrases.threshold.format(it, format(target.value))) }
         }
         return combine(base, parts)
+    }
+
+    /** One bar: its label, then each segment's name and value. */
+    fun bar(bar: StackedBar, segmentNames: List<String>, phrases: ChartSummaryPhrases, format: (Double) -> String): String {
+        val values = bar.values.mapIndexed { i, v -> phrases.segment.format(segmentNames.getOrElse(i) { "${i + 1}" }, format(v)) }
+        return phrases.row.format(bar.label, values.joinToString(", "))
+    }
+
+    /** The lines' values at [index], under [label] (the date) when there is one. */
+    fun point(label: String?, index: Int, series: List<LineSeries>, phrases: ChartSummaryPhrases, format: (Double) -> String): String {
+        val values = series.mapNotNull { s ->
+            val value = s.values.getOrNull(index)?.takeIf { it.isFinite() }?.let(format) ?: return@mapNotNull null
+            if (s.name.isBlank()) value else phrases.segment.format(s.name, value)
+        }
+        val text = values.joinToString(", ").ifEmpty { phrases.noValue }
+        return if (label.isNullOrBlank()) text else phrases.row.format(label, text)
     }
 
     fun zones(base: String, rows: List<ZoneBarRow>, phrases: ChartSummaryPhrases): String = combine(
@@ -139,7 +154,8 @@ internal fun rememberChartSummaryPhrases(): ChartSummaryPhrases {
             row = res.getString(R.string.ds_chart_row),
             segment = res.getString(R.string.ds_chart_segment),
             phaseBand = res.getString(R.string.ds_chart_phase_band),
-            cap = res.getString(R.string.ds_chart_cap)
+            cap = res.getString(R.string.ds_chart_cap),
+            noValue = res.getString(R.string.ds_chart_no_value)
         )
     }
 }

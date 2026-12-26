@@ -229,6 +229,11 @@ const TREND_TEXT: Readonly<Record<DurabilityDirection, string>> = {
   not_enough: `A trend needs ${DURABILITY_TREND_MIN_RUNS} steady long runs that can be compared.`,
 };
 
+/** How many more comparable long runs a trend needs, given the `compared` ones there are; 0 when there are enough. */
+export function durabilityRunsMissing(compared: number): number {
+  return Math.max(0, DURABILITY_TREND_MIN_RUNS - compared);
+}
+
 /**
  * The trend over a training block, `from`..`to` (YYYY-MM-DD, inclusive): the median loss of the later half of the
  * comparable runs against the earlier half (a middle run belongs to neither). Only runs with a heart rate count, so

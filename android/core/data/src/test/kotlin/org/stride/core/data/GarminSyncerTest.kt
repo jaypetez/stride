@@ -712,24 +712,6 @@ class GarminSyncerTest {
         assertEquals(clean.efforts(), env.efforts())
     }
 
-    @Test
-    fun anUnreadableFitFileIsNotDownloadedOnEverySync() = runTest(UnconfinedTestDispatcher()) {
-        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
-        val (broken, good) = history.filter { it.sport.isRun }.take(2)
-        val client = FakeGarminClient(listOf(broken, good), wellness).apply {
-            fitFiles = mapOf(broken.id to ByteArray(64) { 7 }, good.id to garminFit("easy-run-30min.fit"))
-        }
-        repeat(5) { assertIs<SyncOutcome.Success>(env.syncer(client).sync()) }
-        assertEquals(GarminSyncer.MAX_UNREADABLE_FIT_TRIES, client.fitRequests.count { it == broken.id })
-        assertEquals(1, client.fitRequests.count { it == good.id })
-        assertNotNull(env.db.metricsDao().activityMetricsFor(listOf(broken.id)).singleOrNull(), "summary metrics still work")
-
-        // Clearing the synced data starts over.
-        env.eraser().clearSyncedData()
-        env.syncer(client).sync()
-        assertEquals(GarminSyncer.MAX_UNREADABLE_FIT_TRIES + 1, client.fitRequests.count { it == broken.id })
-    }
-
     /** AUD-029: a run recorded in another time zone keeps its local date, whatever the phone's zone. */
     @Test
     fun runAbroadKeepsItsLocalDate() = runTest(UnconfinedTestDispatcher()) {

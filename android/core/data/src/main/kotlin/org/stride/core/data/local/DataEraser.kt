@@ -15,7 +15,9 @@ import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
+import org.stride.core.data.sync.NoSyncNews
 import org.stride.core.data.sync.SyncLock
+import org.stride.core.data.sync.SyncNewsNotifier
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -23,6 +25,7 @@ import org.stride.core.database.clearSyncedTables
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.requireDeletingAllowed
 
@@ -66,7 +69,8 @@ class RoomDataEraser @Inject constructor(
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
     private val cleaners: Set<@JvmSuppressWildcards LocalDataCleaner> = emptySet(),
     private val checkIns: CheckInStore = InMemoryCheckInStore(),
-    private val demoLock: DemoGuard = DemoGuard(holder, prefs)
+    private val demoLock: DemoGuard = DemoGuard(holder, prefs),
+    private val news: SyncNewsNotifier = NoSyncNews
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before
     // the tables are cleared and can never write rows back afterwards (AUD-026).
@@ -80,9 +84,11 @@ class RoomDataEraser @Inject constructor(
                 // A token kept past its rows would never bring them back.
                 HealthConnectData.entries.forEach { prefs.setHealthConnectCursor(it, HealthConnectCursor()) }
                 // A run given up on is gone too: it is new again, with its tries.
-                prefs.clearUnreadableFits()
+                prefs.syncMemory.clearFitFailures()
             }
         }
+        // Its run is gone.
+        news.cancel(SyncNotification.RUN_SYNCED)
         if (prefs.current().healthConnectEnabled) healthConnect.syncNow()
     }
 

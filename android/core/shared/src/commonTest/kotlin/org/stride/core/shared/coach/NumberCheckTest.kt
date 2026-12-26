@@ -193,4 +193,25 @@ class NumberCheckTest {
         assertEquals("1. Fitness is 52.4.\n2. Keep it easy.", checked.text)
         assertEquals(listOf("Run 70 km."), checked.removed)
     }
+
+    @Test
+    fun aLoadRatioIsNotATime() {
+        val low = AllowedFacts(Json.parseToJsonElement(buildTrendFacts(Samples.today.copy(acwr = 0.9), 48.27, UnitSystem.METRIC).toJson()))
+        fails("Hold 90 minutes today.", "90", facts = low)
+        passes("This week is 90% of your usual load.", low)
+    }
+
+    /**
+     * True, harmless sentences the check still removes: general knowledge whose number is no fact of the runner's. Kept
+     * here so that a change to the check shows which of them it lets through. Losing one costs a sentence, not the answer.
+     */
+    @Test
+    fun knownFalseRejections() {
+        fails("A marathon is 42.2 km.", "42.2")
+        fails("The 80/20 rule keeps easy days easy.", "80", "20")
+        fails("Leave 48 hours between hard sessions.", "48")
+        fails("Most people need eight hours of sleep.", "eight")
+        fails("A 15K race is a good test.", "15")
+        fails("Threshold is about one hour race effort.", "one")
+    }
 }

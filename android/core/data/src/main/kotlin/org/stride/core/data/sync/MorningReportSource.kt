@@ -1,9 +1,7 @@
 package org.stride.core.data.sync
 
 import javax.inject.Inject
-import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.TodayInsights
-import org.stride.core.data.insights.WeeklyVolume
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
@@ -16,7 +14,6 @@ import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.TodayData
-import org.stride.core.shared.today.TodayVolume
 import org.stride.core.shared.today.planTodayView
 import org.stride.core.shared.today.stoppedToday
 import org.stride.core.shared.today.suggestionInHold
@@ -29,13 +26,13 @@ fun interface MorningReportSource {
 /** Builds the shared report (MVP-027) from [TodayRepository]'s one answer, so it names what Today shows, in the user's units. */
 class RoomMorningReportSource @Inject constructor(
     private val today: TodayRepository,
-    private val holder: DatabaseHolder,
-    private val clock: StrideClock
+    private val holder: DatabaseHolder
 ) : MorningReportSource {
     override suspend fun report(): MorningReport {
         // Worked out again: the night's data has just come in.
         val now = today.current(fresh = true)
-        val date = clock.today().toString()
+        // The answer's own day: midnight may have passed since.
+        val date = now.data.today
         val lastNight = holder.db.wellnessDao().between(date, date).map { it.toModel() }
         return morningReport(now.shownData, lastNight, now.imperial)
     }
@@ -63,8 +60,8 @@ fun TodayInsights.toTodayData(
     acwr = acwr,
     acwrFlag = acwrFlag,
     lastRun = null,
-    thisWeek = thisWeek.toShared(),
-    lastWeek = lastWeek.toShared(),
+    thisWeek = thisWeek,
+    lastWeek = lastWeek,
     wellness = wellness,
     nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
     readiness = null,
@@ -75,5 +72,3 @@ fun TodayInsights.toTodayData(
     illness = illness,
     checkInPhase = phase
 )
-
-private fun WeeklyVolume.toShared() = TodayVolume(distanceM, durationSec, load, runs)

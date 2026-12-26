@@ -39,10 +39,15 @@ import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
+import org.stride.core.science.plan.breakSettled
+import org.stride.core.science.plan.breaksOverlap
 import org.stride.core.science.plan.checkpointVdot
-import org.stride.core.science.plan.detectGap
+import org.stride.core.science.plan.detectRunningGap
 import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.gapCurrentVdot
+import org.stride.core.science.plan.gapReturnDays
+import org.stride.core.science.plan.heldAfterGap
 import org.stride.core.science.plan.illnessFlags
 import org.stride.core.science.plan.illnessHeld
 import org.stride.core.science.plan.painHoldAhead
@@ -52,6 +57,7 @@ import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.pmc.AcwrOptions
+import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.race.ResolvedRaceResult
 import org.stride.core.science.util.DateKeys
@@ -105,7 +111,9 @@ class AdaptInputs internal constructor(
     val flags: List<CheckpointFlag>,
     val readiness: Map<String, DayReadiness?>,
     /** The series the plan's ramp cap is seeded from. */
-    val rampLoads: List<AdaptLoadRow>
+    val rampLoads: List<AdaptLoadRow>,
+    /** The days with a run: other sports do not end a break from running. Null: every day of [training] counts. */
+    val running: List<TrainingDay>? = null
 )
 
 /**
@@ -146,7 +154,8 @@ sealed interface ManualReplan {
  *
  * 1. **VDOT checkpoint:** a raise is applied through `replan`, the previous revision kept for one undo. A deload is
  *    never saved; today's view turns the rest of the week into one, as on web.
- * 2. **Breaks:** a break the athlete is back from (not ongoing) is adapted with `adaptForGap`, once.
+ * 2. **Breaks:** a break the athlete is back from (not ongoing: a ride alone does not end it) is adapted with
+ *    `adaptForGap`, once.
  * 3. **Readiness and illness** are never saved: [view] derives the adapted session read-only, as web's `planToday`.
  *
  * At most one automatic re-plan per day; the rest wait as [AdaptationLog.pending] reasons ("Tomorrow: ..."). Nothing is
@@ -189,7 +198,8 @@ object PlanAdapt {
             flags = readinessFlags(wellness, DateKeys.addDays(today, -CHECKPOINT_FLAG_LOOKBACK_DAYS), today),
             // The one switch between readiness v2 (Android) and v1 (iOS).
             readiness = sources.readiness ?: readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
-            rampLoads = sources.runningLoads ?: sources.dailyLoads
+            rampLoads = sources.runningLoads ?: sources.dailyLoads,
+            running = trainingDays(activities.filter { it.sportType in RUNNING_LOAD_SPORTS })
         )
     }
 
@@ -211,7 +221,7 @@ object PlanAdapt {
         val illness = classifyIllness(note)
         val before = stored.log ?: AdaptationLog()
         val d = Decision(before)
-        val gap = detectGap(inputs.progress, inputs.training, today)
+        val gap = detectRunningGap(inputs.progress, inputs.training, inputs.running, today)
         val halted = illness == IllnessKind.CARDIAC
         val waits = illness != IllnessKind.NONE || raiseWaits(stored.plan, alsoHeld, today)
         var checkpoint: CheckpointEvaluation? = null
@@ -224,7 +234,8 @@ object PlanAdapt {
             if (gap.band != GapBand.NONE && !gap.ongoing) {
                 // A raise that waits does not come in with the rebuild for a break either.
                 val at = if (waits) cp.withoutRaise() else cp
-                gapStep(stored, inputs, gap, at, today, heldDays(note, hold, today) + alsoHeld, d)
+                val held = heldDays(note, hold, today) + alsoHeld + returnDays(before, gap, today)
+                gapStep(stored, inputs, gap, at, today, held, d)
             }
         }
         var log = before.copy(
@@ -249,6 +260,19 @@ object PlanAdapt {
             halted = halted
         )
     }
+
+    /**
+     * The days still ahead that the breaks saved in the plan made easier: another break gives them no more running. When
+     * [gap] is one of them grown longer, that is its whole return, not only the easy days.
+     */
+    private fun returnDays(log: AdaptationLog, gap: TrainingGap, today: String): List<HeldDays> = log.savedBreaks().mapNotNull {
+        val last = it.lastDay
+        if (last != null && breaksOverlap(it, gap)) {
+            HeldDays(DateKeys.addDays(last, 1), DateKeys.addDays(last, gapReturnDays(it.days)))
+        } else {
+            heldAfterGap(it)
+        }
+    }.filter { it.to >= today }
 
     /** The days the illness of [note] rests or eases as of [today]; [hold] as in [decide]. */
     fun heldDays(note: String?, hold: CheckInHold?, today: String): List<HeldDays> {
@@ -324,7 +348,6 @@ object PlanAdapt {
         hold: CheckInHold? = null
     ): TodayAdaptation {
         val log = stored.log
-        val settled = ((log?.applied ?: emptyList()) + (log?.dismissed ?: emptyList())).mapNotNull(::gapOfKey)
         return adaptPlanForToday(
             TodayAdaptationInput(
                 plan = stored.plan,
@@ -335,18 +358,20 @@ object PlanAdapt {
                     currentVdot = GapCurrentVdot(inputs.resolved.vdot, inputs.resolved.source, inputs.resolved.adjustments)
                 ),
                 dailyLoads = inputs.training,
+                runningLoads = inputs.running,
                 note = note,
                 readiness = inputs.readiness,
                 resolved = inputs.resolved,
                 flags = readinessFlags(inputs.wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
-                settledGaps = settled,
+                settledGaps = log.settledBreaks(),
+                savedGaps = log.savedBreaks(),
                 sickSince = hold?.since,
                 symptomFreeSince = hold?.answeredOn
             )
         )
     }
 
-    /** Logged training per local day (any sport), the durable series detectGap and the resolver read. */
+    /** The training of [activities] per local day, the durable series detectRunningGap and the resolver read. */
     fun trainingDays(activities: List<Activity>): List<TrainingDay> = activities
         .groupBy { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) }
         .map { (date, day) -> TrainingDay(date, day.sumOf { it.movingTime }) }
@@ -454,7 +479,7 @@ object PlanAdapt {
     ) {
         val key = gapKey(gap)
         when {
-            key in d.log.applied || key in d.log.dismissed -> Unit
+            breakSettled(d.log.settledBreaks(), gap) -> Unit
 
             d.applied != null || d.log.lastAppliedOn == today ->
                 d.pending +=
@@ -503,7 +528,6 @@ object PlanAdapt {
         held: List<HeldDays>,
         key: String
     ): Step {
-        val v = checkpointVdot(cp, inputs.resolved)
         val g = adaptForGap(
             stored.plan,
             inputs.progress,
@@ -511,7 +535,7 @@ object PlanAdapt {
             GapOptions(
                 base = DisruptionOptions(today, inputs.runs, inputs.profile.experienceLevel),
                 profile = inputs.profile,
-                currentVdot = GapCurrentVdot(v.vdot, v.source, inputs.resolved.adjustments),
+                currentVdot = gapCurrentVdot(cp, inputs.resolved, stored.log.savedBreaks(), gap),
                 held = held
             )
         )

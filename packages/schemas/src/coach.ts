@@ -323,6 +323,14 @@ export const TrainingPlan = z.object({
   tuneUps: z.array(TuneUpRace).optional(),
   /** Days off and easy days a re-plan must keep. Optional and additive. */
   holds: z.array(PlanHold).optional(),
+  /**
+   * Set once the race was brought forward with no time for a new taper: the
+   * race day (YYYY-MM-DD) later corrections are counted from. While it is set
+   * the training only gets easier. Internal: never shown. A re-plan with room
+   * for a new taper drops it.
+   * Optional and additive: absent = `goal.date`.
+   */
+  raceBuiltFor: z.string().optional(),
 });
 export type TrainingPlan = z.infer<typeof TrainingPlan>;
 

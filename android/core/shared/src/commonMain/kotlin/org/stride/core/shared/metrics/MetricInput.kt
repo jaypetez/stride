@@ -36,6 +36,14 @@ data class MetricIntensityDay(
     val hardSec: Double
 )
 
+/** One day's running distance: runs of every kind, no other sport. */
+@Serializable
+data class MetricRunDay(
+    /** YYYY-MM-DD (local). */
+    val date: String,
+    val distanceM: Double
+)
+
 /** A VDOT step: the value from [date] until the next step (`VdotHistory.steps`). */
 @Serializable
 data class MetricVdotStep(val date: String, val vdot: Double)
@@ -64,7 +72,12 @@ data class MetricInput(
     val experienceLevel: ExperienceLevel = ExperienceLevel.INTERMEDIATE,
     val vdotSteps: List<MetricVdotStep> = emptyList(),
     val vdotNow: MetricVdotNow? = null,
-    val prediction: MetricPrediction? = null
+    val prediction: MetricPrediction? = null,
+    /**
+     * The runs' distance by day. When given, the weekly-volume tile counts it instead of the daily loads' distance,
+     * which holds every sport, so the tile equals the week review and the plan. Loads still count every sport.
+     */
+    val runDays: List<MetricRunDay>? = null
 )
 
 /**
@@ -101,12 +114,13 @@ fun metricPrediction(predictions: RacePredictions?, goalDistanceM: Double): Metr
     if (predictions == null) return null
     val distanceM = if (goalDistanceM > 0) goalDistanceM else METRIC_DEFAULT_PREDICTION_M
     val range = predictionRangeAt(predictions, distanceM) ?: return null
-    var nearest = predictions.predictions.firstOrNull() ?: return null
-    for (p in predictions.predictions) {
-        if (abs(ln(p.meters / distanceM)) < abs(ln(nearest.meters / distanceM))) nearest = p
-    }
-    return MetricPrediction(distanceM, range.medianSec, range.lowSec, range.highSec, nearest.confidenceLevel)
+    val confidence = confidenceLevelAt(predictions, distanceM) ?: return null
+    return MetricPrediction(distanceM, range.medianSec, range.lowSec, range.highSec, confidence)
 }
+
+/** The confidence (`high` / `medium` / `low`) of the standard distance nearest [distanceM] in log terms; the shorter on a tie. */
+internal fun confidenceLevelAt(predictions: RacePredictions, distanceM: Double): String? =
+    predictions.predictions.minByOrNull { abs(ln(it.meters / distanceM)) }?.confidenceLevel
 
 /** The resolver's provenance, when it resolved a VDOT. */
 fun metricVdotNow(resolution: VdotResolution?): MetricVdotNow? {

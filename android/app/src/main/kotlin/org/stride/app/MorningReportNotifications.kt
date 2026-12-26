@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,11 +34,7 @@ import org.stride.core.shared.morning.MorningReport
 class AndroidMorningReportNotifier @Inject constructor(
     @ApplicationContext private val context: Context
 ) : MorningReportNotifier {
-    override fun canNotify(): Boolean {
-        val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        return permitted && NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
+    override fun canNotify(): Boolean = context.mayNotify()
 
     @Suppress("MissingPermission") // canNotify() is checked first; a revoked permission throws SecurityException, caught below
     override fun notify(report: MorningReport) {
@@ -52,6 +49,7 @@ class AndroidMorningReportNotifier @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setContentIntent(open(TODAY_LINK, dismiss = false))
             .setAutoCancel(true)
+            .privateOnLockScreen(context, CHANNEL_ID, R.string.morning_report_public)
             .apply {
                 actions(report).forEach { (label, link) -> addAction(0, context.getString(label), open(link, dismiss = true)) }
             }
@@ -106,6 +104,26 @@ class AndroidMorningReportNotifier @Inject constructor(
         const val EXTRA_DISMISS = "org.stride.app.DISMISS_MORNING_REPORT"
     }
 }
+
+/** Notifications are allowed: the Android 13+ permission, and the app's own setting on the phone. */
+internal fun Context.mayNotify(): Boolean {
+    val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    return permitted && NotificationManagerCompat.from(this).areNotificationsEnabled()
+}
+
+/** A lock screen that hides private content shows only [title]: no session, no number and no button. */
+internal fun NotificationCompat.Builder.privateOnLockScreen(
+    context: Context,
+    channelId: String,
+    @StringRes title: Int
+): NotificationCompat.Builder = setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(
+    NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(DesignR.drawable.ph_person_simple_run)
+        .setContentTitle(context.getString(title))
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .build()
+)
 
 @Module
 @InstallIn(SingletonComponent::class)

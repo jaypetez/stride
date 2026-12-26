@@ -10,12 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -31,12 +28,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
@@ -73,7 +70,6 @@ private val OPTIONS = listOf(
 )
 
 /** The illness check-in as a modal bottom sheet (PLAN-064); [CheckInContent] is its body. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckInSheet(
     state: CheckInState,
@@ -84,12 +80,7 @@ fun CheckInSheet(
     saved: SavedAnswers? = null
 ) {
     if (!state.open) return
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // A window of its own: its tags are resource ids only when it says so too.
-        modifier = Modifier.testTag(TestTags.CHECK_IN_SHEET).semantics { testTagsAsResourceId = true }
-    ) {
+    StrideSheet(onDismiss = onDismiss, modifier = Modifier.testTag(TestTags.CHECK_IN_SHEET)) {
         CheckInContent(state = state, onCheckIn = onCheckIn, onClose = onDismiss, body = body, hold = hold, saved = saved)
     }
 }

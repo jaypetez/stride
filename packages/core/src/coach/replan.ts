@@ -26,6 +26,7 @@
 import type {
   GuardrailViolation,
   PlanDay,
+  PlanHold,
   PlanProgress,
   PlanProgressEntry,
   PlanValidation,
@@ -35,6 +36,7 @@ import type {
 } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
+import { planTrainingVdot } from './checkpoints';
 import { danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
 import { type HeldDays, planEditKit as kit } from './disruptions';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
@@ -47,8 +49,60 @@ import {
   type PlanHistoryRun,
 } from './plan-inputs';
 import { keepOnReplan } from './plan-keep';
-import { BUILD_MIN_WEEKS, makeSession, thresholdFromSession } from './planner';
+import {
+  BUILD_MIN_WEEKS,
+  makeSession,
+  resolveRaceDistanceM,
+  thresholdFromSession,
+} from './planner';
 import type { DanielsAllocationOptions } from './season';
+import { MARATHON_LONG_BLOCK_MIN_WEEKS, taperLengthDays } from './taper';
+
+/**
+ * The fewest days from today to a race brought forward to a new date: the
+ * shortest taper for its distance (Bosquet 2007 and the defaults of
+ * `TAPER_LENGTH_DAYS`), so there is still time to ease off before it.
+ */
+export function newRaceMinDays(distanceM: number): number {
+  return taperLengthDays(distanceM, MARATHON_LONG_BLOCK_MIN_WEEKS - 1);
+}
+
+/**
+ * The race day the training was built for, once it is re-planned as of `asOf`.
+ * With less time than a taper needs, a re-plan cannot build for the race date
+ * it has, so the earlier one stays; with enough time there is nothing to keep.
+ */
+function stillBuiltFor(plan: TrainingPlan, asOf: string): string | undefined {
+  const { raceBuiltFor, goal } = plan;
+  if (!raceBuiltFor || !goal.date || plan.kind === 'build') return undefined;
+  return daysBetween(asOf, toDateKey(goal.date)) < newRaceMinDays(resolveRaceDistanceM(goal))
+    ? raceBuiltFor
+    : undefined;
+}
+
+/**
+ * A race brought forward with no time for a new taper only ever eases the
+ * training, and a re-plan of `before`, the plan with that race, keeps to it: no
+ * day until the race gets more than it had, and no day after the old race day
+ * anything hard. `next` is the plan with its new goal. Null when that does not
+ * apply.
+ */
+function onlyEases(
+  before: TrainingPlan,
+  next: TrainingPlan,
+  held: readonly HeldDays[],
+  asOf: string,
+): { before: TrainingPlan; held: readonly HeldDays[] } | null {
+  if (!before.goal.date || !next.goal.date || !stillBuiltFor(before, asOf)) return null;
+  const race = toDateKey(before.goal.date);
+  const date = toDateKey(next.goal.date);
+  if (daysBetween(asOf, date) >= newRaceMinDays(resolveRaceDistanceM(next.goal))) return null;
+  const most: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
+  return {
+    before: { ...before, holds: [...(before.holds ?? []), most] },
+    held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
+  };
+}
 
 /** Engineering default: bound the validate-and-repair passes over the joined plan. */
 export const REPLAN_REPAIR_PASSES = 4;
@@ -291,20 +345,90 @@ export function replan(
   if (c >= weeks.length) {
     throw new ReplanError('plan-finished', 'The plan is over: there are no weeks left to re-plan.');
   }
+  const keepsDays = () => {
+    const vdot = opts.currentVdot?.vdot;
+    return (
+      (opts.before ?? plan) === plan &&
+      !opts.gap &&
+      !opts.held?.length &&
+      (vdot === undefined || vdot === planTrainingVdot(plan, asOf)) &&
+      onlyEases(plan, plan, [], asOf) !== null
+    );
+  };
+  const keeps = keepsDays();
+  // A plan never loses its race, whatever else would fit.
+  const raceDay = plan.kind !== 'build' && plan.goal.date ? toDateKey(plan.goal.date) : null;
+  const hasRace = (p: TrainingPlan) =>
+    raceDay === null ||
+    raceDay < asOf ||
+    p.weeks.some((w) =>
+      w.days.some(
+        (d) => planDayDate(p, w, d) === raceDay && d.sessions.some((s) => s.type === 'race'),
+      ),
+    );
   // Prefer a clean result, then a valid one; the first attempt wins ties.
-  const rank = (a: Attempt) => (a.errors.length > 0 ? 2 : a.historyFindings > 0 ? 1 : 0);
-  const first = attemptReplan(plan, weeks, progress, opts, asOf, c, c);
-  let chosen = first;
-  if (rank(first) > 0) {
-    const second = attemptReplan(plan, weeks, progress, opts, asOf, c, c + 1);
-    if (rank(second) < rank(first)) chosen = second;
+  const rank = (a: Attempt) =>
+    !hasRace(a.plan) ? 3 : a.errors.length > 0 ? 2 : a.historyFindings > 0 ? 1 : 0;
+  // With nothing to rebuild for, the days of a corrected plan stay, re-checked: a
+  // finding about a day already done is no reason to rebuild them.
+  const enough = keeps ? 1 : 0;
+  const attempts: Attempt[] = [];
+  for (const from of keeps ? [weeks.length, c, c + 1] : [c, c + 1]) {
+    if (attempts.some((a) => rank(a) <= enough)) break;
+    try {
+      attempts.push(attemptReplan(plan, weeks, progress, opts, asOf, c, from));
+    } catch (e) {
+      if (!keeps || !(e instanceof ReplanError)) throw e;
+    }
   }
+  const chosen = attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a));
+  if (!keeps) return checked(plan, progress, opts, asOf, chosen, hasRace);
+  try {
+    return checked(plan, progress, opts, asOf, chosen, hasRace);
+  } catch (e) {
+    if (!(e instanceof ReplanError)) throw e;
+    // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
+    return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
+  }
+}
+
+/** `kept`, the attempt that keeps every day, without its repairs: the days as they were saved. */
+function asSaved(kept: Attempt, weeks: PlanWeek[]): Attempt {
+  return {
+    ...kept,
+    plan: { ...kept.plan, weeks },
+    errors: [],
+    repairs: [],
+    validation: {
+      ...kept.validation,
+      valid: true,
+      violations: kept.validation.violations.map((v) =>
+        v.severity === 'error'
+          ? { ...v, severity: 'warning', message: `${v.message} (as in the saved plan)` }
+          : v,
+      ),
+    },
+  };
+}
+
+/** The result of `chosen`, with the races, time off and holds of the plan. Throws when it is not safe. */
+function checked(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: ReplanOptions,
+  asOf: string,
+  chosen: Attempt,
+  hasRace: (p: TrainingPlan) => boolean,
+): ReplanResult {
   if (chosen.errors.length > 0) {
     throw new ReplanError(
       'guardrail-failed',
       `The re-planned weeks do not pass the guardrails:\n${chosen.errors.map((v) => `${v.rule}: ${v.message}`).join('\n')}`,
       chosen.errors,
     );
+  }
+  if (!hasRace(chosen.plan)) {
+    throw new ReplanError('build-failed', 'The remaining weeks have no room for the race.');
   }
   // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
   const limits = {
@@ -313,13 +437,15 @@ export function replan(
     experienceLevel: opts.athleteContext?.experienceLevel,
   };
   const joined = keepOnReplan(plan, chosen.plan, progress, limits);
+  const before = opts.before ?? plan;
+  const limit = onlyEases(before, plan, opts.held ?? [], asOf) ?? { before, held: opts.held };
   const kept =
     joined && !joined.validation.valid
       ? joined
       : (kit.easeHeldDays(
           joined?.plan ?? chosen.plan,
-          opts.before ?? plan,
-          opts.held,
+          limit.before,
+          limit.held,
           progress,
           asOf,
           kit.guardCtx(limits, asOf),
@@ -444,7 +570,8 @@ function attemptReplan(
     return anyKept ? danielsWeekTotals(week) : week;
   });
 
-  const { replanReason: _previousReason, ...rest } = plan;
+  const { replanReason: _previousReason, raceBuiltFor: _builtFor, ...rest } = plan;
+  const builtFor = stillBuiltFor(plan, asOf);
   const reason = opts.reason?.trim();
   let joined: TrainingPlan = {
     ...rest,
@@ -454,6 +581,7 @@ function attemptReplan(
     revision: (plan.revision ?? 1) + 1,
     replannedFrom: asOf < start ? start : asOf,
     ...(reason ? { replanReason: reason.slice(0, REPLAN_REASON_MAX) } : {}),
+    ...(builtFor ? { raceBuiltFor: builtFor } : {}),
     weeks: joinedWeeks,
   };
 
@@ -551,7 +679,8 @@ function attemptReplan(
       let longest: { sec: number; day: PlanDay } | undefined;
       for (const d of week.days) {
         for (const s of d.sessions) {
-          const sec = s.type === 'rest' ? 0 : (s.targetDurationSec ?? 0);
+          // The cap leaves the race out, so it is not the long run.
+          const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
           if (!longest || sec > longest.sec) longest = { sec, day: d };
         }
       }

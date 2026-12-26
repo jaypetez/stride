@@ -126,6 +126,8 @@ public struct TodayInputs: Encodable, Sendable {
     /// The saved plan's stored progress.
     public var progress: [ProgressRow] = []
     public var progressOverrides: [ProgressOverrideRow] = []
+    /// The state stored with the saved plan: it tells the engine which breaks the plan is eased for already.
+    public var planState: String?
     /// YYYY-MM-DD in the phone's zone.
     public var today: String
     /// The current instant (ISO-8601).

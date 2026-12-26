@@ -799,6 +799,36 @@
       }
     },
     {
+      "fn": "durabilityRunsMissing",
+      "input": {"compared": 0},
+      "name": "0 runs",
+      "output": 4
+    },
+    {
+      "fn": "durabilityRunsMissing",
+      "input": {"compared": 1},
+      "name": "1 runs",
+      "output": 3
+    },
+    {
+      "fn": "durabilityRunsMissing",
+      "input": {"compared": 3},
+      "name": "3 runs",
+      "output": 1
+    },
+    {
+      "fn": "durabilityRunsMissing",
+      "input": {"compared": 4},
+      "name": "4 runs",
+      "output": 0
+    },
+    {
+      "fn": "durabilityRunsMissing",
+      "input": {"compared": 12},
+      "name": "12 runs",
+      "output": 0
+    },
+    {
       "fn": "runSplits",
       "input": {
         "activity": {
@@ -1032,10 +1062,11 @@
     }
   ],
   "meta": {
-    "caseCount": 25,
+    "caseCount": 30,
     "description": "Long-run durability, its trend over a block, and run splits (RVP). Training runs are an extrapolation from race research (Smyth et al. 2022).",
     "formatVersion": 1,
     "functions": {
+      "durabilityRunsMissing": "packages/core/src/science/durability.ts",
       "durabilityTrend": "packages/core/src/science/durability.ts",
       "runDurability": "packages/core/src/science/durability.ts",
       "runSplits": "packages/core/src/science/run-track.ts"

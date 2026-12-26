@@ -89,6 +89,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- "Undo" on the "plan changed" notification: only Stride's own pending intent reaches it. -->
+        <receiver
+            android:name=".UndoPlanReceiver"
+            android:exported="false" />
+
         <!-- WorkManager is initialised on demand with Hilt's worker factory (StrideApplication). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

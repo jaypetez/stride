@@ -174,6 +174,53 @@ class PlanEditingTest {
         assertEquals(saved, env.plans.current()?.plan)
     }
 
+    /** Corrections of the race date count from the date the plan was built for, and undo gives the days back. */
+    @Test
+    fun undoGivesTheDaysOfARaceCorrectionBack() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val today = LocalDate.parse("2027-01-04")
+        env.clock.instant = Instant.parse("${today}T07:00:00Z")
+        env.db.activityDao().upsert(planRuns(plan, today).map { it.toEntity(env.clock.zone()) })
+        env.progress.refresh()
+        val before = assertNotNull(env.plans.current()).plan
+        suspend fun preview(date: String) = assertNotNull(editing.preview(PlanEditRequest.Goal(date = date)))
+
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(preview("2027-01-08"))).plan
+        assertEquals("2027-01-10", saved.raceBuiltFor)
+        assertEquals(saved, env.plans.current()?.plan)
+        assertEquals(PlanEditStatus.REFUSED, preview("2027-01-06").preview.status, "four days in total")
+
+        assertIs<UndoResult.Restored>(editing.undo())
+        assertEquals(before, env.plans.current()?.plan)
+        assertNull(env.plans.current()?.plan?.raceBuiltFor)
+        assertTrue(preview("2027-01-07").preview.canApply, "three days are allowed again")
+    }
+
+    /** A new name and "Re-plan now" between two corrections leave the limit where it was. */
+    @Test
+    fun aReplanDoesNotGiveTheDaysOfARaceCorrectionBack() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val today = LocalDate.parse("2027-01-03")
+        env.clock.instant = Instant.parse("${today}T07:00:00Z")
+        env.db.activityDao().upsert(planRuns(plan, today).map { it.toEntity(env.clock.zone()) })
+        env.progress.refresh()
+        suspend fun preview(r: PlanEditRequest) = assertNotNull(editing.preview(r))
+        val fourDays = PlanEditRequest.Goal(date = "2027-01-06")
+
+        assertIs<PlanSaveResult.Saved>(editing.apply(preview(PlanEditRequest.Goal(date = "2027-01-07"))))
+        val named = assertIs<PlanSaveResult.Saved>(editing.apply(preview(PlanEditRequest.Goal(name = "City 10k")))).plan
+        assertEquals("City 10k", named.goal.name)
+        assertEquals(PlanEditStatus.REFUSED, preview(fourDays).preview.status)
+
+        env.adaptation.replanNow()
+        assertEquals("2027-01-10", env.plans.current()?.plan?.raceBuiltFor)
+        assertEquals(PlanEditStatus.REFUSED, preview(fourDays).preview.status)
+    }
+
     @Test
     fun aRefusedEditHasNothingToSave() = runTest(UnconfinedTestDispatcher()) {
         val env = env()
@@ -183,6 +230,51 @@ class PlanEditingTest {
         val draft = assertNotNull(editing.preview(PlanEditRequest.Skip("2026-11-03")))
         assertEquals(PlanEditStatus.REFUSED, draft.preview.status)
         assertEquals(PlanSaveResult.NothingToSave, editing.apply(draft))
+    }
+
+    /** The past stays as it was when a race on the way moves or goes, and no race goes onto a day a fever holds. */
+    @Test
+    fun aTuneUpRaceMovesAndGoesWithoutTouchingThePast() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        env.plan()
+        fun TrainingPlan.past() = weeks.flatMap { it.days }.filter { it.date.orEmpty() < TODAY }
+        editing.apply(assertNotNull(editing.preview(PlanEditRequest.AddTuneUp("2026-12-06", 5_000.0))))
+        val added = assertNotNull(env.plans.current()).plan
+        assertEquals(listOf("2026-12-06"), added.tuneUps.orEmpty().map { it.date })
+
+        val move = assertNotNull(editing.preview(PlanEditRequest.MoveTuneUp("2026-12-06", "2026-12-13")))
+        assertTrue(move.preview.canApply, move.preview.message)
+        val moved = assertIs<PlanSaveResult.Saved>(editing.apply(move)).plan
+        assertEquals(listOf("2026-12-13"), moved.tuneUps.orEmpty().map { it.date })
+        assertEquals(added.past(), moved.past())
+
+        val off = assertIs<PlanSaveResult.Saved>(
+            editing.apply(assertNotNull(editing.preview(PlanEditRequest.RemoveTuneUp("2026-12-13"))))
+        ).plan
+        assertEquals(added.past(), off.past())
+        editing.undo()
+        assertEquals(moved, env.plans.current()?.plan)
+
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val until = assertNotNull(env.adaptation.holdToday().hold?.until)
+        val held = assertNotNull(editing.preview(PlanEditRequest.MoveTuneUp("2026-12-13", until))).preview
+        assertEquals(PlanEditStatus.REFUSED, held.status)
+        assertFalse(held.canApply)
+    }
+
+    @Test
+    fun aRaceDateThatIsTooCloseIsRefusedAndSaysSo() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        val editing = editing(env)
+        val plan = env.plan()
+        val close = LocalDate.parse(TODAY).plusDays(5).toString()
+        val draft = assertNotNull(editing.preview(PlanEditRequest.Goal(date = close)))
+        assertEquals(PlanEditStatus.REFUSED, draft.preview.status)
+        assertTrue(draft.preview.message.startsWith("That is too close: leave at least 10 days"), draft.preview.message)
+        assertNotNull(draft.preview.alternative)
+        assertEquals(PlanSaveResult.NothingToSave, editing.apply(draft))
+        assertEquals(plan, env.plans.current()?.plan)
     }
 
     @Test

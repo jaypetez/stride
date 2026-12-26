@@ -129,6 +129,13 @@ class AnthropicClientTest {
     }
 
     @Test
+    fun timeoutsAreNotCalledOffline() {
+        assertEquals(CoachLlmError.Timeout, java.net.SocketTimeoutException("timeout").coachError())
+        assertEquals(CoachLlmError.Timeout, java.io.InterruptedIOException("timeout").coachError())
+        assertEquals(CoachLlmError.Network, java.net.UnknownHostException("host").coachError())
+    }
+
+    @Test
     fun networkFailureIsReported() = runTest {
         server.close()
         assertEquals(CoachLlmResult.Err(CoachLlmError.Network), client.complete("k", "s", "u"))

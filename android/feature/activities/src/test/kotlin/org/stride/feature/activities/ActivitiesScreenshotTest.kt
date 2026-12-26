@@ -1,7 +1,11 @@
 package org.stride.feature.activities
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -11,12 +15,15 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.race.RunFuel
+import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DataSource
 import org.stride.core.model.RaceVerdict
 import org.stride.core.model.SportType
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.run.DurabilityWord
 import org.stride.core.shared.runs.RunFadeView
@@ -192,6 +199,35 @@ class ActivitiesScreenshotTest {
     /** RVP-041: every step of the session, and the sheet that asks how it felt. */
     @Test
     fun executionFont200() = snap("execution", ScreenshotVariant.FONT_200) { ExecutionCard(DEMO_EXECUTION) }
+
+    /** #1095: lost GPS, and a run with nothing but its totals. */
+    @Test
+    fun executionNotCompared() = snap("execution_not_compared") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExecutionCard(GAP_EXECUTION)
+            ExecutionCard(TOTALS_EXECUTION)
+        }
+    }
+
+    /** #1104: the log before the first tap, and what it became. */
+    @Test
+    fun fuel() = snap("fuel") { FuelCards() }
+
+    @Test
+    fun fuelFont200() = snap("fuel", ScreenshotVariant.FONT_200) { FuelCards() }
+
+    @Composable
+    private fun FuelCards() = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        RunFuelCard(RunFuel(null, FUEL_DRAFT), { _, _ -> }, {})
+        RunFuelCard(RunFuel(null, FUEL_DRAFT), { _, _ -> }, {}, asked = true)
+        RunFuelCard(RunFuel(FUEL_DRAFT.toEntry(StomachComfort.MILD), null), { _, _ -> }, {})
+    }
+
+    @Test
+    fun missingDetails() = snap("missing") { MissingDetailsCard(MissingDetails(failed = DetailsRetry.OFFLINE), onRetry = {}) }
+
+    @Test
+    fun missingDetailsFont200() = snap("missing", ScreenshotVariant.FONT_200) { MissingDetailsCard(MissingDetails(), onRetry = {}) }
 
     @Test
     fun feel() = snap("feel") {

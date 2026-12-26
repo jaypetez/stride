@@ -12,6 +12,7 @@
     <string name="plan_segment_season">Season</string>
     <string name="plan_segment_paces">Paces</string>
     <string name="plan_more">More plan actions</string>
+    <string name="plan_ask_coach">Ask the coach</string>
     <string name="plan_edit">Change your plan</string>
     <string name="plan_add_to_calendar">Add to calendar</string>
     <string name="plan_calendar_chooser">Add the plan to your calendar</string>
@@ -90,6 +91,9 @@
     <string name="plan_unreadable_next">Save a copy if you want to keep it, then build a new plan below. Your runs are not affected.</string>
     <string name="plan_unreadable_save">Save a copy</string>
     <string name="plan_unreadable_saved">Copy saved</string>
+    <string name="plan_replace_title">Replace the old plan?</string>
+    <string name="plan_replace_text">The new plan takes the place of the one that could not be read. Its text stays in Stride until you delete all data, and is part of the data export.</string>
+    <string name="plan_replace_confirm">Build new plan</string>
     <string name="plan_unreadable_save_failed">Couldn\'t save the copy.</string>
 
     <!-- What each part of a plan is for. -->
@@ -245,6 +249,7 @@
     <string name="plan_trials_text">A hard solo run shows how fit you are now, without a race.</string>
     <string name="plan_trial_add">Add a time trial</string>
     <string name="plan_trial_title">Add a time trial</string>
+    <string name="plan_trial_title_edit">Change this time trial</string>
     <string name="plan_trial_text">One hard effort over a known distance, on your own.</string>
     <string name="plan_trial_laps">%1$s track laps</string>
     <string name="plan_trial_time">Your time</string>
@@ -254,9 +259,11 @@
     <string name="plan_trial_add_temp">It was warm or cold? Add the temperature</string>
     <string name="plan_trial_save">Save</string>
     <string name="plan_trial_line">%1$s in %2$s</string>
+    <string name="plan_trial_edit">Change %1$s on %2$s</string>
     <string name="plan_trial_remove">Remove %1$s on %2$s</string>
     <string name="plan_trial_saved">Time trial saved. It counts from your next sync, or rebuild now.</string>
     <string name="plan_trial_saved_rebuild">Rebuild</string>
+    <string name="plan_trial_changed">Time trial changed. It counts from your next sync.</string>
     <string name="plan_trial_removed">Time trial removed</string>
     <string name="plan_trial_error_time">Enter your time as mm:ss or h:mm:ss.</string>
     <string name="plan_trial_error_save">The time trial could not be saved.</string>
@@ -297,6 +304,7 @@
     </plurals>
     <string name="plan_no_run_days">Days you never run</string>
     <string name="plan_tuneup_name">Name (optional)</string>
+    <string name="plan_tuneup_move">Move %1$s to another day</string>
     <string name="plan_tuneup_remove">Remove %1$s</string>
     <string name="plan_preview_ready">This works</string>
     <string name="plan_preview_adjusted">This works with some easing</string>

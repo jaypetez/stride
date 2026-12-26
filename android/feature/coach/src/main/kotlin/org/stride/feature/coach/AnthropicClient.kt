@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import java.io.IOException
+import java.io.InterruptedIOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +41,11 @@ sealed interface CoachLlmError {
         override val message = UiText(R.string.coach_error_network)
     }
 
+    /** Reached or not, no answer came within the client's time limits. */
+    data object Timeout : CoachLlmError {
+        override val message = UiText(R.string.coach_error_timeout)
+    }
+
     data object Refused : CoachLlmError {
         override val message = UiText(R.string.coach_error_refused)
     }
@@ -53,6 +59,10 @@ sealed interface CoachLlmError {
         override val message = UiText(R.string.coach_error_failed, detail)
     }
 }
+
+/** OkHttp's connect, read and whole-call limits all throw [InterruptedIOException]; anything else is the connection. */
+internal fun IOException.coachError(): CoachLlmError =
+    if (this is InterruptedIOException) CoachLlmError.Timeout else CoachLlmError.Network
 
 sealed interface CoachLlmResult {
     data class Ok(val text: String) : CoachLlmResult
@@ -121,8 +131,8 @@ class OkHttpAnthropicClient(
                 val text = response.body.string()
                 if (response.isSuccessful) parse(text) else CoachLlmResult.Err(errorFor(response.code, text))
             }
-        } catch (_: IOException) {
-            CoachLlmResult.Err(CoachLlmError.Network)
+        } catch (e: IOException) {
+            CoachLlmResult.Err(e.coachError())
         }
     }
 

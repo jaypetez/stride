@@ -262,6 +262,9 @@ private fun median(values: List<Double>): Double {
     return if (s.size % 2 == 1) s[mid] else (s[mid - 1] + s[mid]) / 2
 }
 
+/** How many more comparable long runs a trend needs, given the [compared] ones there are; 0 when there are enough. */
+fun durabilityRunsMissing(compared: Int): Int = maxOf(0, DURABILITY_TREND_MIN_RUNS - compared)
+
 /**
  * The trend over a training block, [from]..[to] (YYYY-MM-DD, inclusive): the median loss of the later half of the
  * comparable runs against the earlier half (a middle run belongs to neither). Runs that are simply too short are not long

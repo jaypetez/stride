@@ -1,6 +1,7 @@
 import type { PlanPhase, TrainingPlan, WorkoutType } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  STRENGTH_MAX_PER_WEEK,
   type StrengthInput,
   type StrengthPreferences,
   strengthOutlook,
@@ -65,9 +66,17 @@ describe('strengthWeek', () => {
     expect(week.notes).toEqual([]);
   });
 
-  it('says when a third session does not fit', () => {
-    const week = strengthWeek(input({ preferences: prefs({ sessionsPerWeek: 3 }) }));
-    expect(week.days).toHaveLength(2);
+  it('reads a stored preference of three as two', () => {
+    expect(STRENGTH_MAX_PER_WEEK).toBe(2);
+    const three = strengthWeek(input({ preferences: prefs({ sessionsPerWeek: 3 }) }));
+    expect(three).toEqual(strengthWeek(input({ preferences: prefs({ sessionsPerWeek: 2 }) })));
+    expect(three.days).toHaveLength(2);
+    expect(three.notes).toEqual([]);
+  });
+
+  it('says when a second session does not fit', () => {
+    const week = strengthWeek(input({ preferences: prefs({ avoidDays: [2, 3, 4] }) }));
+    expect(week.days).toHaveLength(1);
     expect(week.notes).toEqual(['no_room']);
   });
 
@@ -80,7 +89,7 @@ describe('strengthWeek', () => {
 
   it('spreads out without a plan', () => {
     const week = strengthWeek(input({ plan: null, preferences: prefs({ sessionsPerWeek: 3 }) }));
-    expect(week.days.map((d) => d.day)).toEqual([1, 3, 5]);
+    expect(week.days.map((d) => d.day)).toEqual([1, 4]);
     expect(week.days[0].timing).toBe('free');
     expect(week.phase).toBe('build');
   });

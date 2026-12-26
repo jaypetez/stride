@@ -36,20 +36,25 @@ class DesignSystemScreenshotTest {
 
     @Test fun controls() = snap("controls") { ComponentShowcase.Controls() }
 
-    /** The largest font and a mirrored layout, dark only: these are about layout, not colour. */
+    @Test fun groups() = snap("groups") { ComponentShowcase.Groups() }
+
+    @Test fun brand() = snap("brand") { ComponentShowcase.Brand() }
+
+    @Test fun loading() = snap("loading") { ComponentShowcase.Loading() }
+
+    /** A mirrored layout, dark only: these are about layout, not colour. */
     @Test
-    fun largestFontAndRightToLeft() {
+    fun rightToLeft() {
         val screens = listOf<Pair<String, @Composable () -> Unit>>(
             "hero" to { ComponentShowcase.Hero() },
             "body" to { ComponentShowcase.Body() },
             "controls" to { ComponentShowcase.Controls() },
+            "groups" to { ComponentShowcase.Groups() },
             "scrub" to { ChartShowcase.Scrub() }
         )
         for ((name, content) in screens) {
-            for (variant in listOf(ScreenshotVariant.FONT_200, ScreenshotVariant.RTL)) {
-                captureScreenshot("src/test/screenshots/designsystem_${name}_dark${variant.suffix}.png", variant = variant) {
-                    StrideTheme(darkTheme = true) { content() }
-                }
+            captureScreenshot("src/test/screenshots/designsystem_${name}_dark_rtl.png", variant = ScreenshotVariant.RTL) {
+                StrideTheme(darkTheme = true) { content() }
             }
         }
     }

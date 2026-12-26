@@ -1,10 +1,12 @@
 package org.stride.core.data
 
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -32,6 +34,8 @@ import org.stride.core.database.toEntity
 import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.run.DurabilityReason
+import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.race.RaceConditions
 import org.stride.core.shared.runs.RunDetails
 
@@ -99,6 +103,49 @@ class RunReviewRepositoryTest {
         val done = assertNotNull(env.progress.progress.first()).entries.count { it.status == PlanSessionStatus.COMPLETED }
         assertTrue(done > 0)
         assertEquals("2026-11-08", review.weekEnd)
+    }
+
+    /** #1097: the review, the plan's week and the volume tile say the same distance, with a ride and an extra run in the week. */
+    @Test
+    fun theReviewsTotalsAreThePlansAndTheVolumeTiles() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        env.weekOneRun()
+        // Sunday evening: the tile's 7 days are the calendar week.
+        env.clock.instant = Instant.parse("2026-11-08T20:00:00Z")
+        val run = env.db.activityDao().allChronological().last()
+        env.db.activityDao().upsert(listOf(run.copy(id = 77, name = "Ride", sport = "CYCLE", distanceM = 40_000.0)))
+
+        suspend fun review() = env.reviews(dispatcher).observeWeekReview(LocalDate.parse("2026-11-02")).first().tiles.associateBy {
+            it.label
+        }
+        suspend fun planned() = assertNotNull(
+            PlanModels.week(
+                assertNotNull(env.plans.current()).plan,
+                assertNotNull(env.progress.refresh().let { env.progress.progress.first() }),
+                env.clock.today().toString(),
+                imperial = false
+            )
+        ).totals
+        suspend fun volumeKm() = env.insights(dispatcher).metrics().tiles.tiles.single { it.id == MetricId.WEEKLY_VOLUME }.value
+
+        val review = review()
+        val week = planned()
+        val distance = review.getValue("Distance")
+        assertEquals(week.doneText, distance.valueText)
+        assertEquals(week.plannedText, distance.plannedText)
+        assertEquals(week.plannedTimeText, review.getValue("Time").plannedText)
+        assertEquals(week.doneRuns.toString(), review.getValue("Runs").valueText)
+        assertEquals("${volumeKm()} km", distance.valueText, "the ride is in neither")
+
+        // A run the plan did not ask for is in the week's running, and in no planned session.
+        env.db.activityDao().upsert(
+            listOf(run.copy(id = 78, name = "Extra", distanceM = 3_000.0, startEpochSec = run.startEpochSec + 7_200))
+        )
+        val more = review().getValue("Distance")
+        assertEquals("${volumeKm()} km", more.valueText)
+        assertEquals(week.doneText, planned().doneText)
+        assertNotEquals(distance.valueText, more.valueText)
     }
 
     @Test

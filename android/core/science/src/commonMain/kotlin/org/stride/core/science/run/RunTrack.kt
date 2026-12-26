@@ -46,6 +46,15 @@ private const val MAX_GRADE = 0.45
 /** The sports execution scoring and durability read as a run. */
 internal val RUN_SPORTS = setOf(SportType.RUN, SportType.TRAIL_RUN, SportType.TREADMILL_RUN)
 
+/** A hole in the recording shorter than this hides nothing worth a word, s. */
+const val RECORDING_GAP_MIN_SEC = 60.0
+
+/** A hole is also at least this many times the usual time between samples. */
+const val RECORDING_GAP_SAMPLES = 4
+
+/** Covering at least this speed (m/s) on average across the hole means running on, not standing. */
+const val RECORDING_GAP_MIN_MPS = 1.5
+
 /** Cumulative arrays, one value per sample, all starting at 0. Mirrors run-track.ts#RunTrack. */
 class RunTrack internal constructor(
     /** The track's clock, s: moving time plus each pause cut to `keepPauseSec`. */
@@ -63,6 +72,36 @@ class RunTrack internal constructor(
     /** Climb in metres from the smoothed altitude; null without altitude or grade. */
     val gainM: Double?
 )
+
+/**
+ * A stretch that was run but not recorded, such as a lost GPS signal: [from]..[to] on the track's clock. [sec] is how long it
+ * really took (the clock may show less), and [pausedSec] the part the track took for a stop. Mirrors run-track.ts#RecordingGap.
+ */
+internal class RecordingGap(val from: Double, val to: Double, val sec: Double, val pausedSec: Double)
+
+/**
+ * The holes in the distance of [activity]: no samples, or a distance that stands still, and then further on by as much as
+ * running takes. A stop is not a hole: the distance is where it was. Mirrors run-track.ts#recordingGaps.
+ */
+internal fun recordingGaps(activity: Activity, track: RunTrack): List<RecordingGap> {
+    val time = activity.streams?.time ?: return emptyList()
+    val distance = activity.streams?.distance?.takeIf { it.size == time.size } ?: return emptyList()
+    val last = time.size - 1
+    val minSec = max(RECORDING_GAP_MIN_SEC, (RECORDING_GAP_SAMPLES * (time[last] - time[0])) / last)
+    val gaps = mutableListOf<RecordingGap>()
+    var seen = 0
+    for (i in 1..last) {
+        if (distance[i] <= distance[seen]) continue
+        val sec = time[i] - time[seen]
+        val speed = if (sec > 0) (distance[i] - distance[seen]) / sec else 0.0
+        if (sec >= minSec && speed in RECORDING_GAP_MIN_MPS..MAX_RUN_MPS) {
+            val paused = max(0.0, sec - (track.movingSec[i] - track.movingSec[seen]))
+            gaps += RecordingGap(track.clock[seen], track.clock[i], sec, paused)
+        }
+        seen = i
+    }
+    return gaps
+}
 
 /** Whether the distance of [activity] can be trusted for pace: false on a treadmill and for manual entries. */
 fun paceTrusted(activity: Activity): Boolean = !activity.trainer && !activity.manual && activity.sportType != SportType.TREADMILL_RUN

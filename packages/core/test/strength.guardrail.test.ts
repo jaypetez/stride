@@ -74,7 +74,8 @@ describe('strength guardrail', () => {
           const input: StrengthInput = { asOf, preferences: prefs({ sessionsPerWeek }), plan };
           const week = strengthWeek(input);
           expect(validateStrengthWeek(week, input), `${name} ${asOf}`).toEqual([]);
-          expect(week.days.length).toBeLessThanOrEqual(sessionsPerWeek);
+          // Two a week at most, also for a stored preference of three.
+          expect(week.days.length).toBeLessThanOrEqual(Math.min(2, sessionsPerWeek));
           const phase = plan.weeks[w]?.phase;
           if (phase === 'taper') expect(week.days.length, `${name} taper`).toBeLessThanOrEqual(1);
           dates.push(...week.days.map((d) => d.date));

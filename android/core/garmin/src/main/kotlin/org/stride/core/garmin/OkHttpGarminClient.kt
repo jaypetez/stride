@@ -5,7 +5,6 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.util.zip.ZipInputStream
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
@@ -265,7 +264,7 @@ class OkHttpGarminClient(
         while (true) {
             val outcome: GarminResult<ByteArray> = try {
                 withContext(ioDispatcher) {
-                    http.newCall(request).await().use { response -> classify(response, isTokenCall) }
+                    http.newCall(request).await { response -> classify(response, isTokenCall) }
                 }
             } catch (e: IOException) {
                 // Only the exception type: OkHttp messages can echo URLs, never headers, but keep it minimal.
@@ -369,10 +368,11 @@ class OkHttpGarminClient(
     }
 }
 
-private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
+/** Runs the call and [read]s the answer on OkHttp's thread, so cancelling also ends a body that never finishes. */
+private suspend fun <T> Call.await(read: (Response) -> T): T = suspendCancellableCoroutine { cont ->
     enqueue(
         object : Callback {
-            override fun onResponse(call: Call, response: Response) = cont.resume(response)
+            override fun onResponse(call: Call, response: Response) = cont.resumeWith(runCatching { response.use(read) })
 
             override fun onFailure(call: Call, e: IOException) = cont.resumeWithException(e)
         }

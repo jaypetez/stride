@@ -2,6 +2,7 @@ package org.stride.core.data.sync
 
 import javax.inject.Inject
 import org.stride.core.data.healthconnect.HealthConnectSyncer
+import org.stride.core.data.healthconnect.HealthSyncOutcome
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 
@@ -21,9 +22,13 @@ class SyncSources @Inject constructor(
         return if (secrets.apiKey() == null && settings.healthConnectEnabled) SyncOutcome.Success(0) else garmin.sync()
     }
 
-    /** Garmin first: a run it brings is then not read from Health Connect only to be replaced. */
-    suspend fun all() {
-        garmin()
-        healthConnect.sync()
+    /**
+     * Garmin first: a run it brings is then not read from Health Connect only to be replaced. True when one of them
+     * finished, and so matched the new runs to the plan.
+     */
+    suspend fun all(): Boolean {
+        val garmin = garmin()
+        val phone = healthConnect.sync()
+        return garmin is SyncOutcome.Success || phone is HealthSyncOutcome.Success
     }
 }

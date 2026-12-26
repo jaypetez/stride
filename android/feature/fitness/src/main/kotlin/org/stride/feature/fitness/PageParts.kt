@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -180,5 +181,5 @@ internal fun MethodSection(text: String, anchor: String?, onOpenMethods: (String
 internal fun AskCoachButton(onClick: () -> Unit, modifier: Modifier = Modifier) = StrideOutlinedButton(
     text = stringResource(R.string.metric_ask_coach),
     onClick = onClick,
-    modifier = modifier.fillMaxWidth().padding(top = 12.dp)
+    modifier = modifier.fillMaxWidth().padding(top = 12.dp).testTag("metric.coach")
 )

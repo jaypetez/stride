@@ -78,3 +78,6 @@ internal fun readinessWithNewest(daysAgo: Long): ReadinessScreenModel {
 }
 
 private const val DAYS = 14
+
+/** The smallest phone Today is drawn for. */
+internal const val SMALL_PHONE = "en-rGB-w360dp-h640dp-xhdpi"

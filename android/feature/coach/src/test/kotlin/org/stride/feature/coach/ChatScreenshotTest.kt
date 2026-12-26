@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import androidx.compose.runtime.Composable
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -8,6 +9,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
+import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
@@ -115,9 +118,46 @@ class ChatScreenshotTest {
     )
 
     @Test
+    fun offline() = chat("offline", on.copy(pending = ChatPending("How is my fitness?", error = CoachLlmError.Network.message)))
+
+    @Test
+    fun timeout() = chat("timeout", on.copy(pending = ChatPending("How is my fitness?", error = CoachLlmError.Timeout.message)))
+
+    @Test
+    fun limit() = chat(
+        "limit",
+        on.copy(
+            askedToday = CHAT_DAILY_QUESTIONS,
+            turns = listOf(demoAnswer.copy(kind = ReplyKind.COACH)),
+            input = "Can I move my long run?"
+        )
+    )
+
+    @Test
+    fun outdated() = chat("outdated", on.copy(turns = listOf(answer.copy(proposal = null)), outdated = setOf(1)))
+
+    private val referral = on.copy(
+        turns = listOf(
+            ChatTurn(
+                id = 1,
+                day = CHAT_TODAY,
+                question = "How do I lose weight for the race?",
+                answer = ChatAnswers(ApplicationProvider.getApplicationContext()).referral(ChatScreening.DIET),
+                kind = ReplyKind.REFERRAL
+            )
+        )
+    )
+
+    @Test fun referral() = chat("referral", referral)
+
+    @Test fun referralDark() = chat("referral", referral, dark = true)
+
+    @Test fun referralLargeText() = chat("referral", referral, variant = ScreenshotVariant.FONT_200)
+
+    @Test
     fun settings() = snap("settings", dark = false, variant = ScreenshotVariant.DEFAULT) {
         ChatSettingsScreen(
-            state = on.copy(turns = listOf(answer), spentNanoUsd = 18_400_000, questions = 9),
+            state = on.copy(turns = listOf(answer), spentNanoUsd = 18_400_000, questions = 9, askedToday = 3),
             onEvent = {},
             onBack = {},
             onOpenExplain = {}

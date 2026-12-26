@@ -45,7 +45,7 @@ class CheckInKeptTest {
     private val TestEnv.today: String get() = clock.today().toString()
 
     private suspend fun TestEnv.report(): MorningReport =
-        RoomMorningReportSource(today(), holder, clock).report()
+        RoomMorningReportSource(today(), holder).report()
 
     private fun test(block: suspend TestScope.(TestEnv) -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
@@ -139,7 +139,7 @@ class CheckInKeptTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val unreadable = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher, store)
         for (adaptation in listOf(env.adaptation, unreadable)) {
-            val report = RoomMorningReportSource(env.today(adaptation), env.holder, env.clock).report()
+            val report = RoomMorningReportSource(env.today(adaptation), env.holder).report()
             assertTrue(report.halted, report.body)
             assertFalse(report.planSession)
             assertFalse("Today:" in report.body, report.body)

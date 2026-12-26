@@ -78,6 +78,11 @@ class TodayScreenshotTest {
     @Test
     fun planned() = today("session", session())
 
+    /** The smallest phone we draw for: the whole session shows without scrolling. */
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun plannedSmallPhone() = today("session_360x640", session())
+
     @Test
     @Config(qualifiers = TALL)
     fun plannedFull() = today("session_full", session())

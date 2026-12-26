@@ -59,6 +59,13 @@
     <string name="settings_morning_report_subtitle">Sync at this time and tell me when last night\'s sleep is in</string>
     <string name="settings_morning_report_time">Time</string>
     <string name="settings_morning_report_time_title">Morning report time</string>
+    <string name="settings_notify_run">Run synced</string>
+    <string name="settings_notify_run_text">When a new run is in, and which session it was</string>
+    <string name="settings_notify_plan">Plan changed</string>
+    <string name="settings_notify_plan_text">When Stride changes your plan by itself, with a button to undo it</string>
+    <string name="settings_notify_key">Garmin key expires</string>
+    <string name="settings_notify_key_text">A week before your key stops working</string>
+    <string name="settings_notifications_denied">Allow notifications for Stride to turn this on.</string>
     <string name="settings_morning_report_denied">Allow notifications for Stride to get the morning report.</string>
 
     <!-- The You hub (RVP-044). -->
@@ -83,6 +90,7 @@
     <string name="you_strength_text">Your sessions, days and equipment</string>
     <string name="you_notifications_on">Morning report at %1$s</string>
     <string name="you_notifications_off">Morning report off</string>
+    <string name="you_notifications_some">Morning report off, others on</string>
     <string name="you_data_text">What is stored, export and delete</string>
     <string name="you_attention_key_action">Add a new key</string>
     <string name="you_attention_health_action">See what it needs</string>

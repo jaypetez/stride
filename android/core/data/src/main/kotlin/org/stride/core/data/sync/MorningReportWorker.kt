@@ -28,17 +28,19 @@ class MorningReportWorker @AssistedInject constructor(
     private val notifier: MorningReportNotifier,
     private val scheduler: MorningReportScheduling,
     private val clock: StrideClock,
-    private val holder: DatabaseHolder
+    private val holder: DatabaseHolder,
+    private val news: SyncAnnouncing = SyncAnnouncing {}
 ) : CoroutineWorker(context, params) {
     @Suppress("TooGenericExceptionCaught") // the chain must go on; cancellation is rethrown
     override suspend fun doWork(): Result {
         val windowStart = inputData.getLong(MorningReportScheduler.KEY_WINDOW_START, 0L)
             .takeIf { it > 0 }?.let(Instant::ofEpochMilli) ?: clock.now()
+        var matched = false
         val runner = MorningReportRunner(
             settings = prefs::current,
             markNotified = prefs::setMorningReportLastDate,
             // Whatever the sync's outcome, the report reads what is stored.
-            sync = sources::all,
+            sync = { matched = sources.all() },
             source = source,
             notifier = notifier,
             scheduler = scheduler,
@@ -48,6 +50,8 @@ class MorningReportWorker @AssistedInject constructor(
         try {
             val result = runner.run(windowStart)
             StrideLog.i(TAG, "morning report: $result")
+            // This run synced too, and it may be the only one of the day in the background.
+            if (result != MorningRunResult.OFF && result != MorningRunResult.UNREAD) news.announce(matched)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {

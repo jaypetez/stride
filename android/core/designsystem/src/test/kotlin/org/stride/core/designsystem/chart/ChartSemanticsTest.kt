@@ -1,5 +1,6 @@
 package org.stride.core.designsystem.chart
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,10 +9,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.LayoutDirection
@@ -64,6 +73,115 @@ class ChartSemanticsTest {
         compose.onNodeWithContentDescription("Intensity. W1: Easy 80%, Hard 20%.").assertExists()
         compose.onNodeWithContentDescription("Zones. Z2: 62 %.").assertExists()
         compose.onNodeWithContentDescription("Resting HR. latest 48, low 48, high 52; 3 points.").assertExists()
+    }
+
+    private fun SemanticsNodeInteraction.step(by: Int) {
+        val range = fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        // TalkBack's own step: the range over its steps.
+        val step = (range.range.endInclusive - range.range.start) / (range.steps + 1)
+        performSemanticsAction(SemanticsActions.SetProgress) { it(range.current + by * step) }
+    }
+
+    /** RVP-019: the one node steps through the values like a slider, whatever the length of the series. */
+    @Test
+    fun aLineChartIsSteppedThroughValueByValue() {
+        var picked by mutableStateOf<Int?>(null)
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                LineChart(
+                    series = listOf(LineSeries("Form", listOf(4.0, Double.NaN, -2.0) + List(200) { it.toDouble() }, Color.Red)),
+                    contentDescription = "Form chart",
+                    selectedIndex = picked,
+                    onSelectedIndexChange = { picked = it },
+                    selectionLabel = { "day $it" }
+                )
+            }
+        }
+        val chart = compose.onNodeWithContentDescription("Form chart", substring = true)
+        chart.assert(hasStateDescription("day 202: Form 199"))
+        chart.step(-1)
+        chart.assert(hasStateDescription("day 201: Form 198"))
+        assertEquals(201, picked)
+        chart.step(1)
+        assertEquals(202, picked)
+        chart.step(1)
+        assertEquals(202, picked, "the latest value is the end")
+        chart.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        chart.assert(hasStateDescription("day 1: no value"))
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)).assertCountEquals(1)
+    }
+
+    @Test
+    fun barsAndTheProgressionAreSteppedThroughToo() {
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                Column {
+                    StackedBarChart(
+                        bars = listOf(StackedBar("W1", listOf(80.0, 20.0)), StackedBar("W2", listOf(70.0, 30.0))),
+                        segmentColors = listOf(Color.Green, Color.Red),
+                        segmentNames = listOf("Easy", "Hard"),
+                        contentDescription = "Intensity"
+                    )
+                    ProgressionChart(
+                        data = progression,
+                        legend = ProgressionLegend("VDOT"),
+                        contentDescription = "Progression",
+                        entries = listOf("1 Sep" to "VDOT 44.0", "21 Sep" to "VDOT 46.0", "11 Oct" to "VDOT 45.5")
+                    )
+                }
+            }
+        }
+        val bars = compose.onNodeWithContentDescription("Intensity", substring = true)
+        bars.assert(hasStateDescription("W2: Easy 70, Hard 30"))
+        // Two values are one TalkBack step of a twentieth apart.
+        bars.performSemanticsAction(SemanticsActions.SetProgress) { it(0.95f) }
+        bars.assert(hasStateDescription("W1: Easy 80, Hard 20"))
+        val steps = compose.onNodeWithContentDescription("Progression", substring = true)
+        steps.step(-1)
+        steps.assert(hasStateDescription("21 Sep: VDOT 46.0"))
+    }
+
+    /** The axis may round; a step reads the exact value in the caller's words, and the description keeps the axis's. */
+    @Test
+    fun aStepReadsItsOwnFormat() {
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                Column {
+                    LineChart(
+                        series = listOf(LineSeries("VDOT", listOf(45.6, 46.4), Color.Green)),
+                        contentDescription = "Line",
+                        yLabel = { "%.0f".format(it) },
+                        stepValue = { "%.1f points".format(it) }
+                    )
+                    StackedBarChart(
+                        bars = listOf(StackedBar("W1", listOf(42.4)), StackedBar("W2", listOf(41.6))),
+                        segmentColors = listOf(Color.Green),
+                        segmentNames = listOf("Distance"),
+                        contentDescription = "Bars",
+                        yLabel = { "%.0f".format(it) },
+                        stepValue = { "%.1f kilometres".format(it) }
+                    )
+                }
+            }
+        }
+        val line = compose.onNodeWithContentDescription("Line", substring = true)
+        line.assert(hasStateDescription("VDOT 46.4 points"))
+        line.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        line.assert(hasStateDescription("VDOT 45.6 points"))
+        val bars = compose.onNodeWithContentDescription("W2: Distance 42", substring = true)
+        bars.assert(hasStateDescription("W2: Distance 41.6 kilometres"))
+        bars.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        bars.assert(hasStateDescription("W1: Distance 42.4 kilometres"))
+    }
+
+    @Test
+    fun aStepNeverLeavesTheChart() {
+        assertEquals(4, stepTo(4, 9f, 5))
+        assertEquals(0, stepTo(0, -3f, 5))
+        assertEquals(2, stepTo(1, 1.2f, 5))
+        assertEquals(1, stepTo(2, 1.9f, 5))
+        assertEquals(3, stepTo(3, Float.NaN, 5))
+        assertEquals(3, stepTo(3, 3f, 5))
     }
 
     private val progression = ProgressionChartData(

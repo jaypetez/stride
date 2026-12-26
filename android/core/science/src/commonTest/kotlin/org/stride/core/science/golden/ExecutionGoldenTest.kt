@@ -3,6 +3,7 @@ package org.stride.core.science.golden
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.stride.core.science.plan.executionReport
+import org.stride.core.science.run.durabilityRunsMissing
 import org.stride.core.science.run.durabilityTrend
 import org.stride.core.science.run.runDurability
 import org.stride.core.science.run.runSplits
@@ -25,6 +26,7 @@ class ExecutionGoldenTest {
             mapOf(
                 "runDurability" runs { c -> encode(runDurability(c.arg("activity"), c.arg("options"))) },
                 "durabilityTrend" runs { c -> encode(durabilityTrend(c.arg("runs"), c.arg("from"), c.arg("to"))) },
+                "durabilityRunsMissing" runs { c -> encode(durabilityRunsMissing(c.arg("compared"))) },
                 "runSplits" runs { c -> encode(runSplits(c.arg("activity"), c.arg("laps"), c.arg("unitM"))) }
             )
         )

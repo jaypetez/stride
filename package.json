@@ -32,6 +32,7 @@
     "guard:ios": "node scripts/ios-engine-guard.mjs",
     "guard:quarantine": "node scripts/check-quarantine.mjs",
     "brand:ios": "node scripts/brand-ios.mjs",
+    "brand:android": "node scripts/brand-android.mjs",
     "check:android": "node scripts/check-android.mjs",
     "gradle": "node scripts/gradle.mjs",
     "android:apk": "node scripts/gradle.mjs :app:assembleDebug",

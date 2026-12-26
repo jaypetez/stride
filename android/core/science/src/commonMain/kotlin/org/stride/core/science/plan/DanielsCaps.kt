@@ -645,7 +645,8 @@ private class CapRepair(val weeks: MutableList<PlanWeek>) {
         fixed += capViolation(rule, ERROR, weekNumber, "Repaired: $message")
     }
 
-    fun slotsOf(wi: Int): List<Slot> = timeline(listOf(weeks[wi]), wiOffset = wi)
+    /** The runs a cap may change: a race is never trimmed. */
+    fun slotsOf(wi: Int): List<Slot> = timeline(listOf(weeks[wi]), wiOffset = wi).filter { it.session.type != WorkoutType.RACE }
 }
 
 /** (1) Too many I sessions: the later ones become easy runs. */

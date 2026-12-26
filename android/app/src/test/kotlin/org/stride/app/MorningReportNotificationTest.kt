@@ -65,6 +65,16 @@ class MorningReportNotificationTest {
     }
 
     @Test
+    fun aLockScreenThatHidesContentShowsNoSessionAndNoNumber() {
+        val posted = post(report)
+        assertEquals(Notification.VISIBILITY_PRIVATE, posted.visibility)
+        val shown = posted.publicVersion
+        assertEquals("Your morning report is ready", shown.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(null, shown.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals(0, shown.actions.orEmpty().size)
+    }
+
+    @Test
     fun withoutAPlannedSessionThereIsNoneToOpen() {
         assertEquals(listOf("Check in", "Ask coach"), post(report.copy(planSession = false)).links().map { it.first })
     }

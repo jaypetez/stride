@@ -232,6 +232,132 @@
       }
     },
     {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-13",
+        "missed": 4,
+        "rideDays": [1, 2, 3, 4],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "4 days on the bike: a break from running",
+      "output": {
+        "band": "resume",
+        "days": 4,
+        "firstDay": "2026-03-09",
+        "lastDay": "2026-03-12",
+        "missedKeys": ["2026-03-10.0", "2026-03-11.0", "2026-03-12.0"],
+        "ongoing": true
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-11",
+        "missed": 2,
+        "rideDays": [1, 2],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "2 days on the bike: not a break",
+      "output": {
+        "band": "none",
+        "days": 0,
+        "firstDay": null,
+        "lastDay": null,
+        "missedKeys": [],
+        "ongoing": false
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-13",
+        "missed": 4,
+        "rideDays": [2],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "4 days off with one ride: the longer break from running",
+      "output": {
+        "band": "resume",
+        "days": 4,
+        "firstDay": "2026-03-09",
+        "lastDay": "2026-03-12",
+        "missedKeys": ["2026-03-10.0", "2026-03-11.0", "2026-03-12.0"],
+        "ongoing": true
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-13",
+        "missed": 4,
+        "rideDays": [],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "no rides: the same break as before",
+      "output": {
+        "band": "resume",
+        "days": 4,
+        "firstDay": "2026-03-09",
+        "lastDay": "2026-03-12",
+        "missedKeys": ["2026-03-10.0", "2026-03-11.0", "2026-03-12.0"],
+        "ongoing": true
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-13",
+        "missed": 4,
+        "rideDays": [0],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "rest, then a ride today: the break is not over",
+      "output": {
+        "band": "resume",
+        "days": 4,
+        "firstDay": "2026-03-09",
+        "lastDay": "2026-03-12",
+        "missedKeys": ["2026-03-10.0", "2026-03-11.0", "2026-03-12.0"],
+        "ongoing": true
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-10",
+        "missed": 1,
+        "rideDays": [0],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "a planned rest day, then a ride today: there is no break yet",
+      "output": {
+        "band": "none",
+        "days": 0,
+        "firstDay": null,
+        "lastDay": null,
+        "missedKeys": [],
+        "ongoing": false
+      }
+    },
+    {
+      "fn": "detectRunningGap",
+      "input": {
+        "asOf": "2026-03-12",
+        "missed": 3,
+        "rideDays": [1],
+        "spec": ["RQEEERL", "RQEEERL", "RQEEERL", "REEEERX"]
+      },
+      "name": "2 days off, then a ride: still no run",
+      "output": {
+        "band": "resume",
+        "days": 3,
+        "firstDay": "2026-03-09",
+        "lastDay": "2026-03-11",
+        "missedKeys": ["2026-03-10.0", "2026-03-11.0"],
+        "ongoing": true
+      }
+    },
+    {
       "fn": "adaptForGap",
       "input": {"asOf": "2026-03-11", "kind": "hand", "missed": 2},
       "name": "carry on: the missed Q moves 48 h on",
@@ -1220,6 +1346,46 @@
           {"km": 9.672, "quality": 0, "tss": 44, "weekNumber": 11},
           {"km": 7.492, "quality": 1, "tss": 42, "weekNumber": 12}
         ]
+      }
+    },
+    {
+      "fn": "gapVdotAfterRides",
+      "input": {"asOf": "2026-04-15", "days": 10, "rested": 8, "vdot": 50},
+      "name": "10 days without running, 8 of them rest",
+      "output": {
+        "reason": "10 days without running (2026-04-05 to 2026-04-14): re-planned from your current fitness at VDOT 49.2 (x 0.985 from your VDOT before the break, DRF4 Table 9.1). Missed volume is not made up.",
+        "suggestedGoalSec": null,
+        "vdot": {"after": 49.2, "alreadyApplied": false, "before": 49.5, "factor": 0.985}
+      }
+    },
+    {
+      "fn": "gapVdotAfterRides",
+      "input": {"asOf": "2026-04-15", "days": 20, "rested": 9, "vdot": 50},
+      "name": "20 days without running, 9 of them rest, goal downgrade",
+      "output": {
+        "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955 from your VDOT before the break, DRF4 Table 9.1). Missed volume is not made up.",
+        "suggestedGoalSec": 2577,
+        "vdot": {"after": 47.8, "alreadyApplied": false, "before": 49.4, "factor": 0.955}
+      }
+    },
+    {
+      "fn": "gapVdotAfterRides",
+      "input": {"asOf": "2026-04-15", "days": 10, "rested": 10, "vdot": 50},
+      "name": "10 days, all rest: nothing left to apply",
+      "output": {
+        "reason": "10 days without running (2026-04-05 to 2026-04-14): re-planned from your current fitness. Missed volume is not made up.",
+        "suggestedGoalSec": null,
+        "vdot": {"after": 49.3, "alreadyApplied": true, "before": 49.3, "factor": 0.985}
+      }
+    },
+    {
+      "fn": "gapVdotAfterRides",
+      "input": {"asOf": "2026-04-15", "days": 10, "rested": 0, "vdot": 50},
+      "name": "10 days, no rest long enough for a factor",
+      "output": {
+        "reason": "10 days without running (2026-04-05 to 2026-04-14): re-planned from your current fitness at VDOT 49.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up.",
+        "suggestedGoalSec": null,
+        "vdot": {"after": 49.3, "alreadyApplied": false, "before": 50, "factor": 0.985}
       }
     },
     {
@@ -2343,7 +2509,7 @@
     }
   ],
   "meta": {
-    "caseCount": 66,
+    "caseCount": 77,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
@@ -2354,8 +2520,10 @@
       "applyReadinessToPlan": "packages/core/src/coach/disruptions.ts",
       "classifyIllness": "packages/core/src/coach/safety.ts",
       "detectGap": "packages/core/src/coach/disruptions.ts",
+      "detectRunningGap": "packages/core/src/coach/disruptions.ts",
       "gapBand": "packages/core/src/coach/disruptions.ts",
       "gapReturnDays": "packages/core/src/coach/disruptions.ts",
+      "gapVdotAfterRides": "packages/core/src/coach/disruptions.ts",
       "illnessHeld": "packages/core/src/coach/disruptions.ts"
     },
     "generator": "scripts/science-golden.mts",

@@ -64,11 +64,12 @@ fun ExplainFlow(
     metricId: String?,
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
+    plan: Boolean = false,
     viewModel: CoachViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    LaunchedEffect(viewModel, activityId, metricId) { viewModel.setSubject(activityId, metricId) }
+    LaunchedEffect(viewModel, activityId, metricId, plan) { viewModel.setSubject(activityId, metricId, plan) }
     CoachScreen(
         state = state,
         onEvent = viewModel::onEvent,

@@ -71,7 +71,7 @@ class OkHttpChatLlm(private val http: OkHttpClient, private val baseUrl: String 
                     }
 
                     override fun onFailure(call: Call, e: IOException) {
-                        trySendBlocking(ChatLlmEvent.Failed(CoachLlmError.Network))
+                        trySendBlocking(ChatLlmEvent.Failed(e.coachError()))
                         close()
                     }
                 }
@@ -98,8 +98,8 @@ class OkHttpChatLlm(private val http: OkHttpClient, private val baseUrl: String 
                 // The connection closed before the message was complete.
                 if (!stream.finished) emit(ChatLlmEvent.Failed(CoachLlmError.Network))
             }
-        } catch (_: IOException) {
-            emit(ChatLlmEvent.Failed(CoachLlmError.Network))
+        } catch (e: IOException) {
+            emit(ChatLlmEvent.Failed(e.coachError()))
         } catch (_: IllegalArgumentException) {
             emit(ChatLlmEvent.Failed(CoachLlmError.Failed("unreadable reply")))
         } catch (_: NoSuchElementException) {

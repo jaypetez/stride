@@ -465,7 +465,7 @@ function spacingIssues(weeks: PlanWeek[], policy: GuardrailPolicy): SpacingIssue
     longAfter.add(next);
     issues.push({
       rule: LOAD_RULES.longAfterQuality,
-      fix: prev,
+      fix: prev.session.type === 'race' ? next : prev,
       weekNumber: next.week.weekNumber,
       message: `A long run on ${where(next)} follows a quality session on ${where(prev)}; put an easy day or rest between them.`,
     });
@@ -481,7 +481,9 @@ function spacingIssues(weeks: PlanWeek[], policy: GuardrailPolicy): SpacingIssue
     const gap = next.abs - prev.abs;
     const prevZone = sessionHardZone(prev.session, policy);
     const nextZone = sessionHardZone(next.session, policy);
-    const base = { fix: next, weekNumber: next.week.weekNumber };
+    // A race stays: the session before it gives way.
+    const fix = next.session.type === 'race' ? prev : next;
+    const base = { fix, weekNumber: next.week.weekNumber };
     if (prevZone === 'z3' && nextZone === 'z3' && gap < z3GapDays) {
       issues.push({
         ...base,
@@ -687,7 +689,7 @@ export function repairDanielsLoad(
   if (policy.hardDaySpacing.severity === 'error') {
     const maxIters = timeline(weeks).length + 1;
     for (let iter = 0; iter < maxIters; iter++) {
-      const [issue] = spacingIssues(weeks, policy);
+      const issue = spacingIssues(weeks, policy).find((x) => x.fix.session.type !== 'race');
       if (!issue) break;
       replaceSession(weeks, issue.fix, downgradeToEasy(issue.fix.session));
       fixed.push(
@@ -1385,7 +1387,11 @@ export function repairDanielsCaps(plan: TrainingPlan): {
   const weeks = sortedWeeks(plan);
   const fix = (rule: string, weekNumber: number, message: string) =>
     fixed.push({ rule, severity: 'error', weekNumber, message: `Repaired: ${message}` });
-  const slotsOf = (wi: number) => timeline([weeks[wi]]).map((s) => ({ ...s, wi }));
+  // The race of a week is never trimmed.
+  const slotsOf = (wi: number) =>
+    timeline([weeks[wi]])
+      .filter((s) => s.session.type !== 'race')
+      .map((s) => ({ ...s, wi }));
 
   for (let wi = 0; wi < weeks.length; wi++) {
     const n = weeks[wi].weekNumber;

@@ -20,4 +20,6 @@
     <!-- PLAN-050: a shaded phase band (label, from week, to week) and a bar against its cap (label, value, cap). -->
     <string name="ds_chart_phase_band">%1$s, weeks %2$s to %3$s</string>
     <string name="ds_chart_cap">%1$s: %2$s, %3$s</string>
+    <!-- RVP-019: a day without a reading, when TalkBack steps through a chart. -->
+    <string name="ds_chart_no_value">no value</string>
 </resources>

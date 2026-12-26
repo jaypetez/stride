@@ -345,7 +345,7 @@ private fun AppRows(state: SettingsUiState, onNavigate: (NavKey) -> Unit) {
             subtitle = if (state.morningReportEnabled) {
                 stringResource(R.string.you_notifications_on, time)
             } else {
-                stringResource(R.string.you_notifications_off)
+                stringResource(if (state.syncNotifications.isEmpty()) R.string.you_notifications_off else R.string.you_notifications_some)
             },
             icon = Icons.Outlined.NotificationsNone,
             onClick = { onNavigate(NotificationsRoute) },

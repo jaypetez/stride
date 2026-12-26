@@ -104,6 +104,9 @@ jobs:
             unzip -l "$apk" | grep -q " $f\$" || { echo "::error::the release APK has no $f (Baseline Profile)"; exit 1; }
           done
           echo "release APK OK: $(du -h "$apk" | cut -f1), R8 mapping $(wc -l < "$mapping") lines, Baseline Profile included"
+      - name: Baseline Profile is a generated one (warns only)
+        if: ${{ !inputs.record-screenshots }}
+        run: node scripts/baseline-profile.mjs
       - name: Upload captured screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -9,18 +9,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,15 +36,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import org.stride.core.data.race.FuelHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideDatePicker
+import org.stride.core.designsystem.component.StrideDays
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
@@ -599,29 +595,18 @@ private fun EntryDialog(
 }
 
 /** Today or any day before it: nothing is logged ahead of the run. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayPicker(initial: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val last = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val picker = rememberDatePickerState(
-        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last
-        }
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            StrideTextButton(
-                text = stringResource(CoreUiR.string.common_ok),
-                onClick = {
-                    picker.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    onDismiss()
-                }
-            )
+    StrideDatePicker(
+        initial = initial,
+        buttons = PickerButtons(stringResource(CoreUiR.string.common_ok), stringResource(CoreUiR.string.common_cancel)),
+        onPick = {
+            onPick(it)
+            onDismiss()
         },
-        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
-    ) { DatePicker(state = picker) }
+        onDismiss = onDismiss,
+        days = StrideDays(latest = today)
+    )
 }
 
 @Composable

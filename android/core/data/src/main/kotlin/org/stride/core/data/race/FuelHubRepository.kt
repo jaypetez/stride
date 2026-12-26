@@ -32,6 +32,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.FuelInputs
 import org.stride.core.shared.fuel.FuelLogDraft
+import org.stride.core.shared.fuel.FuelLogEntry
 import org.stride.core.shared.fuel.FuelLogs
 import org.stride.core.shared.fuel.FuelPracticeCount
 import org.stride.core.shared.fuel.FuelScreenModel
@@ -53,6 +54,9 @@ data class FuelHub(
     val hold: RaceHold? = null
 )
 
+/** Fuel on one run's page: what was logged for it, or the log to fill in. Both null when there is nothing to say. */
+data class RunFuel(val logged: FuelLogEntry?, val draft: FuelLogDraft?)
+
 /** Loads what fuelling reads: the plan, the runner's products and log, and their recent runs. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -69,7 +73,25 @@ class FuelHubRepository @Inject constructor(
     private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    fun observe(): Flow<FuelHub> {
+    fun observe(): Flow<FuelHub> = inputs().map { (inputs, runs) ->
+        val model = FuelScreens.build(inputs)
+        FuelHub(
+            today = inputs.today,
+            model = model,
+            practice = FuelLogs.practice(inputs, model),
+            draft = FuelLogs.draft(inputs, runs),
+            hasRace = inputs.plan?.raceDate() != null,
+            hold = inputs.hold
+        )
+    }.flowOn(dispatcher)
+
+    /** The fuel log of the run [activityId], for its own page. */
+    fun observeRun(activityId: Long): Flow<RunFuel> = inputs().map { (inputs, runs) ->
+        val logged = inputs.logs.firstOrNull { it.activityId == activityId }
+        RunFuel(logged, if (logged == null) FuelLogs.draftFor(inputs, runs, activityId) else null)
+    }.distinctUntilChanged().flowOn(dispatcher)
+
+    private fun inputs(): Flow<Pair<FuelInputs, List<FuelledRun>>> {
         val entered = combine(fuel.products, fuel.log, fuel.goalGPerHour) { products, log, goal -> Triple(products, log, goal) }
         val target = plans.plan.map { it?.raceDate() }.distinctUntilChanged().flatMapLatest { date ->
             if (date == null) {
@@ -84,7 +106,7 @@ class FuelHubRepository @Inject constructor(
         val health = combine(flagged, adaptation.hold) { flag, kept -> flag to kept }
         return combine(clock.dates(), entered, plan, health, recentRuns()) { today, typed, (saved, seconds), (flag, kept), runs ->
             val (products, log, goal) = typed
-            val inputs = FuelInputs(
+            FuelInputs(
                 today = today.toString(),
                 plan = saved,
                 products = products,
@@ -94,17 +116,8 @@ class FuelHubRepository @Inject constructor(
                 hold = saved?.raceDate()?.let { kept.raceHold(saved, it, today.toString()) },
                 raceDurationMin = seconds?.div(SECONDS_PER_MINUTE),
                 chosenGPerHour = goal
-            )
-            val model = FuelScreens.build(inputs)
-            FuelHub(
-                today = inputs.today,
-                model = model,
-                practice = FuelLogs.practice(inputs, model),
-                draft = FuelLogs.draft(inputs, runs),
-                hasRace = saved?.raceDate() != null,
-                hold = inputs.hold
-            )
-        }.flowOn(dispatcher)
+            ) to runs
+        }
     }
 
     /** The last days' runs with the planned session each was matched to. */

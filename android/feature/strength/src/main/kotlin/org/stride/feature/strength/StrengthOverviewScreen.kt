@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,6 +49,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.markColor
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.StrengthRoute
+import org.stride.core.science.strength.STRENGTH_MAX_PER_WEEK
 import org.stride.core.science.strength.STRENGTH_MINUTES
 import org.stride.core.science.strength.STRENGTH_ROUTINES
 import org.stride.core.science.strength.StrengthDay
@@ -62,8 +62,6 @@ import org.stride.core.science.strength.StrengthWeek
 import org.stride.core.science.strength.strengthSession
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
-
-private const val MAX_SESSIONS = 3
 
 /** What the overview's controls do. */
 class StrengthOverviewActions(
@@ -100,7 +98,6 @@ fun StrengthOverviewFlow(modifier: Modifier = Modifier, viewModel: StrengthOverv
 }
 
 /** Strength (RVP): the next session, this week's, the preferences and the always-available routines. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StrengthOverviewScreen(
     state: StrengthOverviewUiState,
@@ -317,7 +314,7 @@ private fun PreferencesCard(preferences: StrengthPreferences, actions: StrengthO
     StrideCard {
         Setting(stringResource(R.string.strength_sessions)) {
             SegmentedSwitch(
-                options = (0..MAX_SESSIONS).toList(),
+                options = (0..STRENGTH_MAX_PER_WEEK).toList(),
                 selected = preferences.sessionsPerWeek,
                 onSelect = actions.onSessions,
                 label = { if (it == 0) stringResource(R.string.strength_sessions_off) else it.toString() },

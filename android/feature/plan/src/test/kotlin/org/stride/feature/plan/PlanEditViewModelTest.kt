@@ -167,6 +167,40 @@ class PlanEditViewModelTest {
         }
     }
 
+    /** Moving a race is one change: one preview, one revision, and one undo brings the plan back as it was. */
+    @Test
+    fun aTuneUpRaceMovesInOneStepAndOneUndo() = runTest {
+        val env = env()
+        val vm = env.vm
+        vm.uiState.test {
+            awaitWhere { it.hasPlan }
+            vm.edit { it.copy(tuneUpDate = LocalDate.parse("2026-12-27"), tuneUpName = "Park 5K") }
+            vm.previewTuneUp()
+            awaitWhere { it.preview?.canApply == true }
+            vm.apply()
+            assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            awaitWhere { it.tuneUps.isNotEmpty() && it.preview == null }
+            val added = assertNotNull(env.fx.plans.current()).plan
+
+            vm.previewMoveTuneUp("2026-12-27", LocalDate.parse("2027-01-03"))
+            val preview = assertNotNull(awaitWhere { it.preview != null }.preview)
+            assertTrue(preview.canApply, preview.message)
+            assertEquals(added, env.fx.plans.current()?.plan, "a preview saves nothing")
+            vm.apply()
+            assertIs<PlanEditEffect.Applied>(vm.effects.first())
+            assertEquals(
+                listOf(TuneUpRow("2027-01-03", "Park 5K", 5_000.0)),
+                awaitWhere { s -> s.tuneUps.any { it.date == "2027-01-03" } }.tuneUps
+            )
+            assertEquals((added.revision ?: 1) + 1, env.fx.plans.current()?.plan?.revision)
+
+            vm.undo()
+            assertEquals(PlanEditEffect.Undone, vm.effects.first())
+            assertEquals(added, env.fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun theBreakIsNeverBackwardsNorTooLong() = runTest {
         val vm = env().vm

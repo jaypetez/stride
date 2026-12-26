@@ -110,7 +110,7 @@ class ReadinessTitleTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val env = TestEnv(this, dispatcher, tmp.root)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
-        val source = RoomMorningReportSource(env.today(), env.holder, env.clock)
+        val source = RoomMorningReportSource(env.today(), env.holder)
         val before = source.report().title
         assertTrue(before.startsWith("Readiness · "), before)
 

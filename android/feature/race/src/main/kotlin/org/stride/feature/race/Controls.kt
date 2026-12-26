@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -67,7 +66,6 @@ private const val STACK_FONT_SCALE = 1.3f
 internal fun stacks(): Boolean = LocalDensity.current.fontScale >= STACK_FONT_SCALE
 
 /** A page of this feature: the large title, then loading, an error or the scrolling [content]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RacePage(
     title: String,

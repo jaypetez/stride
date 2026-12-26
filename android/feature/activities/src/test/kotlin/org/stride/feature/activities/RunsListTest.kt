@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
@@ -19,13 +20,16 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.database.toEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.DataSource
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
 import org.stride.core.model.SportType
+import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.testing.MainDispatcherRule
 
 /** RVP-041/042: filters, month totals, the post-run feel and the order of the Records page. */
@@ -105,6 +109,76 @@ class RunsListTest {
             assertEquals("Windy", felt.note)
             vm.saveFeel(null, null)
             awaitWhere { it.model != null && it.model.feel == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1104: the log on a long run's own page keeps one entry, however often it is tapped. */
+    @Test
+    fun `fuel is logged once from the run's page`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val run = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity
+        val long = run.copy(
+            id = 4_242,
+            startEpochSec = fx.clock.instant.epochSecond - 86_400,
+            durationSec = 7200.0,
+            movingTimeSec = 7200.0,
+            distanceM = 20_000.0
+        )
+        fx.holder.db.activityDao().upsert(listOf(long.toEntity(fx.clock.zone())))
+        val vm = fx.detailViewModel(long.id)
+        vm.uiState.test {
+            assertEquals(long.id, awaitWhere { it.fuel?.draft != null }.fuel?.draft?.run?.activityId)
+            vm.logFuel(StomachComfort.GOOD, 50.0)
+            vm.logFuel(StomachComfort.MILD, 50.0)
+            val logged = assertNotNull(awaitWhere { it.fuel?.logged?.comfort == StomachComfort.MILD }.fuel)
+            assertNull(logged.draft)
+            assertEquals(50.0, logged.logged?.takenG)
+            assertEquals(1, fx.fuel.log.first().size)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        // Back after a while: the card never goes away, so nothing typed in it is lost.
+        testScheduler.advanceTimeBy(60_000)
+        vm.uiState.test {
+            vm.logFuel(StomachComfort.GOOD, 45.0)
+            do {
+                val fuel = assertNotNull(awaitItem().fuel, "the card was taken away")
+            } while (fuel.logged?.takenG != 45.0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** #1074: a run whose file Garmin did not give says so, and asks again when told to. */
+    @Test
+    fun `missing detail is shown, asked for again and gone once it is here`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.prefs.setDemoMode(false)
+        val run = fx.holder.db.activityDao().allChronological().last { it.sport == "RUN" }
+        fx.holder.db.activityDao().upsert(listOf(run.copy(hasStreams = false)))
+        val asked = CompletableDeferred<Unit>()
+        var answer = CompletableDeferred(DetailsRetry.OFFLINE)
+        val vm = fx.detailViewModel(run.id, details = {
+            asked.complete(Unit)
+            answer.await()
+        })
+        vm.uiState.test {
+            assertNull(awaitWhere { it.model != null }.missing, "no failure is known: the next sync brings it")
+            fx.prefs.syncMemory.noteFitFailure(run.id, 0)
+            assertEquals(MissingDetails(), awaitWhere { it.missing != null }.missing)
+            vm.retryDetails()
+            asked.await()
+            assertEquals(MissingDetails(failed = DetailsRetry.OFFLINE), awaitWhere { it.missing?.failed != null }.missing)
+
+            answer = CompletableDeferred()
+            vm.retryDetails()
+            assertEquals(MissingDetails(loading = true), awaitWhere { it.missing?.loading == true }.missing)
+            fx.holder.db.activityDao().markHasStreams(run.id)
+            fx.prefs.syncMemory.clearFitFailure(run.id)
+            answer.complete(DetailsRetry.LOADED)
+            assertNull(awaitWhere { it.missing == null }.missing)
             cancelAndIgnoreRemainingEvents()
         }
     }

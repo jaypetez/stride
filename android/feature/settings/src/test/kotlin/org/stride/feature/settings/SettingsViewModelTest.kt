@@ -41,6 +41,7 @@ import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.ThemeChoice
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
@@ -276,6 +277,32 @@ class SettingsViewModelTest {
         assertEquals(UiText(R.string.settings_morning_report_denied), vm.uiState.first { it.message != null }.message)
         assertFalse(env.fx.prefs.current().morningReportEnabled)
         assertEquals(emptyList(), env.morning.calls.value)
+    }
+
+    /** #1087: each notification has its own switch, and only turning one on asks for the permission. */
+    @Test
+    fun theOtherNotificationsEachHaveTheirSwitch() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        assertEquals(emptySet(), vm.loaded().syncNotifications)
+        vm.onEvent(SettingsEvent.SyncNotificationChanged(SyncNotification.PLAN_CHANGED, true))
+        assertEquals(setOf(SyncNotification.PLAN_CHANGED), vm.uiState.first { it.syncNotifications.isNotEmpty() }.syncNotifications)
+        vm.onEvent(SettingsEvent.SyncNotificationChanged(SyncNotification.PLAN_CHANGED, false))
+        assertEquals(emptySet(), vm.uiState.first { it.syncNotifications.isEmpty() }.syncNotifications)
+        assertEquals(emptyList(), env.morning.calls.value, "the morning report is its own switch")
+
+        vm.onEvent(SettingsEvent.SyncNotificationPermissionDenied)
+        assertEquals(UiText(R.string.settings_notifications_denied), vm.uiState.first { it.message != null }.message)
+
+        for (kind in SyncNotification.entries) {
+            assertTrue(SettingsEvent.SyncNotificationChanged(kind, true).turnsNotificationOn)
+            assertFalse(SettingsEvent.SyncNotificationChanged(kind, false).turnsNotificationOn)
+            assertEquals(SettingsEvent.SyncNotificationChanged(kind, true), notificationAnswer(kind, granted = true))
+            assertEquals(SettingsEvent.SyncNotificationPermissionDenied, notificationAnswer(kind, granted = false))
+        }
+        assertTrue(SettingsEvent.MorningReportChanged(true).turnsNotificationOn)
+        assertEquals(SettingsEvent.MorningReportChanged(true), notificationAnswer(null, granted = true))
+        assertEquals(SettingsEvent.MorningReportPermissionDenied, notificationAnswer(null, granted = false))
     }
 
     @Test

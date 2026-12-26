@@ -57,7 +57,7 @@ class MorningReportParityTest {
         env.plans.save(StoredPlan(plan, PlanGuardrailContext(recentRuns = runs)))
         env.progress.refresh()
 
-        val report = RoomMorningReportSource(env.today(), env.holder, env.clock).report()
+        val report = RoomMorningReportSource(env.today(), env.holder).report()
         val golden = cases("morning-report.json").map { it.jsonObject }
             .first { c ->
                 c["input"]!!.jsonObject.let { it["sleep"]!!.jsonPrimitive.content == "arrived" && it["plan"].toString() == "true" }

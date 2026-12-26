@@ -5,6 +5,7 @@ import {
   editPlan,
   evaluateCheckpoint,
   isQualitySession,
+  newRaceMinDays,
   type PlanEditRequest,
   painCheckIn,
   painHolds,
@@ -176,6 +177,90 @@ describe('the goal', () => {
     expect(r.summary).toBe('Change your goal: half marathon, no goal time');
   });
 
+  it('refuses a date with no time left to ease off, and says how much is needed', () => {
+    const plan = daniels();
+    const asOf = day(24);
+    const close = edit(plan, { kind: 'goal', date: day(33) }, asOf);
+    expect(close).toMatchObject({ status: 'refused', plan: null });
+    expect(close.reason).toBe(
+      'That is too close: leave at least 10 days from today, so there is time to ease off before the race.',
+    );
+    expect(close.nearest).toEqual({ kind: 'goal', date: day(34) });
+    expect(edit(plan, { kind: 'goal', date: day(34) }, asOf).status).toBe('ready');
+    // A longer race needs longer; the same date is fine for the shorter one.
+    const half = edit(plan, { kind: 'goal', date: day(34), distance: 'half' }, asOf);
+    expect(half.reason).toContain('leave at least 14 days');
+    expect([5000, 10000, 21097.5, 42195].map(newRaceMinDays)).toEqual([7, 10, 14, 14]);
+    // In race week a race put back a day is never too close.
+    expect(edit(plan, { kind: 'goal', date: day(84) }, day(79)).reason ?? '').not.toContain(
+      'close',
+    );
+  });
+
+  it('corrects the date of a race that is almost here, and nothing bigger', () => {
+    const race = day(83);
+    // Days left when the date turns out to be a day early: the four cases of the review.
+    for (const [goal, left] of [
+      [GOALS[0], 6],
+      [GOALS[1], 8],
+      [GOALS[2], 10],
+      [GOALS[3], 12],
+    ] as const) {
+      const plan = buildPlan(goal as (typeof GOALS)[number], 12, 50, 50) as TrainingPlan;
+      const asOf = addDays(race, -left);
+      const r = edit(plan, { kind: 'goal', date: day(82) }, asOf);
+      expect(r.status, goal?.distance).not.toBe('refused');
+      expect(r.plan?.goal.date).toBe(day(82));
+      expect(r.notes).toContain('The race is close, so the plan only gets easier.');
+      expect(on(r.plan, day(82)).sessions[0]).toEqual({
+        ...on(plan, race).sessions[0],
+        date: day(82),
+      });
+      const far = edit(plan, { kind: 'goal', date: day(79) }, asOf);
+      expect(far.reason).toContain('That is too close: leave at least');
+      expect(far.nearest).toEqual({ kind: 'goal', date: day(80) });
+    }
+  });
+
+  it('corrects a race at or just outside the minimum too, once the new date is inside it', () => {
+    const plan = daniels();
+    // 10k: at least 10 days. Days left, days earlier, corrected?
+    for (const [left, back, corrected] of [
+      [10, 1, true],
+      [10, 3, true],
+      [12, 3, true],
+      [12, 2, false],
+      [13, 3, false],
+    ] as const) {
+      const r = edit(plan, { kind: 'goal', date: day(83 - back) }, day(83 - left));
+      expect(r.status, `${left} -${back}`).not.toBe('refused');
+      expect(r.notes.includes('The race is close, so the plan only gets easier.')).toBe(corrected);
+    }
+    const far = edit(plan, { kind: 'goal', date: day(79) }, day(73));
+    expect(far.nearest).toEqual({ kind: 'goal', date: day(80) });
+  });
+
+  it('keeps the rules of a correction', () => {
+    const plan = daniels();
+    const asOf = day(77);
+    // A new goal time goes into the race; a longer race is no correction.
+    const time = edit(plan, { kind: 'goal', date: day(82), goalTimeSec: 2700 }, asOf);
+    expect(time.plan?.goal.goalTimeSec).toBe(2700);
+    expect(on(time.plan, day(82)).sessions[0]?.targetDurationSec).toBe(2700);
+    const half = edit(plan, { kind: 'goal', date: day(82), distance: 'half' }, asOf);
+    expect(half.reason).toContain('leave at least 14 days');
+    expect(half.nearest).toBeNull();
+    // A race still far enough away is not corrected but re-planned, and never offered later.
+    const far = edit(plan, { kind: 'goal', date: day(75) }, day(66));
+    expect(far.reason).toContain('leave at least 10 days');
+    expect(far.nearest).toEqual({ kind: 'goal', date: day(76) });
+    // No race on a day off the athlete asked for.
+    const off = edit(plan, { kind: 'time_off', from: day(81), to: day(82) }, asOf);
+    const onto = edit(off.plan as TrainingPlan, { kind: 'goal', date: day(82) }, asOf);
+    expect(onto.reason).toBe('Sat 23 May is a rest day or an easy day for now.');
+    expect(onto.nearest).toEqual({ kind: 'goal', date: day(80) });
+  });
+
   it('refuses a date that has passed and a change that is none', () => {
     const plan = daniels();
     expect(edit(plan, { kind: 'goal', date: day(3) }, day(10)).reason).toBe(
@@ -229,6 +314,54 @@ describe('tune-up races', () => {
     expect(long.nearest).toEqual({ kind: 'add_tune_up', date: day(41), distanceM: 10000 });
     const close = edit(plan, { kind: 'add_tune_up', date: day(81), distanceM: 5000 }, asOf);
     expect(close.nearest).toEqual({ kind: 'add_tune_up', date: day(76), distanceM: 5000 });
+  });
+});
+
+describe('moving a tune-up race', () => {
+  const plan = daniels();
+  const asOf = day(16);
+  const added = edit(
+    plan,
+    { kind: 'add_tune_up', date: day(41), distanceM: 5000, name: 'Park' },
+    asOf,
+  ).plan as TrainingPlan;
+  const move = (to: number, from = 41) =>
+    edit(added, { kind: 'move_tune_up', from: day(from), to: day(to) }, asOf);
+
+  it('is one revision that keeps the race and the past', () => {
+    const r = move(48);
+    expect(r.status).not.toBe('refused');
+    expect(r.summary).toBe(`Move the 5 km race from Sun 12 Apr to Sun 19 Apr`);
+    expect(r.plan?.revision).toBe((added.revision as number) + 1);
+    expect(r.plan?.tuneUps).toEqual([{ date: day(48), distanceM: 5000, name: 'Park' }]);
+    expect(on(r.plan, day(48)).sessions.map((s) => s.type)).toEqual(['race']);
+    expect(on(r.plan, day(41)).sessions.some((s) => s.type === 'race')).toBe(false);
+    for (let n = 0; n < 16; n++) {
+      expect(JSON.stringify(on(r.plan, day(n)))).toBe(JSON.stringify(on(added, day(n))));
+    }
+  });
+
+  it('keeps the rules of a new one, and offers the nearest date', () => {
+    expect(move(81).reason).toContain('too close to your race');
+    expect(move(81).nearest).toEqual({ kind: 'move_tune_up', from: day(41), to: day(76) });
+    expect(move(41).reason).toBe('That is the same day.');
+    expect(move(48, 40).reason).toBe('There is no race that day.');
+    expect(move(10).reason).toBe('A race needs a date after today.');
+    // It does not count against itself in the last three weeks.
+    const late = edit(plan, { kind: 'add_tune_up', date: day(64), distanceM: 5000 }, asOf);
+    const later = edit(
+      late.plan as TrainingPlan,
+      { kind: 'move_tune_up', from: day(64), to: day(69) },
+      asOf,
+    );
+    expect(later.status).not.toBe('refused');
+  });
+
+  it('removing it leaves the past byte for byte', () => {
+    const off = edit(added, { kind: 'remove_tune_up', date: day(41) }, asOf).plan;
+    for (let n = 0; n < 16; n++) {
+      expect(JSON.stringify(on(off, day(n)))).toBe(JSON.stringify(on(added, day(n))));
+    }
   });
 });
 

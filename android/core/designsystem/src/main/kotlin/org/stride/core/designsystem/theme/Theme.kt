@@ -13,7 +13,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 
 /**
  * Light Floodlit: a neutral page one step below its white, borderless cards, and the darker
@@ -105,11 +104,11 @@ val DarkScheme: ColorScheme = darkColorScheme(
 
 // Floodlit radii (tokens.json floodlit.radius): chips 12, tiles 16, cards 24, the hero 32.
 internal val StrideShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraSmall = RoundedCornerShape(RadiusTokens.sm),
+    small = RoundedCornerShape(RadiusTokens.md),
+    medium = RoundedCornerShape(RadiusTokens.lg),
+    large = RoundedCornerShape(RadiusTokens.xl),
+    extraLarge = RoundedCornerShape(RadiusTokens.xxl)
 )
 
 /**

@@ -238,7 +238,7 @@ private fun SeasonWeekRow(week: PlanWeekModel, race: RaceWeekSize?, onOpen: () -
                     LinearProgressIndicator(
                         progress = { totals.doneFraction.toFloat() },
                         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                        color = colors.achievement,
+                        color = colors.form,
                         trackColor = scheme.surfaceContainerHighest
                     )
                 }

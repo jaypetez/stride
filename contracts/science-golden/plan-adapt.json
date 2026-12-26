@@ -6080,14 +6080,14 @@
             "applied": [],
             "dismissed": [],
             "pending": [
-              "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+              "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
             ]
           }
         },
         "logChanged": true,
         "applied": null,
         "pending": [
-          "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+          "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
         ],
         "halted": false
       }
@@ -12168,14 +12168,14 @@
             "applied": [],
             "dismissed": [],
             "pending": [
-              "Tomorrow: the plan adapts to 10 days without running (2026-12-30 to 2027-01-08)."
+              "Tomorrow: the plan adapts to 11 days without running (2026-12-30 to 2027-01-09)."
             ]
           }
         },
         "logChanged": true,
         "applied": null,
         "pending": [
-          "Tomorrow: the plan adapts to 10 days without running (2026-12-30 to 2027-01-08)."
+          "Tomorrow: the plan adapts to 11 days without running (2026-12-30 to 2027-01-09)."
         ],
         "halted": false
       }
@@ -15017,7 +15017,7 @@
           "methodology": "daniels"
         },
         "request": {
-          "stateJson": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
+          "stateJson": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
           "rows": {
             "activities": [
               {
@@ -18255,14 +18255,14 @@
             "applied": [],
             "dismissed": [],
             "pending": [
-              "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+              "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
             ]
           }
         },
         "logChanged": false,
         "applied": null,
         "pending": [
-          "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+          "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
         ],
         "halted": false
       }
@@ -29885,7 +29885,7 @@
           "methodology": "daniels"
         },
         "request": {
-          "stateJson": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
+          "stateJson": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
           "rows": {
             "activities": [
               {
@@ -35813,7 +35813,7 @@
               "changes": []
             },
             "pending": [
-              "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+              "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
             ]
           }
         },
@@ -35831,7 +35831,7 @@
       "name": "undo a re-plan: the previous context comes back with the log",
       "fn": "undoState",
       "input": {
-        "current": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
+        "current": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]},\"adaptation\":{\"checkedOn\":\"2027-01-13\",\"applied\":[],\"dismissed\":[],\"pending\":[\"11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails.\"]}}",
         "previous": "{\"context\":{\"experienceLevel\":\"intermediate\",\"recentRuns\":[{\"date\":\"2026-11-10\",\"distanceM\":9580.0},{\"date\":\"2026-11-12\",\"distanceM\":10227.0},{\"date\":\"2026-11-13\",\"distanceM\":4682.0},{\"date\":\"2026-11-15\",\"distanceM\":19246.0},{\"date\":\"2026-11-17\",\"distanceM\":8884.0},{\"date\":\"2026-11-19\",\"distanceM\":9467.0},{\"date\":\"2026-11-20\",\"distanceM\":3160.0},{\"date\":\"2026-11-22\",\"distanceM\":13619.0},{\"date\":\"2026-11-24\",\"distanceM\":9855.0},{\"date\":\"2026-11-26\",\"distanceM\":10300.0},{\"date\":\"2026-11-27\",\"distanceM\":4714.0},{\"date\":\"2026-11-29\",\"distanceM\":20075.0},{\"date\":\"2026-12-01\",\"distanceM\":10081.0},{\"date\":\"2026-12-03\",\"distanceM\":9781.0},{\"date\":\"2026-12-04\",\"distanceM\":4733.0},{\"date\":\"2026-12-06\",\"distanceM\":20531.0},{\"date\":\"2026-12-08\",\"distanceM\":10078.0},{\"date\":\"2026-12-10\",\"distanceM\":10359.0}]}}"
       },
       "output": {
@@ -35917,7 +35917,7 @@
           "applied": [],
           "dismissed": [],
           "pending": [
-            "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
+            "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up. The adapted plan broke the guardrails."
           ]
         }
       }
@@ -41916,8 +41916,8 @@
       "output": {
         "halted": false,
         "reasons": [
-          "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up.",
-          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 5 days at 75% (about 40 km/week), easy running only.",
+          "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up.",
+          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 6 days at 75% (about 40 km/week), easy running only.",
           "Race predictions are about 4% less certain after a break this long (Feely et al. 2023)."
         ],
         "changes": [
@@ -41925,319 +41925,319 @@
             "date": "2027-01-13",
             "before": "Easy run + strides (59 min), 9.1 km",
             "after": "Easy run (30 min), 4.7 km",
-            "reason": "Day 5 of the return from 10 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 4 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-14",
             "before": "20 min steady T, 8.1 km",
-            "after": "Easy run (35 min), 5.4 km",
-            "reason": "Day 6 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "after": "Easy run (23 min), 3.6 km",
+            "reason": "Day 5 of the return from 11 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
             "after": "Easy run (46 min), 7.2 km",
-            "reason": "Day 7 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
             "after": "Easy run (77 min), 12.0 km",
-            "reason": "Day 9 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-18",
             "before": "Rest",
             "after": "Rest",
-            "reason": "Day 10 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 9 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "8 × 200 m R w/200 m jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (29 min), 4.4 km",
+            "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-20",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (33 min), 5.1 km",
+            "reason": "Day 11 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-21",
             "before": "15 min E + 50 min M + 10 min E, 13.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (42 min), 6.4 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-23",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-24",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (43 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-25",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
             "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-28",
             "before": "20 min steady T, 8.1 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-30",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-31",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-01",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
             "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-06",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-08",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
             "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-13",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
             "after": "Long run (60 min), 9.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-15",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-16",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (54 min), 8.3 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (56 min), 8.6 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-18",
             "before": "2 × (6 × 200 m R w/200 m jg) w/400 m jg, 9.3 km",
             "after": "4 × 400 m R w/400 m jg, 7.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-19",
             "before": "Easy run + strides (68 min), 10.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-20",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (65 min), 10.1 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (66 min), 10.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-22",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-23",
             "before": "20 min steady T (taper: 17% less work), 7.4 km",
-            "after": "20 min steady T (taper: 17% less work), 7.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "20 min steady T (taper: 17% less work), 7.3 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-27",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (49 min), 7.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (50 min), 7.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-01",
             "before": "Easy run (28 min), 4.4 km",
-            "after": "Easy run (13 min), 2.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (14 min), 2.1 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-02",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-03",
             "before": "Race-week Q: 3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E, 8.7 km",
-            "after": "Race-week Q: 3.19 km E + 1 × 1.61 km T w/2 min jg + 1.59 km E, 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Race-week Q: 3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E, 6.8 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-04",
             "before": "Easy run (23 min), 3.5 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-05",
             "before": "Easy run (17 min), 2.6 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-06",
             "before": "Easy run (11 min), 1.8 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-07",
             "before": "Race (45 min), 10.0 km",
             "after": "Race (45 min), 10.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           }
         ],
         "today": [
@@ -48239,8 +48239,8 @@
       "output": {
         "halted": false,
         "reasons": [
-          "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up.",
-          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 5 days at 75% (about 40 km/week), easy running only.",
+          "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up.",
+          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 6 days at 75% (about 40 km/week), easy running only.",
           "Race predictions are about 4% less certain after a break this long (Feely et al. 2023).",
           "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.",
           "Check in again when you are symptom-free; until then the next 2 days follow these rules."
@@ -48255,314 +48255,314 @@
           {
             "date": "2027-01-14",
             "before": "20 min steady T, 8.1 km",
-            "after": "Easy run (35 min), 5.4 km",
+            "after": "Easy run (23 min), 3.6 km",
             "reason": "Head cold: easy only, at most 45 min."
           },
           {
             "date": "2027-01-15",
             "before": "Easy run + strides (59 min), 9.1 km",
             "after": "Easy run (46 min), 7.2 km",
-            "reason": "Day 7 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 6 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-17",
             "before": "Long run (97 min), 15.1 km",
             "after": "Easy run (77 min), 12.0 km",
-            "reason": "Day 9 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 8 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-18",
             "before": "Rest",
             "after": "Rest",
-            "reason": "Day 10 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 9 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "8 × 200 m R w/200 m jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (29 min), 4.4 km",
+            "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-20",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (33 min), 5.1 km",
+            "reason": "Day 11 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-21",
             "before": "15 min E + 50 min M + 10 min E, 13.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (42 min), 6.4 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-23",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-24",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (43 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-25",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
             "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-28",
             "before": "20 min steady T, 8.1 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-30",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-31",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-01",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
             "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-06",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-08",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
             "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-13",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
             "after": "Long run (60 min), 9.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-15",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-16",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (54 min), 8.3 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (56 min), 8.6 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-18",
             "before": "2 × (6 × 200 m R w/200 m jg) w/400 m jg, 9.3 km",
             "after": "4 × 400 m R w/400 m jg, 7.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-19",
             "before": "Easy run + strides (68 min), 10.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-20",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (65 min), 10.1 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (66 min), 10.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-22",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-23",
             "before": "20 min steady T (taper: 17% less work), 7.4 km",
-            "after": "20 min steady T (taper: 17% less work), 7.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "20 min steady T (taper: 17% less work), 7.3 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-27",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (49 min), 7.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (50 min), 7.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-01",
             "before": "Easy run (28 min), 4.4 km",
-            "after": "Easy run (13 min), 2.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (14 min), 2.1 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-02",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-03",
             "before": "Race-week Q: 3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E, 8.7 km",
-            "after": "Race-week Q: 3.19 km E + 1 × 1.61 km T w/2 min jg + 1.59 km E, 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Race-week Q: 3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E, 6.8 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-04",
             "before": "Easy run (23 min), 3.5 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-05",
             "before": "Easy run (17 min), 2.6 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-06",
             "before": "Easy run (11 min), 1.8 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-07",
             "before": "Race (45 min), 10.0 km",
             "after": "Race (45 min), 10.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           }
         ],
         "today": [
@@ -54564,8 +54564,8 @@
       "output": {
         "halted": false,
         "reasons": [
-          "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up.",
-          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 5 days at 75% (about 40 km/week), easy running only.",
+          "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up.",
+          "Return (DRF4 Table 9.2): 5 days at 50% (about 27 km/week), then 6 days at 75% (about 40 km/week), easy running only.",
           "Race predictions are about 4% less certain after a break this long (Feely et al. 2023).",
           "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.",
           "Check in again when you are symptom-free; until then the next 2 days follow these rules."
@@ -54599,295 +54599,295 @@
             "date": "2027-01-18",
             "before": "Rest",
             "after": "Rest",
-            "reason": "Day 10 of the return from 10 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
+            "reason": "Day 9 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-19",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
-            "after": "8 × 200 m R w/200 m jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (29 min), 4.4 km",
+            "reason": "Day 10 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-20",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (33 min), 5.1 km",
+            "reason": "Day 11 of the return from 11 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
             "date": "2027-01-21",
             "before": "15 min E + 50 min M + 10 min E, 13.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-22",
             "before": "Easy run + strides (45 min), 7.0 km",
-            "after": "Easy run + strides (41 min), 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (42 min), 6.4 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-23",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-24",
             "before": "Long run (97 min), 15.1 km",
-            "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (43 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-25",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-26",
             "before": "7-8 × 2 min H w/1 min jg, 7.7 km",
             "after": "4 × 300 m R w/300 m jg + 1 × 400 m R, 6.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-27",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-28",
             "before": "20 min steady T, 8.1 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-29",
             "before": "Easy run + strides (73 min), 11.4 km",
             "after": "Easy run + strides (42 min), 6.5 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-30",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-01-31",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-01",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-02",
             "before": "5 × 3 min H w/2 min jg, 8.0 km",
             "after": "5-6 × 2 min H w/1 min jg, 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-03",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-04",
             "before": "35 min E + 50 min M + 10 min E, 16.9 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-05",
             "before": "Easy run + strides (44 min), 6.8 km",
-            "after": "Easy run + strides (43 min), 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (44 min), 6.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-06",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-07",
             "before": "Long run (106 min), 16.5 km",
             "after": "Long run (53 min), 8.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-08",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-09",
             "before": "4 × 4 min H w/3 min jg, 8.2 km",
             "after": "5-6 × 2 min H w/1 min jg, 6.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-10",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-11",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-12",
             "before": "Easy run + strides (71 min), 11.1 km",
-            "after": "Easy run + strides (32 min), 5.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (34 min), 5.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-13",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-14",
             "before": "Long run (90 min), 14.1 km",
             "after": "Long run (60 min), 9.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-15",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-16",
             "before": "20 min steady T, 8.1 km",
             "after": "20 min steady T, 8.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-17",
             "before": "Easy run + strides (68 min), 10.6 km",
-            "after": "Easy run + strides (54 min), 8.3 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run + strides (56 min), 8.6 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-18",
             "before": "2 × (6 × 200 m R w/200 m jg) w/400 m jg, 9.3 km",
             "after": "4 × 400 m R w/400 m jg, 7.2 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-19",
             "before": "Easy run + strides (68 min), 10.6 km",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-20",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-21",
             "before": "Long run (90 min), 14.1 km",
-            "after": "Long run (65 min), 10.1 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (66 min), 10.2 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-22",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-23",
             "before": "20 min steady T (taper: 17% less work), 7.4 km",
-            "after": "20 min steady T (taper: 17% less work), 7.4 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "20 min steady T (taper: 17% less work), 7.3 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-24",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-25",
             "before": "5-6 × 800 m I w/2 min jg (taper: 17% less work), 8.6 km",
-            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.8 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "4 × 3 min H w/2 min jg (taper: 17% less work), 5.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-26",
             "before": "Easy run (53 min), 8.2 km",
-            "after": "Easy run (23 min), 3.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (24 min), 3.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-27",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-02-28",
             "before": "Long run (71 min), 11.1 km",
-            "after": "Long run (49 min), 7.6 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Long run (50 min), 7.7 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-01",
             "before": "Easy run (28 min), 4.4 km",
-            "after": "Easy run (13 min), 2.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Easy run (14 min), 2.1 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-02",
             "before": "Rest",
             "after": "Rest",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-03",
             "before": "Race-week Q: 3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E, 8.7 km",
-            "after": "Race-week Q: 3.19 km E + 1 × 1.61 km T w/2 min jg + 1.59 km E, 6.7 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "after": "Race-week Q: 3.22 km E + 1 × 1.61 km T w/2 min jg + 1.61 km E, 6.8 km",
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-04",
             "before": "Easy run (23 min), 3.5 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-05",
             "before": "Easy run (17 min), 2.6 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-06",
             "before": "Easy run (11 min), 1.8 km",
             "after": "Easy run (12 min), 1.9 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
             "date": "2027-03-07",
             "before": "Race (45 min), 10.0 km",
             "after": "Race (45 min), 10.0 km",
-            "reason": "10 days without running (2026-12-30 to 2027-01-08): re-planned from your current fitness at VDOT 41.3 (x 0.985, DRF4 Table 9.1). Missed volume is not made up."
+            "reason": "11 days without running (2026-12-30 to 2027-01-09): re-planned from your current fitness at VDOT 41.1 (x 0.982, DRF4 Table 9.1). Missed volume is not made up."
           }
         ],
         "today": []

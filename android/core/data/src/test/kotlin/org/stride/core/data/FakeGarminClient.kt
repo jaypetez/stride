@@ -23,6 +23,12 @@ class FakeGarminClient(
     /** FIT bytes served per activity id; any other id is a 404. */
     var fitFiles: Map<Long, ByteArray> = emptyMap()
 
+    /** Answers every `fitFile` call when set. */
+    var fitError: GarminError? = null
+
+    /** Answers `fitFile` for these activity ids. */
+    var fitErrors: Map<Long, GarminError> = emptyMap()
+
     /** Thrown from `activities` (an unexpected failure, not a typed error). */
     var throwOnActivities: Throwable? = null
 
@@ -70,6 +76,9 @@ class FakeGarminClient(
     override suspend fun activityDetail(activityId: Long): GarminResult<Activity> =
         activities.firstOrNull { it.id == activityId }?.let { StrideResult.Ok(it) } ?: unlistedDetail
 
+    /** Called as each `fitFile` call starts. */
+    var onFitFile: suspend (Long) -> Unit = {}
+
     /** When set, every `fitFile` call suspends until it completes (a slow FIT download). */
     var fitGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
@@ -79,7 +88,9 @@ class FakeGarminClient(
     override suspend fun fitFile(activityId: Long): GarminResult<ByteArray> {
         fitRequests += activityId
         fitEntered.complete(Unit)
+        onFitFile(activityId)
         fitGate?.await()
+        (fitError ?: fitErrors[activityId])?.let { return StrideResult.Err(it) }
         return fitFiles[activityId]?.let { StrideResult.Ok(it) } ?: StrideResult.Err(GarminError.Http(404))
     }
 

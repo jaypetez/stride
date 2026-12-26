@@ -92,6 +92,34 @@ export function runOf(stretches: Stretch[], o: FixtureOptions = {}): Activity {
   };
 }
 
+/** `run` without the samples between two times: the watch wrote nothing there. */
+export function lostSamples(run: Activity, fromSec: number, toSec: number): Activity {
+  const s = run.streams ?? {};
+  const keep = (s.time ?? []).map((t) => t <= fromSec || t >= toSec);
+  const cut = <T>(xs: T[] | undefined) => xs?.filter((_, i) => keep[i]);
+  return {
+    ...run,
+    streams: {
+      time: cut(s.time),
+      distance: cut(s.distance),
+      altitude: cut(s.altitude),
+      heartrate: cut(s.heartrate),
+    },
+  };
+}
+
+/** `run` with its distance standing still between two times, then jumping to where the runner is: GPS lost. */
+export function frozenGps(run: Activity, fromSec: number, toSec: number): Activity {
+  const time = run.streams?.time ?? [];
+  let held = 0;
+  const distance = run.streams?.distance?.map((d, i) => {
+    if (time[i] > fromSec && time[i] < toSec) return held;
+    held = d;
+    return d;
+  });
+  return { ...run, streams: { ...run.streams, distance } };
+}
+
 export function session(steps: WorkoutStep[] | undefined, over: Partial<WorkoutSuggestion> = {}) {
   return {
     type: 'interval',

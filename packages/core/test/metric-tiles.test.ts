@@ -309,6 +309,20 @@ describe('status keys reuse the engine thresholds', () => {
     expect(rest).toMatchObject({ value: 0, statusKey: 'rest' });
   });
 
+  it('weekly volume counts the runs alone when it is given them, and the load of every sport', () => {
+    const dailyLoads = steady(AS_OF, 7, 40);
+    const every = tile({ ...EMPTY, dailyLoads }, 'weeklyVolume');
+    const run = (back: number, distanceM: number) => ({ date: addDays(AS_OF, -back), distanceM });
+    // The day before the 7 days never counts.
+    const runDays = [run(7, 50_000), run(6, 8_000), run(0, 5_500)];
+    const runs = tile({ ...EMPTY, dailyLoads, runDays }, 'weeklyVolume');
+    expect(runs.value).toBe(13.5);
+    expect(runs.statusKey).toBe(every.statusKey);
+    // A week of riding is no rest week: it has load.
+    const rides = tile({ ...EMPTY, dailyLoads, runDays: [] }, 'weeklyVolume');
+    expect(rides).toMatchObject({ value: 0, statusKey: 'normal' });
+  });
+
   it('fitness compares the CTL ramp with the experience cap', () => {
     const ramping = Array.from({ length: 60 }, (_, i) => load(addDays(AS_OF, -59 + i), 20 + i * 3));
     expect(

@@ -42,6 +42,13 @@ export interface MetricIntensityDay {
   hardSec: number;
 }
 
+/** One day's running distance: runs of every kind, no other sport. */
+export interface MetricRunDay {
+  /** YYYY-MM-DD (local). */
+  date: string;
+  distanceM: number;
+}
+
 /** A VDOT step: the value from `date` until the next step (`VdotHistory.steps`). */
 export interface MetricVdotStep {
   date: string;
@@ -74,6 +81,11 @@ export interface MetricInput {
   vdotSteps: MetricVdotStep[];
   vdotNow: MetricVdotNow | null;
   prediction: MetricPrediction | null;
+  /**
+   * The runs' distance by day. When given, the weekly-volume tile counts it instead of the daily loads' distance,
+   * which holds every sport, so the tile equals the week review and the plan. Loads still count every sport.
+   */
+  runDays?: MetricRunDay[];
 }
 
 /** What {@link buildMetricInput} gathers from. */

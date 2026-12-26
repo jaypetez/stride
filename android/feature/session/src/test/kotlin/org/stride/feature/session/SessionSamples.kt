@@ -99,6 +99,33 @@ internal object SessionSamples {
         return SessionScreens.build(DATE, 0, today, rest, held.plan, null, false, plan, held) as SessionScreenState.Session
     }
 
+    private val easy: WorkoutSuggestion = plan.weeks.flatMap { it.days }.flatMap { it.sessions }.first { it.type == WorkoutType.EASY }
+
+    /** The quality day with an easy run in the evening. */
+    private val twoADay = plan.copy(
+        weeks = plan.weeks.map { w -> w.copy(days = w.days.map { d -> if (d.date == DATE) d.copy(sessions = d.sessions + easy) else d }) }
+    )
+
+    /** Session [index] of a day with two, seen before that day, or on it from Today's one answer. */
+    fun ofTwo(index: Int, isToday: Boolean): SessionScreenState.Session {
+        fun page(today: String, answer: TodayAnswer, at: Int) =
+            SessionScreens.build(DATE, at, today, answer, twoADay, null, imperial = false) as SessionScreenState.Session
+        val before = TodayAnswer(TodayAnswerKind.REST, plan.startDate)
+        if (!isToday) return page(plan.startDate, before, index)
+        val (first, second) = listOf(0, 1).map { page(plan.startDate, before, it).model.session }
+        return page(DATE, TodayAnswer(TodayAnswerKind.SESSION, DATE, session = first, others = listOf(second)), index)
+    }
+
+    /** Session [index] of [date] in the plan as it is saved, seen from [today]. */
+    fun page(date: String, index: Int = 0, today: String = DATE): SessionScreenState =
+        SessionScreens.build(date, index, today, TodayAnswer(TodayAnswerKind.REST, today), plan, null, imperial = false)
+
+    val REST_DATE: String = checkNotNull(
+        plan.weeks.drop(4).flatMap { it.days }.first { d -> d.sessions.all { it.type == WorkoutType.REST } }.date
+    )
+    val BEFORE_PLAN: String = DateKeys.addDays(plan.startDate, -1)
+    val AFTER_PLAN: String = DateKeys.addDays("2027-01-24", 8)
+
     fun longRun() = build(checkNotNull(long.date), today = DATE)
 
     val adjusted = PlanEditPreview(

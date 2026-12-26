@@ -1,5 +1,6 @@
 package org.stride.core.data.repository
 
+import androidx.room.withTransaction
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -71,6 +72,29 @@ class RaceInputsRepository @Inject constructor(
         }
     }
 
+    /**
+     * Checks [entry] and stores it in place of [old], in one step; nothing changes when it is invalid, or is another
+     * trial already stored. Undo is the same call the other way round.
+     */
+    suspend fun replaceTimeTrial(old: VdotTimeTrial, entry: TimeTrialEntry): TimeTrialOutcome = withContext(dispatcher) {
+        val outcome = TimeTrials.build(entry, clock.today().toString())
+        if (outcome !is TimeTrialOutcome.Valid) return@withContext outcome
+        val t = outcome.trial
+        val db = holder.db
+        db.withTransaction {
+            val dao = db.raceInputDao()
+            val stored = dao.allTimeTrials()
+            if (t.id != old.id && stored.any { it.id == t.id }) {
+                TimeTrialOutcome.Invalid(ALREADY_STORED)
+            } else {
+                val createdAt = stored.firstOrNull { it.id == old.id }?.createdAt ?: clock.now().toString()
+                dao.deleteTimeTrial(old.id)
+                dao.upsertTimeTrial(TimeTrialEntity(t.id, t.date, t.distanceM, t.timeSec, t.altitudeM, t.tempC, t.dewPointC, createdAt))
+                outcome
+            }
+        }
+    }
+
     suspend fun deleteTimeTrial(id: String) = withContext(dispatcher) { holder.db.raceInputDao().deleteTimeTrial(id) }
 
     /** Saves the conditions of race [activityId]; empty or null ones clear them. Returns why they were refused, or null. */
@@ -116,6 +140,7 @@ class RaceInputsRepository @Inject constructor(
 
     private companion object {
         const val BUFFER_BYTES = 16 * 1024
+        const val ALREADY_STORED = "You already logged this time trial."
         const val UNREADABLE = "The file could not be read."
     }
 }

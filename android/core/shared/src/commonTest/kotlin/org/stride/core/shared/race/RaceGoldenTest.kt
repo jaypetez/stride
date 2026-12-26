@@ -8,13 +8,23 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.DailyLoad
+import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.pacing.PacingStrategy
+import org.stride.core.science.race.RaceDecider
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.PredictionContext
+import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.science.vdot.predictRaces
 import org.stride.core.science.vdot.predictionRangeAt
 import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.golden.kotlinGoldenJson
+import org.stride.core.shared.metrics.confidenceLevelAt
 import org.stride.core.shared.plan.PlanFixtures
 
 /**
@@ -96,6 +106,81 @@ class RaceGoldenTest {
                         ExpectedConditions(22.0, 15.0)
                     ),
                     cockpit("5K without a goal time or a prediction", "5K race in 9 weeks", PlanFixtures.TODAY, false, null)
+                )
+            )
+        )
+    }
+
+    /** The race page's prediction for [distanceM] from one effort, old or recent, or from a saved fitness number alone. */
+    private fun evidence(
+        name: String,
+        distanceM: Double,
+        raceDaysAgo: Int?,
+        raceM: Double = 21_097.5,
+        weeklyKm: Double = 60.0
+    ): JsonObject {
+        val today = "2027-03-14"
+        val predictions = predictRaces(
+            PredictionContext(
+                profile = AthleteProfile(vdot = 43.8),
+                raceResults = listOfNotNull(
+                    raceDaysAgo?.let {
+                        val sec = predictRaceTimeSec(43.8, raceM)
+                        PredictionRace("7", DateKeys.addDays(today, -it), "Riverside", raceM, sec, 43.8, true, RaceDecider.USER)
+                    }
+                ),
+                asOfDate = today,
+                dailyLoads = (1..56).map { DateKeys.addDays(today, -it) }.reversed()
+                    .map {
+                        DailyLoad(
+                            it,
+                            tss = 50.0,
+                            durationSec = weeklyKm * 330 / 7,
+                            distanceM = weeklyKm * 1000 / 7,
+                            method = LoadMethod.RTSS
+                        )
+                    }
+            )
+        )
+        val b = RaceFixtures.built(RaceFixtures.MARATHON)
+        val goal = RaceGoal(distance = RaceDistance.CUSTOM, customDistanceM = distanceM, date = "2027-05-30")
+        val plan = b.plan.copy(goal = goal)
+        val shown =
+            assertNotNull(RaceCockpits.build(RaceCockpitRequest(plan, today, imperial = false, predictions = predictions))?.prediction)
+        return case(
+            name,
+            "racePrediction",
+            buildJsonObject {
+                put("distanceM", distanceM)
+                put("raceDaysAgo", raceDaysAgo)
+                put("raceM", raceM)
+                put("weeklyKm", weeklyKm)
+            },
+            buildJsonObject {
+                put("confidence", assertNotNull(confidenceLevelAt(predictions, distanceM)))
+                put("rangeText", shown.rangeText)
+                put("basisText", shown.basisText)
+                put("evidenceText", shown.evidenceText)
+            }
+        )
+    }
+
+    @Test
+    fun raceEvidenceGolden() {
+        checkKotlinGolden(
+            "race-evidence.json",
+            document(
+                "What the race page says about how much a prediction rests on (thinEvidenceText): words only when the engine's own " +
+                    "confidence is low. VDOT 43.8 on 2027-03-14, from a race `raceDaysAgo` or, without one, the saved fitness number.",
+                listOf(
+                    evidence("marathon from a fresh half", 42_195.0, 10),
+                    evidence("marathon from a half ten weeks ago", 42_195.0, 70),
+                    evidence("marathon from a fresh 5K", 42_195.0, 10, 5_000.0),
+                    evidence("marathon from an old 5K", 42_195.0, 100, 5_000.0),
+                    evidence("marathon from an old 5K on few kilometres", 42_195.0, 100, 5_000.0, weeklyKm = 20.0),
+                    evidence("5K from an old marathon", 5_000.0, 100, 42_195.0),
+                    evidence("10K from a fitness number without a date", 10_000.0, null),
+                    evidence("marathon from a fitness number on few kilometres", 42_195.0, null, weeklyKm = 20.0)
                 )
             )
         )

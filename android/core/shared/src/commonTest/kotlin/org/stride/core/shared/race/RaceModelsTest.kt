@@ -13,6 +13,7 @@ import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.pacing.PacingStrategy
 import org.stride.core.science.plan.remeasureMarathonInfo
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.PredictionAt
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
@@ -58,6 +59,23 @@ class RaceModelsTest {
         assertNull(RaceCockpits.build(RaceCockpitRequest(build, PlanFixtures.TODAY, false)))
         assertNull(cockpit("2027-05-31"))
         assertEquals("Race day", assertNotNull(cockpit("2027-05-30")).countdownText)
+    }
+
+    /** The words follow the engine's confidence: none while it is medium or high, and never a range without them when it is low. */
+    @Test
+    fun aPredictionOnLittleEvidenceSaysSo() {
+        for (days in listOf(5, 40, 80, 118)) {
+            val today = DateKeys.addDays("2027-01-10", days)
+            for (distance in listOf(RaceDistance.FIVE_K, RaceDistance.TEN_K, RaceDistance.HALF, RaceDistance.MARATHON)) {
+                val goal = marathon.plan.goal.copy(distance = distance, goalTimeSec = null)
+                val predictions = RaceFixtures.predictions(today, "2027-01-10")
+                val shown = RaceCockpits.build(
+                    RaceCockpitRequest(marathon.plan.copy(goal = goal), today, imperial = false, predictions = predictions)
+                )?.prediction
+                val low = predictions.predictions.single { it.distance == distance.wire }.confidenceLevel == "low"
+                assertEquals(low, assertNotNull(shown).evidenceText != null, "$distance after $days days")
+            }
+        }
     }
 
     @Test

@@ -29,6 +29,7 @@ import org.stride.core.shared.metrics.RaceResultValues
 import org.stride.core.shared.metrics.StoredActivityMetrics
 import org.stride.core.shared.metrics.StoredRaceOverride
 import org.stride.core.shared.metrics.resolveAthleteProfile
+import org.stride.core.shared.metrics.scoredByAnEarlierVersion
 
 /**
  * The only place numbers are produced (MVP-012, compute-in-code): runs
@@ -65,6 +66,21 @@ class ScienceMetricsRecomputer @Inject constructor(
         }
     }
 
+    /**
+     * Computes everything again when what is stored was scored by an earlier version of Stride, such as walks and hikes by
+     * running pace (RVP-004), and says whether it did. Cheap otherwise, and once it did there is nothing outdated left.
+     */
+    suspend fun recomputeIfOutdated(): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            val db = holder.db
+            val stored = db.metricsDao().allActivityMetrics()
+                .map { StoredActivityMetrics(it.activityId, it.load, it.loadMethod, it.engineVersion, it.anchorsHash) }
+            val outdated = scoredByAnEarlierVersion(db.activityDao().allChronological().map { it.toModel() }, stored)
+            if (outdated && run(null, null)) run(null, null)
+            outdated
+        }
+    }
+
     /** Resolves the profile used for every metric: overrides first, then estimates from history. */
     suspend fun resolvedProfile(): AthleteProfile = withContext(dispatcher) {
         val activities = holder.db.activityDao().allChronological().map { it.toModel() }
@@ -89,7 +105,7 @@ class ScienceMetricsRecomputer @Inject constructor(
             changedActivityIds = changedActivityIds,
             fromDate = fromDate,
             today = clock.today().toKotlinLocalDate(),
-            nowIso = clock.now().toString(),
+            nowIso = clock.nowLocalIso(),
             zone = clock.zone().toKotlinTimeZone()
         )
         // One activity's streams at a time, so a full rebuild never holds every stream in memory.

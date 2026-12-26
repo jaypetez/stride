@@ -31,6 +31,7 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.ThemeChoice
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
@@ -70,6 +71,8 @@ data class SettingsUiState(
     val morningReportEnabled: Boolean = false,
     /** Minutes after local midnight (default 06:30). */
     val morningReportMinute: Int = UserSettings.DEFAULT_MORNING_REPORT_MINUTE,
+    /** What a sync in the background may tell (RVP-024). */
+    val syncNotifications: Set<SyncNotification> = emptySet(),
     val syncing: Boolean = false,
     val syncStatus: UiText? = null,
     val version: String = "",
@@ -147,6 +150,12 @@ sealed interface SettingsEvent {
 
     /** The notification permission was refused: the morning report stays off. */
     data object MorningReportPermissionDenied : SettingsEvent
+
+    /** One of the other notifications on or off; on comes after the permission was granted, as for the morning report. */
+    data class SyncNotificationChanged(val kind: SyncNotification, val enabled: Boolean) : SettingsEvent
+
+    /** The notification permission was refused: that notification stays off. */
+    data object SyncNotificationPermissionDenied : SettingsEvent
 
     data object EnterDemo : SettingsEvent
 
@@ -230,6 +239,7 @@ class SettingsViewModel @Inject constructor(
                         coachEnabled = settings.coachEnabled,
                         morningReportEnabled = settings.morningReportEnabled,
                         morningReportMinute = settings.morningReportMinute,
+                        syncNotifications = settings.syncNotifications,
                         syncing = progress is SyncProgress.Running,
                         syncStatus = progress.describe()
                     )
@@ -260,6 +270,13 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.MorningReportChanged,
             is SettingsEvent.MorningReportTimeChanged,
             SettingsEvent.MorningReportPermissionDenied -> onMorningReport(event)
+
+            is SettingsEvent.SyncNotificationChanged -> launch {
+                prefs.setSyncNotification(event.kind, event.enabled, clock.now().epochSecond)
+            }
+
+            SettingsEvent.SyncNotificationPermissionDenied ->
+                state.update { it.copy(message = UiText(R.string.settings_notifications_denied)) }
 
             SettingsEvent.EnterDemo -> busy(UiText(R.string.settings_demo_loaded)) { demo.enter() }
 

@@ -299,6 +299,14 @@ class FitnessScreenshotTest {
     @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
     fun durabilityNotEnough() = durability("durability_not_enough", trendOf(6.8, 5.1))
 
+    /** #1096: the tile with a few runs says how many more a trend needs, at the largest text. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2400dp-xxhdpi")
+    fun hubFewLongRuns() {
+        val state = hubState(demo()).copy(durability = trendOf(6.8, 5.1))
+        hub("hub_few_long_runs", state)
+    }
+
     @Test
     fun durabilityEmpty() = durability("durability_empty", durabilityTrend(emptyList(), "2026-07-13", "2026-11-01"))
 

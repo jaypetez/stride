@@ -34,7 +34,7 @@ This is a standalone Gradle build — not part of the pnpm workspace.
 | `./android/gradlew -p android :app:assembleRelease` | R8-minified release APK (debug-signed without release secrets). CI builds it on every Android PR. |
 | `./android/gradlew -p android :benchmarks:assemble` | Compile the Baseline Profile generator and the Macrobenchmarks (ANDF-011). CI does this on every Android PR. |
 | `./android/gradlew -p android :app:generateBaselineProfile` | Regenerate `app/src/main/generated/baselineProfiles/baseline-prof.txt` on the `pixel6Api34` Gradle Managed Device (downloads the AOSP API 34 image and boots it; needs hardware acceleration). Commit the result. Runs nightly in `android-nightly.yml`. |
-| `./android/gradlew -p android :benchmarks:pixel6Api34BenchmarkReleaseAndroidTest` | Cold-startup and Runs-feed scroll Macrobenchmarks, without and with the profile (the `Require` cases fail if profileinstaller did not install it). Nightly too. |
+| `./android/gradlew -p android :benchmarks:pixel6Api34BenchmarkReleaseAndroidTest` | Macrobenchmarks: cold startup, and scrolling Today, Runs, a run, the plan week, a session and the race page, without and with the profile (the `Require` cases fail if profileinstaller did not install it). Nightly too. |
 | `./android/gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
 | `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, plan adapt (re-plan, undo, mark done, illness check-in), wipe, rotation/process death. |
 | `android/maestro/idle-frames.sh` | Battery check on an emulator with the debug APK installed: opens the loaded demo and fails when Today, Progress, a run or the coach keeps drawing while nobody touches it. |
@@ -49,7 +49,39 @@ smoke flow) on every Android PR. The other Maestro flows run nightly (`android-e
 PRs also compile `:benchmarks` and check the release APK carries the Baseline Profile
 (`assets/dexopt/baseline.prof`); generating it and running the Macrobenchmarks needs an
 emulator, so that happens nightly (`android-nightly.yml`), which uploads a changed profile
-as an artifact to commit.
+as an artifact to commit. `node scripts/baseline-profile.mjs` warns (in CI, as an
+annotation) when the committed profile is the hand-written seed again or lacks one of the
+main screens.
+
+### Benchmark numbers
+CI's emulator shares a virtual machine and draws without a GPU, so its numbers are noisy and
+far slower than a phone. Compare only medians from the same run, or from builds measured side
+by side on the same emulator; never quote them as what a user sees.
+
+## Test tags: how journeys find things
+The Maestro flows (`maestro/`) and the benchmark journeys (`benchmarks/`) tap and wait for
+Stride's own controls by **test tag only**, never by the words on screen.
+
+- Every control a journey could touch has a `Modifier.testTag("<screen>.<thing>")`: lower case,
+  parts joined by dots, `camelCase` inside a part (`today.session`, `plan.edit.timeOff`). One
+  thing of many ends in its number, date or wire name (`plan.week.3`). A few older tags use
+  `-` or `_`; keep them, but do not add more.
+- The tag goes on the control itself, not on its label. Never build it from translated text.
+- Shared tags are constants in `core/ui/.../TestTags.kt`. Renaming one means changing the flows too.
+- A dialog, sheet or menu is a window of its own and needs
+  `Modifier.semantics { testTagsAsResourceId = true }`, as the app's root has.
+- In a flow, `.*` in an id stands for anything (`plan.session.*actions`); a benchmark journey
+  names ids through `tag(...)` and `tagMatching(...)`.
+
+`node scripts/android-test-ids.mjs` (in `pnpm test:scripts`) fails on an id that no `testTag`
+defines and on a selector by text. The list of all tags is
+[TESTTAGS.md](../docs/design/revamp/TESTTAGS.md).
+
+Text is allowed only for Android's own dialogs, which have no tags:
+
+| System dialog | Text the flows use |
+|---|---|
+| "… isn't responding", which slow emulators show for the launcher | `.*isn't responding.*`, then the button `Wait` |
 
 ## Modules
 ```

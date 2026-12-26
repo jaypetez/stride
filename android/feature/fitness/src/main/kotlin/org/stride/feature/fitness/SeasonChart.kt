@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import org.stride.core.data.insights.SeasonPoint
+import org.stride.core.designsystem.chart.chartValues
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 
@@ -57,7 +58,14 @@ internal fun dayAt(x: Float, width: Float, count: Int, rtl: Boolean): Int {
 }
 
 /** What is written under the chart: the first day, what the lines are and the last day, or only the [picked] day. */
-internal data class SeasonLabels(val start: String, val lines: String, val end: String, val picked: String? = null)
+internal data class SeasonLabels(
+    val start: String,
+    val lines: String,
+    val end: String,
+    val picked: String? = null,
+    /** What TalkBack reads for a day as it steps through them. */
+    val spokenDay: (Int) -> String = { "" }
+)
 
 /**
  * The hero's chart on the brand gradient, as 7-day averages: fitness as a solid line, fatigue as a dashed one, and the space between them
@@ -87,7 +95,10 @@ internal fun SeasonChart(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clearAndSetSemantics { contentDescription = description }
+            .clearAndSetSemantics {
+                contentDescription = description
+                chartValues(count, picked, onPick, labels.spokenDay)
+            }
             .pointerInput(count, rtl) {
                 detectTapGestures { at ->
                     val day = dayAt(at.x, size.width.toFloat(), count, rtl)

@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,11 +22,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.textColor
@@ -49,15 +46,9 @@ class SessionEditActions(
 )
 
 /** Move or shorten: pick, see what it does to the plan, then confirm. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SessionEditSheet(edit: SessionEditState, model: SessionScreenModel, actions: SessionEditActions) {
-    ModalBottomSheet(
-        onDismissRequest = actions.onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // A window of its own: its tags are resource ids only when it says so too.
-        modifier = Modifier.testTag("session.edit").semantics { testTagsAsResourceId = true }
-    ) { SessionEditContent(edit, model, actions) }
+    StrideSheet(onDismiss = actions.onClose, modifier = Modifier.testTag("session.edit")) { SessionEditContent(edit, model, actions) }
 }
 
 @Composable

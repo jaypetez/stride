@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.jsonObject
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityMetrics
 import org.stride.core.model.AthleteProfile
@@ -66,7 +67,9 @@ data class StrideExport(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val strength: ExportedStrength? = null,
     /** Target, forecast, course and outcome per race; left out when there are none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList()
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList(),
+    /** The coach chat, oldest first, without what touches the runner's health (Android); left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -90,9 +93,13 @@ data class ExportedPlan(
         copy(plan = plan.withoutPainWords(), adaptation = adaptation?.withoutPainWords()?.withoutIllnessWords())
 }
 
-/** A plan whose holds say when and how much, not why: "pain" would be the answer again. */
+/**
+ * A plan whose holds say when and how much, not why: "pain" would be the answer again. The date a corrected race was
+ * first planned for is bookkeeping and stays out too.
+ */
 internal object PlanWithoutCauses : JsonTransformingSerializer<TrainingPlan>(TrainingPlan.serializer()) {
-    override fun transformSerialize(element: JsonElement): JsonElement = element.holds { JsonObject(it - CAUSE - UNNAMED) }
+    override fun transformSerialize(element: JsonElement): JsonElement =
+        JsonObject(element.holds { JsonObject(it - CAUSE - UNNAMED) }.jsonObject - RACE_BUILT_FOR)
 
     /** An export names no cause, and a plan needs one to be read. */
     override fun transformDeserialize(element: JsonElement): JsonElement =
@@ -105,10 +112,15 @@ internal object PlanWithoutCauses : JsonTransformingSerializer<TrainingPlan>(Tra
 
     private const val HOLDS = "holds"
     private const val CAUSE = "cause"
+    private const val RACE_BUILT_FOR = "raceBuiltFor"
 
     /** Only a pain hold is ever marked. */
     private const val UNNAMED = "unnamed"
 }
+
+/** One question to the coach and its answer on [day] (YYYY-MM-DD); [writtenBy] is `claude`, `stride` or `demo`. */
+@Serializable
+data class ExportedCoachTurn(val day: String, val question: String, val answer: String, val writtenBy: String)
 
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable
@@ -125,7 +137,7 @@ data class ExportedRaceConditions(val activityId: Long, val conditions: RaceCond
 @Serializable
 data class ExportedStrength(val preferences: StrengthPreferences?, val sessions: List<ExportedStrengthSession>)
 
-/** One strength session followed in the app: [feel] is `easy`, `right`, `hard`, `hurt` or null. */
+/** One strength session followed in the app: [feel] is `easy`, `right`, `hard` or null; never that it hurt. */
 @Serializable
 data class ExportedStrengthSession(
     val date: String,

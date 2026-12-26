@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -179,6 +180,9 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
     if (values.none { it.isFinite() }) return
     val unit = metricDefinition(detail.id).unit
     val yLabel = { v: Double -> axisLabel(unit, v, state.units) }
+    val resources = LocalResources.current
+    // Stepping reads the headline's words, not the axis's rounded ones.
+    val stepValue = { v: Double -> resources.metricValueText(detail.id, v, state.units).spoken }
     val rangeSpoken = stringResource(rangeLabelRes(state.range).second)
     val description = pluralStringResource(R.plurals.metric_chart_description, values.size, name, rangeSpoken, values.size)
     if (detail.id == MetricId.WEEKLY_VOLUME) {
@@ -192,7 +196,8 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
             selectedIndex = picked,
             onSelectedIndexChange = onPick,
             showBubble = false,
-            yLabel = yLabel
+            yLabel = yLabel,
+            stepValue = stepValue
         )
         return
     }
@@ -220,8 +225,10 @@ private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: 
         height = CHART_HEIGHT,
         selectedIndex = picked,
         onSelectedIndexChange = onPick,
+        selectionLabel = { shortDate(detail.series[it].date) },
         showBubble = false,
-        yLabel = yLabel
+        yLabel = yLabel,
+        stepValue = stepValue
     )
 }
 

@@ -48,7 +48,8 @@ class ReadinessRepository @Inject constructor(
     /** The readiness screen, recomputed when the data, the self-report, the plan or the local date changes. */
     fun observe(): Flow<ReadinessScreenModel> =
         combine(recoveries.observeToday(), adaptation.state, adaptation.hold) { today, plan, kept ->
-            screen(today.after(kept.illness, kept.hold?.phase), plan?.today, kept)
+            // Past midnight one of the two is a moment behind: yesterday's session says nothing of today's readiness.
+            screen(today.after(kept.illness, kept.hold?.phase), plan?.today?.takeIf { it.date == today.today }, kept)
         }
             .distinctUntilChanged()
             .flowOn(dispatcher)

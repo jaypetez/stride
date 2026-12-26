@@ -13,12 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,20 +25,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.component.StrideSheet
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 
 /** "Adjust": the three ways to change today, each on the page that does it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AdjustSheet(onDismiss: () -> Unit, onOpenSession: () -> Unit, onCheckIn: () -> Unit, onEditPlan: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag(ADJUST_SHEET_TAG).semantics { testTagsAsResourceId = true }
-    ) {
+    StrideSheet(onDismiss = onDismiss, modifier = Modifier.testTag(ADJUST_SHEET_TAG)) {
         AdjustContent(
             onOpenSession = {
                 onDismiss()

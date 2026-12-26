@@ -249,6 +249,10 @@ class PlanScreenshotTest {
         Sheet { TrialContent(form, LocalDate.parse("2026-11-25"), PaceActions()) }
     }
 
+    /** A logged trial, open to be changed. */
+    @Test
+    fun trialFormEdit() = trial("trial_edit", trialForm(trials.first(), imperial = false))
+
     @Test
     fun trialForm() = trial("trial", TrialForm(date = LocalDate.parse("2026-11-25"), time = "21:50", tempC = 24))
 

@@ -26,6 +26,7 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.readinessFlags
 import org.stride.core.science.pmc.AcwrOptions
+import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.race.RaceResult
 import org.stride.core.science.race.resolveRaceResults
@@ -39,6 +40,9 @@ import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.plan.adaptationLogOrNull
+import org.stride.core.shared.plan.savedBreaks
+import org.stride.core.shared.plan.settledBreaks
 
 /** What today's plan view reads (Android core:data `PlanAdaptation.inputs`): the stored rows and what Today resolved. */
 internal class TodayPlanInputs(
@@ -54,8 +58,8 @@ internal class TodayPlanInputs(
 
 /**
  * Today's planned session after the disruption rules, read-only (PLAN-064): Android's `PlanAdaptation.todayView` with
- * the request's check-in, mapped as feature:today's `planToday` maps it. Breaks the adaptation loop already settled are an
- * Android-only input: until the iOS loop (IOS-047) keeps that log, none are.
+ * the request's check-in, mapped as feature:today's `planToday` maps it. The log in [TodayRequest.planState] says which
+ * breaks the adaptation loop already settled, so a saved plan is not eased for them again.
  */
 internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan = planTodayView(adaptPlanForToday(todayAdaptationInput(inputs)))
 
@@ -86,6 +90,7 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
         overrides = request.progressOverrides.filter { it.planId == plan.id }.map { it.toModel() }
     )
     val wellness = planWellness(request.wellness, today)
+    val log = adaptationLogOrNull(request.planState)
     return TodayAdaptationInput(
         plan = plan,
         progress = progress,
@@ -95,10 +100,13 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
             currentVdot = GapCurrentVdot(resolved.vdot, resolved.source, resolved.adjustments)
         ),
         dailyLoads = training,
+        runningLoads = trainingDays(inputs.activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),
         note = request.illnessNote,
         readiness = readinessByDate(wellness, today, todayReadiness(wellness, request.dailyLoads, today)),
         resolved = resolved,
-        flags = readinessFlags(wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today)
+        flags = readinessFlags(wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
+        settledGaps = log.settledBreaks(),
+        savedGaps = log.savedBreaks()
     )
 }
 
@@ -134,7 +142,7 @@ private fun todayReadiness(wellness: List<WellnessDay>, series: List<DailyLoadPo
     return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
 }
 
-/** Logged training per local day (any sport): the series detectGap and the resolver read (Android `trainingDays`). */
+/** The training of [activities] per local day: the series detectRunningGap and the resolver read (Android `trainingDays`). */
 internal fun trainingDays(activities: List<Activity>): List<TrainingDay> = activities
     .groupBy { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) }
     .map { (date, day) -> TrainingDay(date, day.sumOf { it.movingTime }) }

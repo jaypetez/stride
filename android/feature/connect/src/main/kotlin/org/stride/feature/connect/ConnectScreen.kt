@@ -22,19 +22,14 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,8 +57,11 @@ import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.NoticeCard
+import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideDatePicker
+import org.stride.core.designsystem.component.StrideDays
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
@@ -77,8 +75,6 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
-import org.stride.core.ui.profile.toUtcDate
-import org.stride.core.ui.profile.toUtcMillis
 
 /** Garmin Connect web page where Personal API keys are created (docs/garmin/personal-api.md). */
 const val GARMIN_KEY_URL = "https://connect.garmin.com/app/settings/personalApiToken"
@@ -351,25 +347,15 @@ private fun KeyForm(state: ConnectUiState, onEvent: (ConnectEvent) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExpiryPicker(initial: LocalDate, today: LocalDate, onPicked: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = maxOf(initial, today).toUtcMillis(),
-        yearRange = today.year..(today.year + MAX_KEY_YEARS),
-        selectableDates = FutureDates(today)
+    StrideDatePicker(
+        initial = maxOf(initial, today),
+        buttons = PickerButtons(stringResource(CoreUiR.string.common_ok), stringResource(CoreUiR.string.common_cancel)),
+        onPick = onPicked,
+        onDismiss = onDismiss,
+        days = keyExpiryDays(today)
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { pickerState.selectedDateMillis?.let { onPicked(it.toUtcDate()) } ?: onDismiss() }) {
-                Text(stringResource(CoreUiR.string.common_ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(CoreUiR.string.common_cancel)) } }
-    ) {
-        DatePicker(state = pickerState)
-    }
 }
 
 @Composable
@@ -428,10 +414,5 @@ private fun ConnectScreenPreview() {
 /** Garmin keys last at most a year; the picker offers a little headroom. */
 private const val MAX_KEY_YEARS = 2
 
-/** Key expiry dates: today or later only — a key cannot already have expired when you paste it (AUD-037). */
-@OptIn(ExperimentalMaterial3Api::class)
-internal class FutureDates(private val today: LocalDate) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean = !utcTimeMillis.toUtcDate().isBefore(today)
-
-    override fun isSelectableYear(year: Int): Boolean = year >= today.year
-}
+/** Key expiry dates: today or later only. A key cannot already have expired when you paste it (AUD-037). */
+internal fun keyExpiryDays(today: LocalDate) = StrideDays(earliest = today, latest = LocalDate.of(today.year + MAX_KEY_YEARS, 12, 31))

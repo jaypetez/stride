@@ -129,6 +129,16 @@ sealed interface SavedPlan {
 @Serializable
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
 
+/** One automatic change of one plan. A revision number alone is free again after an undo and starts over with a new plan. */
+data class PlanChangeRef(val planId: String, val revision: Int, val key: String)
+
+/** The change [PlanRepository.undo] would undo; null when there is none. */
+val StoredPlan.changeRef: PlanChangeRef?
+    get() = adaptation?.lastChange?.takeIf { previous != null }?.let { PlanChangeRef(plan.id, plan.revision ?: 1, it.key) }
+
+/** [change] was undone in this plan before; it is then never applied again. */
+fun StoredPlan.hasUndone(change: PlanChangeRef): Boolean = plan.id == change.planId && change.key in adaptation?.dismissed.orEmpty()
+
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
     /** The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). */
@@ -186,7 +196,8 @@ class PlanRepository @Inject constructor(
             .getOrNull() ?: return SavedPlan.Unreadable(UnreadablePlanReason.UNDECODABLE)
         // The guardrails can throw on a plan that decodes but makes no sense (a date that is not one).
         val valid = runCatching { validatePlan(stored.plan, stored.context).valid }.getOrDefault(false)
-        return if (valid) SavedPlan.Ready(stored) else SavedPlan.Unreadable(UnreadablePlanReason.FAILS_GUARDRAILS)
+        val dated = stored.datedWhereTheRunnerIs(clock.zone())
+        return if (valid) SavedPlan.Ready(dated) else SavedPlan.Unreadable(UnreadablePlanReason.FAILS_GUARDRAILS)
     }
 
     private suspend fun read(p: Preferences): SavedPlan = p[PLAN]?.let { read(it) }
@@ -264,7 +275,8 @@ class PlanRepository @Inject constructor(
             today = today,
             ctx = ctx,
             planId = "plan-${now.epochSecond}",
-            createdAt = now.toString(),
+            // The checkpoints read its day, so it must be the runner's.
+            createdAt = clock.nowLocalIso(),
             seed = fitnessSeed(activities, today.toString()),
             runs = planHistoryRuns(activities),
             currentVdot = if (user.timeTrials.isEmpty()) {
@@ -324,14 +336,24 @@ class PlanRepository @Inject constructor(
      * it again. Plan progress is keyed by plan id, so it is kept; the caller re-matches it.
      *
      * Only the newest change can be undone. [revision] is the one the athlete was looking at: when another change was
-     * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]).
+     * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]). [only] names the
+     * change itself, for an undo asked for long after the athlete looked (a notification).
      *
      * The one thing not restored exactly: when the undone change had [rebuilt] the plan, no day of [held] gets more running
      * than it has now, or anything hard. [progress] says which days are already run: a finding about them that the eased
      * week leaves is kept in its context, as for an edit.
      */
-    suspend fun undo(revision: Int? = null, held: List<HeldDays> = emptyList(), progress: PlanProgress? = null): UndoResult =
-        withContext(dispatcher) { writes.withLock { restorePrevious(revision, held, progress) } }
+    suspend fun undo(
+        revision: Int? = null,
+        held: List<HeldDays> = emptyList(),
+        progress: PlanProgress? = null,
+        only: PlanChangeRef? = null
+    ): UndoResult = withContext(dispatcher) {
+        writes.withLock {
+            // Checked under the lock: no other change can come in between.
+            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, held, progress)
+        }
+    }
 
     private fun PreviousPlan.easedOn(held: List<HeldDays>, now: TrainingPlan, progress: PlanProgress?): PreviousPlan {
         val today = clock.today().toString()
