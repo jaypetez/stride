@@ -1,0 +1,25 @@
+# Shared subflow: gives the PAR-Q answer ${ANSWER} and checks that it is chosen.
+# No centring: it scrolls a question that is already in view, and can push it under the header.
+appId: org.stride.app.debug
+---
+- scrollUntilVisible:
+    element:
+      id: ${ANSWER}
+- tapOn:
+    id: ${ANSWER}
+# A sliver of the answer above the bottom bar counts as visible, but a tap there misses: bring it up first.
+- runFlow:
+    when:
+      notVisible:
+        id: ${ANSWER}
+        checked: true
+    commands:
+      - scroll
+      - scrollUntilVisible:
+          element:
+            id: ${ANSWER}
+      - tapOn:
+          id: ${ANSWER}
+- assertVisible:
+    id: ${ANSWER}
+    checked: true

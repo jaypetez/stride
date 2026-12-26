@@ -42,13 +42,13 @@ tags:
       id: "you.delete"
 - takeScreenshot: dark-settings
 
-# Dialogs use the dark scheme too.
+# Dialogs use the dark scheme too. In a demo "Delete all data" is refused: a message and a way out (wipe.yaml).
 - tapOn:
     id: "you.delete"
 - extendedWaitUntil:
     visible:
-      id: "you.delete.confirm"
+      id: "demo.locked"
     timeout: 5000
-- takeScreenshot: dark-delete-dialog
-- tapOn:
-    id: "you.delete.cancel"
+- assertNotVisible:
+    id: "you.delete.confirm"
+- takeScreenshot: dark-delete-refused

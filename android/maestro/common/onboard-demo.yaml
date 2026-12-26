@@ -55,56 +55,39 @@ appId: org.stride.app.debug
 - tapOn:
     id: "onboarding.next"
 
-# PAR-Q: answer "No" to every question. No centring: it scrolls a question that is already in view, and can push it
-# under the header.
+# PAR-Q: answer "No" to every question.
 - extendedWaitUntil:
     visible:
       id: "onboarding.step.parq"
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: "parq_no_0"
-- tapOn:
-    id: "parq_no_0"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_1"
-- tapOn:
-    id: "parq_no_1"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_2"
-- tapOn:
-    id: "parq_no_2"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_3"
-- tapOn:
-    id: "parq_no_3"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_4"
-- tapOn:
-    id: "parq_no_4"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_5"
-- tapOn:
-    id: "parq_no_5"
-    retryTapIfNoChange: true
-# The last one is at the end of the page: a sliver of it above the bottom bar counts as visible, but a tap there misses.
-- scroll
-- scrollUntilVisible:
-    element:
-      id: "parq_no_6"
-- tapOn:
-    id: "parq_no_6"
-    retryTapIfNoChange: true
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_0"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_1"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_2"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_3"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_4"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_5"
+- runFlow:
+    file: parq-no.yaml
+    env:
+      ANSWER: "parq_no_6"
 - tapOn:
     id: "onboarding.next"
 
