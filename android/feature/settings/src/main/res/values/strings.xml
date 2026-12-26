@@ -113,7 +113,7 @@
     <string name="shoes_start_hint">The distance they had when you added them here.</string>
     <string name="shoes_limit">Limit (%1$s)</string>
     <string name="shoes_limit_hint">The distance you plan to replace them at. It is your choice.</string>
-    <string name="shoes_distance_error">Enter a distance, such as 700.</string>
+    <string name="shoes_distance_error">Enter plain digits, such as 1200 or 12.5.</string>
     <string name="shoes_default_switch">Default pair</string>
     <string name="shoes_default_switch_text">Counts new runs from now on. Older runs keep their shoes.</string>
     <string name="shoes_races_switch">Race pair</string>
