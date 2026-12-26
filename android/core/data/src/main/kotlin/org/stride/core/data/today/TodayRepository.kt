@@ -204,7 +204,7 @@ class TodayRepository @Inject constructor(
         }
         val painPlan =
             if (saved == null || heldPlan == null) null else plan.hold.painPlan(saved, heldPlan, done, today.today, adapted?.plan)
-        val before = todayAnswer(data, done, ready.change, imperial, painHeld = plan.hold.painInPlan != null)
+        val before = todayAnswer(data, done, ready.change, imperial, painHeld = plan.hold.painInPlan != null, saved = saved)
         // The workout suggested in place of a plan is in no plan, so none has shortened it.
         val suggested = before.kind == TodayAnswerKind.SUGGESTED
         val pain = if (suggested) plan.hold.pain?.copy(inPlan = false) else plan.hold.pain
