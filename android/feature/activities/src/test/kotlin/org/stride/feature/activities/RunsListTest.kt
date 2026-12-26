@@ -183,6 +183,21 @@ class RunsListTest {
         }
     }
 
+    /** #1074: a file Garmin never answered for is as missing as a broken one. */
+    @Test
+    fun `detail that got no answer offers a retry too`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.prefs.setDemoMode(false)
+        val run = fx.holder.db.activityDao().allChronological().last { it.sport == "RUN" }
+        fx.holder.db.activityDao().upsert(listOf(run.copy(hasStreams = false)))
+        fx.prefs.syncMemory.noteFitUnanswered(run.id, 0)
+        fx.detailViewModel(run.id).uiState.test {
+            assertEquals(MissingDetails(), awaitWhere { it.missing != null }.missing)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** RVP-040: the streams are reduced on the injected background dispatcher, never on the main thread. */
     @Test
     fun `the run page is worked out on the background dispatcher`() = runTest {

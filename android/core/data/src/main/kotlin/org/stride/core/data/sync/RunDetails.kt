@@ -22,7 +22,7 @@ enum class DetailsRetry {
 
 /** "Try again" on a run whose detail is missing; [GarminSyncer] implements it. */
 fun interface RunDetailsLoader {
-    /** Downloads the FIT file of [activityId] now, however often it failed before. */
+    /** Downloads the FIT file of [activityId] now, however often it failed before, and counts its tries from the start again. */
     suspend fun retryDetails(activityId: Long): DetailsRetry
 }
 
@@ -37,6 +37,9 @@ object FitRetry {
     /** The wait after the first failure; it doubles with each one. Under a day, so the next daily sync tries once more. */
     val FIRST_GAP: Duration = Duration.ofHours(12)
 
+    /** Comes before a file with no tries: that one did fail, and counts from the start again because the user asked for it. */
+    private const val NEVER_FAILED = -1
+
     private fun gapSec(tries: Int): Long = FIRST_GAP.seconds shl (tries - 1).coerceIn(0, MAX_TRIES)
 
     fun isDue(failure: FitFailure, nowEpochSec: Long): Boolean {
@@ -48,13 +51,25 @@ object FitRetry {
     /** Unanswered requests after which a file is asked for less often: a lost signal is over by then. */
     const val QUICK_RETRIES = 2
 
-    /** The wait for a file that keeps getting no answer. Under a day, so a daily sync that runs a little early still asks. */
+    /**
+     * Unanswered requests for one file before the sync stops asking, about two weeks after the first. More than
+     * [MAX_TRIES], as a lost connection can be the reason. The run page can still ask.
+     */
+    const val MAX_UNANSWERED = 7
+
+    /**
+     * The wait for a file that keeps getting no answer; it doubles with each one. Under a day, so a daily sync that runs a
+     * little early still asks.
+     */
     val UNANSWERED_GAP: Duration = Duration.ofHours(20)
 
-    /** The next sync asks again after the first [QUICK_RETRIES] unanswered requests, then one each [UNANSWERED_GAP] does. */
+    private fun unansweredGapSec(times: Int): Long =
+        if (times <= QUICK_RETRIES) 0 else UNANSWERED_GAP.seconds shl (times - QUICK_RETRIES - 1).coerceAtMost(MAX_UNANSWERED)
+
+    /** The next sync asks again after the first [QUICK_RETRIES] unanswered requests, then less and less often, then none does. */
     fun isDue(unanswered: FitUnanswered, nowEpochSec: Long): Boolean {
         val since = nowEpochSec - unanswered.lastEpochSec
-        return unanswered.times <= QUICK_RETRIES || since < 0 || since >= UNANSWERED_GAP.seconds
+        return unanswered.times < MAX_UNANSWERED && (since < 0 || since >= unansweredGapSec(unanswered.times))
     }
 
     /**
@@ -69,5 +84,5 @@ object FitRetry {
         unanswered: Map<Long, FitUnanswered> = emptyMap()
     ): List<Long> = missing
         .filter { id -> failures[id]?.let { isDue(it, nowEpochSec) } != false && unanswered[id]?.let { isDue(it, nowEpochSec) } != false }
-        .sortedWith(compareBy({ unanswered[it]?.lastEpochSec ?: Long.MIN_VALUE }, { failures[it]?.tries ?: 0 }))
+        .sortedWith(compareBy({ unanswered[it]?.lastEpochSec ?: Long.MIN_VALUE }, { failures[it]?.tries ?: NEVER_FAILED }))
 }
