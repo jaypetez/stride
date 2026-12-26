@@ -168,14 +168,16 @@ export function sessionCheckFacts(s: WorkoutSuggestion, units: Units = 'metric')
 /**
  * The next run, for the reason Claude writes: also the numbers of the reason Stride
  * would show itself, except the share it aims at ("~20%"): see the top of this file.
+ * `easedBecause`: why the run was eased, as the prompt gives it.
  */
 export function nextCheckFacts(
   next: WorkoutSuggestion,
   ctx: CoachContext,
+  easedBecause?: string,
 ): Record<string, unknown> {
   return checkDocument(
     sessionCheckFacts(next),
-    facts({ explanation: [next.rationale.replace(/~\d+%/g, ' ')] }),
+    facts({ explanation: [next.rationale.replace(/~\d+%/g, ' '), easedBecause] }),
     contextCheckFacts(ctx),
   );
 }

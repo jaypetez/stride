@@ -123,6 +123,18 @@ describe('nextCommand', () => {
     expect(out.workout.type).toBe('rest');
   });
 
+  it('#1194: an illness in --note limits the suggested run as it limits the plan', async () => {
+    await nextCommand({ demo: true, json: true, note: 'feverish since last night' });
+    const systemic = lastJson();
+    expect(systemic.workout.type).toBe('rest');
+    expect(systemic.planToday).toMatchObject({ illness: 'systemic', today: [{ type: 'rest' }] });
+    await nextCommand({ demo: true, json: true, note: 'I have a cold' });
+    const cold = lastJson();
+    expect(cold.workout.type).toBe('easy');
+    expect(cold.workout.targetDurationSec).toBeLessThanOrEqual(45 * 60);
+    expect(cold.planToday).toMatchObject({ illness: 'above_neck', today: [{ type: 'easy' }] });
+  });
+
   it('includes readiness, and an elevated --rhr downgrades the demo workout without saving', async () => {
     await nextCommand({ demo: true, json: true });
     expect(lastJson().readiness).toMatchObject({ insufficientData: false });
