@@ -22,6 +22,9 @@ class ShoesGoldenTest {
                 },
                 "changeDefaultShoe" runs { c ->
                     encode(Shoes.changeDefault(c.arg<List<ShoeDefault>>("defaults"), c.arg("shoeId"), c.arg("nowSec"), c.arg("daySec")))
+                },
+                "deleteDefaultShoe" runs { c ->
+                    encode(Shoes.deleteDefault(c.arg<List<ShoeDefault>>("defaults"), c.arg("shoeId"), c.arg("nowSec")))
                 }
             )
         )

@@ -69,9 +69,13 @@ data class ShoeEntry(
 class ShoeUndo internal constructor(
     internal val db: StrideDatabase,
     internal val shoe: ShoeEntity,
+    /** It was deleted, not retired. */
+    internal val deleted: Boolean,
     internal val picks: List<RunShoeEntity>,
-    internal val defaultsBefore: List<ShoeDefaultEntity>,
-    internal val defaultsAfter: List<ShoeDefaultEntity>
+    /** Its times as the default. */
+    internal val periods: List<ShoeDefaultEntity>,
+    /** The change that ended the last of them; null when it was not the default. */
+    internal val endedAt: Long?
 ) {
     val name: String get() = shoe.name
 }
@@ -148,7 +152,7 @@ class ShoeRepository @Inject constructor(
         val before = dao.defaults()
         dao.upsertShoe(shoe.copy(retiredAt = clock.now().toString()))
         if (dao.currentDefault() == id) dao.changeDefault(null)
-        ShoeUndo(this, shoe, emptyList(), before, dao.defaults())
+        ShoeUndo(this, shoe, deleted = false, emptyList(), before.of(id), dao.defaults().newSince(before))
     }
 
     /** Puts a retired shoe back in use. It is not the default by itself. */
@@ -164,18 +168,34 @@ class ShoeRepository @Inject constructor(
         val picks = dao.picks().filter { it.shoeId == id }
         dao.deleteShoe(id)
         dao.upsertPicks(picks.map { it.copy(shoeId = null) })
-        dao.upsertDefaults(before.filter { it.shoeId == id }.map { it.copy(shoeId = null) })
-        ShoeUndo(this, shoe, picks, before, dao.defaults())
+        dao.storeDefaults(Shoes.deleteDefault(before.map { it.toEngine() }, id, clock.now().epochSecond))
+        ShoeUndo(this, shoe, deleted = true, picks, before.of(id), dao.defaults().newSince(before))
     }
 
-    /** Takes back [undo]. A run or a default that was changed again since then keeps the newer choice. */
+    /**
+     * Takes back [undo]: the shoe, the runs picked for it and its times as the default. What the runner chose since then
+     * stays, one run and one change of the default at a time.
+     */
     suspend fun undo(undo: ShoeUndo) = write { dao ->
         // The demo was entered or left since: its shoes are not these.
         if (this !== undo.db) return@write
-        dao.upsertShoe(undo.shoe)
+        val id = undo.shoe.id
+        if (undo.deleted) {
+            dao.upsertShoe(undo.shoe)
+        } else {
+            // Retired and then deleted: that is for the other undo.
+            dao.upsertShoe((dao.shoe(id) ?: return@write).copy(retiredAt = undo.shoe.retiredAt))
+        }
         val stillNone = dao.picks().filter { it.shoeId == null }.map { it.activityId }.toSet()
         dao.upsertPicks(undo.picks.filter { it.activityId in stillNone })
-        if (dao.defaults() == undo.defaultsAfter) dao.replaceDefaults(undo.defaultsBefore)
+        val now = dao.defaults()
+        val last = now.lastOrNull()
+        // While nothing came after the change that ended it, that one goes too, and the shoe is the default again.
+        val kept = if (last?.fromEpochSec == undo.endedAt && last?.shoeId == null) now.dropLast(1) else now
+        val periods = undo.periods.map { it.fromEpochSec }.toSet()
+        dao.storeDefaults(
+            kept.map { if (it.shoeId == null && it.fromEpochSec in periods) it.copy(shoeId = id) else it }.map { it.toEngine() }
+        )
     }
 
     /** Says which shoe [activityId] was done in; null is none of them. */
@@ -200,7 +220,7 @@ class ShoeRepository @Inject constructor(
     private suspend fun ShoeDao.changeDefault(shoeId: String?) {
         val day = clock.today().atStartOfDay(clock.zone()).toEpochSecond()
         val changed = Shoes.changeDefault(defaults().map { it.toEngine() }, shoeId, clock.now().epochSecond, day)
-        replaceDefaults(changed.map { ShoeDefaultEntity(it.fromSec, it.shoeId) })
+        storeDefaults(changed)
     }
 
     private suspend fun <T> write(block: suspend StrideDatabase.(ShoeDao) -> T): T = withContext(dispatcher) {
@@ -211,6 +231,16 @@ class ShoeRepository @Inject constructor(
     private companion object {
         const val MAX_NAME_LENGTH = 60
     }
+}
+
+private suspend fun ShoeDao.storeDefaults(defaults: List<ShoeDefault>) =
+    replaceDefaults(defaults.map { ShoeDefaultEntity(it.fromSec, it.shoeId) })
+
+private fun List<ShoeDefaultEntity>.of(shoeId: String) = filter { it.shoeId == shoeId }
+
+private fun List<ShoeDefaultEntity>.newSince(before: List<ShoeDefaultEntity>): Long? {
+    val old = before.map { it.fromEpochSec }.toSet()
+    return firstOrNull { it.fromEpochSec !in old }?.fromEpochSec
 }
 
 private fun ShoeDefaultEntity.toEngine() = ShoeDefault(fromEpochSec, shoeId)

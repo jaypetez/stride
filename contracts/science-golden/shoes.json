@@ -1282,14 +1282,88 @@
       },
       "name": "none when there was none",
       "output": []
+    },
+    {
+      "fn": "deleteDefaultShoe",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796886000,
+        "shoeId": "a"
+      },
+      "name": "the default deleted: its time ends now",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": null},
+        {"fromSec": 1796886000, "shoeId": null}
+      ]
+    },
+    {
+      "fn": "deleteDefaultShoe",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796886000,
+        "shoeId": "c"
+      },
+      "name": "another one deleted: only its own time goes",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": null},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": "a"}
+      ]
+    },
+    {
+      "fn": "deleteDefaultShoe",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796856000,
+        "shoeId": "b"
+      },
+      "name": "one that never was the default",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": "a"}
+      ]
+    },
+    {
+      "fn": "deleteDefaultShoe",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1795128000,
+        "shoeId": "a"
+      },
+      "name": "one deleted in the second it became the default",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": null}
+      ]
     }
   ],
   "meta": {
-    "caseCount": 17,
+    "caseCount": 21,
     "description": "Shoe mileage without Strava: which shoe each run was done in, the totals, the retire-soon status and what a new default changes.",
     "formatVersion": 1,
     "functions": {
       "changeDefaultShoe": "packages/core/src/shoes/index.ts",
+      "deleteDefaultShoe": "packages/core/src/shoes/index.ts",
       "shoesReport": "packages/core/src/shoes/index.ts"
     },
     "generator": "scripts/science-golden.mts",

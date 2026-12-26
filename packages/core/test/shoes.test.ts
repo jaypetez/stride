@@ -8,6 +8,7 @@ import {
   applyStravaShoes,
   changeDefaultShoe,
   countShoeRuns,
+  deleteDefaultShoe,
   demoShoes,
   forgetShoe,
   parseStravaShoes,
@@ -157,6 +158,24 @@ describe('shoes kept by hand (RVP-082)', () => {
       fromSec: now,
       shoeId: 'b',
     });
+  });
+
+  it('the next default does not take the runs of a deleted one', () => {
+    const now = T0 + 2 * DAY_SEC + 3600;
+    const left = deleteDefaultShoe([{ fromSec: T0, shoeId: 'a' }], 'a', now);
+    expect(left).toEqual([
+      { fromSec: T0, shoeId: null },
+      { fromSec: now, shoeId: null },
+    ]);
+    // r3 was done earlier the same day.
+    const next = changeDefaultShoe(left, 'b', now + 60, T0 + 2 * DAY_SEC);
+    expect(km(countShoeRuns([shoe('b')], runs, [], next))).toEqual([0]);
+    // Another shoe than the default: only its own time goes.
+    const two = [
+      { fromSec: T0, shoeId: 'a' },
+      { fromSec: T0 + DAY_SEC, shoeId: 'b' },
+    ];
+    expect(deleteDefaultShoe(two, 'a', now)).toEqual([{ fromSec: T0, shoeId: null }, two[1]]);
   });
 
   it('the runs of a deleted shoe go to no other shoe', () => {

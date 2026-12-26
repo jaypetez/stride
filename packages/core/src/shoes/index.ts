@@ -332,6 +332,20 @@ export function changeDefaultShoe(
   return [...past.filter((d) => d.fromSec < fromSec), { fromSec, shoeId }];
 }
 
+/**
+ * The changes without a deleted shoe. When it is the default, its time as that ends at `nowSec`, so the
+ * next default does not take the runs done in it today; the time it had is then in no shoe.
+ */
+export function deleteDefaultShoe(
+  defaults: ShoeDefault[],
+  shoeId: string,
+  nowSec: number,
+): ShoeDefault[] {
+  const isDefault = defaultShoeAt(defaults, nowSec) === shoeId;
+  const ended = isDefault ? changeDefaultShoe(defaults, null, nowSec, nowSec) : defaults;
+  return forgetShoe(ended, shoeId);
+}
+
 /** A deleted shoe: its runs are in no shoe, and never move to another one by themselves. */
 export function forgetShoe<T extends { shoeId: string | null }>(entries: T[], shoeId: string): T[] {
   return entries.map((e) => (e.shoeId === shoeId ? { ...e, shoeId: null } : e));

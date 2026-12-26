@@ -423,6 +423,7 @@ import {
 import {
   changeDefaultShoe,
   countShoeRuns,
+  deleteDefaultShoe,
   forgetShoe,
   type ShoeDefault,
   type ShoePick,
@@ -10837,12 +10838,23 @@ function shoesFile(): GoldenFile {
       changeDefaultShoe(i.defaults, i.shoeId, i.nowSec, i.daySec),
     );
   }
+  const deletions: Array<[string, ShoeDefault[], string, number]> = [
+    ['the default deleted: its time ends now', defaults, 'a', day(40) + 30_000],
+    ['another one deleted: only its own time goes', defaults, 'c', day(40) + 30_000],
+    ['one that never was the default', defaults, 'b', day(40)],
+    ['one deleted in the second it became the default', defaults, 'a', day(20)],
+  ];
+  for (const [name, before, shoeId, nowSec] of deletions) {
+    run(cases, name, 'deleteDefaultShoe', { defaults: before, shoeId, nowSec }, (i) =>
+      deleteDefaultShoe(i.defaults, i.shoeId, i.nowSec),
+    );
+  }
   const src = 'packages/core/src/shoes/index.ts';
   return {
     file: 'shoes.json',
     description:
       'Shoe mileage without Strava: which shoe each run was done in, the totals, the retire-soon status and what a new default changes.',
-    functions: { shoesReport: src, changeDefaultShoe: src },
+    functions: { shoesReport: src, changeDefaultShoe: src, deleteDefaultShoe: src },
     notes: [
       'shoesReport: countShoeRuns, then the rows of shoesReport without distanceSource and stravaDistanceKm.',
     ],

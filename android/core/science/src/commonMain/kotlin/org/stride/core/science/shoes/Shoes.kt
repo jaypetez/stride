@@ -145,6 +145,15 @@ object Shoes {
         return past.filter { it.fromSec < from } + ShoeDefault(from, shoeId)
     }
 
+    /**
+     * The changes without a deleted shoe. When it is the default, its time as that ends at [nowSec], so the next default
+     * does not take the runs done in it today; the time it had is then in no shoe.
+     */
+    fun deleteDefault(defaults: List<ShoeDefault>, shoeId: String, nowSec: Long): List<ShoeDefault> {
+        val ended = if (defaultAt(defaults, nowSec) == shoeId) changeDefault(defaults, null, nowSec, nowSec) else defaults
+        return ended.map { if (it.shoeId == shoeId) it.copy(shoeId = null) else it }
+    }
+
     private fun mileage(shoe: Shoe, runsKm: List<Double>): ShoeMileage {
         val ledger = runsKm.sum()
         val distance = shoe.startKm + ledger
