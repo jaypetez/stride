@@ -706,7 +706,7 @@ describe("numbers in Claude's text (#1144)", () => {
         days: w.days
           .filter((d) => d.sessions[0]?.type === 'long')
           .map((d) => ({
-            dayOfWeek: d.day,
+            dayOfWeek: isoWeekday(d.date as string),
             workoutType: 'long' as const,
             emphasis: 'e',
             rationale: rationale(w, d.sessions[0]),
