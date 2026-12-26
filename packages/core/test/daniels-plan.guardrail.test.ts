@@ -243,6 +243,43 @@ describe("guardrail: a race on any weekday, around the athlete's days (#1162, #1
     }
   });
 
+  it('days off never make the runs before the race longer, or the week harder', {
+    timeout: 60_000,
+  }, () => {
+    const OFF = [[2], [2, 5], [1, 2], [3, 4, 5], [1, 2, 3], [1, 2, 5], [3, 4, 6], [2, 4, 5, 6]];
+    for (const distance of ['5k', '10k', 'half', 'marathon'] as const) {
+      for (const km of [40, 90]) {
+        for (let extra = 0; extra < 7; extra++) {
+          for (const unavailableDays of OFF) {
+            const date = addDays(START, 6 * 7 - 1 + extra);
+            const { plan, validation } = buildDanielsPlan({
+              goal: { distance, date },
+              vdot: 50,
+              recentWeeklyKm: km,
+              startDate: START,
+              weeks: 6,
+              asOf: `${START}T00:00:00Z`,
+              planId: 'eve',
+              preferences: { runDaysPerWeek: 4, unavailableDays },
+            });
+            const name = JSON.stringify({ distance, km, date, unavailableDays });
+            expect(validation.valid, name).toBe(true);
+            const days = (plan.weeks.at(-1) as PlanWeek).days.map((d) => d.sessions[0]);
+            expect(
+              days.slice(0, 6).some((s) => s?.type === 'rest'),
+              name,
+            ).toBe(true);
+            // The run on the day before the race stays a short one.
+            expect((days[5]?.targetDurationSec ?? 0) / 60, name).toBeLessThanOrEqual(40);
+            // The quality session never follows the long run.
+            const long = days.findIndex((s) => s?.type === 'long');
+            if (long >= 0) expect(days[long + 1]?.type, name).not.toBe('threshold');
+          }
+        }
+      }
+    }
+  });
+
   it('a plan saved with its runs on the wrong weekdays is put right by a re-plan', () => {
     // As saved before the fix: plan days taken for weekdays, so nothing knew about Monday.
     const preferences = {

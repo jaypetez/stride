@@ -5932,6 +5932,16 @@ function taperFile(): GoldenFile {
       { distance: 'half', unavailableDays: [2, 3, 4] },
     ],
     [
+      'half, days 3-5 unavailable: no Q the day after the long run',
+      { weeks: 10, distance: 'half', vdot: 50 },
+      { distance: 'half', unavailableDays: [3, 4, 5] },
+    ],
+    [
+      '5k, days 1, 2 and 5 unavailable: the runs left grow only to the taper floor',
+      { weeks: 8, distance: '5k', vdot: 50 },
+      { distance: '5k', unavailableDays: [1, 2, 5] },
+    ],
+    [
       'marathon, four days unavailable: one easy run stays on such a day',
       { weeks: 12, distance: 'marathon', vdot: 50 },
       { distance: 'marathon', unavailableDays: [1, 2, 3, 4] },

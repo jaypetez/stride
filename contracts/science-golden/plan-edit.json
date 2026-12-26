@@ -4322,19 +4322,31 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (30 min), 5.4 km",
+            "after": "Easy run (11 min), 2.0 km",
+            "before": "Rest",
+            "date": "2026-05-19",
+            "reason": "Rebuilt for your change."
+          },
+          {
+            "after": "Race-week Q: 3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E, 8.8 km",
+            "before": "Race-week Q: 3 × 1 mile T w/2 min, 10.8 km",
+            "date": "2026-05-20",
+            "reason": "Rebuilt for your change."
+          },
+          {
+            "after": "Easy run (21 min), 3.8 km",
             "before": "Easy run (24 min), 4.3 km",
             "date": "2026-05-21",
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (23 min), 4.1 km",
+            "after": "Easy run (16 min), 2.9 km",
             "before": "Easy run (18 min), 3.3 km",
             "date": "2026-05-22",
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (15 min), 2.7 km",
+            "after": "Easy run (11 min), 1.9 km",
             "before": "Easy run (12 min), 2.2 km",
             "date": "2026-05-23",
             "reason": "Rebuilt for your change."
@@ -4545,15 +4557,15 @@
               "phase": "taper",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "rest", null, null, 0, 0],
-                [3, "threshold", null, 10798, 3111, 67],
-                [4, "easy", null, 5431, 1814, 23],
-                [5, "easy", null, 4075, 1361, 17],
-                [6, "easy", null, 2716, 907, 12],
+                [2, "easy", null, 1976, 660, 8],
+                [3, "threshold", null, 8808, 2581, 56],
+                [4, "easy", null, 3823, 1277, 16],
+                [5, "easy", null, 2865, 957, 12],
+                [6, "easy", null, 1886, 630, 8],
                 [7, "race", null, 10000, 2400, 67]
               ],
-              "targetDistanceKm": 33,
-              "targetTss": 186,
+              "targetDistanceKm": 29.4,
+              "targetTss": 167,
               "weekNumber": 12
             }
           ]
@@ -4570,7 +4582,7 @@
           {"afterKm": 55.2, "beforeKm": 64.9, "weekNumber": 9},
           {"afterKm": 59.9, "beforeKm": 64.9, "weekNumber": 10},
           {"afterKm": 47, "beforeKm": 53.8, "weekNumber": 11},
-          {"afterKm": 33, "beforeKm": 36, "weekNumber": 12}
+          {"afterKm": 29.4, "beforeKm": 36, "weekNumber": 12}
         ]
       }
     },

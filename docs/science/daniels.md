@@ -398,6 +398,20 @@ most 90 min in each of the last 4 weeks.
 - **5k and 10k:** 3 x 1 mile T with 2 min recovery 4 days out before a goal
   race (3 days out otherwise), then short E runs.
 
+**Race week and unavailable days.** The days you cannot run are off
+([`raceWeekAround`](../../packages/core/src/coach/taper.ts)). A quality session
+on one of them moves to the nearest free day 3-5 days out, never to the day
+after the half's long run; without such a day it is left out. The other runs do
+not make up for it: each easy run stays at its size in the full race week, and
+the week shrinks. Only when it, or the whole taper on average, would fall more
+than 68% below normal do free rest days take a short run too, and then do the
+easy runs grow; the one the day before the race never past 30 min.
+
+There is one exception to "unavailable means rest". Race week needs three runs
+besides the race, because no run may be over 45% of a week. With too few free
+days, one easy run stays on a day you marked unavailable (two when the week
+would still be too light). The week's text says so, and that you can skip it.
+
 **Race-week distance.** A week's planned distance counts the race: the race is
 a session you run that week, and Daniels logs race-day running in the week's
 total. One function,
@@ -967,7 +981,10 @@ that its value matches the code.
 | `TAPER_MIN_RUN_MIN` | 10 min | taper.ts | A shortened taper run never goes below this |
 | `RACE_WEEK_Q_MAX_SHARE` | 50% | taper.ts | Race-week quality session's most of the week |
 | `RACE_WEEK_Q_MIN_EASY_FRACTION` | 25% | taper.ts | Its warm-up and cool-down shrink no further |
-| `RACE_WEEK_MIN_RUNS` | 3 runs | taper.ts | Runs kept in race week besides the race |
+| `RACE_WEEK_MIN_RUNS` | 3 runs | taper.ts | Runs kept in race week besides the race, on an unavailable day if need be |
+| `RACE_WEEK_MAX_CUT` | 68% | taper.ts | A race week with unavailable days shrinks no further than this cut |
+| `RACE_EVE_RUN_MAX_MIN` | 30 min | taper.ts | The easy run the day before the race grows no further in such a week (ch. 16's 20-30 min) |
+| `RACE_EVE_RUN_MIN` | 25 min | taper.ts | An easy run the day before the race where the full race week has none (ch. 16's 20-30 min) |
 | `RACE_WEEK_Q_WARMUP_MI` | 2 mi | taper.ts | Race-week Q warm-up below the marathon (borrowed from ch. 16) |
 | `RACE_WEEK_Q_COOLDOWN_MI` | 1 mi | taper.ts | Race-week Q cool-down below the marathon |
 | `TAPER_CLASS_MAX_M` | 7.5 km, 15 km, 30 km | taper.ts | Custom distances classed as 5k, 10k, half |
