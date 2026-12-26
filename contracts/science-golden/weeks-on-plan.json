@@ -3426,6 +3426,7 @@
         "waiting": false,
         "weeks": [
           {"state": "kept", "weekStart": "2026-06-01"},
+          {"state": "not_counted", "weekStart": "2026-06-08"},
           {"state": "kept", "weekStart": "2026-06-15"}
         ]
       }
@@ -5239,7 +5240,15 @@
         "waiting": false,
         "weeks": [
           {"state": "not_kept", "weekStart": "2026-06-01"},
-          {"state": "kept", "weekStart": "2026-06-08"}
+          {"state": "kept", "weekStart": "2026-06-08"},
+          {"state": "not_counted", "weekStart": "2026-06-15"},
+          {"state": "not_counted", "weekStart": "2026-06-22"},
+          {"state": "not_counted", "weekStart": "2026-06-29"},
+          {"state": "not_counted", "weekStart": "2026-07-06"},
+          {"state": "not_counted", "weekStart": "2026-07-13"},
+          {"state": "not_counted", "weekStart": "2026-07-20"},
+          {"state": "not_counted", "weekStart": "2026-07-27"},
+          {"state": "not_counted", "weekStart": "2026-08-03"}
         ]
       }
     },
@@ -8463,8 +8472,11 @@
           {"state": "not_kept", "weekStart": "2026-06-08"},
           {"state": "kept", "weekStart": "2026-06-15"},
           {"state": "not_kept", "weekStart": "2026-06-22"},
+          {"state": "not_counted", "weekStart": "2026-06-29"},
           {"state": "not_kept", "weekStart": "2026-07-06"},
+          {"state": "not_counted", "weekStart": "2026-07-13"},
           {"state": "not_kept", "weekStart": "2026-07-20"},
+          {"state": "not_counted", "weekStart": "2026-07-27"},
           {"state": "not_kept", "weekStart": "2026-08-03"}
         ]
       }
@@ -15450,7 +15462,7 @@
       "weeksOnPlan": "packages/core/src/coach/weeks-on-plan.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.", "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has no days unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.", "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored."],
+    "notes": ["A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.", "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has the record of its first day only, unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.", "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

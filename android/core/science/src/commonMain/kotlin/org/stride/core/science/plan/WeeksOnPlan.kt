@@ -194,7 +194,9 @@ private fun WeeksOnPlanInput.withoutEasedWeeks(
     isHeld: (String) -> Boolean
 ): List<PlanDayRecord> {
     val weeksBack = done.mapTo(mutableSetOf()) { weekStartOf(it.date) }
-    val eased = comebacks(plan, done).flatMap { c -> c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack } }.toSet()
+    val eased = comebacks(plan, done).flatMap { c ->
+        c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack }
+    }.toSet()
     return days.groupBy { weekStartOf(it.date) }.flatMap { (week, inWeek) ->
         val judged = inWeek.sumOf { it.missed + it.open } >= WEEK_BREAKING_MISSES || inWeek.any { isHeld(it.date) }
         if (week in eased && !judged) inWeek.take(1) else inWeek
