@@ -31,6 +31,7 @@ import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.datedIn
 
 /** One stored activity's load (`activity_metrics.load`). */
@@ -125,7 +126,10 @@ data class TodayPlan(
     val alreadyRun: Boolean = false,
     /** The race is today and a check-in holds it: it is not in [sessions], and every surface says [NO_RACE_FOR_NOW]. */
     val raceHeld: Boolean = false
-)
+) {
+    /** What was run when [alreadyRun], in plain words: a session's own title can be its steps. Null otherwise. */
+    val ranText: String? get() = todaySessions.takeIf { alreadyRun }?.joinToString(" + ") { PlanModels.titleOf(it) }
+}
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
 data class TodayData(

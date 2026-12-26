@@ -127,7 +127,7 @@ object TodayWidgets {
 
             else -> emptyList()
         }
-        val ran = plan?.sessions?.joinToString(" + ")?.takeIf { kind == TodayWidgetKind.DONE }
+        val ran = plan?.ranText?.takeIf { kind == TodayWidgetKind.DONE }
         val planned = plan?.planned.orEmpty().takeIf { ran == null }.orEmpty()
         val noRace = NO_RACE_FOR_NOW.takeIf { plan?.raceHeld == true }
         return TodayWidget(

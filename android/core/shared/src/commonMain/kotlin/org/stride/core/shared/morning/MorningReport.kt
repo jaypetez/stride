@@ -40,19 +40,19 @@ fun morningReport(data: TodayData, wellness: List<DailyWellness>, imperial: Bool
     val lastNight = wellness.firstOrNull { it.date == data.today && (it.sleepSec ?: 0) > 0 }
     // A plan that has not started, or is over, says nothing about today.
     val covered = data.copy(plan = data.plan?.takeIf { it.scheduled })
-    return morningReport(todayScreen(covered, imperial), lastNight?.sleepSec, data.recovery?.level)
+    return morningReport(todayScreen(covered, imperial), lastNight?.sleepSec, data.recovery?.level, covered.plan?.ranText)
 }
 
 /** The morning report for a Today session: its date, its wellness rows and its screen in the user's units. */
 fun TodaySession.morningReport(imperial: Boolean): MorningReport = morningReport(data, wellness, imperial)
 
-private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: ReadinessLevel?): MorningReport {
+private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: ReadinessLevel?, ran: String?): MorningReport {
     val readiness = screen.readiness?.takeIf { it.level != ReadinessLevel.UNKNOWN.name }
     val title = readiness?.let { "Readiness ${it.score} · ${levelWord(it.level)}" }
         ?: recovery?.takeIf { it != ReadinessLevel.UNKNOWN }?.let { "Readiness · ${levelWord(it.name)}" }
         ?: GENERIC_TITLE
     val sleep = sleepSec?.let { "${TodayFormat.durationShort(it.toDouble())} sleep." } ?: "Last night's sleep isn't in yet."
-    val session = todaySentence(screen)
+    val session = todaySentence(screen, ran)
     return MorningReport(
         date = screen.today,
         sleepArrived = sleepSec != null,
@@ -63,14 +63,17 @@ private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: Re
     )
 }
 
-/** What today holds: the plan's session after the adaptation rules, else the suggested workout; null with neither. */
-private fun todaySentence(screen: TodayScreenModel): String? {
+/**
+ * What today holds: what was run before a check-in held it ([ran]), else the plan's session after the adaptation rules,
+ * else the suggested workout; null with none of them.
+ */
+private fun todaySentence(screen: TodayScreenModel, ran: String?): String? {
     val plan = screen.plan
     val workout = screen.nextWorkout
     val said = when {
         plan != null && plan.halted -> "Coaching is paused today. Open Stride to see why."
         plan != null && plan.sessions.isEmpty() -> "Today: rest day."
-        plan != null && plan.alreadyRun -> "Already run today: ${plan.sessions.joinToString(" + ")}."
+        ran != null -> "Already run today: $ran."
         plan != null -> "Today: ${plan.sessions.joinToString(" + ")}."
         workout == null -> null
         workout.typeName == REST_TYPE_NAME -> "Today: rest day."

@@ -16,6 +16,7 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.SyncRecomputeGolden
 import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.shared.widget.widget
@@ -94,7 +95,9 @@ class TodayCheckInTest {
     @Test
     fun aRunBeforeTheCheckInIsNobodysNextRun() {
         val before = session(null)
-        val titles = assertNotNull(before.screen(imperial = false).plan).sessions.joinToString(" + ")
+        val titles = assertNotNull(before.data.plan).todaySessions.joinToString(" + ") { PlanModels.titleOf(it) }
+        // The plan's own title is the steps, "7-8 × 2 min H w/1 min jg".
+        assertTrue(titles.isNotEmpty() && "min" !in titles, titles)
         assertEquals(TodayWidgetKind.SESSION.wire, before.widget(imperial = false).kind)
         assertEquals(true, before.morningReport(imperial = false).planSession)
         for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
