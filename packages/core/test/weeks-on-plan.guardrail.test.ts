@@ -128,17 +128,25 @@ describe('weeksOnPlan', () => {
 
 describe('what never breaks a week', () => {
   it('a day held for illness or pain, a stopped day or a session turned into rest', () => {
-    const restedDates = eachDay('2026-06-09', '2026-06-14');
-    const out = Object.fromEntries(restedDates.map((d) => [d, 'missed' as const]));
+    const excusedDates = eachDay('2026-06-09', '2026-06-14');
+    const out = Object.fromEntries(excusedDates.map((d) => [d, 'missed' as const]));
     expect(weeks(MONDAY_4, out)?.current).toBe(1);
-    expect(weeks(MONDAY_4, out, { restedDates })?.current).toBe(3);
+    expect(weeks(MONDAY_4, out, { excusedDates })?.current).toBe(3);
   });
 
-  it('an eased day, once there is a run on it', () => {
-    const easedDates = ['2026-06-09', '2026-06-10'];
-    expect(weeks(MONDAY_4, TWO_MISSED, { easedDates, runDates: easedDates })?.current).toBe(3);
-    // The plan still asked for a short run: without one it is a session left out.
-    expect(weeks(MONDAY_4, TWO_MISSED, { easedDates })?.current).toBe(1);
+  it('an eased day, run or not, skipped or not', () => {
+    const excusedDates = ['2026-06-09', '2026-06-10'];
+    const skipped = { '2026-06-09': 'skipped', '2026-06-10': 'skipped' } as const;
+    expect(weeks(MONDAY_4, skipped)?.current).toBe(1);
+    expect(weeks(MONDAY_4, skipped, { excusedDates })?.current).toBe(3);
+    expect(weeks(MONDAY_4, TWO_MISSED, { excusedDates, runDates: excusedDates })?.current).toBe(3);
+  });
+
+  it('days from before anyone noted what was eased: they are unknown, and good weeks still count', () => {
+    const w = weeks(MONDAY_4, TWO_MISSED, { easingKnownFrom: '2026-06-15' });
+    expect(w).toMatchObject({ current: 2, total: 2, waiting: false });
+    expect(w?.weeks[1]?.state).toBe('not_counted');
+    expect(weeks(MONDAY_4, TWO_MISSED, { easingKnownFrom: '2026-06-09' })?.current).toBe(1);
   });
 
   it('time off and pain stages saved in the plan', () => {
@@ -165,9 +173,9 @@ describe('doing more than the plan', () => {
   });
 
   it('is not rewarded on a held day: resting and running give the same answer', () => {
-    const restedDates = ['2026-06-09', '2026-06-10'];
-    const rested = weeks(MONDAY_4, TWO_MISSED, { restedDates });
-    expect(weeks(MONDAY_4, {}, { restedDates, runDates: restedDates })).toEqual(rested);
+    const excusedDates = ['2026-06-09', '2026-06-10'];
+    const rested = weeks(MONDAY_4, TWO_MISSED, { excusedDates });
+    expect(weeks(MONDAY_4, {}, { excusedDates, runDates: excusedDates })).toEqual(rested);
   });
 });
 
@@ -256,6 +264,17 @@ describe('a plan that was changed, replaced or deleted', () => {
     expect(weeks('2026-06-24', {}, later)).toMatchObject({ current: 2, waiting: false });
     expect(weeks('2026-06-24', {}, { ...later, runDates })?.current).toBe(3);
     expect(weeks('2026-06-24', {}, { ...now, syncedOn: '2026-06-15' })?.waiting).toBe(true);
+  });
+
+  it('leaves a week that was judged before as it was, once its days are gone', () => {
+    const settled = [{ weekStart: '2026-06-08', state: 'kept' as const }];
+    expect(weeks(MONDAY_4, TWO_MISSED)?.current).toBe(1);
+    expect(weeks(MONDAY_4, TWO_MISSED, { settled })).toMatchObject({ current: 3, total: 3 });
+    const old = { plan: plan(6, { id: 'next', startDate: MONDAY_4 }), settled };
+    expect(weeks('2026-06-29', {}, old)?.weeks.map((w) => w.weekStart)).toEqual([
+      '2026-06-08',
+      MONDAY_4,
+    ]);
   });
 
   it('ignores progress of another plan', () => {

@@ -85,8 +85,7 @@ class DataExporter @Inject constructor(
             runFeels = db.runFeelDao().all().map { it.toModel() },
             strength = exportStrength(db),
             racePlans = db.racePlanDao().all().map { it.toInputs() },
-            coachChat = coachChats.flatMap { it.turns(holder.isDemo) },
-            planDays = plans.dayLog.first().days
+            coachChat = coachChats.flatMap { it.turns(holder.isDemo) }
         )
     }
 

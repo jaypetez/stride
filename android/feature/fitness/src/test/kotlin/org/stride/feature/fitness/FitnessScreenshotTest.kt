@@ -2,6 +2,11 @@ package org.stride.feature.fitness
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
 import java.time.LocalDate
@@ -238,6 +243,23 @@ class FitnessScreenshotTest {
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
     fun metricStreakRtl() = detail("streak", weeksState(ON_PLAN), ScreenshotVariant.RTL)
+
+    /** The 26-week calendar at 200% in both directions: a month's name that would touch the one before it is left out. */
+    @Test
+    fun calendarFont200() = largeCalendar(LayoutDirection.Ltr, "font200")
+
+    @Test
+    fun calendarFont200Rtl() = largeCalendar(LayoutDirection.Rtl, "font200_rtl")
+
+    private fun largeCalendar(direction: LayoutDirection, name: String) {
+        val heatmap = checkNotNull(demo().fitness.calendar)
+        snap("calendar_$name", ScreenshotVariant.DEFAULT) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides Density(density.density, 2f)) {
+                CalendarCard(heatmap, ON_PLAN)
+            }
+        }
+    }
 
     /** Without a plan the page counts the weeks with a run, and asks for nothing. */
     @Test

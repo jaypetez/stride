@@ -363,7 +363,7 @@ export const METRIC_STATUS_WORDS: Readonly<Record<string, string>> = {
   'intensity.onTarget': 'Mostly easy',
   'intensity.tooHard': 'Too hard',
   'streak.active': 'Active',
-  'streak.atRisk': 'Run this week',
+  'streak.atRisk': 'In progress',
   'streak.none': 'No streak',
 };
 
@@ -512,7 +512,7 @@ export const METRIC_EXPLANATIONS: Readonly<Record<string, string>> = {
   'streak.active':
     '{weeks} weeks in a row with a run, this week included. Longest: {longestWeeks} weeks.',
   'streak.atRisk':
-    '{weeks} weeks in a row with a run. Run this week to keep it going. Longest: {longestWeeks} weeks.',
+    '{weeks} weeks in a row with a run. This week is in progress. Longest: {longestWeeks} weeks.',
   'streak.none': 'No run last week or this week yet. Longest streak: {longestWeeks} weeks.',
 };
 

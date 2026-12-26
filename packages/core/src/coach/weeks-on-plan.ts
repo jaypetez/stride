@@ -6,7 +6,7 @@
  *
  * - Rest days ask for nothing, so they are kept. A session done in part counts as done.
  * - Nothing is asked on a day held for illness or pain, a stopped day, time off, or in race week.
- * - On a day the plan was eased, any run is enough.
+ * - Nor on a day the plan was eased, for whatever reason: a session left out then is not a session left out.
  * - Only misses are counted. A run the plan did not ask for is not in the input at all, and more than asked is
  *   the same as asked, so doing more never helps.
  * - A week that is not over is never judged. A week still waiting for a sync, or one the plan covered for only a few
@@ -46,11 +46,11 @@ export interface PlanDaysInput {
   asOf: string;
   /** The day of the last sync: a session the matcher calls missed on or after it may still turn up. */
   syncedOn?: string | null;
-  /** Days that asked for nothing: held for illness or pain, stopped, or turned into rest. */
-  restedDates?: readonly string[];
-  /** Days whose session was made easier or shorter. */
-  easedDates?: readonly string[];
-  /** Days with a run. Only read for the eased days, and for the days of `earlier` that were still open. */
+  /** Days nothing can be left out on: held for illness or pain, stopped, or eased for any reason. */
+  excusedDates?: readonly string[];
+  /** Before this day nobody noted which days were eased: a session left out then is unknown, never missed. */
+  easingKnownFrom?: string | null;
+  /** Days with a run. Only read for the days of `earlier` that were still open. */
   runDates?: readonly string[];
 }
 
@@ -59,6 +59,8 @@ export interface WeeksOnPlanInput extends Omit<PlanDaysInput, 'plan'> {
   plan: TrainingPlan | null;
   /** Kept records of plans that were changed, replaced or deleted. */
   earlier?: readonly PlanDayRecord[];
+  /** Weeks judged before, whose days are not kept any more: they stay as they were. */
+  settled?: readonly PlanWeekOutcome[];
 }
 
 export type PlanWeekState =
@@ -95,13 +97,12 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
   const asOf = toDateKey(input.asOf);
   const made = toDateKey(plan.createdAt);
   const syncedOn = input.syncedOn ? toDateKey(input.syncedOn) : null;
-  const rested = new Set(input.restedDates);
-  const eased = new Set(input.easedDates);
-  const ran = new Set(input.runDates);
+  const excused = new Set(input.excusedDates);
+  const knownFrom = input.easingKnownFrom ? toDateKey(input.easingKnownFrom) : null;
   const race = plan.kind !== 'build' && plan.goal.date ? toDateKey(plan.goal.date) : null;
   const raceWeekStart = race ? addDays(race, -RACE_WEEK_DAYS) : null;
   const asksNothing = (date: string) =>
-    rested.has(date) ||
+    excused.has(date) ||
     (plan.holds ?? []).some((h) => date >= h.from && date <= h.to) ||
     (race !== null && raceWeekStart !== null && date >= raceWeekStart && date <= race);
 
@@ -124,8 +125,9 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
     if (!day || s.session.type === 'cross_training' || asksNothing(s.date)) continue;
     const status = statuses.get(s.key);
     if (status === 'completed' || status === 'partial') continue;
-    if (eased.has(s.date) && ran.has(s.date)) continue;
-    if (status === 'skipped' || (status === 'missed' && syncedOn !== null && s.date < syncedOn)) {
+    const unknown = knownFrom !== null && s.date < knownFrom;
+    const synced = syncedOn !== null && s.date < syncedOn;
+    if (!unknown && (status === 'skipped' || (status === 'missed' && synced))) {
       day.missed++;
     } else {
       day.open++;
@@ -161,18 +163,17 @@ function stateOf(days: readonly PlanDayRecord[], syncable: string | null): PlanW
   return waits ? 'waiting' : 'not_counted';
 }
 
-/** The weeks on plan as of `asOf`; null without a plan, or before there is anything to say. */
-export function weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan | null {
+/** The weeks that are over by `asOf` with a plan in them, oldest first; also without a plan now. */
+export function planWeekOutcomes(input: WeeksOnPlanInput): PlanWeekOutcome[] {
   const { plan } = input;
-  if (!plan) return null;
   const asOf = toDateKey(input.asOf);
   const thisWeek = weekStartOf(asOf);
-  const rested = new Set(input.restedDates);
+  const excused = new Set(input.excusedDates);
   const ran = new Set(input.runDates);
   // The matcher will not look at an earlier plan again: a run on a day it left open settles that day.
   const earlier = (input.earlier ?? []).map((d) => (ran.has(d.date) ? { ...d, open: 0 } : d));
-  const days = mergePlanDays(earlier, planDayRecords({ ...input, plan })).map((d) =>
-    rested.has(d.date) ? { ...d, missed: 0, open: 0 } : d,
+  const days = mergePlanDays(earlier, plan ? planDayRecords({ ...input, plan }) : []).map((d) =>
+    excused.has(d.date) ? { ...d, missed: 0, open: 0 } : d,
   );
   // An open day from before this is not waiting for a sync any more: nothing will tell.
   const syncable = input.syncedOn ? addDays(toDateKey(input.syncedOn), -MATCH_WINDOW_DAYS) : null;
@@ -182,7 +183,21 @@ export function weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan | null {
     const start = weekStartOf(day.date);
     if (start < thisWeek) byWeek.set(start, [...(byWeek.get(start) ?? []), day]);
   }
-  const weeks = [...byWeek].map(([weekStart, d]) => ({ weekStart, state: stateOf(d, syncable) }));
+  const weeks = new Map<string, PlanWeekState>(
+    [...byWeek].map(([weekStart, d]) => [weekStart, stateOf(d, syncable)]),
+  );
+  for (const w of input.settled ?? []) weeks.set(w.weekStart, w.state);
+  return [...weeks]
+    .map(([weekStart, state]) => ({ weekStart, state }))
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+}
+
+/** The weeks on plan as of `asOf`; null without a plan, or before there is anything to say. */
+export function weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan | null {
+  const { plan } = input;
+  if (!plan) return null;
+  const asOf = toDateKey(input.asOf);
+  const weeks = planWeekOutcomes(input);
 
   let current = 0;
   let total = 0;

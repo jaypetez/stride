@@ -178,8 +178,7 @@ internal data class MetricTileText(
 internal fun metricTileText(tile: MetricTile, units: UnitSystem, predictionDistanceM: Double?): MetricTileText = MetricTileText(
     name = metricName(tile.id, predictionDistanceM),
     value = tile.value?.let { metricValueText(tile.id, it, units) },
-    // The weeks with a run have no word: "Run this week" is a push to run (#1114).
-    status = if (tile.id == MetricId.STREAK) null else metricStatusWord(tile.id, tile.statusKey),
+    status = metricStatusWord(tile.id, tile.statusKey),
     change = metricChangeText(tile.id, tile.change, units),
     empty = tile.emptyReason?.let { METRIC_EMPTY_TEXT[it] }
 )

@@ -201,6 +201,19 @@ internal fun CalendarCard(
 private const val METRES_PER_KM = 1000.0
 private val MAX_CELL = 24.dp
 
+/** The least room between two month labels. */
+private val MONTH_GAP = 4.dp
+
+/** Which of [labels], in reading order (either direction), to draw: one that comes within [gap] of the last one drawn is left out. */
+internal fun labelsThatFit(labels: List<ClosedFloatingPointRange<Float>>, gap: Float): List<Int> {
+    val drawn = mutableListOf<Int>()
+    labels.forEachIndexed { i, label ->
+        val last = drawn.lastOrNull()?.let(labels::get)
+        if (last == null || label.start >= last.endInclusive + gap || label.endInclusive <= last.start - gap) drawn += i
+    }
+    return drawn
+}
+
 /** Where the cells of the grid sit, in pixels; mirrored in right-to-left layouts. */
 private class CalendarCells(val cell: Float, val gap: Float, val label: Float, val top: Float, val width: Float, val rtl: Boolean) {
     fun x(week: Int): Float {
@@ -273,11 +286,14 @@ private fun CalendarGrid(
         ) {
             val at = cells(this, size.width)
             val radius = CornerRadius(at.cell / 4)
-            heatmap.months.forEach { m ->
+            val names = heatmap.months.map { m ->
                 val name = LocalDate.parse("${m.month}-01").month.getDisplayName(TextStyle.SHORT, locale)
                 val layout = measurer.measure(name, labelStyle)
                 val left = if (rtl) at.x(m.weekIndex) + at.cell - layout.size.width else at.x(m.weekIndex)
-                drawText(layout, topLeft = Offset(left.coerceIn(0f, size.width - layout.size.width), 0f))
+                layout to left.coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
+            }
+            labelsThatFit(names.map { (layout, left) -> left..left + layout.size.width }, MONTH_GAP.toPx()).forEach { i ->
+                drawText(names[i].first, topLeft = Offset(names[i].second, 0f))
             }
             weekdays.forEach { (row, label) ->
                 val layout = measurer.measure(label, labelStyle)

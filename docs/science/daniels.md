@@ -774,8 +774,8 @@ the streak of running days, which rewarded never resting.
   stopped, during time off you put in the plan, or from seven days before the
   goal race through race day. Leaving those sessions out never ends the run of
   weeks, and running on such a day adds nothing.
-- **A day Stride made easier** counts with any run on it. When it became a rest
-  day, resting is enough.
+- **A day Stride made easier**, for whatever reason, asks for nothing either.
+  Run it or leave it out: it never ends the run of weeks.
 - **More is not better.** Extra runs, longer runs and runs on rest days change
   nothing. A run a day early or late can still be the planned session, as
   everywhere in Stride; it cannot stand in for a second one.
@@ -785,6 +785,9 @@ the streak of running days, which rewarded never resting.
 - **Plans that change.** Days that are over stay as they were when you edit,
   re-plan, undo, replace or delete a plan. If two versions of the plan disagree
   about a past day, the kinder one counts. Without a plan, nothing is shown.
+- **Days nobody noted.** Which days were held or eased is kept on the phone and
+  never exported or backed up. After an update or on a new phone a session left
+  out before that is unknown: the week is not judged.
 
 **Worked example.** Five weeks as planned, then a week with a cold: four
 sessions left out on held days. That week counts, so it is six weeks. The week

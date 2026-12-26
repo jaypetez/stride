@@ -73,8 +73,7 @@ internal fun metricPageState(
     metric = detail.id,
     range = detail.range,
     detail = detail,
-    // The shared words for the weeks with a run ask for a run "to keep it going"; Stride never does (#1114).
-    explanation = if (detail.id == MetricId.STREAK) null else metricExplanation(detail),
+    explanation = metricExplanation(detail),
     // With a plan the streak's page is about the plan, and the calendar card already says it.
     related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,

@@ -377,7 +377,7 @@ val METRIC_STATUS_WORDS: Map<String, String> = linkedMapOf(
     "intensity.onTarget" to "Mostly easy",
     "intensity.tooHard" to "Too hard",
     "streak.active" to "Active",
-    "streak.atRisk" to "Run this week",
+    "streak.atRisk" to "In progress",
     "streak.none" to "No streak"
 )
 
@@ -535,7 +535,7 @@ val METRIC_EXPLANATIONS: Map<String, String> = linkedMapOf(
     "streak.active" to
         "{weeks} weeks in a row with a run, this week included. Longest: {longestWeeks} weeks.",
     "streak.atRisk" to
-        "{weeks} weeks in a row with a run. Run this week to keep it going. Longest: {longestWeeks} weeks.",
+        "{weeks} weeks in a row with a run. This week is in progress. Longest: {longestWeeks} weeks.",
     "streak.none" to "No run last week or this week yet. Longest streak: {longestWeeks} weeks."
 )
 

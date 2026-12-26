@@ -1,5 +1,6 @@
 package org.stride.core.data
 
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -8,8 +9,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -19,16 +24,22 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.export.DataExporter
 import org.stride.core.data.plan.PlanDayLog
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.SavedPlanDays
+import org.stride.core.data.plan.planDaysDataStore
 import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanDayRecord
+import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
 import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.util.DateKeys
 
 /**
  * #1114: the weeks on plan over the real repositories. The rule is the engine's (weeks-on-plan.json); this is what the
@@ -136,15 +147,94 @@ class WeeksOnPlanTest {
         adaptation.checkIn(CheckInSymptom.CARDIAC)
         sync(plan, "2026-11-17", without = WEEK_TWO)
         assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
-        // Cleared again: the days stay excused, and what is kept does not say why.
         adaptation.confirmClearedByClinician()
-        assertEquals(2, weeks()?.current)
-        val stored = planStore.data.first().asMap().entries.first { it.key.name == "plan_days" }.value.toString()
-        assertFalse(Regex("ill|sick|pain|cardiac", RegexOption.IGNORE_CASE).containsMatchIn(stored), stored)
+        assertEquals(2, weeks()?.current, "the days stay excused")
+    }
+
+    /** Next to the plan, the excused days would tell of an illness or pain answer. */
+    @Test
+    fun theExcusedDaysAreInNoExportAndNotInThePlansFile() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-17", without = WEEK_TWO)
+        val exporter = DataExporter(holder, prefs, clock, plans, progress, UnconfinedTestDispatcher(scheduler))
+        val export = exporter.exportJson()
+        val stored = planStore.data.first()
+        plans.noteDays { it.copy(excused = it.excused + DateKeys.eachDay("2026-11-09", "2026-11-15")) }
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
+        assertEquals(export, exporter.exportJson(), "a held week and any other export the same")
+        assertEquals(stored, planStore.data.first())
+        val days = plans.dayLog.first()
+        makePlan()
+        assertTrue(plans.dayLog.first().days.size > days.days.size)
+        assertFalse("planDays" in exporter.exportJson())
+    }
+
+    /** ADR 0011: deleting the answers takes the days they held with them. The weeks stay as they were judged. */
+    @Test
+    fun deletingTheAnswersForgetsTheDaysAndKeepsTheWeeks() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-09")
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        sync(plan, "2026-11-17", without = WEEK_TWO)
+        plans.noteDays { it.copy(excused = it.excused + DateKeys.eachDay("2026-11-09", "2026-11-15")) }
+        assertTrue(adaptation.deleteAnswers())
+        assertTrue(plans.dayLog.first().excused.none { it < "2026-11-16" })
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states())
     }
 
     @Test
-    fun aDayIsRestedOrEasedAsTodayShowedIt() = test {
+    fun easedDaysAreForgottenAfterEightWeeks() = test {
+        val plan = firstPlan()
+        sync(plan, "2026-11-17", without = WEEK_TWO)
+        plans.noteDays { it.copy(excused = it.excused + DateKeys.eachDay("2026-11-09", "2026-11-15")) }
+        sync(plan, "2027-01-20", without = WEEK_TWO)
+        assertTrue(plans.dayLog.first().excused.none { it < "2026-11-25" }, plans.dayLog.first().toString())
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.KEPT), states().take(2))
+        plans.delete()
+        at("2027-04-01")
+        plans.forgetEasedDays()
+        val log = plans.dayLog.first()
+        assertTrue(log.days.isEmpty() && log.excused.isEmpty())
+        makePlan()
+        assertEquals(log.weeks.count { it.state == PlanWeekState.KEPT }, weeks()?.total)
+    }
+
+    @Test
+    fun daysFromBeforeTheLogWasKeptBreakNothing() = test {
+        val plan = firstPlan()
+        // As after an update or on a new phone: the plan is there, the log is not.
+        plans.noteDays { PlanDayLog() }
+        sync(plan, "2026-11-17", without = WEEK_TWO)
+        assertEquals(listOf(PlanWeekState.KEPT, PlanWeekState.NOT_COUNTED), states())
+        assertEquals(1, weeks()?.current)
+    }
+
+    @Test
+    fun theLogSurvivesARestartAndADamagedFile() = runTest(UnconfinedTestDispatcher()) {
+        val file = File(tmp.root, "days.preferences_pb")
+        val log = PlanDayLog(
+            days = listOf(PlanDayRecord("2026-11-02", 1, 0)),
+            excused = setOf("2026-11-03"),
+            weeks = listOf(PlanWeekOutcome("2026-10-26", PlanWeekState.KEPT)),
+            syncedOn = "2026-11-09",
+            since = "2026-10-20"
+        )
+        val first = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+        SavedPlanDays(planDaysDataStore(first) { file }).save(log)
+        first.coroutineContext.job.cancelAndJoin()
+        val second = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+        assertEquals(log, SavedPlanDays(planDaysDataStore(second) { file }).log.first())
+        second.coroutineContext.job.cancelAndJoin()
+        file.writeText("not a store")
+        val days = SavedPlanDays(planDaysDataStore(backgroundScope) { file })
+        assertEquals(PlanDayLog(), days.log.first())
+        days.save(log)
+        days.clear()
+        assertEquals(PlanDayLog(), days.log.first())
+    }
+
+    @Test
+    fun aDayIsExcusedOnceTodayShowedItEasedRestedOrStopped() = test {
         val plan = firstPlan()
         val day = planSessions(plan).first().date
         at(day)
@@ -152,9 +242,9 @@ class WeeksOnPlanTest {
         val asked = assertNotNull(view.planned)
         val none = PlanDayLog()
         assertEquals(none, none.noting(view.copy(today = asked), emptyList()))
-        assertEquals(none.copy(eased = setOf(day)), none.noting(view.copy(today = asked.map { it.copy(title = "Easy") }), emptyList()))
-        assertEquals(none.copy(rested = setOf(day)), none.noting(view.copy(today = emptyList()), emptyList()))
-        assertEquals(none.copy(rested = setOf(day)), none.noting(view.copy(today = null, halted = true), emptyList()))
+        assertEquals(none.copy(excused = setOf(day)), none.noting(view.copy(today = asked.map { it.copy(title = "Easy") }), emptyList()))
+        assertEquals(none.copy(excused = setOf(day)), none.noting(view.copy(today = emptyList()), emptyList()))
+        assertEquals(none.copy(excused = setOf(day)), none.noting(view.copy(today = null, halted = true), emptyList()))
     }
 
     @Test
@@ -174,6 +264,7 @@ class WeeksOnPlanTest {
         demo.exit()
         plans.wipe()
         assertTrue(planStore.data.first().asMap().isEmpty())
+        assertEquals(PlanDayLog(), plans.dayLog.first())
     }
 
     private companion object {

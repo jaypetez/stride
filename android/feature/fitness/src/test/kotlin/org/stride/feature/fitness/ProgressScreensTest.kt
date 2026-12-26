@@ -307,6 +307,16 @@ class ProgressScreensTest {
         assertTrue(metricPageState(detail, metrics, weeksOnPlan = weeks).related.none { it.id == MetricId.STREAK })
     }
 
+    /** At large text a month's name makes way for the one before it, left to right and right to left. */
+    @Test
+    fun monthLabelsNeverTouch() {
+        val labels = listOf(0f..30f, 32f..60f, 40f..70f, 74f..100f)
+        assertEquals(listOf(0, 2, 3), labelsThatFit(labels, gap = 4f))
+        val mirrored = labels.map { 100f - it.endInclusive..100f - it.start }
+        assertEquals(listOf(0, 2, 3), labelsThatFit(mirrored, gap = 4f))
+        assertEquals(emptyList(), labelsThatFit(emptyList(), gap = 4f))
+    }
+
     /** Dragging over the chart moves the headline to that day; the range switch lets it go. */
     @Test
     fun scrubbingTheChartMovesTheHeadline() {

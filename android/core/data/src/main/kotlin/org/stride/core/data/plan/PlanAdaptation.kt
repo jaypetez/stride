@@ -220,16 +220,7 @@ class PlanAdaptation @Inject constructor(
     override suspend fun afterSync() {
         forgetOldDays()
         adapt()
-        note { it.copy(syncedOn = clock.today().toString()) }
-    }
-
-    /** Keeps [change] for the weeks on plan (#1114). Best effort: the loop never fails because of it. */
-    private suspend fun note(change: (PlanDayLog) -> PlanDayLog) {
-        try {
-            plans.noteDays(change)
-        } catch (e: IOException) {
-            StrideLog.w(TAG, "the plan's day log could not be saved: ${e::class.simpleName}")
-        }
+        plans.noteDays { it.copy(syncedOn = clock.today().toString()) }
     }
 
     /** What [view] and the check-ins ask of today, and the days the check-ins held before it. */
@@ -238,13 +229,14 @@ class PlanAdaptation @Inject constructor(
         val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
         val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
         val held = hold.signals(since, view.date).map { it.date } + hurt + listOfNotNull(view.date.takeIf { hold.stopped })
-        note { it.noting(view, held) }
+        plans.noteDays { it.noting(view, held) }
     }
 
     /** The days of earlier check-ins are kept for eight weeks, whether or not the runner answers again or has a plan. Best effort. */
     private suspend fun forgetOldDays() {
         try {
             checkIns.forgetOldDays(clock.today().toString())
+            plans.forgetEasedDays()
         } catch (e: IOException) {
             StrideLog.w(TAG, "old check-in days could not be removed: ${e::class.simpleName}")
         }
@@ -355,7 +347,12 @@ class PlanAdaptation @Inject constructor(
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
     suspend fun deletePain(): Boolean = withContext(dispatcher) {
-        mutex.withLock { pains.delete().also { deleted -> if (deleted) readToday(note = null) } }
+        mutex.withLock { pains.delete().also { deleted ->
+                if (deleted) {
+                    plans.forgetEasedDays(all = true)
+                    readToday(note = null)
+                }
+            } }
     }
 
     /**
@@ -383,7 +380,7 @@ class PlanAdaptation @Inject constructor(
      */
     suspend fun deleteCheckIn(): Boolean = changeHold {
         if (holds.now().deletesIllness) plans.forgetIllness()
-        holds.delete()
+        holds.delete().also { deleted -> if (deleted) plans.forgetEasedDays(all = true) }
     }
 
     private suspend fun changeHold(change: suspend () -> Boolean): Boolean = withContext(dispatcher) {
@@ -557,9 +554,6 @@ class PlanAdaptation @Inject constructor(
     companion object {
         /** Days of wellness read for the checkpoint's readiness flags (core:shared [PlanAdapt]). */
         const val CHECKPOINT_FLAG_LOOKBACK_DAYS = PlanAdapt.CHECKPOINT_FLAG_LOOKBACK_DAYS
-
-        /** How far back the days of the kept check-ins are read: as long as they are kept. */
-        private const val CHECK_IN_DAYS = 56
         private const val TAG = "PlanAdaptation"
     }
 }

@@ -11249,9 +11249,11 @@ function weeksOnPlanFile(): GoldenFile {
     ['two sessions missed end the run of weeks', input(two)],
     ['one missed, one skipped', input({ '2026-06-09': 'skipped', '2026-06-14': 'missed' })],
     ['done in part', input({ '2026-06-09': 'partial', '2026-06-10': 'partial' })],
-    ['held or stopped days', input(two, { restedDates: twoDates })],
-    ['eased days with a run', input(two, { easedDates: twoDates, runDates: twoDates })],
-    ['eased days without a run', input(two, { easedDates: twoDates })],
+    ['held, stopped or eased days', input(two, { excusedDates: twoDates })],
+    [
+      'days before the easing was noted',
+      input({ ...two, '2026-06-07': 'skipped' }, { easingKnownFrom: '2026-06-15' }),
+    ],
     ['runs on other days change nothing', input(two, { runDates: ['2026-06-08', '2026-06-11'] })],
     [
       'time off in the plan',
@@ -11305,7 +11307,7 @@ function weeksOnPlanFile(): GoldenFile {
     ],
     [
       'held days in an earlier plan',
-      input({}, { plan: next, asOf: '2026-07-13', earlier: before(two), restedDates: twoDates }),
+      input({}, { plan: next, asOf: '2026-07-13', earlier: before(two), excusedDates: twoDates }),
     ],
     [
       'open days of an earlier plan, synced since',
@@ -11331,6 +11333,15 @@ function weeksOnPlanFile(): GoldenFile {
       ),
     ],
     ['a plan that is over', input({}, { asOf: '2026-08-10' })],
+    [
+      'weeks judged before stay as they were',
+      input(two, {
+        settled: [
+          { weekStart: '2026-05-25', state: 'kept' },
+          { weekStart: '2026-06-08', state: 'kept' },
+        ],
+      }),
+    ],
   ];
   for (const [name, i] of rows) {
     run(cases, name, 'weeksOnPlan', { input: i }, (c) => weeksOnPlan(c.input));
@@ -11368,8 +11379,8 @@ function weeksOnPlanFile(): GoldenFile {
     },
     notes: [
       'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
-      "Nothing is asked on a rested day, in a plan hold, or from 7 days before a race plan's goal date through it. Cross-training is not judged. completed, partial, or any run on an eased day = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open.",
-      "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open.",
+      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
+      "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` has the state given there.",
     ],
     cases,
   };
