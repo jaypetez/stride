@@ -816,6 +816,32 @@ function longRunAhead(
   return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION;
 }
 
+/**
+ * True when a finding is only that a run still ahead is too big a share of its
+ * week, and that run is no longer than `saved`, the plan the athlete has, had it
+ * on that day: the share broke because other days became rest, not by more running.
+ */
+function shareOfLess(
+  saved: TrainingPlan,
+  p: TrainingPlan,
+  v: GuardrailViolation,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
+  if (!week || (v.rule !== 'long_run_cap' && v.rule !== CAP_RULES.longCap)) return false;
+  const at = findingDay(v.message);
+  const longest = (d: PlanDay | undefined) =>
+    Math.max(0, ...(d?.sessions ?? []).filter(isRun).map((s) => s.targetDurationSec ?? 0));
+  const ahead = week.days
+    .filter((d) => editable(planDayDate(p, week, d), d, asOf, ran))
+    .filter((d) => at === undefined || d.day === at)
+    .sort((a, b) => longest(b) - longest(a))[0];
+  if (!ahead) return false;
+  const was = daysByDate(saved).get(planDayDate(p, week, ahead))?.day;
+  return longest(ahead) <= longest(was) + LOAD_EPS;
+}
+
 /** Whether the days a finding is about carry no more than in `before`. */
 function noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolation): boolean {
   const days = findingDays(v);
@@ -837,8 +863,9 @@ function noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailViolat
 /**
  * What a store must accept to keep `plan` under `ctx`: findings about running
  * already done, and those `before` (the plan it was edited from) already had on
- * the same days, which now carry no more than they did. Null when it breaks a
- * limit in days still ahead, so it must not be saved.
+ * the same days, which now carry no more than they did. After a rebuild of
+ * `rebuiltFrom`, also a share of the week broken by a run no longer than it was
+ * there. Null when it breaks a limit in days still ahead, so it must not be saved.
  */
 export function acceptedFindings(
   plan: TrainingPlan,
@@ -846,6 +873,7 @@ export function acceptedFindings(
   asOf: string,
   ctx: PlanGuardrailContext,
   before?: TrainingPlan,
+  rebuiltFrom?: TrainingPlan,
 ): AcceptedFinding[] | null {
   const today = toDateKey(asOf);
   const ran = ranEntries(plan, progress);
@@ -855,6 +883,7 @@ export function acceptedFindings(
     validatePlan(p, fresh).violations.filter((v) => v.severity === 'error');
   const had = new Set(before ? errors(before).map(findingKey) : []);
   const excused = (v: GuardrailViolation, week: number): boolean => {
+    if (rebuiltFrom && shareOfLess(rebuiltFrom, plan, v, today, ran)) return true;
     const known = before !== undefined && had.has(findingKey(v)) && noHeavier(before, plan, v);
     if (!known && !aboutHistory(plan, v, today, ran)) return false;
     // A long run already done must not hide one still ahead.
@@ -884,7 +913,8 @@ export function acceptedFindings(
  * the day. A finding only about history (a week with no editable day, a
  * session finding on a kept day, a long-run share whose longest run is kept)
  * or one the plan (`known`) already had is reported as a warning: no
- * adaptation can change it.
+ * adaptation can change it. So is a share of the week broken by a run no longer
+ * than it was in `saved`, when that is given.
  */
 function finalize(
   baseline: TrainingPlan,
@@ -893,6 +923,7 @@ function finalize(
   asOf: string,
   ctx: PlanGuardrailContext,
   known: TrainingPlan = baseline,
+  saved?: TrainingPlan,
 ): { plan: TrainingPlan; validation: PlanValidation } {
   const ran = ranEntries(adapted, progress);
   let plan = markLighterWeeks(known, capToBaseline(baseline, adapted, progress, asOf));
@@ -903,6 +934,7 @@ function finalize(
   );
   const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean =>
     already.has(findingKey(v)) ||
+    (saved !== undefined && shareOfLess(saved, p, v, asOf, ran)) ||
     (aboutHistory(p, v, asOf, ran) &&
       // A long run already done must not hide one still ahead: that one can be shortened.
       !(v.rule === 'long_run_cap' && longRunAhead(p, v.weekNumber as number, asOf, ran)));
@@ -1583,7 +1615,10 @@ function noMoreThanPlanned(
  * eased, so it is the most they get. Only a light one keeps a hard session it
  * had. When that would empty a week (the runs of a moved race fall on the old
  * rest days), its held days keep the runs `before` had instead, all easy. `most`
- * is the limit of each day. Null when nothing changes.
+ * is the limit of each day. With `refill` (a healthy athlete close to the race)
+ * every run lost that way goes to a day the athlete ran on instead, see
+ * {@link withOwnDays}, and a run that would be lost to its share of so small a week
+ * stays. `join` eases the first days to the ones already run. Null when nothing changes.
  */
 export function easeHeldDays(
   plan: TrainingPlan,
@@ -1593,6 +1628,8 @@ export function easeHeldDays(
   asOf: string,
   ctx: PlanGuardrailContext,
   most: DayLimit = 'length',
+  refill = false,
+  join: (p: TrainingPlan) => TrainingPlan = (p) => p,
 ): { plan: TrainingPlan; validation: PlanValidation } | null {
   const today = toDateKey(asOf);
   const ran = ranEntries(plan, progress);
@@ -1615,15 +1652,25 @@ export function easeHeldDays(
       isIn(easy, date) && kept.some(hasHardWork) ? kept.map((s) => easyInstead(s, HELD_DAY)) : kept;
     if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
     // Close to the race an emptied week gets back no run of a held day, and none after a break or at other paces.
-    const free = !isIn(easy, date) && (most === 'planned' || before?.raceBuiltFor !== undefined);
-    const refill = most === 'length' || free;
-    if (refill && ceiling?.some(isRun)) {
+    const free = !isIn(easy, date) && before?.raceBuiltFor !== undefined;
+    if ((most === 'length' || free) && ceiling?.some(isRun)) {
       const run = ceiling.map((s) => (hasHardWork(s) ? easyInstead(s, HELD_DAY) : s));
       own.set(date, { sessions: atMostPlanned(run, ceiling, HELD_DAY), reason: HELD_DAY });
     }
   }
   if (edits.size === 0) return null;
-  const done = finalize(plan, applyEdits(plan, edits, today, ran), progress, today, ctx);
+  const limited = applyEdits(plan, edits, today, ran);
+  if (refill && before) {
+    const own = withOwnDays(plan, limited, before, easy, today, ran);
+    const full = join(own.plan);
+    // A run that found a day in another week makes that week longer than the rebuild had it, not than it was.
+    const base = own.moved ? full : plan;
+    const strict = finalize(base, full, progress, today, ctx, plan);
+    if (strict.validation.valid && !losesRuns(full, strict.plan)) return strict;
+    const kept = finalize(base, full, progress, today, ctx, plan, before);
+    return kept.validation.valid ? kept : strict;
+  }
+  const done = finalize(plan, join(limited), progress, today, ctx);
 
   const empty = emptiedWeeks(plan, done.plan);
   const off = plan.goal.preferences?.unavailableDays ?? [];
@@ -1633,10 +1680,112 @@ export function easeHeldDays(
     return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(isoWeekday(date));
   });
   if (instead.length === 0) return done;
-  const swapped = applyEdits(plan, new Map([...edits, ...instead]), today, ran);
+  const swapped = join(applyEdits(plan, new Map([...edits, ...instead]), today, ran));
   const again = finalize(swapped, swapped, progress, today, ctx, plan);
   const fuller = emptiedWeeks(plan, again.plan).size < empty.size;
   return again.validation.valid && fuller ? again : done;
+}
+
+/** Why a day keeps its run, now easy, when the rebuilt plan rests on it. */
+const OWN_DAY = 'Easy running on a day you already had, no more than was planned for it.';
+
+/**
+ * `limited`, the rebuilt `plan` held to the days of `before`, with the runs that took
+ * away put on other days the athlete had a run on, earliest first. All of them are
+ * easy and no longer than they were, at the paces of the rebuilt week, which gets no
+ * more runs, distance or load than the rebuild gave it. Only what finds no day in its
+ * own week goes to another one (`moved`). No day in `easy`, no day the athlete cannot
+ * run on, and not the day before a race that comes earlier.
+ */
+function withOwnDays(
+  plan: TrainingPlan,
+  limited: TrainingPlan,
+  before: TrainingPlan,
+  easy: readonly HeldDays[],
+  today: string,
+  ran: Map<string, PlanProgressEntry>,
+): { plan: TrainingPlan; moved: boolean } {
+  const old = daysByDate(before);
+  const off = plan.goal.preferences?.unavailableDays ?? [];
+  const race = toDateKey(plan.goal.date ?? plan.endDate ?? today);
+  const eve = race < toDateKey(before.goal.date ?? race) ? addDays(race, -1) : null;
+  const edits: Edits = new Map();
+  /** Puts what `lost` holds on the free days of `week`, and takes it out of `lost`. */
+  const fill = (week: PlanWeek, lost: DayAmounts, pace: WorkoutSuggestion | undefined): boolean => {
+    let filled = false;
+    const days = week.days.map((day) => ({ day, date: planDayDate(limited, week, day) }));
+    for (const { day, date } of days.sort((a, b) => a.date.localeCompare(b.date))) {
+      const own = old.get(date)?.day;
+      if (!pace || lost.runs <= 0 || !own?.sessions.some(isRun) || edits.has(date)) continue;
+      if (own.sessions.some((s) => s.type === 'race')) continue;
+      if (day.sessions.some((s) => s.type !== 'rest') || !editable(date, day, today, ran)) continue;
+      if (isIn(easy, date) || date === eve || off.includes(isoWeekday(date))) continue;
+      const share = Math.min(1, ratio(lost.km, dayKm(own)), ratio(lost.tss, dayTss(own)));
+      const sessions = own.sessions.map((s) => easyAtPaceOf(s, pace, Math.max(0, share)));
+      if (!sessions.some(isRun)) continue;
+      edits.set(date, { sessions, reason: OWN_DAY });
+      add(lost, [{ ...day, sessions }], -1);
+      filled = true;
+    }
+    return filled;
+  };
+  const paceIn = (weeks: PlanWeek[]) =>
+    weeks
+      .flatMap((w) => w.days.filter((d) => planDayDate(plan, w, d) >= today))
+      .flatMap((d) => d.sessions.filter(isRun))[0];
+  const left: DayAmounts = { runs: 0, km: 0, tss: 0 };
+  for (const week of plan.weeks) {
+    const now = limited.weeks.find((w) => w.weekNumber === week.weekNumber) as PlanWeek;
+    const lost: DayAmounts = { runs: 0, km: 0, tss: 0 };
+    add(lost, week.days, 1);
+    add(lost, now.days, -1);
+    fill(now, lost, paceIn([week]));
+    left.runs += Math.max(0, lost.runs);
+    left.km += Math.max(0, lost.km);
+    left.tss += Math.max(0, lost.tss);
+  }
+  const pace = paceIn(plan.weeks);
+  const moved = limited.weeks.map((week) => fill(week, left, pace)).some(Boolean);
+  return { plan: applyEdits(limited, edits, today, ran), moved };
+}
+
+interface DayAmounts {
+  runs: number;
+  km: number;
+  tss: number;
+}
+
+/** Adds the running of `days` to `sum` (`sign` 1), or takes it off (-1). */
+function add(sum: DayAmounts, days: readonly PlanDay[], sign: 1 | -1): void {
+  for (const d of days) {
+    sum.runs += sign * runCount(d);
+    sum.km += sign * dayKm(d);
+    sum.tss += sign * dayTss(d);
+  }
+}
+
+/** The number of runs of a day, a race not counted. */
+const runCount = (d: PlanDay): number => d.sessions.filter(isRun).length;
+
+/** True when a week of `plan` has fewer runs in `after`. */
+function losesRuns(plan: TrainingPlan, after: TrainingPlan): boolean {
+  const runs = (w: PlanWeek | undefined) => (w?.days ?? []).reduce((t, d) => t + runCount(d), 0);
+  return plan.weeks.some(
+    (w) => runs(after.weeks.find((x) => x.weekNumber === w.weekNumber)) < runs(w),
+  );
+}
+
+/** `s` itself when it is an easy run at the fitness of `pace`, else easy running at it within `share` of `s`. */
+function easyAtPaceOf(
+  s: WorkoutSuggestion,
+  pace: WorkoutSuggestion,
+  share: number,
+): WorkoutSuggestion {
+  const same = Math.abs(thresholdFromSession(s) - thresholdFromSession(pace)) < 1e-9;
+  if (!isRun(s) || (same && share >= 1 && !hasHardWork(s))) return s;
+  const { vdot: _vdot, thresholdSpeedMps: _threshold, ...rest } = s;
+  const at = carryPaceAnchors(pace, rest);
+  return easyInstead(at, OWN_DAY, Number.POSITIVE_INFINITY, share);
 }
 
 /** The numbers of the weeks that have running in `plan` and none in `after`. */

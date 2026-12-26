@@ -10103,6 +10103,19 @@ function planEditRacesFile(): GoldenFile {
     kind: 'goal',
     date: D(79),
   });
+  // Too close to the race for a new taper: what is left keeps the athlete's own days.
+  for (const later of [1, 2, 3]) {
+    edit(`goal race ${later} days later in race week`, 'daniels', D(77), {
+      kind: 'goal',
+      date: D(83 + later),
+    });
+  }
+  for (const day of [1, 2, 3, 4]) {
+    edit(`day ${day} off from now on in race week`, 'daniels', D(77), {
+      kind: 'days',
+      unavailableDays: [day],
+    });
+  }
   const oneDay: PlanEditRequest = { kind: 'goal', date: D(82) };
   const threeDays: PlanEditRequest = { kind: 'goal', date: D(80) };
   edit('goal race corrected a second time', 'daniels', D(73), threeDays, [oneDay]);

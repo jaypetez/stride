@@ -336,6 +336,8 @@ interface Attempt {
   inputs: DanielsPlanInputs;
   /** 1-based number of the first rebuilt week. */
   fromWeek: number;
+  /** {@link easeJoin} for these days: a day put back after the rebuild meets the days already run too. */
+  join: (p: TrainingPlan) => TrainingPlan;
   /** Errors left on kept days of the current week (reported as warnings). */
   historyFindings: number;
 }
@@ -494,6 +496,9 @@ function checked(
       asOf,
       kit.guardCtx(limits, asOf),
       most,
+      // Only a healthy athlete's plan is held to its days as they were: a run lost by that goes to another of them.
+      limit.most === 'planned',
+      chosen.join,
     ) ?? joined;
   let kept = joined && !joined.validation.valid ? joined : eased(limit.most);
   // A day that had to be cut is no longer the day as it was: it does not keep the old paces next to the new ones.
@@ -816,7 +821,8 @@ function attemptReplan(
     .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
   const rebuiltDays = new Set([...regenerated].filter((d) => d >= fromStart));
-  joined = easeJoin(joined, rebuiltDays, regenerated, asOf, ran, realRuns);
+  const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, realRuns);
+  joined = join(joined);
   // (1) The joined plan as stored, against the real runs: validatePlan's rules.
   const joinedCtx: PlanGuardrailContext = {
     recentRuns: realRuns,
@@ -963,7 +969,7 @@ function attemptReplan(
       joined = takeRegenerated(r.plan);
     }
     // A repair may move distance to another day.
-    joined = easeJoin(joined, rebuiltDays, regenerated, asOf, ran, realRuns);
+    joined = join(joined);
     state = check();
   }
   const seen = new Set<string>();
@@ -998,6 +1004,7 @@ function attemptReplan(
     repairs,
     inputs,
     fromWeek: from + 1,
+    join,
     historyFindings: state.whole.filter(
       (v) => v.severity === 'error' && (v.weekNumber ?? 0) > c && onHistory(v, 0),
     ).length,

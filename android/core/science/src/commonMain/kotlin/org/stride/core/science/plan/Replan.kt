@@ -261,6 +261,7 @@ private fun realHistoryErrors(v: PlanValidation, seeded: Boolean): List<Guardrai
 private const val NO_RACE_RANK = 3
 
 /** One way of re-planning: rebuild from week index `from`, keeping history. */
+@Suppress("LongParameterList") // what one rebuild gives, named at its one call
 private class Attempt(
     val plan: TrainingPlan,
     val validation: PlanValidation,
@@ -271,6 +272,8 @@ private class Attempt(
     val inputs: DanielsPlanInputs,
     /** 1-based number of the first rebuilt week. */
     val fromWeek: Int,
+    /** [JoinEaser] for these days: a day put back after the rebuild meets the days already run too. */
+    val join: (TrainingPlan) -> TrainingPlan,
     /** Errors left on kept days of later weeks (reported as warnings). */
     val historyFindings: Int
 ) {
@@ -358,6 +361,7 @@ private fun Attempt.asSaved(weeks: List<PlanWeek>) = Attempt(
     repairs = emptyList(),
     inputs = inputs,
     fromWeek = fromWeek,
+    join = join,
     historyFindings = historyFindings
 )
 
@@ -385,7 +389,18 @@ private fun checked(
     val limit = onlyEases(opts.before ?: plan, plan, opts, asOf)
     val limits = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
     fun eased(most: DayLimit) =
-        easeHeldDays(joined?.plan ?: chosen.plan, limit.before, limit.held, progress, asOf, limits, most) ?: joined
+        // Only a healthy athlete's plan is held to its days as they were: a run lost by that goes to another of them.
+        easeHeldDays(
+            joined?.plan ?: chosen.plan,
+            limit.before,
+            limit.held,
+            progress,
+            asOf,
+            limits,
+            most,
+            refill = limit.most == DayLimit.PLANNED,
+            join = chosen.join
+        ) ?: joined
     val kept = withinLimit(opts.before ?: plan, chosen.plan, joined, limit, asOf, ::eased)
     if (kept != null && !kept.validation.valid) {
         val errors = kept.validation.violations.filter { it.severity == ERROR }
@@ -775,7 +790,8 @@ private fun attemptReplan(
         .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
     val athlete = opts.athleteContext
     val rebuiltDays = regenerated.filterTo(HashSet()) { it >= fromStart }
-    joined = JoinEaser(joined, rebuiltDays, regenerated, asOf, ran, realRuns).ease()
+    fun join(p: TrainingPlan) = JoinEaser(p, rebuiltDays, regenerated, asOf, ran, realRuns).ease()
+    joined = join(joined)
     // (1) The joined plan as stored, against the real runs: validatePlan's rules.
     val joinedCtx = PlanGuardrailContext(recentRuns = realRuns, experienceLevel = athlete?.experienceLevel)
     // (2) The weeks from `from` as stored: the rebuilt season, taper included.
@@ -909,7 +925,7 @@ private fun attemptReplan(
             joined = takeRegenerated(r.plan)
         }
         // A repair may move distance to another day.
-        joined = JoinEaser(joined, rebuiltDays, regenerated, asOf, ran, realRuns).ease()
+        joined = join(joined)
         state = check()
     }
     val errors = (state.wholeErrors + state.tailErrors + state.realErrors).distinctBy { "${it.rule}|${it.message}" }
@@ -937,6 +953,7 @@ private fun attemptReplan(
         repairs = repairs,
         inputs = inputs,
         fromWeek = from + 1,
+        join = ::join,
         historyFindings = state.whole.count { it.severity == ERROR && (it.weekNumber ?: 0) > c && onHistory(it, 0) }
     )
 }

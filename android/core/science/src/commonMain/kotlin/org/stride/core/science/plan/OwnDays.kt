@@ -1,0 +1,180 @@
+package org.stride.core.science.plan
+
+import kotlin.math.abs
+import kotlin.math.max
+import org.stride.core.science.coach.carryPaceAnchors
+import org.stride.core.science.coach.thresholdFromSession
+import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
+
+/** Why a day keeps its run, now easy, when the rebuilt plan rests on it. */
+internal const val OWN_DAY = "Easy running on a day you already had, no more than was planned for it."
+
+private const val RULE_LONG = "long_run_cap"
+private const val SEC_EPS = 0.01
+private const val PACE_EPS = 1e-9
+
+/**
+ * True when a finding is only that a run still ahead is too big a share of its week, and that run is no longer than
+ * [saved], the plan the athlete has, had it on that day: the share broke because other days became rest, not by more
+ * running. Mirrors disruptions.ts#shareOfLess.
+ */
+internal fun shareOfLess(
+    saved: TrainingPlan,
+    p: TrainingPlan,
+    v: GuardrailViolation,
+    asOf: String,
+    ran: Map<String, PlanProgressEntry>
+): Boolean {
+    val week = p.weeks.find { it.weekNumber == v.weekNumber }
+    if (week == null || (v.rule != RULE_LONG && v.rule != CapRules.LONG_CAP)) return false
+    val at = findingDay(v.message)
+    fun longest(d: PlanDay?) = d?.sessions.orEmpty().filter(::isAdaptableRun).maxOfOrNull { it.targetDurationSec ?: 0.0 } ?: 0.0
+    val ahead = week.days
+        .filter { (at == null || it.day == at) && editable(planDayDate(p, week, it), it, asOf, ran) }
+        .maxByOrNull(::longest) ?: return false
+    return longest(ahead) <= longest(daysByDate(saved)[planDayDate(p, week, ahead)]?.day) + SEC_EPS
+}
+
+/**
+ * [limited], the rebuilt [plan] held to the days of [before], with the runs that took away put on other days the athlete had
+ * a run on, earliest first. All of them are easy and no longer than they were, at the paces of the rebuilt week, which gets
+ * no more runs, distance or load than the rebuild gave it. Only what finds no day in its own week goes to another one
+ * ([moved]). No day in [easy], no day the athlete cannot run on, and not the day before a race that comes earlier.
+ * Mirrors disruptions.ts#withOwnDays.
+ */
+@Suppress("LongParameterList") // the plan's state, passed explicitly
+internal class OwnDays(
+    plan: TrainingPlan,
+    private val limited: TrainingPlan,
+    before: TrainingPlan,
+    private val easy: List<HeldDays>,
+    private val today: String,
+    private val ran: Map<String, PlanProgressEntry>
+) {
+    private val old = daysByDate(before)
+    private val off = plan.goal.preferences?.unavailableDays.orEmpty()
+    private val race = DateKeys.toDateKey(plan.goal.date ?: plan.endDate ?: today)
+    private val eve = DateKeys.addDays(race, -1).takeIf { race < DateKeys.toDateKey(before.goal.date ?: race) }
+    private val edits = LinkedHashMap<String, Edit>()
+
+    val moved: Boolean
+    val plan: TrainingPlan
+
+    init {
+        fun paceIn(weeks: List<PlanWeek>) = weeks
+            .flatMap { w -> w.days.filter { planDayDate(plan, w, it) >= today } }
+            .flatMap { it.sessions }
+            .firstOrNull(::isAdaptableRun)
+
+        val left = Amounts()
+        for (week in plan.weeks) {
+            val now = limited.weeks.first { it.weekNumber == week.weekNumber }
+            val lost = Amounts().apply {
+                add(week.days, 1)
+                add(now.days, -1)
+            }
+            fill(now, lost, paceIn(listOf(week)))
+            left.addWhatIsLeft(lost)
+        }
+        val pace = paceIn(plan.weeks)
+        moved = limited.weeks.map { fill(it, left, pace) }.any { it }
+        this.plan = applyEdits(limited, edits, today, ran)
+    }
+
+    /** The day the athlete had on [date], when a lost run may go there. */
+    private fun own(date: String, day: PlanDay): PlanDay? {
+        val was = old[date]?.day ?: return null
+        val open = date !in edits && day.sessions.all { it.type == WorkoutType.REST } && editable(date, day, today, ran)
+        val closed = easy.any { date in it.from..it.to } || date == eve || DateKeys.isoWeekday(date) in off
+        val runs = was.sessions.any(::isAdaptableRun) && was.sessions.none { it.type == WorkoutType.RACE }
+        return was.takeIf { open && !closed && runs }
+    }
+
+    /** Puts what [lost] holds on the free days of [week], and takes it out of [lost]. */
+    private fun fill(week: PlanWeek, lost: Amounts, pace: WorkoutSuggestion?): Boolean {
+        var filled = false
+        for ((date, day) in week.days.map { planDayDate(limited, week, it) to it }.sortedBy { it.first }) {
+            val was = own(date, day)
+            if (pace != null && was != null && lost.runs > 0) {
+                val back = was.sessions.map { easyAtPaceOf(it, pace, lost.share(was)) }
+                if (back.any(::isAdaptableRun)) {
+                    edits[date] = Edit(back, OWN_DAY)
+                    lost.add(listOf(day.copy(sessions = back)), -1)
+                    filled = true
+                }
+            }
+        }
+        return filled
+    }
+}
+
+/**
+ * The days of a rebuilt [plan] close to the race with the [own] days in them, eased by [join] and within the guardrails. When
+ * those would take a whole run away, a run no longer than in [before] keeps its share of so small a week instead. The last
+ * step of disruptions.ts#easeHeldDays.
+ */
+@Suppress("LongParameterList") // the plan's state, passed explicitly
+internal fun refilled(
+    plan: TrainingPlan,
+    own: OwnDays,
+    before: TrainingPlan,
+    progress: PlanProgress?,
+    today: String,
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan
+): Finalized {
+    val full = join(own.plan)
+    // A run that found a day in another week makes that week longer than the rebuild had it, not than it was.
+    val base = if (own.moved) full else plan
+    val strict = finalize(base, full, progress, today, ctx, known = plan)
+    val kept = strict.plan.weeks.associate { it.weekNumber to runsOf(it.days) }
+    if (strict.validation.valid && full.weeks.none { kept.getValue(it.weekNumber) < runsOf(it.days) }) return strict
+    return finalize(base, full, progress, today, ctx, known = plan, saved = before).takeIf { it.validation.valid } ?: strict
+}
+
+/** The number of runs, a race not counted. */
+private fun runsOf(days: List<PlanDay>) = days.sumOf { it.sessions.count(::isAdaptableRun) }
+
+private fun metres(day: PlanDay) = day.sessions.filter(::isAdaptableRun).sumOf { it.targetDistanceM ?: 0.0 }
+
+private fun load(day: PlanDay) = day.sessions.filter(::isAdaptableRun).sumOf { it.targetTss ?: 0.0 }
+
+/** The runs, distance and load of some days. */
+private class Amounts {
+    var runs = 0
+        private set
+    private var metres = 0.0
+    private var load = 0.0
+
+    /** How much of [day] fits in this. */
+    fun share(day: PlanDay) = max(0.0, minOf(1.0, ratio(metres, metres(day)), ratio(load, load(day))))
+
+    /** Adds the running of [days] ([sign] 1), or takes it off (-1). */
+    fun add(days: List<PlanDay>, sign: Int) {
+        runs += sign * runsOf(days)
+        metres += sign * days.sumOf(::metres)
+        load += sign * days.sumOf(::load)
+    }
+
+    fun addWhatIsLeft(lost: Amounts) {
+        runs += max(0, lost.runs)
+        metres += max(0.0, lost.metres)
+        load += max(0.0, lost.load)
+    }
+}
+
+/** [s] itself when it is an easy run at the fitness of [pace], else easy running at it within [share] of [s]. */
+private fun easyAtPaceOf(s: WorkoutSuggestion, pace: WorkoutSuggestion, share: Double): WorkoutSuggestion {
+    val same = abs(thresholdFromSession(s) - thresholdFromSession(pace)) < PACE_EPS
+    val asIs = same && share >= 1 && !hasHardWork(s)
+    if (asIs || !isAdaptableRun(s)) return s
+    return easyInstead(carryPaceAnchors(pace, s.copy(vdot = null, thresholdSpeedMps = null)), OWN_DAY, fraction = share)
+}
