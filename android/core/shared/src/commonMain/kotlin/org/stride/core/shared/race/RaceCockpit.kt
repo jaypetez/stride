@@ -188,6 +188,8 @@ object RaceCockpits {
         val distanceM = resolveRaceDistanceM(r.plan.goal)
         val longRunInput = LongRunProgressInput(r.plan, r.runs, r.progress, r.today)
         val longRuns = longRunProgress(longRunInput)
+        // The builder's rule for a marathon only: a shorter race has no such warning.
+        val readiness = r.marathon?.let { longRunReadiness(longRunInput) }
         val taper = taper(r, raceDate, distanceM)
         val goal = goal(r, distanceM)
         return RaceCockpit(
@@ -203,9 +205,9 @@ object RaceCockpits {
             goal = goal,
             prediction = prediction(r, distanceM),
             longRuns = longRunsView(longRuns, r.imperial),
-            advisories = r.marathon?.let { advisories(it, longRunReadiness(longRunInput), r) }.orEmpty(),
+            advisories = r.marathon?.let { advisories(it, readiness, r) }.orEmpty(),
             taper = taper,
-            checklist = Checklist(r, daysToRace, longRuns, taper, goal).items()
+            checklist = Checklist(r, daysToRace, longRuns, readiness, taper, goal).items()
         )
     }
 
@@ -327,7 +329,7 @@ object RaceCockpits {
                     "pace, and do not add a long run now."
 
             l.basis == LongRunBasis.DONE ->
-                "Your longest run in the $weeks weeks before the race is $longest, and nothing longer is planned. $slower " +
+                "The longest run Stride has from the $weeks weeks before the race is $longest, and nothing longer is planned. $slower " +
                     "Do not add a longer run now."
 
             r.today < l.windowStart -> "The longest run planned for the last $weeks weeks before the race is $longest. $slower"
@@ -375,6 +377,7 @@ private class Checklist(
     private val r: RaceCockpitRequest,
     private val daysToRace: Int,
     private val longRuns: LongRunProgress,
+    private val readiness: LongRunReadiness?,
     private val taper: CockpitTaper?,
     private val goal: CockpitGoal
 ) {
@@ -417,17 +420,41 @@ private class Checklist(
     private fun longRun(): CockpitItem {
         val longest = longRuns.longestM?.let { RaceText.distance(it, r.imperial) }
         val soFar = if (longest == null) "No run in the last 12 weeks." else "Longest done in the last 12 weeks: $longest."
-        val status = when {
-            longRuns.plannedCount > 0 -> CockpitStatus.ON_TRACK
-            longRuns.count > 0 -> CockpitStatus.DONE
-            else -> CockpitStatus.ATTENTION
-        }
-        val rest = when {
-            longRuns.plannedCount > 0 -> "${longRuns.plannedCount} of about $threshold or more still planned."
-            longRuns.count > 0 -> "Your long runs are done. No need to add more."
-            else -> "No run of about $threshold is planned. Do not add one late; start the race a little slower."
+        val (status, rest) = when {
+            longRuns.plannedCount > 0 ->
+                CockpitStatus.ON_TRACK to "${longRuns.plannedCount} of about $threshold or more still planned."
+
+            readiness != null && !readiness.isShort -> longEnough(readiness)
+
+            // The twelve weeks back from today reach further than the last weeks before the race, which the advisory goes by.
+            longRuns.count > 0 && readiness != null ->
+                CockpitStatus.ATTENTION to "${lateLongRun(readiness)} Do not add one now; start the race a little slower."
+
+            longRuns.count > 0 -> CockpitStatus.DONE to LONG_RUNS_DONE
+
+            else ->
+                CockpitStatus.ATTENTION to
+                    "No run of about $threshold is planned. Do not add one late; start the race a little slower."
         }
         return item("long_runs", "Long runs", status, "$soFar $rest")
+    }
+
+    /** A marathon's longest run is long enough by the advisory's rule, though under the threshold the long runs are counted by. */
+    private fun longEnough(l: LongRunReadiness): Pair<CockpitStatus, String> {
+        val longest = l.longestM?.takeIf { l.basis == LongRunBasis.PLANNED } ?: return CockpitStatus.DONE to LONG_RUNS_DONE
+        return CockpitStatus.ON_TRACK to
+            "The longest one planned, ${RaceText.distance(longest, r.imperial)}, is still to come. No need to add more."
+    }
+
+    /** Why a long run of the last twelve weeks does not count for the race. */
+    private fun lateLongRun(short: LongRunReadiness): String {
+        val weeks = MARATHON_READINESS_WINDOW_WEEKS
+        val before = longRuns.longestDate?.let { it < short.windowStart } == true
+        return if (before) {
+            "That was $weeks weeks or more before the race."
+        } else {
+            "No long run is on record from the $weeks weeks before the race."
+        }
     }
 
     private fun marathonPace(): CockpitItem? {
@@ -471,3 +498,5 @@ private class Checklist(
         }
     }
 }
+
+private const val LONG_RUNS_DONE = "Your long runs are done. No need to add more."

@@ -13,6 +13,7 @@ import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.pacing.PacingStrategy
 import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.PredictionAt
@@ -23,6 +24,7 @@ import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fuel.FuelInputs
 import org.stride.core.shared.fuel.FuelScreens
 import org.stride.core.shared.fuel.RaceWeekScreens
+import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanFixtures
 
 /** The rules of the race models beyond their goldens: heat only slows, nothing asks for more training, bad input is named. */
@@ -73,7 +75,10 @@ class RaceModelsTest {
         assertTrue(warning("2027-03-23").orEmpty().startsWith("The longest run still planned before the race is"))
         val raceWeek = "2027-05-25"
         val done = warning(raceWeek, "2027-04-04" to 15_000.0, "2027-03-07" to 32_000.0).orEmpty()
-        assertTrue(done.startsWith("Your longest run in the 10 weeks before the race is 15 km, and nothing longer is planned."), done)
+        assertTrue(
+            done.startsWith("The longest run Stride has from the 10 weeks before the race is 15 km, and nothing longer is planned."),
+            done
+        )
         // Without a run on record: what is left of the plan, then on race day nothing at all.
         val left = warning(raceWeek).orEmpty()
         assertTrue(left.startsWith("The longest run still planned before the race is"), left)
@@ -83,6 +88,90 @@ class RaceModelsTest {
         assertNull(warning(raceWeek, "2027-04-04" to 28_000.0))
         // Late in the build it never asks for more running.
         for (text in listOf(done, left, none)) assertTrue("do not add a long" in text.lowercase(), text)
+    }
+
+    private fun page(b: PlanBuildOutcome.Built, today: String, vararg runs: Pair<String, Double>): RaceCockpit = assertNotNull(
+        RaceCockpits.build(
+            RaceCockpitRequest(
+                plan = b.plan,
+                today = today,
+                imperial = false,
+                runs = runs.map { (date, m) -> PlanHistoryRun(date, m, "run") },
+                progress = RaceFixtures.progress(b, today),
+                marathon = b.marathon
+            )
+        )
+    )
+
+    private fun RaceCockpit.item() = checklist.single { it.id == "long_runs" }
+
+    /** 28 km is under the 30 km the long runs are counted by, but long enough by the warning's own rule. */
+    @Test
+    fun aRunLongEnoughForTheWarningIsLongEnoughForTheChecklist() {
+        val raceWeek = "2027-05-25"
+        val old = "2027-03-07" to 32_000.0
+        for (runs in listOf(arrayOf("2027-05-02" to 28_000.0), arrayOf("2027-05-02" to 28_000.0, old))) {
+            val done = page(marathon, raceWeek, *runs)
+            assertFalse(done.advisories.any { it.id == "long_run_short" })
+            assertEquals(CockpitStatus.DONE, done.item().status)
+            assertTrue(done.item().text.endsWith("Your long runs are done. No need to add more."), done.item().text)
+        }
+
+        val today = "2027-03-23"
+        val longest = planSessions(marathon.plan).filter { it.date > today && it.session.type != WorkoutType.RACE }
+            .maxBy { it.session.targetDistanceM ?: 0.0 }.session
+        val plan = marathon.plan.copy(
+            weeks = marathon.plan.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        d.copy(sessions = d.sessions.map { if (it == longest) it.copy(targetDistanceM = 28_000.0) else it })
+                    }
+                )
+            }
+        )
+        for (runs in listOf(emptyArray<Pair<String, Double>>(), arrayOf(old))) {
+            val ahead = page(marathon.copy(plan = plan), today, *runs)
+            assertFalse(ahead.advisories.any { it.id == "long_run_short" })
+            assertEquals(CockpitStatus.ON_TRACK, ahead.item().status)
+            assertTrue(
+                ahead.item().text.endsWith("The longest one planned, 28 km, is still to come. No need to add more."),
+                ahead.item().text
+            )
+        }
+    }
+
+    /** 32 km eleven weeks out is in the last twelve weeks from today, but not in the last ten before the race. */
+    @Test
+    fun theChecklistAndTheWarningAgreeOnAnOldLongRun() {
+        val old = page(marathon, "2027-05-25", "2027-03-07" to 32_000.0, "2027-04-04" to 15_000.0)
+        assertTrue(old.advisories.any { it.id == "long_run_short" })
+        assertEquals(CockpitStatus.ATTENTION, old.item().status)
+        assertEquals(
+            "Longest done in the last 12 weeks: 32 km. That was 10 weeks or more before the race. " +
+                "Do not add one now; start the race a little slower.",
+            old.item().text
+        )
+
+        // The Sunday ten weeks before the race is the last day that does not count.
+        val sunday = page(marathon, "2027-05-25", "2027-03-21" to 32_000.0, "2027-04-04" to 15_000.0)
+        assertTrue(sunday.advisories.any { it.id == "long_run_short" })
+        assertEquals(old.item(), sunday.item())
+
+        // The same with only race week's short runs left, where the warning goes by the plan.
+        val planned = page(marathon, "2027-05-25", "2027-03-07" to 32_000.0)
+        assertTrue(planned.advisories.any { it.id == "long_run_short" })
+        assertEquals(old.item(), planned.item())
+
+        val recent = page(marathon, "2027-05-25", "2027-04-04" to 32_000.0)
+        assertFalse(recent.advisories.any { it.id == "long_run_short" })
+        assertEquals(CockpitStatus.DONE, recent.item().status)
+
+        // A half marathon has no such warning: a 15 km run eleven weeks out still counts.
+        val plan = marathon.plan.copy(goal = marathon.plan.goal.copy(distance = RaceDistance.HALF))
+        val half = page(marathon.copy(plan = plan, marathon = null), "2027-05-25", "2027-03-07" to 15_000.0)
+        assertTrue(half.advisories.isEmpty())
+        assertEquals(CockpitStatus.DONE, half.item().status)
+        assertTrue(half.item().text.endsWith("Your long runs are done. No need to add more."), half.item().text)
     }
 
     /** A plan whose long runs were long enough says nothing about them, until they were not run. */

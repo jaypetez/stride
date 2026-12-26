@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -27,9 +28,15 @@ import org.stride.core.data.race.RaceHub
 import org.stride.core.data.race.RaceHubRepository
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
+import org.stride.core.database.toEntity
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.RACE_WEEK_DAYS
+import org.stride.core.science.plan.RaceWeekParams
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.raceWeekView
+import org.stride.core.shared.fuel.RaceWeekScreens
 import org.stride.core.testing.FakeStrideClock
 
 /** Midnight reaches the parts of the race page one at a time. Here one part is kept a day behind on purpose. */
@@ -81,11 +88,30 @@ class RaceHubMidnightTest {
         return LocalDate.parse(day).minusDays(1).toString() to day
     }
 
+    /** The runs of the plan up to a break that still goes on [yesterday]: it eases the days ahead, and is never saved. */
+    private suspend fun Setup.breakBefore(yesterday: String): TrainingPlan {
+        val plan = assertNotNull(env.plans.current()).plan
+        val runs = planRuns(plan, LocalDate.parse(yesterday).minusDays(BREAK_DAYS))
+        env.db.activityDao().upsert(runs.map { it.toEntity(env.clock.zone()) })
+        env.progress.refresh()
+        return plan
+    }
+
+    /** What the page says of each running day between [day] and the race. */
+    private fun RaceHub.Ahead.later(day: String): Map<String, List<String?>> =
+        sessions.filterKeys { it > day && it < RACE }.mapValues { (_, s) -> s.map { it.totalsText } }
+
+    /** The same for the [plan] as saved. */
+    private suspend fun Setup.savedLater(plan: TrainingPlan, page: RaceHub.Ahead, day: String): Map<String, List<String?>> {
+        val imperial = env.prefs.settings.first().unitSystem == UnitSystem.IMPERIAL
+        return RaceWeekScreens.sessions(plan, null, raceWeekView(RaceWeekParams(RACE, day, plan)), day, imperial)
+            .filterKeys { it in page.later(day) }.mapValues { (_, s) -> s.map { it.totalsText } }
+    }
+
     private fun assertWaitsForToday(page: RaceHub.Ahead, day: String) {
         assertEquals(day, page.week.week.days.single { it.isToday }.date, "the page itself is of the new day")
         assertTrue(day !in page.sessions, "today's rules have not seen this session yet")
         assertNull(page.todayWas)
-        assertTrue(RACE in page.sessions, "the other days are there")
     }
 
     /** Yesterday's view says nothing of the new day's session, however settled it is. */
@@ -98,7 +124,9 @@ class RaceHubMidnightTest {
         page.instant = s.env.clock.instant
         assertTrue(yesterday in s.ahead().sessions)
         page.instant = Instant.parse("${day}T00:00:05Z")
-        assertWaitsForToday(s.ahead(), day)
+        val mixed = s.ahead()
+        assertWaitsForToday(mixed, day)
+        assertTrue(RACE in mixed.sessions, "the other days are there")
         s.env.clock.instant = page.instant
         assertTrue(day in s.ahead().sessions)
     }
@@ -111,10 +139,60 @@ class RaceHubMidnightTest {
         val (yesterday, day) = s.twoRunDays()
         view.instant = Instant.parse("${yesterday}T23:59:00Z")
         s.env.clock.instant = Instant.parse("${day}T00:00:05Z")
-        assertWaitsForToday(s.ahead(), day)
+        val mixed = s.ahead()
+        assertWaitsForToday(mixed, day)
+        assertEquals(setOf(yesterday), mixed.sessions.keys.filter { it >= yesterday }.toSet(), "only the days behind us are known")
+    }
+
+    /** After a break the days ahead are eased only in today's view, so the saved plan's harder ones never show meanwhile. */
+    @Test
+    fun anEasedWeekNeverShowsAsSavedAtMidnight() = runTest(UnconfinedTestDispatcher()) {
+        val view = FakeStrideClock()
+        val s = season(viewClock = view)
+        val (yesterday, day) = s.twoRunDays()
+        s.env.clock.instant = Instant.parse("${yesterday}T23:59:00Z")
+        view.instant = s.env.clock.instant
+        val saved = s.breakBefore(yesterday)
+        assertEased(s, saved, s.ahead(), day)
+
+        s.env.clock.instant = Instant.parse("${day}T00:00:05Z")
+        val mixed = s.ahead()
+        assertWaitsForToday(mixed, day)
+        assertEquals(emptyMap(), mixed.later(day), "the saved sessions are harder than the eased ones")
+        assertTrue(yesterday in mixed.sessions)
+
+        view.instant = s.env.clock.instant
+        assertEased(s, saved, s.ahead(), day)
+    }
+
+    /** When only the page has reached the new day, the later days stay as eased as they were. */
+    @Test
+    fun theLaterDaysStayEasedWhileTodayWaits() = runTest(UnconfinedTestDispatcher()) {
+        val page = FakeStrideClock()
+        val s = season(pageClock = page)
+        val (yesterday, day) = s.twoRunDays()
+        s.env.clock.instant = Instant.parse("${yesterday}T23:59:00Z")
+        page.instant = s.env.clock.instant
+        val saved = s.breakBefore(yesterday)
+        val before = s.ahead()
+        page.instant = Instant.parse("${day}T00:00:05Z")
+        val mixed = s.ahead()
+        assertWaitsForToday(mixed, day)
+        assertEased(s, saved, mixed, day)
+        assertEquals(before.later(day), mixed.later(day))
+    }
+
+    private suspend fun assertEased(s: Setup, saved: TrainingPlan, page: RaceHub.Ahead, day: String) {
+        val shown = page.later(day)
+        val asSaved = s.savedLater(saved, page, day)
+        assertEquals(asSaved.keys, shown.keys)
+        val runs = asSaved.filterValues { texts -> texts.any { it != null } }
+        assertTrue(runs.isNotEmpty(), "there is a run between today and the race")
+        for ((date, text) in runs) assertNotEquals(text, shown[date], "$date is eased")
     }
 
     private companion object {
         const val RACE = "2027-01-31"
+        const val BREAK_DAYS = 4L
     }
 }
