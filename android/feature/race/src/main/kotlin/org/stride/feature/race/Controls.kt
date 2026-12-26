@@ -31,12 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.ErrorState
+import org.stride.core.designsystem.component.LeanProgress
 import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
 import org.stride.core.designsystem.component.StrideTextButton
@@ -131,33 +130,6 @@ internal fun BodyText(text: String, modifier: Modifier = Modifier, muted: Boolea
 internal fun DrawScope.alongText(draw: DrawScope.() -> Unit) {
     if (layoutDirection == LayoutDirection.Rtl) scale(-1f, 1f) { draw() } else draw()
 }
-
-/** A lane filled to [fraction] with lime and the brand's lean at its leading end. Decorative: say the numbers in words. */
-@Composable
-internal fun LeanProgress(fraction: Float, modifier: Modifier = Modifier, onHero: Boolean = false) {
-    val track = if (onHero) Color.Black.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surfaceContainerHighest
-    val fill = if (onHero) StrideTheme.colors.achievement else StrideTheme.colors.form
-    Canvas(modifier = modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small)) {
-        alongText {
-            drawRect(track)
-            val end = size.width * fraction.coerceIn(0f, 1f)
-            if (end > 0f) {
-                val lean = if (fraction >= 1f) 0f else size.height * LEAN
-                val shape = Path().apply {
-                    moveTo(0f, 0f)
-                    lineTo(end + lean, 0f)
-                    lineTo(end, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(shape, fill)
-            }
-        }
-    }
-}
-
-/** tan(12 degrees), the brand's lean. */
-private const val LEAN = 0.2126f
 
 /** One fact: a label, the figure, a line about it and, when it can be measured, how far along it is. */
 @Composable

@@ -4,8 +4,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import org.stride.core.data.insights.zoneShares
+import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.data.repository.RunShoe
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.sync.RunDetailsLoader
 import org.stride.core.data.testing.DemoDataFixture
@@ -13,6 +15,8 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.plan.ExecutionNoteCode
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.science.shoes.Shoe
+import org.stride.core.science.shoes.Shoes
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.FuelledRun
 import org.stride.core.shared.runs.PlannedSessionLink
@@ -41,7 +45,7 @@ internal fun DemoDataFixture.detailViewModel(
     prefs: UserPreferences = this.prefs,
     dispatcher: CoroutineDispatcher = this.dispatcher,
     details: RunDetailsLoader = RunDetailsLoader { DetailsRetry.UNAVAILABLE }
-) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feels(), fuelHub, fuel, prefs, clock, details, dispatcher)
+) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feels(), fuelHub, fuel, shoes, prefs, clock, details, dispatcher)
 
 internal fun DemoDataFixture.listViewModel(prefs: UserPreferences = this.prefs) =
     ActivitiesViewModel(activities, races, plans, planProgress, prefs, dispatcher)
@@ -65,6 +69,17 @@ internal suspend fun DemoDataFixture.detailState(id: Long): ActivityDetailUiStat
 }
 
 internal const val DEMO_VDOT = 50.0
+
+/** Two pairs, the first one on this run; [picked] by the runner or the default. */
+internal fun demoShoes(picked: Boolean = true): RunShoe {
+    val shoes = Shoes.report(
+        listOf(Shoe("a", "Blue everyday pair", primary = true, startKm = 655.0), Shoe("b", "Soft long-run pair", startKm = 214.0)),
+        emptyList(),
+        emptyList(),
+        emptyList()
+    ).map { OwnedShoe(it, it.distanceKm, forRaces = false) }
+    return RunShoe(shoes.first(), picked, shoes)
+}
 
 /** A 5 x 1 km session with one rep cut short, as the engine words it. */
 internal val DEMO_EXECUTION = RunExecutionView(

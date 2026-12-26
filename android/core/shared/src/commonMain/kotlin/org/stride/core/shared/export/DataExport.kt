@@ -69,7 +69,9 @@ data class StrideExport(
     /** Target, forecast, course and outcome per race; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList(),
     /** The coach chat, oldest first, without what touches the runner's health (Android); left out when there is none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList()
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList(),
+    /** The runner's shoes and the runs done in them (Android); left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val shoes: ExportedShoes? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"

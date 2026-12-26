@@ -2,9 +2,11 @@ package org.stride.feature.activities
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -176,7 +178,8 @@ class ActivitiesScreenshotTest {
                     caveat = "A hint, not a measurement."
                 ),
                 feel = RunFeelView(effort = 7, effortText = "Hard", note = "Windy on the way back.")
-            )
+            ),
+            shoe = demoShoes()
         )
         snap("detail_full") { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
     }
@@ -240,6 +243,24 @@ class ActivitiesScreenshotTest {
     fun feelFont200() = snap("feel", ScreenshotVariant.FONT_200) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { FeelForm(null, { _, _ -> }) }
     }
+
+    /** RVP-082: the row on the page over what its sheet holds. */
+    @Composable
+    private fun Shoes() = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column {
+            RunShoeCard(demoShoes(), isRun = true, onChoose = {})
+            RunShoeChoices(demoShoes(), isRun = true, onChoose = {}, modifier = Modifier.padding(top = 24.dp))
+        }
+    }
+
+    @Test
+    fun shoes() = snap("shoes") { Shoes() }
+
+    @Test
+    fun shoesFont200() = snap("shoes", ScreenshotVariant.FONT_200) { Shoes() }
+
+    @Test
+    fun shoesRtl() = snap("shoes", ScreenshotVariant.RTL) { Shoes() }
 
     /** RVP-042: other sports, the filters, a race and how planned sessions went. */
     @Test

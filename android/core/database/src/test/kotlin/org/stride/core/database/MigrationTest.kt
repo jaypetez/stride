@@ -427,6 +427,34 @@ class MigrationTest {
         }
     }
 
+    /** The runner's shoes: three new empty tables, and the runs they are counted from stay. */
+    @Test
+    fun migrate13To14() {
+        helper.createDatabase(DB_13_14, 13).use { db ->
+            db.execSQL("INSERT INTO run_feel (activity_id, effort, updated_at) VALUES (12, 7, '2026-11-04T10:00:00Z')")
+        }
+        // Validates the migrated schema against 14.json.
+        helper.runMigrationsAndValidate(DB_13_14, 14, true, SHOE_MIGRATION_13_14).use { db ->
+            for (table in listOf("shoe", "shoe_default", "run_shoe")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO shoe (id, name, start_km, retire_limit_km, for_races, created_at) " +
+                    "VALUES ('a', 'Daily pair', 0, 700, 0, '2026-11-04T10:00:00Z')"
+            )
+            db.execSQL("INSERT INTO run_shoe (activity_id, shoe_id) VALUES (12, 'a')")
+            db.query("SELECT effort, shoe_id FROM run_feel JOIN run_shoe USING (activity_id)").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(7, c.getInt(0), "existing rows survive the migration")
+                assertEquals("a", c.getString(1))
+            }
+            assertEquals(14, db.version)
+        }
+    }
+
     /** An installed v7 app updates straight to the newest version: one database through every later step. */
     @Test
     fun migrate7ToNewest() {
@@ -473,7 +501,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 13
+        const val HIGHEST_TESTED_VERSION = 14
 
         const val DB = "migration-test-1-2"
 
@@ -498,6 +526,8 @@ class MigrationTest {
         const val DB_11_12 = "migration-test-11-12"
 
         const val DB_12_13 = "migration-test-12-13"
+
+        const val DB_13_14 = "migration-test-13-14"
 
         const val DB_7_NEWEST = "migration-test-7-newest"
     }

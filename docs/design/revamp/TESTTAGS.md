@@ -165,6 +165,7 @@ Changing the plan (`PlanEditRoute`):
 | `metric.<metric>` | A metric's page, once it has loaded |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
+| `run.shoe`, `run.shoe.option`, `run.shoe.none`, `run.shoe.default` | A run's shoes: the card, then in its sheet each pair, none of them, and the default for that day |
 | `run.fuel`, `run.fuel.log`, `run.fuel.amount`, `run.fuel.comfort.<good\|mild\|bad>`, `run.fuel.open` | Fuel on a long run: the card, the first tap, the amount, the answer that saves, and the Fuel page |
 
 ## You
@@ -173,13 +174,15 @@ Changing the plan (`PlanEditRoute`):
 |---|---|
 | `you.screen` | The page |
 | `you.attention` | A connection that needs the user; absent when all is well |
-| `you.profile`, `you.goal`, `you.connections`, `you.coach`, `you.strength`, `you.appearance`, `you.notifications`, `you.data`, `you.methods`, `you.about` | The way to each page. `you.goal` is the race card once there is a race, with `you.goal.open` and `you.goal.change` |
+| `you.profile`, `you.goal`, `you.connections`, `you.coach`, `you.strength`, `you.shoes`, `you.appearance`, `you.notifications`, `you.data`, `you.methods`, `you.about` | The way to each page. `you.goal` is the race card once there is a race, with `you.goal.open` and `you.goal.change` |
 | `you.delete`, `you.delete.confirm`, `you.delete.cancel` | Delete all data, at the end of Data and privacy |
 | `you.export` | Export, on Data and privacy |
 | `you.garmin`, `you.health`, `you.syncWindow.<days>`, `you.sync`, `you.demo` | On Connections |
 | `you.units.<unit>`, `you.theme.<theme>`, `you.dynamicColour` | On Units and appearance |
 | `settings-morning-report`, `settings-morning-report-time`, `you.notifications.phone` | On Notifications |
 | `you.licences` | On About and licences |
+| `shoes.page`, `shoes.add`, `shoes.row` | On Shoes: the page, Add shoes and every pair |
+| `shoes.name`, `shoes.start`, `shoes.limit`, `shoes.default`, `shoes.races`, `shoes.save`, `shoes.retire`, `shoes.useAgain`, `shoes.delete` | In a pair's sheet |
 | `profile.save` | Save, on Profile and zones and on Goal race |
 
 ## Connect

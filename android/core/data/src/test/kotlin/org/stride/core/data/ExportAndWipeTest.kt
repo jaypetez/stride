@@ -46,6 +46,8 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.SavedCheckInStore
 import org.stride.core.data.plan.checkInDataStore
 import org.stride.core.data.repository.RunFeelRepository
+import org.stride.core.data.repository.ShoeEntry
+import org.stride.core.data.repository.ShoeRepository
 import org.stride.core.data.strength.StrengthDemoRows
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
@@ -147,6 +149,9 @@ class ExportAndWipeTest {
         RunFeelRepository(env.holder, env.clock, dispatcher).save(run, 7, "Heavy legs")
 
         env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
+        val shoes = ShoeRepository(env.holder, env.clock, dispatcher)
+        shoes.save(ShoeEntry(name = "Daily pair", startKm = 120.5, isDefault = true))
+        shoes.pick(run, null)
 
         val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
 
@@ -171,6 +176,11 @@ class ExportAndWipeTest {
                 feel.getValue(it).jsonPrimitive.content
             }
         )
+        val pairs = root.getValue("shoes").jsonObject
+        val pair = pairs.getValue("shoes").jsonArray.single().jsonObject
+        assertEquals("Daily pair" to "120.5", pair.getValue("name").jsonPrimitive.content to pair.getValue("startKm").toString())
+        assertEquals(pair["id"], pairs.getValue("defaults").jsonArray.single().jsonObject["shoeId"])
+        assertEquals("$run", pairs.getValue("runs").jsonArray.single().jsonObject.getValue("activityId").toString())
     }
 
     /** The coach keeps its own conversation; the export asks it for the side that is shown. */
@@ -243,6 +253,9 @@ class ExportAndWipeTest {
         env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
         RunFeelRepository(env.holder, env.clock, dispatcher).save(1, 7, "Heavy legs")
+        val shoes = ShoeRepository(env.holder, env.clock, dispatcher)
+        shoes.save(ShoeEntry(name = "Daily pair", isDefault = true))
+        shoes.pick(1, null)
         env.prefs.setCoachEnabled(true)
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
@@ -296,6 +309,7 @@ class ExportAndWipeTest {
         assertTrue(db.wellnessDao().all().isEmpty())
         assertTrue(db.selfReportDao().all().isEmpty())
         assertTrue(db.runFeelDao().all().isEmpty())
+        assertTrue(db.shoeDao().allShoes().isEmpty() && db.shoeDao().defaults().isEmpty() && db.shoeDao().picks().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.strengthDao().preferences())
@@ -440,6 +454,9 @@ class ExportAndWipeTest {
         val strength = kotlin.test.assertNotNull(env.db.strengthDao().preferences())
         val strengthLogs = env.db.strengthDao().allLogs()
         assertTrue(strengthLogs.isNotEmpty())
+        val shoes = ShoeRepository(env.holder, env.clock, dispatcher)
+        shoes.save(ShoeEntry(name = "Daily pair", isDefault = true))
+        shoes.pick(1, null)
 
         val checkIns = SavedCheckInStore(checkInDataStore(backgroundScope) { File(tmp.root, "checkin.preferences_pb") })
         checkIns.write(CARDIAC, demo = false)
@@ -475,6 +492,8 @@ class ExportAndWipeTest {
         // RVP: the athlete's own strength preferences and log are not synced data.
         assertEquals(strength, env.db.strengthDao().preferences())
         assertEquals(strengthLogs, env.db.strengthDao().allLogs())
+        assertEquals(1, env.db.shoeDao().allShoes().size, "nor are the shoes")
+        assertEquals(listOf(1L), env.db.shoeDao().picks().map { it.activityId })
         assertEquals(CARDIAC, checkIns.kept(demo = false).first(), "the user typed it")
         // INTEG-015: while Health Connect is on, its data is read again from the start.
         assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))

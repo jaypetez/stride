@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.RaceHub
+import org.stride.core.data.repository.ShoeEntry
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.model.RaceDistance
@@ -152,18 +153,32 @@ class RaceViewModelsTest {
         s.data.clock.zoneId = ZoneId.of("Europe/Berlin")
         s.data.plans.create(PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-03-28"), goalTimeSec = RaceSeason.GOAL_SEC))
         s.data.clock.instant = Instant.parse("2027-03-27T23:30:00Z")
-        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock))
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
         backgroundScope.keep(vm.state)
         vm.state.until { it.isRaceDay }
         vm.setStartTime(LocalTime.of(9, 30))
         assertEquals("8 h", vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }.clock.toStartText, "from 00:30 to 09:30")
     }
 
+    /** RVP-082: race week shows the pairs kept for races, and no others. */
+    @Test
+    fun raceWeekHasThePairsKeptForRaces() = test { s ->
+        s.marathon()
+        s.data.shoes.save(ShoeEntry(name = "Daily pair", isDefault = true))
+        s.data.shoes.save(ShoeEntry(name = "Race pair", startKm = 84.0, forRaces = true))
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
+        backgroundScope.keep(vm.state)
+        val shoe = vm.state.until { it.shoes.isNotEmpty() && !it.race.isLoading }.shoes.single().mileage
+        assertEquals("Race pair" to 84.0, shoe.name to shoe.distanceKm)
+        s.data.shoes.retire(shoe.id)
+        vm.state.until { it.shoes.isEmpty() }
+    }
+
     @Test
     fun raceDayTicksStartsAndFinishes() = test { s ->
         s.marathon()
         s.until(RACE_DATE)
-        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.clock))
+        val vm = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
         backgroundScope.keep(vm.state)
         assertEquals(RaceClockPhase.UNSET, vm.state.until { it.isRaceDay }.clock.phase)
         vm.setStartTime(LocalTime.of(9, 30))

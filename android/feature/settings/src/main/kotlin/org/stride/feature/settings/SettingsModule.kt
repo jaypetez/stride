@@ -20,6 +20,7 @@ import org.stride.core.navigation.LicencesRoute
 import org.stride.core.navigation.NotificationsRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.SettingsRoute
+import org.stride.core.navigation.ShoesRoute
 import org.stride.core.navigation.YouEntry
 
 @Module
@@ -37,6 +38,7 @@ object SettingsEntries {
         entry<DataPrivacyRoute> { DataPrivacyFlow() }
         entry<AboutRoute> { AboutFlow() }
         entry<LicencesRoute> { LicencesFlow() }
+        entry<ShoesRoute> { ShoesFlow() }
     }
 }
 
