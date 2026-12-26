@@ -1018,7 +1018,11 @@ internal fun relevantGaps(
     dailyLoads: List<TrainingDay>,
     asOf: String,
     since: String = DateKeys.addDays(DateKeys.toDateKey(asOf), -GAP_LOOKBACK_DAYS)
-): List<TrainingGap> {
+): List<TrainingGap> = gapsSince(progress, dailyLoads, asOf, since)
+    .filter { DateKeys.daysBetween(it.lastDay!!, DateKeys.toDateKey(asOf)) <= gapReturnDays(it.days) }
+
+/** Every break since [since], in the same order. */
+internal fun gapsSince(progress: PlanProgress?, dailyLoads: List<TrainingDay>, asOf: String, since: String): List<TrainingGap> {
     val today = DateKeys.toDateKey(asOf)
     val active = HashSet<String>()
     for (d in dailyLoads) if (d.durationSec > 0) active += DateKeys.toDateKey(d.date)
@@ -1069,9 +1073,7 @@ internal fun relevantGaps(
     }
     close(DateKeys.addDays(today, -1))
 
-    return gaps
-        .filter { DateKeys.daysBetween(it.lastDay!!, today) <= gapReturnDays(it.days) }
-        .sortedWith(compareByDescending<TrainingGap> { it.days }.thenByDescending { it.lastDay })
+    return gaps.sortedWith(compareByDescending<TrainingGap> { it.days }.thenByDescending { it.lastDay })
 }
 
 private fun preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): Double {

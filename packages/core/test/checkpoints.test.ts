@@ -27,6 +27,7 @@ import {
   checkpointVdot,
   danielsPlanInputs,
   evaluateCheckpoint,
+  gapReturnDays,
   type PlanHistoryRun,
   planDayDate,
   planSessions,
@@ -38,6 +39,7 @@ import {
 import { checkpointStoredPlan, replanStoredPlan } from '../src/plan-replan-view';
 import {
   addDays,
+  daysBetween,
   isoWeekday,
   resolveCurrentVdot,
   type VdotRaceInput,
@@ -484,13 +486,13 @@ describe('stored checkpoints (sync and --replan)', () => {
     expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
   });
 
-  it.each([
-    [4, 7],
-    [9, 9],
-  ])('a raise waits for the return from %i days off (%i days), then comes', async (off, days) => {
+  it.each([4, 9])('a raise waits for the return from %i days off, then comes', async (atLeast) => {
     const plan = makePlan();
-    const back = addDays(START, 14 + off);
     const sessions = planSessions(plan);
+    // Back on a day with a session: a run on another day could stand in for one that was missed.
+    const back = sessions.find((s) => s.date >= addDays(START, 14 + atLeast))?.date as string;
+    const off = daysBetween(START, back) - 14;
+    const days = gapReturnDays(off);
     const at = async (day: number) => {
       const store = new LocalStore(path.join(dir, `${off}-${day}`));
       const asOf = addDays(back, day);
@@ -501,9 +503,7 @@ describe('stored checkpoints (sync and --replan)', () => {
           distanceM: s.session.targetDistanceM ?? 5000,
           sportType: 'run' as const,
         }));
-      // The time trial of the first day back is a run too.
-      const trial = { date: back, distanceM: 5000, sportType: 'run' as const };
-      await seed(store, plan, addDays(START, 14), 40, [trial, ...since]);
+      await seed(store, plan, addDays(START, 14), 40, since);
       await store.upsertTimeTrial({ id: 'tt1', date: back, distanceM: 5000, timeSec: 1130 });
       return { store, now: `${asOf}T20:00:00Z` };
     };

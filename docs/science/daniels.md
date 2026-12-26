@@ -907,6 +907,8 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   goal-VDOT schedule is the ceiling. No raise is applied during a break of 3
   days or more, or the return from it (a week after 3-6 days off, else Table
   9.2); a race or time trial from those days counts once the return is over.
+  After 7 days off or more in the last 42, the re-plan of a raise starts from
+  what was run lately, as the one for the break did.
   A slower race never lowers VDOT; with a
   readiness or illness flag in the week before it, the answer is a deload
   week. VDOT only goes down through a break (Table 9.1) or an expired source.

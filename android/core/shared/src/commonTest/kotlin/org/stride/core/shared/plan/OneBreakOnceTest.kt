@@ -74,8 +74,8 @@ class OneBreakOnceTest {
 
     private class Lived(
         val saves: List<Saved>,
-        /** The days a VDOT raise was put into the plan. */
-        val raises: List<String>,
+        /** The plans with a VDOT raise in them. */
+        val raises: List<Saved>,
         val last: AdaptPlan,
         val inputs: AdaptInputs,
         val today: String
@@ -131,7 +131,7 @@ class OneBreakOnceTest {
         val activities = history.map { (date, metres) -> activity(date, SportType.RUN, metres) }.toMutableList()
         activities += runsOf(plan).filter { it.date < BREAK }.map { activity(it.date, SportType.RUN, it.session.targetDistanceM ?: RUN_M) }
         val saves = mutableListOf<Saved>()
-        val raises = mutableListOf<String>()
+        val raises = mutableListOf<Saved>()
         var today = BREAK
         lateinit var read: AdaptInputs
         pattern.forEachIndexed { i, c ->
@@ -146,7 +146,7 @@ class OneBreakOnceTest {
             val d = PlanAdapt.decide(stored, read, null, today)
             val next = d.next
             if (next != null && d.applied?.kind == AdaptationKind.GAP) saves += Saved(today, d.gap, next.plan, read.progress)
-            if (d.applied?.kind == AdaptationKind.CHECKPOINT_RAISE) raises += today
+            if (next != null && d.applied?.kind == AdaptationKind.CHECKPOINT_RAISE) raises += Saved(today, d.gap, next.plan, read.progress)
             stored = next ?: stored.copy(log = d.log)
         }
         return Lived(saves, raises, stored, inputs(stored.plan, activities, today, trials), today)
@@ -194,19 +194,22 @@ class OneBreakOnceTest {
             for (run in listOf("R", "xR", "cR")) {
                 val pattern = "x".repeat(off) + run
                 val lived = live(pattern)
-                val save = assertNotNull(lived.saves.singleOrNull(), pattern)
-                val ran = lived.inputs.runs.filter { it.date < save.date && it.sportType == "run" }.groupBy { it.date }
-                    .mapValues { (_, runs) -> runs.sumOf { it.distanceM } }
-                fun on(day: String) = if (day < save.date) ran[day] ?: 0.0 else metresOn(save.plan, day)
-                fun seven(end: String) = (0..6).sumOf { on(DateKeys.addDays(end, -it)) }
-                fun most(ends: Int) = (1..ends).maxOf { seven(DateKeys.addDays(save.date, -it)) }
-                val limit = minOf(most(42), maxOf(20_000.0, most(8) * 1.3))
-                for (k in 0 until 28) {
-                    val now = seven(DateKeys.addDays(save.date, k))
-                    val allowed = (2..k / 7).fold(limit) { a, _ -> a * 1.3 }
-                    assertTrue(now <= allowed + 2 * ROUNDING_M, "$pattern: $now m in the 7 days to day $k, at most $allowed")
-                }
+                assertClimbsFromLately(lived, assertNotNull(lived.saves.singleOrNull(), pattern), pattern)
             }
+        }
+    }
+
+    private fun assertClimbsFromLately(lived: Lived, save: Saved, pattern: String) {
+        val ran = lived.inputs.runs.filter { it.date < save.date && it.sportType == "run" }.groupBy { it.date }
+            .mapValues { (_, runs) -> runs.sumOf { it.distanceM } }
+        fun on(day: String) = if (day < save.date) ran[day] ?: 0.0 else metresOn(save.plan, day)
+        fun seven(end: String) = (0..6).sumOf { on(DateKeys.addDays(end, -it)) }
+        fun most(ends: Int) = (1..ends).maxOf { seven(DateKeys.addDays(save.date, -it)) }
+        val limit = minOf(most(42), maxOf(20_000.0, most(8) * 1.3))
+        for (k in 0 until 28) {
+            val now = seven(DateKeys.addDays(save.date, k))
+            val allowed = (2..k / 7).fold(limit) { a, _ -> a * 1.3 }
+            assertTrue(now <= allowed + 2 * ROUNDING_M, "$pattern: $now m in the 7 days to day $k, at most $allowed")
         }
     }
 
@@ -303,7 +306,9 @@ class OneBreakOnceTest {
             val eased = lived.saves.single()
             assertEquals(back, eased.date, pattern)
             assertEquals(planTrainingVdot(plain.plan, back), planTrainingVdot(eased.plan, back), "$pattern: raised with the easing")
-            assertEquals(listOf(returned(eased.gap)), lived.raises, pattern)
+            assertEquals(listOf(returned(eased.gap)), lived.raises.map { it.date }, pattern)
+            // After a week off or more, the raise climbs from what was run lately too.
+            if (off >= 7) assertClimbsFromLately(lived, lived.raises.single(), pattern)
             // Asked for by the runner on the last day of the return, the re-plan does not take the raise either.
             val waiting = live(pattern.dropLast(3), trials = listOf(trial))
             val now = PlanAdapt.replanNow(waiting.last, waiting.inputs, null, waiting.today)
@@ -325,8 +330,8 @@ class OneBreakOnceTest {
             val lived = live(pattern, trials = trials)
             raised += lived.raises.size
             for (raise in lived.raises) {
-                for (save in lived.saves.filter { it.date <= raise && it.gap.days > 2 }) {
-                    assertTrue(raise >= returned(save.gap), "$pattern: raised on $raise, back since ${save.date}")
+                for (save in lived.saves.filter { it.date <= raise.date && it.gap.days > 2 }) {
+                    assertTrue(raise.date >= returned(save.gap), "$pattern: raised on ${raise.date}, back since ${save.date}")
                 }
             }
         }

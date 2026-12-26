@@ -25,7 +25,7 @@ import {
   withoutRaise,
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
-import { raiseWaitsForReturn } from './coach/disruptions';
+import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
@@ -146,6 +146,7 @@ function runReplan(
       profile: state.profile,
       runs: planHistoryRuns(state.activities),
       currentVdot: checkpointVdot(state.plan, checkpoint, state.currentVdot),
+      ...(cp ? { gap: breakBeforeRaise(state.progress, daysRun(state), nowIso) } : {}),
       athleteContext: {
         ...(seed ? { seedCtl: seed.ctl, seedAtl: seed.atl } : {}),
         experienceLevel: state.profile.experienceLevel,

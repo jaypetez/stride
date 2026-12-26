@@ -10,6 +10,7 @@ import {
   adaptForIllness,
   adaptPlanForToday,
   applyReadinessToPlan,
+  breakBeforeRaise,
   DISRUPTION_MIN_SESSION_MIN,
   detectGap,
   effectiveWeekLoads,
@@ -24,8 +25,8 @@ import {
   neverAddsLoad,
   planDayDate,
   plannedWeekLoads,
-  raiseWaitsForReturn,
   READINESS_EASY_MAX_MIN,
+  raiseWaitsForReturn,
 } from '../src/coach/index';
 import {
   addDays,
@@ -110,7 +111,7 @@ describe('detectGap', () => {
 
 describe('raiseWaitsForReturn', () => {
   /** Every second day of the break held a session; the athlete ran the day before it and since. */
-  const waits = (off: number, day: number) => {
+  const after = (off: number, day: number) => {
     const from = '2026-03-10';
     const back = addDays(from, off);
     const asOf = addDays(back, day);
@@ -127,12 +128,14 @@ describe('raiseWaitsForReturn', () => {
         source: 'matcher' as const,
       });
     }
-    return raiseWaitsForReturn(
-      { planId: 'p', updatedAt: asOf, entries, overrides: [] },
-      ran.map((date) => ({ date, durationSec: 1800 })),
-      asOf,
-    );
+    const progress = { planId: 'p', updatedAt: asOf, entries, overrides: [] };
+    const runs = ran.map((date) => ({ date, durationSec: 1800 }));
+    return {
+      waits: raiseWaitsForReturn(progress, runs, asOf),
+      told: breakBeforeRaise(progress, runs, asOf),
+    };
   };
+  const waits = (off: number, day: number) => after(off, day).waits;
 
   it('waits to the last day of the return, also after a break longer than the look back', () => {
     for (const off of [3, 6, 7, 13, 14, 27, 28, 56, 70]) {
@@ -141,6 +144,13 @@ describe('raiseWaitsForReturn', () => {
       expect(waits(off, gapReturnDays(off)), `${off} days, the day after`).toBe(false);
     }
     expect(waits(2, 0)).toBe(false);
+  });
+
+  it("tells the raise's re-plan about 7 days off or more in the last 42", () => {
+    expect(after(6, 7).told).toBeUndefined();
+    expect(after(7, 7).told).toEqual({ days: 7, vdotFactor: 1 });
+    expect(after(13, 35).told?.days).toBe(7);
+    expect(after(13, 36).told).toBeUndefined();
   });
 });
 

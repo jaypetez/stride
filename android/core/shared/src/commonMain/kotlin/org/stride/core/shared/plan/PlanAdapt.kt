@@ -39,6 +39,7 @@ import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyCheckpoint
+import org.stride.core.science.plan.breakBeforeRaise
 import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.breaksOverlap
 import org.stride.core.science.plan.checkpointVdot
@@ -322,7 +323,8 @@ object PlanAdapt {
         )
         val result = try {
             if (cp.action == CheckpointAction.RAISE) {
-                applyCheckpoint(stored.plan, inputs.progress, cp, opts).result
+                val gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today)
+                applyCheckpoint(stored.plan, inputs.progress, cp, opts.copy(gap = gap)).result
             } else {
                 val v = checkpointVdot(cp, inputs.resolved)
                 replan(stored.plan, inputs.progress, opts.copy(currentVdot = GivenVdot(v.vdot, v.source)))
@@ -511,7 +513,8 @@ object PlanAdapt {
                     asOf = today,
                     profile = inputs.profile,
                     runs = inputs.runs,
-                    athleteContext = athleteContext(plan, inputs, today)
+                    athleteContext = athleteContext(plan, inputs, today),
+                    gap = breakBeforeRaise(inputs.progress, inputs.running ?: inputs.training, today)
                 )
             )
         } catch (e: ReplanException) {

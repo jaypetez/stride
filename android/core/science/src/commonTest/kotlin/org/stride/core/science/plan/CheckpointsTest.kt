@@ -135,7 +135,7 @@ class CheckpointsTest {
     }
 
     /** A break of [off] days, every second one with a missed session; [day] days after the first day back. */
-    private fun waits(off: Int, day: Int, saved: List<TrainingGap> = emptyList()): Boolean {
+    private fun <T> after(off: Int, day: Int, read: (PlanProgress, List<TrainingDay>, String) -> T): T {
         val asOf = day(1 + off + day)
         val ran = (listOf(0) + (1 + off..1 + off + day)).map { TrainingDay(day(it), 1800.0) }
         val missed = (0 until off step 2).map {
@@ -147,8 +147,11 @@ class CheckpointsTest {
                 source = PlanProgressSource.MATCHER
             )
         }
-        return raiseWaitsForReturn(PlanProgress("cp", asOf, missed), ran, asOf, saved)
+        return read(PlanProgress("cp", asOf, missed), ran, asOf)
     }
+
+    private fun waits(off: Int, day: Int, saved: List<TrainingGap> = emptyList()): Boolean =
+        after(off, day) { progress, ran, asOf -> raiseWaitsForReturn(progress, ran, asOf, saved) }
 
     /** The same table as disruptions.test.ts. */
     @Test
@@ -163,5 +166,14 @@ class CheckpointsTest {
         val eased = TrainingGap(9, gapBand(9), day(-8), day(0), ongoing = false, missedKeys = emptyList())
         assertTrue(waits(0, 0, listOf(eased)))
         assertFalse(waits(0, 9, listOf(eased)))
+    }
+
+    /** The same table as disruptions.test.ts. */
+    @Test
+    fun theRePlanOfARaiseIsToldOfSevenDaysOffOrMore() {
+        assertNull(after(6, 7, ::breakBeforeRaise))
+        assertEquals(ReplanGap(7, 1.0), after(7, 7, ::breakBeforeRaise))
+        assertEquals(7, after(13, 35, ::breakBeforeRaise)?.days)
+        assertNull(after(13, 36, ::breakBeforeRaise))
     }
 }
