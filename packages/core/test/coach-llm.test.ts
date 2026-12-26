@@ -7,12 +7,14 @@ import type {
   WorkoutSuggestion,
 } from '@stride/schemas';
 import { LlmPlanProposal, RaceGoal } from '@stride/schemas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { checkDocument, contextCheckFacts, nextCheckFacts } from '../src/coach/check-facts';
 import {
   type AnthropicLike,
   analyzeWorkout,
   buildCoachContext,
   type CoachLLM,
+  checkReplyNumbers,
   createCoachLLM,
   DISCLAIMER,
   danielsSlotOffers,
@@ -21,12 +23,14 @@ import {
   formatGoalAssessment,
   generatePlan,
   INJURY_REST_REASON,
+  isQualitySession,
   materializeSlotChoice,
   PROPOSAL_MAX_TOKENS,
   PROSE_MAX_TOKENS,
   planVdot,
   SYSTEM_PROMPT,
   suggestNextWorkout,
+  unverifiedNumbers,
 } from '../src/coach/index';
 import { loadConfig } from '../src/config';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
@@ -463,6 +467,275 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
     const a = await offline();
     const b = await offline();
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
+describe("numbers in Claude's text (#1144)", () => {
+  const NOW = '2026-07-09T00:00:00Z';
+  const activities = [...demoHistory(), demoActivity()];
+  const goal = RaceGoal.parse({ distance: '10k', name: '10k', goalTimeSec: 2520 });
+  const context = buildCoachContext({ activities, profile: DEMO_PROFILE, goal, asOfDate: NOW });
+  const planParams = {
+    profile: DEMO_PROFILE,
+    goal,
+    weeks: 8,
+    startDate: '2026-07-09',
+    context,
+    activities,
+    currentVdot: demoCurrentVdot(NOW),
+  };
+  const says = (text: string, proposal?: LlmPlanProposalT): CoachLLM => ({
+    complete: async () => ({ text, refused: false, stopReason: 'end_turn' }),
+    parse: async () =>
+      proposal
+        ? { value: proposal as any, refused: false, stopReason: 'end_turn' }
+        : { refused: true, stopReason: 'end_turn' },
+  });
+  const analyze = (llm?: CoachLLM) =>
+    analyzeWorkout({ activity: demoActivity(), profile: DEMO_PROFILE, context, deps: { llm } });
+  const next = (llm?: CoachLLM) =>
+    suggestNextWorkout({ context, profile: DEMO_PROFILE, deps: { llm } });
+  const plan = (llm?: CoachLLM) =>
+    generatePlan({ ...planParams, deps: { llm, nowIso: () => NOW } }).then((r) => r.plan);
+
+  const INVENTED = 'Run 61 km at 2:47 per km.';
+  const paths = [
+    ['analysis', async (llm?: CoachLLM) => (await analyze(llm)).explanation],
+    ['next-run reason', async (llm?: CoachLLM) => (await next(llm)).rationale],
+    ['plan summary', async (llm?: CoachLLM) => (await plan(llm)).summary],
+  ] as const;
+
+  it.each(paths)('%s: an invented number brings back the text Stride writes', async (_, text) => {
+    expect(await text(says(INVENTED))).toBe(await text());
+  });
+
+  it.each(paths)('%s: only the sentence with an invented number is dropped', async (_, text) => {
+    const said = `Good work. ${INVENTED} Keep the easy days easy.`;
+    expect(await text(says(said))).toBe('Good work. Keep the easy days easy.');
+  });
+
+  it.each(paths)('%s: numbers from the facts stay', async (_, text) => {
+    const said = `Your fitness is ${context.fitness?.ctl} and your form ${context.fitness?.tsb}. You ran ${context.weeklyVolumeKm} km in the last 7 days.`;
+    expect(await text(says(said))).toBe(said);
+  });
+
+  it('lets the analysis say everything Stride itself would', async () => {
+    const own = (await analyze()).explanation;
+    expect(own).toMatch(/\d/);
+    expect((await analyze(says(own))).explanation).toBe(own);
+  });
+
+  it('takes no number from what the athlete typed', async () => {
+    const typed = {
+      ...context,
+      profile: { ...DEMO_PROFILE, goals: 'Sub 3:30 marathon, build up to 100 km weeks' },
+      goal: { ...goal, name: 'Sub 3:30, 95 km weeks' },
+    };
+    const said =
+      'Good work. You are fresh. Run easy. Run 100 km this week. Run 95 km. Hold 3:30 per km.';
+    const r = await suggestNextWorkout({
+      context: typed,
+      profile: DEMO_PROFILE,
+      deps: { llm: says(said) },
+    });
+    expect(r.rationale).toBe('Good work. You are fresh. Run easy.');
+  });
+
+  const lowReadiness: CoachContext = {
+    ...minimalContext(),
+    readiness: {
+      score: 55,
+      level: 'low',
+      reasons: ['Your sleep was short.'],
+      insufficientData: false,
+    },
+  };
+  const nextOn = (ctx: CoachContext, text?: string) =>
+    suggestNextWorkout({
+      context: ctx,
+      profile: DEMO_PROFILE,
+      deps: { llm: text === undefined ? null : says(text) },
+    });
+
+  it('keeps a warning that quotes readiness out of 100', async () => {
+    const said = 'Your readiness is 55/100, so skip hard running today. Your training is on track.';
+    expect((await nextOn(lowReadiness, said)).rationale).toBe(said);
+  });
+
+  it("shows Stride's own text when the dropped sentence was the warning", async () => {
+    const own = (await nextOn(lowReadiness)).rationale;
+    expect(own).toContain('55/100');
+    for (const warning of [
+      'Your readiness is 45/100.',
+      'Rest if your resting heart rate passes 71 bpm.',
+      'Stop after 61 km.',
+      'Please see a doctor within 9 days.',
+      'Keep the next 9 days easy.',
+      'Your body needs 9 days off.',
+      'Deep fatigue can last 9 days.',
+    ]) {
+      const said = `Good work. ${warning} Your training is on track.`;
+      expect((await nextOn(lowReadiness, said)).rationale, warning).toBe(own);
+    }
+  });
+
+  it('takes no sentence that stays for the warning that was dropped', async () => {
+    const own = (await nextOn(lowReadiness)).rationale;
+    for (const kept of [
+      'An easy run keeps your legs moving.',
+      'You have no pain or injury on record, so go ahead with the intervals.',
+      'Your resting heart rate is normal, so push today.',
+      'Your readiness is 55/100, so rest tomorrow.',
+    ]) {
+      const said = `Stop if your calf hurts after 9 km. ${kept}`;
+      expect((await nextOn(lowReadiness, said)).rationale, kept).toBe(own);
+    }
+  });
+
+  it("may say every number of Stride's own reason for the next run, except the 20% target", async () => {
+    const NOON = '2026-07-09T12:00:00Z';
+    const run = (date: string): CoachContext['recentActivities'][number] => ({
+      name: 'Run',
+      date,
+      sportType: 'run',
+      distanceKm: 8,
+      durationSec: 2880,
+      tss: 35,
+      loadMethod: 'rtss',
+    });
+    const base = minimalContext();
+    const fit = (tsb: number) => ({ date: '2026-07-09', ctl: 40, atl: 40 - tsb, tsb });
+    const balanced = {
+      easySec: 7800,
+      moderateSec: 0,
+      hardSec: 2200,
+      easyPct: 78,
+      moderatePct: 0,
+      hardPct: 22,
+    };
+    const cases: Record<string, CoachContext> = {
+      'deep fatigue': { ...base, fitness: fit(-31) },
+      'low readiness': lowReadiness,
+      'very low readiness': {
+        ...lowReadiness,
+        readiness: { score: 15, level: 'low', reasons: [], insufficientData: false },
+      },
+      comeback: {
+        ...base,
+        generatedAt: NOON,
+        recentActivities: [run('2026-07-09'), run('2026-06-20')],
+      },
+      quality: { ...base, fitness: fit(2) },
+      long: { ...base, fitness: fit(2), weeklyDistribution: balanced },
+      easy: { ...base, fitness: fit(-11), weeklyDistribution: balanced },
+      'too hot': {
+        ...base,
+        fitness: fit(2),
+        heat: { tempC: 38, dewPointC: 30, sumF: 186.4, pct: null, notRecommended: true },
+      },
+    };
+    const reasons = new Set<string>();
+    for (const [name, ctx] of Object.entries(cases)) {
+      const own = await nextOn(ctx);
+      reasons.add(own.rationale);
+      const text = `${own.title}\n${own.description}\n${own.rationale}`;
+      const { removed } = checkReplyNumbers(text, nextCheckFacts(own, ctx));
+      expect(removed, name).toEqual(name === 'quality' ? [own.rationale] : []);
+    }
+    expect(reasons.size).toBe(Object.keys(cases).length);
+  });
+
+  it("keeps the session's numbers in its reason and the plan's in the summary", async () => {
+    const own = await next();
+    const session = `This run is ${((own.targetDistanceM ?? 0) / 1000).toFixed(1)} km in ${(own.targetDurationSec ?? 0) / 60} minutes.`;
+    expect(unverifiedNumbers(session, checkDocument(contextCheckFacts(context)))).not.toEqual([]);
+    expect((await next(says(session))).rationale).toBe(session);
+
+    const built = await plan();
+    const week = built.weeks[3] as PlanWeek;
+    const runs = week.days
+      .flatMap((d) => d.sessions)
+      .filter((s) => s.type !== 'rest' && s.type !== 'cross_training');
+    const quality = runs.filter(isQualitySession).length;
+    expect(quality).toBeGreaterThan(0);
+    const summary = `Week 4 of 8 has ${week.targetDistanceKm} km in ${runs.length} runs. ${quality} quality sessions a week keep the 80/20 balance.`;
+    expect(unverifiedNumbers(summary, checkDocument(contextCheckFacts(context)))).not.toEqual([]);
+    expect((await plan(says(summary))).summary).toBe(summary);
+  });
+
+  it("checks each session reason against its own session, and keeps Stride's when it fails", async () => {
+    const builder = await plan();
+    const long = (p: TrainingPlan) =>
+      p.weeks.map(
+        (w) =>
+          w.days.flatMap((d) => d.sessions).find((s) => s.type === 'long') as WorkoutSuggestion,
+      );
+    const reasons = (
+      rationale: (w: PlanWeek, s: WorkoutSuggestion) => string,
+    ): LlmPlanProposalT => ({
+      weeks: builder.weeks.map((w) => ({
+        weekNumber: w.weekNumber,
+        phase: 'build' as const,
+        days: w.days
+          .filter((d) => d.sessions[0]?.type === 'long')
+          .map((d) => ({
+            dayOfWeek: d.day,
+            workoutType: 'long' as const,
+            emphasis: 'e',
+            rationale: rationale(w, d.sessions[0]),
+          })),
+      })),
+    });
+    const invented = await plan(
+      says(
+        '',
+        reasons(() => INVENTED),
+      ),
+    );
+    expect(long(invented).map((s) => s?.rationale)).toEqual(long(builder).map((s) => s?.rationale));
+
+    const inKm = (s: WorkoutSuggestion) => ((s.targetDistanceM ?? 0) / 1000).toFixed(1);
+    const own = (_: PlanWeek, s: WorkoutSuggestion) => `These ${inKm(s)} km build endurance.`;
+    const kept = await plan(says('', reasons(own)));
+    const longs = long(kept).filter(Boolean);
+    expect(longs.length).toBeGreaterThan(0);
+    for (const s of longs) expect(s.rationale).toBe(own(kept.weeks[0], s));
+
+    // The distance of another week's long run is a fact of the plan, not of this session.
+    const all = long(builder).filter(Boolean);
+    const longest = all.reduce((a, b) =>
+      (b.targetDistanceM ?? 0) > (a.targetDistanceM ?? 0) ? b : a,
+    );
+    const mixed = await plan(
+      says(
+        '',
+        reasons(() => own(builder.weeks[0], longest)),
+      ),
+    );
+    const others = long(mixed).filter((s) => s && inKm(s) !== inKm(longest));
+    expect(others.length).toBeGreaterThan(0);
+    for (const s of others) expect(all.map((b) => b.rationale)).toContain(s.rationale);
+  });
+
+  it('logs that text was replaced, never the text', async () => {
+    const lines: string[] = [];
+    const write = vi.spyOn(process.stderr, 'write').mockImplementation((line) => {
+      lines.push(String(line));
+      return true;
+    });
+    vi.stubEnv('STRIDE_LOG', 'debug');
+    try {
+      await analyze(says(INVENTED));
+      await next(says(`Good work. ${INVENTED} Sleep well.`));
+    } finally {
+      write.mockRestore();
+      vi.unstubAllEnvs();
+    }
+    const out = lines.join('');
+    expect(out).toMatch(/LLM text replaced.*"path":"analyze"/);
+    expect(out).toMatch(/LLM text trimmed.*"path":"next","sentencesDropped":1/);
+    expect(out).not.toContain('2:47');
+    expect(out).not.toContain('Good work');
   });
 });
 

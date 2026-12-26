@@ -30,6 +30,9 @@ import type {
   WorkoutSuggestion,
   WorkoutType,
 } from '@stride/schemas';
+import { createLogger } from '../log';
+import { rationaleCheckFacts } from './check-facts';
+import { checkClaudeText } from './checked-text';
 import {
   danielsWeekTotals,
   fitQualityToDistance,
@@ -44,6 +47,8 @@ import {
   danielsWorkout,
   workoutsFor,
 } from './workouts';
+
+const log = createLogger('coach');
 
 /** The slot kind of a session or a proposed workout type. */
 type SlotKind = 'quality' | 'long' | 'easy' | 'other';
@@ -185,6 +190,9 @@ interface ProposedDay {
  * proposed type is a quality type; then the session is rebuilt by
  * {@link materializeSlotChoice} and the week totals re-summed. Without
  * `offers`, only rationale is applied and no number changes.
+ *
+ * A rationale loses the sentences whose numbers are not the session's own or its
+ * week's (#1144); when that rejects it, the session keeps the text Stride wrote.
  */
 export function applyProposalToDanielsPlan(
   plan: TrainingPlan,
@@ -207,6 +215,8 @@ export function applyProposalToDanielsPlan(
   }
   const offered = new Map(offers.map((o) => [`${o.weekNumber}:${o.day}`, o]));
   const units = planUnits(plan);
+  let trimmed = 0;
+  let replaced = 0;
 
   const weeks = plan.weeks.map((week): PlanWeek => {
     const proposed = byWeek.get(week.weekNumber);
@@ -232,12 +242,27 @@ export function applyProposalToDanielsPlan(
           swapped = true;
         }
       }
-      if (p.rationale.trim() !== '') session = { ...session, rationale: p.rationale };
+      if (p.rationale.trim() !== '') {
+        const checked = checkClaudeText(
+          p.rationale,
+          rationaleCheckFacts(session, week, plan.goal, units),
+        );
+        if (checked.rejected) replaced++;
+        else session = { ...session, rationale: checked.text };
+        if (!checked.rejected && checked.removed.length > 0) trimmed++;
+      }
       return session === s ? day : { ...day, sessions: [session] };
     });
     const next = { ...week, days };
     return swapped ? danielsWeekTotals(next) : next;
   });
+  if (trimmed > 0 || replaced > 0) {
+    log.debug('dropped numbers that are not in the facts from the session reasons', {
+      path: 'plan-proposal',
+      trimmed,
+      replaced,
+    });
+  }
   return { ...plan, weeks };
 }
 

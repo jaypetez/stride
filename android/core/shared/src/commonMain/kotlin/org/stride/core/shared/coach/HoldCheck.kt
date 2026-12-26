@@ -4,7 +4,8 @@ package org.stride.core.shared.coach
  * Whether Claude's words keep to a check-in's hold. The model is told the limit (TrainingLimit), but only code can promise
  * it, so nothing it writes under one is shown before this. It reads English word by word and prefers a false alarm: a
  * sentence with a risky word passes only when it clearly says not to do it, tells what was run, or is about the time after
- * the hold. It cannot understand a sentence: advice that uses none of these words gets through.
+ * the hold. It cannot understand a sentence: advice that uses none of these words gets through. packages/core has a twin
+ * (hold-check.ts and hold-length.ts, #1195) that replays coach-hold-check.json: change it together with this one.
  */
 
 /** Harder than easy running, training moved or added, and a plain yes to a question that may have asked for either. */

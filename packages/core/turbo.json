@@ -1,0 +1,13 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/contracts/science-golden/**",
+        "$TURBO_ROOT$/docs/science/daniels.md",
+        "$TURBO_ROOT$/scripts/vitest-coverage-scope.ts"
+      ]
+    }
+  }
+}
