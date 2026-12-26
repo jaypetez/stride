@@ -228,9 +228,11 @@ export function localOffsetIso(ms: number = Date.now()): string {
 /**
  * A plan's `createdAt`, read where the athlete is. Earlier versions stored it in UTC, so a plan made on an evening in
  * America was dated tomorrow and a race on that day never counted as new evidence. Only ever moved to an earlier day:
- * that can let a result count, never lose one.
+ * that can let a result count, never lose one. A pinned STRIDE_NOW (`clock.now`) leaves it alone: the plan was dated by
+ * that clock, and this machine's zone must not change what a pinned run gives.
  */
-export function localCreatedAt(createdAt: string): string {
+export function localCreatedAt(createdAt: string, clock: Pick<StrideConfig, 'now'> = {}): string {
+  if (clock.now) return createdAt;
   const ms = createdAt.endsWith('Z') ? Date.parse(createdAt) : Number.NaN;
   if (Number.isNaN(ms)) return createdAt;
   const local = localOffsetIso(ms);

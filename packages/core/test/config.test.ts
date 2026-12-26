@@ -163,6 +163,16 @@ describe('local today (#864)', () => {
     expect(localCreatedAt('2026-12-09T17:00:00.000Z')).toBe('2026-12-09T17:00:00.000Z');
   });
 
+  it('localCreatedAt leaves a plan alone under a pinned STRIDE_NOW, in any zone', () => {
+    const pinned = loadConfig({ STRIDE_NOW: '2026-12-11T02:00:00Z' });
+    for (const tz of ['America/Los_Angeles', 'UTC', 'Pacific/Auckland']) {
+      process.env.TZ = tz;
+      expect(localCreatedAt('2026-12-11T02:00:00Z', pinned), tz).toBe('2026-12-11T02:00:00Z');
+    }
+    process.env.TZ = 'America/Los_Angeles';
+    expect(localCreatedAt('2026-12-11T02:00:00Z', loadConfig({})).slice(0, 10)).toBe('2026-12-10');
+  });
+
   it('a pinned STRIDE_NOW is used unchanged (deterministic)', () => {
     at('Pacific/Auckland', '2026-07-08T20:00:00Z');
     const config = loadConfig({ STRIDE_NOW: '2026-07-01T23:30:00Z' });

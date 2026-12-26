@@ -29,7 +29,7 @@ import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/pl
 import { painHoldAhead } from './coach/plan-keep';
 import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
 import { detectRedFlags } from './coach/safety';
-import { localCreatedAt } from './config';
+import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
 import type { VdotResolution } from './science/vdot-resolver';
@@ -222,15 +222,17 @@ export function demoReplanView(nowIso: string, reason?: string): ReplanView | Re
  * revision for one level of undo. Progress is first recomputed (as
  * `stride sync` would store it) so today's matched runs count as history.
  * A reason that describes a STOP symptom is refused and changes nothing.
+ * `clock` is the config, so a pinned STRIDE_NOW stays independent of the zone.
  */
 export async function replanStoredPlan(
   store: LocalStore,
   nowIso: string,
   reason?: string,
+  clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<ReplanView | ReplanViewError> {
   const stop = reasonStop(reason);
   if (stop) return stop;
-  const state = await loadReplanState(store, nowIso);
+  const state = await loadReplanState(store, nowIso, clock);
   if (!state) return { error: 'no_plan' };
   const out = runReplan(state, nowIso, reason);
   if ('error' in out) return out;
@@ -245,6 +247,7 @@ export async function replanStoredPlan(
 async function loadReplanState(
   store: LocalStore,
   nowIso: string,
+  clock: Pick<StrideConfig, 'now'>,
 ): Promise<(ReplanState & { stored: PlanProgress | null }) | null> {
   const plan = await store.loadPlan();
   if (!plan) return null;
@@ -259,7 +262,7 @@ async function loadReplanState(
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
-  const madeAt = localCreatedAt(plan.createdAt);
+  const madeAt = localCreatedAt(plan.createdAt, clock);
   return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
 }
 
@@ -283,8 +286,9 @@ export interface PlanCheckpointRun {
 export async function checkpointStoredPlan(
   store: LocalStore,
   nowIso: string,
+  clock: Pick<StrideConfig, 'now'> = {},
 ): Promise<PlanCheckpointRun | null> {
-  const state = await loadReplanState(store, nowIso);
+  const state = await loadReplanState(store, nowIso, clock);
   if (!state) return null;
   const checkpoint = evaluateStateCheckpoint(state, nowIso);
   if (checkpoint.action !== 'raise') return { checkpoint, applied: false };
