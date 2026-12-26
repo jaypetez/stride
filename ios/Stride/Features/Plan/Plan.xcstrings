@@ -135,6 +135,17 @@
         }
       }
     },
+    "A clinician has cleared me": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A clinician has cleared me"
+          }
+        }
+      }
+    },
     "Actions for %@ on %@": {
       "extractionState": "manual",
       "localizations": {
@@ -267,6 +278,17 @@
         }
       }
     },
+    "Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan."
+          }
+        }
+      }
+    },
     "Couldn't load this screen": {
       "extractionState": "manual",
       "localizations": {
@@ -322,6 +344,17 @@
         }
       }
     },
+    "Delete my answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my answer"
+          }
+        }
+      }
+    },
     "Delete plan": {
       "extractionState": "manual",
       "localizations": {
@@ -344,6 +377,17 @@
         }
       }
     },
+    "Delete your answer?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete your answer?"
+          }
+        }
+      }
+    },
     "Distance in %@": {
       "extractionState": "manual",
       "localizations": {
@@ -362,6 +406,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Easy running only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easy running only"
+          }
+        }
+      }
+    },
+    "Easy runs only, up to %lld minutes. Hard sessions wait until this ends.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easy runs only, up to %lld minutes. Hard sessions wait until this ends."
           }
         }
       }
@@ -454,6 +520,17 @@
         }
       }
     },
+    "Has a clinician cleared you?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has a clinician cleared you?"
+          }
+        }
+      }
+    },
     "Head cold: runny or stuffy nose, sneezing or a sore throat, no fever": {
       "extractionState": "manual",
       "localizations": {
@@ -494,6 +571,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "I feel fine"
+          }
+        }
+      }
+    },
+    "I tapped this by mistake": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tapped this by mistake"
+          }
+        }
+      }
+    },
+    "If you have chest pain, dizziness, fainting or a racing heart now, call your local emergency number.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you have chest pain, dizziness, fainting or a racing heart now, call your local emergency number."
+          }
+        }
+      }
+    },
+    "If you have these symptoms now, call your local emergency number.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you have these symptoms now, call your local emergency number."
           }
         }
       }
@@ -685,6 +795,17 @@
         }
       }
     },
+    "No running for now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No running for now"
+          }
+        }
+      }
+    },
     "Not enough recent runs — starting from a gentle default": {
       "extractionState": "manual",
       "localizations": {
@@ -839,6 +960,17 @@
         }
       }
     },
+    "Please check in again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please check in again"
+          }
+        }
+      }
+    },
     "Previous plan restored": {
       "extractionState": "manual",
       "localizations": {
@@ -927,6 +1059,17 @@
         }
       }
     },
+    "Rest until the end of %@. Then only easy running, up to %lld minutes, for a while.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest until the end of %@. Then only easy running, up to %lld minutes, for a while."
+          }
+        }
+      }
+    },
     "Run days per week": {
       "extractionState": "manual",
       "localizations": {
@@ -993,6 +1136,17 @@
         }
       }
     },
+    "Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again."
+          }
+        }
+      }
+    },
     "Stride couldn't read your data. It is still on this device; try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1000,6 +1154,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stride couldn't read your data. It is still on this device; try again."
+          }
+        }
+      }
+    },
+    "Stride forgets that you were ill and goes back to your plan today, without the recovery days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride forgets that you were ill and goes back to your plan today, without the recovery days."
+          }
+        }
+      }
+    },
+    "Stride suggests no training, and your plan waits.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride suggests no training, and your plan waits."
           }
         }
       }
@@ -1114,6 +1290,28 @@
         }
       }
     },
+    "This does not end by itself. It ends when you confirm that a clinician has cleared you to train.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This does not end by itself. It ends when you confirm that a clinician has cleared you to train."
+          }
+        }
+      }
+    },
+    "This ends after %@. If you are still ill, check in again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This ends after %@. If you are still ill, check in again."
+          }
+        }
+      }
+    },
     "This plan was made before Daniels plans; create a new plan to re-plan.": {
       "extractionState": "manual",
       "localizations": {
@@ -1143,6 +1341,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today: %@"
+          }
+        }
+      }
+    },
+    "Training is paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training is paused"
+          }
+        }
+      }
+    },
+    "Training is paused, so your plan was not re-planned.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training is paused, so your plan was not re-planned."
           }
         }
       }
@@ -1301,6 +1521,17 @@
         }
       }
     },
+    "Yes, I am cleared to train": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, I am cleared to train"
+          }
+        }
+      }
+    },
     "You re-planned · revision %lld, %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1312,13 +1543,57 @@
         }
       }
     },
-    "Your answer is not saved. Check in again when your symptoms change.": {
+    "You reported %@. This counts from %@.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer is not saved. Check in again when your symptoms change."
+            "value": "You reported %@. This counts from %@."
+          }
+        }
+      }
+    },
+    "Your answer could not be changed. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer could not be changed. Try again."
+          }
+        }
+      }
+    },
+    "Your answer could not be saved. It counts until you close Stride. Please check in again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer could not be saved. It counts until you close Stride. Please check in again."
+          }
+        }
+      }
+    },
+    "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
+          }
+        }
+      }
+    },
+    "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
           }
         }
       }
@@ -1341,6 +1616,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zone %@"
+          }
+        }
+      }
+    },
+    "a fever, chest cold, body aches or stomach trouble": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a fever, chest cold, body aches or stomach trouble"
+          }
+        }
+      }
+    },
+    "a head cold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a head cold"
+          }
+        }
+      }
+    },
+    "chest pain, dizziness, fainting or a racing heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chest pain, dizziness, fainting or a racing heart"
           }
         }
       }

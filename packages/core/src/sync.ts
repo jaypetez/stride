@@ -480,7 +480,7 @@ async function runSync(
   let planCheckpoint: PlanCheckpointRun | null = null;
   if (planProgress) {
     try {
-      planCheckpoint = await checkpointStoredPlan(store, todayIso);
+      planCheckpoint = await checkpointStoredPlan(store, todayIso, config);
     } catch (err) {
       log.warn('VDOT checkpoint failed; the plan is unchanged', {
         error: err instanceof Error ? err.message : String(err),

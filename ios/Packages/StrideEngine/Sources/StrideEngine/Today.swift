@@ -130,13 +130,14 @@ public struct TodayInputs: Encodable, Sendable {
     public var planState: String?
     /// YYYY-MM-DD in the phone's zone.
     public var today: String
-    /// The current instant (ISO-8601).
+    /// The current instant (ISO-8601) in the phone's zone: the engine reads its first ten characters as the day.
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String
-    /// Today's answer to "How do you feel?"; nil without one. The engine applies the illness rules to the plan, the
-    /// suggested workout, the widget, the Siri answer and the morning report.
-    public var checkIn: CheckInSymptom?
+    /// The kept answer to "How do you feel?" as it is stored (``StrideEngine/checkInAnswered(_:symptom:today:)``); nil
+    /// without one. The engine applies its hold to the plan, the suggested workout, the widget, the Siri answer and the
+    /// morning report.
+    public var checkIn: String?
 
     public init(today: String, now: String, zone: String) {
         self.today = today
@@ -226,10 +227,14 @@ public struct TodayPlanSummary: Sendable, Equatable {
     public let deferredWhy: String?
     public let reasons: [String]
     public let halted: Bool
+    /// Every session in `sessions` was run before a check-in held the day: say so, do not offer it.
+    public let alreadyRun: Bool
+    /// What to say in place of today's race while a check-in holds it; nil when there is no race to hold.
+    public let noRace: String?
 
     public init(
         sessions: [String], planned: [String], deferredTitle: String?, deferredTo: String?, deferredWhy: String?,
-        reasons: [String], halted: Bool
+        reasons: [String], halted: Bool, alreadyRun: Bool = false, noRace: String? = nil
     ) {
         self.sessions = sessions
         self.planned = planned
@@ -238,6 +243,8 @@ public struct TodayPlanSummary: Sendable, Equatable {
         self.deferredWhy = deferredWhy
         self.reasons = reasons
         self.halted = halted
+        self.alreadyRun = alreadyRun
+        self.noRace = noRace
     }
 }
 
@@ -346,6 +353,8 @@ public struct TodayReport: Sendable, Equatable {
     public let lastRun: TodayLastRunSummary?
     public let week: TodayWeekSummary
     public let wellness: TodayWellnessSummary?
+    /// What the kept check-in means today; the app sets it when something holds.
+    public var checkIn: CheckInState?
 
     public init(
         today: String, isEmpty: Bool, form: TodayFormSummary, readiness: TodayReadinessSummary?,
@@ -421,7 +430,8 @@ extension TodayReport {
             plan: k.plan.map { p in
                 TodayPlanSummary(
                     sessions: p.sessions, planned: p.planned, deferredTitle: p.deferredTitle, deferredTo: p.deferredTo,
-                    deferredWhy: p.deferredWhy, reasons: p.reasons, halted: p.halted)
+                    deferredWhy: p.deferredWhy, reasons: p.reasons, halted: p.halted, alreadyRun: p.alreadyRun,
+                    noRace: p.noRace)
             },
             lastRun: k.lastRun.map { r in
                 TodayLastRunSummary(

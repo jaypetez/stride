@@ -471,6 +471,31 @@ describe('stored checkpoints (sync and --replan)', () => {
     expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
   });
 
+  it('a time trial after a plan made on a local evening counts, also when it was stored in UTC', async () => {
+    const originalTz = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    try {
+      const store = new LocalStore(dir);
+      const made = addDays(START, 2);
+      // 22:00 on `made` in Los Angeles, as earlier versions stored it: already the next day in UTC.
+      const plan = { ...makePlan(), createdAt: `${addDays(made, 1)}T06:00:00.000Z` };
+      const asOf = addDays(START, 17);
+      await seed(store, plan, asOf);
+      await store.upsertTimeTrial({
+        id: 'tt1',
+        date: addDays(made, 1),
+        distanceM: 5000,
+        timeSec: 1140,
+      });
+      const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+      expect(run).toMatchObject({ applied: true, checkpoint: { action: 'raise' } });
+      expect((await store.loadPrevPlan())?.plan).toEqual(plan);
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    }
+  });
+
   it('a faster time trial raises, saves a revision and shows on the VDOT chart', async () => {
     const store = new LocalStore(dir);
     const plan = makePlan();

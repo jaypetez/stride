@@ -156,11 +156,14 @@ public struct MetricTilesRequest: Encodable, Sendable {
     /// Each run's stored intensity split (`activity_metrics` easy / moderate / hard seconds, NAV-005): with these the
     /// hub reads no streams; only runs without one are left in ``MetricTilesSession/streamIds``.
     public var intensity: [ActivityIntensity]
+    /// The weekly-volume tile counts runs only, as the week review and the plan do (#1182); false keeps every sport's
+    /// distance.
+    public var runsOnlyVolume: Bool
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, dailyLoads: [StoredDailyLoad],
         wellness: [DailyWellness], today: String, zone: String, raceResults: [StoredRaceResult] = [],
-        raceOverrides: [RaceVerdict] = [], intensity: [ActivityIntensity] = []
+        raceOverrides: [RaceVerdict] = [], intensity: [ActivityIntensity] = [], runsOnlyVolume: Bool = false
     ) {
         self.activities = activities
         self.profile = profile
@@ -171,6 +174,7 @@ public struct MetricTilesRequest: Encodable, Sendable {
         self.raceResults = raceResults
         self.raceOverrides = raceOverrides
         self.intensity = intensity
+        self.runsOnlyVolume = runsOnlyVolume
     }
 }
 

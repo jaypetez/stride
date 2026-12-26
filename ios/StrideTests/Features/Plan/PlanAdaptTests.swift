@@ -142,6 +142,11 @@ struct PlanAdaptTests {
         #expect(result.reasons.contains { $0.contains("clinician") })
         #expect(try store.savedPlan() == before)
 
+        // A milder answer does not lift the stop; a clinician's clearance does.
+        await model.runCheckIn(.systemic)
+        #expect(model.checkIn.result?.halted == true)
+        #expect(model.snapshot?.saved?.checkIn?.stopped == true)
+        await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
         await model.runCheckIn(.systemic)
         let systemic = try #require(model.checkIn.result)
         #expect(!systemic.halted)

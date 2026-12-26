@@ -4,6 +4,8 @@ import SwiftUI
 /// Form (TSB) with its band, and fitness and fatigue (Android `FormCard`).
 struct TodayFormCardView: View {
     let form: TodayFormSummary
+    /// A check-in holds or stops today: the number stays, but no words that invite to a hard session or a race.
+    var held = false
 
     var body: some View {
         StrideCard(title: TodayText.form, subtitle: form.date.map { TodayText.formSubtitle(TodayDates.day($0)) }) {
@@ -20,7 +22,7 @@ struct TodayFormCardView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
                     label.map { TodayText.formDescription(tsb, band: $0) } ?? TodayText.formDescription(tsb))
-                if let description = form.band.flatMap(TodayText.bandDescription) {
+                if let description = TodayText.bandAdvice(form.band, held: held) {
                     TodayBody(text: description, muted: true)
                 }
                 TodayTiles {

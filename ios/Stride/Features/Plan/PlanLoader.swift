@@ -11,8 +11,10 @@ struct PlanContext: Sendable {
     var clock: StrideClock
     var units: @Sendable () -> Units
     var preferences = SyncPreferences()
-    /// Where the check-in's answer is kept for Today.
-    var checkIns = CheckInMemory()
+    /// Where the check-in's answer is kept.
+    var checkIns = CheckInStore()
+    /// Takes back this morning's notification when an answer holds or stops today.
+    var notifier: any MorningNotifying = SystemMorningNotifier()
 
     static let live = PlanContext(
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },
@@ -46,6 +48,8 @@ struct SavedPlan: Sendable, Equatable {
     let revision: Int
     let view: PlanView
     let adapt: PlanAdaptSnapshot
+    /// What the kept check-in means today; ``view`` already shows the plan as it leaves it.
+    var checkIn: CheckInState?
 }
 
 /// What "Create plan" did (Android `PlanResult`).
@@ -75,11 +79,15 @@ enum PlanLoader {
         if let record = try store.savedPlan() {
             let plan = try TrainingPlan(json: record.planJson)
             let progress = try engine.planProgress(planId: record.planId, rows: try store.planProgress(planId: plan.id))
+            // The saved plan stays as it is; the days a check-in holds are only shown rested or eased.
+            let shown = try engine.shownPlan(
+                plan, progress: progress, checkIn: context.checkIns.text(store.mode), today: today)
             saved = SavedPlan(
                 planId: record.planId,
                 revision: plan.revision ?? 1,
-                view: try engine.planView(plan, today: today, units: units, progress: progress),
-                adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine))
+                view: try engine.planView(shown, today: today, units: units, progress: progress),
+                adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine),
+                checkIn: context.checkIns.state(store.mode, clock: context.clock))
         }
         return PlanSnapshot(today: today, units: units, defaults: defaults, seed: seed, saved: saved)
     }
@@ -90,14 +98,19 @@ enum PlanLoader {
         _ request: PlanFormRequest, context: PlanContext, engine: StrideEngine = .shared
     ) throws -> PlanCreation {
         let today = context.clock.today
-        let identity = engine.newPlanIdentity(epochSec: Int64(context.clock.now.timeIntervalSince1970))
+        let identity = engine.newPlanIdentity(
+            epochSec: Int64(context.clock.now.timeIntervalSince1970), zone: context.clock.zone.identifier)
         var build = PlanBuildContext(today: today, createdAt: identity.createdAt, planId: identity.planId)
         let store = context.store()
+        var checkIn: String?
+        var before: TrainingPlan?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
+            checkIn = context.checkIns.text(store.mode)
+            before = try store.savedPlan().map { try TrainingPlan(json: $0.planJson) }
         }
-        switch try engine.buildFormPlan(request, context: build) {
+        switch try engine.buildFormPlan(request, context: build, checkIn: checkIn, replacing: before) {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)

@@ -32,7 +32,7 @@ struct TodaySnapshot: Codable, Equatable, Sendable {
 
     /// What today holds.
     enum Kind: String, Codable, Sendable {
-        case session, rest, halted, suggested, empty
+        case session, done, rest, halted, suggested, empty
     }
 
     /// The local day it is for (YYYY-MM-DD).

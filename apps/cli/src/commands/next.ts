@@ -135,7 +135,7 @@ export async function nextCommand(opts: {
   const planOpts = { note: opts.note, readiness: context.readiness ?? null, wellness };
   const planToday = opts.demo
     ? demoPlanToday(asOfDate, planOpts)
-    : await loadPlanToday(app.store, asOfDate, planOpts);
+    : await loadPlanToday(app.store, asOfDate, planOpts, app.config);
 
   if (opts.json) {
     console.log(

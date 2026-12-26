@@ -45,6 +45,8 @@ import Testing
                         return ["outcome": "refused", "code": code?.rawValue ?? NSNull()] as [String: Any]
                     case .legacy:
                         return ["outcome": "legacy"]
+                    case .paused:
+                        return ["outcome": "paused"]
                     }
                 },
                 "checkIn": { c in

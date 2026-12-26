@@ -1,5 +1,5 @@
 import type { CoachContext, TrainingPlan } from '@stride/schemas';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   analyzeWorkout,
   buildCoachContext,
@@ -56,6 +56,33 @@ describe('next-workout proposer', () => {
       DEMO_PROFILE,
     );
     expect(['threshold', 'interval']).toContain(w.type);
+  });
+});
+
+describe('the day a plan is made on (#1181)', () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it.each([
+    ['America/Los_Angeles', '2026-07-10T05:00:00Z', '2026-07-09T22:00:00.000-07:00'],
+    ['Pacific/Auckland', '2026-07-08T18:00:00Z', '2026-07-09T06:00:00.000+12:00'],
+  ])("is the athlete's own day in %s", async (tz, utcIso, createdAt) => {
+    process.env.TZ = tz;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(utcIso));
+    const { plan } = await generatePlan({
+      profile: DEMO_PROFILE,
+      goal: { distance: '10k', name: '10k', date: '2026-09-06' },
+      weeks: 8,
+      startDate: '2026-07-13',
+    });
+    expect(plan.createdAt).toBe(createdAt);
+    const context = buildCoachContext({ activities: demoHistory(), profile: DEMO_PROFILE });
+    expect(context.generatedAt).toBe(createdAt);
   });
 });
 
