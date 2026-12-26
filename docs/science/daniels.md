@@ -834,11 +834,14 @@ Rosenblat et al. 2025.
   close to a race on low volume, the taper shrinks with the join: its easy runs
   first, and when half of them is not enough its quality goes easy too.
   A plan from before race weekdays were fixed may then keep the weekdays it
-  was built on. With no safe rebuild, the saved plan itself is held to the
-  limit: its days get shorter or easier at their old paces, and a VDOT raise
-  waits. A re-plan is only refused when the saved plan is already within the
-  limit. No run gets shorter than 11 minutes, so a runner on very little can
-  end up a little over it.
+  was built on. Only when no rebuilt plan passes as built is one cut down to
+  fit, and never when a week would lose more than a quarter of its running.
+  With no safe rebuild, the saved plan itself is held to the limit: its days
+  get shorter or easier at their old paces, and a VDOT raise waits. The app
+  then says that the plan was made easier, not that paces went up. A re-plan
+  is only refused when the saved plan is already within the limit. No run gets
+  shorter than 11 minutes, so a runner on very little can end up a little over
+  it.
   Phase I is not repeated once phase II was reached. If the rebuilt current
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept
@@ -874,8 +877,8 @@ planned for it, with missed sessions counted as zero.
   - 3-6 days: the first week back runs at 80%, easy only for 2 days.
   - 7-27 days: re-plan at VDOT x the Table 9.1 factor (not applied twice when
     the resolver already did), then hold the return to the Table 9.2 loads,
-    easy only. Predictions widen by 4%, and from 14 days a slower goal is
-    offered.
+    easy only (a share of the rebuilt days, which are already lighter).
+    Predictions widen by 4%, and from 14 days a slower goal is offered.
   - 28 days or more: the same from current fitness, plus a recommendation to
     move a race fewer than 8 weeks away.
 - **Illness.** The safety layer screens first: chest pain, palpitations,
@@ -1043,6 +1046,7 @@ that its value matches the code.
 | `REPLAN_BREAK_SHARE` | 0.75 | replan.ts | A biggest 7 days of the last 14 under this share of the last 42 days' is a break: the cap then comes from the last 14 days, and is at most the 42-day biggest |
 | `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
 | `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
+| `REPLAN_FIT_SHARE` | 0.75 | replan.ts | Cutting a rebuilt plan to its limits leaves every week at least this share of its running; a rebuild that needs more is not used |
 | `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |

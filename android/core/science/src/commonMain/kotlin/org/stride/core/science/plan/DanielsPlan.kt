@@ -495,8 +495,11 @@ private class WeekContext(
     val marathonLongMaxM: Double?
 )
 
+/** Day 7 sees days -23..6: runs from this many days before a week on are in every day's window. */
+private const val WEEK_LIMIT_DAYS = 23
+
 private fun weekLimitM(history: List<HistoryRun>, weekStartAbs: Int): Double {
-    val prior = history.filter { it.abs < weekStartAbs && it.abs >= weekStartAbs - 23 }.map { it.distanceM }
+    val prior = history.filter { it.abs < weekStartAbs && it.abs >= weekStartAbs - WEEK_LIMIT_DAYS }.map { it.distanceM }
     val base = prior.maxOrNull() ?: 0.0
     return singleRunLimitM(base) - BUILDER_MARGIN_M
 }
@@ -1066,7 +1069,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     val recent = params.recentRuns ?: emptyList()
     val inWindow = recent.filter { r ->
         val d = DateKeys.daysBetween(startDate, DateKeys.toDateKey(r.date))
-        d < 0 && d >= -30 && r.distanceM > 0
+        d < 0 && d >= -WEEK_LIMIT_DAYS && r.distanceM > 0
     }
     val longest = params.longestRecentRunM
         ?: if (inWindow.isNotEmpty()) inWindow.maxOf { it.distanceM } else startKm * 1000 * DEFAULT_LONGEST_RUN_SHARE

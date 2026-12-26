@@ -36,7 +36,13 @@ import {
   withCheckpoint,
 } from '../src/coach/index';
 import { checkpointStoredPlan, replanStoredPlan } from '../src/plan-replan-view';
-import { addDays, resolveCurrentVdot, type VdotRaceInput, vdotHistory } from '../src/science/index';
+import {
+  addDays,
+  isoWeekday,
+  resolveCurrentVdot,
+  type VdotRaceInput,
+  vdotHistory,
+} from '../src/science/index';
 import { LocalStore } from '../src/store/index';
 import { loadVdotHistoryView } from '../src/vdot-history-view';
 
@@ -77,9 +83,10 @@ function progressOf(
   plan: TrainingPlan,
   asOf: string,
   missed: (key: string, n: number) => boolean = () => false,
+  weeklyKm = 40,
 ): { progress: PlanProgress; runs: PlanHistoryRun[] } {
   const entries: PlanProgressEntry[] = [];
-  const runs = history();
+  const runs = history(weeklyKm);
   planSessions(plan).forEach((s, n) => {
     if (s.date >= asOf) return;
     const base = { key: s.key, date: s.date, index: s.index };
@@ -404,12 +411,12 @@ describe('stored checkpoints (sync and --replan)', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function seed(store: LocalStore, plan: TrainingPlan, upTo: string) {
+  async function seed(store: LocalStore, plan: TrainingPlan, upTo: string, weeklyKm = 40) {
     await store.savePlan(plan);
     await store.saveProfile(
       AthleteProfile.parse({ vdot: 50, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
     );
-    const { runs } = progressOf(plan, upTo);
+    const { runs } = progressOf(plan, upTo, undefined, weeklyKm);
     await store.saveActivities(
       runs.map((r, i) =>
         Activity.parse({
@@ -469,6 +476,50 @@ describe('stored checkpoints (sync and --replan)', () => {
     }
     const { store } = await holdTo(-1);
     expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
+  });
+
+  it('a raise that can only ease the saved plan is not applied, and still to come', async () => {
+    const store = new LocalStore(dir);
+    const date = addDays(START, 6 * 7 + 2);
+    const old = { runDaysPerWeek: 5, longRunDay: isoWeekday(date), units: 'km' as const };
+    const built = buildAthletePlan(
+      danielsPlanInputs({
+        profile: PROFILE,
+        runs: history(6),
+        asOf: addDays(START, -1),
+        currentVdot: { vdot: 45, source: 'race' },
+      }),
+      {
+        goal: { ...TENK, date, preferences: old },
+        startDate: START,
+        weeks: 6,
+        asOf: START,
+        planId: 'p1',
+      },
+    ).result.plan;
+    const plan = { ...built, goal: { ...built.goal, preferences: { ...old, longRunDay: 7 } } };
+    const asOf = addDays(START, 20);
+    // Two weeks without a run.
+    await seed(store, plan, addDays(asOf, -14), 6);
+    await store.saveProfile(
+      AthleteProfile.parse({ vdot: 45, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
+    );
+    const tt = { id: 'tt1', date: addDays(asOf, -1), distanceM: 5000, timeSec: 1200 };
+    await store.upsertTimeTrial(tt);
+    const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+    expect(run).toMatchObject({
+      applied: false,
+      eased: true,
+      revision: 2,
+      checkpoint: { action: 'raise', from: 45 },
+    });
+    const saved = await store.loadPlan();
+    expect(saved?.checkpoints).toBeUndefined();
+    expect(saved?.replanReason).toBeUndefined();
+    expect(planTrainingVdot(saved as TrainingPlan, asOf)).toBe(45);
+    // The raise still waits for a rebuild that fits.
+    const next = await checkpointStoredPlan(store, `${addDays(asOf, 1)}T08:00:00Z`);
+    expect(next?.checkpoint.action).toBe('raise');
   });
 
   it('a faster time trial raises, saves a revision and shows on the VDOT chart', async () => {

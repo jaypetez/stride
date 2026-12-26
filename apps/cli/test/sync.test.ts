@@ -119,6 +119,10 @@ describe('stride sync: the report', () => {
       ],
       [checkpoint({ applied: false, error: 'plan is over' }, 'x'), /not applied: plan is over/],
       [
+        checkpoint({ applied: false, eased: true, revision: 4 }, 'VDOT 48 to 49.'),
+        /^(?!.*(VDOT|re-paced)).*made easier for now.*paces stay the same \(revision 4\)/s,
+      ],
+      [
         checkpoint({ applied: false }, 'Wait a week.', { deferredUntil: '2026-07-20' }),
         /VDOT checkpoint: Wait a week\./,
       ],

@@ -991,25 +991,25 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (30 min), 5.4 km",
+            "after": "Easy run (33 min), 5.9 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (18 min), 3.3 km",
+            "after": "Easy run (20 min), 3.7 km",
             "before": "20 min steady T, 9.4 km",
             "date": "2026-04-16",
             "reason": "Day 2 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (30 min), 5.4 km",
+            "after": "Easy run (33 min), 5.9 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-17",
             "reason": "Day 3 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (54 min), 9.7 km",
+            "after": "Easy run (60 min), 10.7 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1021,19 +1021,19 @@
             "reason": "Day 6 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (22 min), 4.0 km",
+            "after": "Easy run (25 min), 4.4 km",
             "before": "6 × 3 min H w/2 min jg, 10.4 km",
             "date": "2026-04-21",
             "reason": "Day 7 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (32 min), 5.6 km",
+            "after": "Easy run (52 min), 9.3 km",
             "before": "Easy run + strides (53 min), 9.6 km",
             "date": "2026-04-22",
             "reason": "Day 8 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (27 min), 4.9 km",
+            "after": "Easy run (44 min), 7.8 km",
             "before": "35 min E + 50 min M + 10 min E, 19.1 km",
             "date": "2026-04-23",
             "reason": "Day 9 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1051,7 +1051,7 @@
             "reason": "9 days without running (2026-04-06 to 2026-04-14): re-planned from your current fitness at VDOT 49.4 (x 0.988, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (34 min), 6.0 km",
+            "after": "Long run (50 min), 8.9 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-26",
             "reason": "9 days without running (2026-04-06 to 2026-04-14): re-planned from your current fitness at VDOT 49.4 (x 0.988, DRF4 Table 9.1). Missed volume is not made up."
@@ -1267,8 +1267,8 @@
           {"km": 58.001, "quality": 2, "tss": 257, "weekNumber": 4},
           {"km": 58.004, "quality": 2, "tss": 258, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 23.775, "quality": 0, "tss": 101, "weekNumber": 7},
-          {"km": 20.488, "quality": 0, "tss": 89, "weekNumber": 8},
+          {"km": 26.239, "quality": 0, "tss": 112, "weekNumber": 7},
+          {"km": 30.443, "quality": 0, "tss": 134, "weekNumber": 8},
           {"km": 37.094, "quality": 1, "tss": 165, "weekNumber": 9},
           {"km": 37.099, "quality": 2, "tss": 167, "weekNumber": 10},
           {"km": 30.742, "quality": 2, "tss": 140, "weekNumber": 11},
@@ -1284,7 +1284,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (13 min), 2.3 km",
+            "after": "Easy run (35 min), 6.1 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1308,7 +1308,7 @@
             "reason": "Day 4 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (11 min), 2.0 km",
+            "after": "Easy run (29 min), 5.1 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1320,13 +1320,13 @@
             "reason": "Day 6 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (12 min), 2.1 km",
+            "after": "Easy run (31 min), 5.4 km",
             "before": "6 × 3 min H w/2 min jg, 10.4 km",
             "date": "2026-04-21",
             "reason": "Day 7 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (13 min), 2.3 km",
+            "after": "Easy run (35 min), 6.0 km",
             "before": "Easy run + strides (53 min), 9.6 km",
             "date": "2026-04-22",
             "reason": "Day 8 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1350,7 +1350,7 @@
             "reason": "Day 11 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 3.0 km",
+            "after": "Easy run (30 min), 5.1 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-26",
             "reason": "Day 12 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1362,13 +1362,13 @@
             "reason": "Day 13 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (18 min), 3.0 km",
+            "after": "Easy run (30 min), 5.2 km",
             "before": "5 × 1000 m I w/3 min jg, 12.5 km",
             "date": "2026-04-28",
             "reason": "Day 14 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (20 min), 3.5 km",
+            "after": "Easy run (35 min), 6.0 km",
             "before": "Easy run + strides (75 min), 13.4 km",
             "date": "2026-04-29",
             "reason": "Day 15 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1392,7 +1392,7 @@
             "reason": "Day 18 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 3.0 km",
+            "after": "Easy run (29 min), 5.1 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-03",
             "reason": "Day 19 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1566,9 +1566,9 @@
           {"km": 21, "quality": 1, "tss": 89, "weekNumber": 4},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 4.26, "quality": 0, "tss": 19, "weekNumber": 7},
-          {"km": 7.432, "quality": 0, "tss": 32, "weekNumber": 8},
-          {"km": 9.508, "quality": 0, "tss": 42, "weekNumber": 9},
+          {"km": 11.176, "quality": 0, "tss": 50, "weekNumber": 7},
+          {"km": 16.477, "quality": 0, "tss": 74, "weekNumber": 8},
+          {"km": 16.27, "quality": 0, "tss": 73, "weekNumber": 9},
           {"km": 19.065, "quality": 1, "tss": 96, "weekNumber": 10},
           {"km": 15.099, "quality": 1, "tss": 72, "weekNumber": 11},
           {"km": 7.582, "quality": 1, "tss": 41, "weekNumber": 12}
@@ -1583,7 +1583,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Rest",
+            "after": "Easy run (34 min), 5.7 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
@@ -1607,7 +1607,7 @@
             "reason": "Day 4 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (29 min), 5.0 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
@@ -1619,13 +1619,13 @@
             "reason": "Day 6 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (31 min), 5.2 km",
             "before": "6 × 3 min H w/2 min jg, 10.4 km",
             "date": "2026-04-21",
             "reason": "Day 7 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (34 min), 5.7 km",
             "before": "Easy run + strides (53 min), 9.6 km",
             "date": "2026-04-22",
             "reason": "Day 8 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
@@ -1649,7 +1649,7 @@
             "reason": "Day 11 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (30 min), 5.1 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-26",
             "reason": "Day 12 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1661,13 +1661,13 @@
             "reason": "Day 13 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (12 min), 2.0 km",
+            "after": "Easy run (32 min), 5.3 km",
             "before": "5 × 1000 m I w/3 min jg, 12.5 km",
             "date": "2026-04-28",
             "reason": "Day 14 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (13 min), 2.2 km",
+            "after": "Easy run (35 min), 6.0 km",
             "before": "Easy run + strides (75 min), 13.4 km",
             "date": "2026-04-29",
             "reason": "Day 15 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1691,7 +1691,7 @@
             "reason": "Day 18 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (12 min), 2.0 km",
+            "after": "Easy run (30 min), 5.1 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-03",
             "reason": "Day 19 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1703,13 +1703,13 @@
             "reason": "Day 20 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (20 min), 3.3 km",
+            "after": "Easy run (34 min), 5.7 km",
             "before": "20 min steady T, 9.4 km",
             "date": "2026-05-05",
             "reason": "Day 21 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (21 min), 3.6 km",
+            "after": "Easy run (37 min), 6.3 km",
             "before": "Easy run + strides (82 min), 14.7 km",
             "date": "2026-05-06",
             "reason": "Day 22 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1733,7 +1733,7 @@
             "reason": "Day 25 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (19 min), 3.3 km",
+            "after": "Easy run (34 min), 5.7 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-10",
             "reason": "Day 26 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1745,13 +1745,13 @@
             "reason": "Day 27 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (25 min), 4.2 km",
+            "after": "Easy run (36 min), 6.1 km",
             "before": "20 min steady T (taper: 17% less work), 8.6 km",
             "date": "2026-05-12",
             "reason": "Day 28 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (24 min), 4.1 km",
             "before": "Easy run (62 min), 11.1 km",
             "date": "2026-05-13",
             "reason": "Day 29 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1775,7 +1775,7 @@
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (18 min), 3.0 km",
+            "after": "Long run (22 min), 3.6 km",
             "before": "Long run (72 min), 13.0 km",
             "date": "2026-05-17",
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
@@ -1873,11 +1873,11 @@
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 4},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 0, "quality": 0, "tss": 0, "weekNumber": 7},
-          {"km": 0, "quality": 0, "tss": 0, "weekNumber": 8},
-          {"km": 6.185, "quality": 0, "tss": 28, "weekNumber": 9},
-          {"km": 10.167, "quality": 0, "tss": 46, "weekNumber": 10},
-          {"km": 10.01, "quality": 0, "tss": 46, "weekNumber": 11},
+          {"km": 10.657, "quality": 0, "tss": 49, "weekNumber": 7},
+          {"km": 16.012, "quality": 0, "tss": 73, "weekNumber": 8},
+          {"km": 16.46, "quality": 0, "tss": 74, "weekNumber": 9},
+          {"km": 17.639, "quality": 0, "tss": 81, "weekNumber": 10},
+          {"km": 13.778, "quality": 0, "tss": 65, "weekNumber": 11},
           {"km": 7.57, "quality": 1, "tss": 42, "weekNumber": 12}
         ]
       }
@@ -2250,7 +2250,7 @@
       "output": {
         "changes": [
           {
-            "after": "Easy run (14 min), 2.2 km",
+            "after": "Easy run (24 min), 3.9 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-12",
             "reason": "Easy days after illness, at most 45 min, before any quality."
@@ -2268,7 +2268,7 @@
             "reason": "Day 3 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (24 min), 3.9 km",
+            "after": "Easy run (41 min), 6.7 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
             "reason": "Day 4 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -2280,19 +2280,19 @@
             "reason": "Day 5 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-17",
             "reason": "Day 6 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-18",
             "reason": "Day 7 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-19",
             "reason": "Day 8 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -2310,7 +2310,7 @@
             "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (32 min), 5.3 km",
+            "after": "Long run (44 min), 7.2 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-22",
             "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
@@ -2362,16 +2362,16 @@
         "today": [
           {
             "date": "2026-03-12",
-            "description": "14 min at a conversational, aerobic pace.",
+            "description": "24 min at a conversational, aerobic pace.",
             "label": "E",
             "rationale": "Easy days after illness, at most 45 min, before any quality.",
-            "targetDistanceM": 2226,
-            "targetDurationSec": 814,
+            "targetDistanceM": 3877,
+            "targetDurationSec": 1418,
             "targetHrZone": 2,
             "targetPaceSecPerKm": 366,
-            "targetTss": 10,
+            "targetTss": 18,
             "thresholdSpeedMps": 3.5726926257675653,
-            "title": "Easy run (14 min)",
+            "title": "Easy run (24 min)",
             "type": "easy",
             "vdot": 44.6
           }
@@ -2404,7 +2404,7 @@
             "reason": "Rest while ill: no running until symptom-free."
           },
           {
-            "after": "Easy run (16 min), 2.7 km",
+            "after": "Easy run (20 min), 3.3 km",
             "before": "Easy run (20 min), 3.4 km",
             "date": "2026-03-11",
             "reason": "Easy days after illness, at most 45 min, before any quality."
@@ -2416,7 +2416,7 @@
             "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
-            "after": "Easy run (24 min), 3.9 km",
+            "after": "Easy run (32 min), 5.3 km",
             "before": "Rest",
             "date": "2026-03-13",
             "reason": "Day 5 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -2428,7 +2428,7 @@
             "reason": "Day 6 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (42 min), 6.8 km",
+            "after": "Easy run (55 min), 9.0 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
             "reason": "Day 7 of the return from 7 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -2546,13 +2546,13 @@
       "output": {
         "changes": [
           {
-            "after": "Easy run (14 min), 2.2 km",
+            "after": "Easy run (24 min), 3.9 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-12",
             "reason": "Day 1 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (14 min), 2.2 km",
+            "after": "Easy run (24 min), 3.9 km",
             "before": "Rest",
             "date": "2026-03-13",
             "reason": "Day 2 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -2564,7 +2564,7 @@
             "reason": "Day 3 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (24 min), 3.9 km",
+            "after": "Easy run (41 min), 6.7 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
             "reason": "Day 4 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -2576,19 +2576,19 @@
             "reason": "Day 5 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-17",
             "reason": "Day 6 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-18",
             "reason": "Day 7 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 2.8 km",
+            "after": "Easy run (25 min), 4.2 km",
             "before": "Easy run (30 min), 5.1 km",
             "date": "2026-03-19",
             "reason": "Day 8 of the return from 8 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -2606,7 +2606,7 @@
             "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (32 min), 5.3 km",
+            "after": "Long run (44 min), 7.2 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-22",
             "reason": "8 days without running (2026-03-04 to 2026-03-11): re-planned from your current fitness at VDOT 44.6 (x 0.991, DRF4 Table 9.1). Missed volume is not made up."
@@ -2658,16 +2658,16 @@
         "today": [
           {
             "date": "2026-03-12",
-            "description": "14 min at a conversational, aerobic pace.",
+            "description": "24 min at a conversational, aerobic pace.",
             "label": "E",
             "rationale": "Day 1 of the return from 8 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2).",
-            "targetDistanceM": 2226,
-            "targetDurationSec": 814,
+            "targetDistanceM": 3877,
+            "targetDurationSec": 1418,
             "targetHrZone": 2,
             "targetPaceSecPerKm": 366,
-            "targetTss": 10,
+            "targetTss": 18,
             "thresholdSpeedMps": 3.5726926257675653,
-            "title": "Easy run (14 min)",
+            "title": "Easy run (24 min)",
             "type": "easy",
             "vdot": 44.6
           }

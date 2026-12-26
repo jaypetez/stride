@@ -8789,12 +8789,16 @@ function replanFile(): GoldenFile {
       sc(tenK, 10, 35, 41, 48, 'third-run', { raceLater: 3 }),
     ],
     [
-      'marathon, not run since the plan began, 26 days out: no safe rebuild, so the saved plan is eased',
+      'marathon, not run since the plan began, 26 days out: a small rebuild that fits',
       sc(marathon, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
     ],
     [
       '10k, not run since the plan began: the first two weeks have a limit too',
       sc(tenK, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
+    ],
+    [
+      '10k on 6 km a week, two weeks missed: no safe rebuild, so the saved plan is eased',
+      sc(tenK, 6, 6, 45, 20, 'last14-missed', { raceLater: 3 }),
     ],
     [
       'half on 70 km a week, back after two weeks off: the weeks climb to the full plan',

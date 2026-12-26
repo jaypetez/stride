@@ -5,7 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -215,6 +220,105 @@ class ReplanPropertyTest {
                 }
             }
         }
+    }
+
+    /** A runner without a break: at the plan's own VDOT or one more, a re-plan never takes the running away. */
+    @Test
+    fun aRunnerWithoutABreakKeepsTheirRunning() {
+        val known = listOf(Triple(15.0, 56.0, 4) to 74, Triple(20.0, 50.0, 5) to 88, Triple(25.0, 50.0, 6) to 102)
+        val grid = listOf(15.0, 25.0, 50.0).flatMap { km ->
+            listOf(41.0, 56.0).flatMap { vdot ->
+                listOf(4, 6).flatMap { days -> listOf(24, 45, 74, 95).map { Triple(km, vdot, days) to it } }
+            }
+        }
+        for ((runner, left) in known + grid) {
+            for (faster in listOf(0.0, 1.0)) {
+                val at = "$runner, $left days left, +$faster"
+                val (saved, now) = steady(runner, left, faster)
+                assertTrue(now.longestRest < 7, "$at: ${now.longestRest} days without a run")
+                assertTrue(now.km > saved.km * 0.75, "$at: ${now.km} of ${saved.km} km")
+            }
+        }
+    }
+
+    /** Saving a plan checks it again: a finding about a run done may stay, one about a run ahead may not. */
+    @Test
+    fun aPlanCanBeSavedAfterItsRunningDaysChange() {
+        val dates = 21..41
+        var changed = 0
+        for (goal in goals.take(4)) {
+            for (km in listOf(15.0, 25.0, 50.0)) {
+                for ((was, now) in listOf(3 to 5, 4 to 6, 5 to 3)) {
+                    val race = goal.race?.copy(preferences = PlanPreferences(runDaysPerWeek = was, longRunDay = 7))
+                    val c = ReplanScenario(ScenarioGoal(race), 8, km, 45.0, dates.first, ReplanPast.DONE, seeded = false, todayDone = false)
+                    val plan = scenarioPlan(c)
+                    for (day in dates) {
+                        val lived = livedPlan(c.copy(asOfDay = day), plan)
+                        val opts = PlanEditOptions(lived.asOf, AthleteProfile(), lived.runs, lived.vdot)
+                        val next = editPlan(plan, lived.progress, PlanEditRequest.Days(runDaysPerWeek = now), opts).plan ?: continue
+                        changed++
+                        val ctx = guardCtx(opts.disruption, lived.asOf)
+                        val at = "${race?.name}, $km km, $was to $now days, ${lived.asOf}"
+                        assertNotNull(acceptedFindings(next, lived.progress, lived.asOf, ctx), "$at cannot be saved")
+                    }
+                }
+            }
+        }
+        assertTrue(changed > 200, "only $changed")
+    }
+
+    private inner class Ahead(plan: TrainingPlan, asOf: String, race: String) {
+        private val days = dayMap(plan).filterKeys { it >= asOf && it < race }.entries.sortedBy { it.key }
+            .map { (_, d) -> d.sessions.sumOf { it.targetDistanceM ?: 0.0 } / 1000 }
+        val km = days.sum()
+        val longestRest = days.runningFold(0) { rest, km -> if (km > 0) 0 else rest + 1 }.max()
+    }
+
+    /** An 18-week marathon plan lived as planned, and its re-plan (the saved one when it is refused), from asOf to the race. */
+    private fun steady(runner: Triple<Double, Double, Int>, left: Int, faster: Double): Pair<Ahead, Ahead> {
+        val (km, vdot, runDays) = runner
+        val start = REPLAN_START
+        val race = DateKeys.addDays(start, 18 * 7 - 1)
+        val given = GivenVdot(vdot, VdotSource.RACE)
+        val inputs = danielsPlanInputs(
+            DanielsPlanInputsParams(
+                profile = AthleteProfile(),
+                runs = replanHistory(km),
+                asOf = start,
+                currentVdot = given
+            )
+        )
+        val goal = RaceGoal(
+            distance = RaceDistance.MARATHON,
+            date = race,
+            preferences = PlanPreferences(runDaysPerWeek = runDays, longRunDay = 7)
+        )
+        val plan = buildAthletePlan(
+            inputs,
+            AthletePlanParams(goal = goal, startDate = start, weeks = 18, asOf = start, planId = "p")
+        ).result.plan
+        val asOf = DateKeys.addDays(race, -left)
+        val done = planSessions(plan).filter { it.date < asOf && (it.session.targetDistanceM ?: 0.0) > 0 }
+        val runs = replanHistory(km) + done.map { PlanHistoryRun(it.date, it.session.targetDistanceM!!, "run") }
+        val entries = done.map {
+            PlanProgressEntry(
+                key = it.key,
+                date = it.date,
+                index = it.index,
+                status = PlanSessionStatus.COMPLETED,
+                activityId = "a-${it.key}",
+                actualDistanceM = it.session.targetDistanceM,
+                source = PlanProgressSource.MATCHER
+            )
+        }
+        val opts = ReplanOptions(asOf = asOf, profile = AthleteProfile(), runs = runs, currentVdot = given.copy(vdot = vdot + faster))
+        val after = try {
+            replan(plan, PlanProgress("p", asOf, entries), opts).plan
+        } catch (e: ReplanException) {
+            assertEquals(ReplanErrorCode.GUARDRAIL_FAILED, e.code)
+            plan
+        }
+        return Ahead(plan, asOf, race) to Ahead(after, asOf, race)
     }
 
     /** The plan the athlete ends up with, whether the re-plan was refused or not: after "re-plan now", and after a break. */

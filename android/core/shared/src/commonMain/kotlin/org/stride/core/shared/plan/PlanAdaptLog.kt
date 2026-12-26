@@ -30,6 +30,10 @@ enum class AdaptationKind {
     @SerialName("gap")
     GAP,
 
+    /** A raise had to wait: the plan could only be made easier for now, at its old paces. */
+    @SerialName("eased")
+    EASED,
+
     /** The athlete re-planned the rest of the plan by hand (PLAN-064, "Re-plan now"). */
     @SerialName("manual")
     MANUAL
@@ -161,6 +165,9 @@ fun TodayAdaptation.toCheckInOutcome(symptom: CheckInSymptom) = CheckInOutcome(
 /** The idempotency key of a raise: its source and target VDOT (a raise undone once stays undone). */
 fun checkpointKey(cp: CheckpointEvaluation): String =
     "checkpoint:${cp.source?.name?.lowercase() ?: "none"}:${cp.sourceRef ?: "-"}:${cp.from}:${cp.to}"
+
+/** The key of the easing saved while the raise [cp] waits. Undoing it leaves the raise itself to come. */
+fun easedKey(cp: CheckpointEvaluation): String = "eased:${checkpointKey(cp)}"
 
 /** The idempotency key of a break: its first and last day (a break the athlete is back from never changes). */
 fun gapKey(gap: TrainingGap): String = "$GAP_KEY_PREFIX${gap.firstDay}:${gap.lastDay}"

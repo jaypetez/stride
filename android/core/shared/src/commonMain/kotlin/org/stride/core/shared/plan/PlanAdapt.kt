@@ -332,7 +332,10 @@ object PlanAdapt {
         val revision = next.plan.revision ?: 1
         val reasons = listOfNotNull(opts.reason, if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
         val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
-        return ManualReplan.Replanned(next.copy(log = log.copy(lastChange = change).withMoved(emptyList())), change)
+        return ManualReplan.Replanned(
+            next.copy(log = log.copy(lastChange = change).withMoved(if (eased) log.movedFrom(today) else emptyList())),
+            change
+        )
     }
 
     /**
@@ -492,6 +495,7 @@ object PlanAdapt {
     }
 
     /** Applies a raise through `replan` (PLAN-032), seeded with fitness the day before the rebuilt week, as web does. */
+    @Suppress("ReturnCount") // one early return per refusal
     private fun raise(stored: AdaptPlan, inputs: AdaptInputs, cp: CheckpointEvaluation, today: String, key: String): Step {
         val plan = stored.plan
         val applied = try {
@@ -511,16 +515,18 @@ object PlanAdapt {
         }
         if (!applied.result.validation.valid) return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
         val eased = applied.result.savedPlanEased
+        // Undone once, the plan stays as the athlete wants it until the raise itself fits.
+        if (eased && easedKey(cp) in stored.log?.dismissed.orEmpty()) return Step.Unchanged
         val next = revision(stored, applied.result.plan, inputs, today, plan.takeIf { eased })
             ?: return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
         return Step.Saved(
             next,
             AppliedAdaptation(
-                key,
-                AdaptationKind.CHECKPOINT_RAISE,
+                if (eased) easedKey(cp) else key,
+                if (eased) AdaptationKind.EASED else AdaptationKind.CHECKPOINT_RAISE,
                 today,
                 next.plan.revision ?: 1,
-                listOf(if (eased) NOT_REBUILT else cp.reason)
+                listOf(if (eased) EASED_FOR_NOW else cp.reason)
             )
         )
     }
@@ -615,5 +621,7 @@ object PlanAdapt {
     }
 
     private const val NOT_REBUILT = "The plan could not be rebuilt, so its next weeks are held to what you have been running."
+    private const val EASED_FOR_NOW =
+        "Your plan was made easier for now, to fit what you have been running. Your paces stay the same."
     private const val HALF = 0.5
 }
