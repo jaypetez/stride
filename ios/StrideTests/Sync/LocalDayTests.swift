@@ -90,9 +90,8 @@ struct LocalDayTests {
     func checkIn(_ place: Place) throws {
         let fixture = try Self.beforeTodaysRun(try place.clock())
         defer { fixture.cleanUp() }
-        let result = try #require(
-            try PlanAdaptLoader.checkIn(
-                .systemic, store: fixture.store, preferences: fixture.preferences, clock: fixture.clock))
+        let result = try PlanAdaptLoader.checkIn(
+            .systemic, store: fixture.store, preferences: fixture.preferences, clock: fixture.clock)
         #expect(result.today.isEmpty)
         #expect(result.changes.map(\.date).min() == Self.today)
     }

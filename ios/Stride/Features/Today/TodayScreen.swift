@@ -26,12 +26,12 @@ struct TodaySyncCard: Equatable {
 }
 
 /// Today in the app (IOS-041): the model over the open database, the sync controller for pull-to-refresh and
-/// "Sync now", and a reload whenever a sync finishes. The check-in entry opens the plan (a `stride://plan` link),
-/// where the check-in lives (IOS-047).
+/// "Sync now", and a reload whenever a sync finishes. The check-in opens here, with or without a plan (#1134).
 struct TodayRoute: View {
     @Environment(SyncController.self) private var sync: SyncController?
-    @Environment(\.openURL) private var openURL
     @State private var model = TodayModel.app()
+    /// The check-in and the hold's buttons are the plan's.
+    @State private var checkIn = PlanModel(context: .live)
 
     var body: some View {
         TodayScreen(
@@ -46,18 +46,14 @@ struct TodayRoute: View {
             },
             onRetry: { [model] in Task { await model.retry() } },
             onSyncNow: syncNow,
-            onCheckIn: openPlan
+            holdActions: checkIn.holdActions
         )
+        .checkInSheet(checkIn)
+        .onChange(of: checkIn.checkInRevision) { [model] in Task { await model.load() } }
         .task { await model.load() }
         // A sync (pull, launch or background) or an import changed the data, or the app came back on a later day
         // (the report is built for the day it loads on, #923): show it.
         .reloadsOnDataChange { [model] in await model.load() }
-    }
-
-    private func openPlan() {
-        if let url = URL(string: "stride://plan") {
-            openURL(url)
-        }
     }
 
     /// The empty state's "Sync now"; nil without sync (the unit-test host).
@@ -81,7 +77,7 @@ struct TodayScreen: View {
     var onRefresh: @Sendable () async -> Void = {}
     var onRetry: () -> Void = {}
     var onSyncNow: (() -> Void)?
-    var onCheckIn: () -> Void = {}
+    var holdActions = CheckInHoldActions()
 
     var body: some View {
         ScrollView {
@@ -90,7 +86,7 @@ struct TodayScreen: View {
                     // Pull to refresh syncs (as on Android); "Sync now" is the empty state's action and You's.
                     SyncStatusBanner(progress: sync.progress, lastSync: sync.lastSync)
                 }
-                TodayStateContent(state: state, onRetry: onRetry, onSyncNow: onSyncNow, onCheckIn: onCheckIn)
+                TodayStateContent(state: state, onRetry: onRetry, onSyncNow: onSyncNow, holdActions: holdActions)
             }
             .frame(maxWidth: TodayLayout.maxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
@@ -110,9 +106,13 @@ struct TodayStateContent: View {
     let state: TodayState
     var onRetry: () -> Void = {}
     var onSyncNow: (() -> Void)?
-    var onCheckIn: () -> Void = {}
+    var holdActions = CheckInHoldActions()
 
     var body: some View {
+        // A hold comes first, also without runs or a plan.
+        if case .loaded(let report) = state, let checkIn = report.checkIn, checkIn.phase != nil {
+            CheckInHoldCard(state: checkIn, actions: holdActions)
+        }
         switch state {
         case .loading:
             HStack(spacing: Spacing.step3) {
@@ -136,7 +136,7 @@ struct TodayStateContent: View {
             )
             .accessibilityIdentifier(TodayID.empty)
         case .loaded(let report):
-            TodayCards(report: report, onCheckIn: onCheckIn)
+            TodayCards(report: report, onCheckIn: holdActions.onCheckIn)
         }
     }
 }
@@ -161,8 +161,12 @@ struct TodayCards: View {
             if let workout = report.nextWorkout {
                 TodayWorkoutCardView(workout: workout)
             }
-            if report.hasPlan {
+            if report.hasPlan || report.plan != nil {
                 TodayPlanCardView(plan: report.plan, onCheckIn: onCheckIn)
+            } else {
+                Button(TodayText.checkIn, action: onCheckIn)
+                    .buttonStyle(.strideOutlined)
+                    .accessibilityIdentifier(TodayID.checkIn)
             }
             if let run = report.lastRun {
                 NavigationLink(value: Route.activityDetail(activityId: run.activityId)) {

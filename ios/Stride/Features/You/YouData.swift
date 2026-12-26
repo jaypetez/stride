@@ -100,7 +100,7 @@ struct YouExportDocument: FileDocument {
 
 /// You → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no sync can write
 /// rows back, cancels background sync and the morning report's notification, removes the Today widget's snapshot,
-/// then deletes both databases, every Keychain item and every preference. With the preferences gone the app is back on
+/// then deletes the check-in answer, both databases, every Keychain item and every preference. With the preferences gone the app is back on
 /// onboarding. While a sync runs it throws ``YouError/syncRunning`` and changes nothing, background sync included
 /// (#924).
 enum YouDataEraser {
@@ -112,7 +112,8 @@ enum YouDataEraser {
         services.notifier.cancel()
         // The Today widget's copy of today's plan goes too (IOS-092).
         services.clearWidget()
-        CheckInMemory.app.clear()
+        // The kept check-in answer is a file of its own (#1134).
+        try CheckInStore.app.removeAll()
         try services.holder?.wipe()
         try services.secrets.removeAll()
         // Key by key, so views reading a key with @AppStorage (onboarding, units) see it change at once.

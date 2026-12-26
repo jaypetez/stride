@@ -11,6 +11,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -20,6 +21,8 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.paceLadder
 import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.KeptCheckIn
 
 /*
  * PLAN-066: the Daniels plan facts the Android coach narrates, the twin of
@@ -203,6 +206,24 @@ fun buildPlanFacts(
         )
     )
 }
+
+/**
+ * The facts about the [saved] plan as a [kept] check-in leaves it, for an app that explains nothing while training is
+ * stopped (iOS): null then. The held days read as they are shown, with the paces they allow, and nothing says why.
+ */
+fun buildPlanFactsInHold(saved: TrainingPlan, progress: PlanProgress?, kept: KeptCheckIn, units: UnitSystem): CoachFacts? {
+    if (kept.stopped) return null
+    val facts = buildPlanFacts(kept.over(saved, progress).plan, kept.today, units)
+    return when (kept.phase) {
+        null -> facts
+        CheckInPhase.EASY -> facts.copy(plan = facts.plan?.let { p -> p.copy(paces = p.paces?.easyOnly()) })
+        else -> facts.copy(plan = facts.plan?.copy(paces = null))
+    }
+}
+
+private fun PaceFacts.easyOnly() = copy(paces = paces.filter { it.zone == EASY_ZONE })
+
+private const val EASY_ZONE = "E"
 
 /** The facts of a stopped day: where the plan is, and the safety message. Nothing in them can be explained as a workout. */
 private fun safetyStopFacts(plan: TrainingPlan, today: String, units: UnitSystem, reasons: List<String>) = CoachFacts(

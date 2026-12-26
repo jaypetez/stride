@@ -47,10 +47,13 @@ protocol CoachFactsSource: Sendable {
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts?
     /// The facts of one metric's page, or nil when the metric has no value to explain yet.
     func facts(for metric: CoachMetric) async throws -> CoachFacts?
+    /// Training is paused, so there is no plan to explain.
+    var planPaused: Bool { get }
 }
 
 extension CoachFactsSource {
     func facts(for metric: CoachMetric) async throws -> CoachFacts? { nil }
+    var planPaused: Bool { false }
 }
 
 /// The facts from the on-device store (the demo season or synced Garmin data): the engine builds every value.
@@ -62,6 +65,8 @@ struct StoreCoachFactsSource: CoachFactsSource {
     let clock: StrideClock
     var engine: StrideEngine = .shared
     var units: @Sendable () -> Units = { .metric }
+    /// Where the check-in answer is kept: the plan facts keep to its hold and never name it. Nil ignores it.
+    var checkIns: CheckInStore?
     /// The rows the metric pages read (NAV-033); without it the coach has no metric facts.
     var progress: FitnessSource?
 
@@ -121,9 +126,17 @@ struct StoreCoachFactsSource: CoachFactsSource {
     }
 
     private func planFacts() throws -> String? {
-        guard let saved = try holder.current.savedPlan() else { return nil }
-        let plan = try TrainingPlan(json: saved.planJson)
-        return try engine.coachPlanFacts(plan: plan, today: clock.today, units: units())
+        let store = holder.current
+        guard let saved = try store.savedPlan() else { return nil }
+        let progress = try engine.planProgress(planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
+        return try engine.heldCoachPlanFacts(
+            try TrainingPlan(json: saved.planJson), progress: progress, checkIn: checkIns?.text(store.mode),
+            today: clock.today, units: units())
+    }
+
+    /// A check-in stops training: the plan is not explained.
+    var planPaused: Bool {
+        checkIns?.state(holder.current.mode, clock: clock).stopped == true
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {

@@ -207,11 +207,17 @@ extension StrideEngine {
     }
 
     /// Builds the form's Daniels plan from the stored history (Android `generatePlan`). The plan passed the
-    /// guardrails; nothing is stored.
-    public func buildFormPlan(_ request: PlanFormRequest, context: PlanBuildContext) throws -> FormPlanBuild {
+    /// guardrails; nothing is stored. The days the kept `checkIn` holds are eased, and get no more than `before`, the
+    /// plan it replaces, had on them.
+    public func buildFormPlan(
+        _ request: PlanFormRequest, context: PlanBuildContext, checkIn: String? = nil, replacing before: TrainingPlan? = nil
+    ) throws -> FormPlanBuild {
         let requestJson = try Bridge.json(request)
         let contextJson = try Bridge.json(context)
-        let k = try Bridge.call { try Self.plans.buildFormPlan(requestJson: requestJson, contextJson: contextJson) }
+        let k = try Bridge.call {
+            try Self.plans.buildFormPlan(
+                requestJson: requestJson, contextJson: contextJson, checkIn: checkIn, before: before?.ref.value)
+        }
         switch k.outcome {
         case "built":
             guard let plan = k.plan, let validation = k.validation else {

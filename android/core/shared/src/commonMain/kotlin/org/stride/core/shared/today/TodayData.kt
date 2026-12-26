@@ -8,12 +8,10 @@ import kotlinx.serialization.Serializable
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.AthleteProfile as AppProfile
-import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanProgress
@@ -33,7 +31,6 @@ import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
-import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 
 /** One stored activity's load (`activity_metrics.load`). */
@@ -90,12 +87,9 @@ data class TodayRequest(
     val now: String,
     /** The phone's zone (IANA or offset): dates an activity without one. */
     val zone: String,
-    /** Today's answer to "How do you feel?" (#1129, #1130); null without one. */
-    val checkIn: CheckInSymptom? = null
-) {
-    /** The answer as the note the safety layer and the illness rules read; null when there is nothing to report. */
-    internal val illnessNote: String? get() = checkIn?.let(::checkInNote)
-}
+    /** The kept answer to "How do you feel?" as it is stored ([KeptCheckIn]); null without one. */
+    val checkIn: String? = null
+)
 
 /** Week-over-week volume. */
 data class TodayVolume(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
@@ -147,7 +141,7 @@ data class TodayData(
     val readiness: Readiness?,
     /** A training plan is saved (Today shows the plan card and the check-in entry). */
     val hasPlan: Boolean,
-    /** Today's planned session after the adaptation rules; null without a plan. */
+    /** Today's planned session after the adaptation rules; null without a plan, unless a check-in stopped training. */
     val plan: TodayPlan?,
     /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
     val illness: IllnessKind = IllnessKind.NONE,
@@ -180,6 +174,7 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
     private val today: LocalDate = LocalDate.parse(request.today)
     private val zone: TimeZone = zoneOrNull(request.zone) ?: TimeZone.UTC
     private val plan: TrainingPlan? = plan?.datedIn(zone)
+    private val kept = KeptCheckIn.of(request.checkIn, request.today)
     private val activities = request.activities.sortedWith(compareBy<Activity> { it.startEpochSec }.thenBy { it.id })
     private val streams = mutableMapOf<Long, ActivityStreams>()
     private val nowEpochSec: Long = kotlin.time.Instant.parse(request.now).epochSeconds
@@ -234,7 +229,6 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
         val ready = numbers.readiness
         // Low readiness downgrades the suggestion; the guardrail backs the planner up (RACE-024).
         val next = suggestWorkout(rows, numbers.form, numbers.acwr, ready)?.let { enforceNextWorkoutReadiness(it, ready) }
-        val illness: IllnessKind = classifyIllness(request.illnessNote)
         val lastRun = activities.filter { it.sport.isRun }.maxByOrNull { it.startEpochSec }
         return TodayData(
             today = today.toString(),
@@ -247,16 +241,23 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
             thisWeek = numbers.thisWeek,
             lastWeek = numbers.lastWeek,
             wellness = request.wellness.maxByOrNull { it.date },
-            nextWorkout = next?.takeIf(illness::allows),
-            illness = illness,
+            nextWorkout = next?.let { kept.illness.suggestionInHold(it, kept.phase) },
+            illness = kept.illness,
+            checkInPhase = kept.phase,
             readiness = ready,
             hasPlan = plan != null,
-            plan = plan?.let { planToday(it, ready) }
+            plan = planToday(ready)
         )
     }
 
-    private fun planToday(plan: TrainingPlan, ready: Readiness?): TodayPlan =
-        todayPlan(TodayPlanInputs(plan, request, activities.map { it.toScience(null, zone) }, profile, ready))
+    /** A stop is said with or without a plan, whatever the plan's own rules make of the day. */
+    private fun planToday(ready: Readiness?): TodayPlan? {
+        if (kept.unreadable) return unreadableToday(request.today)
+        val view = plan?.let { p ->
+            todayPlan(TodayPlanInputs(p, request, activities.map { it.toScience(null, zone) }, profile, ready, kept))
+        }
+        return if (kept.stopped && view?.halted != true) stoppedToday(request.today) else view
+    }
 }
 
 /** Resting HR inside the 37-day readiness window ending [today], oldest first. */

@@ -122,6 +122,33 @@ struct TodaySnapshotTests {
         Self.assertContent(.loaded(try Self.demo.get()), idiom: .pad, style: .light)
     }
 
+    /// The demo report after `symptom` was answered that day.
+    private static func held(_ symptom: CheckInSymptom) throws -> TodayState {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        try checkIns.answer(symptom, fixture.store.mode, clock: fixture.clock)
+        return .loaded(
+            try TodayLoader(
+                store: fixture.store, preferences: fixture.preferences, clock: fixture.clock, checkIns: checkIns
+            ).load())
+    }
+
+    @Test("Training paused by a check-in, iPhone, light")
+    func stoppedIPhoneLight() throws {
+        Self.assertContent(try Self.held(.cardiac), idiom: .phone, style: .light)
+    }
+
+    @Test("Training paused by a check-in, iPhone, dark, largest accessibility text size")
+    func stoppedIPhoneAccessibility5() throws {
+        Self.assertContent(try Self.held(.cardiac), idiom: .phone, style: .dark, size: .accessibility5)
+    }
+
+    @Test("A fever's rest days, iPad, light")
+    func feverIPadLight() throws {
+        Self.assertContent(try Self.held(.systemic), idiom: .pad, style: .light)
+    }
+
     @Test("A session moved by low readiness, iPhone, light")
     func deferredIPhoneLight() throws {
         Self.assertContent(.loaded(try TodayFixture.deferredReport()), idiom: .phone, style: .light)

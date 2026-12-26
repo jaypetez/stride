@@ -399,7 +399,8 @@ Stride/                the app target
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
+                       "Re-plan now" and Undo, the neck-check check-in and the hold its kept answer puts
+                       on the plan (#1134); core:shared's PlanAdapt and KeptCheckIn decide
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the

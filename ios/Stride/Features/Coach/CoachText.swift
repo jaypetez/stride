@@ -81,6 +81,11 @@ enum CoachText {
         }
     }
 
+    /// A check-in stops training: there is no plan to explain. The answer itself is never sent.
+    static var planPaused: String {
+        String(localized: "Training is paused, so there is no plan to explain. Nothing is sent.")
+    }
+
     static func noData(_ subject: CoachSubject) -> String {
         subject == .plan
             ? String(localized: "Create a training plan on the Plan tab and ask again.")

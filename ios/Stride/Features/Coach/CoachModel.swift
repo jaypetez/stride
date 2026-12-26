@@ -37,6 +37,8 @@ final class CoachModel {
     var subject = CoachSubject.trend
     var facts: CoachFacts?
     var noData = false
+    /// ``noData`` for the plan because a check-in stops training.
+    var planPaused = false
     var asking = false
     var answer: CheckedReply?
     var message: CoachMessage?
@@ -241,5 +243,6 @@ final class CoachModel {
         guard generation == factsGeneration else { return }
         facts = loaded
         noData = facts == nil
+        planPaused = noData && subject == .plan && source.planPaused
     }
 }

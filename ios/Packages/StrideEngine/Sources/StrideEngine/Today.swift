@@ -134,9 +134,10 @@ public struct TodayInputs: Encodable, Sendable {
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String
-    /// Today's answer to "How do you feel?"; nil without one. The engine applies the illness rules to the plan, the
-    /// suggested workout, the widget, the Siri answer and the morning report.
-    public var checkIn: CheckInSymptom?
+    /// The kept answer to "How do you feel?" as it is stored (``StrideEngine/checkInAnswered(_:symptom:today:)``); nil
+    /// without one. The engine applies its hold to the plan, the suggested workout, the widget, the Siri answer and the
+    /// morning report.
+    public var checkIn: String?
 
     public init(today: String, now: String, zone: String) {
         self.today = today
@@ -346,6 +347,8 @@ public struct TodayReport: Sendable, Equatable {
     public let lastRun: TodayLastRunSummary?
     public let week: TodayWeekSummary
     public let wellness: TodayWellnessSummary?
+    /// What the kept check-in means today; the app sets it when something holds.
+    public var checkIn: CheckInState?
 
     public init(
         today: String, isEmpty: Bool, form: TodayFormSummary, readiness: TodayReadinessSummary?,

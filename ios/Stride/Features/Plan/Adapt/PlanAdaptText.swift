@@ -5,7 +5,7 @@ import StrideEngine
 /// (`feature/plan` and the check-in sheet in `core/ui`), in plain words and sentence case. Reasons and changes are
 /// engine sentences, shown as they come.
 enum PlanAdaptText {
-    private static func text(_ value: String.LocalizationValue) -> String {
+    fileprivate static func text(_ value: String.LocalizationValue) -> String {
         String(localized: value, table: "Plan")
     }
 
@@ -63,6 +63,7 @@ enum PlanAdaptText {
     static var replanGuardrails: String {
         text("The re-planned weeks broke the safety guardrails, so nothing changed.")
     }
+    static var replanPaused: String { text("Training is paused, so your plan was not re-planned.") }
     static var replanFailed: String { text("The plan could not be re-planned. Nothing changed.") }
 
     /// Why a re-plan was refused, in words (Android `ReplanErrorCode.messageRes`).
@@ -94,14 +95,101 @@ enum PlanAdaptText {
     static var checkInSubmit: String { text("Check in") }
     static var checkInClose: String { text("Close") }
     static var checkInFailed: String { text("The check-in could not be worked out. Try again.") }
-    static var checkInNotSaved: String {
-        text("Your answer is not saved. Check in again when your symptoms change.")
+    static var checkInSaved: String {
+        text(
+            "Your answer is saved on this phone only. It is never shown in a notification or a widget, and you can delete it. Check in again when your symptoms change."
+        )
     }
+    static var checkInSavedStopped: String {
+        text(
+            "Your answer is saved on this phone only. It is never shown in a notification or a widget. It is deleted when you confirm that a clinician has cleared you, or when you delete all data in the app."
+        )
+    }
+    static var checkInSaveFailed: String {
+        text("Your answer could not be saved. It counts until you close Stride. Please check in again.")
+    }
+    static var checkInChangeFailed: String { text("Your answer could not be changed. Try again.") }
     static var checkInStopTitle: String { text("Stop and see a clinician") }
     static var checkInResultTitle: String { text("What changed and why") }
     static func checkInToday(_ sessions: String) -> String { text("Today: \(sessions)") }
     static var checkInTodayRest: String { text("rest") }
     static var checkInNoChange: String { text("No change: the plan stands.") }
+}
+
+/// A kept check-in's words (#1134, #1135), from the same catalog: Android's `CheckInHoldCard` copy.
+extension PlanAdaptText {
+    static var emergency: String {
+        text("If you have these symptoms now, call your local emergency number.")
+    }
+    static var unreadableEmergency: String {
+        text(
+            "If you have chest pain, dizziness, fainting or a racing heart now, call your local emergency number."
+        )
+    }
+    static var holdUnreadable: String {
+        text(
+            "Stride could not read your last health check-in, so training is paused until you answer again. If you reported chest pain, dizziness, fainting or a racing heart and no clinician has cleared you, choose that answer again."
+        )
+    }
+
+    static func holdTitle(_ state: CheckInState) -> String {
+        if state.unreadable { return text("Please check in again") }
+        switch state.phase {
+        case .stopped, nil: return text("Training is paused")
+        case .rest: return text("No running for now")
+        case .easy: return text("Easy running only")
+        }
+    }
+
+    /// What the hold leaves of running.
+    static func holdWhat(_ state: CheckInState) -> String {
+        switch state.phase {
+        case .stopped, nil:
+            text("Stride suggests no training, and your plan waits.")
+        case .rest:
+            text(
+                "Rest until the end of \(state.restUntil.map(PlanDates.day) ?? ""). Then only easy running, up to \(state.easyMaxMin) minutes, for a while."
+            )
+        case .easy:
+            text("Easy runs only, up to \(state.easyMaxMin) minutes. Hard sessions wait until this ends.")
+        }
+    }
+
+    /// What was reported and since when; nil when that is not known.
+    static func holdWhy(_ state: CheckInState) -> String? {
+        guard let symptom = state.symptom, let since = state.since else { return nil }
+        let reported =
+            switch symptom {
+            case .cardiac: text("chest pain, dizziness, fainting or a racing heart")
+            case .systemic: text("a fever, chest cold, body aches or stomach trouble")
+            case .aboveNeck, .none: text("a head cold")
+            }
+        return text("You reported \(reported). This counts from \(PlanDates.day(since)).")
+    }
+
+    static func holdEnds(_ state: CheckInState) -> String {
+        guard let until = state.until else {
+            return text(
+                "This does not end by itself. It ends when you confirm that a clinician has cleared you to train.")
+        }
+        return text("This ends after \(PlanDates.day(until)). If you are still ill, check in again.")
+    }
+
+    static var cleared: String { text("A clinician has cleared me") }
+    static var clearedTitle: String { text("Has a clinician cleared you?") }
+    static var clearedMessage: String {
+        text(
+            "Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan."
+        )
+    }
+    static var clearedConfirm: String { text("Yes, I am cleared to train") }
+    static var takeBack: String { text("I tapped this by mistake") }
+    static var deleteAnswer: String { text("Delete my answer") }
+    static var deleteTitle: String { text("Delete your answer?") }
+    static var deleteMessage: String {
+        text("Stride forgets that you were ill and goes back to your plan today, without the recovery days.")
+    }
+    static var deleteConfirm: String { text("Delete") }
 }
 
 /// A session's status as the plan view gives it ("completed", "partial", "missed", "skipped" or "pending").

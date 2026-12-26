@@ -64,13 +64,18 @@ public struct PlanAdaptRequest: Codable, Sendable, Equatable {
     public var now: String
     /// The phone's zone (IANA or offset).
     public var zone: String
+    /// The kept check-in as it is stored; nil without one.
+    public var checkIn: String?
 
-    public init(stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String) {
+    public init(
+        stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String, checkIn: String? = nil
+    ) {
         self.stateJson = stateJson
         self.rows = rows
         self.today = today
         self.now = now
         self.zone = zone
+        self.checkIn = checkIn
     }
 }
 
@@ -126,6 +131,8 @@ public enum ManualReplanOutcome: Sendable {
     case refused(code: ReplanError.Code?)
     /// The plan predates Daniels plans and cannot be re-planned.
     case legacy
+    /// A check-in stopped training: nothing is rebuilt until it ends.
+    case paused
 }
 
 /// The neck-check answers of the illness check-in.
@@ -136,7 +143,7 @@ public enum CheckInSymptom: String, CaseIterable, Codable, Sendable {
     case cardiac = "CARDIAC"
 }
 
-/// What the check-in did to today's plan. Read-only: the check-in is never saved.
+/// What the check-in did to today's plan. The saved plan never changes.
 public struct CheckInResult: Codable, Sendable, Equatable {
     /// A red flag: only the safety message, no plan.
     public let halted: Bool
@@ -196,12 +203,15 @@ extension StrideEngine {
             return .replanned(plan: TrainingPlan(next), stateJson: state, change: PlanChange(change))
         case "legacy":
             return .legacy
+        case "paused":
+            return .paused
         default:
             return .refused(code: k.code.map { ReplanError.Code(rawValue: $0) ?? .unknown })
         }
     }
 
-    /// The illness check-in: today's adapted plan for `symptom`, read-only (never saved).
+    /// The illness check-in: today's adapted plan for `symptom`, read-only. The kept answer in the request decides, so a
+    /// milder answer never shows an end to a stricter hold.
     public func checkIn(_ plan: TrainingPlan, request: PlanAdaptRequest, symptom: CheckInSymptom) throws
         -> CheckInResult
     {

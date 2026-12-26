@@ -30,13 +30,16 @@ import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.danielsPlanInputs
+import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.formatFixed
 
 /*
@@ -383,4 +386,16 @@ sealed interface PlanBuildOutcome {
 
     /** The builder found no plan that passes the guardrails. */
     data class Failed(val message: String) : PlanBuildOutcome
+}
+
+/**
+ * This new plan with the [held] days of a check-in no harder and no longer than [before], the plan it replaces, had them
+ * (Android's `PlanRepository.create`). Only a built plan changes, and only to one that still passes the guardrails.
+ */
+fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String): PlanBuildOutcome {
+    if (this !is PlanBuildOutcome.Built || held.isEmpty()) return this
+    val eased = easeHeldDays(plan, before, held, progress = null, asOf = today, ctx = context)?.plan ?: return this
+    val check = validatePlan(eased, context)
+    if (!check.valid) return PlanBuildOutcome.Failed("The plan does not fit the days you need to recover. Try again after them.")
+    return copy(plan = eased, validation = check)
 }

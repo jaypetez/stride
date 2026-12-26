@@ -25,6 +25,7 @@ import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.toCheckInOutcome
+import org.stride.core.shared.today.KeptCheckIn
 
 /** One call of the adaptation loop: the stored state of the plan revision, the stored rows and the clock. */
 @Serializable
@@ -35,8 +36,12 @@ internal data class AdaptRequest(
     val today: String,
     /** The current instant in the phone's zone: the engine reads its first ten characters as the day. */
     val now: String,
-    val zone: String
-)
+    val zone: String,
+    /** The kept check-in as it is stored ([KeptCheckIn]); null without one. */
+    val checkIn: String? = null
+) {
+    val kept: KeptCheckIn get() = KeptCheckIn.of(checkIn, today)
+}
 
 /** A plan's stored progress rows (`plan_progress` and `plan_progress_override`). */
 @Serializable
@@ -78,7 +83,7 @@ class EngineAdaptDecision(
     val halted: Boolean
 )
 
-/** What "Re-plan now" decided: [outcome] is "replanned" (store [plan] with [stateJson]), "refused" ([code]) or "legacy". */
+/** What "Re-plan now" decided: [outcome] is "replanned" (store [plan] with [stateJson]), "refused" ([code]), "legacy" or "paused" (a check-in stopped training). */
 class EngineManualReplan(
     val outcome: String,
     val plan: TrainingPlan?,
@@ -115,7 +120,7 @@ object PlanAdaptBridge {
     @Throws(Throwable::class)
     fun decide(plan: TrainingPlan, requestJson: String): EngineAdaptDecision {
         val (r, stored, inputs) = read(plan, requestJson)
-        val d = PlanAdapt.decide(stored, inputs, null, r.today)
+        val d = PlanAdapt.decide(stored, inputs, r.kept.note, r.today, r.kept.hold)
         val next = d.next
         return EngineAdaptDecision(
             plan = next?.plan,
@@ -131,7 +136,8 @@ object PlanAdaptBridge {
     @Throws(Throwable::class)
     fun replanNow(plan: TrainingPlan, requestJson: String, reason: String?): EngineManualReplan {
         val (r, stored, inputs) = read(plan, requestJson)
-        return when (val m = PlanAdapt.replanNow(stored, inputs, reason, r.today)) {
+        if (r.kept.stopped) return EngineManualReplan("paused", null, null, null, null)
+        return when (val m = PlanAdapt.replanNow(stored, inputs, reason, r.today, r.kept.heldDays())) {
             ManualReplan.Legacy -> EngineManualReplan("legacy", null, null, null, null)
 
             is ManualReplan.Refused -> EngineManualReplan("refused", null, null, null, m.code?.let(EngineBridge::wire))
@@ -143,13 +149,16 @@ object PlanAdaptBridge {
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom] ("NONE", "ABOVE_NECK", "SYSTEMIC" or
-     * "CARDIAC"), read-only. A cardiac red flag halts with the safety message and no plan. Nothing is saved.
+     * "CARDIAC"), read-only. A cardiac red flag halts with the safety message and no plan. The app keeps the answer first
+     * and passes it in the request: what is kept decides, so a milder answer never shows an end to a stricter hold.
      */
     @Throws(Throwable::class)
     fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
         val (r, stored, inputs) = read(plan, requestJson)
         val s = CheckInSymptom.valueOf(symptom)
-        val o = PlanAdapt.view(stored, inputs, checkInNote(s), r.today, r.now).toCheckInOutcome(s)
+        val kept = r.kept
+        val note = if (r.checkIn == null) checkInNote(s) else kept.note
+        val o = kept.over(PlanAdapt.view(stored, inputs, note, r.today, r.now, kept.hold), inputs.progress).toCheckInOutcome(s)
         val changes = o.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
         return EngineCheckIn(o.halted, o.reasons, changes, o.today)
     }

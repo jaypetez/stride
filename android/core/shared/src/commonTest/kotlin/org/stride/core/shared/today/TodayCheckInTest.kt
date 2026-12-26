@@ -10,6 +10,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.SyncRecomputeGolden
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.widget.TodayWidget
@@ -20,14 +21,18 @@ import org.stride.core.shared.widget.widget
 class TodayCheckInTest {
     private val paused = "Coaching is paused today. Open Stride to see why."
 
+    /** The kept text after answering [symptom] on [day]. */
+    private fun answered(symptom: CheckInSymptom?, day: String = TodayGolden.request().today) =
+        symptom?.let { KeptCheckIn.of(null, day).answered(it) }
+
     private fun session(symptom: CheckInSymptom?) =
-        TodaySession(TodayGolden.request().copy(checkIn = symptom), SyncRecomputeGolden.plan)
+        TodaySession(TodayGolden.request().copy(checkIn = answered(symptom)), SyncRecomputeGolden.plan)
 
     /** As [session], before the demo runner's run today: the illness rules leave a session already run alone. */
     private fun sessionBeforeTheRun(symptom: CheckInSymptom?): TodaySession {
         val request = TodayGolden.request()
         val progress = request.progress.filterNot { it.date == request.today }
-        return TodaySession(request.copy(checkIn = symptom, progress = progress), SyncRecomputeGolden.plan)
+        return TodaySession(request.copy(checkIn = answered(symptom), progress = progress), SyncRecomputeGolden.plan)
     }
 
     private fun workout(type: WorkoutType, minutes: Int?) = WorkoutSuggestion(
@@ -87,6 +92,44 @@ class TodayCheckInTest {
         assertEquals(none.data, fine.data)
         assertEquals(none.widget(imperial = false), fine.widget(imperial = false))
         assertEquals(none.morningReport(imperial = false), fine.morningReport(imperial = false))
+    }
+
+    @Test
+    fun aStopHoldsWithoutAPlanAndOnLaterDays() {
+        val request = TodayGolden.request()
+        val weekAgo = DateKeys.addDays(request.today, -7)
+        for (plan in listOf(SyncRecomputeGolden.plan, null)) {
+            val stopped = TodaySession(request.copy(checkIn = answered(CheckInSymptom.CARDIAC, weekAgo)), plan)
+            val screen = stopped.screen(imperial = false)
+            assertNull(screen.nextWorkout)
+            assertEquals(true, screen.plan?.halted)
+            assertEquals(TodayWidgetKind.HALTED.wire, stopped.widget(imperial = false).kind)
+            assertTrue(stopped.morningReport(imperial = false).body.endsWith(paused))
+        }
+    }
+
+    @Test
+    fun anAnswerThatCannotBeReadStopsAndAsksAgain() {
+        for (text in listOf("", "{}", """{"symptom":"cardiac","answeredOn":"soon","since":"soon"}""")) {
+            val lost = TodaySession(TodayGolden.request().copy(checkIn = text), SyncRecomputeGolden.plan)
+            val screen = lost.screen(imperial = false)
+            assertNull(screen.nextWorkout)
+            assertEquals(listOf(CHECK_IN_UNREADABLE), assertNotNull(screen.plan).reasons)
+            val widget = Json.encodeToString(TodayWidget.serializer(), lost.widget(imperial = false)).lowercase()
+            assertEquals(false, "check-in" in widget)
+        }
+    }
+
+    @Test
+    fun aFeverStillHoldsAfterADayAndAHeadColdDoesNot() {
+        val request = TodayGolden.request().let { r -> r.copy(progress = r.progress.filterNot { it.date == r.today }) }
+        val yesterday = DateKeys.addDays(request.today, -1)
+        val fine = TodaySession(request, SyncRecomputeGolden.plan).data
+        val cold = TodaySession(request.copy(checkIn = answered(CheckInSymptom.ABOVE_NECK, yesterday)), SyncRecomputeGolden.plan).data
+        assertEquals(fine, cold)
+        val fever = TodaySession(request.copy(checkIn = answered(CheckInSymptom.SYSTEMIC, yesterday)), SyncRecomputeGolden.plan).data
+        assertNull(fever.nextWorkout)
+        assertEquals(emptyList(), fever.plan?.sessions)
     }
 
     @Test

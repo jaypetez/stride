@@ -6,9 +6,10 @@ import SwiftUI
 /// illness check-in. Each runs ``PlanAdaptLoader`` off the main actor, then reads the store again.
 extension PlanModel {
     /// The banner's content for the saved plan, with this model's actions.
-    func bannerContent(_ snapshot: PlanAdaptSnapshot) -> PlanAdaptBannerContent {
+    func bannerContent(_ saved: SavedPlan) -> PlanAdaptBannerContent {
         PlanAdaptBannerContent(
-            snapshot: snapshot, replanning: replanning, message: adaptMessage,
+            snapshot: saved.adapt, checkIn: saved.checkIn, holdActions: holdActions, replanning: replanning,
+            message: adaptMessage,
             onReplan: { Task { await self.replanNow() } },
             onUndo: { Task { await self.undo() } },
             onCheckIn: { self.setCheckInOpen(true) })
@@ -42,7 +43,8 @@ extension PlanModel {
             guard let store = context.store() else { return .refused(message: PlanAdaptText.replanFailed) }
             do {
                 return try PlanAdaptLoader.replanNow(
-                    store, preferences: context.preferences, clock: context.clock, engine: engine)
+                    store, preferences: context.preferences, clock: context.clock, engine: engine,
+                    checkIns: context.checkIns)
             } catch {
                 return .refused(message: PlanAdaptText.replanFailed)
             }
@@ -68,7 +70,8 @@ extension PlanModel {
             guard let store = context.store() else { return false }
             do {
                 return try PlanAdaptLoader.undo(
-                    store, preferences: context.preferences, clock: context.clock, engine: engine)
+                    store, preferences: context.preferences, clock: context.clock, engine: engine,
+                    checkIns: context.checkIns)
             } catch {
                 return false
             }
@@ -81,29 +84,74 @@ extension PlanModel {
         }
     }
 
-    /// Opens or closes the check-in sheet, which starts empty each time; Today keeps the answer for the day.
+    /// Opens or closes the check-in sheet, which starts with what the kept answer means today.
     func setCheckInOpen(_ open: Bool) {
-        checkIn = PlanCheckInState(open: open)
+        checkIn = PlanCheckInState(open: open, hold: open ? keptCheckIn() : nil)
     }
 
-    /// The illness check-in: today's adapted plan for `symptom`, read-only (never saved; Today keeps the answer for the
-    /// day). A cardiac red flag shows only the safety message.
+    /// The illness check-in: keeps the answer first, so a stop holds even when the plan cannot be worked out, then shows
+    /// what it changes. The saved plan never changes.
     func runCheckIn(_ symptom: CheckInSymptom) async {
+        guard !checkIn.running else { return }
         checkIn.running = true
         checkIn.selected = symptom
+        checkIn.message = nil
         let context = context
         let engine = engine
-        let result = await Task.detached { () -> CheckInResult? in
-            guard let store = context.store() else { return nil }
-            return try? PlanAdaptLoader.checkIn(
+        let (saved, result) = await Task.detached { () -> (Bool, CheckInResult?) in
+            guard let store = context.store() else { return (true, nil) }
+            let saved = (try? context.checkIns.answer(symptom, store.mode, clock: context.clock)) != nil
+            let result = try? PlanAdaptLoader.checkIn(
                 symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine,
                 checkIns: context.checkIns)
+            return (saved, result)
         }.value
         checkIn.running = false
         checkIn.result = result
         checkIn.failed = result == nil
-        // The Today widget follows the answer (#1130).
-        await TodayWidgetPublisher.refresh()
+        if !saved { checkIn.message = PlanAdaptText.checkInSaveFailed }
+        await checkInChanged()
+    }
+
+    /// The buttons under a hold, for the plan, the check-in sheet and Today.
+    var holdActions: CheckInHoldActions {
+        CheckInHoldActions(
+            onCheckIn: { self.setCheckInOpen(true) },
+            onCleared: { Task { await self.changeCheckIn { try $0.clinicianCleared($1, clock: $2) } } },
+            onTakeBack: { Task { await self.changeCheckIn { try $0.takeBack($1, clock: $2) } } },
+            onDelete: { Task { await self.changeCheckIn { try $0.delete($1, clock: $2) } } })
+    }
+
+    /// Ends or changes the kept answer, then shows the plan as it now is.
+    func changeCheckIn(_ change: @escaping @Sendable (CheckInStore, StoreMode, StrideClock) throws -> Void) async {
+        let context = context
+        let changed = await Task.detached { () -> Bool in
+            guard let store = context.store() else { return false }
+            return (try? change(context.checkIns, store.mode, context.clock)) != nil
+        }.value
+        checkIn.selected = nil
+        checkIn.result = nil
+        checkIn.message = changed ? nil : PlanAdaptText.checkInChangeFailed
+        adaptMessage = checkIn.message
+        await checkInChanged()
+        if let message = checkIn.message { announce(message) }
+    }
+
+    /// The plan, the widget (through ``load()``) and the workouts already on the watch follow the kept answer.
+    private func checkInChanged() async {
+        checkIn.hold = keptCheckIn()
+        checkInRevision += 1
+        await load()
+        guard !AppServices.isTestHost, let snapshot, let saved = snapshot.saved else { return }
+        let memory = WatchSendMemory()
+        memory.expire()
+        await WatchSendModel(context: context, scheduler: SystemWatchScheduler(), memory: memory).resendIfNeeded(
+            key: WatchSendMemory.key(planId: saved.planId, revision: saved.revision, today: snapshot.today))
+    }
+
+    /// What the kept answer means today; nil without a database.
+    private func keptCheckIn() -> CheckInState? {
+        context.store().map { context.checkIns.state($0.mode, clock: context.clock) }
     }
 
     private func announce(_ message: String) {

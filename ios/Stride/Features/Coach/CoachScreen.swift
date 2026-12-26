@@ -151,7 +151,7 @@ struct CoachContent: View {
                 askButton
             } else if model.noData {
                 StrideCard(title: String(localized: "Nothing to explain yet"), subtitle: nil) {
-                    Text(CoachText.noData(model.subject))
+                    Text(model.planPaused ? CoachText.planPaused : CoachText.noData(model.subject))
                         .font(StrideFont.body(TypeScale.medium))
                         .foregroundStyle(BrandColors.text.color)
                         .fixedSize(horizontal: false, vertical: true)
