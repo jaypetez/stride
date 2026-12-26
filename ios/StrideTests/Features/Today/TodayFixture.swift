@@ -60,6 +60,23 @@ enum TodayFixture {
         return try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: fixture.clock).load()
     }
 
+    /// Reads `fixture` on the demo plan's race day (2027-01-31, 52 days after the demo day).
+    static func raceDayLoader(_ fixture: Synced, checkIns: CheckInStore) -> TodayLoader {
+        let clock = StrideClock.pinned(at: fixture.clock.now.addingTimeInterval(52 * 86_400), zone: .gmt)
+        return TodayLoader(
+            store: fixture.store, preferences: fixture.preferences, clock: clock, checkIns: checkIns)
+    }
+
+    /// Race day with a fever answered that morning: the race is held.
+    static func heldRaceReport() throws -> TodayReport {
+        let fixture = try demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        let loader = raceDayLoader(fixture, checkIns: checkIns)
+        try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
+        return try loader.load()
+    }
+
     /// The demo report with a quality session moved by low readiness, and low readiness (Android's
     /// `today_plan_deferred` and `today_readiness_low` screenshots).
     static func deferredReport() throws -> TodayReport {
@@ -118,7 +135,8 @@ enum TodayFixture {
         [
             "sessions": plan.sessions, "planned": plan.planned, "deferredTitle": value(plan.deferredTitle),
             "deferredTo": value(plan.deferredTo), "deferredWhy": value(plan.deferredWhy),
-            "reasons": plan.reasons, "halted": plan.halted,
+            "reasons": plan.reasons, "halted": plan.halted, "alreadyRun": plan.alreadyRun,
+            "noRace": value(plan.noRace),
         ]
     }
 

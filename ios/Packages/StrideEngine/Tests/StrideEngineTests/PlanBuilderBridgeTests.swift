@@ -110,9 +110,11 @@ import Testing
         #expect(engine.formatCustomDistance(15_000, units: .imperial) == "9.3")
         #expect(engine.raceDistance(forMetres: 21_097.5) == .half)
         #expect(engine.raceDistance(forMetres: 15_000) == nil)
-        let identity = engine.newPlanIdentity(epochSec: 1_796_904_000)
+        let identity = engine.newPlanIdentity(epochSec: 1_796_904_000, zone: "GMT")
         #expect(identity.planId == "plan-1796904000")
         #expect(identity.createdAt == "2026-12-10T12:00:00Z")
+        let evening = engine.newPlanIdentity(epochSec: 1_793_584_800, zone: "America/Los_Angeles")
+        #expect(evening.createdAt == "2026-11-01T18:00:00-08:00")
     }
 
     @Test func theDemoSeasonSeedsTheBuildForm() throws {

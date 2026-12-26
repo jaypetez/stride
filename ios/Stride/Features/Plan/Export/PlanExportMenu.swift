@@ -1,3 +1,4 @@
+import StrideEngine
 import SwiftUI
 import UIKit
 
@@ -16,18 +17,21 @@ struct PlanExportMenu: View {
     let planId: String
     let revision: Int
     let today: String
+    /// What a check-in leaves of the plan: the file is written again when it changes.
+    let checkIn: CheckInState?
     let context: PlanContext
     @State private var model: PlanExportModel
     @State private var watchOpen = false
     @Environment(\.openURL) private var openURL
 
     init(
-        planId: String, revision: Int, today: String, context: PlanContext,
+        planId: String, revision: Int, today: String, checkIn: CheckInState? = nil, context: PlanContext,
         access: any PlanCalendarAccess = EventKitPlanCalendarAccess()
     ) {
         self.planId = planId
         self.revision = revision
         self.today = today
+        self.checkIn = checkIn
         self.context = context
         _model = State(wrappedValue: PlanExportModel(context: context, access: access))
     }
@@ -53,6 +57,7 @@ struct PlanExportMenu: View {
         }
         .accessibilityIdentifier(PlanExportID.menu)
         .task(id: Self.fileKey(planId: planId, revision: revision)) { await model.prepare() }
+        .onChange(of: checkIn) { Task { await model.prepare() } }
         .watchSend(planId: planId, revision: revision, today: today, open: $watchOpen, context: context)
         .confirmationDialog(
             PlanExportText.chooseTitle, isPresented: choosing, titleVisibility: .visible, presenting: calendars

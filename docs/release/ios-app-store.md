@@ -42,7 +42,7 @@ manifest's `NSPrivacyCollectedDataTypes`.
 
 | Data type | Collected | Used for | Linked to the user | Tracking |
 |---|---|---|---|---|
-| Health & Fitness → **Health** (average and maximum heart rate, heart-rate zone minutes) | Yes, only when the user turns on the AI coach and allows it | App Functionality | No | No |
+| Health & Fitness → **Health** (average and maximum heart rate, heart-rate zone minutes, resting heart rate, HRV, sleep) | Yes, only when the user turns on the AI coach and allows it | App Functionality | No | No |
 | Health & Fitness → **Fitness** (distance, duration, pace, elevation gain, training load, fitness, fatigue and form, VDOT, weekly volume, plan paces and sessions) | Yes, same condition | App Functionality | No | No |
 
 Answer **No / not collected** for every other type:

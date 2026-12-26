@@ -4,7 +4,7 @@ import Testing
 
 /// The Today widget and the Siri answer (IOS-092): the synced demo season through `todaySession` and
 /// `widget(imperial:)` reproduces today-widget.json, the snapshot core:shared builds from the same rows (the demo day
-/// with the plan and without, and a rest day of the plan).
+/// with the plan and without, a rest day of the plan, and race day with a fever).
 @Suite struct TodayWidgetBridgeTests {
     let engine = StrideEngine.shared
 
@@ -22,6 +22,7 @@ import Testing
         var inputs = TodayInputs(
             today: try #require(c.string("today")), now: try #require(c.string("now")),
             zone: try #require(c.string("zone")))
+        inputs.checkIn = c.string("checkIn")
         inputs.activities = season.activities.map(\.activity)
         inputs.loads = try metrics.map { row in
             TodayActivityLoad(
@@ -69,7 +70,7 @@ import Testing
                     ]
                 }
             ])
-        #expect(checked == 3)
+        #expect(checked == 5)
     }
 
     @Test func anEmptyDatabaseHasNothingPlanned() throws {

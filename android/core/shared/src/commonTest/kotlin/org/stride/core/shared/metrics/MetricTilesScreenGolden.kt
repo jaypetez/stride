@@ -49,6 +49,8 @@ object MetricTilesScreenGolden {
                 wellness = data.wellness,
                 today = SyncRecomputeGolden.TODAY,
                 zone = SyncRecomputeGolden.ZONE,
+                // Both apps ask for runs only (#1182).
+                runsOnlyVolume = true,
                 raceResults = tables.races.map {
                     StoredRaceResult(
                         it.activityId,

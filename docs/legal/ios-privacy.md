@@ -3,7 +3,7 @@
 > **Template, not legal advice.** The maintainer fills in the values in angle
 > brackets before this policy is used for TestFlight or the App Store.
 
-- **Version:** 1.1
+- **Version:** 1.2
 - **Effective date:** `<effective date>`
 - **Who runs Stride:** `<developer name>` ("we")
 - **Contact:** `<contact email>`
@@ -34,6 +34,7 @@ be updated first and the app will tell you before anything changes.
 | Runs and their details (date, distance, time, pace, heart rate, cadence, elevation, laps, sample streams), the simplified GPS route of each run, daily readings from Garmin (resting heart rate, heart-rate variability, sleep, stress, Body Battery, steps, weight), runs and resting heart rate read from Apple Health if you turn it on, training load, fitness and race results, and your training plan | The app's database, in the app's private storage, protected by iOS Data Protection | **No.** The database is excluded from iCloud Backup and from device backups. A new device downloads your runs again from Garmin and reads them again from Apple Health. |
 | Your Garmin Personal API key, its expiry date and the short-lived access token Garmin returns, and your Anthropic API key if you add one | The iOS Keychain, "this device only" | Not synced to iCloud Keychain and never restored to a different device. |
 | Your profile (name, birth year, sex, units, and the maximum and resting heart rate you enter), whether any health-screening (PAR-Q) answer was "yes", that you accepted the health disclaimer, and settings such as units, sync window, demo mode, the Apple Health switch and the AI coach switches | The app's preferences (iOS `UserDefaults`) | **Yes.** iOS includes app preferences in your device backup (and in iCloud Backup if you use it). |
+| Your last illness check-in ("How do you feel?"): which group of symptoms you chose, the day you last chose it and the day it started | A small file next to the database, protected by iOS Data Protection | **No.** It is excluded from iCloud Backup and from device backups, like the database. |
 | The demo season, if you try the demo | A separate demo database | No. It is deleted when you leave demo mode. |
 
 The app may also keep a temporary network cache of Garmin responses, which iOS
@@ -95,7 +96,9 @@ The AI coach is **off by default**. To use it you must:
 1. read and accept the coach's note about Garmin's terms,
 2. paste **your own** Anthropic API key (it is stored in the Keychain), and
 3. tap **Allow** on the "Send your training facts to Anthropic?" screen, which
-   is shown before the first request and lists exactly what will be sent.
+   is shown before the first request and lists everything the coach can send
+   and exactly what this request will send. If a later version of the app can
+   send something new, it asks you again before it sends anything.
 
 Until you tap Allow, nothing is sent. The app checks your permission again
 right before every request.
@@ -113,9 +116,14 @@ and the numbers Stride has already computed for that one question:
   distance, time, load and number of runs, and VDOT.
 - **Today in your plan:** the plan week, your training paces, today's session
   and recent plan changes with their reasons.
+- **One metric's page:** that metric's value, its change, its range over the
+  time shown, and what it means. It can be fitness, fatigue, form, load ratio,
+  **resting heart rate, heart-rate variability (HRV), sleep**, VDOT, race
+  prediction, training paces, weekly volume, intensity or your running streak.
 
 The app **never** sends your name or any other profile field, GPS positions or
 routes, sample streams, laps, FIT files, raw Garmin data, Apple Health samples,
+your answers to "How do you feel?",
 your Garmin key or your device identifiers. Strava data is never sent: the iPhone and iPad app
 does not connect to Strava at all.
 
@@ -147,6 +155,13 @@ do not sell or share your data, and we cannot see it.
   your plan. It is never used for advertising or marketing and never sold.
 - The app's database, where your runs, Garmin readings and anything read from
   Apple Health live, is not stored in iCloud and is excluded from backups.
+- Your last illness check-in stays on this phone. It pauses or eases your plan
+  until it is over. It is never sent to Anthropic or anyone else, and never
+  shown in a notification, a widget, a calendar file or "Export all data". A
+  new check-in replaces it, and one that is over stays until then. You can
+  delete it yourself on the check-in screen. After chest pain, dizziness,
+  fainting or a racing heart, training stays paused until you confirm that a
+  clinician has cleared you, which deletes the answer.
 - Data read from Apple Health is never shared with anyone, never used for
   advertising, marketing or data mining, and never written back to Apple
   Health.
@@ -158,7 +173,7 @@ do not sell or share your data, and we cannot see it.
 ## How to delete everything
 
 - **Delete all data in the app** (You → Delete all data, where available)
-  removes the databases, the preferences and every Keychain item the app
+  removes the databases, your illness check-in, the preferences and every Keychain item the app
   stores.
 - **Delete the app:** iOS removes the app's database, preferences and cache.
   iOS may keep Keychain items after an app is deleted, so also revoke the keys

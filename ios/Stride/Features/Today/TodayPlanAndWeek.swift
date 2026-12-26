@@ -29,11 +29,12 @@ struct TodayPlanCardView: View {
 
     @ViewBuilder
     private func sessions(_ plan: TodayPlanSummary) -> some View {
-        let today = plan.sessions.isEmpty ? TodayText.planRest : plan.sessions.joined(separator: ", ")
-        Text(TodayText.planSession(today))
-            .font(StrideFont.body(TypeScale.large, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .fixedSize(horizontal: false, vertical: true)
+        ForEach(TodayText.planLines(plan), id: \.self) { line in
+            Text(line)
+                .font(StrideFont.body(TypeScale.large, weight: .semiBold))
+                .foregroundStyle(BrandColors.text.color)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if !plan.planned.isEmpty {
             TodayBody(text: TodayText.planPlanned(plan.planned.joined(separator: ", ")), muted: true)
         }

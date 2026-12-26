@@ -399,8 +399,8 @@ class WidgetUpdaterTest {
         for (symptom in listOf(CheckInSymptom.CARDIAC, CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
             env.adaptation.checkIn(symptom)
             val snapshot = assertNotNull(env.source().snapshot())
-            // Everything the widgets draw or speak; the note is never read (WidgetContentTest).
-            val texts = snapshot.copy(today = snapshot.today?.copy(note = null)).toString()
+            // Everything the widgets draw or speak. A stop has no note, and a rest day's names no symptom.
+            val texts = snapshot.toString()
             assertFalse(SYMPTOM_WORDS.containsMatchIn(texts), "$symptom: $texts")
         }
     }

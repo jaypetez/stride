@@ -187,10 +187,12 @@ extension StrideEngine {
         Self.plans.raceDistanceFor(metres: metres).flatMap(RaceDistance.init(rawValue:))
     }
 
-    /// The id and createdAt of a plan made at `epochSec` (whole seconds).
-    public func newPlanIdentity(epochSec: Int64) -> PlanIdentity {
+    /// The id and createdAt of a plan made at `epochSec` (whole seconds) in `zone` (IANA or offset): the engine reads
+    /// the day it was made from createdAt.
+    public func newPlanIdentity(epochSec: Int64, zone: String) -> PlanIdentity {
         PlanIdentity(
-            planId: Self.plans.planId(epochSec: epochSec), createdAt: Self.plans.createdAt(epochSec: epochSec))
+            planId: Self.plans.planId(epochSec: epochSec),
+            createdAt: Self.plans.createdAt(epochSec: epochSec, zone: zone))
     }
 
     /// The last 4 weeks of running as of `today`; nil with fewer than 3 runs.
@@ -205,11 +207,18 @@ extension StrideEngine {
     }
 
     /// Builds the form's Daniels plan from the stored history (Android `generatePlan`). The plan passed the
-    /// guardrails; nothing is stored.
-    public func buildFormPlan(_ request: PlanFormRequest, context: PlanBuildContext) throws -> FormPlanBuild {
+    /// guardrails; nothing is stored. The days the kept `checkIn` holds are eased, and get no more than `before`, the
+    /// plan it replaces, had on them.
+    public func buildFormPlan(
+        _ request: PlanFormRequest, context: PlanBuildContext, checkIn: String? = nil,
+        replacing before: TrainingPlan? = nil
+    ) throws -> FormPlanBuild {
         let requestJson = try Bridge.json(request)
         let contextJson = try Bridge.json(context)
-        let k = try Bridge.call { try Self.plans.buildFormPlan(requestJson: requestJson, contextJson: contextJson) }
+        let k = try Bridge.call {
+            try Self.plans.buildFormPlan(
+                requestJson: requestJson, contextJson: contextJson, checkIn: checkIn, before: before?.ref.value)
+        }
         switch k.outcome {
         case "built":
             guard let plan = k.plan, let validation = k.validation else {

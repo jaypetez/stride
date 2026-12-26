@@ -20,6 +20,12 @@ enum PlanID {
     static let checkInOpen = "plan.checkIn"
     static let checkInSubmit = "plan.checkIn.submit"
     static let checkInClose = "plan.checkIn.close"
+    static let checkInHold = "plan.checkIn.hold"
+    static let checkInAgain = "plan.checkIn.again"
+    static let checkInCleared = "plan.checkIn.cleared"
+    static let checkInTakeBack = "plan.checkIn.takeBack"
+    static let checkInDelete = "plan.checkIn.delete"
+    static let checkInConfirm = "plan.checkIn.confirm"
     static let deleteConfirm = "plan.deleteConfirm"
 
     static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
@@ -73,9 +79,13 @@ struct PlanScreenContent: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let snapshot = model.snapshot, let saved = snapshot.saved {
-                    ToolbarItem(placement: .primaryAction) {
-                        PlanExportMenu(
-                            planId: saved.planId, revision: saved.revision, today: snapshot.today, context: context)
+                    // Nothing to send or export while a check-in stops training.
+                    if saved.checkIn?.stopped != true {
+                        ToolbarItem(placement: .primaryAction) {
+                            PlanExportMenu(
+                                planId: saved.planId, revision: saved.revision, today: snapshot.today,
+                                checkIn: saved.checkIn, context: context)
+                        }
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
@@ -83,14 +93,7 @@ struct PlanScreenContent: View {
                     }
                 }
             }
-            // A full-screen cover, not a sheet: an iPad form sheet is shorter than the check-in's result, so it cut
-            // Close off at its bottom edge and left the plan's text half covered around it, out of VoiceOver's reach.
-            .fullScreenCover(isPresented: checkInOpen) {
-                PlanCheckInSheet(
-                    state: model.checkIn,
-                    onCheckIn: { symptom in Task { await model.runCheckIn(symptom) } },
-                    onClose: { model.setCheckInOpen(false) })
-            }
+            .checkInSheet(model)
             .confirmationDialog(PlanText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(PlanText.deleteConfirm, role: .destructive) {
                     Task { await model.delete() }
@@ -102,11 +105,6 @@ struct PlanScreenContent: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.plan.screenID)
-    }
-
-    /// The check-in cover is open; dismissing it forgets the last answer.
-    private var checkInOpen: Binding<Bool> {
-        Binding(get: { model.checkIn.open }, set: { open in if !open { model.setCheckInOpen(false) } })
     }
 
     @ViewBuilder private var content: some View {
@@ -122,7 +120,7 @@ struct PlanScreenContent: View {
             if let saved = snapshot.saved {
                 PlanContentView(
                     view: saved.view, today: snapshot.today, repairs: model.repairs,
-                    adapt: model.bannerContent(saved.adapt),
+                    adapt: model.bannerContent(saved),
                     onMark: { key, action in Task { await model.mark(key, action: action) } },
                     onDelete: { confirmDelete = true })
             } else {

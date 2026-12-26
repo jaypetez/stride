@@ -20,6 +20,7 @@ struct CoachSnapshotTests {
         case setup
         case answered
         case consent
+        case stopped
     }
 
     private static func makeModel(_ screen: Screen) throws -> CoachModel {
@@ -31,6 +32,11 @@ struct CoachSnapshotTests {
         switch screen {
         case .setup:
             model.caveatAccepted = true
+        case .stopped:
+            model.isEnabled = true
+            model.hasConsent = true
+            model.facts = nil
+            model.safetyStop = CoachSafetyStop(messages: [PlanAdaptText.holdUnreadable], unreadable: true)
         case .answered, .consent:
             model.isEnabled = true
             model.hasConsent = true
@@ -113,6 +119,11 @@ struct CoachSnapshotTests {
     @Test("Answer, iPad, largest accessibility text size")
     func answeredIPadAccessibility5() throws {
         try Self.assertCoach(.answered, on: .iPadPro12_9(.portrait), style: .light, size: .accessibility5)
+    }
+
+    @Test("Training stopped by a check-in, iPhone light")
+    func stoppedIPhoneLight() throws {
+        try Self.assertCoach(.stopped, on: .iPhone13Pro, style: .light)
     }
 
     @Test("Consent, iPhone light")

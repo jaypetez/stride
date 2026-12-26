@@ -422,7 +422,8 @@ Stride/                the app target
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
+                       "Re-plan now" and Undo, the neck-check check-in and the hold its kept answer puts
+                       on the plan (#1134); core:shared's PlanAdapt and KeptCheckIn decide
     Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
                        to a calendar the user picks with EventKit (calendar access asked only then)
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
@@ -626,7 +627,8 @@ into `project.yml`).
   screen names Anthropic, lists exactly what is sent (the engine's
   "What Stride sends" lines, made from the same FACTS JSON as the request)
   and links the privacy policies (App Review 5.1.2(i)). The permission
-  (`coachAIConsent`) is shown in You and withdrawn there or on the coach
+  (`coachConsentVersion`: when the list of what is sent grows, the user is
+  asked again, #1175) is shown in You and withdrawn there or on the coach
   screen; `AnthropicClient` checks it again right before every request. Only
   engine-computed facts from Garmin or demo rows are sent (there is no Strava
   data on iOS), the key stays in the Keychain, and every reply passes the

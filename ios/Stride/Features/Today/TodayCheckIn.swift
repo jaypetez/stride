@@ -1,36 +1,174 @@
+import Foundation
 import StrideEngine
 import Synchronization
 
-/// Today's "How do you feel?" answer (#1129; Android `PlanAdaptation.checkIn`, #1033): it holds for its plan and
-/// day, in memory only, until the runner answers again. A sync, a relaunch of the screen or a return to the
-/// foreground never brings the session back.
-final class CheckInMemory: Sendable {
-    /// The app's: the plan screen writes it; Today, the widget, Siri and the morning report read it.
-    static let app = CheckInMemory()
+/// The "How do you feel?" answer the runner gave last (#1134, #1135; Android `CheckInStore`): it belongs to the runner,
+/// not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms that a
+/// clinician has cleared them. The kept text is the engine's: Swift stores it and never reads it (ADR 0012).
+///
+/// The real answer is a file next to the database: protected by iOS Data Protection and kept out of iCloud and device
+/// backups (``StoreFiles``). It is never in the export, the widget, a notification or a log. The demo's answer is in
+/// memory only. A file that cannot be read counts as a stop, never as "no answer".
+final class CheckInStore: Sendable {
+    /// The app's: Today and the plan write it; every surface that shows, sends or explains a session reads it. The
+    /// unit-test host's is in memory.
+    static let app = CheckInStore(
+        directory: try? AppServices.isTestHost ? nil : StoreFiles.defaultDirectory())
 
-    private struct Answer {
-        let planId: String
-        let date: String
-        let symptom: CheckInSymptom
+    static let fileName = "check-in.json"
+    /// Text the engine cannot read, so it counts as a stop.
+    private static let unreadable = ""
+
+    private struct Kept {
+        var demo: String?
+        /// The real answer without a file, or while the file could not be written.
+        var real: String?
+        /// ``real`` is newer than the file.
+        var unsaved = false
+        var last: Given?
     }
 
-    private let last = Mutex<Answer?>(nil)
-
-    /// Keeps `symptom` as the answer for `planId` on `date` (YYYY-MM-DD).
-    func remember(_ symptom: CheckInSymptom, planId: String, date: String) {
-        last.withLock { $0 = Answer(planId: planId, date: date, symptom: symptom) }
+    /// The answer just given and what it replaced.
+    private struct Given {
+        let mode: StoreMode
+        let before: String?
+        let wrote: String
+        let epochSec: Int64
     }
 
-    /// The answer given for `planId` on `date`; nil when there is none.
-    func symptom(planId: String, date: String) -> CheckInSymptom? {
-        last.withLock { answer in
-            guard let answer, answer.planId == planId, answer.date == date else { return nil }
-            return answer.symptom
+    private let file: URL?
+    private let engine: StrideEngine
+    private let kept = Mutex(Kept())
+
+    /// Without a `directory` the answer is in memory only (tests and previews).
+    init(directory: URL? = nil, engine: StrideEngine = .shared) {
+        file = directory?.appending(component: Self.fileName, directoryHint: .notDirectory)
+        self.engine = engine
+    }
+
+    /// The kept text for the engine; nil without an answer.
+    func text(_ mode: StoreMode) -> String? {
+        kept.withLock { read(mode, $0) }
+    }
+
+    /// What the kept answer means on the clock's today.
+    func state(_ mode: StoreMode, clock: StrideClock) -> CheckInState {
+        kept.withLock { kept in
+            let text = read(mode, kept)
+            var state = engine.checkInState(text, today: clock.today)
+            state.canTakeBack = takeBack(mode, text: text, clock: clock, kept) != nil
+            return state
         }
     }
 
-    /// Forgets the answer ("Delete all data").
-    func clear() {
-        last.withLock { $0 = nil }
+    /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. An
+    /// answer that cannot be saved still holds until the app closes, and throws.
+    func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
+        try kept.withLock { kept in
+            let before = read(mode, kept)
+            let next = try engine.checkInAnswered(before, symptom: symptom, today: clock.today)
+            guard next != before || (mode == .real && kept.unsaved) else { return }
+            if next != before {
+                kept.last = next.map { Given(mode: mode, before: before, wrote: $0, epochSec: clock.epochSec) }
+            }
+            try write(next, mode, &kept)
+        }
     }
+
+    /// "I tapped this by mistake": puts back what the last answer replaced, while the engine still allows it.
+    func takeBack(_ mode: StoreMode, clock: StrideClock) throws {
+        try kept.withLock { kept in
+            guard let last = takeBack(mode, text: read(mode, kept), clock: clock, kept) else { return }
+            try write(last.before, mode, &kept)
+            kept.last = nil
+        }
+    }
+
+    /// The runner confirms that a clinician has cleared them: the only end of a cardiac answer.
+    func clinicianCleared(_ mode: StoreMode, clock: StrideClock) throws {
+        try remove(mode, clock: clock) { $0.needsClearance }
+    }
+
+    /// Deletes an answer the runner may delete; a cardiac one stays.
+    func delete(_ mode: StoreMode, clock: StrideClock) throws {
+        try remove(mode, clock: clock) { $0.canDelete }
+    }
+
+    /// Forgets the demo's answer.
+    func endDemo() {
+        kept.withLock { kept in
+            kept.demo = nil
+            if kept.last?.mode == .demo { kept.last = nil }
+        }
+    }
+
+    /// Deletes every answer ("Delete all data").
+    func removeAll() throws {
+        try kept.withLock { kept in
+            if let file { try Self.removeFile(file) }
+            kept = Kept()
+        }
+    }
+
+    private func remove(_ mode: StoreMode, clock: StrideClock, when allowed: (CheckInState) -> Bool) throws {
+        try kept.withLock { kept in
+            guard allowed(engine.checkInState(read(mode, kept), today: clock.today)) else { return }
+            try write(nil, mode, &kept)
+            kept.last = nil
+        }
+    }
+
+    private func takeBack(_ mode: StoreMode, text: String?, clock: StrideClock, _ kept: Kept) -> Given? {
+        guard let last = kept.last, last.mode == mode, last.wrote == text,
+            engine.canTakeBackCheckIn(answered: last.epochSec, now: clock.epochSec)
+        else { return nil }
+        return last
+    }
+
+    private func read(_ mode: StoreMode, _ kept: Kept) -> String? {
+        if mode == .demo { return kept.demo }
+        guard let file, !kept.unsaved else { return kept.real }
+        do {
+            return try String(contentsOf: file, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return nil
+        } catch {
+            return Self.unreadable
+        }
+    }
+
+    private func write(_ text: String?, _ mode: StoreMode, _ kept: inout Kept) throws {
+        if mode == .demo {
+            kept.demo = text
+            return
+        }
+        guard let file else {
+            kept.real = text
+            return
+        }
+        if let text {
+            // In memory first: a stop holds even when it cannot be saved.
+            kept.real = text
+            kept.unsaved = true
+            try StoreFiles.prepareDirectory(file.deletingLastPathComponent())
+            try Data(text.utf8).write(
+                to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try StoreFiles.protect(file)
+        } else {
+            // The answer goes only once its file has.
+            try Self.removeFile(file)
+        }
+        kept.real = nil
+        kept.unsaved = false
+    }
+
+    private static func removeFile(_ file: URL) throws {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
+        try FileManager.default.removeItem(at: file)
+    }
+}
+
+extension StrideClock {
+    /// Now, in Unix seconds.
+    var epochSec: Int64 { Int64(now.timeIntervalSince1970) }
 }

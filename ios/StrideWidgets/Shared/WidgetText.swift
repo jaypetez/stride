@@ -12,6 +12,7 @@ enum WidgetText {
     static var suggested: String { text("Suggested") }
     static var restDay: String { text("Rest day") }
     static var restMessage: String { text("Nothing to run today. Recovery is training too.") }
+    static var done: String { text("Already run today") }
     static var paused: String { text("Coaching paused") }
     static var pausedMessage: String { text("Open Stride to see why.") }
     static var nothingPlanned: String { text("Nothing planned yet") }

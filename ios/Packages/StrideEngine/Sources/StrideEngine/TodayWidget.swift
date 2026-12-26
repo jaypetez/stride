@@ -67,9 +67,10 @@ public struct TodayWidgetWeek: Codable, Sendable, Equatable {
 public struct TodayWidget: Codable, Sendable, Equatable {
     /// The local day it is for (YYYY-MM-DD).
     public let date: String
-    /// "session", "rest", "halted", "suggested" (no plan) or "empty" (no plan and no runs).
+    /// "session", "done" (a held day already run), "rest", "halted", "suggested" (no plan)
+    /// or "empty" (no plan and no runs).
     public let kind: String
-    /// What to run today; empty on a rest day, when halted and with no data.
+    /// What to run today; empty on a rest day, a held day already run, when halted and with no data.
     public let sessions: [TodayWidgetSession]
     /// The planned titles, only when the adaptation rules changed today.
     public let planned: [String]

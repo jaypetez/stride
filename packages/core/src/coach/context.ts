@@ -8,6 +8,7 @@ import type {
   SportType,
   WellnessDay,
 } from '@stride/schemas';
+import { localOffsetIso } from '../config';
 import {
   activityZoneSeconds,
   addDays,
@@ -91,7 +92,7 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
 
   const latestDate = sorted.length
     ? toDateKey(sorted[sorted.length - 1].startDateLocal ?? sorted[sorted.length - 1].startDate)
-    : toDateKey(params.asOfDate ?? new Date().toISOString());
+    : toDateKey(params.asOfDate ?? localOffsetIso());
   const asOf = params.asOfDate ? toDateKey(params.asOfDate) : latestDate;
   const weekStart = addDays(asOf, -6);
 
@@ -160,7 +161,7 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
     : undefined;
 
   return {
-    generatedAt: params.asOfDate ?? new Date().toISOString(),
+    generatedAt: params.asOfDate ?? localOffsetIso(),
     ...(params.today ? { today: params.today } : {}),
     profile,
     fitness,

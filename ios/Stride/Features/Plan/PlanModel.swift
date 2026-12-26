@@ -48,6 +48,8 @@ final class PlanModel {
     var adaptMessage: String?
     /// The illness check-in sheet.
     var checkIn = PlanCheckInState()
+    /// Counts the changes to the kept answer: Today reads its data again after each.
+    var checkInRevision = 0
 
     let context: PlanContext
     let engine: StrideEngine
@@ -84,7 +86,8 @@ final class PlanModel {
         let result = await Task.detached {
             if let store = context.store() {
                 _ = try? PlanAdaptLoader.adaptIfNewDay(
-                    store, preferences: context.preferences, clock: context.clock, engine: engine)
+                    store, preferences: context.preferences, clock: context.clock, engine: engine,
+                    checkIns: context.checkIns)
             }
             return try? PlanLoader.load(context: context, engine: engine)
         }.value

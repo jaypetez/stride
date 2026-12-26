@@ -156,6 +156,8 @@ struct SyncStatusTests {
 
     @Test("The clock's instant reads as ISO-8601 in UTC")
     func nowISO() {
-        #expect(StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt).nowISO == "2026-12-10T12:00:00Z")
+        let clock = StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt)
+        #expect(clock.nowISO == "2026-12-10T12:00:00Z")
+        #expect(clock.nowLocalISO == clock.nowISO)
     }
 }
