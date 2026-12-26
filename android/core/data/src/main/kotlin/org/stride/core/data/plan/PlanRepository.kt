@@ -41,8 +41,8 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
-import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.calendar.weekStartOf
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
@@ -56,8 +56,8 @@ import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.mergePlanDays
 import org.stride.core.science.plan.planDayRecords
-import org.stride.core.science.plan.planWeekOutcomes
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.planWeekOutcomes
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys

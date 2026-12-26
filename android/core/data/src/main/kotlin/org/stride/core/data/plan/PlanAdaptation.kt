@@ -347,12 +347,14 @@ class PlanAdaptation @Inject constructor(
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
     suspend fun deletePain(): Boolean = withContext(dispatcher) {
-        mutex.withLock { pains.delete().also { deleted ->
+        mutex.withLock {
+            pains.delete().also { deleted ->
                 if (deleted) {
                     plans.forgetEasedDays(all = true)
                     readToday(note = null)
                 }
-            } }
+            }
+        }
     }
 
     /**

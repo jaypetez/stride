@@ -1735,6 +1735,7 @@
       "input": {
         "input": {
           "asOf": "2026-06-22",
+          "excusedDates": ["2026-06-09", "2026-06-10"],
           "plan": {
             "createdAt": "2026-06-01T06:00:00Z",
             "goal": {"distance": "half"},
@@ -2059,11 +2060,10 @@
             "planId": "weeks",
             "updatedAt": "2026-06-22"
           },
-          "restedDates": ["2026-06-09", "2026-06-10"],
           "syncedOn": "2026-06-22"
         }
       },
-      "name": "held or stopped days",
+      "name": "held, stopped or eased days",
       "output": {
         "asOf": "2026-06-22",
         "current": 3,
@@ -2082,7 +2082,7 @@
       "input": {
         "input": {
           "asOf": "2026-06-22",
-          "easedDates": ["2026-06-09", "2026-06-10"],
+          "easingKnownFrom": "2026-06-15",
           "plan": {
             "createdAt": "2026-06-01T06:00:00Z",
             "goal": {"distance": "half"},
@@ -2344,355 +2344,7 @@
                 "index": 0,
                 "key": "2026-06-07.0",
                 "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-09",
-                "index": 0,
-                "key": "2026-06-09.0",
-                "source": "matcher",
-                "status": "missed"
-              },
-              {
-                "date": "2026-06-10",
-                "index": 0,
-                "key": "2026-06-10.0",
-                "source": "matcher",
-                "status": "missed"
-              },
-              {
-                "date": "2026-06-12",
-                "index": 0,
-                "key": "2026-06-12.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-14",
-                "index": 0,
-                "key": "2026-06-14.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-16",
-                "index": 0,
-                "key": "2026-06-16.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-17",
-                "index": 0,
-                "key": "2026-06-17.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-19",
-                "index": 0,
-                "key": "2026-06-19.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-21",
-                "index": 0,
-                "key": "2026-06-21.0",
-                "source": "matcher",
-                "status": "completed"
-              }
-            ],
-            "overrides": [],
-            "planId": "weeks",
-            "updatedAt": "2026-06-22"
-          },
-          "runDates": ["2026-06-09", "2026-06-10"],
-          "syncedOn": "2026-06-22"
-        }
-      },
-      "name": "eased days with a run",
-      "output": {
-        "asOf": "2026-06-22",
-        "current": 3,
-        "inProgress": true,
-        "total": 3,
-        "waiting": false,
-        "weeks": [
-          {"state": "kept", "weekStart": "2026-06-01"},
-          {"state": "kept", "weekStart": "2026-06-08"},
-          {"state": "kept", "weekStart": "2026-06-15"}
-        ]
-      }
-    },
-    {
-      "fn": "weeksOnPlan",
-      "input": {
-        "input": {
-          "asOf": "2026-06-22",
-          "easedDates": ["2026-06-09", "2026-06-10"],
-          "plan": {
-            "createdAt": "2026-06-01T06:00:00Z",
-            "goal": {"distance": "half"},
-            "id": "weeks",
-            "kind": "build",
-            "startDate": "2026-06-01",
-            "weeks": [
-              {
-                "days": [
-                  {
-                    "date": "2026-06-01",
-                    "day": 1,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-02",
-                    "day": 2,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-03",
-                    "day": 3,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-04",
-                    "day": 4,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-05",
-                    "day": 5,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-06",
-                    "day": 6,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-07",
-                    "day": 7,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "L", "type": "long"}
-                    ]
-                  }
-                ],
-                "focus": "",
-                "phase": "base",
-                "weekNumber": 1
-              },
-              {
-                "days": [
-                  {
-                    "date": "2026-06-08",
-                    "day": 1,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-09",
-                    "day": 2,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-10",
-                    "day": 3,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-11",
-                    "day": 4,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-12",
-                    "day": 5,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-13",
-                    "day": 6,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-14",
-                    "day": 7,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "L", "type": "long"}
-                    ]
-                  }
-                ],
-                "focus": "",
-                "phase": "base",
-                "weekNumber": 2
-              },
-              {
-                "days": [
-                  {
-                    "date": "2026-06-15",
-                    "day": 1,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-16",
-                    "day": 2,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-17",
-                    "day": 3,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-18",
-                    "day": 4,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-19",
-                    "day": 5,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-20",
-                    "day": 6,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-21",
-                    "day": 7,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "L", "type": "long"}
-                    ]
-                  }
-                ],
-                "focus": "",
-                "phase": "base",
-                "weekNumber": 3
-              },
-              {
-                "days": [
-                  {
-                    "date": "2026-06-22",
-                    "day": 1,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-23",
-                    "day": 2,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-24",
-                    "day": 3,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-25",
-                    "day": 4,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-26",
-                    "day": 5,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-27",
-                    "day": 6,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
-                    ]
-                  },
-                  {
-                    "date": "2026-06-28",
-                    "day": 7,
-                    "sessions": [
-                      {"description": "", "rationale": "", "title": "L", "type": "long"}
-                    ]
-                  }
-                ],
-                "focus": "",
-                "phase": "base",
-                "weekNumber": 4
-              }
-            ]
-          },
-          "progress": {
-            "entries": [
-              {
-                "date": "2026-06-02",
-                "index": 0,
-                "key": "2026-06-02.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-03",
-                "index": 0,
-                "key": "2026-06-03.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-05",
-                "index": 0,
-                "key": "2026-06-05.0",
-                "source": "matcher",
-                "status": "completed"
-              },
-              {
-                "date": "2026-06-07",
-                "index": 0,
-                "key": "2026-06-07.0",
-                "source": "matcher",
-                "status": "completed"
+                "status": "skipped"
               },
               {
                 "date": "2026-06-09",
@@ -2758,16 +2410,16 @@
           "syncedOn": "2026-06-22"
         }
       },
-      "name": "eased days without a run",
+      "name": "days before the easing was noted",
       "output": {
         "asOf": "2026-06-22",
-        "current": 1,
+        "current": 2,
         "inProgress": true,
         "total": 2,
         "waiting": false,
         "weeks": [
           {"state": "kept", "weekStart": "2026-06-01"},
-          {"state": "not_kept", "weekStart": "2026-06-08"},
+          {"state": "not_counted", "weekStart": "2026-06-08"},
           {"state": "kept", "weekStart": "2026-06-15"}
         ]
       }
@@ -7040,6 +6692,7 @@
             {"date": "2026-06-20", "missed": 0, "open": 0},
             {"date": "2026-06-21", "missed": 0, "open": 0}
           ],
+          "excusedDates": ["2026-06-09", "2026-06-10"],
           "plan": {
             "createdAt": "2026-07-06T06:00:00Z",
             "goal": {"distance": "half"},
@@ -7308,7 +6961,6 @@
             "planId": "next",
             "updatedAt": "2026-07-13"
           },
-          "restedDates": ["2026-06-09", "2026-06-10"],
           "syncedOn": "2026-07-13"
         }
       },
@@ -8332,6 +7984,357 @@
       }
     },
     {
+      "fn": "weeksOnPlan",
+      "input": {
+        "input": {
+          "asOf": "2026-06-22",
+          "plan": {
+            "createdAt": "2026-06-01T06:00:00Z",
+            "goal": {"distance": "half"},
+            "id": "weeks",
+            "kind": "build",
+            "startDate": "2026-06-01",
+            "weeks": [
+              {
+                "days": [
+                  {
+                    "date": "2026-06-01",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-02",
+                    "day": 2,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-03",
+                    "day": 3,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-04",
+                    "day": 4,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-05",
+                    "day": 5,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-06",
+                    "day": 6,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-07",
+                    "day": 7,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "L", "type": "long"}
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "base",
+                "weekNumber": 1
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-06-08",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-09",
+                    "day": 2,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-10",
+                    "day": 3,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-11",
+                    "day": 4,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-12",
+                    "day": 5,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-13",
+                    "day": 6,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-14",
+                    "day": 7,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "L", "type": "long"}
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "base",
+                "weekNumber": 2
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-06-15",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-16",
+                    "day": 2,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-17",
+                    "day": 3,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-18",
+                    "day": 4,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-19",
+                    "day": 5,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-20",
+                    "day": 6,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-21",
+                    "day": 7,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "L", "type": "long"}
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "base",
+                "weekNumber": 3
+              },
+              {
+                "days": [
+                  {
+                    "date": "2026-06-22",
+                    "day": 1,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-23",
+                    "day": 2,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-24",
+                    "day": 3,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "Q", "type": "tempo"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-25",
+                    "day": 4,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-26",
+                    "day": 5,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "E", "type": "easy"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-27",
+                    "day": 6,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "R", "type": "rest"}
+                    ]
+                  },
+                  {
+                    "date": "2026-06-28",
+                    "day": 7,
+                    "sessions": [
+                      {"description": "", "rationale": "", "title": "L", "type": "long"}
+                    ]
+                  }
+                ],
+                "focus": "",
+                "phase": "base",
+                "weekNumber": 4
+              }
+            ]
+          },
+          "progress": {
+            "entries": [
+              {
+                "date": "2026-06-02",
+                "index": 0,
+                "key": "2026-06-02.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-03",
+                "index": 0,
+                "key": "2026-06-03.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-05",
+                "index": 0,
+                "key": "2026-06-05.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-07",
+                "index": 0,
+                "key": "2026-06-07.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-09",
+                "index": 0,
+                "key": "2026-06-09.0",
+                "source": "matcher",
+                "status": "missed"
+              },
+              {
+                "date": "2026-06-10",
+                "index": 0,
+                "key": "2026-06-10.0",
+                "source": "matcher",
+                "status": "missed"
+              },
+              {
+                "date": "2026-06-12",
+                "index": 0,
+                "key": "2026-06-12.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-14",
+                "index": 0,
+                "key": "2026-06-14.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-16",
+                "index": 0,
+                "key": "2026-06-16.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-17",
+                "index": 0,
+                "key": "2026-06-17.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-19",
+                "index": 0,
+                "key": "2026-06-19.0",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "date": "2026-06-21",
+                "index": 0,
+                "key": "2026-06-21.0",
+                "source": "matcher",
+                "status": "completed"
+              }
+            ],
+            "overrides": [],
+            "planId": "weeks",
+            "updatedAt": "2026-06-22"
+          },
+          "settled": [
+            {"state": "kept", "weekStart": "2026-05-25"},
+            {"state": "kept", "weekStart": "2026-06-08"}
+          ],
+          "syncedOn": "2026-06-22"
+        }
+      },
+      "name": "weeks judged before stay as they were",
+      "output": {
+        "asOf": "2026-06-22",
+        "current": 4,
+        "inProgress": true,
+        "total": 4,
+        "waiting": false,
+        "weeks": [
+          {"state": "kept", "weekStart": "2026-05-25"},
+          {"state": "kept", "weekStart": "2026-06-01"},
+          {"state": "kept", "weekStart": "2026-06-08"},
+          {"state": "kept", "weekStart": "2026-06-15"}
+        ]
+      }
+    },
+    {
       "fn": "planDayRecords",
       "input": {
         "input": {
@@ -8713,7 +8716,7 @@
       "weeksOnPlan": "packages/core/src/coach/weeks-on-plan.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.", "Nothing is asked on a rested day, in a plan hold, or from 7 days before a race plan's goal date through it. Cross-training is not judged. completed, partial, or any run on an eased day = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open.", "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open."],
+    "notes": ["A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.", "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.", "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` has the state given there."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}
