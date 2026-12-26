@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +50,10 @@ class TodayViewModel @Inject constructor(
     private var painDraft: PainDraft? = null
     private var painReport: PainReport? = null
     private val selfReportFailed = MutableStateFlow(false)
+    private val holdNotChanged = Channel<Unit>(Channel.BUFFERED)
+
+    /** A change to the kept check-in, such as deleting it, did not work: the screen says so, as the plan's does. */
+    val holdFailures: Flow<Unit> = holdNotChanged.receiveAsFlow()
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
         val content = combine(today.observe(), strengthToday()) { now, strength -> now to todayContent(now, strength) }
@@ -131,11 +137,12 @@ class TodayViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 // The sheet's last answer no longer holds; after a slip the right one can be given at once.
-                if (change()) setCheckInOpen(stayOpen && checkIn.value.open)
+                if (change()) setCheckInOpen(stayOpen && checkIn.value.open) else holdNotChanged.send(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the check-in was not changed", e)
+                holdNotChanged.send(Unit)
             }
         }
     }

@@ -31,6 +31,7 @@ import org.stride.core.data.sync.orLastFailure
 import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.RunShoeEntity
 import org.stride.core.database.entity.StrengthLogEntity
 import org.stride.core.database.toEntity
 import org.stride.core.database.toModel
@@ -430,6 +431,7 @@ class GarminSyncerTest {
         for (id in listOf(gone.id, kept.id)) {
             env.db.raceDao().upsertOverride(RaceOverrideEntity(id, "confirmed", TYPED_AT))
             env.db.runFeelDao().upsert(RunFeelEntity(id, 5, "Fine", TYPED_AT))
+            env.db.shoeDao().upsertPicks(listOf(RunShoeEntity(id, "pair")))
         }
         env.db.strengthDao().insertLog(StrengthLogEntity(0, day, "a", 1_200, completed = true, feel = null, loggedAt = TYPED_AT))
         env.db.fuelDao().upsertLog(FuelLogEntity("log", day, 50.0, 30.0, 25.0, "good", null, gone.id, null, null))
@@ -438,6 +440,7 @@ class GarminSyncerTest {
         assertNull(env.db.activityDao().get(gone.id))
         assertEquals(listOf(kept.id), env.db.raceDao().allOverrides().map { it.activityId })
         assertEquals(listOf(kept.id), env.db.runFeelDao().all().map { it.activityId })
+        assertEquals(listOf(kept.id), env.db.shoeDao().picks().map { it.activityId })
         assertEquals(listOf(day), env.db.strengthDao().allLogs().map { it.date }, "a strength session is its own")
         assertEquals(listOf("log"), env.db.fuelDao().observeLog().first().map { it.id }, "a fuel log outlives its run")
     }

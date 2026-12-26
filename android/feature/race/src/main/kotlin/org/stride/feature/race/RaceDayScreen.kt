@@ -35,15 +35,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.LocalTime
 import org.stride.core.data.race.RaceHub
+import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.designsystem.component.ChecklistRow
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.LeanProgress
 import org.stride.core.designsystem.component.PickerButtons
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTimePicker
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.navigation.FuelRoute
@@ -63,6 +66,7 @@ import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
+import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 
 class RaceDayActions(
@@ -165,7 +169,7 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
 
                         else -> {
                             hold?.let { HoldNotice(it) }
-                            RaceWeek(hub, actions, { pickingTime = true }, { editingId = it.id }, { adding = true })
+                            RaceWeek(hub, state.shoes, actions, { pickingTime = true }, { editingId = it.id }, { adding = true })
                         }
                     }
                 }
@@ -189,6 +193,8 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
     if (pickingTime) StartTimeDialog(ahead?.inputs?.startTime, actions.onStartTime, onDismiss = { pickingTime = false })
 }
 
+private const val M_PER_KM = 1000.0
+
 private val RaceChecklistItem.isOwn: Boolean get() = RACE_CHECKLIST.none { it.id == id }
 
 /** "09:30" the way the phone shows times. */
@@ -201,6 +207,7 @@ internal fun startTimeText(time: String?): String? {
 @Composable
 private fun RaceWeek(
     hub: RaceHub.Ahead,
+    shoes: List<OwnedShoe>,
     actions: RaceDayActions,
     onPickTime: () -> Unit,
     onEdit: (RaceChecklistItem) -> Unit,
@@ -254,6 +261,14 @@ private fun RaceWeek(
                 value = stringResource(R.string.fuel_grams, fuel.targetG),
                 onClick = actions.onFuel,
                 modifier = Modifier.testTag(RaceTags.OPEN_FUEL)
+            )
+        }
+        shoes.forEach { shoe ->
+            FactRow(
+                label = stringResource(R.string.raceday_shoes),
+                value = isolated(Format.distanceWithUnit(shoe.mileage.distanceKm * M_PER_KM, LocalUnitSystem.current, 0)),
+                caption = shoe.mileage.name,
+                modifier = Modifier.testTag(RaceTags.DAY_SHOES)
             )
         }
     }

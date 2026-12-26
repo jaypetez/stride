@@ -13,9 +13,11 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.CheckpointEvaluation
 import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.PlanBreak
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.gapBand
 import org.stride.core.science.util.DateKeys
 
@@ -185,6 +187,19 @@ internal fun AdaptationLog?.settledBreaks(): List<TrainingGap> = breaksOf(this?.
 /** The breaks saved in the plan: settled, and not undone (`TodayAdaptationInput.savedGaps`). */
 internal fun AdaptationLog?.savedBreaks(): List<TrainingGap> =
     breaksOf(this?.applied.orEmpty() - this?.dismissed.orEmpty().toSet())
+
+/** The breaks saved in the plan, for the weeks on plan (`WeeksOnPlanInput.breaks`). */
+fun AdaptationLog?.comebackBreaks(): List<PlanBreak> = savedBreaks().mapNotNull { it.toPlanBreak() }
+
+/** [gap] while it is over but not in the plan, so only today's view is eased for it. */
+fun AdaptationLog?.comebackBreaks(gap: TrainingGap): List<PlanBreak> =
+    if (gap.ongoing || breakSettled(settledBreaks(), gap)) emptyList() else listOfNotNull(gap.toPlanBreak())
+
+private fun TrainingGap.toPlanBreak(): PlanBreak? = firstDay?.let { first -> lastDay?.let { PlanBreak(first, it) } }
+
+/** This log for a view of today that does not ease for [gap]; never to be saved. */
+fun AdaptationLog?.withoutBreak(gap: TrainingGap): AdaptationLog =
+    (this ?: AdaptationLog()).let { it.copy(dismissed = it.dismissed + gapKey(gap)) }
 
 private val stateJson = Json { ignoreUnknownKeys = true }
 

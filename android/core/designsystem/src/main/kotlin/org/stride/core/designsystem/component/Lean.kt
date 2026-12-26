@@ -1,11 +1,16 @@
 package org.stride.core.designsystem.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -93,4 +98,28 @@ internal fun DrawScope.leanBar(color: Color, left: Float, width: Float, top: Flo
 /** Draws [block] as if left to right, mirrored when the layout is right to left. */
 internal inline fun DrawScope.alongText(block: DrawScope.() -> Unit) {
     if (layoutDirection == LayoutDirection.Rtl) scale(scaleX = -1f, scaleY = 1f, block = block) else block()
+}
+
+/** A lane filled to [fraction] with lime and the brand's lean at its leading end. Decorative: say the numbers in words. */
+@Composable
+fun LeanProgress(fraction: Float, modifier: Modifier = Modifier, onHero: Boolean = false) {
+    val track = if (onHero) Color.Black.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surfaceContainerHighest
+    val fill = if (onHero) StrideTheme.colors.achievement else StrideTheme.colors.form
+    Canvas(modifier = modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small)) {
+        alongText {
+            drawRect(track)
+            val end = size.width * fraction.coerceIn(0f, 1f)
+            if (end > 0f) {
+                val lean = if (fraction >= 1f) 0f else size.height * LEAN
+                val shape = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(end + lean, 0f)
+                    lineTo(end, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(shape, fill)
+            }
+        }
+    }
 }

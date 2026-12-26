@@ -44,6 +44,7 @@ import org.stride.core.navigation.RacesRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.SettingsRoute
+import org.stride.core.navigation.ShoesRoute
 import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.navigation.WeekRoute
@@ -70,7 +71,7 @@ class EveryRouteHasAScreenTest {
         ConnectGarminRoute, OnboardingRoute, CoachRoute(), LicencesRoute, RacesRoute, MethodsRoute(), ProfileEditRoute, GoalRoute,
         AppearanceRoute, NotificationsRoute, ConnectionsRoute, ConnectHealthRoute, DataPrivacyRoute, AboutRoute,
         MetricDetailRoute("form"), SessionRoute("2026-12-17"), WeekRoute(), RaceRoute, RaceDayRoute, RacePacingRoute, PlanEditRoute,
-        FuelRoute, StrengthRoute(), ReadinessRoute
+        FuelRoute, StrengthRoute(), ReadinessRoute, ShoesRoute
     )
 
     @Test

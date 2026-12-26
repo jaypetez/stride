@@ -30,7 +30,7 @@ import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.CalendarHeatmap
-import org.stride.core.science.calendar.Streaks
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.pmc.LoadOverview
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.shared.metrics.MetricGroup
@@ -62,7 +62,8 @@ data class ProgressHubUiState(
     /** Each tile's trend with its normal range. */
     val sparks: Map<MetricId, MetricSpark> = emptyMap(),
     val calendar: CalendarHeatmap? = null,
-    val streaks: Streaks? = null,
+    /** The main streak: weeks in a row on plan; null when there is nothing to say. */
+    val weeksOnPlan: WeeksOnPlan? = null,
     /** Running load beside total load; null without any. */
     val load: LoadOverview? = null,
     val loadWeeks: List<WeekLoadSplit> = emptyList(),
@@ -87,7 +88,7 @@ internal fun hubState(overview: ProgressOverview, units: UnitSystem = UnitSystem
     season = overview.season,
     sparks = overview.sparks,
     calendar = overview.calendar,
-    streaks = overview.streaks,
+    weeksOnPlan = overview.weeksOnPlan,
     load = overview.load,
     loadWeeks = overview.loadWeeks
 )

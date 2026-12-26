@@ -50,6 +50,7 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.RunShoeEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.UserPreferences
@@ -387,6 +388,7 @@ class HealthConnectSyncerTest {
         val phoneId = HealthImport.activityId("phone")
         env.db.raceDao().upsertOverride(RaceOverrideEntity(phoneId, "confirmed", "2026-10-27T08:00:00Z"))
         env.db.runFeelDao().upsert(RunFeelEntity(phoneId, 7, null, "2026-10-27T08:00:00Z"))
+        env.db.shoeDao().upsertPicks(listOf(RunShoeEntity(phoneId, "pair")))
         env.db.fuelDao().upsertLog(FuelLogEntity("f", "2026-10-26", 30.0, 20.0, 20.0, "good", null, phoneId, null, null))
         client.putRun()
         client.put(heartRateSpeed("speed-1"))
@@ -419,6 +421,7 @@ class HealthConnectSyncerTest {
         assertEquals(listOf(run), env.runs().map { it.id })
         env.db.raceDao().upsertOverride(RaceOverrideEntity(run, "confirmed", "2026-10-27T08:00:00Z"))
         env.db.runFeelDao().upsert(RunFeelEntity(run, 7, null, "2026-10-27T08:00:00Z"))
+        env.db.shoeDao().upsertPicks(listOf(RunShoeEntity(run, "pair")))
         env.db.fuelDao().upsertLog(FuelLogEntity("f", "2026-10-26", 30.0, 20.0, 20.0, "good", null, run, null, null))
 
         client.delete("run-1")
@@ -429,10 +432,11 @@ class HealthConnectSyncerTest {
         env.assertEntered(phoneId)
     }
 
-    /** The race answer, how it felt and the fuel log belong to [id]. */
+    /** The race answer, how it felt, the shoe and the fuel log belong to [id]. */
     private suspend fun TestEnv.assertEntered(id: Long) {
         assertEquals(listOf(id), db.raceDao().allOverrides().map { it.activityId })
         assertEquals(listOf(id to 7), db.runFeelDao().all().map { it.activityId to it.effort })
+        assertEquals(listOf(id to "pair"), db.shoeDao().picks().map { it.activityId to it.shoeId })
         assertEquals(id, db.fuelDao().observeLog().first().single().activityId)
     }
 
