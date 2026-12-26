@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,7 +40,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.data.repository.ShoeEntry
 import org.stride.core.data.repository.ShoeUndo
@@ -95,19 +95,15 @@ data class ShoesActions(
     val onSave: (ShoeEntry) -> Unit = {},
     val onRetire: (String) -> Unit = {},
     val onUseAgain: (String) -> Unit = {},
-    val onDelete: (String) -> Unit = {}
+    val onDelete: (String) -> Unit = {},
+    val onUndo: (ShoeUndo) -> Unit = {},
+    val onMessageShown: (ShoesMessage) -> Unit = {}
 )
 
 @Composable
 fun ShoesFlow(modifier: Modifier = Modifier, viewModel: ShoesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel, context) {
-        // Launched apart, so a long snackbar never holds up the next effect.
-        viewModel.effects.collect { launch { snackbar.show(it, context, viewModel::undo) } }
-    }
     ShoesScreen(
         state = state,
         actions = ShoesActions(
@@ -116,35 +112,41 @@ fun ShoesFlow(modifier: Modifier = Modifier, viewModel: ShoesViewModel = hiltVie
             onSave = viewModel::save,
             onRetire = viewModel::retire,
             onUseAgain = viewModel::useAgain,
-            onDelete = viewModel::delete
+            onDelete = viewModel::delete,
+            onUndo = viewModel::undo,
+            onMessageShown = viewModel::messageShown
         ),
-        modifier = modifier,
-        snackbar = snackbar
+        modifier = modifier
     )
 }
 
-private suspend fun SnackbarHostState.show(effect: ShoesEffect, context: Context, onUndo: (ShoeUndo) -> Unit) {
-    val (message, undo) = when (effect) {
-        is ShoesEffect.Retired -> context.getString(R.string.shoes_retired_done, effect.undo.name) to effect.undo
-        is ShoesEffect.Deleted -> context.getString(R.string.shoes_deleted, effect.undo.name) to effect.undo
-        ShoesEffect.Failed -> context.getString(R.string.shoes_failed) to null
+private suspend fun SnackbarHostState.show(message: ShoesMessage, context: Context, onUndo: (ShoeUndo) -> Unit) {
+    val (text, undo) = when (message) {
+        is ShoesMessage.Retired -> context.getString(R.string.shoes_retired_done, message.undo.name) to message.undo
+        is ShoesMessage.Deleted -> context.getString(R.string.shoes_deleted, message.undo.name) to message.undo
+        ShoesMessage.Failed -> context.getString(R.string.shoes_failed) to null
     }
     if (undo == null) {
-        showSnackbar(message)
+        showSnackbar(text)
         return
     }
-    val result = showSnackbar(message, actionLabel = context.getString(R.string.shoes_undo), duration = SnackbarDuration.Long)
+    val result = showSnackbar(text, actionLabel = context.getString(R.string.shoes_undo), duration = SnackbarDuration.Long)
     if (result == SnackbarResult.ActionPerformed) onUndo(undo)
 }
 
 /** The pairs in use with how far each has gone, the retired ones apart, and a sheet to add or change one. */
 @Composable
-fun ShoesScreen(
-    state: ShoesUiState,
-    actions: ShoesActions,
-    modifier: Modifier = Modifier,
-    snackbar: SnackbarHostState = remember { SnackbarHostState() }
-) {
+fun ShoesScreen(state: ShoesUiState, actions: ShoesActions, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val currentActions by rememberUpdatedState(actions)
+    LaunchedEffect(state.message) {
+        // Turning the phone ends this before the message counts as shown, so the new screen shows it again.
+        state.message?.let { message ->
+            snackbar.show(message, context) { currentActions.onUndo(it) }
+            currentActions.onMessageShown(message)
+        }
+    }
     // The id of the pair in the sheet, NEW for a new one; null while it is closed.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val onAdd = { editing = NEW }
