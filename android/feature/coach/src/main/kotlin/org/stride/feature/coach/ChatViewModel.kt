@@ -120,6 +120,8 @@ data class ChatUiState(
     val hasKey: Boolean = false,
     /** The chat was on, but what it sends has changed since: the opt-in says so and asks again. */
     val askAgain: Boolean = false,
+    /** Nothing else uses the key, so turning the chat off or keeping it off deletes it. */
+    val offDeletesKey: Boolean = false,
     /** What the check-in leaves of the chat; [ChatHold.closed] answers nothing. */
     val hold: ChatHold = ChatHold.NONE,
     /** The check-in's own words for [hold]: until when. Null without one. */
@@ -251,6 +253,7 @@ class ChatViewModel @Inject constructor(
         val enabled = usable && stored.consent
         val askAgain = usable && stored.askAgain
         val explainOnly = usable && explain && !enabled && !askAgain
+        val offDeletesKey = usable && !explain
     }
 
     init {
@@ -294,6 +297,7 @@ class ChatViewModel @Inject constructor(
                 enabled = loaded.enabled,
                 explainOnly = loaded.explainOnly,
                 askAgain = loaded.askAgain,
+                offDeletesKey = loaded.offDeletesKey,
                 hasKey = loaded.hasKey,
                 hold = hold,
                 // Its dates are the illness's own: not said for a hold that pain made stricter.

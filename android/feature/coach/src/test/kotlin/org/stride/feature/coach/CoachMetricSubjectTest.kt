@@ -1,5 +1,8 @@
 package org.stride.feature.coach
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -101,6 +104,32 @@ class CoachMetricSubjectTest {
         compose.onNodeWithTag("coach.history.confirm").performClick()
         compose.onNodeWithText("Keep the chat off").performScrollTo().performClick()
         assertEquals(listOf<ChatEvent>(ChatEvent.DeleteConversation, ChatEvent.TurnOff), events)
+    }
+
+    /** Both ways to turn the chat off say that the key goes, and only when it does. */
+    @Test
+    fun turningTheChatOffSaysWhenItDeletesTheKey() {
+        val asked = ChatUiState(loading = false, hasKey = true, askAgain = true)
+        var state by mutableStateOf(asked)
+        compose.setContent {
+            StrideTheme {
+                if (state.askAgain) {
+                    ChatOptIn(state = state, onEvent = {}, onOpenExplain = {})
+                } else {
+                    ChatSettingsScreen(state = state, onEvent = {}, onBack = {}, onOpenExplain = {})
+                }
+            }
+        }
+        val pages = listOf(
+            asked to "Keeping the chat off deletes your saved key.",
+            asked.copy(askAgain = false, enabled = true) to "Turning off the chat deletes your saved key."
+        )
+        for ((page, line) in pages) {
+            state = page.copy(offDeletesKey = true)
+            compose.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+            state = page
+            compose.onNodeWithTag("coach.keyDeleted").assertDoesNotExist()
+        }
     }
 
     @Test
