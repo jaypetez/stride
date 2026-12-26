@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanProgressSource
@@ -98,7 +99,9 @@ data class ReplanScenario(
     /** Held days, counted from asOf: first and last. */
     val held: List<Int>? = null,
     /** A knee pain check-in on asOf, whose days are saved in the plan. */
-    val pain: PainSeverity? = null
+    val pain: PainSeverity? = null,
+    /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
+    val raceLater: Int? = null
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -142,9 +145,11 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             currentVdot = GivenVdot(c.vdot, VdotSource.RACE)
         )
     )
-    val goal = c.goal.race?.copy(date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1))
+    val date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1 + (c.raceLater ?: 0))
+    val old = c.raceLater?.let { PlanPreferences(longRunDay = DateKeys.isoWeekday(date)) }
+    val goal = c.goal.race?.copy(date = date, preferences = old ?: c.goal.race.preferences)
         ?: RaceGoal(distance = RaceDistance.TEN_K, name = "10k")
-    return buildAthletePlan(
+    val plan = buildAthletePlan(
         inputs,
         AthletePlanParams(
             goal = goal,
@@ -155,6 +160,7 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             kind = if (c.goal.isBuild) PlanKind.BUILD else null
         )
     ).result.plan
+    return if (old == null) plan else plan.copy(goal = plan.goal.copy(preferences = old.copy(longRunDay = 7)))
 }
 
 /** The plan of [c] lived up to its asOf. */

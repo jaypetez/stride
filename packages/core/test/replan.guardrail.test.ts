@@ -38,7 +38,9 @@ import {
   singleRunSpikes,
   validatePlan,
 } from '../src/coach/index';
+import { isoWeekday } from '../src/science/dates';
 import { addDays } from '../src/science/index';
+import { START as LIVED_FROM, live, history as livedHistory } from './disruptions.fixtures';
 
 const START = '2026-03-02';
 const PROFILE = AthleteProfile.parse({});
@@ -151,6 +153,64 @@ function cases(): Case[] {
 
 const dayMap = (p: TrainingPlan) =>
   new Map<string, PlanDay>(p.weeks.flatMap((w) => w.days.map((d) => [planDayDate(p, w, d), d])));
+
+describe('replan guardrail: the join of the days run and the rebuilt ones', () => {
+  // A plan saved before #1162: its long run is on the race's weekday, and the rebuilt one on Sunday.
+  const grid = (['5k', '10k', 'half', 'marathon'] as const).flatMap((distance) =>
+    [1, 2, 3, 4, 5, 6].flatMap((extra) =>
+      [9, 16, 23, 31, 40].map((day) => [distance, extra, day] as const),
+    ),
+  );
+
+  it.each(grid)('%s, race %i days after a Sunday, day %i', (distance, extra, day) => {
+    const km = 40;
+    const date = addDays(LIVED_FROM, 10 * 7 - 1 + extra);
+    const vdot = { vdot: 45, source: 'race' as const };
+    const inputs = danielsPlanInputs({
+      profile: PROFILE,
+      runs: livedHistory(km),
+      asOf: LIVED_FROM,
+      currentVdot: vdot,
+    });
+    const preferences = { runDaysPerWeek: 5, longRunDay: isoWeekday(date), units: 'km' as const };
+    const built = buildAthletePlan(inputs, {
+      goal: { distance, date, preferences },
+      startDate: LIVED_FROM,
+      weeks: 10,
+      asOf: LIVED_FROM,
+      planId: 'p',
+    }).result.plan;
+    const saved: TrainingPlan = {
+      ...built,
+      goal: { ...built.goal, preferences: { ...preferences, longRunDay: 7 } },
+    };
+    const asOf = addDays(saved.startDate, day);
+    const lived = live(saved, km, asOf, 0);
+    const { plan, validation } = replan(saved, lived.progress, {
+      asOf,
+      profile: PROFILE,
+      runs: lived.runs,
+      currentVdot: vdot,
+    });
+    expect(validation.valid).toBe(true);
+    const days = [...dayMap(plan)].sort(([a], [b]) => a.localeCompare(b));
+    const at = days.findIndex(([d]) => d === asOf);
+    const long = (i: number) => days[i]?.[1].sessions.some((s) => s.type === 'long') ?? false;
+    for (let i = at; i < at + 4; i++) {
+      if (!long(i)) continue;
+      const before = [1, 2, 3, 4].filter((b) => i - b < at && long(i - b));
+      expect(before, `long run on ${days[i]?.[0]}`).toEqual([]);
+    }
+    const metres = (d: PlanDay) =>
+      d.sessions.reduce((t, s) => t + (s.type === 'race' ? 0 : (s.targetDistanceM ?? 0)), 0);
+    const week = (i: number) => days.slice(i, i + 7).reduce((t, [, d]) => t + metres(d), 0);
+    let most = km * 1000;
+    for (let i = 0; i + 7 <= at; i++) most = Math.max(most, week(i));
+    for (let i = Math.max(0, at - 6); i < at; i++) {
+      expect(week(i), `7 days from ${days[i]?.[0]}`).toBeLessThanOrEqual(most * 1.3);
+    }
+  });
+});
 
 describe('replan guardrail: every re-planned plan validates and keeps its history', () => {
   const grid = cases();
