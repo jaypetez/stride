@@ -1,0 +1,247 @@
+import type { PlanProgress, PlanSessionStatus, TrainingPlan, WorkoutType } from '@stride/schemas';
+import { describe, expect, it } from 'vitest';
+import { planSessions } from '../src/coach/matching';
+import {
+  mergePlanDays,
+  planDayRecords,
+  WEEK_BREAKING_MISSES,
+  type WeeksOnPlanInput,
+  weeksOnPlan,
+} from '../src/coach/weeks-on-plan';
+import { addDays, eachDay } from '../src/science/dates';
+
+const START = '2026-06-01'; // a Monday
+const TYPES: Record<string, WorkoutType> = {
+  R: 'rest',
+  E: 'easy',
+  Q: 'tempo',
+  L: 'long',
+  C: 'cross_training',
+  X: 'race',
+};
+
+/** One letter a day, Monday first; runs on Tuesday, Wednesday, Friday and Sunday by default. */
+function plan(weeks = 6, over: Partial<TrainingPlan> = {}, pattern = 'REQRERL'): TrainingPlan {
+  const start = over.startDate ?? START;
+  return {
+    id: 'plan',
+    createdAt: `${start}T06:00:00Z`,
+    kind: 'build',
+    goal: { distance: 'half' },
+    startDate: start,
+    weeks: Array.from({ length: weeks }, (_, w) => ({
+      weekNumber: w + 1,
+      phase: 'base' as const,
+      focus: '',
+      days: [...pattern].map((c, d) => ({
+        day: d + 1,
+        date: addDays(start, w * 7 + d),
+        sessions: [
+          { type: TYPES[c] as WorkoutType, title: c, description: '', rationale: '' },
+        ],
+      })),
+    })),
+    ...over,
+  };
+}
+
+/** Everything before `asOf` completed, but for `except`; null leaves a day without a verdict. */
+function progress(
+  p: TrainingPlan,
+  asOf: string,
+  except: Record<string, PlanSessionStatus | null> = {},
+): PlanProgress {
+  return {
+    planId: p.id,
+    updatedAt: asOf,
+    overrides: [],
+    entries: planSessions(p)
+      .filter((s) => s.date < asOf && except[s.date] !== null)
+      .map((s) => ({
+        key: s.key,
+        date: s.date,
+        index: s.index,
+        status: except[s.date] ?? 'completed',
+        source: 'matcher' as const,
+      })),
+  };
+}
+
+function weeks(
+  asOf: string,
+  except: Record<string, PlanSessionStatus | null> = {},
+  over: Partial<WeeksOnPlanInput> = {},
+) {
+  const p = over.plan ?? plan();
+  return weeksOnPlan({ plan: p, progress: progress(p, asOf, except), asOf, syncedOn: asOf, ...over });
+}
+
+/** The second week, Tuesday to Sunday: two sessions left out, which ends the run of weeks. */
+const TWO_MISSED = { '2026-06-09': 'missed', '2026-06-10': 'missed' } as const;
+const MONDAY_4 = '2026-06-22';
+
+describe('weeksOnPlan', () => {
+  it('counts weeks in a row, rest days included', () => {
+    expect(weeks(MONDAY_4)).toMatchObject({ current: 3, total: 3, inProgress: true, waiting: false });
+  });
+
+  it('keeps a week of nothing but rest', () => {
+    const p = plan(3, {}, 'RRRRRRR');
+    expect(weeks('2026-06-15', {}, { plan: p })?.current).toBe(2);
+  });
+
+  it('keeps a week with one session left out, by the matcher or by the runner', () => {
+    expect(weeks(MONDAY_4, { '2026-06-09': 'missed' })?.current).toBe(3);
+    expect(weeks(MONDAY_4, { '2026-06-09': 'skipped' })?.current).toBe(3);
+  });
+
+  it('ends the run of weeks at two sessions left out, and says how many were kept in all', () => {
+    expect(WEEK_BREAKING_MISSES).toBe(2);
+    expect(weeks(MONDAY_4, TWO_MISSED)).toMatchObject({ current: 1, total: 2 });
+    expect(weeks(MONDAY_4, { '2026-06-09': 'skipped', '2026-06-14': 'missed' })?.current).toBe(1);
+  });
+
+  it('counts a session done in part as done', () => {
+    const partial = Object.fromEntries(eachDay(START, '2026-06-21').map((d) => [d, 'partial']));
+    expect(weeks(MONDAY_4, partial as Record<string, PlanSessionStatus>)?.current).toBe(3);
+  });
+
+  it('does not judge cross-training, which progress knows nothing about', () => {
+    const p = plan(3, {}, 'CECRCRL');
+    const cross = Object.fromEntries(
+      planSessions(p)
+        .filter((s) => s.session.type === 'cross_training')
+        .map((s) => [s.date, 'missed' as const]),
+    );
+    expect(weeks('2026-06-15', cross, { plan: p })?.current).toBe(2);
+  });
+});
+
+describe('what never breaks a week', () => {
+  it('a day held for illness or pain, a stopped day or a session turned into rest', () => {
+    const restedDates = eachDay('2026-06-09', '2026-06-14');
+    const out = Object.fromEntries(restedDates.map((d) => [d, 'missed' as const]));
+    expect(weeks(MONDAY_4, out)?.current).toBe(1);
+    expect(weeks(MONDAY_4, out, { restedDates })?.current).toBe(3);
+  });
+
+  it('an eased day, once there is a run on it', () => {
+    const easedDates = ['2026-06-09', '2026-06-10'];
+    expect(weeks(MONDAY_4, TWO_MISSED, { easedDates, runDates: easedDates })?.current).toBe(3);
+    // The plan still asked for a short run: without one it is a session left out.
+    expect(weeks(MONDAY_4, TWO_MISSED, { easedDates })?.current).toBe(1);
+  });
+
+  it('time off and pain stages saved in the plan', () => {
+    for (const cause of ['time_off', 'pain'] as const) {
+      const holds = [{ from: '2026-06-09', to: '2026-06-10', kind: 'easy' as const, cause }];
+      expect(weeks(MONDAY_4, TWO_MISSED, { plan: plan(6, { holds }) })?.current).toBe(3);
+    }
+  });
+
+  it('race week, the race included', () => {
+    const race = plan(3, { kind: 'race', goal: { distance: 'half', date: '2026-06-21' } });
+    const out = { '2026-06-16': 'missed', '2026-06-17': 'missed', '2026-06-21': 'missed' } as const;
+    expect(weeks(MONDAY_4, out, { plan: race })).toMatchObject({ current: 3, inProgress: false });
+    expect(weeks(MONDAY_4, out, { plan: plan(3) })?.current).toBe(0);
+  });
+});
+
+describe('doing more than the plan', () => {
+  it('never extends or repairs a run of weeks: runs on other days change nothing', () => {
+    const plain = weeks(MONDAY_4, TWO_MISSED);
+    const runDates = eachDay(START, '2026-06-21');
+    expect(weeks(MONDAY_4, TWO_MISSED, { runDates })).toEqual(plain);
+    expect(weeks(MONDAY_4, {}, { runDates })).toEqual(weeks(MONDAY_4));
+  });
+
+  it('is not rewarded on a held day: resting and running give the same answer', () => {
+    const restedDates = ['2026-06-09', '2026-06-10'];
+    const rested = weeks(MONDAY_4, TWO_MISSED, { restedDates });
+    expect(weeks(MONDAY_4, {}, { restedDates, runDates: restedDates })).toEqual(rested);
+  });
+});
+
+describe('weeks that are not judged', () => {
+  it('this week is in progress, whatever was left out in it', () => {
+    const out = { '2026-06-16': 'missed', '2026-06-17': 'missed', '2026-06-19': 'missed' } as const;
+    expect(weeks('2026-06-20', out)).toMatchObject({ current: 2, inProgress: true });
+    expect(weeks('2026-06-21', out)?.weeks).toHaveLength(2);
+    expect(weeks(MONDAY_4, out)?.current).toBe(0);
+  });
+
+  it('says nothing without a plan, and shows the first week as under way', () => {
+    expect(weeksOnPlan({ plan: null, asOf: MONDAY_4 })).toBeNull();
+    const earlier = eachDay(START, '2026-06-07').map((date) => ({ date, missed: 0, open: 0 }));
+    expect(weeksOnPlan({ plan: null, asOf: MONDAY_4, earlier })).toBeNull();
+    expect(weeks(START)).toMatchObject({ current: 0, total: 0, inProgress: true });
+    expect(weeks('2026-05-28')).toBeNull();
+  });
+
+  it('a week without a sync waits, and breaks nothing', () => {
+    const none = { '2026-06-16': null, '2026-06-17': null, '2026-06-19': null, '2026-06-21': null };
+    expect(weeks(MONDAY_4, none)).toMatchObject({ current: 2, waiting: true });
+    // "Missed" worked out again after the last sync says nothing about the days since.
+    const out = { '2026-06-16': 'missed', '2026-06-17': 'missed' } as const;
+    expect(weeks(MONDAY_4, out, { syncedOn: '2026-06-16' })).toMatchObject({
+      current: 2,
+      waiting: true,
+    });
+    expect(weeks(MONDAY_4, out, { syncedOn: null })?.waiting).toBe(true);
+    expect(weeks(MONDAY_4, out)?.waiting).toBe(false);
+  });
+
+  it('a week the plan covered for three days or fewer neither counts nor breaks', () => {
+    // Made on the Friday of the first week.
+    const late = plan(3, { createdAt: '2026-06-05T09:00:00Z' });
+    const out = { '2026-06-05': 'missed', '2026-06-07': 'missed' } as const;
+    const w = weeks('2026-06-15', out, { plan: late });
+    expect(w).toMatchObject({ current: 1, total: 1 });
+    expect(w?.weeks[0]).toEqual({ weekStart: START, state: 'not_counted' });
+  });
+});
+
+describe('a plan that was changed, replaced or deleted', () => {
+  const records = (p: TrainingPlan, asOf: string, except = {}) =>
+    planDayRecords({ plan: p, progress: progress(p, asOf, except), asOf, syncedOn: asOf });
+
+  it('keeps the weeks of the plan before, with weeks without a plan in between', () => {
+    const next = plan(6, { id: 'next', startDate: '2026-07-06' });
+    const now = { plan: next, earlier: records(plan(3), MONDAY_4) };
+    expect(weeks('2026-07-13', {}, now)).toMatchObject({ current: 4, total: 4 });
+  });
+
+  it('keeps a broken week broken when a new plan starts', () => {
+    const next = plan(6, { id: 'next', startDate: MONDAY_4 });
+    const now = { plan: next, earlier: records(plan(3), MONDAY_4, TWO_MISSED) };
+    expect(weeks('2026-06-29', {}, now)).toMatchObject({ current: 2, total: 3 });
+  });
+
+  it('joins a week two plans share', () => {
+    const next = plan(3, { id: 'next', startDate: START, createdAt: '2026-06-11T08:00:00Z' });
+    const earlier = records(plan(3), '2026-06-11', { '2026-06-09': 'missed' });
+    expect(weeks('2026-06-15', { '2026-06-14': 'missed' }, { plan: next, earlier })?.weeks).toEqual([
+      { weekStart: START, state: 'kept' },
+      { weekStart: '2026-06-08', state: 'not_kept' },
+    ]);
+  });
+
+  it('never turns a kept day into a missed one, and lets a late run count', () => {
+    const kept = [{ date: START, missed: 0, open: 0 }];
+    const missed = [{ date: START, missed: 1, open: 0 }];
+    const open = [{ date: START, missed: 0, open: 1 }];
+    expect(mergePlanDays(kept, missed)).toEqual(kept);
+    expect(mergePlanDays(missed, kept)).toEqual(kept);
+    expect(mergePlanDays(open, missed)).toEqual(missed);
+    expect(mergePlanDays(missed, open)).toEqual(missed);
+  });
+
+  it('ignores progress of another plan', () => {
+    const p = plan();
+    const other = { ...progress(p, MONDAY_4, TWO_MISSED), planId: 'other' };
+    expect(weeks(MONDAY_4, {}, { plan: p, progress: other })).toMatchObject({
+      total: 0,
+      waiting: true,
+    });
+  });
+});

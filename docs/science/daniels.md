@@ -758,6 +758,46 @@ Rosenblat et al. 2025.
 **Evidence.** The easy share: weak (see the easy-share warning under
 [caps](#caps)). The streak is a count, not a training rule.
 
+<a id="weeks-on-plan"></a>
+
+## Weeks on plan
+
+**What the rule is.** The main streak on Android
+([`weeksOnPlan`](../../packages/core/src/coach/weeks-on-plan.ts)) counts weeks
+in a row, Monday to Sunday, in which you did what your plan asked. It replaces
+the streak of running days, which rewarded never resting.
+
+- **A week counts** unless two or more sessions the plan asked for did not
+  happen. One session left out is fine, whatever the reason.
+- **Rest days count.** So does a session done in part (40% or more of it).
+- **Nothing is asked** on a day held for illness or pain, on a day training was
+  stopped, during time off you put in the plan, or from seven days before the
+  goal race through race day. Leaving those sessions out never ends the run of
+  weeks, and running on such a day adds nothing.
+- **A day Stride made easier** counts with any run on it. When it became a rest
+  day, resting is enough.
+- **More is not better.** Extra runs, longer runs and runs on rest days change
+  nothing. A run a day early or late can still be the planned session, as
+  everywhere in Stride; it cannot stand in for a second one.
+- **Not judged:** this week until it is over, a week still waiting for a sync, a
+  week the plan covered for three days or fewer, cross-training, and weeks
+  without a plan. They neither add to the count nor end it.
+- **Plans that change.** Days that are over stay as they were when you edit,
+  re-plan, undo, replace or delete a plan. If two versions of the plan disagree
+  about a past day, the kinder one counts. Without a plan, nothing is shown.
+
+**Worked example.** Five weeks as planned, then a week with a cold: four
+sessions left out on held days. That week counts, so it is six weeks. The week
+after, one run is left out: seven. The week after that, two are: the count
+starts again, and the seven weeks stay in the total.
+
+**Sources.** None for the numbers. Singh 2024 and Ma 2023 find that habits take
+about two months to form and that programmes help most in the first 12 weeks;
+neither studied streaks.
+
+**Evidence.** Weak: it is a count to look back on, not a training rule. The two
+sessions and the four days are [engineering defaults](#engineering-defaults).
+
 <a id="adaptation"></a>
 
 ## Adapting to breaks, races and what you ran
@@ -1104,6 +1144,8 @@ that its value matches the code.
 | `REVIEW_WEEK_MIN` | 3 readings | coach/week-review.ts | Readings the week needs |
 | `REVIEW_SLEEP_HOURS` | 0.5 h | coach/week-review.ts | Change in sleep worth a word |
 | `REVIEW_RESTING_HR_BPM` | 3 bpm | coach/week-review.ts | Change in resting heart rate worth a word |
+| `WEEK_BREAKING_MISSES` | 2 sessions | coach/weeks-on-plan.ts | Sessions left out in one week that end a run of weeks on plan |
+| `WEEK_MIN_PLAN_DAYS` | 4 days | coach/weeks-on-plan.ts | Days a plan must cover for the week to be judged |
 | `SHORTEN_MIN_WARMUP_MIN` | 10 min | coach/plan-edit.ts | Warm-up a shortened hard session keeps |
 | `SHORTEN_MIN_COOLDOWN_MIN` | 5 min | coach/plan-edit.ts | Cool-down a shortened hard session keeps |
 | `TIME_OFF_MAX_DAYS` | 28 days | coach/plan-edit.ts | Longest time off a plan can hold |

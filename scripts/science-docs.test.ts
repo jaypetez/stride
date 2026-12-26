@@ -29,6 +29,7 @@ import * as season from '../packages/core/src/coach/season.ts';
 import * as strengthLibrary from '../packages/core/src/coach/strength-library';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import * as weekReview from '../packages/core/src/coach/week-review.ts';
+import * as weeksOnPlan from '../packages/core/src/coach/weeks-on-plan.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
 import * as metricTrends from '../packages/core/src/metrics/trends.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
@@ -62,6 +63,7 @@ const REQUIRED_ANCHORS = [
   'run-spike',
   'readiness',
   'history',
+  'weeks-on-plan',
   'adaptation',
   'limits',
 ];
@@ -426,6 +428,8 @@ const VALUES: Record<string, string> = {
   REVIEW_WEEK_MIN: `${weekReview.REVIEW_WEEK_MIN} readings`,
   REVIEW_SLEEP_HOURS: `${weekReview.REVIEW_SLEEP_HOURS} h`,
   REVIEW_RESTING_HR_BPM: `${weekReview.REVIEW_RESTING_HR_BPM} bpm`,
+  WEEK_BREAKING_MISSES: `${weeksOnPlan.WEEK_BREAKING_MISSES} sessions`,
+  WEEK_MIN_PLAN_DAYS: `${weeksOnPlan.WEEK_MIN_PLAN_DAYS} days`,
   LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
   LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };

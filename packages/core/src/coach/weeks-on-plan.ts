@@ -1,0 +1,194 @@
+/**
+ * Weeks on plan (#1114): how many weeks in a row the runner did what the plan asked.
+ *
+ * The rule (docs/science/daniels.md#weeks-on-plan): a Monday-to-Sunday week is kept unless
+ * {@link WEEK_BREAKING_MISSES} or more sessions the plan asked for did not happen.
+ *
+ * - Rest days ask for nothing, so they are kept. A session done in part counts as done.
+ * - Nothing is asked on a day held for illness or pain, a stopped day, time off, or in race week.
+ * - On a day the plan was eased, any run is enough.
+ * - Only misses are counted. A run the plan did not ask for is not in the input at all, and more than asked is
+ *   the same as asked, so doing more never helps.
+ * - A week that is not over is never judged. A week still waiting for a sync, or one the plan covered for only a few
+ *   days, neither counts nor breaks anything. Weeks without a plan do the same.
+ *
+ * Past days of a plan that was changed, replaced or deleted are passed in as `earlier` records.
+ */
+import type { PlanProgress, TrainingPlan } from '@stride/schemas';
+import { weekStartOf } from '../science/charts';
+import { addDays, toDateKey } from '../science/dates';
+import { planSessions } from './matching';
+import { RACE_WEEK_DAYS } from './race-week';
+import { planDayDate } from './replan';
+
+/**
+ * Sessions left out that end a run of weeks: one a week never does. Engineering default, after the "life happens"
+ * pass of the coach research; no published source.
+ */
+export const WEEK_BREAKING_MISSES = 2;
+
+/** Days of a week the plan must cover for the week to be judged at all. Engineering default. */
+export const WEEK_MIN_PLAN_DAYS = 4;
+
+/** One past day of a plan: how many sessions it asked for did not happen, or are not known yet. */
+export interface PlanDayRecord {
+  /** YYYY-MM-DD. */
+  date: string;
+  missed: number;
+  /** Not known yet: no sync since that day. */
+  open: number;
+}
+
+export interface PlanDaysInput {
+  plan: TrainingPlan;
+  progress?: PlanProgress | null;
+  /** Today, local. Only the days before it are judged. */
+  asOf: string;
+  /** The day of the last sync: a session the matcher calls missed on or after it may still turn up. */
+  syncedOn?: string | null;
+  /** Days that asked for nothing: held for illness or pain, stopped, or turned into rest. */
+  restedDates?: readonly string[];
+  /** Days whose session was made easier or shorter. */
+  easedDates?: readonly string[];
+  /** Days with a run. Only read for the eased days. */
+  runDates?: readonly string[];
+}
+
+export interface WeeksOnPlanInput extends Omit<PlanDaysInput, 'plan'> {
+  /** The saved plan; without one there is nothing to say. */
+  plan: TrainingPlan | null;
+  /** Kept records of plans that were changed, replaced or deleted. */
+  earlier?: readonly PlanDayRecord[];
+}
+
+export type PlanWeekState =
+  | 'kept'
+  | 'not_kept'
+  /** It depends on days that have not been synced yet. */
+  | 'waiting'
+  /** The plan covered too few of its days. */
+  | 'not_counted';
+
+export interface PlanWeekOutcome {
+  /** Monday (YYYY-MM-DD). */
+  weekStart: string;
+  state: PlanWeekState;
+}
+
+export interface WeeksOnPlan {
+  asOf: string;
+  /** Weeks kept in a row, up to the last week that is over. */
+  current: number;
+  /** Every week kept so far; it never goes down. */
+  total: number;
+  /** The plan covers today: this week is under way and not judged. */
+  inProgress: boolean;
+  /** The last week that is over waits for a sync. */
+  waiting: boolean;
+  /** Weeks that are over with a plan in them, oldest first. */
+  weeks: PlanWeekOutcome[];
+}
+
+/** The past days of a plan, from the day it was made. */
+export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
+  const { plan } = input;
+  const asOf = toDateKey(input.asOf);
+  const made = toDateKey(plan.createdAt);
+  const syncedOn = input.syncedOn ? toDateKey(input.syncedOn) : null;
+  const rested = new Set(input.restedDates);
+  const eased = new Set(input.easedDates);
+  const ran = new Set(input.runDates);
+  const race = plan.kind !== 'build' && plan.goal.date ? toDateKey(plan.goal.date) : null;
+  const raceWeekStart = race ? addDays(race, -RACE_WEEK_DAYS) : null;
+  const asksNothing = (date: string) =>
+    rested.has(date) ||
+    (plan.holds ?? []).some((h) => date >= h.from && date <= h.to) ||
+    (race !== null && raceWeekStart !== null && date >= raceWeekStart && date <= race);
+
+  const days = new Map<string, PlanDayRecord>();
+  for (const week of plan.weeks) {
+    for (const day of week.days) {
+      const date = planDayDate(plan, week, day);
+      if (date >= made && date < asOf) days.set(date, { date, missed: 0, open: 0 });
+    }
+  }
+  const statuses = new Map(
+    (input.progress?.planId === plan.id ? input.progress.entries : []).map((e) => [
+      e.key,
+      e.status,
+    ]),
+  );
+  for (const s of planSessions(plan)) {
+    const day = days.get(s.date);
+    // Progress only knows runs, so cross-training cannot be judged.
+    if (!day || s.session.type === 'cross_training' || asksNothing(s.date)) continue;
+    const status = statuses.get(s.key);
+    if (status === 'completed' || status === 'partial') continue;
+    if (eased.has(s.date) && ran.has(s.date)) continue;
+    if (status === 'skipped' || (status === 'missed' && syncedOn !== null && s.date < syncedOn)) {
+      day.missed++;
+    } else {
+      day.open++;
+    }
+  }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * One record per day, oldest first. Two records of one day are two versions of the plan, or a run that arrived late:
+ * the one with less left out counts, so changing a plan never turns a kept day into a missed one.
+ */
+export function mergePlanDays(
+  a: readonly PlanDayRecord[],
+  b: readonly PlanDayRecord[],
+): PlanDayRecord[] {
+  const out = new Map<string, PlanDayRecord>();
+  for (const day of [...a, ...b]) {
+    const known = out.get(day.date);
+    const less = known ? day.missed + day.open - (known.missed + known.open) : -1;
+    if (less < 0 || (known && less === 0 && day.open < known.open)) out.set(day.date, day);
+  }
+  return [...out.values()].sort((x, y) => x.date.localeCompare(y.date));
+}
+
+function stateOf(days: readonly PlanDayRecord[]): PlanWeekState {
+  if (days.length < WEEK_MIN_PLAN_DAYS) return 'not_counted';
+  const missed = days.reduce((sum, d) => sum + d.missed, 0);
+  const open = days.reduce((sum, d) => sum + d.open, 0);
+  if (missed >= WEEK_BREAKING_MISSES) return 'not_kept';
+  return missed + open >= WEEK_BREAKING_MISSES ? 'waiting' : 'kept';
+}
+
+/** The weeks on plan as of `asOf`; null without a plan, or before there is anything to say. */
+export function weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan | null {
+  const { plan } = input;
+  if (!plan) return null;
+  const asOf = toDateKey(input.asOf);
+  const thisWeek = weekStartOf(asOf);
+  const rested = new Set(input.restedDates);
+  const days = mergePlanDays(input.earlier ?? [], planDayRecords({ ...input, plan })).map((d) =>
+    rested.has(d.date) ? { ...d, missed: 0, open: 0 } : d,
+  );
+
+  const byWeek = new Map<string, PlanDayRecord[]>();
+  for (const day of days) {
+    const start = weekStartOf(day.date);
+    if (start < thisWeek) byWeek.set(start, [...(byWeek.get(start) ?? []), day]);
+  }
+  const weeks = [...byWeek].map(([weekStart, d]) => ({ weekStart, state: stateOf(d) }));
+
+  let current = 0;
+  let total = 0;
+  for (const { state } of weeks) {
+    if (state === 'kept') {
+      current++;
+      total++;
+    } else if (state === 'not_kept') {
+      current = 0;
+    }
+  }
+  const inProgress = plan.weeks.some((w) => w.days.some((d) => planDayDate(plan, w, d) === asOf));
+  const waiting = weeks.filter((w) => w.state !== 'not_counted').at(-1)?.state === 'waiting';
+  if (!inProgress && !waiting && total === 0) return null;
+  return { asOf, current, total, inProgress, waiting, weeks };
+}

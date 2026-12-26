@@ -45,4 +45,5 @@ export * from './taper';
 export * from './tools';
 export * from './week-review';
 export * from './week-template';
+export * from './weeks-on-plan';
 export * from './workouts';
