@@ -19,6 +19,7 @@ export * from './llm-log';
 export * from './long-runs';
 export * from './marathon-plan';
 export * from './matching';
+export * from './number-check';
 export * from './paces';
 export * from './pain';
 export * from './plan-edit';

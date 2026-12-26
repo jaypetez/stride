@@ -71,6 +71,9 @@ Every recommendation you make carries a short physiological rationale — the me
 
 - ${DISCLAIMER}`;
 
+/** How many recent runs {@link formatContext} lists. */
+export const CONTEXT_RUNS_SHOWN = 6;
+
 export function formatContext(ctx: CoachContext): string {
   const lines: string[] = [];
   const p = ctx.profile;
@@ -128,7 +131,7 @@ export function formatContext(ctx: CoachContext): string {
   }
   if (ctx.recentActivities.length) {
     lines.push('Recent activities (most recent first):');
-    for (const a of ctx.recentActivities.slice(0, 6)) {
+    for (const a of ctx.recentActivities.slice(0, CONTEXT_RUNS_SHOWN)) {
       const pace = a.avgPaceSecPerKm ? `, ${formatPace(a.avgPaceSecPerKm)}` : '';
       const hr = a.avgHr ? `, avg HR ${a.avgHr}` : '';
       lines.push(
