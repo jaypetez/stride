@@ -230,8 +230,11 @@ fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAd
  */
 internal fun PlanProgressEntry.ran(planned: WorkoutSuggestion?): Boolean = when {
     status == PlanSessionStatus.COMPLETED -> true
+
     status != PlanSessionStatus.PARTIAL -> false
+
     planned?.type != WorkoutType.RACE -> true
+
     else -> {
         val metres = planned.targetDistanceM?.takeIf { it > 0 }
         val target = metres ?: planned.targetDurationSec?.takeIf { it > 0 }

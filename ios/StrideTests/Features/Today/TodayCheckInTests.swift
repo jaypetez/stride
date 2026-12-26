@@ -201,6 +201,7 @@ struct TodayCheckInTests {
         #expect(morning.hasSuffix("Today: rest day. \(noRace)"))
 
         // The whole distance is, however easy it was.
+        // engine-guard: allow the test race's own distance
         try Self.partialRun(of: 21_097.5, on: loader.clock.today, fixture)
         let finished = try #require(try loader.load().plan)
         #expect(finished.alreadyRun)

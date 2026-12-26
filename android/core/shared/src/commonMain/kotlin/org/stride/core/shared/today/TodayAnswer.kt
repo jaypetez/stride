@@ -272,6 +272,18 @@ private fun TodayAnswer.eased(session: TodaySessionView, advice: String, ease: (
 
 private fun WorkoutSuggestion.seconds(): Double = targetDurationSec ?: 0.0
 
+/** Today's sessions of [plan] as the hero shows them. Whether a race was run is asked of the [saved] plan's. */
+private fun todayViews(plan: TodayPlan, progress: PlanProgress?, imperial: Boolean, saved: TrainingPlan?): List<TodaySessionView> {
+    val races = saved?.let(::planSessions).orEmpty()
+        .filter { it.date == plan.date && it.session.type == WorkoutType.RACE }
+        .associate { it.index to it.session }
+    return plan.todaySessions.mapIndexed { i, s ->
+        val entry = progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }
+        val view = sessionView(s, i, entry, imperial)
+        view.copy(raceAhead = view.done && s.type == WorkoutType.RACE && entry?.ran(races[i] ?: s) == false)
+    }
+}
+
 private fun planAnswer(
     plan: TodayPlan,
     progress: PlanProgress?,
@@ -280,13 +292,7 @@ private fun planAnswer(
     held: Boolean,
     saved: TrainingPlan?
 ): TodayAnswer {
-    val asSaved = saved?.let(::planSessions).orEmpty().filter { it.date == plan.date }.associate { it.index to it.session }
-    val views = plan.todaySessions.mapIndexed { i, s ->
-        val entry = progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }
-        val view = sessionView(s, i, entry, imperial)
-        val race = asSaved[i]?.takeIf { it.type == WorkoutType.RACE } ?: s
-        view.copy(raceAhead = view.done && s.type == WorkoutType.RACE && entry?.ran(race) == false)
-    }
+    val views = todayViews(plan, progress, imperial, saved)
     fun open(v: TodaySessionView) = (!v.done && !v.skipped) || (held && v.raceAhead)
     // The first session still to run leads; with none left, the last one done, then the last one skipped.
     val lead = views.firstOrNull(::open) ?: views.lastOrNull { it.done } ?: views.lastOrNull()
