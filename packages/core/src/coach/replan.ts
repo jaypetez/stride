@@ -518,7 +518,7 @@ function checked(
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
   return {
-    plan: kept?.plan ?? chosen.plan,
+    plan: restGoneRuns(kept?.plan ?? chosen.plan, progress, asOf),
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
@@ -531,6 +531,42 @@ function checked(
     regeneratedDays: [...regenerated].sort(),
     repairs: chosen.repairs,
   };
+}
+
+/**
+ * Engineering default: a run ahead of less than this is a rest day. A long run
+ * that has what is left of its week to itself is always over its share of it, so
+ * the repair cuts it until a few metres are left, or less (#1201).
+ */
+export const REPLAN_GONE_RUN_M = 100;
+
+/**
+ * `plan` with rest in place of the runs that were cut to nothing. It is the last
+ * step, on the plan already chosen and checked: resting them sooner changes which
+ * rebuild passes, and so other days.
+ */
+function restGoneRuns(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+): TrainingPlan {
+  const ran = ranKeys(plan, progress);
+  const gone = (s: WorkoutSuggestion) =>
+    kit.isRun(s) && s.targetDistanceM !== undefined && s.targetDistanceM < REPLAN_GONE_RUN_M;
+  const weeks = plan.weeks.map((w) => {
+    const days = w.days.map((d) => {
+      const date = planDayDate(plan, w, d);
+      if (!d.sessions.some(gone) || isKeptDay(date, d, asOf, ran)) return d;
+      const rest = (s: WorkoutSuggestion) =>
+        makeSession('rest', 0, thresholdFromSession(s), {
+          date,
+          rationale: 'Rest: this week has too little running left for a long run.',
+        });
+      return { ...d, sessions: d.sessions.map((s) => (gone(s) ? rest(s) : s)) };
+    });
+    return days.every((d, i) => d === w.days[i]) ? w : danielsWeekTotals({ ...w, days });
+  });
+  return weeks.every((w, i) => w === plan.weeks[i]) ? plan : { ...plan, weeks };
 }
 
 /** The sessions of `plan` by date, as text to compare them. */

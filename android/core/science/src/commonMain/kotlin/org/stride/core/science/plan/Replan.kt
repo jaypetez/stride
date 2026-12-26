@@ -414,7 +414,7 @@ private fun checked(
         ?.let { stayedDays(opts.before ?: plan, chosen.plan, it.plan) }.orEmpty()
     val regenerated = chosen.regenerated - stayed
     return ReplanResult(
-        plan = kept?.plan ?: chosen.plan,
+        plan = restGoneRuns(kept?.plan ?: chosen.plan, progress, asOf),
         progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
@@ -424,6 +424,34 @@ private fun checked(
         regeneratedDays = regenerated.sorted(),
         repairs = chosen.repairs
     )
+}
+
+/**
+ * Engineering default: a run ahead of less than this is a rest day. A long run that has what is left of its week to itself is
+ * always over its share of it, so the repair cuts it until a few metres are left, or less (#1201).
+ */
+const val REPLAN_GONE_RUN_M = 100.0
+
+/**
+ * [plan] with rest in place of the runs that were cut to nothing. It is the last step, on the plan already chosen and checked:
+ * resting them sooner changes which rebuild passes, and so other days. Mirrors replan.ts#restGoneRuns.
+ */
+private fun restGoneRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String): TrainingPlan {
+    val ran = ranKeys(plan, progress)
+    fun gone(s: WorkoutSuggestion) = isAdaptableRun(s) && s.targetDistanceM?.let { it < REPLAN_GONE_RUN_M } == true
+    fun rest(s: WorkoutSuggestion, date: String): WorkoutSuggestion {
+        val why = "Rest: this week has too little running left for a long run."
+        return makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = date, rationale = why)
+    }
+    val weeks = plan.weeks.map { w ->
+        val days = w.days.map { d ->
+            val date = planDayDate(plan, w, d)
+            val kept = d.sessions.none(::gone) || isKeptDay(date, d, asOf, ran)
+            if (kept) d else d.copy(sessions = d.sessions.map { if (gone(it)) rest(it, date) else it })
+        }
+        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+    }
+    return plan.copy(weeks = weeks)
 }
 
 /** [joined], the plan [rebuilt] with its races and holds, [eased] to [limit] and, when that is not enough, to its strict form. */

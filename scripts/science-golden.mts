@@ -8537,6 +8537,8 @@ interface ReplanScenario {
   pain?: PainReport['severity'];
   /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
   raceLater?: number;
+  /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
+  gone?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -8607,6 +8609,16 @@ function replanScenario(c: ReplanScenario) {
     if (!eased) throw new Error(`${c.pain} pain eased nothing`);
     return { plan: eased, progress, runs, asOf, vdot };
   }
+  if (c.gone !== undefined) {
+    const day = addDays(asOf, c.gone);
+    const cut = { type: 'long' as const, targetDistanceM: -5, targetDurationSec: 1, targetTss: 0 };
+    for (const w of plan.weeks) {
+      for (const d of w.days) {
+        if (planDayDate(plan, w, d) !== day) continue;
+        d.sessions = d.sessions.map((s) => ({ ...s, ...cut, steps: undefined }));
+      }
+    }
+  }
   return { plan, progress, runs, asOf, vdot };
 }
 
@@ -8650,6 +8662,7 @@ function replanFile(): GoldenFile {
   const fiveK: RaceGoal = RaceGoal.parse({ distance: '5k', name: '5k' });
   const half: RaceGoal = RaceGoal.parse({ distance: 'half', name: 'half' });
   const marathon: RaceGoal = RaceGoal.parse({ distance: 'marathon', name: 'marathon' });
+  const threeRuns = { runDaysPerWeek: 3, longRunDay: 7, units: 'km' as const };
   const sc = (
     goal: RaceGoal | 'build',
     weeks: number,
@@ -8724,6 +8737,14 @@ function replanFile(): GoldenFile {
     [
       'half, saved with its long run on the race Friday: the rebuilt days are eased',
       sc(half, 10, 55, 45, 34, 'done', { raceLater: 5 }),
+    ],
+    [
+      '5k, race week, saved with a long run of -5 m today: a rest day',
+      sc({ ...fiveK, preferences: threeRuns }, 6, 20, 48, 40, 'done', { extra: 3, gone: 0 }),
+    ],
+    [
+      '5k, race week, saved with a long run of -5 m tomorrow: a rest day',
+      sc({ ...fiveK, preferences: threeRuns }, 6, 20, 48, 40, 'done', { extra: 3, gone: 1 }),
     ],
   ];
   for (const [name, scenario] of scenarios) {
