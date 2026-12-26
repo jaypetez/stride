@@ -282,6 +282,8 @@ class CoachViewModel @Inject constructor(
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_caveat)) }
                 return@launch
             }
+            // Listed as it is sent: it may have changed since the facts were read.
+            state.update { it.copy(limit = limit) }
             val key = secrets.anthropicKey()
             if (key == null) {
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }

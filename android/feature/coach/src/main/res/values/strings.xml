@@ -168,6 +168,7 @@
     <string name="chat_accept">I have read this and want to use the chat</string>
     <string name="chat_key_saved">Your saved Anthropic key will be used.</string>
     <string name="chat_turn_on">Turn on chat</string>
+    <string name="chat_keep_off">Keep the chat off</string>
     <string name="chat_turn_off">Turn off chat</string>
 
     <string name="chat_cost_title">What it costs</string>

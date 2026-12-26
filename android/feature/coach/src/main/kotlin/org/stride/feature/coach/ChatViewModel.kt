@@ -495,6 +495,7 @@ class ChatViewModel @Inject constructor(
             if (deletesKey && !secrets.mayDelete()) return@launch
             // Consent first, so the chat stays off even if deleting the key fails.
             store.setConsent(false)
+            setup { ChatSetup() }
             if (deletesKey) secrets.clearAnthropicKey()
         }
     }

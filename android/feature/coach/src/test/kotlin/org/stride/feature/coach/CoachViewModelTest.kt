@@ -675,4 +675,41 @@ class CoachViewModelTest {
             assertEquals(2, env.llm.calls.size)
         }
     }
+
+    /** Declining the changed note: the coach can be turned off without agreeing, and is not asked about again. */
+    @Test
+    fun aRunnerWhoIsAskedAgainCanTurnTheCoachOff() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        env.settings.edit { it[intPreferencesKey("coach_consent_version")] = 2 }
+        val vm = main.closing(env.vm())
+        vm.uiState.first { it.askNote }
+        vm.onEvent(CoachEvent.Disable)
+        assertFalse(vm.uiState.first { !it.enabled }.askNote)
+        advanceUntilIdle()
+        assertNull(env.secrets.anthropicKey())
+        assertFalse(env.prefs.current().coachEnabled)
+        assertTrue(env.llm.calls.isEmpty())
+    }
+
+    /** The day's limit changed while the page was open: the page lists the one that was sent. */
+    @Test
+    fun thePageListsTheLimitThatWasSent() = runTest(main.testDispatcher) {
+        val env = Env(CoachLlmResult.Ok("Your fitness is 52.4."))
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.acceptCoachNote()
+        var limit = TrainingLimit(48)
+        val vm = main.closing(
+            env.vm(object : Facts() {
+                override suspend fun limit() = limit
+            })
+        )
+        vm.setSubject(activityId = null)
+        assertEquals(48, vm.uiState.first { it.enabled && it.facts != null }.limit?.maxMin)
+        limit = TrainingLimit(30)
+        vm.onEvent(CoachEvent.Ask)
+        assertEquals(30, vm.uiState.first { it.answer != null }.limit?.maxMin)
+        assertTrue("No run is longer than 30 minutes" in env.llm.calls.single().third)
+    }
 }

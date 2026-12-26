@@ -56,7 +56,8 @@ class CoachMetricSubjectTest {
         }
         compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).performScrollTo().performClick()
         compose.onNodeWithText("Explain my fitness trend").performScrollTo().performClick()
-        assertEquals(listOf(CoachEvent.AcceptNote, CoachEvent.Ask), events)
+        compose.onNodeWithText("Turn off coach and delete key").performScrollTo().performClick()
+        assertEquals(listOf(CoachEvent.AcceptNote, CoachEvent.Ask, CoachEvent.Disable), events)
     }
 
     /** Opened from "Explain" on a metric the old note did not name: the question is the way on, not "nothing to explain". */
@@ -80,6 +81,26 @@ class CoachMetricSubjectTest {
         }
         compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).assertExists()
         compose.onNodeWithText("Nothing to explain yet").assertDoesNotExist()
+    }
+
+    /** The chat's own question can be declined too, and the conversation it kept deleted, without agreeing first. */
+    @Test
+    fun theChatThatAsksAgainCanStayOff() {
+        val events = mutableListOf<ChatEvent>()
+        val kept = ChatTurn(id = 1, day = CHAT_TODAY, question = "q", answer = "a", kind = ReplyKind.COACH)
+        compose.setContent {
+            StrideTheme {
+                ChatOptIn(
+                    state = ChatUiState(loading = false, hasKey = true, askAgain = true, turns = listOf(kept)),
+                    onEvent = { events += it },
+                    onOpenExplain = {}
+                )
+            }
+        }
+        compose.onNodeWithTag("coach.history.delete").performScrollTo().performClick()
+        compose.onNodeWithTag("coach.history.confirm").performClick()
+        compose.onNodeWithText("Keep the chat off").performScrollTo().performClick()
+        assertEquals(listOf<ChatEvent>(ChatEvent.DeleteConversation, ChatEvent.TurnOff), events)
     }
 
     @Test
