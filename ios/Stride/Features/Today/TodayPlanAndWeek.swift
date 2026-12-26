@@ -6,6 +6,8 @@ import SwiftUI
 /// shows only the safety message. Words carry every fact.
 struct TodayPlanCardView: View {
     let plan: TodayPlanSummary?
+    /// What a kept check-in leaves of today.
+    var phase: CheckInPhase?
     var onCheckIn: () -> Void = {}
 
     var body: some View {
@@ -29,8 +31,7 @@ struct TodayPlanCardView: View {
 
     @ViewBuilder
     private func sessions(_ plan: TodayPlanSummary) -> some View {
-        let today = plan.sessions.isEmpty ? TodayText.planRest : plan.sessions.joined(separator: ", ")
-        Text(TodayText.planSession(today))
+        Text(TodayText.planLine(plan.sessions, phase: phase))
             .font(StrideFont.body(TypeScale.large, weight: .semiBold))
             .foregroundStyle(BrandColors.text.color)
             .fixedSize(horizontal: false, vertical: true)

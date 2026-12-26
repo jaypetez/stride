@@ -89,6 +89,17 @@
         }
       }
     },
+    "Already run today: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already run today: %@"
+          }
+        }
+      }
+    },
     "Balanced load and recovery.": {
       "extractionState": "manual",
       "localizations": {

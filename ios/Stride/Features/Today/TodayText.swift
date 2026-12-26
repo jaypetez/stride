@@ -1,4 +1,5 @@
 import Foundation
+import StrideEngine
 
 /// Today's words (IOS-041), from the `Today` String Catalog (`Today.xcstrings`): the copy of Android's
 /// `feature/today` strings, in plain words and sentence case. Every number in them is engine text; dates are printed
@@ -132,6 +133,14 @@ enum TodayText {
 
     static var planTitle: String { text("Today's plan") }
     static func planSession(_ sessions: String) -> String { text("Today: \(sessions)") }
+    static func planAlreadyRun(_ sessions: String) -> String { text("Already run today: \(sessions)") }
+    /// Today's sessions in the plan. On a day a check-in rests, the engine leaves only a session that was already run:
+    /// the line says so, so it never reads as something still to do.
+    static func planLine(_ sessions: [String], phase: CheckInPhase?) -> String {
+        let titles = sessions.joined(separator: ", ")
+        if sessions.isEmpty { return planSession(planRest) }
+        return phase == .rest ? planAlreadyRun(titles) : planSession(titles)
+    }
     static var planRest: String { text("rest") }
     static func planPlanned(_ sessions: String) -> String { text("Planned: \(sessions)") }
     static func planMoved(_ title: String, day: String, why: String) -> String {

@@ -133,6 +133,20 @@ struct TodayCheckInTests {
         #expect(try tomorrow.load().plan?.halted == false)
     }
 
+    @Test("A session run before a fever was reported is shown as run, not as something to do")
+    func sessionAlreadyRun() async throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        await Self.answer(.systemic, fixture, checkIns)
+        let report = try Self.report(fixture, checkIns)
+        let sessions = try #require(report.plan?.sessions)
+        #expect(!sessions.isEmpty)
+        #expect(TodayText.planLine(sessions, phase: report.checkIn?.phase).hasPrefix("Already run today: "))
+        #expect(TodayText.planLine(sessions, phase: nil).hasPrefix("Today: "))
+        #expect(TodayText.planLine([], phase: .rest) == "Today: rest")
+    }
+
     @Test("The check-in works without a plan")
     func withoutAPlan() async throws {
         let fixture = try TodayFixture.demoAfterSync()

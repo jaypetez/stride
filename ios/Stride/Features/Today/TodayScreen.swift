@@ -162,7 +162,7 @@ struct TodayCards: View {
                 TodayWorkoutCardView(workout: workout)
             }
             if report.hasPlan || report.plan != nil {
-                TodayPlanCardView(plan: report.plan, onCheckIn: onCheckIn)
+                TodayPlanCardView(plan: report.plan, phase: report.checkIn?.phase, onCheckIn: onCheckIn)
             } else {
                 Button(TodayText.checkIn, action: onCheckIn)
                     .buttonStyle(.strideOutlined)
