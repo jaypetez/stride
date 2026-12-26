@@ -30,7 +30,7 @@ class FitRetryTest {
     }
 
     @Test
-    fun aFileThatKeepsGettingNoAnswerIsAskedForOnceADay() {
+    fun aFileThatKeepsGettingNoAnswerIsAskedForLessAndLessThenGivenUp() {
         for (times in 1..FitRetry.QUICK_RETRIES) {
             assertTrue(FitRetry.isDue(FitUnanswered(times, now - 60), now), "a lost signal: the next sync")
         }
@@ -39,7 +39,18 @@ class FitRetryTest {
         assertTrue(FitRetry.isDue(FitUnanswered(often, now - 20 * 3600), now))
         assertTrue(FitRetry.isDue(FitUnanswered(often, now - 86_400 + 600), now), "a daily sync ten minutes early")
         assertTrue(FitRetry.isDue(FitUnanswered(often, now + 60), now), "the clock was moved back")
+        for ((i, hours) in listOf(20L, 40L, 80L, 160L).withIndex()) {
+            assertFalse(FitRetry.isDue(FitUnanswered(often + i, now - hours * 3600 + 1), now), "${often + i} times")
+            assertTrue(FitRetry.isDue(FitUnanswered(often + i, now - hours * 3600), now), "${often + i} times")
+        }
+        assertFalse(FitRetry.isDue(FitUnanswered(FitRetry.MAX_UNANSWERED, now - 300 * 86_400), now), "given up")
         assertEquals(listOf(2L), FitRetry.queue(listOf(1, 2), emptyMap(), now, mapOf(1L to FitUnanswered(often, now - 60))))
+    }
+
+    @Test
+    fun aFileTheUserAskedForComesAfterThoseThatNeverFailedAndBeforeThoseThatDid() {
+        val failures = mapOf(1L to FitFailure(1, now - 30 * 86_400), 2L to FitFailure(0))
+        assertEquals(listOf(3L, 2L, 1L), FitRetry.queue(listOf(1, 2, 3), failures, now))
     }
 
     @Test

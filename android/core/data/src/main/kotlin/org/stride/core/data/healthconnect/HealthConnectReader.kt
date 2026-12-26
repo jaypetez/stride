@@ -102,9 +102,13 @@ internal class HealthConnectReader(
             record.samples.map { HealthSample(it.time.toEpochMilli(), it.speed.inMetersPerSecond, record.origin) }
         }
 
-    /** Resting HR, HRV and sleep per local date. A night is dated by its end, so it is read from a day earlier. */
+    /**
+     * Resting HR, HRV and sleep per local date, read from a day before [from]: a night is dated by its end, and a reading
+     * by the time zone it was taken in, whose day began before this one's when the phone has since flown west (#1160). So
+     * the first day may be only partly there: it is for the caller to leave out.
+     */
     suspend fun days(from: Instant, to: Instant): Map<String, HealthDay> = HealthImport.days(
-        restingHr = read(RestingHeartRateRecord::class, HealthConnectPermission.RESTING_HR, from, to).map {
+        restingHr = read(RestingHeartRateRecord::class, HealthConnectPermission.RESTING_HR, from.minus(NIGHT), to).map {
             HealthReading(date(it.time, it.zoneOffset), it.time.toEpochMilli(), it.beatsPerMinute.toDouble(), it.origin)
         },
         hrv = read(HeartRateVariabilityRmssdRecord::class, HealthConnectPermission.HRV, from.minus(NIGHT), to).map {
@@ -175,7 +179,7 @@ internal class HealthConnectReader(
     private val HealthSession.end: Instant get() = Instant.ofEpochMilli(endMs + 1)
 
     companion object {
-        /** How far before a day its night can start. */
+        /** How far before a day its night can start, or its readings from a time zone further east. */
         val NIGHT: Duration = Duration.ofDays(1)
 
         val RUN_RECORDS: Set<KClass<out Record>> = setOf(ExerciseSessionRecord::class)

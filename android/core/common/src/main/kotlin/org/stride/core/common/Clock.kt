@@ -4,6 +4,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Injectable clock so "today" is deterministic in tests, screenshots and demo
@@ -14,6 +16,12 @@ interface StrideClock {
 
     fun zone(): ZoneId
 
+    /**
+     * A signal that [now] or [zone] may have jumped: the phone's time zone, date or time was set. It may also come without
+     * a change, so read the clock again rather than counting signals. Time that just passes gives none.
+     */
+    val changes: Flow<Unit> get() = emptyFlow()
+
     fun today(): LocalDate = now().atZone(zone()).toLocalDate()
 
     /**
@@ -23,7 +31,7 @@ interface StrideClock {
     fun nowLocalIso(): String = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(now().atZone(zone()))
 }
 
-class SystemStrideClock : StrideClock {
+class SystemStrideClock(override val changes: Flow<Unit>) : StrideClock {
     override fun now(): Instant = Instant.now()
 
     override fun zone(): ZoneId = ZoneId.systemDefault()
