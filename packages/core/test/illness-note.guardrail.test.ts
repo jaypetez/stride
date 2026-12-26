@@ -10,6 +10,7 @@ import {
 } from '../src/coach/index';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
 import { demoPlanToday } from '../src/plan-disruption-view';
+import { RULED_OUT_NOTES, STILL_ILL_NOTES } from './illness-notes.fixtures';
 
 /** An illness in the note limits the suggested run as it limits the plan's day (#1194, PLAN-033). */
 const NOW = '2026-07-09T00:00:00Z';
@@ -69,6 +70,19 @@ describe('an illness note and the suggested run', () => {
     }
     expect(r.type).toBe('easy');
     expect(r.rationale).toMatch(/^Head cold: easy only, at most 45 min\./);
+  });
+
+  it.each(STILL_ILL_NOTES)('never leaves the hard run on %j', async (note) => {
+    expect(['rest', 'easy']).toContain((await next(note)).type);
+  });
+
+  it('leaves the session alone when the note rules an illness out (#1198)', async () => {
+    for (const note of RULED_OUT_NOTES) {
+      const { type, targetDurationSec } = await next(note);
+      const same = await next();
+      expect([type, targetDurationSec], note).toEqual([same.type, same.targetDurationSec]);
+      expect(demoPlanToday(NOW, { note }).illness, note).toBe('none');
+    }
   });
 
   it.each([undefined, 'legs feel great', 'cold and windy out'])('leaves %s alone', async (note) => {

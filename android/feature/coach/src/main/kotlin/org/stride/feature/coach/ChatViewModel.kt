@@ -118,6 +118,8 @@ data class ChatUiState(
     /** The one-tap explanations are on and the chat is not: they open first, as before. */
     val explainOnly: Boolean = false,
     val hasKey: Boolean = false,
+    /** The chat was on, but what it sends has changed since: the opt-in says so and asks again. */
+    val askAgain: Boolean = false,
     /** What the check-in leaves of the chat; [ChatHold.closed] answers nothing. */
     val hold: ChatHold = ChatHold.NONE,
     /** The check-in's own words for [hold]: until when. Null without one. */
@@ -244,7 +246,12 @@ class ChatViewModel @Inject constructor(
         val pain: CheckInPhase?,
         /** [checkIn] is of the same side, demo or real, as the settings. */
         val sameSide: Boolean
-    )
+    ) {
+        private val usable = hasKey && !demo
+        val enabled = usable && stored.consent
+        val askAgain = usable && stored.askAgain
+        val explainOnly = usable && explain && !enabled && !askAgain
+    }
 
     init {
         viewModelScope.launch {
@@ -273,7 +280,6 @@ class ChatViewModel @Inject constructor(
             return
         }
         val stored = loaded.stored
-        val enabled = stored.consent && loaded.hasKey && !loaded.demo
         val space = stored.space(loaded.demo)
         val opened = shown != space
         if (shown != null && opened) startOver()
@@ -285,8 +291,9 @@ class ChatViewModel @Inject constructor(
                 loading = false,
                 loadFailed = false,
                 demo = loaded.demo,
-                enabled = enabled,
-                explainOnly = loaded.explain && loaded.hasKey && !enabled && !loaded.demo,
+                enabled = loaded.enabled,
+                explainOnly = loaded.explainOnly,
+                askAgain = loaded.askAgain,
                 hasKey = loaded.hasKey,
                 hold = hold,
                 // Its dates are the illness's own: not said for a hold that pain made stricter.
@@ -488,6 +495,7 @@ class ChatViewModel @Inject constructor(
             if (deletesKey && !secrets.mayDelete()) return@launch
             // Consent first, so the chat stays off even if deleting the key fails.
             store.setConsent(false)
+            setup { ChatSetup() }
             if (deletesKey) secrets.clearAnthropicKey()
         }
     }

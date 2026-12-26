@@ -498,7 +498,7 @@ describe('the date of a race that is almost here', () => {
             }
           }
         }
-      });
+      }, 120_000); // many plans edited and checked: slow under coverage instrumentation
     }
   }
   const raceOf = (p: TrainingPlan) => {

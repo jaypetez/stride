@@ -41,7 +41,7 @@ class ProgressHubViewModelTest {
     val tmp = TemporaryFolder()
 
     private fun hub(fx: DemoDataFixture, prefs: UserPreferences = fx.prefs) =
-        ProgressHubViewModel(fx.insights, fx.progress, fx.runReviews, prefs, fx.clock)
+        main.closing(ProgressHubViewModel(fx.insights, fx.progress, fx.runReviews, prefs, fx.clock))
 
     private suspend fun <T> ReceiveTurbine<T>.awaitWhere(predicate: (T) -> Boolean): T {
         var item = awaitItem()
@@ -154,7 +154,7 @@ class ProgressHubViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val ranges = MetricRangeStore()
-        val vm = MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges)
+        val vm = main.closing(MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges))
         vm.uiState.test {
             val opened = awaitWhere { !it.isLoading }
             assertEquals(MetricRange.THREE_MONTHS, opened.range, "pages open on 3 months")
@@ -174,11 +174,11 @@ class ProgressHubViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         // Reopening the page keeps its range; another metric opens on the default.
-        MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges).uiState.test {
+        main.closing(MetricDetailViewModel("form", fx.insights, fx.progress, fx.prefs, ranges)).uiState.test {
             assertEquals(MetricRange.FOUR_WEEKS, awaitWhere { !it.isLoading }.range)
             cancelAndIgnoreRemainingEvents()
         }
-        MetricDetailViewModel("hrv", fx.insights, fx.progress, fx.prefs, ranges).uiState.test {
+        main.closing(MetricDetailViewModel("hrv", fx.insights, fx.progress, fx.prefs, ranges)).uiState.test {
             val hrv = awaitWhere { !it.isLoading }
             assertEquals(MetricRange.THREE_MONTHS, hrv.range)
             assertNull(hrv.fitness, "HRV reuses no Fitness card")
@@ -189,7 +189,7 @@ class ProgressHubViewModelTest {
     @Test
     fun anUnknownMetricIsNotFound() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        MetricDetailViewModel("nope", fx.insights, fx.progress, fx.prefs, MetricRangeStore()).uiState.test {
+        main.closing(MetricDetailViewModel("nope", fx.insights, fx.progress, fx.prefs, MetricRangeStore())).uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertNull(state.metric)
             assertNull(state.detail)
@@ -221,7 +221,7 @@ class ProgressHubViewModelTest {
     fun theRunningLoadPageFollowsItsRange() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = RunningLoadViewModel(fx.progress)
+        val vm = main.closing(RunningLoadViewModel(fx.progress))
         vm.uiState.test {
             assertEquals(13, awaitWhere { !it.isLoading }.load?.weeks?.size)
             vm.selectRange(MetricRange.FOUR_WEEKS)
@@ -234,7 +234,7 @@ class ProgressHubViewModelTest {
     @Test
     fun durabilityWithoutLongRunsSaysThereIsNotEnough() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        DurabilityViewModel(fx.progress).uiState.test {
+        main.closing(DurabilityViewModel(fx.progress)).uiState.test {
             val trend = assertNotNull(awaitWhere { !it.isLoading }.trend)
             assertEquals(DurabilityDirection.NOT_ENOUGH, trend.direction)
             assertTrue(trend.points.isEmpty())

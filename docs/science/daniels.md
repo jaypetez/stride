@@ -876,7 +876,8 @@ planned for it, with missed sessions counted as zero.
   fainting or disproportionate breathlessness halt with a referral and no
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
   easy, at most 45 min, until symptom-free for 24 h. A note to `next` eases the
-  suggested run by the same rule, and Claude's reason may not go beyond it. Fever, chest, body aches
+  suggested run by the same rule, and Claude's reason may not go beyond it. "Sore legs, no fever" is
+  no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.
 - **Low readiness** (Vesterinen et al. 2016; meta-analyses show fewer hard

@@ -38,7 +38,7 @@ class StrengthSessionViewModelTest {
 
     private fun TestScope.viewModel(id: String = SESSION, saved: SavedStateHandle = SavedStateHandle()): StrengthSessionViewModel {
         if (!::fx.isInitialized) fx = DemoDataFixture(this, tmp.root)
-        return StrengthSessionViewModel(id, fx.strength(), fx.clock, saved).also { it.timeSource = testScheduler.timeSource }
+        return main.closing(StrengthSessionViewModel(id, fx.strength(), fx.clock, saved)).also { it.timeSource = testScheduler.timeSource }
     }
 
     private fun TestScope.passSeconds(seconds: Int) {

@@ -1,5 +1,7 @@
 package org.stride.feature.coach
 
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -100,7 +102,8 @@ class CoachViewModelTest {
         reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7."),
         lock: DemoLock? = null
     ) {
-        val prefs = UserPreferences(InMemoryPreferences())
+        val settings = InMemoryPreferences()
+        val prefs = UserPreferences(settings)
         val secrets =
             SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
         val llm = FakeLlm(reply)
@@ -126,8 +129,8 @@ class CoachViewModelTest {
         assertEquals("sk-ant-1", env.secrets.anthropicKey())
         assertTrue(env.prefs.current().coachEnabled)
         assertEquals("", vm.uiState.value.keyInput)
-        assertFalse(vm.uiState.value.askReadiness, "the note that was accepted names it")
-        assertTrue(env.prefs.current().coachMaySendReadiness)
+        assertFalse(vm.uiState.value.askNote, "the note that was accepted names it")
+        assertTrue(env.prefs.current().coachNoteAccepted)
     }
 
     /** Turned on with the note from before readiness: asked once, and the facts are read again with it. */
@@ -138,27 +141,27 @@ class CoachViewModelTest {
         env.prefs.setCoachEnabled(true)
         val source = object : Facts() {
             override suspend fun trend() = super.trend().copy(
-                readiness = if (env.prefs.current().coachMaySendReadiness) ReadinessFacts("Ready", "Train as planned.") else null
+                readiness = if (env.prefs.current().coachNoteAccepted) ReadinessFacts("Ready", "Train as planned.") else null
             )
         }
         val vm = env.vm(source)
         vm.setActivity(null)
         val before = vm.uiState.first { it.enabled && it.facts != null }
-        assertTrue(before.askReadiness)
+        assertTrue(before.askNote)
         assertNull(before.facts?.readiness)
 
         env.prefs.setDemoMode(true)
-        vm.uiState.first { !it.askReadiness }
-        vm.onEvent(CoachEvent.AcceptReadiness)
+        vm.uiState.first { !it.askNote }
+        vm.onEvent(CoachEvent.AcceptNote)
         advanceUntilIdle()
-        assertFalse(env.prefs.current().coachMaySendReadiness, "a demo changes nothing of the runner's own")
+        assertFalse(env.prefs.current().coachNoteAccepted, "a demo changes nothing of the runner's own")
 
         env.prefs.setDemoMode(false)
-        vm.uiState.first { it.askReadiness }
-        vm.onEvent(CoachEvent.AcceptReadiness)
-        val after = vm.uiState.first { !it.askReadiness && it.facts?.readiness != null }
+        vm.uiState.first { it.askNote }
+        vm.onEvent(CoachEvent.AcceptNote)
+        val after = vm.uiState.first { !it.askNote && it.facts?.readiness != null }
         assertTrue(after.enabled)
-        assertTrue(env.prefs.current().coachMaySendReadiness)
+        assertTrue(env.prefs.current().coachNoteAccepted)
     }
 
     /** #912: a pasted key with a character a header can't carry is refused, not saved to crash every Ask. */
@@ -575,7 +578,7 @@ class CoachViewModelTest {
         for ((hold, reply, error) in cases) {
             val env = Env(CoachLlmResult.Ok(reply))
             env.secrets.saveAnthropicKey("k")
-            env.prefs.setCoachEnabled(true)
+            env.prefs.acceptCoachNote()
             val vm = env.vm(object : Facts() {
                 override suspend fun hold() = hold
             })
@@ -594,7 +597,7 @@ class CoachViewModelTest {
         for ((minutes, kept) in listOf(48 to true, 30 to false)) {
             val env = Env(CoachLlmResult.Ok("Your fitness is 52.4. Run easy for 48 minutes at most today."))
             env.secrets.saveAnthropicKey("k")
-            env.prefs.setCoachEnabled(true)
+            env.prefs.acceptCoachNote()
             val vm = env.vm(object : Facts() {
                 override suspend fun hold() = ChatHold.EASY
 
@@ -606,5 +609,107 @@ class CoachViewModelTest {
             advanceUntilIdle()
             assertEquals(R.string.coach_error_over_easy.takeIf { !kept }, vm.uiState.value.error?.res, "$minutes minutes")
         }
+    }
+
+    /** #1173: Claude is told the limit its words are checked against; a check-in that cannot be read leaves no running. */
+    @Test
+    fun thePromptNamesTheLimitTheAnswerIsCheckedAgainst() = runTest(main.testDispatcher) {
+        val limits = listOf<Pair<TrainingLimit?, () -> TrainingLimit?>>(
+            null to { null },
+            TrainingLimit(48) to { TrainingLimit(48) },
+            TrainingLimit.REST to { TrainingLimit.REST },
+            TrainingLimit.REST to { error("no store") }
+        )
+        for ((named, read) in limits) {
+            val env = Env(CoachLlmResult.Ok("Your fitness is 52.4."))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.acceptCoachNote()
+            val vm = env.vm(object : Facts() {
+                override suspend fun limit() = read()
+            })
+            vm.setSubject(activityId = null)
+            val facts = vm.uiState.first { it.enabled && it.facts != null }.facts!!
+            vm.onEvent(CoachEvent.Ask)
+            vm.uiState.first { it.answer != null }
+            val prompt = env.llm.calls.single().third
+            assertEquals(coachUserPrompt(facts, named), prompt)
+            assertEquals(named != null, "TRAINING LIMIT" in prompt, "$named")
+            assertEquals(named?.maxMin == 48, "No run is longer than 48 minutes" in prompt, "$named")
+        }
+    }
+
+    /** The limit can come from an illness or pain answer: with either older note nothing is sent on such a day. */
+    @Test
+    fun theLimitWaitsForTheNoteThatNamesIt() = runTest(main.testDispatcher) {
+        for (accepted in listOf(null, 1, 2)) {
+            val env = Env(CoachLlmResult.Ok("Your fitness is 52.4."))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.setCoachEnabled(true)
+            accepted?.let { version -> env.settings.edit { it[intPreferencesKey("coach_consent_version")] = version } }
+            var limit: TrainingLimit? = TrainingLimit(48)
+            val vm = main.closing(
+                env.vm(object : Facts() {
+                    override suspend fun limit() = limit
+                })
+            )
+            vm.setSubject(activityId = null)
+            val before = vm.uiState.first { it.enabled && it.facts != null }
+            assertTrue(before.askNote, "note $accepted")
+            assertNull(before.limit, "not listed as sent")
+            vm.onEvent(CoachEvent.Ask)
+            assertEquals(R.string.coach_error_caveat, vm.uiState.first { it.error != null }.error?.res)
+            assertTrue(env.llm.calls.isEmpty(), "note $accepted")
+
+            // A day without a limit has nothing new to send.
+            limit = null
+            vm.onEvent(CoachEvent.Ask)
+            vm.uiState.first { it.answer != null }
+            assertFalse("TRAINING LIMIT" in env.llm.calls.single().third)
+
+            limit = TrainingLimit(48)
+            vm.onEvent(CoachEvent.AcceptNote)
+            assertEquals(limit, vm.uiState.first { !it.askNote && it.limit != null }.limit)
+            vm.onEvent(CoachEvent.Ask)
+            advanceUntilIdle()
+            assertTrue("No run is longer than 48 minutes" in env.llm.calls.last().third)
+            assertEquals(2, env.llm.calls.size)
+        }
+    }
+
+    /** Declining the changed note: the coach can be turned off without agreeing, and is not asked about again. */
+    @Test
+    fun aRunnerWhoIsAskedAgainCanTurnTheCoachOff() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        env.settings.edit { it[intPreferencesKey("coach_consent_version")] = 2 }
+        val vm = main.closing(env.vm())
+        vm.uiState.first { it.askNote }
+        vm.onEvent(CoachEvent.Disable)
+        assertFalse(vm.uiState.first { !it.enabled }.askNote)
+        advanceUntilIdle()
+        assertNull(env.secrets.anthropicKey())
+        assertFalse(env.prefs.current().coachEnabled)
+        assertTrue(env.llm.calls.isEmpty())
+    }
+
+    /** The day's limit changed while the page was open: the page lists the one that was sent. */
+    @Test
+    fun thePageListsTheLimitThatWasSent() = runTest(main.testDispatcher) {
+        val env = Env(CoachLlmResult.Ok("Your fitness is 52.4."))
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.acceptCoachNote()
+        var limit = TrainingLimit(48)
+        val vm = main.closing(
+            env.vm(object : Facts() {
+                override suspend fun limit() = limit
+            })
+        )
+        vm.setSubject(activityId = null)
+        assertEquals(48, vm.uiState.first { it.enabled && it.facts != null }.limit?.maxMin)
+        limit = TrainingLimit(30)
+        vm.onEvent(CoachEvent.Ask)
+        assertEquals(30, vm.uiState.first { it.answer != null }.limit?.maxMin)
+        assertTrue("No run is longer than 30 minutes" in env.llm.calls.single().third)
     }
 }

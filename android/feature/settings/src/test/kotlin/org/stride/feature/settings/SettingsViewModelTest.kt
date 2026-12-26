@@ -156,20 +156,22 @@ class SettingsViewModelTest {
         val exporter = DataExporter(fx.holder, fx.prefs, fx.clock, fx.plans, fx.planProgress, fx.dispatcher)
         val writer = DocumentWriter(fx.context, fx.dispatcher)
 
-        fun vm(prefs: UserPreferences = fx.prefs, saved: SavedStateHandle = SavedStateHandle()) = SettingsViewModel(
-            prefs,
-            secrets,
-            sync,
-            morning,
-            demo,
-            exporter,
-            eraser,
-            writer,
-            fx.clock,
-            object : AppInfo {
-                override val versionName = "9.9.9-test"
-            },
-            saved
+        fun vm(prefs: UserPreferences = fx.prefs, saved: SavedStateHandle = SavedStateHandle()) = main.closing(
+            SettingsViewModel(
+                prefs,
+                secrets,
+                sync,
+                morning,
+                demo,
+                exporter,
+                eraser,
+                writer,
+                fx.clock,
+                object : AppInfo {
+                    override val versionName = "9.9.9-test"
+                },
+                saved
+            )
         )
     }
 
