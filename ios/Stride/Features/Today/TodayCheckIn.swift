@@ -151,7 +151,8 @@ final class CheckInStore: Sendable {
             kept.real = text
             kept.unsaved = true
             try StoreFiles.prepareDirectory(file.deletingLastPathComponent())
-            try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try Data(text.utf8).write(
+                to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             try StoreFiles.protect(file)
         } else {
             // The answer goes only once its file has.
