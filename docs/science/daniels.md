@@ -780,8 +780,9 @@ the streak of running days, which rewarded never resting.
 - **Breaks.** Sessions left out during a break count as left out. After three
   days or more away, the easy days that follow ask for nothing in any week you
   do a session of the plan. A break that begins on those easy days excuses
-  nothing. The weeks eased after it do not add to the count. Nor does a week
-  eased after a break in which you did no session.
+  nothing. A week with two sessions done and at most one left out counts,
+  whatever breaks lie around it. With fewer done, a week eased after such a
+  second break adds nothing to the count, nor does one with no session done.
 - **More is not better.** Extra runs, longer runs and runs on rest days change
   nothing. A run a day early or late can still be the planned session, as
   everywhere in Stride; it cannot stand in for a second one.
@@ -1155,6 +1156,7 @@ that its value matches the code.
 | `REVIEW_SLEEP_HOURS` | 0.5 h | coach/week-review.ts | Change in sleep worth a word |
 | `REVIEW_RESTING_HR_BPM` | 3 bpm | coach/week-review.ts | Change in resting heart rate worth a word |
 | `WEEK_BREAKING_MISSES` | 2 sessions | coach/weeks-on-plan.ts | Sessions left out in one week that end a run of weeks on plan |
+| `WEEK_ENOUGH_SESSIONS` | 2 sessions | coach/weeks-on-plan.ts | Sessions done that make a week with at most one left out count, also after a break |
 | `WEEK_MIN_PLAN_DAYS` | 4 days | coach/weeks-on-plan.ts | Days a plan must cover for the week to be judged |
 | `SHORTEN_MIN_WARMUP_MIN` | 10 min | coach/plan-edit.ts | Warm-up a shortened hard session keeps |
 | `SHORTEN_MIN_COOLDOWN_MIN` | 5 min | coach/plan-edit.ts | Cool-down a shortened hard session keeps |

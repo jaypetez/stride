@@ -22,6 +22,9 @@ const val WEEK_BREAKING_MISSES = 2
 /** Days of a week the plan must cover for the week to be judged at all. Engineering default. */
 const val WEEK_MIN_PLAN_DAYS = 4
 
+/** Sessions done that make a week with at most one left out count, also right after a break. Engineering default. */
+const val WEEK_ENOUGH_SESSIONS = 2
+
 /** One past day of a plan: how many sessions it asked for did not happen, or are not known yet. */
 @Serializable
 data class PlanDayRecord(
@@ -186,19 +189,21 @@ fun planDayRecords(input: WeeksOnPlanInput): List<PlanDayRecord> {
     return input.withoutEasedWeeks(plan, done, days.values.sortedBy { it.date }, ::isHeld)
 }
 
-/** [days] with one day, too few to judge, of each week a break took out of the plan, unless enough was missed in it. */
+/** [days] with one day, too few to judge, of each week a break took out of the plan, unless enough was done or missed in it. */
 private fun WeeksOnPlanInput.withoutEasedWeeks(
     plan: TrainingPlan,
     done: List<PlannedSession>,
     days: List<PlanDayRecord>,
     isHeld: (String) -> Boolean
 ): List<PlanDayRecord> {
-    val weeksBack = done.mapTo(mutableSetOf()) { weekStartOf(it.date) }
+    val doneIn = done.groupingBy { weekStartOf(it.date) }.eachCount()
     val eased = comebacks(plan, done).flatMap { c ->
-        c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack }
+        c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in doneIn }
     }.toSet()
     return days.groupBy { weekStartOf(it.date) }.flatMap { (week, inWeek) ->
-        val judged = inWeek.sumOf { it.missed + it.open } >= WEEK_BREAKING_MISSES || inWeek.any { isHeld(it.date) }
+        val judged = (doneIn[week] ?: 0) >= WEEK_ENOUGH_SESSIONS ||
+            inWeek.sumOf { it.missed + it.open } >= WEEK_BREAKING_MISSES ||
+            inWeek.any { isHeld(it.date) }
         if (week in eased && !judged) inWeek.take(1) else inWeek
     }
 }

@@ -9,7 +9,7 @@ import {
   type WeeksOnPlanInput,
   weeksOnPlan,
 } from '../src/coach/weeks-on-plan';
-import { addDays, eachDay } from '../src/science/dates';
+import { addDays, daysBetween, eachDay } from '../src/science/dates';
 
 const START = '2026-06-01'; // a Monday
 const TYPES: Record<string, WorkoutType> = {
@@ -271,8 +271,62 @@ describe('a runner who comes back again and again', () => {
       '2026-06-12': 'missed',
     } as const;
     expect(weeks('2026-06-15', out, { breaks })).toMatchObject({ current: 2 });
-    // The week eased after the second one adds nothing and ends nothing.
-    expect(weeks(MONDAY_4, out, { breaks })).toMatchObject({ current: 2, total: 2 });
+    // The week eased after the second one counts when it was run, and with one session done it adds and ends nothing.
+    expect(weeks(MONDAY_4, out, { breaks })).toMatchObject({ current: 3, total: 3 });
+    const full = plan(4);
+    const one = {
+      ...full,
+      weeks: full.weeks.map((w) =>
+        w.weekNumber === 3
+          ? { ...w, days: w.days.map((d) => (d.day === 7 ? d : { ...d, sessions: [] })) }
+          : w,
+      ),
+    };
+    expect(weeks(MONDAY_4, out, { plan: one, breaks })).toMatchObject({ current: 2, total: 2 });
+  });
+
+  /** The gaps of three days or more that leaving out `out` makes. */
+  const gaps = (p: TrainingPlan, out: Record<string, PlanSessionStatus>): PlanBreak[] => {
+    const ran = planSessions(p)
+      .map((s) => s.date)
+      .filter((d) => !(d in out));
+    return ran
+      .slice(1)
+      .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }))
+      .filter((b) => addDays(b.firstDay, 2) <= b.lastDay);
+  };
+
+  it.each([
+    ['Tuesday, Wednesday, Friday and Sunday, without Friday', 'REQRERL', 4],
+    ['Tuesday, Thursday and Sunday, without Thursday', 'RERQRRL', 3],
+  ])('one session left out midweek never stops the count: %s', (_name, pattern, day) => {
+    const p = plan(12, {}, pattern);
+    const out = Object.fromEntries(
+      Array.from({ length: 12 }, (_, w) => [addDays(START, w * 7 + day), 'missed' as const]),
+    );
+    const breaks = gaps(p, out);
+    expect(breaks).toHaveLength(12);
+    const now = weeks(addDays(START, 84), out, { plan: p, breaks });
+    expect(now).toMatchObject({ current: 12, total: 12 });
+  });
+
+  it('a week run in full after two single misses counts', () => {
+    const out = { '2026-06-05': 'missed', '2026-06-12': 'missed' } as const;
+    const breaks = gaps(plan(), out);
+    expect(breaks).toHaveLength(2);
+    expect(weeks(MONDAY_4, out, { breaks })).toMatchObject({ current: 3, total: 3 });
+  });
+
+  it('two runs every second week do not make the count climb', () => {
+    const p = plan(12);
+    const out = Object.fromEntries(
+      planSessions(p)
+        .map((s) => s.date)
+        .filter((d) => ![1, 2].includes(daysBetween(START, d) % 14))
+        .map((d) => [d, 'missed' as const]),
+    );
+    const now = weeks(addDays(START, 84), out, { plan: p, breaks: gaps(p, out) });
+    expect(now?.total).toBeLessThanOrEqual(1);
   });
 });
 

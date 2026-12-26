@@ -8,8 +8,9 @@
  * - Nothing is asked on a day held for illness or pain, a stopped day, time off, or in race week.
  * - Nor on a day the plan was eased: a session left out then is not a session left out.
  * - After a break the plan was eased for, the easy days ask for nothing either, in a week with a session done. A break
- *   that begins on those days excuses nothing, or one run a week would do for good. A week such easing left with too few
- *   sessions to judge is not counted: see {@link comebackDates}.
+ *   that begins on those days excuses nothing, or one run a week would do for good: see {@link comebackDates}.
+ * - A week with {@link WEEK_ENOUGH_SESSIONS} sessions done and at most one left out is kept, whatever breaks lie around
+ *   it. With fewer done, a week the plan was eased for may ask for next to nothing: it is not counted.
  * - Only misses are counted. A run the plan did not ask for is not in the input at all, and more than asked is
  *   the same as asked, so doing more never helps.
  * - A week that is not over is never judged. A week still waiting for a sync, or one the plan covered for only a few
@@ -33,6 +34,9 @@ export const WEEK_BREAKING_MISSES = 2;
 
 /** Days of a week the plan must cover for the week to be judged at all. Engineering default. */
 export const WEEK_MIN_PLAN_DAYS = 4;
+
+/** Sessions done that make a week with at most one left out count, also right after a break. Engineering default. */
+export const WEEK_ENOUGH_SESSIONS = 2;
 
 /** One past day of a plan: how many sessions it asked for did not happen, or are not known yet. */
 export interface PlanDayRecord {
@@ -213,16 +217,20 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
       day.open++;
     }
   }
-  // A week a break took out of the plan is no week on plan: one day of it stays, too few to judge, unless enough was missed.
-  const weeksBack = new Set(
-    sessions.filter((s) => done.has(s.key)).map((s) => weekStartOf(s.date)),
-  );
+  // A week a break took out of the plan is no week on plan: one day of it stays, too few to judge, unless enough was
+  // done or missed.
+  const doneIn = new Map<string, number>();
+  for (const s of sessions.filter((x) => done.has(x.key))) {
+    const week = weekStartOf(s.date);
+    doneIn.set(week, (doneIn.get(week) ?? 0) + 1);
+  }
   const eased = new Set(
     comebacks(input, done).flatMap((c) =>
-      c.easy.map(weekStartOf).filter((week) => (c.again && week > c.week) || !weeksBack.has(week)),
+      c.easy.map(weekStartOf).filter((week) => (c.again && week > c.week) || !doneIn.has(week)),
     ),
   );
   for (const week of eased) {
+    if ((doneIn.get(week) ?? 0) >= WEEK_ENOUGH_SESSIONS) continue;
     const inWeek = [...days.values()].filter((d) => weekStartOf(d.date) === week);
     const leftOut = inWeek.reduce((sum, d) => sum + d.missed + d.open, 0);
     if (leftOut >= WEEK_BREAKING_MISSES || inWeek.some((d) => isHeld(d.date))) continue;

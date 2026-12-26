@@ -11238,16 +11238,21 @@ function weeksWithout(plan: TrainingPlan, from: string, to: string): TrainingPla
 function weeksSeldom(every: number) {
   const plan = weeksPlan(10);
   const dates = planSessions(plan).map((s) => s.date);
-  const ran = dates.filter((d, i) => {
-    const last = Math.floor(daysBetween('2026-06-02', d) / every);
-    const before = dates[i - 1];
-    return !before || Math.floor(daysBetween('2026-06-02', before) / every) < last;
-  });
+  const turn = (d: string) => Math.floor(daysBetween('2026-06-02', d) / every);
+  const first = dates.filter((d, i) => i === 0 || turn(dates[i - 1] as string) < turn(d));
+  return weeksRan(plan, (d) => first.includes(d));
+}
+
+/** `plan` with only the sessions on the days `did` accepts done, and the breaks that makes. */
+function weeksRan(plan: TrainingPlan, did: (date: string) => boolean) {
+  const dates = planSessions(plan).map((s) => s.date);
+  const ran = dates.filter(did);
   const except: Record<string, PlanSessionStatus> = {};
   for (const d of dates) if (!ran.includes(d)) except[d] = 'missed';
   const breaks: PlanBreak[] = ran
     .slice(1)
-    .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }));
+    .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }))
+    .filter((b) => b.firstDay <= b.lastDay);
   return { plan, except, breaks };
 }
 
@@ -11277,6 +11282,7 @@ function weeksOnPlanFile(): GoldenFile {
     '2026-06-10': 'missed',
     '2026-06-12': 'missed',
   } as const;
+  const weekday = (date: string) => daysBetween('2026-06-01', date) % 7;
   const next = weeksPlan(4, { id: 'next', startDate: '2026-07-06' });
   const before = (except: Record<string, PlanSessionStatus | null>) =>
     planDayRecords({ ...input(except), plan: weeksPlan(3) });
@@ -11324,6 +11330,26 @@ function weeksOnPlanFile(): GoldenFile {
         [`one run every ${n} days, sessions taken out`, input(except, { ...over, plan: emptied })],
       ];
     }),
+    ...(
+      [
+        ['Friday left out every week', weeksRan(weeksPlan(12), (d) => weekday(d) !== 4)],
+        [
+          'Thursday left out every week, three runs',
+          weeksRan(weeksPlan(12, {}, 'RERQRRL'), (d) => weekday(d) !== 3),
+        ],
+        [
+          'a full week after two single misses',
+          weeksRan(weeksPlan(3), (d) => d !== '2026-06-05' && d !== '2026-06-12'),
+        ],
+        [
+          'two runs every second week',
+          weeksRan(weeksPlan(12), (d) => [1, 2].includes(daysBetween('2026-06-01', d) % 14)),
+        ],
+      ] as const
+    ).map(([name, { plan, except, breaks }]): [string, WeeksOnPlanInput] => [
+      name,
+      input(except, { plan, breaks, asOf: addDays('2026-06-01', plan.weeks.length * 7) }),
+    ]),
     [
       'days before the easing was noted',
       input({ ...two, '2026-06-07': 'skipped' }, { easingKnownFrom: '2026-06-15' }),
@@ -11466,7 +11492,7 @@ function weeksOnPlanFile(): GoldenFile {
     },
     notes: [
       'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
-      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has the record of its first day only, unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
+      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has the record of its first day only, unless 2 or more sessions of the plan were done in it, 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
       "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored.",
     ],
     cases,

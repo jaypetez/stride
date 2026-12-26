@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -43,6 +44,8 @@ import org.stride.core.data.plan.SavedPlanDays
 import org.stride.core.data.plan.planDaysDataStore
 import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.calendar.weekStartOf
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainArea
@@ -361,8 +364,8 @@ class WeeksOnPlanTest {
         assertTrue(planSessions(assertNotNull(plans.current()).plan).none { it.date in "2026-11-30".."2026-12-06" })
     }
 
-    /** One run every [days] days, synced daily: each gap is a break Stride eases the plan for. */
-    private suspend fun TestEnv.runSeldom(days: Long) {
+    /** A run on each day [on] accepts, counted from the first session, synced daily: each gap is a break Stride eases the plan for. */
+    private suspend fun TestEnv.runSeldom(on: (Long) -> Boolean) {
         clock.instant = PLAN_CREATED_AT
         val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest.build(16))).plan
         val run = planRuns(plan, LocalDate.parse("2026-11-09")).first()
@@ -371,7 +374,7 @@ class WeeksOnPlanTest {
         for (day in 0L until 16 * 7) {
             val date = first.plusDays(day)
             at(date.toString())
-            if (day % days == 0L) {
+            if (on(day)) {
                 db.activityDao().upsert(
                     listOf(run.copy(id = 8000 + day, startEpochSec = run.startEpochSec + day * 86_400).toEntity(clock.zone()))
                 )
@@ -380,17 +383,55 @@ class WeeksOnPlanTest {
             adaptation.afterSync()
             totals += weeks()?.total ?: 0
         }
-        assertTrue(totals.max() <= 1, "one run every $days days made the count climb: ${weeks()}")
+        assertTrue(totals.max() <= 1, "the count climbed: ${weeks()}")
     }
 
     @Test
-    fun oneRunAWeekDoesNotMakeTheCountClimb() = test { runSeldom(7) }
+    fun oneRunAWeekDoesNotMakeTheCountClimb() = test { runSeldom { it % 7 == 0L } }
 
     @Test
-    fun oneRunEveryTenDaysDoesNotMakeTheCountClimb() = test { runSeldom(10) }
+    fun oneRunEveryTenDaysDoesNotMakeTheCountClimb() = test { runSeldom { it % 10 == 0L } }
 
     @Test
-    fun oneRunEveryTwoWeeksDoesNotMakeTheCountClimb() = test { runSeldom(14) }
+    fun oneRunEveryTwoWeeksDoesNotMakeTheCountClimb() = test { runSeldom { it % 14 == 0L } }
+
+    @Test
+    fun twoRunsEverySecondWeekDoNotMakeTheCountClimb() = test { runSeldom { it % 14 < 2 } }
+
+    /** Every session of the plan as it is that day, but one midweek each week, synced daily for 12 weeks. */
+    private suspend fun TestEnv.leaveOutOneMidweek(runDays: Int) {
+        clock.instant = PLAN_CREATED_AT
+        val request = PlanRequest.build(16, PlanPreferences(runDaysPerWeek = runDays))
+        val plan = assertIs<PlanResult.Created>(plans.create(request)).plan
+        val run = planRuns(plan, LocalDate.parse("2026-11-09")).first()
+        val monday = LocalDate.parse("2026-11-02")
+        val left = planSessions(plan).map { it.date }.groupBy { weekStartOf(it) }.values.mapTo(mutableSetOf()) { it[it.size - 2] }
+        for (day in 0L..12 * 7) {
+            val date = monday.plusDays(day).toString()
+            at(date)
+            val session = planSessions(assertNotNull(plans.current()).plan).firstOrNull { it.date == date }?.session
+            if (session != null && date !in left) {
+                val seconds = session.targetDurationSec ?: 1800.0
+                val today = run.copy(
+                    id = 8000 + day,
+                    startEpochSec = monday.plusDays(day).atTime(7, 0).toEpochSecond(ZoneOffset.UTC),
+                    durationSec = seconds,
+                    movingTimeSec = seconds,
+                    distanceM = session.targetDistanceM ?: (seconds * 2.8)
+                )
+                db.activityDao().upsert(listOf(today.toEntity(clock.zone())))
+            }
+            progress.refresh()
+            adaptation.afterSync()
+        }
+        assertEquals(List(12) { PlanWeekState.KEPT }, states(), "breaks: ${plans.current()?.adaptation?.applied}")
+    }
+
+    @Test
+    fun oneSessionLeftOutAWeekKeepsTheCountGoingWithFourRuns() = test { leaveOutOneMidweek(4) }
+
+    @Test
+    fun oneSessionLeftOutAWeekKeepsTheCountGoingWithThreeRuns() = test { leaveOutOneMidweek(3) }
 
     @Test
     fun theDaysOnlyTodayEasedAfterABreakCanBeLeftOut() = test {

@@ -429,6 +429,7 @@ const VALUES: Record<string, string> = {
   REVIEW_SLEEP_HOURS: `${weekReview.REVIEW_SLEEP_HOURS} h`,
   REVIEW_RESTING_HR_BPM: `${weekReview.REVIEW_RESTING_HR_BPM} bpm`,
   WEEK_BREAKING_MISSES: `${weeksOnPlan.WEEK_BREAKING_MISSES} sessions`,
+  WEEK_ENOUGH_SESSIONS: `${weeksOnPlan.WEEK_ENOUGH_SESSIONS} sessions`,
   WEEK_MIN_PLAN_DAYS: `${weeksOnPlan.WEEK_MIN_PLAN_DAYS} days`,
   LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
   LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
