@@ -1021,6 +1021,8 @@ that its value matches the code.
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
+| `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
+| `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
 | `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |

@@ -104,7 +104,7 @@ internal fun addsRunsUp(sentence: String): Boolean = SECOND_RUN.containsMatchIn(
 
 /**
  * Whether no run in [clause] is longer than [maxMin] minutes. Without the easy pace in [paces] no distance is known to be
- * short enough.
+ * short enough. A pace in minutes ("5 min/km") and a speed are not checked here, so the clause counts as unclear.
  */
 internal fun lengthKeeps(clause: String, paces: PaceFacts?, maxMin: Int): Boolean {
     val total = WEEK_TOTAL.containsMatchIn(clause) && !ADVICE.containsMatchIn(clause)
@@ -112,9 +112,9 @@ internal fun lengthKeeps(clause: String, paces: PaceFacts?, maxMin: Int): Boolea
     val text = clause.replace(PACE, "")
     val found = quantitiesIn(text)
     val stated = lengths(text)
-    val unread = VAGUE.containsMatchIn(text) ||
+    val unread = VAGUE.containsMatchIn(text) || found.any { it.unit?.kind in PACES || it.unit?.kind == QuantityKind.SPEED } ||
         UNIT.findAll(text).any { !COUNTED.containsMatchIn(text.substring(0, it.range.first)) } ||
-        (RUN_VERB.containsMatchIn(text) && found.any { it.unit == null && !it.isLooseWord })
+        (RUN_VERB.containsMatchIn(text) && found.any { (it.unit == null || it.unit.kind == QuantityKind.SCORE) && !it.isLooseWord })
     val open = stated.isNotEmpty() && (OR_MORE.containsMatchIn(text) || MORE_THAN.containsMatchIn(text.replace(NO_MORE_THAN, "")))
     return !unread && !open && stated.all { q -> runSeconds(q, paces)?.let { it <= maxMin * SECONDS_PER_MINUTE } == true }
 }
