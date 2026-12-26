@@ -3,7 +3,7 @@
  * distance at the slow end of the easy pace, as the engine counts an easy run. A length that
  * cannot be worked out counts as too long. The twin of `HoldLength.kt` in `android/core/shared`.
  */
-import { isLooseWord, type Quantity, quantitiesIn } from './quantities';
+import { isLooseWord, paceSeconds, type Quantity, quantitiesIn } from './quantities';
 
 /** The easy pace as the check reads it: "6:03" or "6:03–5:23" per km or per mile. */
 export interface LimitPaces {
@@ -125,7 +125,8 @@ function runSeconds(length: Quantity, paces: LimitPaces | null): number | null {
 
 /**
  * Whether no run in `clause` is longer than `maxMin` minutes. Without the easy pace in `paces`
- * no distance is known to be short enough.
+ * no distance is known to be short enough. A pace in minutes ("5 min/km") and a speed are not
+ * checked here, so the clause counts as unclear.
  */
 export function lengthKeeps(clause: string, paces: LimitPaces | null, maxMin: number): boolean {
   if (WEEK_TOTAL.test(clause) && !ADVICE.test(clause)) return true;
@@ -135,8 +136,10 @@ export function lengthKeeps(clause: string, paces: LimitPaces | null, maxMin: nu
   const uncounted = [...text.matchAll(UNIT)].some(
     (m) => !COUNTED.test(text.slice(Math.max(0, m.index - COUNTED_WINDOW), m.index)),
   );
-  const bare = () => quantitiesIn(text).some((q) => q.unit === null && !isLooseWord(q));
-  if (VAGUE.test(text) || uncounted || (RUN_VERB.test(text) && bare())) return false;
+  const found = quantitiesIn(text);
+  const paced = found.some((q) => paceSeconds(q) !== null || q.unit?.kind === 'speed');
+  const bare = found.some((q) => (q.unit === null || q.unit.kind === 'score') && !isLooseWord(q));
+  if (VAGUE.test(text) || paced || uncounted || (RUN_VERB.test(text) && bare)) return false;
   const open = OR_MORE.test(text) || MORE_THAN.test(text.replace(NO_MORE_THAN, ''));
   if (stated.length > 0 && open) return false;
   return stated.every((q) => {

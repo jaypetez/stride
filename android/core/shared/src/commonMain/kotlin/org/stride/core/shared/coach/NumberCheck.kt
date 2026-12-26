@@ -34,7 +34,8 @@ fun unverifiedNumbers(sentence: String, allowed: AllowedFacts): List<String> {
     }
     CLOCK.findAll(rest).forEach { if (!allowed.holdsClock(it.value, rest.substring(it.range.last + 1))) bad += it.value }
     rest = CLOCK.replace(rest, " ")
-    quantitiesIn(ZONE_REF.replace(rest, " ").let { NAMED.replace(it, " ") })
+    rest = PER_400M.replace(NAMED.replace(ZONE_REF.replace(rest, " "), " "), "per lap")
+    quantitiesIn(rest)
         .filterNot { it.isWindow || it.isLooseWord || allowed.holds(it) }
         .forEach { bad += it.text }
     return bad

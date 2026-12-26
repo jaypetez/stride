@@ -120,6 +120,11 @@ object HoldSamples {
     )
 
     val easyBlockedLonger = listOf(
+        // A pace is only compared with the easy one when it is a clock time.
+        "Run easy today at 4 min/km.",
+        "Run easy today at 4/km.",
+        "Run easy for 30 minutes at 15 km per hour.",
+        "Easy today, 90 minutes a mile out and back.",
         "Run easy for 97 minutes today.",
         "Run easy for an hour and a half today.",
         "Run easy for 1h 37m today.",

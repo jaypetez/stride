@@ -32,6 +32,7 @@ import type {
 } from '@stride/schemas';
 import { createLogger } from '../log';
 import { rationaleCheckFacts } from './check-facts';
+import { checkClaudeText } from './checked-text';
 import {
   danielsWeekTotals,
   fitQualityToDistance,
@@ -39,7 +40,6 @@ import {
   structuredSessionTss,
 } from './daniels-plan';
 import { sessionDistanceM, trimSessionToCaps } from './guardrail-daniels';
-import { checkReplyNumbers } from './number-check';
 import { QUALITY_TYPES } from './planner';
 import {
   DANIELS_WORKOUTS,
@@ -243,7 +243,7 @@ export function applyProposalToDanielsPlan(
         }
       }
       if (p.rationale.trim() !== '') {
-        const checked = checkReplyNumbers(
+        const checked = checkClaudeText(
           p.rationale,
           rationaleCheckFacts(session, week, plan.goal, units),
         );
