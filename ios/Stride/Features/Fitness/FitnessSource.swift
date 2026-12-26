@@ -93,7 +93,7 @@ struct FitnessSource: Sendable {
             MetricTilesRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads, wellness: rows.wellness,
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides, intensity: rows.intensity),
+                raceOverrides: rows.raceOverrides, intensity: rows.intensity, runsOnlyVolume: true),
             plan: rows.plan)
         let fitness = try engine.fitnessSession(
             FitnessRequest(
