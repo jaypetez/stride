@@ -7,8 +7,9 @@
  * - Rest days ask for nothing, so they are kept. A session done in part counts as done.
  * - Nothing is asked on a day held for illness or pain, a stopped day, time off, or in race week.
  * - Nor on a day the plan was eased: a session left out then is not a session left out.
- * - The easy days of a comeback ask for nothing either, in a week with a session done: easing for a comeback, once the
- *   runner is back, excuses; being away without a reason does not.
+ * - After a break the plan was eased for, the easy days ask for nothing either, in a week with a session done. A break
+ *   that begins on those days excuses nothing, or one run a week would do for good. A week such easing left with too few
+ *   sessions to judge is not counted: see {@link comebackDates}.
  * - Only misses are counted. A run the plan did not ask for is not in the input at all, and more than asked is
  *   the same as asked, so doing more never helps.
  * - A week that is not over is never judged. A week still waiting for a sync, or one the plan covered for only a few
@@ -18,7 +19,8 @@
  */
 import type { PlanProgress, TrainingPlan } from '@stride/schemas';
 import { weekStartOf } from '../science/charts';
-import { addDays, toDateKey } from '../science/dates';
+import { addDays, daysBetween, eachDay, toDateKey } from '../science/dates';
+import { GAP_CARRY_ON_MAX_DAYS, gapReturnDays } from './disruptions';
 import { MATCH_WINDOW_DAYS, planSessions } from './matching';
 import { RACE_WEEK_DAYS } from './race-week';
 import { planDayDate } from './replan';
@@ -41,6 +43,13 @@ export interface PlanDayRecord {
   open: number;
 }
 
+/** A run of whole days without running, both ends included. */
+export interface PlanBreak {
+  /** YYYY-MM-DD. */
+  firstDay: string;
+  lastDay: string;
+}
+
 export interface PlanDaysInput {
   plan: TrainingPlan;
   progress?: PlanProgress | null;
@@ -50,8 +59,8 @@ export interface PlanDaysInput {
   syncedOn?: string | null;
   /** Days nothing can be left out on: held for illness or pain, stopped, or eased for any reason. */
   excusedDates?: readonly string[];
-  /** The easy days after a break the plan was eased for: excused only in a week with a session of `plan` done. */
-  comebackDates?: readonly string[];
+  /** The breaks the plan was eased for, now over: {@link comebackDates} says what the easy days after them excuse. */
+  breaks?: readonly PlanBreak[];
   /** Before this day nobody noted which days were eased: a session left out then is unknown, never missed. */
   easingKnownFrom?: string | null;
   /** Days with a run. Only read for the days of `earlier` that were still open. */
@@ -98,6 +107,67 @@ export interface WeeksOnPlan {
   weeks: PlanWeekOutcome[];
 }
 
+const isEasedFor = (b: PlanBreak) => daysBetween(b.firstDay, b.lastDay) + 1 > GAP_CARRY_ON_MAX_DAYS;
+
+/** The easy days after a break, as `adaptForGap` gives them. */
+const easyDays = (b: PlanBreak) =>
+  eachDay(
+    addDays(b.lastDay, 1),
+    addDays(b.lastDay, gapReturnDays(daysBetween(b.firstDay, b.lastDay) + 1)),
+  );
+
+function doneKeys(plan: TrainingPlan, progress: PlanProgress | null | undefined): Set<string> {
+  const entries = progress?.planId === plan.id ? progress.entries : [];
+  return new Set(
+    entries.filter((e) => e.status === 'completed' || e.status === 'partial').map((e) => e.key),
+  );
+}
+
+/** The breaks between the sessions done, as far as the plan shows them, whether or not it was eased for them. */
+function breaksInProgress(plan: TrainingPlan, done: ReadonlySet<string>): PlanBreak[] {
+  const sessions = planSessions(plan).filter((s) => s.session.type !== 'cross_training');
+  const ran = [...new Set(sessions.filter((s) => done.has(s.key)).map((s) => s.date))].sort();
+  const from = [addDays(toDateKey(plan.createdAt), -1), ...ran];
+  return ran
+    .map((date, i) => ({ firstDay: addDays(from[i] as string, 1), lastDay: addDays(date, -1) }))
+    .filter(
+      (b) =>
+        b.firstDay <= b.lastDay &&
+        isEasedFor(b) &&
+        sessions.some((s) => s.date >= b.firstDay && s.date <= b.lastDay),
+    );
+}
+
+/** The breaks of the input, the week each began in, and the easy days; `again`: it began on the easy days after another. */
+function comebacks(input: PlanDaysInput, done: ReadonlySet<string>) {
+  const given = (input.breaks ?? []).filter(isEasedFor);
+  if (given.length === 0) return [];
+  const all = [...given, ...breaksInProgress(input.plan, done)];
+  return given.map((b) => ({
+    week: weekStartOf(b.firstDay),
+    easy: easyDays(b),
+    again: all.some((e) => e.lastDay < b.firstDay && easyDays(e).includes(b.firstDay)),
+  }));
+}
+
+/**
+ * The easy days after the breaks of the input on which no session can be left out: those in a week with a session done,
+ * unless the break itself began on the easy days after another one.
+ */
+export function comebackDates(input: PlanDaysInput): string[] {
+  const done = doneKeys(input.plan, input.progress);
+  const weeksBack = new Set(
+    planSessions(input.plan)
+      .filter((s) => done.has(s.key))
+      .map((s) => weekStartOf(s.date)),
+  );
+  const dates = comebacks(input, done)
+    .filter((c) => !c.again)
+    .flatMap((c) => c.easy)
+    .filter((d) => weeksBack.has(weekStartOf(d)));
+  return [...new Set(dates)].sort();
+}
+
 /** The past days of a plan, from the day it was made. */
 export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
   const { plan } = input;
@@ -114,16 +184,11 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
       e.status,
     ]),
   );
-  const isDone = (key: string) => {
-    const status = statuses.get(key);
-    return status === 'completed' || status === 'partial';
-  };
+  const done = doneKeys(plan, input.progress);
   const sessions = planSessions(plan);
-  const comeback = new Set(input.comebackDates);
-  const weeksBack = new Set(sessions.filter((s) => isDone(s.key)).map((s) => weekStartOf(s.date)));
-  const asksNothing = (date: string) =>
+  const comeback = new Set(comebackDates(input));
+  const isHeld = (date: string) =>
     excused.has(date) ||
-    (comeback.has(date) && weeksBack.has(weekStartOf(date))) ||
     (plan.holds ?? []).some((h) => date >= h.from && date <= h.to) ||
     (race !== null && raceWeekStart !== null && date >= raceWeekStart && date <= race);
 
@@ -137,8 +202,8 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
   for (const s of sessions) {
     const day = days.get(s.date);
     // Progress only knows runs, so cross-training cannot be judged.
-    if (!day || s.session.type === 'cross_training' || asksNothing(s.date)) continue;
-    if (isDone(s.key)) continue;
+    if (!day || s.session.type === 'cross_training' || isHeld(s.date)) continue;
+    if (done.has(s.key) || comeback.has(s.date)) continue;
     const status = statuses.get(s.key);
     const unknown = knownFrom !== null && s.date < knownFrom;
     const synced = syncedOn !== null && s.date < syncedOn;
@@ -147,6 +212,19 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
     } else {
       day.open++;
     }
+  }
+  // What a break took out of the plan is no week on plan: its days are left out, unless enough was missed to judge it.
+  const weeksBack = new Set(sessions.filter((s) => done.has(s.key)).map((s) => weekStartOf(s.date)));
+  const eased = new Set(
+    comebacks(input, done).flatMap((c) =>
+      c.easy.map(weekStartOf).filter((week) => (c.again && week > c.week) || !weeksBack.has(week)),
+    ),
+  );
+  for (const week of eased) {
+    const inWeek = [...days.values()].filter((d) => weekStartOf(d.date) === week);
+    const leftOut = inWeek.reduce((sum, d) => sum + d.missed + d.open, 0);
+    if (leftOut >= WEEK_BREAKING_MISSES || inWeek.some((d) => isHeld(d.date))) continue;
+    for (const d of inWeek) days.delete(d.date);
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

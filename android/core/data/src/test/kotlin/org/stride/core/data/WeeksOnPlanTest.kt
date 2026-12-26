@@ -356,10 +356,39 @@ class WeeksOnPlanTest {
     }
 
     @Test
-    fun aWeekThePlanRestsAfterALongBreakAsksNothing() = test {
-        assertEquals(PlanWeekState.KEPT, backAfterElevenDays(legacy = false) { emptyList() })
+    fun aWeekAComebackEmptiedIsNotCounted() = test {
+        assertEquals(PlanWeekState.NOT_COUNTED, backAfterElevenDays(legacy = false) { emptyList() })
         assertTrue(planSessions(assertNotNull(plans.current()).plan).none { it.date in "2026-11-30".."2026-12-06" })
     }
+
+    /** One run every [days] days, synced daily: each gap is a break Stride eases the plan for. */
+    private suspend fun TestEnv.runSeldom(days: Long) {
+        clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<PlanResult.Created>(plans.create(PlanRequest.build(16))).plan
+        val run = planRuns(plan, LocalDate.parse("2026-11-09")).first()
+        val first = LocalDate.parse(planSessions(plan).first().date)
+        val totals = mutableListOf<Int>()
+        for (day in 0L until 16 * 7) {
+            val date = first.plusDays(day)
+            at(date.toString())
+            if (day % days == 0L) {
+                db.activityDao().upsert(listOf(run.copy(id = 8000 + day, startEpochSec = run.startEpochSec + day * 86_400).toEntity(clock.zone())))
+            }
+            progress.refresh()
+            adaptation.afterSync()
+            totals += weeks()?.total ?: 0
+        }
+        assertTrue(totals.max() <= 1, "one run every $days days made the count climb: ${weeks()}")
+    }
+
+    @Test
+    fun oneRunAWeekDoesNotMakeTheCountClimb() = test { runSeldom(7) }
+
+    @Test
+    fun oneRunEveryTenDaysDoesNotMakeTheCountClimb() = test { runSeldom(10) }
+
+    @Test
+    fun oneRunEveryTwoWeeksDoesNotMakeTheCountClimb() = test { runSeldom(14) }
 
     @Test
     fun theDaysOnlyTodayEasedAfterABreakCanBeLeftOut() = test {

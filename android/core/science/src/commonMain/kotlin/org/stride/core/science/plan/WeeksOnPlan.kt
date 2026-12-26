@@ -32,6 +32,18 @@ data class PlanDayRecord(
     val open: Int
 )
 
+/** A run of whole days without running (YYYY-MM-DD), both ends included. */
+@Serializable
+data class PlanBreak(val firstDay: String, val lastDay: String) {
+    private val days: Int get() = DateKeys.daysBetween(firstDay, lastDay) + 1
+
+    internal val isEasedFor: Boolean get() = days > GAP_CARRY_ON_MAX_DAYS
+
+    /** The easy days after it, as [adaptForGap] gives them. */
+    internal val easyDays: List<String>
+        get() = DateKeys.eachDay(DateKeys.addDays(lastDay, 1), DateKeys.addDays(lastDay, gapReturnDays(days)))
+}
+
 /** Mirrors weeks-on-plan.ts#WeeksOnPlanInput; for [planDayRecords] a plan is needed and [earlier] is not read. */
 @Serializable
 data class WeeksOnPlanInput(
@@ -44,8 +56,8 @@ data class WeeksOnPlanInput(
     val syncedOn: String? = null,
     /** Days nothing can be left out on: held for illness or pain, stopped, or eased for any reason. */
     val excusedDates: Set<String> = emptySet(),
-    /** The easy days after a break the plan was eased for: excused only in a week with a session of [plan] done. */
-    val comebackDates: Set<String> = emptySet(),
+    /** The breaks the plan was eased for, now over: [comebackDates] says what the easy days after them excuse. */
+    val breaks: List<PlanBreak> = emptyList(),
     /** Before this day nobody noted which days were eased: a session left out then is unknown, never missed. */
     val easingKnownFrom: String? = null,
     /** Days with a run. Only read for the days of [earlier] that were still open. */
@@ -104,6 +116,47 @@ private fun TrainingPlan.asksNothing(date: String): Boolean {
         (race != null && date in DateKeys.addDays(race, -RACE_WEEK_DAYS)..race)
 }
 
+/** The sessions of the input's plan that were done. */
+private fun WeeksOnPlanInput.done(plan: TrainingPlan): List<PlannedSession> {
+    val done = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+        .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
+        .mapTo(mutableSetOf()) { it.key }
+    return planSessions(plan).filter { it.key in done }
+}
+
+/** The breaks between the sessions [done], as far as [plan] shows them, whether or not it was eased for them. */
+private fun breaksInProgress(plan: TrainingPlan, done: List<PlannedSession>): List<PlanBreak> {
+    fun List<PlannedSession>.running() = filter { it.session.type != WorkoutType.CROSS_TRAINING }.map { it.date }
+    val asked = planSessions(plan).running()
+    val ran = done.running().distinct().sorted()
+    return (listOf(DateKeys.addDays(DateKeys.toDateKey(plan.createdAt), -1)) + ran)
+        .zip(ran) { last, next -> DateKeys.addDays(last, 1) to DateKeys.addDays(next, -1) }
+        .filter { (from, to) -> from <= to }
+        .map { (from, to) -> PlanBreak(from, to) }
+        .filter { b -> b.isEasedFor && asked.any { it in b.firstDay..b.lastDay } }
+}
+
+/** The easy days after a break that began in [week] (its Monday); [again] when that was on the easy days after another. */
+private class Comeback(val week: String, val easy: List<String>, val again: Boolean)
+
+private fun WeeksOnPlanInput.comebacks(plan: TrainingPlan, done: List<PlannedSession>): List<Comeback> {
+    val given = breaks.filter { it.isEasedFor }
+    if (given.isEmpty()) return emptyList()
+    val all = given + breaksInProgress(plan, done)
+    return given.map { b -> Comeback(weekStartOf(b.firstDay), b.easyDays, all.any { it.lastDay < b.firstDay && b.firstDay in it.easyDays }) }
+}
+
+/**
+ * The easy days after the breaks of the input on which no session can be left out: those in a week with a session done,
+ * unless the break itself began on the easy days after another one. Mirrors weeks-on-plan.ts#comebackDates.
+ */
+fun comebackDates(input: WeeksOnPlanInput): Set<String> {
+    val plan = input.plan ?: return emptySet()
+    val done = input.done(plan)
+    val weeksBack = done.mapTo(mutableSetOf()) { weekStartOf(it.date) }
+    return input.comebacks(plan, done).filter { !it.again }.flatMap { it.easy }.filterTo(mutableSetOf()) { weekStartOf(it) in weeksBack }
+}
+
 /** The past days of the input's plan, from the day it was made. Mirrors weeks-on-plan.ts#planDayRecords. */
 fun planDayRecords(input: WeeksOnPlanInput): List<PlanDayRecord> {
     val plan = input.plan ?: return emptyList()
@@ -113,22 +166,29 @@ fun planDayRecords(input: WeeksOnPlanInput): List<PlanDayRecord> {
     val knownFrom = input.easingKnownFrom?.let(DateKeys::toDateKey)
     val statuses = input.progress?.takeIf { it.planId == plan.id }?.entries.orEmpty().associate { it.key to it.status }
     val days = plan.dates().filter { it >= made && it < asOf }.associateWithTo(mutableMapOf()) { PlanDayRecord(it, 0, 0) }
-    val sessions = planSessions(plan)
-    fun isDone(key: String) = statuses[key].let { it == PlanSessionStatus.COMPLETED || it == PlanSessionStatus.PARTIAL }
-    val weeksBack = sessions.filter { isDone(it.key) }.mapTo(mutableSetOf()) { weekStartOf(it.date) }
-    val excused = input.excusedDates + input.comebackDates.filter { weekStartOf(it) in weeksBack }
-    for (s in sessions) {
+    val done = input.done(plan)
+    val doneKeys = done.mapTo(mutableSetOf()) { it.key }
+    val comeback = comebackDates(input)
+    fun isHeld(date: String) = date in input.excusedDates || plan.asksNothing(date)
+    for (s in planSessions(plan)) {
         val day = days[s.date]
         val status = statuses[s.key]
         // Progress only knows runs, so cross-training cannot be judged.
-        val asked = s.session.type != WorkoutType.CROSS_TRAINING && s.date !in excused && !plan.asksNothing(s.date)
-        if (day == null || isDone(s.key) || !asked) continue
+        val asked = s.session.type != WorkoutType.CROSS_TRAINING && s.date !in comeback && !isHeld(s.date)
+        if (day == null || s.key in doneKeys || !asked) continue
         val known = knownFrom == null || s.date >= knownFrom
         val synced = syncedOn != null && s.date < syncedOn
         val missed = known && (status == PlanSessionStatus.SKIPPED || (status == PlanSessionStatus.MISSED && synced))
         days[s.date] = if (missed) day.copy(missed = day.missed + 1) else day.copy(open = day.open + 1)
     }
-    return days.values.sortedBy { it.date }
+    // What a break took out of the plan is no week on plan: its days are left out, unless enough was missed to judge it.
+    val weeksBack = done.mapTo(mutableSetOf()) { weekStartOf(it.date) }
+    val eased = input.comebacks(plan, done).flatMap { c -> c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack } }.toSet()
+    return days.values.groupBy { weekStartOf(it.date) }
+        .filterNot { (week, inWeek) ->
+            week in eased && inWeek.sumOf { it.missed + it.open } < WEEK_BREAKING_MISSES && inWeek.none { isHeld(it.date) }
+        }
+        .values.flatten().sortedBy { it.date }
 }
 
 /**

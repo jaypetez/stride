@@ -37,10 +37,8 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
@@ -51,6 +49,8 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.WeeksOnPlanInput
+import org.stride.core.science.plan.comebackDates
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.PainDays
@@ -61,7 +61,7 @@ import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
-import org.stride.core.shared.plan.comebackDates
+import org.stride.core.shared.plan.comebackBreaks
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.plan.withoutBreak
@@ -241,10 +241,9 @@ class PlanAdaptation @Inject constructor(
         val hold = holdNow()
         val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
         val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
-        val weeksBack = inputs.progress?.entries.orEmpty()
-            .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
-            .mapTo(mutableSetOf()) { weekStartOf(it.date) }
-        val back = stored.adaptation.comebackDates(view.gap).filter { it <= view.date && weekStartOf(it) in weeksBack }
+        val unsaved = stored.adaptation.comebackBreaks(view.gap)
+        val back = comebackDates(WeeksOnPlanInput(stored.plan, inputs.progress, asOf = view.date, breaks = unsaved))
+            .filter { it <= view.date }
         val held = hold.signals(since, view.date).map { it.date } + hurt + back + listOfNotNull(view.date.takeIf { hold.stopped })
         plans.noteDays(db, of = stored.plan) { it.noting(asked, held) }
     }

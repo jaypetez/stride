@@ -252,4 +252,6 @@
         <item>Stressed</item>
         <item>Very stressed</item>
     </string-array>
+    <!-- Deleting, clearing or taking back a kept check-in did not work (Today and Plan). -->
+    <string name="check_in_change_failed">That did not work, so nothing changed. Please try again.</string>
 </resources>

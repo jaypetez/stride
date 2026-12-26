@@ -12,7 +12,7 @@ import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.WeeksOnPlanInput
-import org.stride.core.shared.plan.comebackDates
+import org.stride.core.shared.plan.comebackBreaks
 
 /**
  * What the weeks on plan need and the saved plan cannot tell (#1114): it changes, and what a day was eased to is never
@@ -26,7 +26,7 @@ data class PlanDayLog(
     val days: List<PlanDayRecord> = emptyList(),
     /**
      * Days no session can be left out on: held, stopped, eased, or without a plan because it was deleted for a while. The
-     * easy days of a comeback are only here when they are not in the plan, whose own log has them ([comebackDates]).
+     * easy days of a comeback are only here when they are not in the plan, whose own log has the breaks ([comebackBreaks]).
      */
     val excused: Set<String> = emptySet(),
     /** Weeks whose days are gone from here, as they were judged. */
@@ -46,7 +46,7 @@ data class PlanDayLog(
         asOf = today,
         syncedOn = syncedOn,
         excusedDates = excused,
-        comebackDates = stored?.adaptation.comebackDates(),
+        breaks = stored?.adaptation.comebackBreaks(),
         easingKnownFrom = since ?: today,
         runDates = runDates,
         earlier = days,

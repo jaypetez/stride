@@ -221,6 +221,7 @@ import {
 import {
   mergePlanDays,
   type PlanDayRecord,
+  type PlanBreak,
   planDayRecords,
   type WeeksOnPlanInput,
   weeksOnPlan,
@@ -11220,6 +11221,34 @@ function weeksProgress(
   };
 }
 
+/** `plan` without the sessions from `from` through `to`. */
+function weeksWithout(plan: TrainingPlan, from: string, to: string): TrainingPlan {
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => (d.date && d.date >= from && d.date <= to ? { ...d, sessions: [] } : d)),
+    })),
+  };
+}
+
+/** Ten weeks with only the first session on or after every `every`th day done: each gap is a break. */
+function weeksSeldom(every: number) {
+  const plan = weeksPlan(10);
+  const dates = planSessions(plan).map((s) => s.date);
+  const ran = dates.filter((d, i) => {
+    const last = Math.floor(daysBetween('2026-06-02', d) / every);
+    const before = dates[i - 1];
+    return !before || Math.floor(daysBetween('2026-06-02', before) / every) < last;
+  });
+  const except: Record<string, PlanSessionStatus> = {};
+  for (const d of dates) if (!ran.includes(d)) except[d] = 'missed';
+  const breaks: PlanBreak[] = ran
+    .slice(1)
+    .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }));
+  return { plan, except, breaks };
+}
+
 function weeksOnPlanFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   const asOf = '2026-06-22';
@@ -11239,6 +11268,13 @@ function weeksOnPlanFile(): GoldenFile {
   };
   const two = { '2026-06-09': 'missed', '2026-06-10': 'missed' } as const;
   const twoDates = Object.keys(two);
+  const away: PlanBreak = { firstDay: '2026-06-05', lastDay: '2026-06-08' };
+  const leftOut = {
+    '2026-06-05': 'missed',
+    '2026-06-07': 'missed',
+    '2026-06-10': 'missed',
+    '2026-06-12': 'missed',
+  } as const;
   const next = weeksPlan(4, { id: 'next', startDate: '2026-07-06' });
   const before = (except: Record<string, PlanSessionStatus | null>) =>
     planDayRecords({ ...input(except), plan: weeksPlan(3) });
@@ -11250,20 +11286,39 @@ function weeksOnPlanFile(): GoldenFile {
     ['one missed, one skipped', input({ '2026-06-09': 'skipped', '2026-06-14': 'missed' })],
     ['done in part', input({ '2026-06-09': 'partial', '2026-06-10': 'partial' })],
     ['held, stopped or eased days', input(two, { excusedDates: twoDates })],
-    [
-      'easy days of a comeback, back that week',
-      input(
-        { ...two, '2026-06-16': 'skipped', '2026-06-17': 'missed' },
-        { comebackDates: twoDates },
-      ),
-    ],
+    ['easy days of a comeback, back that week', input(leftOut, { breaks: [away] })],
     [
       'easy days of a comeback, away all week',
+      input({ ...leftOut, '2026-06-09': 'missed', '2026-06-14': 'missed' }, { breaks: [away] }),
+    ],
+    ['a break of two days excuses nothing', input(two, { breaks: [{ firstDay: '2026-06-07', lastDay: '2026-06-08' }] })],
+    [
+      'a week a comeback emptied, nothing run',
+      input({}, { plan: weeksWithout(weeksPlan(4), '2026-06-08', '2026-06-14'), breaks: [away] }),
+    ],
+    [
+      'a week a comeback emptied, held for a day',
       input(
-        { ...two, '2026-06-12': 'missed', '2026-06-14': 'missed' },
-        { comebackDates: ['2026-06-09', '2026-06-10', '2026-06-12', '2026-06-14'] },
+        {},
+        {
+          plan: weeksWithout(weeksPlan(4), '2026-06-08', '2026-06-14'),
+          breaks: [away],
+          excusedDates: ['2026-06-09'],
+        },
       ),
     ],
+    ...[7, 10, 14].flatMap((n): Array<[string, WeeksOnPlanInput]> => {
+      const { plan, except, breaks } = weeksSeldom(n);
+      const over = { asOf: '2026-08-10', breaks };
+      const emptied = breaks.reduce(
+        (p, b) => weeksWithout(p, addDays(b.lastDay, 2), addDays(b.lastDay, 6)),
+        plan,
+      );
+      return [
+        [`one run every ${n} days`, input(except, { ...over, plan })],
+        [`one run every ${n} days, sessions taken out`, input(except, { ...over, plan: emptied })],
+      ];
+    }),
     [
       'days before the easing was noted',
       input({ ...two, '2026-06-07': 'skipped' }, { easingKnownFrom: '2026-06-15' }),
@@ -11406,7 +11461,7 @@ function weeksOnPlanFile(): GoldenFile {
     },
     notes: [
       'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
-      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it, or on a `comebackDates` day in a week (Monday to Sunday) with a session of the plan done. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
+      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has no days unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
       "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored.",
     ],
     cases,

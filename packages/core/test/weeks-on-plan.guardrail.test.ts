@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { planSessions } from '../src/coach/matching';
 import {
   mergePlanDays,
+  type PlanBreak,
   planDayRecords,
   WEEK_BREAKING_MISSES,
   type WeeksOnPlanInput,
@@ -143,15 +144,17 @@ describe('what never breaks a week', () => {
   });
 
   it('an easy day of a comeback, once the runner is back that week', () => {
-    const comebackDates = eachDay('2026-06-08', '2026-06-14');
-    expect(weeks(MONDAY_4, TWO_MISSED)?.current).toBe(1);
-    expect(weeks(MONDAY_4, TWO_MISSED, { comebackDates })?.current).toBe(3);
-    const one = { ...TWO_MISSED, '2026-06-12': 'missed', '2026-06-14': 'partial' } as const;
-    expect(weeks(MONDAY_4, one, { comebackDates })?.current).toBe(3);
+    // Away from Friday to Monday; the easy days run through the 15th.
+    const breaks = [{ firstDay: '2026-06-05', lastDay: '2026-06-08' }];
+    const away = { '2026-06-05': 'missed', '2026-06-07': 'missed' } as const;
+    const out = { ...away, '2026-06-10': 'missed', '2026-06-12': 'missed' } as const;
+    expect(weeks(MONDAY_4, out)).toMatchObject({ current: 1, total: 1 });
+    expect(weeks(MONDAY_4, out, { breaks })).toMatchObject({ current: 2, total: 2 });
     // Nothing done all week is being away again, and a day after the comeback asks as any other.
-    const none = { ...one, '2026-06-14': 'missed' } as const;
-    expect(weeks(MONDAY_4, none, { comebackDates })?.current).toBe(1);
-    expect(weeks(MONDAY_4, TWO_MISSED, { comebackDates: ['2026-06-08'] })?.current).toBe(1);
+    const none = { ...out, '2026-06-09': 'missed', '2026-06-14': 'missed' } as const;
+    expect(weeks(MONDAY_4, none, { breaks })).toMatchObject({ current: 1, total: 1 });
+    const later = { ...away, '2026-06-17': 'missed', '2026-06-19': 'missed' } as const;
+    expect(weeks(MONDAY_4, later, { breaks })).toMatchObject({ current: 0, total: 1 });
   });
 
   it('days from before anyone noted what was eased: they are unknown, and good weeks still count', () => {
@@ -188,6 +191,90 @@ describe('doing more than the plan', () => {
     const excusedDates = ['2026-06-09', '2026-06-10'];
     const rested = weeks(MONDAY_4, TWO_MISSED, { excusedDates });
     expect(weeks(MONDAY_4, {}, { excusedDates, runDates: excusedDates })).toEqual(rested);
+  });
+});
+
+describe('a runner who comes back again and again', () => {
+  /** The first session on or after every `every`th day is done and the rest left out; every gap is a break. */
+  const seldom = (every: number, emptied: boolean) => {
+    const count = 14;
+    const full = plan(count);
+    const end = addDays(START, count * 7);
+    const dates = planSessions(full).map((s) => s.date);
+    const ran: string[] = [];
+    for (let d = '2026-06-02'; d < end; d = addDays(d, every)) {
+      const next = dates.find((x) => x >= d);
+      if (next && !ran.includes(next)) ran.push(next);
+    }
+    const breaks: PlanBreak[] = ran
+      .slice(1)
+      .map((d, i) => ({ firstDay: addDays(ran[i] as string, 1), lastDay: addDays(d, -1) }));
+    const rested = new Set(
+      emptied ? breaks.flatMap((b) => eachDay(addDays(b.lastDay, 2), addDays(b.lastDay, 7))) : [],
+    );
+    const p = {
+      ...full,
+      weeks: full.weeks.map((w) => ({
+        ...w,
+        days: w.days.map((d) =>
+          rested.has(d.date as string) && !ran.includes(d.date as string)
+            ? { ...d, sessions: d.sessions.map((s) => ({ ...s, type: 'rest' as const })) }
+            : d,
+        ),
+      })),
+    };
+    const except = Object.fromEntries(
+      dates.filter((d) => !ran.includes(d)).map((d) => [d, 'missed' as const]),
+    );
+    return { p, except, breaks, end };
+  };
+
+  it.each([
+    [7, false],
+    [7, true],
+    [10, false],
+    [10, true],
+    [14, false],
+    [14, true],
+  ])('one run every %i days never makes the count climb (sessions taken out: %s)', (n, emptied) => {
+    const { p, except, breaks, end } = seldom(n, emptied);
+    for (let asOf = addDays(START, 7); asOf <= end; asOf = addDays(asOf, 7)) {
+      const over = breaks.filter((b) => b.lastDay < asOf);
+      const now = weeks(asOf, except, { plan: p, breaks: over });
+      expect(now?.total ?? 0, asOf).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('a week the comeback left without a session, and without a run, neither counts nor breaks', () => {
+    const breaks = [{ firstDay: '2026-06-05', lastDay: '2026-06-08' }];
+    const full = plan(4);
+    const rest = full.weeks.map((w) =>
+      w.weekNumber === 2
+        ? { ...w, days: w.days.map((d) => ({ ...d, sessions: [] })) }
+        : w,
+    );
+    const p = { ...full, weeks: rest };
+    const now = weeks(MONDAY_4, {}, { plan: p, breaks });
+    expect(now?.weeks.map((w) => w.state)).toEqual(['kept', 'kept']);
+    expect(now?.current).toBe(2);
+    // The same rest without a break, or for an illness, is the plan's own.
+    expect(weeks(MONDAY_4, {}, { plan: p })?.current).toBe(3);
+    expect(weeks(MONDAY_4, {}, { plan: p, breaks, excusedDates: ['2026-06-09'] })?.current).toBe(3);
+  });
+
+  it('a second break on the easy days of the first leaves those of the first as they were', () => {
+    const breaks = [
+      { firstDay: '2026-06-05', lastDay: '2026-06-08' },
+      { firstDay: '2026-06-10', lastDay: '2026-06-13' },
+    ];
+    const out = {
+      '2026-06-05': 'missed',
+      '2026-06-10': 'missed',
+      '2026-06-12': 'missed',
+    } as const;
+    expect(weeks('2026-06-15', out, { breaks })).toMatchObject({ current: 2 });
+    // The week eased after the second one adds nothing and ends nothing.
+    expect(weeks(MONDAY_4, out, { breaks })).toMatchObject({ current: 2, total: 2 });
   });
 });
 

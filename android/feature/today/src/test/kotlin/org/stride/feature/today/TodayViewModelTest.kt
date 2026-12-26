@@ -354,6 +354,24 @@ class TodayViewModelTest {
         }
     }
 
+    /** As the plan screen does: a deletion that did not work is never silent. */
+    @Test
+    fun aFailedDeletionIsSaid() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.holdFailures.test {
+            fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            fx.settled()
+            vm.deleteCheckIn()
+            expectNoEvents()
+            // Nothing is left to delete.
+            vm.deleteCheckIn()
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /**
      * The same hard day as a fever's last rest day, its first and last easy day and the day after: Today, the readiness
      * page and the session page agree, and nothing asks for more than the day allows.
