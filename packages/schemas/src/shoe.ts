@@ -45,6 +45,8 @@ export const Shoe = z.object({
   stravaDistanceKm: z.number().nonnegative().optional(),
   /** When `stravaDistanceKm` was last refreshed (ISO-8601). */
   stravaSyncedAt: z.string().optional(),
+  /** Distance the pair already had when it was added by hand, km. Strava's own total includes it. */
+  startKm: z.number().nonnegative().optional(),
   /** Activity id -> km, counted at sync (idempotent by activity id). */
   ledger: z.record(z.string(), z.number().nonnegative()).default({}),
 });
