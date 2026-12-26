@@ -1,15 +1,20 @@
 package org.stride.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -17,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -25,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,6 +46,8 @@ import org.stride.core.designsystem.component.LeanTagTextStyle
 import org.stride.core.designsystem.component.StatItem
 import org.stride.core.designsystem.component.StatRow
 import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.component.TabularNumber
+import org.stride.core.designsystem.component.WIDEST_DIGITS
 import org.stride.core.designsystem.component.shrinkToFit
 import org.stride.core.designsystem.theme.InterFontFamily
 import org.stride.core.designsystem.theme.StrideTheme
@@ -99,16 +108,78 @@ class NumeralsTest {
         assertTrue(inter.size >= 11 && barlow.size >= 9 && barlow.any { it.value.fontStyle == FontStyle.Italic })
         for ((name, style) in inter) assertEquals(1, widths(style).toSet().size, "$name: ${widths(style)}")
         // Barlow Condensed's own tabular figures are not all as wide: "1" is 14% narrower than "4" (412 and 481 units of
-        // 1000 in Bold). Columns that must line up digit by digit use Inter. A fixed font fails here: then drop this.
+        // 1000 in Bold), so TabularNumber gives each the room of the widest. A fixed font fails here: then drop both.
         for ((name, style) in barlow) {
             val spread = widths(style).let { it.min().toDouble() / it.max() }
             assertTrue(spread in 0.84..0.89, "$name: ${widths(style)}")
             val plain = widths(style.copy(fontFeatureSettings = null)).let { it.min().toDouble() / it.max() }
             assertTrue(plain < 0.65, "$name: tnum evens the figures out, from $plain to $spread")
+            assertEquals(widths(style).max(), WIDEST_DIGITS.maxOf { width(it.digitToInt(), style) }, "$name: the widest")
         }
         // The check itself can tell: Inter's own figures are not all as wide.
         val prose = styles.getValue("labelLarge").copy(fontFeatureSettings = null)
         assertTrue((0..9).map { width(it, prose) }.toSet().size > 1, "Inter without tnum is proportional")
+    }
+
+    /** The same number of digits is always as wide, whichever they are, at any size, and is still read as one number. */
+    @Test
+    fun everyDigitOfATabularNumberIsAsWide() {
+        var still by mutableStateOf(true)
+        compose.setContent {
+            for (fontScale in listOf(1f, 2f)) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    StrideTheme(reduceMotion = still) {
+                        val styles = numberStyles().filterValues { it.fontFamily != InterFontFamily }
+                        Column {
+                            for (value in TIMES) {
+                                styles.forEach { (name, style) ->
+                                    // As wide as it likes: the biggest ones would shrink to the screen.
+                                    Box(Modifier.requiredWidth(2000.dp)) {
+                                        TabularNumber(value, style, Modifier.testTag("$name $fontScale $value"))
+                                    }
+                                }
+                                Box(Modifier.requiredWidth(2000.dp)) { HeroNumber(value, Modifier.testTag("rolling $fontScale $value")) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun widths(name: String) = TIMES.map { compose.onNodeWithTag("$name $it").getUnclippedBoundsInRoot().width.value }
+        for (scale in listOf("1.0", "2.0")) {
+            for (name in listOf("hero", "display", "metric", "stat", "row", "displayLarge", "displaySmall", "tag", "rolling")) {
+                assertEquals(1, widths("$name $scale").toSet().size, "$name: ${widths("$name $scale")}")
+            }
+            val swapped = widths("rolling $scale")
+            still = false
+            compose.waitForIdle()
+            assertEquals(swapped, widths("rolling $scale"), "a digit rolls in the cell it rests in")
+            still = true
+            compose.waitForIdle()
+        }
+        assertTrue(compose.onAllNodesWithText("1:11:11").fetchSemanticsNodes().size >= 20)
+    }
+
+    /** Numbers under each other, as in a table of splits, and in the hero's sizes. */
+    @Composable
+    private fun StackedValues() {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (size in HeroNumberSize.entries) TIMES.take(2).forEach { HeroNumber(value = it, size = size) }
+                TIMES.forEach { TabularNumber(it, StrideTheme.numerals.row) }
+                Text("Run easy 11 km", style = StrideTheme.numerals.row)
+                TabularNumber("Run easy 11 km", StrideTheme.numerals.row)
+            }
+        }
+    }
+
+    @Test
+    fun stackedValuesLineUp() {
+        for (dark in listOf(false, true)) {
+            captureScreenshot("src/test/screenshots/numerals_stacked_${if (dark) "dark" else "light"}.png") {
+                StrideTheme(darkTheme = dark) { StackedValues() }
+            }
+        }
     }
 
     /** A marathon time in each size, on a hero and off it, as wide as the narrowest phone allows. */
@@ -157,5 +228,6 @@ class NumeralsTest {
 
     private companion object {
         const val LONG = "3:29:59"
+        val TIMES = listOf("1:11:11", "4:44:44", "2:37:09", "5:08:16")
     }
 }

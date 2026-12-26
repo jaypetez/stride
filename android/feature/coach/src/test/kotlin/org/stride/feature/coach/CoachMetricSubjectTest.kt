@@ -1,5 +1,8 @@
 package org.stride.feature.coach
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,15 +51,16 @@ class CoachMetricSubjectTest {
         compose.setContent {
             StrideTheme {
                 CoachScreen(
-                    state = CoachUiState(loading = false, enabled = true, askReadiness = true, facts = facts),
+                    state = CoachUiState(loading = false, enabled = true, askNote = true, facts = facts),
                     onEvent = { events += it },
                     onBack = {}
                 )
             }
         }
-        compose.onNodeWithTag(COACH_READINESS_ACCEPT_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).performScrollTo().performClick()
         compose.onNodeWithText("Explain my fitness trend").performScrollTo().performClick()
-        assertEquals(listOf(CoachEvent.AcceptReadiness, CoachEvent.Ask), events)
+        compose.onNodeWithText("Turn off coach and delete key").performScrollTo().performClick()
+        assertEquals(listOf(CoachEvent.AcceptNote, CoachEvent.Ask, CoachEvent.Disable), events)
     }
 
     /** Opened from "Explain" on a metric the old note did not name: the question is the way on, not "nothing to explain". */
@@ -68,7 +72,7 @@ class CoachMetricSubjectTest {
                     state = CoachUiState(
                         loading = false,
                         enabled = true,
-                        askReadiness = true,
+                        askNote = true,
                         metric = MetricId.HRV,
                         subject = CoachSubject.METRIC,
                         noData = true
@@ -78,8 +82,54 @@ class CoachMetricSubjectTest {
                 )
             }
         }
-        compose.onNodeWithTag(COACH_READINESS_ACCEPT_TAG).assertExists()
+        compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).assertExists()
         compose.onNodeWithText("Nothing to explain yet").assertDoesNotExist()
+    }
+
+    /** The chat's own question can be declined too, and the conversation it kept deleted, without agreeing first. */
+    @Test
+    fun theChatThatAsksAgainCanStayOff() {
+        val events = mutableListOf<ChatEvent>()
+        val kept = ChatTurn(id = 1, day = CHAT_TODAY, question = "q", answer = "a", kind = ReplyKind.COACH)
+        compose.setContent {
+            StrideTheme {
+                ChatOptIn(
+                    state = ChatUiState(loading = false, hasKey = true, askAgain = true, turns = listOf(kept)),
+                    onEvent = { events += it },
+                    onOpenExplain = {}
+                )
+            }
+        }
+        compose.onNodeWithTag("coach.history.delete").performScrollTo().performClick()
+        compose.onNodeWithTag("coach.history.confirm").performClick()
+        compose.onNodeWithText("Keep the chat off").performScrollTo().performClick()
+        assertEquals(listOf<ChatEvent>(ChatEvent.DeleteConversation, ChatEvent.TurnOff), events)
+    }
+
+    /** Both ways to turn the chat off say that the key goes, and only when it does. */
+    @Test
+    fun turningTheChatOffSaysWhenItDeletesTheKey() {
+        val asked = ChatUiState(loading = false, hasKey = true, askAgain = true)
+        var state by mutableStateOf(asked)
+        compose.setContent {
+            StrideTheme {
+                if (state.askAgain) {
+                    ChatOptIn(state = state, onEvent = {}, onOpenExplain = {})
+                } else {
+                    ChatSettingsScreen(state = state, onEvent = {}, onBack = {}, onOpenExplain = {})
+                }
+            }
+        }
+        val pages = listOf(
+            asked to "Keeping the chat off deletes your saved key.",
+            asked.copy(askAgain = false, enabled = true) to "Turning off the chat deletes your saved key."
+        )
+        for ((page, line) in pages) {
+            state = page.copy(offDeletesKey = true)
+            compose.onNodeWithText(line).performScrollTo().assertIsDisplayed()
+            state = page
+            compose.onNodeWithTag("coach.keyDeleted").assertDoesNotExist()
+        }
     }
 
     @Test

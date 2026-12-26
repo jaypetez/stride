@@ -361,6 +361,8 @@ fun applyCheckpoint(plan: TrainingPlan, progress: PlanProgress?, e: CheckpointEv
         PlanCheckpointSource.UNPROVEN -> VdotSource.PROFILE
     }
     val r = replan(plan, progress, opts.copy(reason = opts.reason ?: cp.reason, currentVdot = GivenVdot(cp.to, source)))
+    // Its days are only eased, at their old paces: the raise is still to come.
+    if (r.savedPlanEased) return AppliedCheckpoint(r, cp)
     return AppliedCheckpoint(r.copy(plan = withCheckpoint(r.plan, cp)), cp)
 }
 

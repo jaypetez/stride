@@ -43,8 +43,17 @@ enum class ReplanPast {
     @SerialName("third-missed")
     THIRD_MISSED,
 
+    @SerialName("third-run")
+    THIRD_RUN,
+
     @SerialName("last10-missed")
     LAST10_MISSED,
+
+    @SerialName("last14-missed")
+    LAST14_MISSED,
+
+    @SerialName("last21-missed")
+    LAST21_MISSED,
 
     @SerialName("longer")
     LONGER,
@@ -134,7 +143,10 @@ private data class Outcome(val f: Double, val marked: Boolean = false)
 private fun outcome(past: ReplanPast, date: String, asOf: String, n: Int): Outcome = when (past) {
     ReplanPast.DONE -> Outcome(1.0)
     ReplanPast.THIRD_MISSED -> Outcome(if (n % 3 == 0) 0.0 else 1.0)
+    ReplanPast.THIRD_RUN -> Outcome(if (n % 3 == 0) 1.0 else 0.0)
     ReplanPast.LAST10_MISSED -> Outcome(if (DateKeys.daysBetween(date, asOf) <= 10) 0.0 else 1.0)
+    ReplanPast.LAST14_MISSED -> Outcome(if (DateKeys.daysBetween(date, asOf) <= 14) 0.0 else 1.0)
+    ReplanPast.LAST21_MISSED -> Outcome(if (DateKeys.daysBetween(date, asOf) <= 21) 0.0 else 1.0)
     ReplanPast.LONGER -> Outcome(1.2)
     ReplanPast.PARTIAL -> Outcome(0.6)
     ReplanPast.NOTHING -> Outcome(0.0)

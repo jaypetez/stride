@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 // them (floored) when coverage improves. `pnpm coverage` fails below them.
 export default defineConfig({
   test: {
+    // Tests that run the real engine can pass Vitest's 5 s while its sweeps keep a CI runner busy.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

@@ -145,7 +145,10 @@ const val RACE_WEEK_Q_MAX_SHARE = 0.5
 const val RACE_WEEK_Q_MIN_EASY_FRACTION = 0.25
 const val RACE_WEEK_MIN_RUNS = 3
 
-/** Engineering default: race week shrinks around days off, but not below this cut. */
+/**
+ * Engineering default: race week shrinks around days off, but not below this cut. The marathon can go below it: there
+ * Daniels' printed minutes win, and its one free rest day, 2 days out, takes only a short run (ch. 16: 0-20 min).
+ */
 const val RACE_WEEK_MAX_CUT = 0.68
 
 /** Even then, no easy run the day before the race grows past this (DRF4 ch. 16: 20-30 min). */

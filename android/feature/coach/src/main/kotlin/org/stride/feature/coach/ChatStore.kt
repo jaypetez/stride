@@ -83,6 +83,8 @@ data class ChatConversation(
 data class ChatStored(
     /** The chat's own opt-in; the explanations have theirs (`coachEnabled`). */
     val consent: Boolean = false,
+    /** It was given to an older text of what is sent, so it does not count: ask again. */
+    val askAgain: Boolean = false,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     /** Questions that cost something. */
@@ -109,8 +111,11 @@ data class ChatStored(
 /** The chat's settings, spending and conversations on this phone only: the runner's in [store], a demo's in [demoStore]. */
 class ChatStore(private val store: DataStore<Preferences>, private val demoStore: DataStore<Preferences>) : LocalDataCleaner {
     val stored: Flow<ChatStored> = combine(store.data, demoStore.data) { p, demo ->
+        val agreed = p[CONSENT] ?: false
+        val current = (p[CONSENT_VERSION] ?: 1) >= CHAT_CONSENT_VERSION
         ChatStored(
-            consent = p[CONSENT] ?: false,
+            consent = agreed && current,
+            askAgain = agreed && !current,
             style = AnswerStyle.entries.firstOrNull { it.name == p[STYLE] } ?: AnswerStyle.NORMAL,
             spentNanoUsd = p[SPENT] ?: 0,
             questions = p[QUESTIONS] ?: 0,
@@ -139,7 +144,10 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
     }
 
     suspend fun setConsent(consent: Boolean) {
-        store.edit { it[CONSENT] = consent }
+        store.edit {
+            it[CONSENT] = consent
+            if (consent) it[CONSENT_VERSION] = CHAT_CONSENT_VERSION else it.remove(CONSENT_VERSION)
+        }
     }
 
     suspend fun setStyle(style: AnswerStyle) {
@@ -204,9 +212,13 @@ class ChatStore(private val store: DataStore<Preferences>, private val demoStore
         /** Older questions drop off: this is a chat, not an archive. */
         const val MAX_TURNS = 40
 
+        /** Raise it when the opt-in names something new that is sent. 2: the day's training limit. */
+        const val CHAT_CONSENT_VERSION = 2
+
         private val JSON = Json { ignoreUnknownKeys = true }
         private val SERIALIZER = ListSerializer(ChatTurn.serializer())
         private val CONSENT = booleanPreferencesKey("chat_consent")
+        private val CONSENT_VERSION = intPreferencesKey("chat_consent_version")
         private val STYLE = stringPreferencesKey("answer_style")
         private val SPENT = longPreferencesKey("spent_nano_usd")
         private val QUESTIONS = intPreferencesKey("questions")

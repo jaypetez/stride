@@ -36,7 +36,8 @@ class SessionViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel(date: String, index: Int = 0) = SessionViewModel(date, index, today, planProgress, planEditing)
+    private fun DemoDataFixture.viewModel(date: String, index: Int = 0) =
+        main.closing(SessionViewModel(date, index, today, planProgress, planEditing))
 
     private suspend fun DemoDataFixture.qualityDay() = openPlanDay { day -> day.any { it.type in QUALITY_TYPES } }
 

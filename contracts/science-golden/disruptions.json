@@ -181,6 +181,528 @@
       "output": "none"
     },
     {
+      "fn": "classifyIllness",
+      "input": {"text": "sore legs, no fever"},
+      "name": "sore legs, no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no cold or fever, feeling good"},
+      "name": "no cold or fever, feeling good",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not sick"},
+      "name": "not sick",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever"},
+      "name": "no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "No fever."},
+      "name": "No fever.",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever or chills"},
+      "name": "no fever or chills",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever nor cough"},
+      "name": "no fever nor cough",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, no cough"},
+      "name": "no fever, no cough",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no flu, no covid, feeling strong"},
+      "name": "no flu, no covid, feeling strong",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "without fever or nausea"},
+      "name": "without fever or nausea",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "easy run with no fever"},
+      "name": "easy run with no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "I have no fever"},
+      "name": "I have no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "I've got no fever and I feel great"},
+      "name": "I've got no fever and I feel great",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "there's no fever"},
+      "name": "there's no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "legs feel a bit tight but no fever"},
+      "name": "legs feel a bit tight but no fever",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not feverish"},
+      "name": "not feverish",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "I'm not sick or feverish, legs are sore"},
+      "name": "I'm not sick or feverish, legs are sore",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "feeling good and no body aches"},
+      "name": "feeling good and no body aches",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no sore throat, no runny nose"},
+      "name": "no sore throat, no runny nose",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever!"},
+      "name": "no fever!",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever\nfeeling fine"},
+      "name": "no fever\nfeeling fine",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever,  ready"},
+      "name": "no fever,  ready",
+      "output": "none"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever yesterday, but 38.5 today"},
+      "name": "no fever yesterday, but 38.5 today",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not sure if I have a fever"},
+      "name": "not sure if I have a fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no longer have a fever"},
+      "name": "no longer have a fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "fever gone"},
+      "name": "fever gone",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "the fever is gone"},
+      "name": "the fever is gone",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, just body aches"},
+      "name": "no fever, just body aches",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, body aches"},
+      "name": "no fever, body aches",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no appetite, fever"},
+      "name": "no appetite, fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "is it no fever?"},
+      "name": "is it no fever?",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever?"},
+      "name": "no fever?",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "do I have no fever"},
+      "name": "do I have no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "can I run with no fever"},
+      "name": "can I run with no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not no fever"},
+      "name": "not no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no no fever"},
+      "name": "no no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not without fever"},
+      "name": "not without fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "never no fever"},
+      "name": "never no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "can't say no fever"},
+      "name": "can't say no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no doubt, fever"},
+      "name": "no doubt, fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no, fever since Monday"},
+      "name": "no, fever since Monday",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "No. Fever since Monday"},
+      "name": "No. Fever since Monday",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no: fever"},
+      "name": "no: fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no\nfever"},
+      "name": "no\nfever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever since Monday"},
+      "name": "no fever since Monday",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever today"},
+      "name": "no fever today",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever now"},
+      "name": "no fever now",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever anymore"},
+      "name": "no fever anymore",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "today no fever"},
+      "name": "today no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, better now"},
+      "name": "no fever, better now",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, 38.5"},
+      "name": "no fever, 38.5",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever and chills"},
+      "name": "no fever and chills",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, chills"},
+      "name": "no fever, chills",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever or chills, vomiting"},
+      "name": "no fever or chills, vomiting",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever but bodyaches"},
+      "name": "no fever but bodyaches",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever but achey"},
+      "name": "no fever but achey",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fevr, fever"},
+      "name": "no fevr, fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "noo fever"},
+      "name": "noo fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "nofever, fever"},
+      "name": "nofever, fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "non fever"},
+      "name": "non fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no-fever"},
+      "name": "no-fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no real fever"},
+      "name": "no real fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no high fever"},
+      "name": "no high fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever but tired"},
+      "name": "no fever but tired",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, feeling awful"},
+      "name": "no fever, feeling awful",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, not good"},
+      "name": "no fever, not good",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, sore all over"},
+      "name": "no fever, sore all over",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, sore"},
+      "name": "no fever, sore",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "hope no fever"},
+      "name": "hope no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "probably no fever"},
+      "name": "probably no fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "if no fever I run"},
+      "name": "if no fever I run",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever meds left"},
+      "name": "no fever meds left",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, took paracetamol"},
+      "name": "no fever, took paracetamol",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, slept badly"},
+      "name": "no fever, slept badly",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, my kid has a fever"},
+      "name": "no fever, my kid has a fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no cold but feverish"},
+      "name": "no cold but feverish",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not sick, fever"},
+      "name": "not sick, fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not sick but a fever"},
+      "name": "not sick but a fever",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not only sick, feverish"},
+      "name": "not only sick, feverish",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever 🤒"},
+      "name": "no fever 🤒",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, runny nose"},
+      "name": "no fever, runny nose",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no cough, flu"},
+      "name": "no cough, flu",
+      "output": "systemic"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever but chest feels tight"},
+      "name": "no fever but chest feels tight",
+      "output": "cardiac"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no fever, chest pain"},
+      "name": "no fever, chest pain",
+      "output": "cardiac"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no dizziness, no fever"},
+      "name": "no dizziness, no fever",
+      "output": "cardiac"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "no chest pain, no fever"},
+      "name": "no chest pain, no fever",
+      "output": "cardiac"
+    },
+    {
+      "fn": "classifyIllness",
+      "input": {"text": "not sick, heart was racing"},
+      "name": "not sick, heart was racing",
+      "output": "cardiac"
+    },
+    {
       "fn": "detectGap",
       "input": {
         "asOf": "2026-03-10",
@@ -469,7 +991,7 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (31 min), 5.6 km",
+            "after": "Easy run (30 min), 5.4 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -481,13 +1003,13 @@
             "reason": "Day 2 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (31 min), 5.6 km",
+            "after": "Easy run (30 min), 5.4 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-17",
             "reason": "Day 3 of the return from 9 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (56 min), 10.1 km",
+            "after": "Easy run (54 min), 9.7 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 9 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -745,7 +1267,7 @@
           {"km": 58.001, "quality": 2, "tss": 257, "weekNumber": 4},
           {"km": 58.004, "quality": 2, "tss": 258, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 24.61, "quality": 0, "tss": 105, "weekNumber": 7},
+          {"km": 23.775, "quality": 0, "tss": 101, "weekNumber": 7},
           {"km": 20.488, "quality": 0, "tss": 89, "weekNumber": 8},
           {"km": 37.094, "quality": 1, "tss": 165, "weekNumber": 9},
           {"km": 37.099, "quality": 2, "tss": 167, "weekNumber": 10},
@@ -762,25 +1284,31 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (30 min), 5.4 km",
+            "after": "Easy run (13 min), 2.3 km",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (17 min), 3.1 km",
+            "after": "Rest",
             "before": "20 min steady T, 9.4 km",
             "date": "2026-04-16",
             "reason": "Day 2 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (30 min), 5.4 km",
+            "after": "Rest",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-17",
             "reason": "Day 3 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (35 min), 6.4 km",
+            "after": "Rest",
+            "before": "Rest",
+            "date": "2026-04-18",
+            "reason": "Day 4 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Easy run (11 min), 2.0 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -792,7 +1320,7 @@
             "reason": "Day 6 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (12 min), 2.0 km",
+            "after": "Easy run (12 min), 2.1 km",
             "before": "6 × 3 min H w/2 min jg, 10.4 km",
             "date": "2026-04-21",
             "reason": "Day 7 of the return from 20 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -834,7 +1362,7 @@
             "reason": "Day 13 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (18 min), 3.2 km",
+            "after": "Easy run (18 min), 3.0 km",
             "before": "5 × 1000 m I w/3 min jg, 12.5 km",
             "date": "2026-04-28",
             "reason": "Day 14 of the return from 20 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -882,7 +1410,7 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Easy run (32 min), 5.6 km",
+            "after": "Easy run (37 min), 6.4 km",
             "before": "Easy run + strides (82 min), 14.7 km",
             "date": "2026-05-06",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -906,7 +1434,7 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (31 min), 5.4 km",
+            "after": "Long run (33 min), 5.7 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-10",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -918,13 +1446,13 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Threshold session (36 min), 8.0 km",
+            "after": "20 min steady T (taper: 17% less work), 7.3 km",
             "before": "20 min steady T (taper: 17% less work), 8.6 km",
             "date": "2026-05-12",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Easy run (26 min), 4.5 km",
+            "after": "Easy run (24 min), 4.1 km",
             "before": "Easy run (62 min), 11.1 km",
             "date": "2026-05-13",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -948,13 +1476,13 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (26 min), 4.5 km",
+            "after": "Long run (21 min), 3.7 km",
             "before": "Long run (72 min), 13.0 km",
             "date": "2026-05-17",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Easy run (12 min), 2.0 km",
+            "after": "Easy run (11 min), 2.0 km",
             "before": "Easy run (30 min), 5.4 km",
             "date": "2026-05-18",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -966,13 +1494,13 @@
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Race-week Q: 1.16 km E + 1 × 1.61 km T w/2 min jg + 579 m E, 3.7 km",
+            "after": "Race-week Q: 1.09 km E + 1 × 1.61 km T w/2 min jg + 545 m E, 3.6 km",
             "before": "Race-week Q: 3 × 1 mile T w/2 min, 10.8 km",
             "date": "2026-05-20",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Easy run (12 min), 2.0 km",
+            "after": "Easy run (11 min), 2.0 km",
             "before": "Easy run (24 min), 4.3 km",
             "date": "2026-05-21",
             "reason": "20 days without running (2026-03-26 to 2026-04-14): re-planned from your current fitness at VDOT 47.8 (x 0.955, DRF4 Table 9.1). Missed volume is not made up."
@@ -1038,12 +1566,12 @@
           {"km": 21, "quality": 1, "tss": 89, "weekNumber": 4},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 20.23, "quality": 0, "tss": 86, "weekNumber": 7},
-          {"km": 7.349, "quality": 0, "tss": 32, "weekNumber": 8},
-          {"km": 9.648, "quality": 0, "tss": 42, "weekNumber": 9},
-          {"km": 17.95, "quality": 1, "tss": 91, "weekNumber": 10},
-          {"km": 16.94, "quality": 1, "tss": 88, "weekNumber": 11},
-          {"km": 7.804, "quality": 1, "tss": 42, "weekNumber": 12}
+          {"km": 4.26, "quality": 0, "tss": 19, "weekNumber": 7},
+          {"km": 7.432, "quality": 0, "tss": 32, "weekNumber": 8},
+          {"km": 9.508, "quality": 0, "tss": 42, "weekNumber": 9},
+          {"km": 19.065, "quality": 1, "tss": 96, "weekNumber": 10},
+          {"km": 15.099, "quality": 1, "tss": 72, "weekNumber": 11},
+          {"km": 7.582, "quality": 1, "tss": 41, "weekNumber": 12}
         ]
       }
     },
@@ -1055,25 +1583,31 @@
         "changed": true,
         "changes": [
           {
-            "after": "Easy run (20 min), 3.5 km",
+            "after": "Rest",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-15",
             "reason": "Day 1 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (11 min), 2.0 km",
+            "after": "Rest",
             "before": "20 min steady T, 9.4 km",
             "date": "2026-04-16",
             "reason": "Day 2 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (20 min), 3.5 km",
+            "after": "Rest",
             "before": "Easy run + strides (77 min), 13.8 km",
             "date": "2026-04-17",
             "reason": "Day 3 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (22 min), 3.9 km",
+            "after": "Rest",
+            "before": "Rest",
+            "date": "2026-04-18",
+            "reason": "Day 4 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
+          },
+          {
+            "after": "Rest",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-04-19",
             "reason": "Day 5 of the return from 30 days off: easy running at 33% of your pre-break volume (DRF4 Table 9.2)."
@@ -1127,7 +1661,7 @@
             "reason": "Day 13 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (12 min), 2.1 km",
+            "after": "Easy run (12 min), 2.0 km",
             "before": "5 × 1000 m I w/3 min jg, 12.5 km",
             "date": "2026-04-28",
             "reason": "Day 14 of the return from 30 days off: easy running at 50% of your pre-break volume (DRF4 Table 9.2)."
@@ -1175,7 +1709,7 @@
             "reason": "Day 21 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (20 min), 3.4 km",
+            "after": "Easy run (21 min), 3.6 km",
             "before": "Easy run + strides (82 min), 14.7 km",
             "date": "2026-05-06",
             "reason": "Day 22 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1199,7 +1733,7 @@
             "reason": "Day 25 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (19 min), 3.2 km",
+            "after": "Easy run (19 min), 3.3 km",
             "before": "Long run (90 min), 16.2 km",
             "date": "2026-05-10",
             "reason": "Day 26 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1217,7 +1751,7 @@
             "reason": "Day 28 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
           },
           {
-            "after": "Easy run (16 min), 2.7 km",
+            "after": "Easy run (17 min), 2.8 km",
             "before": "Easy run (62 min), 11.1 km",
             "date": "2026-05-13",
             "reason": "Day 29 of the return from 30 days off: easy running at 75% of your pre-break volume (DRF4 Table 9.2)."
@@ -1241,7 +1775,7 @@
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Long run (17 min), 2.8 km",
+            "after": "Long run (18 min), 3.0 km",
             "before": "Long run (72 min), 13.0 km",
             "date": "2026-05-17",
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
@@ -1259,7 +1793,7 @@
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
           },
           {
-            "after": "Race-week Q: 1.07 km E + 1 × 1.61 km T w/2 min jg + 533 m E, 3.6 km",
+            "after": "Race-week Q: 1.09 km E + 1 × 1.61 km T w/2 min jg + 546 m E, 3.6 km",
             "before": "Race-week Q: 3 × 1 mile T w/2 min, 10.8 km",
             "date": "2026-05-20",
             "reason": "30 days without running (2026-03-16 to 2026-04-14): re-planned from your current fitness at VDOT 46.3 (x 0.925, DRF4 Table 9.1). Missed volume is not made up."
@@ -1339,12 +1873,12 @@
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 4},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 5},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 6},
-          {"km": 12.959, "quality": 0, "tss": 56, "weekNumber": 7},
+          {"km": 0, "quality": 0, "tss": 0, "weekNumber": 7},
           {"km": 0, "quality": 0, "tss": 0, "weekNumber": 8},
-          {"km": 6.204, "quality": 0, "tss": 28, "weekNumber": 9},
-          {"km": 9.862, "quality": 0, "tss": 45, "weekNumber": 10},
-          {"km": 9.672, "quality": 0, "tss": 44, "weekNumber": 11},
-          {"km": 7.492, "quality": 1, "tss": 42, "weekNumber": 12}
+          {"km": 6.185, "quality": 0, "tss": 28, "weekNumber": 9},
+          {"km": 10.167, "quality": 0, "tss": 46, "weekNumber": 10},
+          {"km": 10.01, "quality": 0, "tss": 46, "weekNumber": 11},
+          {"km": 7.57, "quality": 1, "tss": 42, "weekNumber": 12}
         ]
       }
     },
@@ -2509,7 +3043,7 @@
     }
   ],
   "meta": {
-    "caseCount": 77,
+    "caseCount": 164,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {

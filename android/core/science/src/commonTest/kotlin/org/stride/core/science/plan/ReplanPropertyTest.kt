@@ -13,6 +13,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotSource
 
 /**
@@ -45,11 +46,14 @@ class ReplanPropertyTest {
         ScenarioGoal(null)
     )
 
+    /** The pasts of the TS grid, so both draw the same sample. */
+    private val pasts = ReplanPast.entries - setOf(ReplanPast.THIRD_RUN, ReplanPast.LAST14_MISSED, ReplanPast.LAST21_MISSED)
+
     private fun grid(): List<ReplanScenario> {
         val rnd = Prng(604)
         val out = mutableListOf<ReplanScenario>()
         for (goal in goals) {
-            for (past in ReplanPast.entries) {
+            for (past in pasts) {
                 repeat(6) {
                     val weeks = if (goal.isBuild) {
                         4 + floor(rnd.next() * 13).toInt()
@@ -76,7 +80,7 @@ class ReplanPropertyTest {
 
     @Test
     fun coversTheGrid() {
-        assertEquals(goals.size * ReplanPast.entries.size * 6, grid().size)
+        assertEquals(goals.size * pasts.size * 6, grid().size)
     }
 
     @Test
@@ -166,6 +170,73 @@ class ReplanPropertyTest {
             week != null && day != null && planDayDate(r.plan, week, day) in regenerated
         }
         assertEquals(emptyList(), spikes)
+    }
+
+    /** The most any 7 days ending in the [ends] days before [asOf] held (km). */
+    private fun most(km: Map<String, Double>, asOf: String, ends: Int) = (1..ends).maxOf { seven(km, DateKeys.addDays(asOf, -it)) }
+
+    private fun seven(km: Map<String, Double>, end: String) = (0..6).sumOf { km[DateKeys.addDays(end, -it)] ?: 0.0 }
+
+    @Test
+    fun noSevenDaysJumpInTheFirstFourWeeksAfterMissedTraining() {
+        val missed = ReplanPast.entries.filter { it.name.endsWith("MISSED") } + ReplanPast.THIRD_RUN + ReplanPast.NOTHING
+        val races = goals.take(4)
+        val cases = missed.flatMap { past ->
+            races.flatMap { goal ->
+                listOf(20.0, 35.0).flatMap { km ->
+                    listOf(0, 1, 4).flatMap { later ->
+                        listOf(38, 43, 48, 52).map { day ->
+                            ReplanScenario(goal, 10, km, 45.0, day, past, seeded = false, todayDone = false, raceLater = later)
+                        }
+                    }
+                }
+            }
+        }
+        for (c in cases) {
+            val lived = livedPlan(c)
+            val asOf = lived.asOf
+            val ran = HashMap<String, Double>()
+            for (r in lived.runs) ran[r.date] = (ran[r.date] ?: 0.0) + r.distanceM / 1000
+            val before = most(ran, asOf, 42)
+            val recent = most(ran, asOf, 8)
+            val limit = if (recent < before * 0.75) minOf(before, maxOf(20.0, recent * 1.3)) else maxOf(20.0, before * 1.3)
+            for ((how, plan) in plansAfter(c, lived)) {
+                val ahead = dayMap(plan).filterKeys { it >= asOf }.mapValues { (_, d) -> d.sessions.filter { it.type != WorkoutType.RACE } }
+                val km = ran + ahead.mapValues { (_, ss) -> ss.sumOf { it.targetDistanceM ?: 0.0 } / 1000 }
+                for (k in 0 until 28) {
+                    val end = DateKeys.addDays(asOf, k)
+                    // Two weeks at the limit, then up to 1.3 times more every week.
+                    val most = (2..k / 7).fold(limit) { a, _ -> a * 1.3 }
+                    if (seven(km, end) <= most + 0.2) continue
+                    // A runner on very little: no run gets shorter than 11 minutes, and only such easy runs are left.
+                    val left = (0..6).flatMap { ahead[DateKeys.addDays(end, -it)].orEmpty() }
+                    val at = "$c, $how: ${seven(km, end)} km in the 7 days to $end, at most $most"
+                    assertTrue(left.all { (it.targetDurationSec ?: 0.0) < 700 }, at)
+                }
+            }
+        }
+    }
+
+    /** The plan the athlete ends up with, whether the re-plan was refused or not: after "re-plan now", and after a break. */
+    private fun plansAfter(c: ReplanScenario, lived: LivedPlan): Map<String, TrainingPlan> {
+        val opts = scenarioOptions(c, lived)
+        val replanned = try {
+            replan(lived.plan, lived.progress, opts).plan
+        } catch (e: ReplanException) {
+            assertEquals(ReplanErrorCode.GUARDRAIL_FAILED, e.code)
+            lived.plan
+        }
+        val gap = detectGap(lived.progress, lived.runs.map { TrainingDay(it.date, 3600.0) }, lived.asOf)
+        if (gap.days < 7) return mapOf("re-plan" to replanned)
+        val vdot = lived.vdot.let { GapCurrentVdot(it.vdot, it.source) }
+        val back = adaptForGap(
+            lived.plan,
+            lived.progress,
+            gap,
+            GapOptions(DisruptionOptions(lived.asOf, lived.runs), opts.profile, vdot)
+        )
+        assertEquals(true, back.result.validation?.valid, "$c")
+        return mapOf("re-plan" to replanned, "break" to assertNotNull(back.result.plan))
     }
 
     @Test

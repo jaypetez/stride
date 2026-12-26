@@ -51,7 +51,7 @@ class PlanBuilderViewModelTest {
     fun createSavesAPlanThatPassedTheGuardrails() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             val form = awaitItem()
             assertEquals(LocalDate.parse("2026-11-08"), form.earliestRaceDate)
@@ -80,7 +80,7 @@ class PlanBuilderViewModelTest {
     fun anUnreadablePlanIsShownAsOneAndItsCopyCanBeSaved() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.plansStore.edit { it[stringPreferencesKey("plan_json")] = "not a plan" }
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             assertEquals(UnreadablePlanReason.UNDECODABLE, awaitWhere { it.unreadable != null }.unreadable)
 
@@ -114,7 +114,7 @@ class PlanBuilderViewModelTest {
     @Test
     fun badGoalTimeIsAnErrorAndSavesNothing() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             vm.setGoalTime("fast")
             vm.create()
@@ -130,7 +130,7 @@ class PlanBuilderViewModelTest {
     fun formIsPrefilledFromTheProfileRaceGoal() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.prefs.updateProfile(fx.prefs.current().profile.copy(raceGoal = RaceGoal(42_195.0, "2027-04-18", 12_600.0)))
-        fx.builderViewModel().uiState.test {
+        main.closing(fx.builderViewModel()).uiState.test {
             val state = awaitWhere { it.form.distance == RaceDistance.MARATHON }
             assertEquals(LocalDate.parse("2027-04-18"), state.form.raceDate)
             assertEquals("3:30:00", state.form.goalTime)
@@ -144,7 +144,7 @@ class PlanBuilderViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val goalBefore = fx.prefs.current().profile.raceGoal
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             val seeded = awaitWhere { it.seed != null }
             assertEquals(fx.plans.fitnessSeed(), seeded.seed)
@@ -176,7 +176,7 @@ class PlanBuilderViewModelTest {
     fun runDaysAndLongRunDayShapeThePlan() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             val form = awaitItem().form
             assertEquals(5, form.runDays, "the builder's default")
@@ -208,7 +208,7 @@ class PlanBuilderViewModelTest {
     @Test
     fun noRecentRunsMeansNoSeed() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             val state = awaitItem()
             assertNull(state.seed)
@@ -236,7 +236,7 @@ class PlanBuilderViewModelTest {
     fun aRaceOfAnyDistance() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = fx.builderViewModel()
+        val vm = main.closing(fx.builderViewModel())
         vm.uiState.test {
             vm.setDistance(RaceDistance.CUSTOM)
             vm.setCustomDistance("far")

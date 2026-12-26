@@ -4,13 +4,13 @@
     <string name="coach_setup_title">Turn on the AI coach</string>
     <string name="coach_setup_subtitle">Optional. Off by default. Uses your own Anthropic API key.</string>
     <!-- The Garmin-terms caveat shown before the coach can be enabled (ADR 0010, docs/garmin/personal-api.md). -->
-    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, today\'s readiness with your resting heart rate, HRV and sleep, and your training plan\'s paces and sessions) to Anthropic, using your own API key. Your answers about energy, soreness and stress stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
+    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, today\'s readiness with your resting heart rate, HRV and sleep, and your training plan\'s paces and sessions) to Anthropic, using your own API key. Your answers about energy, soreness and stress stay on this phone. On a day when Stride limits your training, for example after you said that you are ill or in pain, it also sends the longest you may run today, or that you should not run. It does not send why. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
     <string name="coach_caveat_accept">I have read this and want to use the coach</string>
-    <!-- Asked of runners who accepted the note above before it named readiness. -->
-    <string name="coach_readiness_title">Send today\'s readiness too?</string>
-    <string name="coach_readiness_text">The coach can now explain your trend and your plan with today\'s readiness: the result, and how your resting heart rate, HRV and sleep compare with your normal. It can also explain those three metrics on their own pages. These numbers would go to Anthropic with the other numbers. Your answers about energy, soreness and stress stay on this phone. Until you agree, none of this is sent, and the other explanations work without it.</string>
-    <string name="coach_readiness_note">The full note</string>
-    <string name="coach_readiness_accept">I have read this. Send readiness too</string>
+    <!-- Asked of runners who accepted an older note, before it named readiness or the day's limit. -->
+    <string name="coach_note_title">What the coach sends has changed</string>
+    <string name="coach_note_text">The note below has changed since you agreed to it. On a day when Stride limits your training, it sends the longest you may run today, or that you should not run, so that Claude does not suggest more. It does not send why. The note also covers today\'s readiness: the result, and how your resting heart rate, HRV and sleep compare with your normal. Your answers about energy, soreness and stress stay on this phone. Until you agree, none of this is sent. Other explanations still work, but not on a day with a limit.</string>
+    <string name="coach_note_full">The full note</string>
+    <string name="coach_note_accept">I have read this and agree</string>
     <string name="coach_key_label">Anthropic API key</string>
     <string name="coach_key_hint">Create one at console.anthropic.com. It is stored encrypted on this phone.</string>
     <string name="coach_turn_on">Turn on coach</string>
@@ -53,6 +53,8 @@
     <string name="coach_fact_sport">Sport</string>
     <string name="coach_fact_distance">Distance</string>
     <string name="coach_fact_duration">Duration</string>
+    <string name="coach_fact_limit">Longest run today</string>
+    <string name="coach_fact_no_run">No running</string>
     <string name="coach_fact_minutes">%1$s min</string>
     <string name="coach_fact_avg_pace">Average pace</string>
     <string name="coach_fact_avg_hr">Average HR</string>
@@ -123,7 +125,7 @@
     <string name="chat_facts_sent">See what was sent</string>
     <string name="chat_facts_used">See the numbers used</string>
     <string name="chat_facts_hide">Hide numbers</string>
-    <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, and with today\'s earlier questions and answers.</string>
+    <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, any limit on your running today, and today\'s earlier questions and answers.</string>
 
     <string name="chat_halted_title">Coaching is paused</string>
     <string name="chat_halted_message">You reported a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
@@ -155,17 +157,21 @@
     <string name="chat_limit_used">Asked today: %1$d of %2$d</string>
 
     <string name="chat_optin_title">Chat with an AI coach</string>
+    <string name="chat_optin_again">What the chat sends has changed, so Stride asks you again. Until you agree, the chat stays off and sends nothing.</string>
     <string name="chat_optin_intro">Optional, and off until you turn it on. It uses your own Anthropic key.</string>
     <string name="chat_garmin_title">First: Garmin\'s terms</string>
     <string name="chat_garmin_text">Garmin\'s developer terms reportedly limit using Garmin data with AI. Nobody at Stride has confirmed what that clause allows, so we can\'t promise that this chat is within the terms. Stride\'s numbers are worked out from your Garmin data. Decide for yourself whether you are comfortable with that.</string>
     <string name="chat_sent_title">What is sent, and to whom</string>
-    <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today\'s readiness (with your resting heart rate, HRV and sleep). Anthropic\'s own terms cover how it handles them.</string>
-    <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, raw Garmin files, or your check-in answers about energy, soreness and stress. A question stays on this phone when Stride recognises a warning sign such as chest pain, an illness, an injury, or a question about medicines, rehab or diet.</string>
+    <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today\'s readiness (with your resting heart rate, HRV and sleep). On a day when Stride limits your training, the longest you may run today goes too, or that you should not run, but not why. Anthropic\'s own terms cover how it handles them.</string>
+    <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, raw Garmin files, or your check-in answers: energy, soreness, stress, illness and pain. A question stays on this phone when Stride recognises a warning sign such as chest pain, an illness, an injury, or a question about medicines, rehab or diet.</string>
     <string name="chat_example_show">See an example with your numbers</string>
     <string name="chat_accept">I have read this and want to use the chat</string>
     <string name="chat_key_saved">Your saved Anthropic key will be used.</string>
     <string name="chat_turn_on">Turn on chat</string>
+    <string name="chat_keep_off">Keep the chat off</string>
+    <string name="chat_keep_off_deletes_key">Keeping the chat off deletes your saved key.</string>
     <string name="chat_turn_off">Turn off chat</string>
+    <string name="chat_turn_off_deletes_key">Turning off the chat deletes your saved key.</string>
 
     <string name="chat_cost_title">What it costs</string>
     <string name="chat_cost_estimate">About US$%1$s per question. This is an estimate.</string>

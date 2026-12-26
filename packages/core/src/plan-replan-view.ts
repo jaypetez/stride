@@ -45,6 +45,8 @@ export interface ReplanView {
     revision: number;
     replannedFrom: string;
     fromWeek: number;
+    /** True when the rest could not be rebuilt, so the saved plan was only eased (no VDOT raise either). */
+    savedPlanEased?: boolean;
     reason?: string;
     keptDays: string[];
     regeneratedDays: string[];
@@ -131,7 +133,7 @@ function runReplan(
         experienceLevel: state.profile.experienceLevel,
       },
     });
-    const plan = cp ? withCheckpoint(r.plan, cp) : r.plan;
+    const plan = cp && !r.savedPlanEased ? withCheckpoint(r.plan, cp) : r.plan;
     return {
       progress: r.progress,
       view: {
@@ -142,6 +144,7 @@ function runReplan(
           revision: r.plan.revision ?? 1,
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
+          ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
           ...(r.plan.replanReason ? { reason: r.plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,

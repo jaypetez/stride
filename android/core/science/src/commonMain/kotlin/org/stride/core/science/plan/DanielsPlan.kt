@@ -131,7 +131,12 @@ data class DanielsPlanParams(
     val longRunTargetM: Double? = null,
     val longRuns30k: Double? = null,
     val recentRace: MaximalEffort? = null,
-    val athleteContext: AthleteGuardrailContext? = null
+    val athleteContext: AthleteGuardrailContext? = null,
+    /**
+     * The most km of each week from the first on, for a runner coming back after missed training: the weeks climb to the
+     * plan's own level instead of starting at it. A week past the end of the list has no such limit.
+     */
+    val weekMaxKm: List<Double>? = null
 )
 
 /** One 30 km run of a marathon plan. */
@@ -1113,6 +1118,9 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             level = if (i == 0) round1(min(peakKm, startKm)) else progressWeeklyKm(levelHistory, min(runsPerWeek, 14), peakKm, progress)
             km = if (twoQ(i)) min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) else level
         }
+        // A runner coming back: a week held under its level does not lower the level itself.
+        val fullKm = km
+        km = min(km, params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY)
         val plannedKm = km
         val ctx = WeekContext(
             weekNumber = i + 1,
@@ -1161,9 +1169,10 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             week.copy(focus = danielsWeekFocus(cls, phase, withQ.map { it.family!! }, emphases[i].long, build))
         }
         prevTss = week.targetTss
-        levelHistory.add(if (km < plannedKm) km else level)
-        kmHistory.add(km)
-        if (phase == DanielsPhase.I) phaseIKm.add(km)
+        val shrunk = km < plannedKm && params.weekMaxKm == null
+        levelHistory.add(if (shrunk) km else level)
+        kmHistory.add(if (shrunk) km else fullKm)
+        if (phase == DanielsPhase.I) phaseIKm.add(if (shrunk) km else fullKm)
         for (d in week.days) {
             for (s in d.sessions) if (s.type != WorkoutType.REST && dist(s) > 0) history.add(HistoryRun(i * 7 + d.day - 1, dist(s)))
         }

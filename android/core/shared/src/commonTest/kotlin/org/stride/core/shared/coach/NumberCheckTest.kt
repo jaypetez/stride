@@ -188,6 +188,54 @@ class NumberCheckTest {
     }
 
     @Test
+    fun aScoreIsOutOf100() {
+        val f = AllowedFacts(
+            Json.parseToJsonElement("""{"readiness":55,"duration_min":45,"today_reasons":["Readiness is low (55/100)."]}""")
+        )
+        passes("Your readiness is 55/100, or 55 out of 100, so skip hard running today.", f)
+        // Neither the run's length nor the scale is the score.
+        fails("Your readiness is 45/100.", "45", facts = f)
+        fails("Your readiness is 100/100.", "100", facts = f)
+        fails("Your readiness is 55/1000.", "1000", facts = f)
+    }
+
+    @Test
+    fun minutesPerKmAreAPace() {
+        val f = AllowedFacts(
+            Json.parseToJsonElement("""{"distance_unit":"km","distance":12.0,"steps":"8 × 5 min T","pace":"6:00","easy":"6:30"}""")
+        )
+        passes("Run 5 min reps at 6 min/km, 6 minutes per km, 6/km, 6.5 min/km or 6 min 30 s per kilometre.", f)
+        for (pace in listOf("5 min/km", "5 minutes per km", "5-minute kilometres", "5 min a km", "5 per km", "5 min each km")) {
+            fails("Hold $pace on these.", "5", facts = f)
+        }
+        fails("Hold 5 to 6 min/km.", "5", facts = f)
+        fails("Hold 6 min/mile.", "6", facts = f)
+        fails("Run the 12 km at 12 km/h, 12 km per hour or 12 kph.", "12", "12", "12", facts = f)
+    }
+
+    @Test
+    fun secondsPer400mAreASplit() {
+        passes("I reps take 102 seconds per 400 m.", planAllowed)
+        fails("I reps take 2 minutes per 400 m or 2 min/400 m.", "2", "2", facts = planAllowed)
+    }
+
+    @Test
+    fun aChangeOfPaceIsInSecondsPerKm() {
+        val f = AllowedFacts(
+            Json.parseToJsonElement("""{"distance_unit":"km","metric":"threshold-pace","unit":"secPerKm","value":268,"delta":-5}""")
+        )
+        passes("Your threshold pace is 268 seconds per km, 5 seconds per km faster.", f)
+        passes("That is 5 seconds faster.", f)
+        fails("That is 8 seconds per km faster.", "8", facts = f)
+    }
+
+    @Test
+    fun theBalanceOfEasyAndHardIsAName() {
+        passes("The 80/20 rule keeps easy days easy.")
+        fails("Add 20% to an 80/20 week.", "20")
+    }
+
+    @Test
     fun numberedListsAreCheckedLineByLine() {
         val checked = checkReplyNumbers("1. Fitness is 52.4.\n2. Keep it easy.\n3. Run 70 km.", factsJson)
         assertEquals("1. Fitness is 52.4.\n2. Keep it easy.", checked.text)
@@ -208,7 +256,6 @@ class NumberCheckTest {
     @Test
     fun knownFalseRejections() {
         fails("A marathon is 42.2 km.", "42.2")
-        fails("The 80/20 rule keeps easy days easy.", "80", "20")
         fails("Leave 48 hours between hard sessions.", "48")
         fails("Most people need eight hours of sleep.", "eight")
         fails("A 15K race is a good test.", "15")

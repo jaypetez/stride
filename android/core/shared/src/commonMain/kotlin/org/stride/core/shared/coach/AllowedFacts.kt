@@ -18,10 +18,13 @@ internal val ZONE_REF = Regex(
 )
 
 /**
- * Names that contain digits but are not numbers: VO2max, 5K / 10K races, and the "per 400 m" unit Daniels splits
- * are given in (PLAN-066; the split itself is still checked).
+ * Names that contain digits but are not numbers: VO2max, 5K / 10K races and the 80/20 balance of easy and hard
+ * running.
  */
-internal val NAMED = Regex("""(?i)\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b|\bper\s400\s?m\b""")
+internal val NAMED = Regex("""(?i)\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b|\b80\s?/\s?20\b(?!\s?/)""")
+
+/** The unit Daniels splits are given in (PLAN-066); the split itself is still checked. */
+internal val PER_400M = Regex("""(?i)\bper\s400\s?m\b""")
 
 /** A numbered or bulleted list marker at the start of a line. */
 internal val LIST_MARKER = Regex("""^\s*(?:\d{1,2}[.)]|[-*•])\s+""")
@@ -81,8 +84,8 @@ private val METRIC_UNITS: Map<String, QuantityUnit> = mapOf(
     "ms" to QuantityUnit(QuantityKind.MILLISECONDS),
     "hours" to HOURS,
     "seconds" to SECONDS,
-    "secPerKm" to SECONDS,
-    "secPerMi" to SECONDS,
+    "secPerKm" to SEC_PER_KM,
+    "secPerMi" to SEC_PER_MI,
     "km" to KILOMETRES,
     "mi" to MILES,
     "weeks" to WEEKS
@@ -150,7 +153,19 @@ class AllowedFacts(facts: JsonElement) {
 
     /** True when [stated] is one of the facts, or the year of one of its dates. */
     internal fun holds(stated: Quantity): Boolean =
-        quantities.any(stated::restates) || (stated.unit == null && dates.any { it.take(YEAR_LENGTH) == stated.text })
+        quantities.any(stated::restates) || holdsPace(stated) ||
+            (stated.unit == null && dates.any { it.take(YEAR_LENGTH) == stated.text })
+
+    /** True when a pace written in minutes ("5 min/km") is a clock time of the facts ("5:00") over that distance. */
+    private fun holdsPace(stated: Quantity): Boolean {
+        val pace = stated.paceSeconds ?: return false
+        val unit = when (stated.unit?.kind) {
+            QuantityKind.PACE_PER_KM -> "km"
+            QuantityKind.PACE_PER_MI -> "mi"
+            else -> return splits.any { samePace(clockSeconds(it), pace) }
+        }
+        return (distanceUnit ?: unit) == unit && clocks.any { samePace(clockSeconds(it), pace) }
+    }
 
     /** True when [clock], followed by [after], is a fact over the distance it names ("4:38 per km" is not "per mile"). */
     internal fun holdsClock(clock: String, after: String): Boolean {

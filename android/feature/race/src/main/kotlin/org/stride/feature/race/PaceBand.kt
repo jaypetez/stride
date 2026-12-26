@@ -32,6 +32,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.stride.core.designsystem.component.TabularNumber
 import org.stride.core.designsystem.theme.StrideTheme
 
 /** The only cache folder this feature shares; `res/xml/pace_band_paths.xml` names it. */
@@ -96,7 +97,7 @@ internal fun PaceBand(text: String, footer: String, layer: GraphicsLayer, modifi
                     if (i > 0) HorizontalDivider(color = Rule)
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(text = cells[0], style = MaterialTheme.typography.bodyMedium, color = Ink, modifier = Modifier.weight(1f))
-                        Text(text = cells[1], style = StrideTheme.numerals.row, fontWeight = FontWeight.Bold, color = Ink)
+                        TabularNumber(cells[1], StrideTheme.numerals.row.copy(fontWeight = FontWeight.Bold), color = Ink)
                     }
                 }
             }

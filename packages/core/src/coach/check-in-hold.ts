@@ -13,21 +13,24 @@
  * clock or the time zone moved back) counts as the day of the answer, so a
  * clock change never ends a hold early.
  */
-import type { TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
+import type { HeatAdjustment, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
 import { danielsWeekTotals } from './daniels-plan';
 import {
   easyInstead,
+  HEAD_COLD_REASON,
   hasHardWork,
   ILLNESS_ABOVE_NECK_CLEAR_DAYS,
   ILLNESS_ABOVE_NECK_MAX_MIN,
   ILLNESS_MIN_EASY_DAYS,
+  ILLNESS_REST_REASON,
   ILLNESS_SYSTEMIC_CLEAR_DAYS,
   ILLNESS_SYSTEMIC_EASY_MAX_MIN,
+  NECK_CHECK_NOTE,
 } from './disruptions';
 import { sessionKey } from './matching';
 import { holdOn } from './plan-keep';
-import { makeSession, thresholdFromSession } from './planner';
+import { applyHeatToWorkout, makeSession, thresholdFromSession } from './planner';
 import { planDayDate } from './replan';
 import type { IllnessKind } from './safety';
 
@@ -136,6 +139,36 @@ export function suggestionInHold(
   if (easy && (next.targetDurationSec ?? Number.POSITIVE_INFINITY) <= maxMin * 60) return next;
   const eased = easyInstead(next, EASY_FOR_NOW, maxMin);
   return eased.type === 'easy' || eased.type === 'rest' ? eased : null;
+}
+
+/**
+ * The suggested run on the day a note reports an illness (#1194), by the rule the plan follows that day
+ * (`adaptForIllness`): rest with a systemic one, with a head cold easy running of at most
+ * {@link ILLNESS_ABOVE_NECK_MAX_MIN} minutes. `next` has been through readiness; `heat` is applied here. Never
+ * harder or longer than without the note: a run that the heat already made short and easy stays as it is.
+ */
+export function suggestionWhenIll(
+  next: WorkoutSuggestion,
+  illness: 'systemic' | 'above_neck',
+  today: string,
+  heat?: HeatAdjustment | null,
+): WorkoutSuggestion {
+  const day = toDateKey(today);
+  const hold = checkInHold({ symptom: illness, answeredOn: day, since: day }, day);
+  const warm = applyHeatToWorkout(next, heat);
+  const held = suggestionInHold(warm, hold);
+  if (held === null) {
+    return makeSession('rest', 0, thresholdFromSession(next), {
+      date: next.date,
+      rationale: `${ILLNESS_REST_REASON} ${NECK_CHECK_NOTE}`,
+    });
+  }
+  const why = `${HEAD_COLD_REASON} ${NECK_CHECK_NOTE}`;
+  // Easy and short enough already: what made it so is still true.
+  if (held === warm) return { ...warm, rationale: `${why} ${warm.rationale}` };
+  // Ease first, then slow the easy pace: easing a run rebuilds it without its heat.
+  const eased = suggestionInHold(next, hold) ?? held;
+  return { ...applyHeatToWorkout(eased, heat), rationale: why };
 }
 
 /** Why a held day has no run. These may reach a home screen too, so they name no symptom. */

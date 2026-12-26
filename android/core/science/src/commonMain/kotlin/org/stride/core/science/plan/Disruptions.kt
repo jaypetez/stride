@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // one function per rule, as in disruptions.ts
+
 package org.stride.core.science.plan
 
 import kotlin.math.max
@@ -583,7 +585,7 @@ private class LongestSession(val date: String, val day: PlanDay, val i: Int, val
  */
 // Mirrors the TS function rule for rule.
 @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "LoopWithTooManyJumpStatements")
-private fun fitPass(
+internal fun fitPass(
     plan: TrainingPlan,
     errors: List<GuardrailViolation>,
     asOf: String,
@@ -1155,8 +1157,11 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     }
     reasons += "$missedWords: re-planned from your current fitness$atVdot. Missed volume is not made up."
     var rebuilt = plan
+    fun notRebuilt(why: String) {
+        reasons += "The rest of the plan could not be rebuilt$why, so the existing plan is held to the return loads instead."
+    }
     try {
-        rebuilt = replan(
+        val r = replan(
             plan,
             progress,
             ReplanOptions(
@@ -1169,10 +1174,11 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
                 athleteContext = opts.athleteContext,
                 gap = ReplanGap(gap.days, remaining)
             )
-        ).plan
+        )
+        rebuilt = r.plan
+        if (r.savedPlanEased) notRebuilt("")
     } catch (err: ReplanException) {
-        reasons += "The rest of the plan could not be rebuilt (${replanCode(err.code)}), so the existing plan is held to the " +
-            "return loads instead."
+        notRebuilt(" (${replanCode(err.code)})")
     }
 
     // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
@@ -1372,7 +1378,7 @@ fun easeHeldDays(
 }
 
 /** [done], or [plan] with the [own] runs of the held days in the weeks that [edits] left without any running. */
-@Suppress("LongParameterList") // the plan's state, passed explicitly
+@Suppress("LongParameterList") // the locals of its one caller
 private fun withOwnRuns(
     plan: TrainingPlan,
     done: Finalized,

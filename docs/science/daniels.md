@@ -406,7 +406,8 @@ after the half's long run; without such a day it is left out. The other runs do
 not make up for it: each easy run stays at its size in the full race week, and
 the week shrinks. Only when it, or the whole taper on average, would fall more
 than 68% below normal do free rest days take a short run too, and then do the
-easy runs grow; the one the day before the race never past 30 min.
+easy runs grow; the one the day before the race never past 30 min. A marathon
+race week can still fall further: its printed minutes are the most it runs.
 
 There is one exception to "unavailable means rest". Race week needs three runs
 besides the race, because no run may be over 45% of a week. With too few free
@@ -822,8 +823,22 @@ Rosenblat et al. 2025.
   session counts as rest for the single-run spike rule and the CTL ramp.
   Where the days already run meet the rebuilt ones, only the rebuilt ones give
   way: a long run within 4 days of one you ran becomes easy, and no 7 days that
-  hold both pass 1.3 times the most you ran in any 7 of the last 42 days (or
-  20 km). A week that gets clearly lighter becomes a recovery week.
+  hold both, or lie in the first 14 days, pass 1.3 times the most you ran in
+  any 7 of the last 42 days (or 20 km). After a break, when the biggest 7 days
+  of the last 14 are under 75% of that most, only the last 14 days count, and
+  the limit is never above what you ran before the break. After the 14 days
+  the limit grows 1.3 times a week, and the weeks themselves are built that
+  way: the first at the limit, each later one up to 1.3 times more, until they
+  meet the plan built without it. A week that gets clearly lighter becomes a
+  recovery week. When no re-plan passes like that,
+  close to a race on low volume, the taper shrinks with the join: its easy runs
+  first, and when half of them is not enough its quality goes easy too.
+  A plan from before race weekdays were fixed may then keep the weekdays it
+  was built on. With no safe rebuild, the saved plan itself is held to the
+  limit: its days get shorter or easier at their old paces, and a VDOT raise
+  waits. A re-plan is only refused when the saved plan is already within the
+  limit. No run gets shorter than 11 minutes, so a runner on very little can
+  end up a little over it.
   Phase I is not repeated once phase II was reached. If the rebuilt current
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept
@@ -866,7 +881,9 @@ planned for it, with missed sessions counted as zero.
 - **Illness.** The safety layer screens first: chest pain, palpitations,
   fainting or disproportionate breathlessness halt with a referral and no
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
-  easy, at most 45 min, until symptom-free for 24 h. Fever, chest, body aches
+  easy, at most 45 min, until symptom-free for 24 h. A note to `next` eases the
+  suggested run by the same rule, and Claude's reason may not go beyond it. "Sore legs, no fever" is
+  no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.
 - **Low readiness** (Vesterinen et al. 2016; meta-analyses show fewer hard
@@ -1022,7 +1039,11 @@ that its value matches the code.
 | `REPLAN_LONG_GAP_DAYS` | 4 days | replan.ts | A rebuilt long run this soon after one already run becomes easy |
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
 | `REPLAN_GONE_RUN_M` | 100 m | replan.ts | A run ahead that a re-plan cut to less than this is a rest day |
-| `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
+| `REPLAN_JOIN_DAYS` | 14 days | replan.ts | The first days of a re-plan in which no 7 days pass that cap; after them it grows x 1.3 a week |
+| `REPLAN_BREAK_SHARE` | 0.75 | replan.ts | A biggest 7 days of the last 14 under this share of the last 42 days' is a break: the cap then comes from the last 14 days, and is at most the 42-day biggest |
+| `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
+| `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
+| `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
 | `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race after 4 weeks of completed quality work (weak: a secondary source) |

@@ -136,7 +136,9 @@ export const RACE_WEEK_MIN_RUNS = 3;
 /**
  * Engineering default: around days the athlete cannot run, race week shrinks
  * rather than lengthening its easy runs ({@link applyTaper}), but not below
- * this cut (just inside the guardrail's 70%).
+ * this cut (just inside the guardrail's 70%). The marathon can go below it:
+ * there Daniels' printed minutes win ({@link RaceWeek.eMinutesAreMaxima}), and
+ * its one free rest day, 2 days out, takes only a short run (ch. 16: 0–20 min).
  */
 export const RACE_WEEK_MAX_CUT = 0.68;
 /** Even then, no easy run the day before the race grows past this (DRF4 ch. 16: 20–30 min). */

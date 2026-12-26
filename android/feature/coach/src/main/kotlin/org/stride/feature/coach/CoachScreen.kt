@@ -127,7 +127,7 @@ fun CoachScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (state.askReadiness && state.safetyStop == null) ReadinessConsent(onEvent)
+            if (state.askNote && state.safetyStop == null) NoteConsent(onEvent)
             if (state.enabled) CoachContent(state, onEvent) else CoachSetup(state, onEvent)
             Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -179,20 +179,20 @@ private fun CoachSetup(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     }
 }
 
-/** Test tag of the button that agrees to sending readiness. */
-const val COACH_READINESS_ACCEPT_TAG = "coach.readiness.accept"
+/** Test tag of the button that agrees to the note as it is now. */
+const val COACH_NOTE_ACCEPT_TAG = "coach.note.accept"
 
-/** For a runner who accepted the note before it named readiness: the explanations go on without it until this is accepted. */
+/** For a runner who accepted an older note: what it did not name is not sent until this one is accepted. */
 @Composable
-private fun ReadinessConsent(onEvent: (CoachEvent) -> Unit) {
-    StrideCard(title = stringResource(R.string.coach_readiness_title)) {
-        Text(stringResource(R.string.coach_readiness_text), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.coach_readiness_note), style = MaterialTheme.typography.titleSmall)
+private fun NoteConsent(onEvent: (CoachEvent) -> Unit) {
+    StrideCard(title = stringResource(R.string.coach_note_title)) {
+        Text(stringResource(R.string.coach_note_text), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.coach_note_full), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.coach_caveat), style = MaterialTheme.typography.bodyMedium)
         StrideButton(
-            text = stringResource(R.string.coach_readiness_accept),
-            onClick = { onEvent(CoachEvent.AcceptReadiness) },
-            modifier = Modifier.fillMaxWidth().testTag(COACH_READINESS_ACCEPT_TAG)
+            text = stringResource(R.string.coach_note_accept),
+            onClick = { onEvent(CoachEvent.AcceptNote) },
+            modifier = Modifier.fillMaxWidth().testTag(COACH_NOTE_ACCEPT_TAG)
         )
     }
 }
@@ -260,7 +260,7 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
         val facts = state.facts
         if (facts == null) {
             // A metric that waits for the runner's yes is not missing: the card above asks for it.
-            if (state.noData && !(state.askReadiness && state.subject == CoachSubject.METRIC)) {
+            if (state.noData && !(state.askNote && state.subject == CoachSubject.METRIC)) {
                 EmptyState(
                     title = stringResource(R.string.coach_no_data_title),
                     message = stringResource(
@@ -271,7 +271,11 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
             }
         } else {
             StrideCard(title = stringResource(R.string.coach_sends_title), subtitle = stringResource(R.string.coach_sends_subtitle)) {
-                facts.describe(LocalResources.current).forEach { (label, value) ->
+                val limit = state.limit?.let {
+                    val longest = if (it.rests) R.string.coach_fact_no_run else R.string.coach_fact_minutes
+                    stringResource(R.string.coach_fact_limit) to stringResource(longest, "${it.maxMin}")
+                }
+                (facts.describe(LocalResources.current) + listOfNotNull(limit)).forEach { (label, value) ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(FACT_VALUE_WEIGHT))

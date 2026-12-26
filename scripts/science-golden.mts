@@ -423,6 +423,11 @@ import {
   vdotFreshness,
 } from '../packages/core/src/science/vdot-resolver.ts';
 import {
+  RULED_OUT_NOTES,
+  STILL_ILL_NOTES,
+  STILL_STOP_NOTES,
+} from '../packages/core/test/illness-notes.fixtures.ts';
+import {
   EASY,
   frozenGps,
   INTERVALS,
@@ -472,12 +477,15 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
  * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest and PlanModelsGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
+ * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'run-detail-screen.json',
   'week-review-screen.json',
   'coach-facts.json',
+  'coach-hold-check.json',
   'coach-number-check.json',
   'coach-plan-today.json',
   'demo-season.json',
@@ -7868,6 +7876,9 @@ function disruptionsFile(): GoldenFile {
     'palpitations on the run',
     'disproportionate breathlessness on easy runs',
     'ran in the cold this morning',
+    ...RULED_OUT_NOTES,
+    ...STILL_ILL_NOTES,
+    ...STILL_STOP_NOTES,
   ]) {
     run(cases, text || '(empty)', 'classifyIllness', { text }, (i) => classifyIllness(i.text));
   }
@@ -8491,7 +8502,16 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
 }
 
 type ReplanPast =
-  'done' | 'third-missed' | 'last10-missed' | 'longer' | 'partial' | 'nothing' | 'marked';
+  | 'done'
+  | 'third-missed'
+  | 'third-run'
+  | 'last10-missed'
+  | 'last14-missed'
+  | 'last21-missed'
+  | 'longer'
+  | 'partial'
+  | 'nothing'
+  | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
 function replanOutcome(
@@ -8505,8 +8525,14 @@ function replanOutcome(
       return { f: 1 };
     case 'third-missed':
       return { f: n % 3 === 0 ? 0 : 1 };
+    case 'third-run':
+      return { f: n % 3 === 0 ? 1 : 0 };
     case 'last10-missed':
       return { f: daysBetween(date, asOf) <= 10 ? 0 : 1 };
+    case 'last14-missed':
+      return { f: daysBetween(date, asOf) <= 14 ? 0 : 1 };
+    case 'last21-missed':
+      return { f: daysBetween(date, asOf) <= 21 ? 0 : 1 };
     case 'longer':
       return { f: 1.2 };
     case 'partial':
@@ -8746,6 +8772,38 @@ function replanFile(): GoldenFile {
       '5k, race week, saved with a long run of -5 m tomorrow: a rest day',
       sc({ ...fiveK, preferences: threeRuns }, 6, 20, 48, 40, 'done', { extra: 3, gone: 1 }),
     ],
+    [
+      '10k on 15 km a week, 23 days out: the taper shrinks with the eased join',
+      sc(tenK, 8, 15, 45, 35, 'done', { raceLater: 3 }),
+    ],
+    [
+      'marathon on 15 km a week, 24 days out: the taper shrinks with the eased join',
+      sc(marathon, 8, 15, 45, 32, 'done', { raceLater: 1 }),
+    ],
+    [
+      '10k, back after three weeks off: the first two weeks start from what was run lately',
+      sc(tenK, 10, 35, 45, 48, 'last21-missed', { raceLater: 4 }),
+    ],
+    [
+      '10k, one session in three run: no 7 days far above that',
+      sc(tenK, 10, 35, 41, 48, 'third-run', { raceLater: 3 }),
+    ],
+    [
+      'marathon, not run since the plan began, 26 days out: no safe rebuild, so the saved plan is eased',
+      sc(marathon, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
+    ],
+    [
+      '10k, not run since the plan began: the first two weeks have a limit too',
+      sc(tenK, 10, 25, 41, 45, 'nothing', { raceLater: 1 }),
+    ],
+    [
+      'half on 70 km a week, back after two weeks off: the weeks climb to the full plan',
+      sc(half, 16, 70, 48, 56, 'last14-missed', { raceLater: 2 }),
+    ],
+    [
+      'marathon on 50 km a week, back from a 14-day break: the weeks climb to the full plan',
+      sc(marathon, 16, 50, 45, 49, 'last14-missed', { gap: { days: 14, vdotFactor: 0.97 } }),
+    ],
   ];
   for (const [name, scenario] of scenarios) {
     run(cases, name, 'replan', { scenario }, (i) => {
@@ -8789,6 +8847,7 @@ function replanFile(): GoldenFile {
           },
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
+          savedPlanEased: r.savedPlanEased ?? false,
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           repairs: r.repairs.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
@@ -8897,7 +8956,7 @@ function replanFile(): GoldenFile {
     },
     notes: [
       'replan input is a scenario, built as in packages/core/test/replan.guardrail.test.ts. history: for k in 1..42 days before 2026-03-02, skip k % 7 in {0, 3}; k % 7 == 1 runs 0.3 x km, else 0.7 x km / 4 (x 1000 m, sportType run). plan = buildAthletePlan(danielsPlanInputs({ profile: {}, runs: history, asOf: 2026-03-01, currentVdot: { vdot, source: race } }), { goal, startDate: 2026-03-02, weeks, asOf: 2026-03-02, planId: g, kind: build for "build" }); a race goal gets date = start + weeks x 7 - 1 + raceLater (default 0); with raceLater the plan is built with preferences { runDaysPerWeek: 5, longRunDay: the weekday of the race, units: km } and then saved with longRunDay 7; "build" uses the goal { distance: 10k, name: 10k }.',
-      'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; last10-missed 0 when daysBetween(date, asOf) <= 10; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
+      'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; third-run 1 when n % 3 == 0, else 0; last10-missed 0 when daysBetween(date, asOf) <= 10; last14-missed and last21-missed the same with 14 and 21; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
       'replan options: asOf, profile {}, runs, currentVdot, reason when given, gap when given (PLAN-033: currentVdot.vdot x vdotFactor to 1 dp when 0 < vdotFactor < 1), held [a, b] as the days asOf + a to asOf + b when given (none gets more than the plan had, and nothing hard), athleteContext { seedCtl: km x 0.9, seedAtl: km, experienceLevel: intermediate } when seeded. Output: the plan projected (revision, replannedFrom, replanReason, methodology, kind, dates, summary; weeks with one row per session [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss]); progress entries as "<key> <status>"; validation violations as "<severity> <rule>@<week|->: <message>"; inputs with recentRuns as a count; repairs as "<rule>@<week|->". A ReplanError gives { error: code, violations }.',
     ],
     cases,

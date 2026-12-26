@@ -1389,8 +1389,12 @@ export function adaptForGap(
     }. Missed volume is not made up.`,
   );
   let rebuilt = plan;
+  const notRebuilt = (why: string) =>
+    reasons.push(
+      `The rest of the plan could not be rebuilt${why}, so the existing plan is held to the return loads instead.`,
+    );
   try {
-    rebuilt = replan(plan, progress, {
+    const r = replan(plan, progress, {
       asOf,
       reason: reasons[0],
       profile: opts.profile,
@@ -1399,12 +1403,12 @@ export function adaptForGap(
       trainingVdot: opts.trainingVdot ?? null,
       ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
       gap: { days: gap.days, vdotFactor: remaining },
-    }).plan;
+    });
+    rebuilt = r.plan;
+    if (r.savedPlanEased) notRebuilt('');
   } catch (err) {
     if (!(err instanceof ReplanError)) throw err;
-    reasons.push(
-      `The rest of the plan could not be rebuilt (${err.code}), so the existing plan is held to the return loads instead.`,
-    );
+    notRebuilt(` (${err.code})`);
   }
 
   // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
@@ -1897,6 +1901,11 @@ export interface IllnessAdaptation extends DisruptionResult {
   held: HeldDays | null;
 }
 
+/** Why a day is rest during a systemic illness, in the plan and in the suggested run. */
+export const ILLNESS_REST_REASON = 'Rest while ill: no running until symptom-free.';
+/** Why a day is easy with a head cold, in the plan and in the suggested run. */
+export const HEAD_COLD_REASON = `Head cold: easy only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min.`;
+
 /** The "neck check" label every illness reason carries. */
 export const NECK_CHECK_NOTE =
   'A clinical rule of thumb (the "neck check"), not medical advice; see a clinician if symptoms are severe or do not improve.';
@@ -2008,13 +2017,13 @@ export function adaptForIllness(
   for (const [date, { day }] of days) {
     if (!editable(date, day, asOf, ran)) continue;
     if (restUntil !== null && date <= restUntil) {
-      const why = 'Rest while ill: no running until symptom-free.';
+      const why = ILLNESS_REST_REASON;
       edits.set(date, { sessions: day.sessions.map((s) => restInstead(s, why)), reason: why });
       dayReasons.set(date, why);
     } else if (date >= easyFrom && date <= easyUntil) {
       const why =
         kind === 'above_neck'
-          ? `Head cold: easy only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min.`
+          ? HEAD_COLD_REASON
           : `Easy days after illness, at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min, before any quality.`;
       edits.set(date, {
         sessions: day.sessions.map((s) => easyInstead(s, why, maxMin)),
@@ -2452,6 +2461,7 @@ export const planEditKit = {
   editable,
   applyEdits,
   finalize,
+  fitPass,
   diffChanges,
   stampRevision,
   guardCtx,
