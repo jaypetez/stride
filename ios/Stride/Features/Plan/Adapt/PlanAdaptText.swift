@@ -156,8 +156,8 @@ extension PlanAdaptText {
         case .rest:
             text(
                 """
-                Rest until the end of \(state.restUntil.map(PlanDates.day) ?? ""). Then only easy running, up to \
-                \(state.easyMaxMin) minutes, for a while.
+                Rest until the end of \(state.restUntil.map { PlanDates.day($0) } ?? ""). Then only easy running, \
+                up to \(state.easyMaxMin) minutes, for a while.
                 """)
         case .easy:
             text("Easy runs only, up to \(state.easyMaxMin) minutes. Hard sessions wait until this ends.")

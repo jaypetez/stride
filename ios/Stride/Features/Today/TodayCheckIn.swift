@@ -33,7 +33,7 @@ final class CheckInStore: Sendable {
         let mode: StoreMode
         let before: String?
         let wrote: String
-        let at: Int64
+        let epochSec: Int64
     }
 
     private let file: URL?
@@ -69,7 +69,7 @@ final class CheckInStore: Sendable {
             let next = try engine.checkInAnswered(before, symptom: symptom, today: clock.today)
             guard next != before || (mode == .real && kept.unsaved) else { return }
             if next != before {
-                kept.last = next.map { Given(mode: mode, before: before, wrote: $0, at: clock.epochSec) }
+                kept.last = next.map { Given(mode: mode, before: before, wrote: $0, epochSec: clock.epochSec) }
             }
             try write(next, mode, &kept)
         }
@@ -120,7 +120,7 @@ final class CheckInStore: Sendable {
 
     private func takeBack(_ mode: StoreMode, text: String?, clock: StrideClock, _ kept: Kept) -> Given? {
         guard let last = kept.last, last.mode == mode, last.wrote == text,
-            engine.canTakeBackCheckIn(answered: last.at, now: clock.epochSec)
+            engine.canTakeBackCheckIn(answered: last.epochSec, now: clock.epochSec)
         else { return nil }
         return last
     }

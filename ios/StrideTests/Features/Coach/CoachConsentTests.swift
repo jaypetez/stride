@@ -9,25 +9,14 @@ import Testing
 @MainActor
 @Suite("Coach consent")
 struct CoachConsentTests {
-    /// The words the consent must hold for a metric page's numbers. No default: a new metric must be named here, in
-    /// ``CoachText/sentKinds``, and with a new ``CoachPreferences/consentVersion``.
-    private static func words(_ metric: MetricId) -> String {
-        switch metric {
-        case .form: "form"
-        case .fitness: "fitness"
-        case .fatigue: "fatigue"
-        case .loadRatio: "load ratio"
-        case .restingHr: "resting heart rate"
-        case .hrv: "HRV"
-        case .sleep: "sleep"
-        case .vdot: "VDOT"
-        case .racePrediction: "race predictions"
-        case .trainingPaces: "training paces"
-        case .weeklyVolume: "Your weeks: distance"
-        case .intensity: "easy and hard running"
-        case .streak: "streak"
-        }
-    }
+    /// The words the consent must hold for a metric page's numbers. A metric missing here fails the test: name it here,
+    /// in ``CoachText/sentKinds``, and with a new ``CoachPreferences/consentVersion``.
+    private static let metricWords: [MetricId: String] = [
+        .form: "form", .fitness: "fitness", .fatigue: "fatigue", .loadRatio: "load ratio",
+        .restingHr: "resting heart rate", .hrv: "HRV", .sleep: "sleep", .vdot: "VDOT",
+        .racePrediction: "race predictions", .trainingPaces: "training paces", .weeklyVolume: "Your weeks: distance",
+        .intensity: "easy and hard running", .streak: "streak",
+    ]
 
     /// The words for each fact of the other requests, by its key in the FACTS.
     private static let words: [String: [String: String]] = [
@@ -104,7 +93,8 @@ struct CoachConsentTests {
                 let values = try #require(value as? [String: Any])
                 if section == "metric" {
                     let id = try #require((values["metric"] as? String).flatMap(MetricId.init(rawValue:)))
-                    #expect(consent.contains(Self.words(id)), "\(id)")
+                    let words = try #require(Self.metricWords[id], "\(id) is not named")
+                    #expect(consent.contains(words), "\(id)")
                     continue
                 }
                 for key in values.filter({ !($0.value is NSNull) }).keys {

@@ -34,10 +34,10 @@ final class CheckInUITests: XCTestCase {
     }
 
     @MainActor
-    private func scroll(to target: XCUIElement, in app: XCUIApplication, up: Bool = false) {
+    private func scroll(to target: XCUIElement, in app: XCUIApplication, upwards: Bool = false) {
         var swipes = 0
         while !(target.exists && target.isHittable) && swipes < 12 {
-            if up { app.swipeDown() } else { app.swipeUp() }
+            if upwards { app.swipeDown() } else { app.swipeUp() }
             swipes += 1
         }
     }
@@ -71,7 +71,7 @@ final class CheckInUITests: XCTestCase {
         // Today says so first, and a clinician's clearance ends it.
         let cleared = element("plan.checkIn.cleared", in: app)
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: 30))
-        scroll(to: cleared, in: app, up: true)
+        scroll(to: cleared, in: app, upwards: true)
         settle()
         cleared.tap()
         let confirm = app.buttons["Yes, I am cleared to train"].firstMatch
