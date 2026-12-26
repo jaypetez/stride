@@ -236,13 +236,8 @@ class PlanAdaptation @Inject constructor(
      * the runner is back, in a week with a session done. Those saved in the plan are read from its log, the others noted here.
      */
     private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: Spell, view: TodayAdaptation) {
-        val asked = if (view.gap.band !=
-            GapBand.NONE
-        ) {
-            view(stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap)), inputs, spell)
-        } else {
-            view
-        }
+        val unbroken = stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap))
+        val asked = if (view.gap.band == GapBand.NONE) view else view(unbroken, inputs, spell)
         val hold = holdNow()
         val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
         val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
