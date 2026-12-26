@@ -1,0 +1,1301 @@
+{
+  "cases": [
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [
+          {"distance": 12968, "id": "r0", "sportType": "hike", "startSec": 1793430300},
+          {"distance": 9957.9, "id": "r1", "sportType": "treadmill_run", "startSec": 1793598362},
+          {"distance": 9500.8, "id": "r2", "sportType": "trail_run", "startSec": 1793782608},
+          {"distance": 20684.4, "id": "r3", "sportType": "trail_run", "startSec": 1793944443},
+          {"distance": 6882.5, "id": "r4", "sportType": "hike", "startSec": 1794112518},
+          {"distance": 19047.3, "id": "r5", "sportType": "trail_run", "startSec": 1794289995},
+          {"distance": 21398, "id": "r6", "sportType": "run", "startSec": 1794440820},
+          {"distance": 9218.6, "id": "r7", "sportType": "other", "startSec": 1794630340},
+          {"distance": 15342.7, "id": "r8", "sportType": "walk", "startSec": 1794790188},
+          {"distance": 3302.3, "id": "r9", "sportType": "treadmill_run", "startSec": 1794972497},
+          {"distance": 0, "id": "r10", "sportType": "hike", "startSec": 1795137345},
+          {"distance": 9144.3, "id": "r11", "sportType": "treadmill_run", "startSec": 1795310168},
+          {"distance": 6215, "id": "r12", "sportType": "hike", "startSec": 1795483433},
+          {"distance": 13185.7, "id": "r13", "sportType": "treadmill_run", "startSec": 1795666956},
+          {"distance": 4286.6, "id": "r14", "sportType": "run", "startSec": 1795842976},
+          {"distance": 19879.3, "id": "r15", "sportType": "run", "startSec": 1796009671},
+          {"distance": 15521.6, "id": "r16", "sportType": "trail_run", "startSec": 1796172749},
+          {"distance": 16469.6, "id": "r17", "sportType": "run", "startSec": 1796372255},
+          {"distance": 8561.3, "id": "r18", "sportType": "trail_run", "startSec": 1796515082},
+          {"distance": 11423.1, "id": "r19", "sportType": "hike", "startSec": 1796695689},
+          {"distance": 7329.1, "id": "r20", "sportType": "other", "startSec": 1796864241},
+          {"distance": 0, "id": "r21", "sportType": "run", "startSec": 1797044828},
+          {"distance": 8855, "id": "r22", "sportType": "treadmill_run", "startSec": 1797228886},
+          {"distance": 17645.4, "id": "r23", "sportType": "run", "startSec": 1797375783},
+          {"distance": 8930.7, "id": "r24", "sportType": "run", "startSec": 1797564740},
+          {"distance": 9102, "id": "r25", "sportType": "trail_run", "startSec": 1797734200},
+          {"distance": 6875.6, "id": "r26", "sportType": "treadmill_run", "startSec": 1797925091},
+          {"distance": 16013.4, "id": "r27", "sportType": "trail_run", "startSec": 1798082917},
+          {"distance": 15085.1, "id": "r28", "sportType": "run", "startSec": 1798255248},
+          {"distance": 13764.2, "id": "r29", "sportType": "run", "startSec": 1798418879},
+          {"distance": 19655.3, "id": "r30", "sportType": "other", "startSec": 1798611187},
+          {"distance": 20942.1, "id": "r31", "sportType": "run", "startSec": 1798786939},
+          {"distance": 0, "id": "r32", "sportType": "treadmill_run", "startSec": 1798944397},
+          {"distance": 17795.2, "id": "r33", "sportType": "hike", "startSec": 1799120233},
+          {"distance": 19608.3, "id": "r34", "sportType": "hike", "startSec": 1799294799},
+          {"distance": 19471.6, "id": "r35", "sportType": "walk", "startSec": 1799470416},
+          {"distance": 12131.6, "id": "r36", "sportType": "trail_run", "startSec": 1799624696},
+          {"distance": 13134.7, "id": "r37", "sportType": "trail_run", "startSec": 1799811812},
+          {"distance": 12636.6, "id": "r38", "sportType": "walk", "startSec": 1799997255},
+          {"distance": 12794.8, "id": "r39", "sportType": "treadmill_run", "startSec": 1800150366},
+          {"distance": 17194, "id": "r40", "sportType": "run", "startSec": 1800345345},
+          {"distance": 10377.4, "id": "r41", "sportType": "walk", "startSec": 1800505515},
+          {"distance": 7216.1, "id": "r42", "sportType": "run", "startSec": 1800662945},
+          {"distance": 0, "id": "r43", "sportType": "run", "startSec": 1800844764},
+          {"distance": 19006.1, "id": "r44", "sportType": "run", "startSec": 1801038617},
+          {"distance": 19884.6, "id": "r45", "sportType": "treadmill_run", "startSec": 1801177829},
+          {"distance": 21102.3, "id": "r46", "sportType": "hike", "startSec": 1801386850},
+          {"distance": 10964.6, "id": "r47", "sportType": "hike", "startSec": 1801524014}
+        ],
+        "shoes": [
+          {
+            "id": "a",
+            "ledger": {},
+            "name": "Daily pair",
+            "primary": true,
+            "retireLimitKm": 800,
+            "retired": false,
+            "startKm": 455.5
+          },
+          {
+            "id": "b",
+            "ledger": {},
+            "name": "Race pair",
+            "primary": false,
+            "retireLimitKm": 160,
+            "retired": false
+          },
+          {
+            "id": "c",
+            "ledger": {},
+            "name": "Old pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": true,
+            "startKm": 702
+          },
+          {
+            "id": "d",
+            "ledger": {},
+            "name": "Another pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          },
+          {
+            "id": "e",
+            "ledger": {},
+            "name": "New pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          }
+        ]
+      },
+      "name": "a season: defaults that changed, picks, walks and a retired pair",
+      "output": [
+        {
+          "activityCount": 19,
+          "distanceKm": 695.1,
+          "fraction": 0.869,
+          "id": "a",
+          "ledgerKm": 239.6,
+          "name": "Daily pair",
+          "percent": 86,
+          "primary": true,
+          "remainingKm": 104.9,
+          "retireLimitKm": 800,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 5,
+          "distanceKm": 78.2,
+          "fraction": 0.489,
+          "id": "b",
+          "ledgerKm": 78.2,
+          "name": "Race pair",
+          "percent": 48,
+          "primary": false,
+          "remainingKm": 81.8,
+          "retireLimitKm": 160,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "d",
+          "ledgerKm": 0,
+          "name": "Another pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "e",
+          "ledgerKm": 0,
+          "name": "New pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 3,
+          "distanceKm": 753.6,
+          "fraction": 1.077,
+          "id": "c",
+          "ledgerKm": 51.6,
+          "name": "Old pair",
+          "percent": 107,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": true,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [],
+        "runs": [
+          {"distance": 12968, "id": "r0", "sportType": "hike", "startSec": 1793430300},
+          {"distance": 9957.9, "id": "r1", "sportType": "treadmill_run", "startSec": 1793598362},
+          {"distance": 9500.8, "id": "r2", "sportType": "trail_run", "startSec": 1793782608},
+          {"distance": 20684.4, "id": "r3", "sportType": "trail_run", "startSec": 1793944443},
+          {"distance": 6882.5, "id": "r4", "sportType": "hike", "startSec": 1794112518},
+          {"distance": 19047.3, "id": "r5", "sportType": "trail_run", "startSec": 1794289995},
+          {"distance": 21398, "id": "r6", "sportType": "run", "startSec": 1794440820},
+          {"distance": 9218.6, "id": "r7", "sportType": "other", "startSec": 1794630340},
+          {"distance": 15342.7, "id": "r8", "sportType": "walk", "startSec": 1794790188},
+          {"distance": 3302.3, "id": "r9", "sportType": "treadmill_run", "startSec": 1794972497},
+          {"distance": 0, "id": "r10", "sportType": "hike", "startSec": 1795137345},
+          {"distance": 9144.3, "id": "r11", "sportType": "treadmill_run", "startSec": 1795310168},
+          {"distance": 6215, "id": "r12", "sportType": "hike", "startSec": 1795483433},
+          {"distance": 13185.7, "id": "r13", "sportType": "treadmill_run", "startSec": 1795666956},
+          {"distance": 4286.6, "id": "r14", "sportType": "run", "startSec": 1795842976},
+          {"distance": 19879.3, "id": "r15", "sportType": "run", "startSec": 1796009671},
+          {"distance": 15521.6, "id": "r16", "sportType": "trail_run", "startSec": 1796172749},
+          {"distance": 16469.6, "id": "r17", "sportType": "run", "startSec": 1796372255},
+          {"distance": 8561.3, "id": "r18", "sportType": "trail_run", "startSec": 1796515082},
+          {"distance": 11423.1, "id": "r19", "sportType": "hike", "startSec": 1796695689},
+          {"distance": 7329.1, "id": "r20", "sportType": "other", "startSec": 1796864241},
+          {"distance": 0, "id": "r21", "sportType": "run", "startSec": 1797044828},
+          {"distance": 8855, "id": "r22", "sportType": "treadmill_run", "startSec": 1797228886},
+          {"distance": 17645.4, "id": "r23", "sportType": "run", "startSec": 1797375783},
+          {"distance": 8930.7, "id": "r24", "sportType": "run", "startSec": 1797564740},
+          {"distance": 9102, "id": "r25", "sportType": "trail_run", "startSec": 1797734200},
+          {"distance": 6875.6, "id": "r26", "sportType": "treadmill_run", "startSec": 1797925091},
+          {"distance": 16013.4, "id": "r27", "sportType": "trail_run", "startSec": 1798082917},
+          {"distance": 15085.1, "id": "r28", "sportType": "run", "startSec": 1798255248},
+          {"distance": 13764.2, "id": "r29", "sportType": "run", "startSec": 1798418879},
+          {"distance": 19655.3, "id": "r30", "sportType": "other", "startSec": 1798611187},
+          {"distance": 20942.1, "id": "r31", "sportType": "run", "startSec": 1798786939},
+          {"distance": 0, "id": "r32", "sportType": "treadmill_run", "startSec": 1798944397},
+          {"distance": 17795.2, "id": "r33", "sportType": "hike", "startSec": 1799120233},
+          {"distance": 19608.3, "id": "r34", "sportType": "hike", "startSec": 1799294799},
+          {"distance": 19471.6, "id": "r35", "sportType": "walk", "startSec": 1799470416},
+          {"distance": 12131.6, "id": "r36", "sportType": "trail_run", "startSec": 1799624696},
+          {"distance": 13134.7, "id": "r37", "sportType": "trail_run", "startSec": 1799811812},
+          {"distance": 12636.6, "id": "r38", "sportType": "walk", "startSec": 1799997255},
+          {"distance": 12794.8, "id": "r39", "sportType": "treadmill_run", "startSec": 1800150366},
+          {"distance": 17194, "id": "r40", "sportType": "run", "startSec": 1800345345},
+          {"distance": 10377.4, "id": "r41", "sportType": "walk", "startSec": 1800505515},
+          {"distance": 7216.1, "id": "r42", "sportType": "run", "startSec": 1800662945},
+          {"distance": 0, "id": "r43", "sportType": "run", "startSec": 1800844764},
+          {"distance": 19006.1, "id": "r44", "sportType": "run", "startSec": 1801038617},
+          {"distance": 19884.6, "id": "r45", "sportType": "treadmill_run", "startSec": 1801177829},
+          {"distance": 21102.3, "id": "r46", "sportType": "hike", "startSec": 1801386850},
+          {"distance": 10964.6, "id": "r47", "sportType": "hike", "startSec": 1801524014}
+        ],
+        "shoes": [
+          {
+            "id": "a",
+            "ledger": {},
+            "name": "Daily pair",
+            "primary": true,
+            "retireLimitKm": 800,
+            "retired": false,
+            "startKm": 455.5
+          },
+          {
+            "id": "b",
+            "ledger": {},
+            "name": "Race pair",
+            "primary": false,
+            "retireLimitKm": 160,
+            "retired": false
+          },
+          {
+            "id": "c",
+            "ledger": {},
+            "name": "Old pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": true,
+            "startKm": 702
+          },
+          {
+            "id": "d",
+            "ledger": {},
+            "name": "Another pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          },
+          {
+            "id": "e",
+            "ledger": {},
+            "name": "New pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          }
+        ]
+      },
+      "name": "the same without picks",
+      "output": [
+        {
+          "activityCount": 23,
+          "distanceKm": 761.1,
+          "fraction": 0.951,
+          "id": "a",
+          "ledgerKm": 305.6,
+          "name": "Daily pair",
+          "percent": 95,
+          "primary": true,
+          "remainingKm": 38.9,
+          "retireLimitKm": 800,
+          "retired": false,
+          "status": "warn"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "d",
+          "ledgerKm": 0,
+          "name": "Another pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "e",
+          "ledgerKm": 0,
+          "name": "New pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "b",
+          "ledgerKm": 0,
+          "name": "Race pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 160,
+          "retireLimitKm": 160,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 5,
+          "distanceKm": 782.6,
+          "fraction": 1.118,
+          "id": "c",
+          "ledgerKm": 80.6,
+          "name": "Old pair",
+          "percent": 111,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": true,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [
+          {"distance": 12968, "id": "r0", "sportType": "hike", "startSec": 1793430300},
+          {"distance": 9957.9, "id": "r1", "sportType": "treadmill_run", "startSec": 1793598362},
+          {"distance": 9500.8, "id": "r2", "sportType": "trail_run", "startSec": 1793782608},
+          {"distance": 20684.4, "id": "r3", "sportType": "trail_run", "startSec": 1793944443},
+          {"distance": 6882.5, "id": "r4", "sportType": "hike", "startSec": 1794112518},
+          {"distance": 19047.3, "id": "r5", "sportType": "trail_run", "startSec": 1794289995},
+          {"distance": 21398, "id": "r6", "sportType": "run", "startSec": 1794440820},
+          {"distance": 9218.6, "id": "r7", "sportType": "other", "startSec": 1794630340},
+          {"distance": 15342.7, "id": "r8", "sportType": "walk", "startSec": 1794790188},
+          {"distance": 3302.3, "id": "r9", "sportType": "treadmill_run", "startSec": 1794972497},
+          {"distance": 0, "id": "r10", "sportType": "hike", "startSec": 1795137345},
+          {"distance": 9144.3, "id": "r11", "sportType": "treadmill_run", "startSec": 1795310168},
+          {"distance": 6215, "id": "r12", "sportType": "hike", "startSec": 1795483433},
+          {"distance": 13185.7, "id": "r13", "sportType": "treadmill_run", "startSec": 1795666956},
+          {"distance": 4286.6, "id": "r14", "sportType": "run", "startSec": 1795842976},
+          {"distance": 19879.3, "id": "r15", "sportType": "run", "startSec": 1796009671},
+          {"distance": 15521.6, "id": "r16", "sportType": "trail_run", "startSec": 1796172749},
+          {"distance": 16469.6, "id": "r17", "sportType": "run", "startSec": 1796372255},
+          {"distance": 8561.3, "id": "r18", "sportType": "trail_run", "startSec": 1796515082},
+          {"distance": 11423.1, "id": "r19", "sportType": "hike", "startSec": 1796695689},
+          {"distance": 7329.1, "id": "r20", "sportType": "other", "startSec": 1796864241},
+          {"distance": 0, "id": "r21", "sportType": "run", "startSec": 1797044828},
+          {"distance": 8855, "id": "r22", "sportType": "treadmill_run", "startSec": 1797228886},
+          {"distance": 17645.4, "id": "r23", "sportType": "run", "startSec": 1797375783},
+          {"distance": 8930.7, "id": "r24", "sportType": "run", "startSec": 1797564740},
+          {"distance": 9102, "id": "r25", "sportType": "trail_run", "startSec": 1797734200},
+          {"distance": 6875.6, "id": "r26", "sportType": "treadmill_run", "startSec": 1797925091},
+          {"distance": 16013.4, "id": "r27", "sportType": "trail_run", "startSec": 1798082917},
+          {"distance": 15085.1, "id": "r28", "sportType": "run", "startSec": 1798255248},
+          {"distance": 13764.2, "id": "r29", "sportType": "run", "startSec": 1798418879},
+          {"distance": 19655.3, "id": "r30", "sportType": "other", "startSec": 1798611187},
+          {"distance": 20942.1, "id": "r31", "sportType": "run", "startSec": 1798786939},
+          {"distance": 0, "id": "r32", "sportType": "treadmill_run", "startSec": 1798944397},
+          {"distance": 17795.2, "id": "r33", "sportType": "hike", "startSec": 1799120233},
+          {"distance": 19608.3, "id": "r34", "sportType": "hike", "startSec": 1799294799},
+          {"distance": 19471.6, "id": "r35", "sportType": "walk", "startSec": 1799470416},
+          {"distance": 12131.6, "id": "r36", "sportType": "trail_run", "startSec": 1799624696},
+          {"distance": 13134.7, "id": "r37", "sportType": "trail_run", "startSec": 1799811812},
+          {"distance": 12636.6, "id": "r38", "sportType": "walk", "startSec": 1799997255},
+          {"distance": 12794.8, "id": "r39", "sportType": "treadmill_run", "startSec": 1800150366},
+          {"distance": 17194, "id": "r40", "sportType": "run", "startSec": 1800345345},
+          {"distance": 10377.4, "id": "r41", "sportType": "walk", "startSec": 1800505515},
+          {"distance": 7216.1, "id": "r42", "sportType": "run", "startSec": 1800662945},
+          {"distance": 0, "id": "r43", "sportType": "run", "startSec": 1800844764},
+          {"distance": 19006.1, "id": "r44", "sportType": "run", "startSec": 1801038617},
+          {"distance": 19884.6, "id": "r45", "sportType": "treadmill_run", "startSec": 1801177829},
+          {"distance": 21102.3, "id": "r46", "sportType": "hike", "startSec": 1801386850},
+          {"distance": 10964.6, "id": "r47", "sportType": "hike", "startSec": 1801524014}
+        ],
+        "shoes": [
+          {
+            "id": "a",
+            "ledger": {},
+            "name": "Daily pair",
+            "primary": true,
+            "retireLimitKm": 800,
+            "retired": false,
+            "startKm": 455.5
+          },
+          {
+            "id": "b",
+            "ledger": {},
+            "name": "Race pair",
+            "primary": false,
+            "retireLimitKm": 160,
+            "retired": false
+          },
+          {
+            "id": "c",
+            "ledger": {},
+            "name": "Old pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": true,
+            "startKm": 702
+          },
+          {
+            "id": "d",
+            "ledger": {},
+            "name": "Another pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          },
+          {
+            "id": "e",
+            "ledger": {},
+            "name": "New pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          }
+        ]
+      },
+      "name": "the same without a default",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 455.5,
+          "fraction": 0.569,
+          "id": "a",
+          "ledgerKm": 0,
+          "name": "Daily pair",
+          "percent": 56,
+          "primary": true,
+          "remainingKm": 344.5,
+          "retireLimitKm": 800,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 5,
+          "distanceKm": 78.2,
+          "fraction": 0.489,
+          "id": "b",
+          "ledgerKm": 78.2,
+          "name": "Race pair",
+          "percent": 48,
+          "primary": false,
+          "remainingKm": 81.8,
+          "retireLimitKm": 160,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "d",
+          "ledgerKm": 0,
+          "name": "Another pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "e",
+          "ledgerKm": 0,
+          "name": "New pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 702,
+          "fraction": 1.003,
+          "id": "c",
+          "ledgerKm": 0,
+          "name": "Old pair",
+          "percent": 100,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": true,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [
+          {"distance": 9957.9, "id": "r1", "sportType": "treadmill_run", "startSec": 1793598362},
+          {"distance": 9500.8, "id": "r2", "sportType": "trail_run", "startSec": 1793782608},
+          {"distance": 6882.5, "id": "r4", "sportType": "hike", "startSec": 1794112518},
+          {"distance": 19047.3, "id": "r5", "sportType": "trail_run", "startSec": 1794289995},
+          {"distance": 9218.6, "id": "r7", "sportType": "other", "startSec": 1794630340},
+          {"distance": 15342.7, "id": "r8", "sportType": "walk", "startSec": 1794790188},
+          {"distance": 0, "id": "r10", "sportType": "hike", "startSec": 1795137345},
+          {"distance": 9144.3, "id": "r11", "sportType": "treadmill_run", "startSec": 1795310168},
+          {"distance": 13185.7, "id": "r13", "sportType": "treadmill_run", "startSec": 1795666956},
+          {"distance": 4286.6, "id": "r14", "sportType": "run", "startSec": 1795842976},
+          {"distance": 15521.6, "id": "r16", "sportType": "trail_run", "startSec": 1796172749},
+          {"distance": 16469.6, "id": "r17", "sportType": "run", "startSec": 1796372255},
+          {"distance": 11423.1, "id": "r19", "sportType": "hike", "startSec": 1796695689},
+          {"distance": 7329.1, "id": "r20", "sportType": "other", "startSec": 1796864241},
+          {"distance": 8855, "id": "r22", "sportType": "treadmill_run", "startSec": 1797228886},
+          {"distance": 17645.4, "id": "r23", "sportType": "run", "startSec": 1797375783},
+          {"distance": 9102, "id": "r25", "sportType": "trail_run", "startSec": 1797734200},
+          {"distance": 6875.6, "id": "r26", "sportType": "treadmill_run", "startSec": 1797925091},
+          {"distance": 15085.1, "id": "r28", "sportType": "run", "startSec": 1798255248},
+          {"distance": 13764.2, "id": "r29", "sportType": "run", "startSec": 1798418879},
+          {"distance": 20942.1, "id": "r31", "sportType": "run", "startSec": 1798786939},
+          {"distance": 0, "id": "r32", "sportType": "treadmill_run", "startSec": 1798944397},
+          {"distance": 19608.3, "id": "r34", "sportType": "hike", "startSec": 1799294799},
+          {"distance": 19471.6, "id": "r35", "sportType": "walk", "startSec": 1799470416},
+          {"distance": 13134.7, "id": "r37", "sportType": "trail_run", "startSec": 1799811812},
+          {"distance": 12636.6, "id": "r38", "sportType": "walk", "startSec": 1799997255},
+          {"distance": 17194, "id": "r40", "sportType": "run", "startSec": 1800345345},
+          {"distance": 10377.4, "id": "r41", "sportType": "walk", "startSec": 1800505515},
+          {"distance": 0, "id": "r43", "sportType": "run", "startSec": 1800844764},
+          {"distance": 19006.1, "id": "r44", "sportType": "run", "startSec": 1801038617},
+          {"distance": 21102.3, "id": "r46", "sportType": "hike", "startSec": 1801386850},
+          {"distance": 10964.6, "id": "r47", "sportType": "hike", "startSec": 1801524014}
+        ],
+        "shoes": [
+          {
+            "id": "a",
+            "ledger": {},
+            "name": "Daily pair",
+            "primary": true,
+            "retireLimitKm": 800,
+            "retired": false,
+            "startKm": 455.5
+          },
+          {
+            "id": "b",
+            "ledger": {},
+            "name": "Race pair",
+            "primary": false,
+            "retireLimitKm": 160,
+            "retired": false
+          },
+          {
+            "id": "c",
+            "ledger": {},
+            "name": "Old pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": true,
+            "startKm": 702
+          },
+          {
+            "id": "d",
+            "ledger": {},
+            "name": "Another pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          },
+          {
+            "id": "e",
+            "ledger": {},
+            "name": "New pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          }
+        ]
+      },
+      "name": "some runs deleted",
+      "output": [
+        {
+          "activityCount": 13,
+          "distanceKm": 629.4,
+          "fraction": 0.787,
+          "id": "a",
+          "ledgerKm": 173.9,
+          "name": "Daily pair",
+          "percent": 78,
+          "primary": true,
+          "remainingKm": 170.6,
+          "retireLimitKm": 800,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 3,
+          "distanceKm": 45.3,
+          "fraction": 0.283,
+          "id": "b",
+          "ledgerKm": 45.3,
+          "name": "Race pair",
+          "percent": 28,
+          "primary": false,
+          "remainingKm": 114.7,
+          "retireLimitKm": 160,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "d",
+          "ledgerKm": 0,
+          "name": "Another pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "e",
+          "ledgerKm": 0,
+          "name": "New pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 1,
+          "distanceKm": 711.5,
+          "fraction": 1.016,
+          "id": "c",
+          "ledgerKm": 9.5,
+          "name": "Old pair",
+          "percent": 101,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": true,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": null}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": null},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [
+          {"distance": 12968, "id": "r0", "sportType": "hike", "startSec": 1793430300},
+          {"distance": 9957.9, "id": "r1", "sportType": "treadmill_run", "startSec": 1793598362},
+          {"distance": 9500.8, "id": "r2", "sportType": "trail_run", "startSec": 1793782608},
+          {"distance": 20684.4, "id": "r3", "sportType": "trail_run", "startSec": 1793944443},
+          {"distance": 6882.5, "id": "r4", "sportType": "hike", "startSec": 1794112518},
+          {"distance": 19047.3, "id": "r5", "sportType": "trail_run", "startSec": 1794289995},
+          {"distance": 21398, "id": "r6", "sportType": "run", "startSec": 1794440820},
+          {"distance": 9218.6, "id": "r7", "sportType": "other", "startSec": 1794630340},
+          {"distance": 15342.7, "id": "r8", "sportType": "walk", "startSec": 1794790188},
+          {"distance": 3302.3, "id": "r9", "sportType": "treadmill_run", "startSec": 1794972497},
+          {"distance": 0, "id": "r10", "sportType": "hike", "startSec": 1795137345},
+          {"distance": 9144.3, "id": "r11", "sportType": "treadmill_run", "startSec": 1795310168},
+          {"distance": 6215, "id": "r12", "sportType": "hike", "startSec": 1795483433},
+          {"distance": 13185.7, "id": "r13", "sportType": "treadmill_run", "startSec": 1795666956},
+          {"distance": 4286.6, "id": "r14", "sportType": "run", "startSec": 1795842976},
+          {"distance": 19879.3, "id": "r15", "sportType": "run", "startSec": 1796009671},
+          {"distance": 15521.6, "id": "r16", "sportType": "trail_run", "startSec": 1796172749},
+          {"distance": 16469.6, "id": "r17", "sportType": "run", "startSec": 1796372255},
+          {"distance": 8561.3, "id": "r18", "sportType": "trail_run", "startSec": 1796515082},
+          {"distance": 11423.1, "id": "r19", "sportType": "hike", "startSec": 1796695689},
+          {"distance": 7329.1, "id": "r20", "sportType": "other", "startSec": 1796864241},
+          {"distance": 0, "id": "r21", "sportType": "run", "startSec": 1797044828},
+          {"distance": 8855, "id": "r22", "sportType": "treadmill_run", "startSec": 1797228886},
+          {"distance": 17645.4, "id": "r23", "sportType": "run", "startSec": 1797375783},
+          {"distance": 8930.7, "id": "r24", "sportType": "run", "startSec": 1797564740},
+          {"distance": 9102, "id": "r25", "sportType": "trail_run", "startSec": 1797734200},
+          {"distance": 6875.6, "id": "r26", "sportType": "treadmill_run", "startSec": 1797925091},
+          {"distance": 16013.4, "id": "r27", "sportType": "trail_run", "startSec": 1798082917},
+          {"distance": 15085.1, "id": "r28", "sportType": "run", "startSec": 1798255248},
+          {"distance": 13764.2, "id": "r29", "sportType": "run", "startSec": 1798418879},
+          {"distance": 19655.3, "id": "r30", "sportType": "other", "startSec": 1798611187},
+          {"distance": 20942.1, "id": "r31", "sportType": "run", "startSec": 1798786939},
+          {"distance": 0, "id": "r32", "sportType": "treadmill_run", "startSec": 1798944397},
+          {"distance": 17795.2, "id": "r33", "sportType": "hike", "startSec": 1799120233},
+          {"distance": 19608.3, "id": "r34", "sportType": "hike", "startSec": 1799294799},
+          {"distance": 19471.6, "id": "r35", "sportType": "walk", "startSec": 1799470416},
+          {"distance": 12131.6, "id": "r36", "sportType": "trail_run", "startSec": 1799624696},
+          {"distance": 13134.7, "id": "r37", "sportType": "trail_run", "startSec": 1799811812},
+          {"distance": 12636.6, "id": "r38", "sportType": "walk", "startSec": 1799997255},
+          {"distance": 12794.8, "id": "r39", "sportType": "treadmill_run", "startSec": 1800150366},
+          {"distance": 17194, "id": "r40", "sportType": "run", "startSec": 1800345345},
+          {"distance": 10377.4, "id": "r41", "sportType": "walk", "startSec": 1800505515},
+          {"distance": 7216.1, "id": "r42", "sportType": "run", "startSec": 1800662945},
+          {"distance": 0, "id": "r43", "sportType": "run", "startSec": 1800844764},
+          {"distance": 19006.1, "id": "r44", "sportType": "run", "startSec": 1801038617},
+          {"distance": 19884.6, "id": "r45", "sportType": "treadmill_run", "startSec": 1801177829},
+          {"distance": 21102.3, "id": "r46", "sportType": "hike", "startSec": 1801386850},
+          {"distance": 10964.6, "id": "r47", "sportType": "hike", "startSec": 1801524014}
+        ],
+        "shoes": [
+          {
+            "id": "b",
+            "ledger": {},
+            "name": "Race pair",
+            "primary": false,
+            "retireLimitKm": 160,
+            "retired": false
+          },
+          {
+            "id": "c",
+            "ledger": {},
+            "name": "Old pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": true,
+            "startKm": 702
+          },
+          {
+            "id": "d",
+            "ledger": {},
+            "name": "Another pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          },
+          {
+            "id": "e",
+            "ledger": {},
+            "name": "New pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false
+          }
+        ]
+      },
+      "name": "a shoe deleted: its runs are in none",
+      "output": [
+        {
+          "activityCount": 5,
+          "distanceKm": 78.2,
+          "fraction": 0.489,
+          "id": "b",
+          "ledgerKm": 78.2,
+          "name": "Race pair",
+          "percent": 48,
+          "primary": false,
+          "remainingKm": 81.8,
+          "retireLimitKm": 160,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "d",
+          "ledgerKm": 0,
+          "name": "Another pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 0,
+          "distanceKm": 0,
+          "fraction": 0,
+          "id": "e",
+          "ledgerKm": 0,
+          "name": "New pair",
+          "percent": 0,
+          "primary": false,
+          "remainingKm": 700,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        },
+        {
+          "activityCount": 3,
+          "distanceKm": 753.6,
+          "fraction": 1.077,
+          "id": "c",
+          "ledgerKm": 51.6,
+          "name": "Old pair",
+          "percent": 107,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": true,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [],
+        "shoes": [
+          {
+            "id": "x",
+            "ledger": {},
+            "name": "Pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false,
+            "startKm": 629.9
+          }
+        ]
+      },
+      "name": "629.9 of 700 km",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 629.9,
+          "fraction": 0.9,
+          "id": "x",
+          "ledgerKm": 0,
+          "name": "Pair",
+          "percent": 89,
+          "primary": false,
+          "remainingKm": 70.1,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [],
+        "shoes": [
+          {
+            "id": "x",
+            "ledger": {},
+            "name": "Pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false,
+            "startKm": 630
+          }
+        ]
+      },
+      "name": "630 of 700 km",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 630,
+          "fraction": 0.9,
+          "id": "x",
+          "ledgerKm": 0,
+          "name": "Pair",
+          "percent": 90,
+          "primary": false,
+          "remainingKm": 70,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "warn"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [],
+        "shoes": [
+          {
+            "id": "x",
+            "ledger": {},
+            "name": "Pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false,
+            "startKm": 699.9
+          }
+        ]
+      },
+      "name": "699.9 of 700 km",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 699.9,
+          "fraction": 1,
+          "id": "x",
+          "ledgerKm": 0,
+          "name": "Pair",
+          "percent": 99,
+          "primary": false,
+          "remainingKm": 0.1,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "warn"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [],
+        "shoes": [
+          {
+            "id": "x",
+            "ledger": {},
+            "name": "Pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false,
+            "startKm": 700
+          }
+        ]
+      },
+      "name": "700 of 700 km",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 700,
+          "fraction": 1,
+          "id": "x",
+          "ledgerKm": 0,
+          "name": "Pair",
+          "percent": 100,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "shoesReport",
+      "input": {
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "picks": [
+          {"activityId": "r0", "shoeId": "b"},
+          {"activityId": "r5", "shoeId": "b"},
+          {"activityId": "r10", "shoeId": "b"},
+          {"activityId": "r15", "shoeId": null},
+          {"activityId": "r20", "shoeId": "b"},
+          {"activityId": "r25", "shoeId": "b"},
+          {"activityId": "r30", "shoeId": "b"},
+          {"activityId": "r35", "shoeId": null},
+          {"activityId": "r40", "shoeId": "b"},
+          {"activityId": "r45", "shoeId": "b"},
+          {"activityId": "gone", "shoeId": "a"},
+          {"activityId": "r1", "shoeId": "unknown"}
+        ],
+        "runs": [],
+        "shoes": [
+          {
+            "id": "x",
+            "ledger": {},
+            "name": "Pair",
+            "primary": false,
+            "retireLimitKm": 700,
+            "retired": false,
+            "startKm": 987.65
+          }
+        ]
+      },
+      "name": "987.65 of 700 km",
+      "output": [
+        {
+          "activityCount": 0,
+          "distanceKm": 987.7,
+          "fraction": 1.411,
+          "id": "x",
+          "ledgerKm": 0,
+          "name": "Pair",
+          "percent": 141,
+          "primary": false,
+          "remainingKm": 0,
+          "retireLimitKm": 700,
+          "retired": false,
+          "status": "retire"
+        }
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1793659200,
+        "defaults": [],
+        "nowSec": 1793689200,
+        "shoeId": "a"
+      },
+      "name": "the first default, from the start of today",
+      "output": [
+        {"fromSec": 1793659200, "shoeId": "a"}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1796856000,
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796886000,
+        "shoeId": "b"
+      },
+      "name": "another one, from now",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": "a"},
+        {"fromSec": 1796886000, "shoeId": "b"}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1796856000,
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796886000,
+        "shoeId": "a"
+      },
+      "name": "the same one changes nothing",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": "a"}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1796856000,
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1796886000,
+        "shoeId": null
+      },
+      "name": "none any more",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": null},
+        {"fromSec": 1795128000, "shoeId": "a"},
+        {"fromSec": 1796886000, "shoeId": null}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1794523200,
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1794609690,
+        "shoeId": "b"
+      },
+      "name": "one after none today, not from before that",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794609600, "shoeId": "b"}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1794244000,
+        "defaults": [
+          {"fromSec": 1793400000, "shoeId": "c"},
+          {"fromSec": 1794609600, "shoeId": null},
+          {"fromSec": 1795128000, "shoeId": "a"}
+        ],
+        "nowSec": 1794264000,
+        "shoeId": "b"
+      },
+      "name": "a clock set back drops what is ahead",
+      "output": [
+        {"fromSec": 1793400000, "shoeId": "c"},
+        {"fromSec": 1794264000, "shoeId": "b"}
+      ]
+    },
+    {
+      "fn": "changeDefaultShoe",
+      "input": {
+        "daySec": 1793486400,
+        "defaults": [],
+        "nowSec": 1793486400,
+        "shoeId": null
+      },
+      "name": "none when there was none",
+      "output": []
+    }
+  ],
+  "meta": {
+    "caseCount": 17,
+    "description": "Shoe mileage without Strava: which shoe each run was done in, the totals, the retire-soon status and what a new default changes.",
+    "formatVersion": 1,
+    "functions": {
+      "changeDefaultShoe": "packages/core/src/shoes/index.ts",
+      "shoesReport": "packages/core/src/shoes/index.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["shoesReport: countShoeRuns, then the rows of shoesReport without distanceSource and stravaDistanceKm."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

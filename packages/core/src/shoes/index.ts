@@ -10,7 +10,9 @@
  *  - `shoeMileage` / `shoesReport` compute distance, percent and status.
  *
  * Distance precedence (see `Shoe` in @stride/schemas): Strava's own total wins
- * when present; the ledger total is the fallback.
+ * when present; the ledger total, on top of `startKm`, is the fallback.
+ *
+ * Shoes kept by hand, without Strava, get their runs from `countShoeRuns`.
  */
 import {
   type Activity,
@@ -21,6 +23,7 @@ import {
   ShoeRetireLimitKm,
   type ShoeStatus,
   type ShoesReport,
+  type SportType,
 } from '@stride/schemas';
 
 export { demoShoes } from './demo';
@@ -112,7 +115,10 @@ export function applyStravaShoes(
  * ledger and a shoe-wearing sport are counted; unknown gear (e.g. a bike) is
  * ignored. Returns a new array; the input is not mutated.
  */
-export function accumulateShoeDistance(shoes: Shoe[], activities: Activity[]): Shoe[] {
+export function accumulateShoeDistance(
+  shoes: Shoe[],
+  activities: Pick<Activity, 'id' | 'gearId' | 'sportType' | 'distance'>[],
+): Shoe[] {
   const out = shoes.map((s) => ({ ...s, ledger: { ...s.ledger } }));
   const byId = new Map(out.map((s) => [s.id, s]));
   for (const a of activities) {
@@ -190,7 +196,9 @@ export function shoeMileage(shoe: Shoe): ShoeMileage {
   const entries = Object.values(shoe.ledger);
   const ledgerKmRaw = entries.reduce((sum, km) => sum + km, 0);
   const fromStrava = shoe.stravaDistanceKm !== undefined;
-  const distanceRaw = fromStrava ? (shoe.stravaDistanceKm as number) : ledgerKmRaw;
+  const distanceRaw = fromStrava
+    ? (shoe.stravaDistanceKm as number)
+    : (shoe.startKm ?? 0) + ledgerKmRaw;
   const fraction = distanceRaw / shoe.retireLimitKm;
   return {
     id: shoe.id,
@@ -226,4 +234,105 @@ export function shoesReport(shoes: Shoe[]): ShoesReport {
     defaultRetireLimitKm: DEFAULT_SHOE_RETIRE_KM,
     warnFraction: SHOE_WARN_FRACTION,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Shoes kept by hand (RVP-082, Android). No Strava gear: a run is in the shoe
+// picked for it, else in the shoe that was the default when the run started.
+// The default is a list of changes, not one value, so a new default never moves
+// older runs. Kotlin twin of this and the mileage: core:science shoes/Shoes.kt.
+// ---------------------------------------------------------------------------
+
+/** Sports that go to the default shoe by themselves; a walk or hike has to be picked. */
+const DEFAULT_SHOE_SPORTS = new Set<string>(['run', 'trail_run', 'treadmill_run']);
+
+/** What the ledger needs of an activity. */
+export interface ShoeRun {
+  id: string;
+  /** Start, epoch seconds. */
+  startSec: number;
+  sportType: SportType;
+  /** Metres. */
+  distance: number;
+}
+
+/** The runner's own choice for one run; `null` = none of their shoes. */
+export interface ShoePick {
+  activityId: string;
+  shoeId: string | null;
+}
+
+/** From `fromSec` (epoch seconds) on, runs without a pick are in `shoeId`; `null` = in no shoe. */
+export interface ShoeDefault {
+  fromSec: number;
+  shoeId: string | null;
+}
+
+/** The default at `atSec`, or `null`. */
+export function defaultShoeAt(defaults: ShoeDefault[], atSec: number): string | null {
+  let found: ShoeDefault | undefined;
+  for (const d of defaults) {
+    if (d.fromSec <= atSec && (found === undefined || d.fromSec >= found.fromSec)) found = d;
+  }
+  return found?.shoeId ?? null;
+}
+
+/** The shoe `run` was done in, or `null`. */
+export function shoeForRun(
+  run: ShoeRun,
+  picks: ShoePick[],
+  defaults: ShoeDefault[],
+): string | null {
+  const pick = picks.find((p) => p.activityId === run.id);
+  if (pick) return pick.shoeId;
+  return DEFAULT_SHOE_SPORTS.has(run.sportType) ? defaultShoeAt(defaults, run.startSec) : null;
+}
+
+/**
+ * The shoes with their ledgers counted afresh from `runs`, so a changed pick, a
+ * deleted run or an edited distance is right at once.
+ */
+export function countShoeRuns(
+  shoes: Shoe[],
+  runs: ShoeRun[],
+  picks: ShoePick[],
+  defaults: ShoeDefault[],
+): Shoe[] {
+  const byRun = new Map(picks.map((p) => [p.activityId, p]));
+  return accumulateShoeDistance(
+    shoes.map((s) => ({ ...s, ledger: {} })),
+    runs.map((r) => {
+      const pick = byRun.get(r.id);
+      return {
+        id: r.id,
+        sportType: r.sportType,
+        distance: r.distance,
+        gearId: shoeForRun(r, pick ? [pick] : [], defaults) ?? undefined,
+      };
+    }),
+  );
+}
+
+/**
+ * The default becomes `shoeId` (`null` = none) at `nowSec`. Runs that started
+ * before keep the shoe they had. When there was no default, the new one counts
+ * from the start of today (`daySec`), so a run done this morning is in it.
+ */
+export function changeDefaultShoe(
+  defaults: ShoeDefault[],
+  shoeId: string | null,
+  nowSec: number,
+  daySec: number,
+): ShoeDefault[] {
+  // A change after now can only come from a clock that was set back.
+  const past = defaults.filter((d) => d.fromSec <= nowSec).sort((a, b) => a.fromSec - b.fromSec);
+  const last = past.at(-1);
+  if ((last?.shoeId ?? null) === shoeId) return past;
+  const fromSec = last?.shoeId ? nowSec : Math.max(daySec, last?.fromSec ?? daySec);
+  return [...past.filter((d) => d.fromSec < fromSec), { fromSec, shoeId }];
+}
+
+/** A deleted shoe: its runs are in no shoe, and never move to another one by themselves. */
+export function forgetShoe<T extends { shoeId: string | null }>(entries: T[], shoeId: string): T[] {
+  return entries.map((e) => (e.shoeId === shoeId ? { ...e, shoeId: null } : e));
 }

@@ -63,7 +63,8 @@ data class RunDetailActions(
     val onOpenSession: (PlannedSessionLink) -> Unit = {},
     val onSaveFeel: (Int?, String?) -> Unit = { _, _ -> },
     val onLogFuel: (StomachComfort, Double) -> Unit = { _, _ -> },
-    val onOpenFuel: () -> Unit = {}
+    val onOpenFuel: () -> Unit = {},
+    val onChooseShoe: (ShoeChoice) -> Unit = {}
 )
 
 @Composable
@@ -85,7 +86,8 @@ fun ActivityDetailFlow(activityId: Long, modifier: Modifier = Modifier) {
             onOpenSession = { session -> session.route()?.let { navigator.navigate(it) } },
             onSaveFeel = viewModel::saveFeel,
             onLogFuel = viewModel::logFuel,
-            onOpenFuel = { navigator.navigate(FuelRoute) }
+            onOpenFuel = { navigator.navigate(FuelRoute) },
+            onChooseShoe = viewModel::chooseShoe
         ),
         modifier = modifier
     )
@@ -173,6 +175,7 @@ private fun ColumnScope.RunBody(
     model?.execution?.let { ExecutionCard(it) }
     model?.session?.let { session -> SessionLinkCard(session, onOpen = { actions.onOpenSession(session) }) }
     if (detail.activity.sport.isRun) FeelCard(model?.feel, actions.onSaveFeel)
+    state.shoe?.let { RunShoeCard(it, actions.onChooseShoe) }
     state.fuel?.let { RunFuelCard(it, actions.onLogFuel, actions.onOpenFuel) }
     state.charts?.let { charts ->
         // The small route shows the moment too, but only when the app knows where the runner was.

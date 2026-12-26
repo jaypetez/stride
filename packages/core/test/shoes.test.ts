@@ -6,10 +6,15 @@ import { DEFAULT_MODELS, type StrideConfig } from '../src/config';
 import {
   accumulateShoeDistance,
   applyStravaShoes,
+  changeDefaultShoe,
+  countShoeRuns,
   demoShoes,
+  forgetShoe,
   parseStravaShoes,
   removeActivitiesFromShoes,
+  type ShoeDefault,
   ShoeError,
+  type ShoeRun,
   setShoeRetireLimit,
   shoeMileage,
   shoeStatus,
@@ -96,6 +101,74 @@ describe('accumulateShoeDistance (idempotent by activity id)', () => {
     const shoes = accumulateShoeDistance([shoe('g1')], [run('a1', 10, 'g1'), run('a2', 4, 'g1')]);
     const out = removeActivitiesFromShoes(shoes, ['a1']);
     expect(shoeMileage(out[0]).ledgerKm).toBe(4);
+  });
+});
+
+describe('shoes kept by hand (RVP-082)', () => {
+  const DAY_SEC = 86_400;
+  const T0 = 1_800_000_000;
+  const done = (id: string, day: number, km: number, sportType = 'run'): ShoeRun => ({
+    id,
+    startSec: T0 + day * DAY_SEC,
+    sportType: sportType as ShoeRun['sportType'],
+    distance: km * 1000,
+  });
+  const runs = [done('r1', 0, 10), done('r2', 1, 8), done('r3', 2, 21.1)];
+  const km = (shoes: Shoe[]) => shoes.map((s) => shoeMileage(s).distanceKm);
+
+  it('counts a run in its pick, else in the default when it started', () => {
+    const defaults: ShoeDefault[] = [
+      { fromSec: T0, shoeId: 'a' },
+      { fromSec: T0 + 2 * DAY_SEC, shoeId: 'b' },
+    ];
+    const shoes = [shoe('a', { startKm: 100 }), shoe('b')];
+    expect(km(countShoeRuns(shoes, runs, [], defaults))).toEqual([118, 21.1]);
+    const picked = [
+      { activityId: 'r1', shoeId: 'b' },
+      { activityId: 'r2', shoeId: null },
+    ];
+    expect(km(countShoeRuns(shoes, runs, picked, defaults))).toEqual([100, 31.1]);
+  });
+
+  it('a walk counts only when it is picked, a ride never', () => {
+    const defaults = [{ fromSec: T0, shoeId: 'a' }];
+    const other = [done('w1', 1, 5, 'walk'), done('c1', 1, 40, 'other')];
+    expect(km(countShoeRuns([shoe('a')], other, [], defaults))).toEqual([0]);
+    const picks = other.map((r) => ({ activityId: r.id, shoeId: 'a' }));
+    expect(km(countShoeRuns([shoe('a')], other, picks, defaults))).toEqual([5]);
+  });
+
+  it('a deleted run leaves the total', () => {
+    const defaults = [{ fromSec: T0, shoeId: 'a' }];
+    expect(km(countShoeRuns([shoe('a')], runs.slice(1), [], defaults))).toEqual([29.1]);
+  });
+
+  it('a new default moves no older run', () => {
+    const now = T0 + 1.5 * DAY_SEC;
+    const defaults = changeDefaultShoe([{ fromSec: T0, shoeId: 'a' }], 'b', now, T0 + DAY_SEC);
+    expect(km(countShoeRuns([shoe('a'), shoe('b')], runs, [], defaults))).toEqual([18, 21.1]);
+  });
+
+  it('the first default counts from the start of today, but not from before the last change', () => {
+    const now = T0 + 3600;
+    expect(changeDefaultShoe([], 'a', now, T0)).toEqual([{ fromSec: T0, shoeId: 'a' }]);
+    const ended = changeDefaultShoe([{ fromSec: T0 - DAY_SEC, shoeId: 'a' }], null, now, T0);
+    expect(changeDefaultShoe(ended, 'b', now + 60, T0).at(-1)).toEqual({
+      fromSec: now,
+      shoeId: 'b',
+    });
+  });
+
+  it('the runs of a deleted shoe go to no other shoe', () => {
+    const defaults = forgetShoe(
+      [
+        { fromSec: T0, shoeId: 'a' },
+        { fromSec: T0 + DAY_SEC, shoeId: 'b' },
+      ],
+      'b',
+    );
+    const picks = forgetShoe([{ activityId: 'r1', shoeId: 'b' }], 'b');
+    expect(km(countShoeRuns([shoe('a')], runs, picks, defaults))).toEqual([0]);
   });
 });
 

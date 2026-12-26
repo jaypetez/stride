@@ -23,7 +23,7 @@ object StoredTables {
     )
 
     /**
-     * Entered by the user. Those keyed by an activity (how a run felt, race verdicts and conditions) have no foreign key,
+     * Entered by the user. Those keyed by an activity (how a run felt, its shoe, race verdicts and conditions) have no foreign key,
      * so they attach again when the same run is synced again.
      */
     val TYPED: List<String> = listOf(
@@ -39,7 +39,10 @@ object StoredTables {
         "race_checklist",
         "strength_preferences",
         "strength_log",
-        "race_plan"
+        "race_plan",
+        "shoe",
+        "shoe_default",
+        "run_shoe"
     )
 
     /** Sessions matched to runs (synced) and sessions the user marked (typed), in one table. */

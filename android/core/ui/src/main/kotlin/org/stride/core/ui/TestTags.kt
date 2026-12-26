@@ -98,6 +98,7 @@ object TestTags {
     const val YOU_NOTIFICATIONS = "you.notifications"
     const val YOU_COACH = "you.coach"
     const val YOU_STRENGTH = "you.strength"
+    const val YOU_SHOES = "you.shoes"
     const val YOU_DATA = "you.data"
     const val YOU_METHODS = "you.methods"
     const val YOU_ABOUT = "you.about"

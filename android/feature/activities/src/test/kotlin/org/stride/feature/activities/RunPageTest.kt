@@ -13,7 +13,10 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -154,6 +157,31 @@ class RunPageTest {
         compose.onNodeWithTag(RUN_FEEL_SAVE_TAG).assertIsEnabled().performClick()
         assertEquals(listOf<Pair<Int?, String?>>(7 to "Windy"), saved)
         compose.onNodeWithTag(RUN_FEEL_REMOVE_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `one tap changes the shoes of a run`() {
+        val chosen = mutableListOf<ShoeChoice>()
+        var shoe by mutableStateOf(demoShoes(picked = false))
+        compose.setContent {
+            StrideTheme {
+                Column {
+                    RunShoeCard(shoe, onChoose = {})
+                    RunShoeChoices(shoe, onChoose = { chosen += it })
+                }
+            }
+        }
+        compose.onNodeWithTag(RUN_SHOE_TAG).assertTextContains("655 km", substring = true)
+        val options = compose.onAllNodesWithTag(RUN_SHOE_OPTION_TAG)
+        options[0].assertIsSelected()
+        compose.onNodeWithTag(RUN_SHOE_DEFAULT_TAG).assertDoesNotExist()
+        options[1].assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithTag(RUN_SHOE_NONE_TAG).performClick()
+        shoe = shoe.copy(shoe = null, picked = true)
+        compose.onNodeWithTag(RUN_SHOE_TAG).assertTextContains("None chosen")
+        compose.onNodeWithTag(RUN_SHOE_NONE_TAG).assertIsSelected()
+        compose.onNodeWithTag(RUN_SHOE_DEFAULT_TAG).performClick()
+        assertEquals(listOf(ShoeChoice.Pick("b"), ShoeChoice.Pick(null), ShoeChoice.Default), chosen)
     }
 
     @Test
