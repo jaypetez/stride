@@ -102,7 +102,7 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
         clock,
         dispatcher
     )
-    val progress = ProgressRepository(insights, runReviews, holder, prefs, clock, dispatcher)
+    val progress = ProgressRepository(insights, runReviews, planProgress, holder, prefs, clock, dispatcher)
     val sync = FakeSyncController()
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)

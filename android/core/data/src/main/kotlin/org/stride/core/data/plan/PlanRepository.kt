@@ -52,9 +52,12 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.mergePlanDays
+import org.stride.core.science.plan.planDayRecords
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
@@ -176,6 +179,11 @@ class PlanRepository @Inject constructor(
 
     private val demoPlan = MutableStateFlow<DemoPlan?>(null)
 
+    /** The demo's own day log, valid as [DemoPlan] is. */
+    private class DemoDays(val db: StrideDatabase, val log: PlanDayLog)
+
+    private val demoDays = MutableStateFlow<DemoDays?>(null)
+
     /** One write at a time, so [update] never replaces a plan saved after its check. */
     private val writes = Mutex()
 
@@ -234,6 +242,51 @@ class PlanRepository @Inject constructor(
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
+
+    /** The past days no saved plan can tell of any more, and what was eased (#1114). It outlives the plan. */
+    internal val dayLog: Flow<PlanDayLog> = combine(dataStore.data, holder.current, demoDays) { p, db, demo ->
+        if (holder.isDemo) demo?.takeIf { it.db === db }?.log ?: PlanDayLog() else dayLog(p)
+    }.distinctUntilChanged().flowOn(dispatcher)
+
+    private fun dayLog(p: Preferences): PlanDayLog = p[DAYS]
+        ?.let { raw ->
+            runCatching { json.decodeFromString(PlanDayLog.serializer(), raw) }
+                .onFailure { StrideLog.w(TAG, "the plan's day log does not decode", it) }
+                .getOrNull()
+        } ?: PlanDayLog()
+
+    /** Saves [change] to the day log; nothing is written when it changes nothing. */
+    internal suspend fun noteDays(change: (PlanDayLog) -> PlanDayLog) = writes.withLock { changeDays(change) }
+
+    private suspend fun changeDays(change: (PlanDayLog) -> PlanDayLog) {
+        val now = dayLog.first()
+        val next = change(now)
+        when {
+            next == now -> Unit
+            holder.isDemo -> demoDays.value = DemoDays(holder.db, next)
+            else -> dataStore.edit { it[DAYS] = json.encodeToString(PlanDayLog.serializer(), next) }
+        }
+    }
+
+    /** Keeps how the past days of the saved plan went before [next] takes its place; none when it is deleted. */
+    private suspend fun keepPastDays(next: TrainingPlan?) {
+        val leaving = current()?.plan?.takeIf { it != next } ?: return
+        val db = holder.db
+        val today = clock.today().toString()
+        val progress = PlanProgress(leaving.id, "", db.planProgressDao().entries(leaving.id).map { it.toModel() }, emptyList())
+        val runs = db.runDates(dayLog.first().firstRunDate, today)
+        changeDays { it.copy(days = mergePlanDays(it.days, planDayRecords(it.input(leaving, progress, today, runs)))) }
+    }
+
+    /** The days [plan] was deleted for asked for nothing. */
+    private suspend fun excuseDaysWithout(plan: TrainingPlan) {
+        val yesterday = DateKeys.addDays(clock.today().toString(), -1)
+        changeDays { log ->
+            val made = DateKeys.toDateKey(plan.createdAt)
+            val from = log.days.maxOfOrNull { DateKeys.addDays(it.date, 1) }?.let { maxOf(it, made) } ?: made
+            log.copy(rested = log.rested + DateKeys.eachDay(from, yesterday))
+        }
+    }
 
     /**
      * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
@@ -489,6 +542,7 @@ class PlanRepository @Inject constructor(
         if (raceDate != null && before != null && abs(before - resolveRaceDistanceM(goal)) >= SAME_DISTANCE_M) {
             db.forgetRaceDistance(raceDate)
         }
+        keepPastDays(stored.plan)
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, stored)
         } else {
@@ -502,12 +556,13 @@ class PlanRepository @Inject constructor(
         db.planProgressDao().clearExcept(stored.plan.id)
     }
 
-    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. */
+    /** Deletes the plan for good, with any copy kept by [deleteForUndo]. The [dayLog] stays. */
     suspend fun delete() = writes.withLock { erase() }
 
     /** [delete] without the lock, for callers that hold it. */
     private suspend fun erase() {
         val db = holder.db
+        keepPastDays(next = null)
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, null)
         } else {
@@ -523,6 +578,7 @@ class PlanRepository @Inject constructor(
     /** "Delete all data": the plan, a kept deleted one and any kept copy of an unreadable one. */
     suspend fun wipe() = writes.withLock {
         erase()
+        demoDays.value = null
         dataStore.edit { it.clear() }
     }
 
@@ -542,6 +598,7 @@ class PlanRepository @Inject constructor(
         val db = holder.db
         val dao = db.planProgressDao()
         val id = stored.plan.id
+        keepPastDays(next = null)
         val copy = DeletedPlan(
             stored,
             PlanProgress(id, "", dao.entries(id).map { it.toModel() }, dao.overrides(id).map { it.toModel() })
@@ -563,6 +620,7 @@ class PlanRepository @Inject constructor(
         val copy = deleted.first()
         if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
         val plan = copy.stored.plan
+        excuseDaysWithout(plan)
         write(copy.stored)
         holder.db.planProgressDao().replace(
             plan.id,
@@ -604,5 +662,8 @@ class PlanRepository @Inject constructor(
 
         /** The last deleted plan, kept until another is saved. */
         private val DELETED = stringPreferencesKey("plan_deleted")
+
+        /** The [PlanDayLog]. */
+        private val DAYS = stringPreferencesKey("plan_days")
     }
 }

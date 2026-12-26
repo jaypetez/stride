@@ -236,6 +236,17 @@ describe('a plan that was changed, replaced or deleted', () => {
     expect(mergePlanDays(missed, open)).toEqual(missed);
   });
 
+  it('settles a day the earlier plan left open by the runs that came in later, and never by a guess', () => {
+    const next = plan(6, { id: 'next', startDate: MONDAY_4 });
+    const unsynced = { '2026-06-16': null, '2026-06-17': null };
+    const now = { plan: next, earlier: records(plan(3), MONDAY_4, unsynced) };
+    const later = { ...now, syncedOn: '2026-06-24' };
+    const runDates = ['2026-06-16', '2026-06-17'];
+    expect(weeks('2026-06-24', {}, later)).toMatchObject({ current: 2, waiting: false });
+    expect(weeks('2026-06-24', {}, { ...later, runDates })?.current).toBe(3);
+    expect(weeks('2026-06-24', {}, { ...now, syncedOn: '2026-06-15' })?.waiting).toBe(true);
+  });
+
   it('ignores progress of another plan', () => {
     const p = plan();
     const other = { ...progress(p, MONDAY_4, TWO_MISSED), planId: 'other' };

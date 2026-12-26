@@ -220,6 +220,25 @@ class PlanAdaptation @Inject constructor(
     override suspend fun afterSync() {
         forgetOldDays()
         adapt()
+        note { it.copy(syncedOn = clock.today().toString()) }
+    }
+
+    /** Keeps [change] for the weeks on plan (#1114). Best effort: the loop never fails because of it. */
+    private suspend fun note(change: (PlanDayLog) -> PlanDayLog) {
+        try {
+            plans.noteDays(change)
+        } catch (e: IOException) {
+            StrideLog.w(TAG, "the plan's day log could not be saved: ${e::class.simpleName}")
+        }
+    }
+
+    /** What [view] and the check-ins ask of today, and the days the check-ins held before it. */
+    private suspend fun noteToday(view: TodayAdaptation) {
+        val hold = holdNow()
+        val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
+        val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
+        val held = hold.signals(since, view.date).map { it.date } + hurt + listOfNotNull(view.date.takeIf { hold.stopped })
+        note { it.noting(view, held) }
     }
 
     /** The days of earlier check-ins are kept for eight weeks, whether or not the runner answers again or has a plan. Best effort. */
@@ -256,7 +275,10 @@ class PlanAdaptation @Inject constructor(
 
     private suspend fun readToday(note: String?): TodayAdaptation? {
         val stored = plans.current() ?: return null
-        return view(stored, inputs(stored.plan), spell(note)).also { publish(stored.plan, it) }
+        return view(stored, inputs(stored.plan), spell(note)).also {
+            publish(stored.plan, it)
+            noteToday(it)
+        }
     }
 
     /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
@@ -452,7 +474,10 @@ class PlanAdaptation @Inject constructor(
         // The plan was replaced or deleted while this ran: the decision was for the old one.
         val current = save(stored, d.next, d.log, d.logChanged) ?: return null
         val view = safeView(stored, current, inputs, spell)
-        view?.let { publish(current.plan, it) }
+        view?.let {
+            publish(current.plan, it)
+            noteToday(it)
+        }
         return AdaptationRun(
             date = today,
             applied = d.applied.takeIf { !holder.isDemo },
@@ -532,6 +557,9 @@ class PlanAdaptation @Inject constructor(
     companion object {
         /** Days of wellness read for the checkpoint's readiness flags (core:shared [PlanAdapt]). */
         const val CHECKPOINT_FLAG_LOOKBACK_DAYS = PlanAdapt.CHECKPOINT_FLAG_LOOKBACK_DAYS
+
+        /** How far back the days of the kept check-ins are read: as long as they are kept. */
+        private const val CHECK_IN_DAYS = 56
         private const val TAG = "PlanAdaptation"
     }
 }

@@ -17,7 +17,7 @@
 import type { PlanProgress, TrainingPlan } from '@stride/schemas';
 import { weekStartOf } from '../science/charts';
 import { addDays, toDateKey } from '../science/dates';
-import { planSessions } from './matching';
+import { MATCH_WINDOW_DAYS, planSessions } from './matching';
 import { RACE_WEEK_DAYS } from './race-week';
 import { planDayDate } from './replan';
 
@@ -50,7 +50,7 @@ export interface PlanDaysInput {
   restedDates?: readonly string[];
   /** Days whose session was made easier or shorter. */
   easedDates?: readonly string[];
-  /** Days with a run. Only read for the eased days. */
+  /** Days with a run. Only read for the eased days, and for the days of `earlier` that were still open. */
   runDates?: readonly string[];
 }
 
@@ -66,7 +66,7 @@ export type PlanWeekState =
   | 'not_kept'
   /** It depends on days that have not been synced yet. */
   | 'waiting'
-  /** The plan covered too few of its days. */
+  /** The plan covered too few of its days, or a plan was replaced before a sync could tell. */
   | 'not_counted';
 
 export interface PlanWeekOutcome {
@@ -151,12 +151,14 @@ export function mergePlanDays(
   return [...out.values()].sort((x, y) => x.date.localeCompare(y.date));
 }
 
-function stateOf(days: readonly PlanDayRecord[]): PlanWeekState {
+function stateOf(days: readonly PlanDayRecord[], syncable: string | null): PlanWeekState {
   if (days.length < WEEK_MIN_PLAN_DAYS) return 'not_counted';
   const missed = days.reduce((sum, d) => sum + d.missed, 0);
   const open = days.reduce((sum, d) => sum + d.open, 0);
   if (missed >= WEEK_BREAKING_MISSES) return 'not_kept';
-  return missed + open >= WEEK_BREAKING_MISSES ? 'waiting' : 'kept';
+  if (missed + open < WEEK_BREAKING_MISSES) return 'kept';
+  const waits = days.some((d) => d.open > 0 && (syncable === null || d.date >= syncable));
+  return waits ? 'waiting' : 'not_counted';
 }
 
 /** The weeks on plan as of `asOf`; null without a plan, or before there is anything to say. */
@@ -166,16 +168,21 @@ export function weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan | null {
   const asOf = toDateKey(input.asOf);
   const thisWeek = weekStartOf(asOf);
   const rested = new Set(input.restedDates);
-  const days = mergePlanDays(input.earlier ?? [], planDayRecords({ ...input, plan })).map((d) =>
+  const ran = new Set(input.runDates);
+  // The matcher will not look at an earlier plan again: a run on a day it left open settles that day.
+  const earlier = (input.earlier ?? []).map((d) => (ran.has(d.date) ? { ...d, open: 0 } : d));
+  const days = mergePlanDays(earlier, planDayRecords({ ...input, plan })).map((d) =>
     rested.has(d.date) ? { ...d, missed: 0, open: 0 } : d,
   );
+  // An open day from before this is not waiting for a sync any more: nothing will tell.
+  const syncable = input.syncedOn ? addDays(toDateKey(input.syncedOn), -MATCH_WINDOW_DAYS) : null;
 
   const byWeek = new Map<string, PlanDayRecord[]>();
   for (const day of days) {
     const start = weekStartOf(day.date);
     if (start < thisWeek) byWeek.set(start, [...(byWeek.get(start) ?? []), day]);
   }
-  const weeks = [...byWeek].map(([weekStart, d]) => ({ weekStart, state: stateOf(d) }));
+  const weeks = [...byWeek].map(([weekStart, d]) => ({ weekStart, state: stateOf(d, syncable) }));
 
   let current = 0;
   let total = 0;

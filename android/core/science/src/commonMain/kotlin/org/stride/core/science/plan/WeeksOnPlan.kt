@@ -46,7 +46,7 @@ data class WeeksOnPlanInput(
     val restedDates: Set<String> = emptySet(),
     /** Days whose session was made easier or shorter. */
     val easedDates: Set<String> = emptySet(),
-    /** Days with a run. Only read for the eased days. */
+    /** Days with a run. Only read for the eased days, and for the days of [earlier] that were still open. */
     val runDates: Set<String> = emptySet(),
     /** Kept records of plans that were changed, replaced or deleted. */
     val earlier: List<PlanDayRecord> = emptyList()
@@ -64,7 +64,7 @@ enum class PlanWeekState {
     @SerialName("waiting")
     WAITING,
 
-    /** The plan covered too few of its days. */
+    /** The plan covered too few of its days, or a plan was replaced before a sync could tell. */
     @SerialName("not_counted")
     NOT_COUNTED
 }
@@ -131,13 +131,15 @@ fun mergePlanDays(a: List<PlanDayRecord>, b: List<PlanDayRecord>): List<PlanDayR
     .map { (_, same) -> same.minWith(compareBy({ it.missed + it.open }, { it.open })) }
     .sortedBy { it.date }
 
-private fun stateOf(days: List<PlanDayRecord>): PlanWeekState {
+/** [syncable] is the first day the next sync can still say something about; null before the first sync. */
+private fun stateOf(days: List<PlanDayRecord>, syncable: String?): PlanWeekState {
     val missed = days.sumOf { it.missed }
     return when {
         days.size < WEEK_MIN_PLAN_DAYS -> PlanWeekState.NOT_COUNTED
         missed >= WEEK_BREAKING_MISSES -> PlanWeekState.NOT_KEPT
-        missed + days.sumOf { it.open } >= WEEK_BREAKING_MISSES -> PlanWeekState.WAITING
-        else -> PlanWeekState.KEPT
+        missed + days.sumOf { it.open } < WEEK_BREAKING_MISSES -> PlanWeekState.KEPT
+        days.any { it.open > 0 && (syncable == null || it.date >= syncable) } -> PlanWeekState.WAITING
+        else -> PlanWeekState.NOT_COUNTED
     }
 }
 
@@ -146,11 +148,15 @@ fun weeksOnPlan(input: WeeksOnPlanInput): WeeksOnPlan? {
     val plan = input.plan ?: return null
     val asOf = DateKeys.toDateKey(input.asOf)
     val thisWeek = weekStartOf(asOf)
-    val weeks = mergePlanDays(input.earlier, planDayRecords(input))
+    // The matcher will not look at an earlier plan again: a run on a day it left open settles that day.
+    val earlier = input.earlier.map { if (it.date in input.runDates) it.copy(open = 0) else it }
+    // An open day from before this is not waiting for a sync any more: nothing will tell.
+    val syncable = input.syncedOn?.let { DateKeys.addDays(it, -MATCH_WINDOW_DAYS) }
+    val weeks = mergePlanDays(earlier, planDayRecords(input))
         .map { if (it.date in input.restedDates) it.copy(missed = 0, open = 0) else it }
         .groupBy { weekStartOf(it.date) }
         .filterKeys { it < thisWeek }
-        .map { (start, days) -> PlanWeekOutcome(start, stateOf(days)) }
+        .map { (start, days) -> PlanWeekOutcome(start, stateOf(days, syncable)) }
     val kept = weeks.count { it.state == PlanWeekState.KEPT }
     val inProgress = asOf in plan.dates()
     val waiting = weeks.lastOrNull { it.state != PlanWeekState.NOT_COUNTED }?.state == PlanWeekState.WAITING

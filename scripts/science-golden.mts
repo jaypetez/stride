@@ -11288,6 +11288,8 @@ function weeksOnPlanFile(): GoldenFile {
     ['a new plan after weeks without one', input({}, { plan: next, asOf: '2026-07-13', earlier: before({}) })],
     ['a new plan after a broken week', input({}, { plan: next, asOf: '2026-07-13', earlier: before(two) })],
     ['held days in an earlier plan', input({}, { plan: next, asOf: '2026-07-13', earlier: before(two), restedDates: twoDates })],
+    ['open days of an earlier plan, synced since', input({}, { plan: next, asOf: '2026-07-13', earlier: before({ '2026-06-16': null, '2026-06-17': null }) })],
+    ['open days of an earlier plan with runs on them', input({}, { plan: next, asOf: '2026-07-13', earlier: before({ '2026-06-16': null, '2026-06-17': null }), runDates: ['2026-06-16', '2026-06-17'] })],
     ['a plan that is over', input({}, { asOf: '2026-08-10' })],
   ];
   for (const [name, i] of rows) {
@@ -11317,7 +11319,7 @@ function weeksOnPlanFile(): GoldenFile {
       mergePlanDays: 'packages/core/src/coach/weeks-on-plan.ts',
     },
     notes: [
-      'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
+      'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
       'Nothing is asked on a rested day, in a plan hold, or from 7 days before a race plan\'s goal date through it. Cross-training is not judged. completed, partial, or any run on an eased day = done; skipped = missed; the matcher\'s missed counts only for days before syncedOn, else open; no entry = open.',
       'Days before the plan\'s createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open.',
     ],

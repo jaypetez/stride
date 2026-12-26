@@ -47,6 +47,7 @@ import org.stride.core.science.run.DurabilityRun
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunDurability
 import org.stride.core.science.run.durabilityTrend
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricId
@@ -244,13 +245,54 @@ class ProgressScreensTest {
             overview = fx.progress.observeOverview().first()
         }
         val opened = mutableListOf<String>()
-        compose.setContent { StrideTheme { ProgressHubScreen(state = hubState(overview), onOpenPage = { opened += it }) } }
+        val weeks = WeeksOnPlan("2026-11-01", current = 3, total = 7, inProgress = true, waiting = false, weeks = emptyList())
+        val state = hubState(overview).copy(weeksOnPlan = weeks)
+        compose.setContent { StrideTheme { ProgressHubScreen(state = state, onOpenPage = { opened += it }) } }
         compose.onNodeWithTag("progress.tile.streak").performScrollTo()
-            .assert(hasContentDescriptionContaining("Week streak, "))
+            .assert(hasContentDescriptionContaining("Weeks on plan, 3 weeks, This week is in progress, 7 weeks on plan in all. "))
             .assert(hasContentDescriptionContaining("Training calendar"))
             .performClick()
         assertEquals(listOf("streak"), opened)
         for (def in METRIC_CATALOGUE) compose.onNodeWithTag("progress.tile.${def.id.wire}").assertExists().assertHasClickAction()
+    }
+
+    /** #1114: without a plan nothing is said about one, and no surface pushes for a run or counts days in a row. */
+    @Test
+    fun withoutAPlanTheCalendarHasNoStreak() {
+        lateinit var overview: ProgressOverview
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            overview = fx.progress.observeOverview().first()
+        }
+        compose.setContent { StrideTheme { ProgressHubScreen(state = hubState(overview), onOpenPage = {}) } }
+        val label = compose.onNodeWithTag("progress.tile.streak").fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(label.startsWith("Training calendar"), label)
+        assertTrue(listOf("streak", "in a row", "Run this week", "on plan").none { it in label }, label)
+    }
+
+    /** #1114: a week that did not count is never told as a loss, and never as a zero. */
+    @Test
+    fun theWeeksOnPlanPageStaysCalm() {
+        val metrics = metrics()
+        val opened = mutableListOf<String>()
+        val weeks = WeeksOnPlan("2026-11-01", current = 0, total = 7, inProgress = true, waiting = false, weeks = emptyList())
+        compose.setContent {
+            StrideTheme {
+                MetricDetailScreen(
+                    state = detailState(metrics, MetricId.STREAK, MetricRange.THREE_MONTHS).copy(weeksOnPlan = weeks),
+                    onBack = {},
+                    onSelectRange = {},
+                    onOpenMetric = {},
+                    onOpenMethods = { opened += it },
+                    onAskCoach = {}
+                )
+            }
+        }
+        compose.onNode(hasContentDescription("Weeks on plan, This week, In progress, 7 weeks on plan in all")).assertExists()
+        compose.onNodeWithTag("metric.coach").assertDoesNotExist()
+        compose.onNode(hasText("Read the method")).performScrollTo().performClick()
+        assertEquals(listOf("weeks-on-plan"), opened)
     }
 
     /** Dragging over the chart moves the headline to that day; the range switch lets it go. */

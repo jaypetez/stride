@@ -29,6 +29,7 @@ import org.stride.core.science.run.DurabilityRun
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunDurability
 import org.stride.core.science.run.durabilityTrend
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.review.ReviewPlanChange
@@ -164,7 +165,7 @@ class FitnessScreenshotTest {
     /** Every group and tile, full height. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
-    fun hubDemo() = hub("hub_demo", hubState(demo()))
+    fun hubDemo() = hub("hub_demo", hubState(demo()).copy(weeksOnPlan = ON_PLAN))
 
     /** Tablet (Medium, 3 columns). */
     @Test
@@ -204,11 +205,11 @@ class FitnessScreenshotTest {
     /** AUD-035: large text (one column) and right-to-left. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h4200dp-xhdpi")
-    fun hubFont200() = hub("hub_demo", hubState(demo()), ScreenshotVariant.FONT_200)
+    fun hubFont200() = hub("hub_demo", hubState(demo()).copy(weeksOnPlan = ON_PLAN), ScreenshotVariant.FONT_200)
 
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
-    fun hubRtl() = hub("hub_demo", hubState(demo()), ScreenshotVariant.RTL)
+    fun hubRtl() = hub("hub_demo", hubState(demo()).copy(weeksOnPlan = ON_PLAN), ScreenshotVariant.RTL)
 
     /** The hero while a day is picked on its chart: the numbers are that day's. */
     @Test
@@ -223,6 +224,44 @@ class FitnessScreenshotTest {
         val state = hubState(demo())
         val tired = state.tiles + (MetricId.FORM to state.tiles.getValue(MetricId.FORM).copy(statusKey = "overreaching"))
         snap("hero_overreaching") { FitnessHero(tired, state.season, state.units, onOpen = {}) }
+    }
+
+    /** #1114: the weeks on plan have their own page, without a chart, a target or a coach button. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun metricStreak() = detail("streak", weeksState(ON_PLAN))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2800dp-xhdpi")
+    fun metricStreakFont200() = detail("streak", weeksState(ON_PLAN), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun metricStreakRtl() = detail("streak", weeksState(ON_PLAN), ScreenshotVariant.RTL)
+
+    /** Without a plan the page counts the weeks with a run, and asks for nothing. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
+    fun metricStreakNoPlan() = detail("streak_no_plan", weeksState(null))
+
+    /** The first week, or the one after a week that did not count: under way, never a zero. */
+    @Test
+    fun weeksOnPlanFirstWeek() = tile("weeks_first", ON_PLAN.copy(current = 0))
+
+    @Test
+    fun weeksOnPlanFirstWeekFont200() = tile("weeks_first", ON_PLAN.copy(current = 0), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun weeksOnPlanWaiting() = tile("weeks_waiting", ON_PLAN.copy(waiting = true))
+
+    @Test
+    fun weeksOnPlanWithoutAPlan() = tile("weeks_no_plan", null)
+
+    private fun weeksState(weeks: WeeksOnPlan?) = detailState(demo(), MetricId.STREAK).copy(weeksOnPlan = weeks)
+
+    private fun tile(name: String, weeks: WeeksOnPlan?, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+        val heatmap = checkNotNull(demo().overview.calendar)
+        snap(name, variant) { CalendarTile(heatmap.lastWeeks(16), weeks, onOpenPage = {}) }
     }
 
     /** Form: headline, range switch, one chart with form's zones, explanation, related tiles, coach. */
@@ -379,16 +418,15 @@ class FitnessScreenshotTest {
     @Config(qualifiers = "en-rGB-w700dp-h2600dp-xhdpi")
     fun metricVdotMedium() = detail("vdot_medium", detailState(demo(), MetricId.VDOT, MetricRange.ALL))
 
-    /** RACE-020: the training calendar card alone (26-week heatmap and streak tiles), as the streak page shows it. */
+    /** RACE-020: the training calendar card alone (26-week heatmap), with the weeks on plan as the weekly distance page shows it. */
     @Test
     fun calendar() {
         val fitness = demo().fitness
         val heatmap = checkNotNull(fitness.calendar)
-        val streaks = checkNotNull(fitness.streaks)
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureScreenshot("src/test/screenshots/fitness_calendar_$theme.png", accessibilityChecks = !dark) {
-                StrideTheme(darkTheme = dark) { CalendarCard(heatmap, streaks, initialDay = "2026-10-20") }
+                StrideTheme(darkTheme = dark) { CalendarCard(heatmap, ON_PLAN, initialDay = "2026-10-20") }
             }
         }
     }
@@ -419,6 +457,8 @@ class FitnessScreenshotTest {
     }
 
     private companion object {
+        val ON_PLAN = WeeksOnPlan("2026-11-01", current = 3, total = 7, inProgress = true, waiting = false, weeks = emptyList())
+
         /** From the Monday two weeks before the demo's Sunday. */
         const val PLAN_AGE_DAYS = 13L
     }

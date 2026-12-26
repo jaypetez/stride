@@ -20,6 +20,7 @@ import org.stride.core.model.LoadMethod
 import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanDayRecord
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.strength.StrengthPreferences
 import org.stride.core.science.vdot.VdotTimeTrial
@@ -69,7 +70,9 @@ data class StrideExport(
     /** Target, forecast, course and outcome per race; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList(),
     /** The coach chat, oldest first, without what touches the runner's health (Android); left out when there is none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList()
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList(),
+    /** How the past days of plans that were changed or deleted went (Android, #1114); left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val planDays: List<PlanDayRecord> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
