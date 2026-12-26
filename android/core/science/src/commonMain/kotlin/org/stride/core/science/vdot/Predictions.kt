@@ -253,7 +253,11 @@ private fun bestRace(ctx: PredictionContext, from: String, asOf: String): Pair<P
     .filter { usableRace(it) && it.date in from..asOf }
     .map { it to vdotFromEffort(it.distance, jsRound(it.movingTime)) }
     .filter { (_, vdot) -> inVdotRange(vdot) }
-    .minWithOrNull(compareByDescending<Pair<PredictionRace, Double>> { it.first.date }.thenByDescending { it.second }.thenBy { it.first.activityId })
+    .minWithOrNull(
+        compareByDescending<Pair<PredictionRace, Double>> {
+            it.first.date
+        }.thenByDescending { it.second }.thenBy { it.first.activityId }
+    )
 
 private fun raceSource(race: PredictionRace, vdot: Double, asOf: String): Picked.Source {
     val timeSec = jsRound(race.movingTime)
