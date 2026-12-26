@@ -183,9 +183,20 @@ export function buildAnalyzePrompt(
   ].join('\n');
 }
 
-export function buildNextPrompt(ctx: CoachContext, proposedTitle: string): string {
+/** `easedBecause`: what code did to the session because of the athlete's note, and why (#1194). */
+export function buildNextPrompt(
+  ctx: CoachContext,
+  proposedTitle: string,
+  easedBecause?: string,
+): string {
   return [
     `The code has selected the athlete's next session: "${proposedTitle}". Write a short (2-3 sentence) coaching rationale for why this session fits right now. Reference the athlete's current form and recent training. Do NOT change the prescription or invent numbers.`,
+    ...(easedBecause
+      ? [
+          '',
+          `The athlete's note reports an illness, so code has limited today: ${easedBecause} The athlete reads that right before your text, so build on it and do not repeat it. Do not suggest anything harder or longer, for today or to make up for it later. Answer in English, do not name harder sessions and do not say when they are possible again.`,
+        ]
+      : []),
     '',
     'TRAINING CONTEXT (pre-computed):',
     formatContext(ctx),
