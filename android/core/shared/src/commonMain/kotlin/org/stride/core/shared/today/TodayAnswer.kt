@@ -135,10 +135,14 @@ fun todayAnswer(
     val changed = change?.takeIf { it.kind in CHANGES }
     return when {
         plan != null && plan.halted -> TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
+
         data.hasPlan && plan == null -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
+
         // The plan's view of another day: it cannot say that the plan leaves today free.
         plan != null && plan.date != data.today -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
+
         plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial, held = data.illness != IllnessKind.NONE || painHeld)
+
         else -> suggestion(data, changed, imperial)
     }
 }
