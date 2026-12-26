@@ -826,10 +826,17 @@ function longRunAhead(
   return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION;
 }
 
+/** Engineering default: the days before a moved race whose runs an easy run after it is held to. */
+const SHARE_LAST_DAYS = 14;
+
+const isEasyRun = (s: WorkoutSuggestion) => s.type === 'easy' || s.type === 'recovery';
+
 /**
  * True when a finding is only that a run still ahead is too big a share of its
  * week, and that run is no longer than `saved`, the plan the athlete has, had it
  * on that day: the share broke because other days became rest, not by more running.
+ * From the race day of `saved` on there is no such day. There an easy run counts that is
+ * no longer than the longest one of its last {@link SHARE_LAST_DAYS} days before the race.
  */
 function shareOfLess(
   saved: TrainingPlan,
@@ -848,8 +855,15 @@ function shareOfLess(
     .filter((d) => at === undefined || d.day === at)
     .sort((a, b) => longest(b) - longest(a))[0];
   if (!ahead) return false;
-  const was = daysByDate(saved).get(planDayDate(p, week, ahead))?.day;
-  return longest(ahead) <= longest(was) + LOAD_EPS;
+  const date = planDayDate(p, week, ahead);
+  const days = daysByDate(saved);
+  const race = saved.goal.date === undefined ? undefined : toDateKey(saved.goal.date);
+  if (race === undefined || date < race) {
+    return longest(ahead) <= longest(days.get(date)?.day) + LOAD_EPS;
+  }
+  const easy = ahead.sessions.every((s) => !isRun(s) || (isEasyRun(s) && !hasHardWork(s)));
+  const last = Array.from({ length: SHARE_LAST_DAYS }, (_, k) => addDays(race, -k - 1));
+  return easy && longest(ahead) <= Math.max(...last.map((d) => longest(days.get(d)?.day))) + LOAD_EPS;
 }
 
 /** Whether the days a finding is about carry no more than in `before`. */
