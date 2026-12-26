@@ -12,21 +12,18 @@ import { type CheckedReply, checkReplyNumbers } from './number-check';
 const CAUTION =
   /\b(?:rest(?:ing)?|stop(?:ping)?|eas(?:e|ing|ier)|skip(?:ping)?|avoid|careful|caution|(?:back|hold|cut|slow|scale|dial)(?:ing)?\s(?:off|back|down)|readiness|doctor|physio\w*|medical|pain\w*|hurts?|injur\w*|ill(?:ness)?|sick|unwell|too\s(?:hot|hard|much|fast|soon)|do\snot|don['’]t|never|no\s(?:hard|long|running))\b/i;
 
-/**
- * Words that may hold the runner back or may be plain description ("an easy run"). They count
- * when their sentence is dropped, never as the caution that is still there.
- */
+/** Words that may hold the runner back or may be plain description ("an easy run"). */
 const MAYBE_CAUTION =
   /\b(?:easy|easily|days?\soff|fatigue\w*|tired\w*|exhaust\w*|recover\w*|reduc\w*|less|fewer|short(?:er|en)|light(?:er)?|limit\w*|risk\w*)\b/i;
 
 /**
- * {@link checkReplyNumbers}, and rejected as a whole when a dropped sentence carried a caution
- * and no sentence that stays holds the runner back.
+ * {@link checkReplyNumbers}, and rejected as a whole when a dropped sentence may have carried a
+ * caution. A sentence that stays never makes up for it: "you have no pain, so go ahead" holds
+ * the same words as a warning.
  */
 export function checkClaudeText(text: string, facts: unknown): CheckedReply {
   const checked = checkReplyNumbers(text, facts);
-  const lostCaution = checked.removed.some((s) => CAUTION.test(s) || MAYBE_CAUTION.test(s));
-  return lostCaution && !CAUTION.test(checked.text)
+  return checked.removed.some((s) => CAUTION.test(s) || MAYBE_CAUTION.test(s))
     ? { ...checked, text: '', rejected: true }
     : checked;
 }
