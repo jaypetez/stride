@@ -337,14 +337,17 @@ fun raceWeek(distance: RaceDistanceOrMetres, importance: RaceImportance = RaceIm
 /** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3-5). Mirrors taper.ts#RACE_WEEK_Q_DAYS_OUT. */
 val RACE_WEEK_Q_DAYS_OUT = 3..5
 
-/** The race week's rest days as short E runs until it has [RACE_WEEK_MIN_RUNS]; free days first. Returns the runs on days off. */
-private fun fillRaceWeek(days: MutableList<RaceWeekDay>, off: Set<Int>, minutes: Double): Int {
+/** The source of a race week's rest day the athlete cannot run on. */
+private const val DAY_OFF = "unavailable day"
+
+/** The race week's rest days as short E runs until it has [minRuns]; free days first. Returns the runs on days off. */
+private fun fillRaceWeek(days: MutableList<RaceWeekDay>, off: Set<Int>, minutes: Double, minRuns: Int): Int {
     var runsOnDaysOff = 0
     for (onDayOff in listOf(false, true)) {
         for (i in days.indices) {
             val d = days[i]
             val runs = days.count { it.daysOut <= 6 && it.kind != RaceWeekDayKind.REST && it.kind != RaceWeekDayKind.RACE }
-            if (runs >= RACE_WEEK_MIN_RUNS) return runsOnDaysOff
+            if (runs >= minRuns) return runsOnDaysOff
             if (d.kind != RaceWeekDayKind.REST || d.daysOut > 6 || (d.daysOut in off) != onDayOff) continue
             days[i] = RaceWeekDay(d.daysOut, RaceWeekDayKind.E, minutes = minutes, source = ENG)
             if (onDayOff) runsOnDaysOff++
@@ -355,16 +358,17 @@ private fun fillRaceWeek(days: MutableList<RaceWeekDay>, off: Set<Int>, minutes:
 
 /**
  * The race week around the days the athlete cannot run (#1163): those days are off, a Q on one of them moves to the
- * nearest free day 3-5 days out or is dropped, and the week keeps [RACE_WEEK_MIN_RUNS] runs. Mirrors
- * taper.ts#raceWeekAround.
+ * nearest free day 3-5 days out (never the day after the race-week long run) or is dropped, and the week keeps
+ * [RACE_WEEK_MIN_RUNS] runs. Mirrors taper.ts#raceWeekAround.
  */
-fun raceWeekAround(rw: RaceWeek, unavailablePlanDays: List<Int>): RaceWeek {
+fun raceWeekAround(rw: RaceWeek, unavailablePlanDays: List<Int>, minRuns: Int = RACE_WEEK_MIN_RUNS): RaceWeek {
     val off = unavailablePlanDays.map { 7 - it }.filter { it > 0 }.toSet()
     if (off.isEmpty()) return rw
     val q = rw.days.find { it.kind == RaceWeekDayKind.Q }
+    val long = rw.days.find { it.kind == RaceWeekDayKind.L && it.daysOut !in off }
     val qDaysOut = if (q != null && q.daysOut in off) {
         rw.days.map { it.daysOut }
-            .filter { it in RACE_WEEK_Q_DAYS_OUT && it !in off }
+            .filter { it in RACE_WEEK_Q_DAYS_OUT && it !in off && it + 1 != long?.daysOut }
             .minWithOrNull(compareBy<Int> { abs(it - q.daysOut) }.thenByDescending { it })
     } else {
         q?.daysOut
@@ -372,12 +376,12 @@ fun raceWeekAround(rw: RaceWeek, unavailablePlanDays: List<Int>): RaceWeek {
     val days = rw.days.map { d ->
         when {
             q != null && d.daysOut == qDaysOut -> q.copy(daysOut = d.daysOut)
-            d.daysOut in off || d.kind == RaceWeekDayKind.Q -> RaceWeekDay(d.daysOut, RaceWeekDayKind.REST, source = "unavailable day")
+            d.daysOut in off || d.kind == RaceWeekDayKind.Q -> RaceWeekDay(d.daysOut, RaceWeekDayKind.REST, source = DAY_OFF)
             else -> d
         }
     }.toMutableList()
     val minutes = rw.days.filter { it.kind == RaceWeekDayKind.E }.minOf { it.minutes ?: 0.0 }
-    val runsOnDaysOff = fillRaceWeek(days, off, minutes)
+    val runsOnDaysOff = fillRaceWeek(days, off, minutes, minRuns)
     val lastQDaysOut = qDaysOut ?: rw.lastQDaysOut
     return rw.copy(
         days = days,

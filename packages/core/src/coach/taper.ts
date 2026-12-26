@@ -396,6 +396,9 @@ export function raceWeek(
   };
 }
 
+/** The `source` of a race week's rest day the athlete cannot run on. */
+const DAY_OFF = 'unavailable day';
+
 /** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3–5). */
 export const RACE_WEEK_Q_DAYS_OUT = { min: 3, max: 5 } as const;
 
@@ -403,27 +406,34 @@ export const RACE_WEEK_Q_DAYS_OUT = { min: 3, max: 5 } as const;
  * The race week around the days the athlete cannot run (#1163): those days are
  * off. A Q on one of them moves to the nearest free day
  * {@link RACE_WEEK_Q_DAYS_OUT} days out (the earlier one on a tie, so the
- * race keeps its easy days), in place of that day's E run; without one the
- * week has no Q. The week keeps {@link RACE_WEEK_MIN_RUNS} runs: a free rest
- * day takes a short E run first, and only then does an E run stay on an
+ * race keeps its easy days), in place of that day's E run, but never to the
+ * day after the race-week long run; without such a day the week has no Q. The
+ * week keeps {@link RACE_WEEK_MIN_RUNS} runs (`minRuns`): a free rest day
+ * takes a short E run first, and only then does an E run stay on an
  * unavailable day (`runsOnDaysOff`), which the week's focus says.
  */
-export function raceWeekAround(rw: RaceWeek, unavailablePlanDays: readonly number[]): RaceWeek {
+export function raceWeekAround(
+  rw: RaceWeek,
+  unavailablePlanDays: readonly number[],
+  minRuns = RACE_WEEK_MIN_RUNS,
+): RaceWeek {
   const off = new Set(unavailablePlanDays.map((day) => 7 - day).filter((out) => out > 0));
   if (off.size === 0) return rw;
   const q = rw.days.find((d) => d.kind === 'Q');
   let qDaysOut = q?.daysOut;
   if (q && off.has(q.daysOut)) {
     const { min, max } = RACE_WEEK_Q_DAYS_OUT;
+    const afterLong = (out: number) =>
+      !off.has(out + 1) && rw.days.some((d) => d.daysOut === out + 1 && d.kind === 'L');
     qDaysOut = rw.days
       .map((d) => d.daysOut)
-      .filter((out) => out >= min && out <= max && !off.has(out))
+      .filter((out) => out >= min && out <= max && !off.has(out) && !afterLong(out))
       .sort((a, b) => Math.abs(a - q.daysOut) - Math.abs(b - q.daysOut) || b - a)[0];
   }
   const days = rw.days.map((d): RaceWeekDay => {
     if (q && d.daysOut === qDaysOut) return { ...q, daysOut: d.daysOut };
     if (off.has(d.daysOut) || d.kind === 'Q') {
-      return { daysOut: d.daysOut, kind: 'rest', source: 'unavailable day' };
+      return { daysOut: d.daysOut, kind: 'rest', source: DAY_OFF };
     }
     return d;
   });
@@ -433,7 +443,7 @@ export function raceWeekAround(rw: RaceWeek, unavailablePlanDays: readonly numbe
   for (const onDayOff of [false, true]) {
     days.forEach((d, i) => {
       const runs = days.filter((x) => x.daysOut <= 6 && x.kind !== 'rest' && x.kind !== 'race');
-      if (runs.length >= RACE_WEEK_MIN_RUNS) return;
+      if (runs.length >= minRuns) return;
       if (d.kind !== 'rest' || d.daysOut > 6 || off.has(d.daysOut) !== onDayOff) return;
       days[i] = { daysOut: d.daysOut, kind: 'E', minutes, source: ENG };
       if (onDayOff) runsOnDaysOff++;
