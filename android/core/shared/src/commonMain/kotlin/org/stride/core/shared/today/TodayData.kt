@@ -81,6 +81,8 @@ data class TodayRequest(
     /** The saved plan's stored progress rows. */
     val progress: List<PlanProgressRow> = emptyList(),
     val progressOverrides: List<PlanOverrideRow> = emptyList(),
+    /** The state stored with the saved plan (an `AdaptState` as JSON): its log says which breaks the plan is eased for already. */
+    val planState: String? = null,
     /** YYYY-MM-DD in the phone's zone. */
     val today: String,
     /** The current instant (ISO-8601, as java.time prints it). */

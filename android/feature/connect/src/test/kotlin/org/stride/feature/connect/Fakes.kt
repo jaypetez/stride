@@ -5,9 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.stride.core.common.StrideResult
 import org.stride.core.data.local.DataEraser
+import org.stride.core.data.sync.NoSyncNews
+import org.stride.core.data.sync.SyncNewsNotifier
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.datastore.SecretCipher
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.garmin.AccessToken
 import org.stride.core.garmin.GarminClient
 import org.stride.core.garmin.GarminError
@@ -60,6 +63,15 @@ class FakeSync : SyncScheduler {
 
     override fun cancelAll() {
         cancelCalls++
+    }
+}
+
+/** Records the notifications taken away. */
+class FakeNews : SyncNewsNotifier by NoSyncNews {
+    val cancelled = mutableListOf<SyncNotification>()
+
+    override fun cancel(kind: SyncNotification) {
+        cancelled += kind
     }
 }
 

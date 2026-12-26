@@ -163,7 +163,7 @@ class CheckInSurfacesTest {
         private val explain =
             RepositoryCoachFactsSource(fx.activities, insights, fx.prefs, fx.clock, plans, readiness, ranges, today)
         private val widget = RoomWidgetSource(today, fx.holder, fx.prefs, fx.clock, d)
-        private val report = RoomMorningReportSource(today, fx.holder, fx.clock)
+        private val report = RoomMorningReportSource(today, fx.holder)
 
         val date: String get() = fx.clock.today().toString()
 

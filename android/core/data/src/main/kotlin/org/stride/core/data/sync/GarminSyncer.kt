@@ -6,10 +6,15 @@ import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -83,6 +88,9 @@ class GarminSyncer @Inject constructor(
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
 ) : RunDetailsLoader {
+    /** Measures the downloads; tests put virtual time here. */
+    internal var timeSource: TimeSource = TimeSource.Monotonic
+
     private class Abort(val error: GarminError) : Exception()
 
     /** Demo mode was entered partway (#882): stop before anything of the real sync reaches the demo database. */
@@ -216,6 +224,10 @@ class GarminSyncer @Inject constructor(
      * A lost connection says nothing about a file: it costs none of its tries, the file only steps behind the others for
      * the next sync. A server error does count, as Garmin had just listed the runs, unless [MAX_OUTAGES] files in a row got
      * no answer: then Garmin is down. Of those only the last counts, so the next sync asks for another file in its place.
+     *
+     * A signal that drops now and then does not end the downloads, but no more than [MAX_LOST_TIME] of a sync goes into
+     * files that did not come, the client's own retries included: the plan and the end of the sync come after this, and
+     * WorkManager stops a worker after 10 minutes.
      */
     private suspend fun fetchMissingDetails(db: StrideDatabase, changes: ChangeTracker) {
         val memory = prefs.syncMemory
@@ -226,11 +238,13 @@ class GarminSyncer @Inject constructor(
             memory.fitUnanswered.first()
         )
         var outages = 0
+        var lost = Duration.ZERO
         // Files a server error was the answer for, until the next answer tells whether Garmin itself is down.
         val refused = mutableListOf<Long>()
         try {
             for ((i, id) in missing.withIndex()) {
                 status.update(SyncProgress.Running(SyncPhase.DETAILS, i, missing.size))
+                val asked = timeSource.markNow()
                 val error = fetchDetails(db, id)
                 if (error?.isFatal() == true) throw Abort(error)
                 when (error) {
@@ -240,14 +254,15 @@ class GarminSyncer @Inject constructor(
                 }
                 if (error is GarminError.Network || error is GarminError.Server) {
                     outages++
+                    lost += asked.elapsedNow().coerceAtMost(MAX_DOWNLOAD)
                 } else {
                     outages = 0
                     noteFailures(refused)
                 }
-                if (outages == MAX_OUTAGES) {
-                    refused.retainAll { it == id }
-                    break
-                }
+                val down = outages == MAX_OUTAGES
+                if (down) refused.retainAll { it == id }
+                // Stop while one more could still take its full time.
+                if (down || lost + MAX_DOWNLOAD > MAX_LOST_TIME) break
             }
         } finally {
             // Also when Garmin asks to wait or the worker is stopped: those files did fail.
@@ -261,7 +276,8 @@ class GarminSyncer @Inject constructor(
 
     /** Downloads one run's FIT file and stores its laps, streams and route; the error when there is no file to read. */
     private suspend fun fetchDetails(db: StrideDatabase, id: Long): GarminError? {
-        val bytes = when (val fit = client.fitFile(id)) {
+        val fit = withTimeoutOrNull(MAX_DOWNLOAD) { client.fitFile(id) } ?: return GarminError.Network("too slow")
+        val bytes = when (fit) {
             is StrideResult.Err -> return fit.error
             is StrideResult.Ok -> fit.value
         }
@@ -512,6 +528,12 @@ class GarminSyncer @Inject constructor(
 
         /** Detail downloads in a row that find no connection or a broken Garmin before the sync stops asking. An engineering default. */
         const val MAX_OUTAGES = 3
+
+        /** The longest one detail download may take, retries included. An engineering default. */
+        val MAX_DOWNLOAD = 100.seconds
+
+        /** The most time one sync spends on detail downloads that fail for want of an answer. An engineering default. */
+        val MAX_LOST_TIME = 5.minutes
 
         /** Requests one window may spend on finding deleted activities, so an odd answer cannot flood Garmin. */
         const val MAX_DELETION_CHECKS = 20

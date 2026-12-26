@@ -52,6 +52,29 @@ class UserPreferencesTest {
     }
 
     @Test
+    fun anUnansweredFitFileIsForgottenOnceItIsAnsweredOrCleared() = runTest(UnconfinedTestDispatcher()) {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "unanswered.preferences_pb") }
+        store.edit { it[stringSetPreferencesKey("unanswered_fits")] = setOf("9:500") }
+        val memory = UserPreferences(store).syncMemory
+        assertEquals(mapOf(9L to FitUnanswered(1, 500)), memory.fitUnanswered.first(), "from before the count was kept")
+        memory.noteFitUnanswered(9, 600)
+        assertEquals(mapOf(9L to FitUnanswered(2, 600)), memory.fitUnanswered.first())
+        memory.clearFitFailure(9)
+        assertEquals(emptyMap(), memory.fitUnanswered.first())
+
+        memory.noteFitUnanswered(9, 700)
+        assertEquals(mapOf(9L to FitUnanswered(1, 700)), memory.fitUnanswered.first(), "counted from the start again")
+        memory.noteFitFailure(9, 800)
+        assertEquals(emptyMap(), memory.fitUnanswered.first())
+
+        memory.noteFitUnanswered(9, 900)
+        memory.noteFitUnanswered(8, 900)
+        memory.clearFitFailures()
+        assertEquals(emptyMap(), memory.fitUnanswered.first())
+        assertEquals(emptyMap(), memory.fitFailures.first())
+    }
+
+    @Test
     fun theOtherNotificationsAreOffUntilTurnedOnAndRunsCountFromThen() = runTest(UnconfinedTestDispatcher()) {
         val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "news.preferences_pb") })
         assertEquals(emptySet(), prefs.current().syncNotifications)

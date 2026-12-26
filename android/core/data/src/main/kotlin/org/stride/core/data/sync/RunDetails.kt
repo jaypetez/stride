@@ -2,6 +2,7 @@ package org.stride.core.data.sync
 
 import java.time.Duration
 import org.stride.core.datastore.FitFailure
+import org.stride.core.datastore.FitUnanswered
 
 /** What asking for one run's detail again came to. */
 enum class DetailsRetry {
@@ -44,6 +45,18 @@ object FitRetry {
         return failure.tries < MAX_TRIES && (last == null || last > nowEpochSec || nowEpochSec - last >= gapSec(failure.tries))
     }
 
+    /** Unanswered requests after which a file is asked for less often: a lost signal is over by then. */
+    const val QUICK_RETRIES = 2
+
+    /** The wait for a file that keeps getting no answer. Under a day, so a daily sync that runs a little early still asks. */
+    val UNANSWERED_GAP: Duration = Duration.ofHours(20)
+
+    /** The next sync asks again after the first [QUICK_RETRIES] unanswered requests, then one each [UNANSWERED_GAP] does. */
+    fun isDue(unanswered: FitUnanswered, nowEpochSec: Long): Boolean {
+        val since = nowEpochSec - unanswered.lastEpochSec
+        return unanswered.times <= QUICK_RETRIES || since < 0 || since >= UNANSWERED_GAP.seconds
+    }
+
     /**
      * [missing] in the order to fetch it: what never failed as it came, then what is due again, fewest failures first.
      * Files that got no answer last time ([unanswered]) go behind all of those, the longest ago first, so ones that always
@@ -53,7 +66,8 @@ object FitRetry {
         missing: List<Long>,
         failures: Map<Long, FitFailure>,
         nowEpochSec: Long,
-        unanswered: Map<Long, Long> = emptyMap()
-    ): List<Long> = missing.filter { id -> failures[id]?.let { isDue(it, nowEpochSec) } ?: true }
-        .sortedWith(compareBy({ unanswered[it] ?: Long.MIN_VALUE }, { failures[it]?.tries ?: 0 }))
+        unanswered: Map<Long, FitUnanswered> = emptyMap()
+    ): List<Long> = missing
+        .filter { id -> failures[id]?.let { isDue(it, nowEpochSec) } != false && unanswered[id]?.let { isDue(it, nowEpochSec) } != false }
+        .sortedWith(compareBy({ unanswered[it]?.lastEpochSec ?: Long.MIN_VALUE }, { failures[it]?.tries ?: 0 }))
 }

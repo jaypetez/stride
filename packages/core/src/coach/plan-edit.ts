@@ -630,9 +630,19 @@ export function writeHolds(
   };
 }
 
-/** The race day the training was built for: before any correction, as `goalDateOf`. */
+/** The race day corrections are counted from: the one before any correction, as `goalDateOf`. */
 const builtFor = (plan: TrainingPlan) =>
   goalDateOf(plan) && plan.raceBuiltFor ? toDateKey(plan.raceBuiltFor) : goalDateOf(plan);
+
+/**
+ * A corrected plan whose race moves to `day` stays corrected, and a day past
+ * the one it counts from is counted from next. Any other plan is rebuilt for
+ * `day`, so there is nothing to keep.
+ */
+const laterBase = (plan: TrainingPlan, day: string): Partial<TrainingPlan> =>
+  plan.raceBuiltFor
+    ? { raceBuiltFor: day > toDateKey(plan.raceBuiltFor) ? day : plan.raceBuiltFor }
+    : {};
 
 /** The goal race's date, when the plan has one. */
 const goalDateOf = (plan: TrainingPlan) =>
@@ -804,6 +814,7 @@ function changeDays(c: Ctx, r: DaysRequest): PlanEditResult {
  * until the re-plan fills them, and the old race day is no longer a race.
  * `everyDay` keeps every day of the plan, the first ones of a plan that has not
  * begun too, and each week keeps its phase: the last ones stay the taper.
+ * The race itself is on the new day, for a week the re-plan leaves as it is.
  */
 function regroup(
   plan: TrainingPlan,
@@ -825,6 +836,9 @@ function regroup(
     .filter(kit.isRun)
     .map(thresholdFromSession)[0];
   const rest = (date: string) => makeSession('rest', 0, threshold ?? 3, { date });
+  const old =
+    oldRace === null ? undefined : days.get(oldRace)?.day.sessions.find((s) => s.type === 'race');
+  const race = old && raceFor(old, plan.goal, goal, raceDate);
   const lastKnown = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber).at(-1) as PlanWeek;
   const weeks: PlanWeek[] = [];
   for (let w = 0; w < count; w++) {
@@ -833,7 +847,9 @@ function regroup(
       (everyDay
         ? plan.weeks.find((x) => x.weekNumber === w + 1)
         : dates.map((d) => days.get(d)?.week).find((x) => x !== undefined)) ?? lastKnown;
-    if (shift === 0 && dates.every((d) => days.has(d) && (d !== oldRace || d < asOf))) {
+    const asIs = (d: string) =>
+      days.has(d) && (d !== oldRace || d < asOf) && (d !== raceDate || race === undefined);
+    if (shift === 0 && dates.every(asIs)) {
       weeks.push(from);
       continue;
     }
@@ -842,6 +858,7 @@ function regroup(
         ...from,
         weekNumber: w + 1,
         days: dates.map((date, i) => {
+          if (race && date === raceDate) return { day: i + 1, date, sessions: [race] };
           const day = days.get(date)?.day;
           return day && (date < asOf || date !== oldRace)
             ? { ...day, day: i + 1 }
@@ -875,19 +892,8 @@ function correctRaceDate(
   const old = c.days
     .get(goalDateOf(c.plan) as string)
     ?.day.sessions.find((s) => s.type === 'race') as WorkoutSuggestion | undefined;
-  if (!old) return refused(summary, 'There is no safe plan for that with the time left.');
-  const same = goal.goalTimeSec === c.plan.goal.goalTimeSec;
-  const race: WorkoutSuggestion =
-    same || old.vdot === undefined
-      ? { ...renamed(old, c.plan.goal.name, goal.name), date }
-      : goalRaceSession({
-          distanceM: resolveRaceDistanceM(goal),
-          goalTimeSec: goal.goalTimeSec,
-          vdot: old.vdot,
-          date,
-          name: goal.name,
-          marathon: old.label === 'M',
-        });
+  const race = old && raceFor(old, c.plan.goal, goal, date);
+  if (!race) return refused(summary, 'There is no safe plan for that with the time left.');
   const moved = regroup(c.plan, goal, date, c.asOf, true);
   const edits: PlanDayEdits = new Map();
   const from = addDays(date, -easyDaysBeforeRace({ important: true }));
@@ -939,6 +945,46 @@ function renamed(s: WorkoutSuggestion, from?: string, to?: string): WorkoutSugge
   return s.type === 'race' && s.description?.startsWith(words(from))
     ? { ...s, description: words(to) + s.description.slice(words(from).length) }
     : s;
+}
+
+/** `old`, the race of the goal `was`, as the race of `goal` on `date`; undefined when it says too little. */
+function raceFor(
+  old: WorkoutSuggestion,
+  was: RaceGoal,
+  goal: RaceGoal,
+  date: string,
+): WorkoutSuggestion | undefined {
+  const distanceM = resolveRaceDistanceM(goal);
+  const sameDistance = distanceM === resolveRaceDistanceM(was);
+  if (sameDistance && (goal.goalTimeSec === was.goalTimeSec || old.vdot === undefined)) {
+    return { ...renamed(old, was.name, goal.name), date };
+  }
+  if (old.vdot === undefined) return undefined;
+  return goalRaceSession({
+    distanceM,
+    goalTimeSec: goal.goalTimeSec,
+    vdot: old.vdot,
+    date,
+    name: goal.name,
+    marathon: sameDistance ? old.label === 'M' : goal.distance === 'marathon',
+  });
+}
+
+/** `plan` with its race as the race of `goal`, on the same day: a week the re-plan leaves as it is has it too. */
+function withGoal(plan: TrainingPlan, goal: RaceGoal): TrainingPlan {
+  const date = goalDateOf(plan);
+  return {
+    ...plan,
+    goal,
+    weeks: plan.weeks.map((week) => {
+      const at = week.days.find((d) => planDayDate(plan, week, d) === date);
+      const old = at?.sessions.find((s) => s.type === 'race');
+      const race = old && raceFor(old, plan.goal, goal, date as string);
+      if (!race) return week;
+      const days = week.days.map((d) => (d === at ? { ...d, sessions: [race] } : d));
+      return danielsWeekTotals({ ...week, days });
+    }),
+  };
 }
 
 /** Another name for the race: the training stays as it is. */
@@ -1038,10 +1084,10 @@ function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
       : rebuild(
           c,
           day === oldDate
-            ? { ...base, goal }
+            ? withGoal(base, goal)
             : {
                 ...regroup(base, { ...goal, date: day }, day, c.asOf),
-                ...(built !== null ? { raceBuiltFor: built } : {}),
+                ...laterBase(c.plan, day),
               },
           summary,
           notes,

@@ -106,7 +106,7 @@ class FeverDaysTest {
 
     @Test
     fun theMorningReportNamesWhatTheDayAllows() = onAHardDay { since, _, plan ->
-        val report = RoomMorningReportSource(today(), holder, clock).report()
+        val report = RoomMorningReportSource(today(), holder).report()
         val hard = plan.weeks.flatMap { it.days }.first { it.isHard() }.sessions.first(::isPlannedQuality).title
         assertEquals(since == LAST_REST, "rest day" in report.body, "$since: ${report.body}")
         assertEquals(since in EASY_DAYS, "Easy run" in report.body && hard !in report.body, "$since: ${report.body}")

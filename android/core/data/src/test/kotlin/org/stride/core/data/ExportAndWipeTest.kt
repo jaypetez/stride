@@ -59,6 +59,7 @@ import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.SyncNotification
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
 import org.stride.core.science.coach.IllnessKind
@@ -443,6 +444,7 @@ class ExportAndWipeTest {
         val checkIns = SavedCheckInStore(checkInDataStore(backgroundScope) { File(tmp.root, "checkin.preferences_pb") })
         checkIns.write(CARDIAC, demo = false)
         val health = FakeHealthScheduling()
+        val news = SyncAnnouncerTest.Notifier()
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         RoomDataEraser(
@@ -464,9 +466,11 @@ class ExportAndWipeTest {
             ),
             env.lock,
             dispatcher,
-            checkIns = checkIns
+            checkIns = checkIns,
+            news = news
         ).clearSyncedData()
 
+        assertEquals(listOf(SyncNotification.RUN_SYNCED), news.cancelled, "its run is gone")
         assertEquals(0, env.db.activityDao().count())
         // RVP: the athlete's own strength preferences and log are not synced data.
         assertEquals(strength, env.db.strengthDao().preferences())

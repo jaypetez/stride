@@ -629,8 +629,13 @@ private class PlanEditor(
             DateKeys.daysBetween(day, built) <= RACE_CORRECTION_MAX_DAYS && DateKeys.daysBetween(asOf, day) < minDays
         fun attempt(day: String) = when {
             isCorrection(day) -> correctRaceDate(goal.copy(date = day), day, lost, summary, notes)
-            day == goalDate -> rebuild(base.copy(goal = goal), summary, notes)
-            else -> rebuild(regroup(base, goal.copy(date = day), day, asOf).copy(raceBuiltFor = built), summary, notes)
+
+            day == goalDate -> rebuild(withGoal(base, goal), summary, notes)
+
+            else -> {
+                val moved = regroup(base, goal.copy(date = day), day, asOf)
+                rebuild(moved.copy(raceBuiltFor = laterBase(plan, day)), summary, notes)
+            }
         }
         val earlier = goalDate != null && date < goalDate
         val tooClose = earlier && DateKeys.daysBetween(asOf, date) < minDays && !isCorrection(date)
@@ -703,14 +708,7 @@ private class PlanEditor(
         }
         val old = goalDate?.let { days[it] }?.day?.sessions?.find { it.type == WorkoutType.RACE }
             ?: return refused(summary, NO_SAFE_PLAN)
-        val vdot = old.vdot
-        val race = if (vdot == null || goal.goalTimeSec == plan.goal.goalTimeSec) {
-            renamed(old, plan.goal.name, goal.name).copy(date = date)
-        } else {
-            goalRaceSession(
-                GoalRaceOptions(resolveRaceDistanceM(goal), goal.goalTimeSec, vdot, date, goal.name, old.label == IntensityLabel.M)
-            )
-        }
+        val race = raceFor(old, plan.goal, goal, date) ?: return refused(summary, NO_SAFE_PLAN)
         val moved = regroup(plan, goal, date, asOf, everyDay = true)
         val rest = makeSession(WorkoutType.REST, 0.0, thresholdFromSession(old))
         val off = lost.map { DateKeys.toDateKey(it.date) }.associateWith { Edit(listOf(rest.copy(date = it)), "The race is off.") }
@@ -905,6 +903,39 @@ private fun raceOff(day: PlanDay, date: String) = Edit(
     "The race is off."
 )
 
+/** [old], the race of the goal [was], as the race of [goal] on [date]; null when it says too little. Mirrors plan-edit.ts#raceFor. */
+private fun raceFor(old: WorkoutSuggestion, was: RaceGoal, goal: RaceGoal, date: String): WorkoutSuggestion? {
+    val distanceM = resolveRaceDistanceM(goal)
+    val sameDistance = distanceM == resolveRaceDistanceM(was)
+    val vdot = old.vdot
+    return when {
+        sameDistance && (goal.goalTimeSec == was.goalTimeSec || vdot == null) -> renamed(old, was.name, goal.name).copy(date = date)
+
+        vdot == null -> null
+
+        else -> {
+            val marathon = if (sameDistance) old.label == IntensityLabel.M else goal.distance == RaceDistance.MARATHON
+            goalRaceSession(GoalRaceOptions(distanceM, goal.goalTimeSec, vdot, date, goal.name, marathon))
+        }
+    }
+}
+
+/**
+ * [plan] with its race as the race of [goal], on the same day: a week the re-plan leaves as it is has it too.
+ * Mirrors plan-edit.ts#withGoal.
+ */
+private fun withGoal(plan: TrainingPlan, goal: RaceGoal): TrainingPlan {
+    val date = goalDateOf(plan)
+    fun withRace(week: PlanWeek): PlanWeek {
+        val at = week.days.find { planDayDate(plan, week, it) == date }
+        val old = at?.sessions?.find { it.type == WorkoutType.RACE }
+        val race = if (old != null && date != null) raceFor(old, plan.goal, goal, date) else null
+        if (race == null) return week
+        return danielsWeekTotals(week.copy(days = week.days.map { if (it === at) it.copy(sessions = listOf(race)) else it }))
+    }
+    return plan.copy(goal = goal, weeks = plan.weeks.map(::withRace))
+}
+
 /** The race of a goal with another name: only the words change. Mirrors plan-edit.ts#renamed. */
 private fun renamed(s: WorkoutSuggestion, from: String?, to: String?): WorkoutSuggestion {
     fun words(name: String?) = "Race day: ${name ?: "goal race"}."
@@ -916,7 +947,14 @@ private fun renamed(s: WorkoutSuggestion, from: String?, to: String?): WorkoutSu
     }
 }
 
-/** The race day the training was built for: before any correction, as [goalDateOf]. */
+/**
+ * A corrected plan whose race moves to [day] stays corrected, and a day past the one it counts from is counted from next.
+ * Any other plan is rebuilt for [day], so there is nothing to keep. Mirrors plan-edit.ts#laterBase.
+ */
+private fun laterBase(plan: TrainingPlan, day: String): String? =
+    plan.raceBuiltFor?.takeIf { it.isNotEmpty() }?.let { maxOf(DateKeys.toDateKey(it), day) }
+
+/** The race day corrections are counted from: the one before any correction, as [goalDateOf]. */
 private fun builtFor(plan: TrainingPlan): String? =
     goalDateOf(plan)?.let { date -> plan.raceBuiltFor?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey) ?: date }
 
@@ -1061,7 +1099,7 @@ internal fun writeHolds(plan: TrainingPlan, holds: List<PlanHold>, asOf: String,
  * new race is not a whole number of weeks away the days fall into weeks that start on another weekday. Weeks past
  * the old plan are empty until the re-plan fills them, and the old race day is no longer a race. [everyDay] keeps
  * every day of the plan, the first ones of a plan that has not begun too, and each week keeps its phase: the last ones
- * stay the taper.
+ * stay the taper. The race itself is on the new day, for a week the re-plan leaves as it is.
  * Mirrors plan-edit.ts#regroup.
  */
 private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: String, everyDay: Boolean = false): TrainingPlan {
@@ -1078,7 +1116,10 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
     val threshold = plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }
         .firstOrNull(::isAdaptableRun)
         ?.let(::thresholdFromSession) ?: REGROUP_REST_THRESHOLD_MPS
-    fun kept(date: String) = days[date]?.takeIf { date < asOf || date != oldRace }?.day
+    val race = oldRace?.let { days[it] }?.day?.sessions?.find { it.type == WorkoutType.RACE }
+        ?.let { raceFor(it, plan.goal, goal, raceDate) }
+    fun kept(date: String) = days[date]?.takeIf { (date < asOf || date != oldRace) && (date != raceDate || race == null) }?.day
+    fun fill(date: String) = race?.takeIf { date == raceDate } ?: makeSession(WorkoutType.REST, 0.0, threshold, date = date)
     val lastKnown = plan.weeks.maxBy { it.weekNumber }
     val weeks = (0 until count).map { w ->
         val dates = (0 until 7).map { DateKeys.addDays(start, w * 7 + it) }
@@ -1095,7 +1136,7 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
                     weekNumber = w + 1,
                     days = dates.mapIndexed { i, date ->
                         kept(date)?.copy(day = i + 1)
-                            ?: PlanDay(i + 1, date, listOf(makeSession(WorkoutType.REST, 0.0, threshold, date = date)))
+                            ?: PlanDay(i + 1, date, listOf(fill(date)))
                     }
                 )
             )

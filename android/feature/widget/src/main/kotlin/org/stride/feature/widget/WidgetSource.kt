@@ -35,13 +35,14 @@ class RoomWidgetSource @Inject constructor(
     override suspend fun snapshot(): WidgetSnapshot? = withContext(dispatcher) {
         if (!awaitDatabase()) return@withContext null
         val settings = prefs.current()
-        val date = clock.today().toString()
         if (!settings.onboardingComplete && !settings.demoMode) {
-            return@withContext WidgetSnapshot(date, setUp = false, dynamicColor = settings.dynamicColor)
+            return@withContext WidgetSnapshot(clock.today().toString(), setUp = false, dynamicColor = settings.dynamicColor)
         }
 
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
         val now = today.current()
+        // The answer's own day: midnight may have passed since.
+        val date = now.data.today
         val data = now.shownData
         val plan = now.plan
         WidgetSnapshot(

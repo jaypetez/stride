@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -14,9 +15,13 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -327,6 +332,16 @@ class OkHttpGarminClientTest {
         assertIs<StrideResult.Ok<ByteArray>>(result)
         assertContentEquals(fit, result.value)
         assertEquals("application/x-zip-compressed", requests.last().headers["Accept"])
+    }
+
+    /** The headers are here and the body never ends: giving up must not wait for the socket. On real time. */
+    @Test
+    fun aDownloadThatHangsInItsBodyCanBeGivenUp() = runBlocking {
+        route("files/activity", MockResponse.Builder().code(200).body("zip").bodyDelay(20, TimeUnit.SECONDS).build())
+        val c = client(dispatcher = Dispatchers.IO)
+        val started = System.nanoTime()
+        assertNull(withTimeoutOrNull(1_000) { c.fitFile(1) })
+        assertTrue(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(10))
     }
 
     /** AUD-026: a Retry-After far beyond the cap returns RateLimited at once instead of sleeping for an hour. */

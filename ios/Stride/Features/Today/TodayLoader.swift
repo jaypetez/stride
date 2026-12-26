@@ -96,6 +96,7 @@ struct TodayLoader: Sendable {
             let progress = try store.planProgress(planId: saved.planId)
             inputs.progress = progress.entries
             inputs.progressOverrides = progress.overrides
+            inputs.planState = saved.stateJson
             inputs.checkIn = checkIns?.symptom(planId: saved.planId, date: clock.today)
         }
         let session = try engine.todaySession(inputs, plan: plan)

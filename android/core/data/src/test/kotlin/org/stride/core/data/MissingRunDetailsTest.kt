@@ -7,12 +7,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -21,6 +24,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.sync.DetailsRetry
 import org.stride.core.data.sync.FitRetry
 import org.stride.core.data.sync.GarminSyncer
@@ -164,6 +169,100 @@ class MissingRunDetailsTest {
         assertTrue(env.db.activityDao().get(good)!!.hasStreams)
         assertEquals(listOf(good) + runs.take(3).map { it.id }, client.fitRequests.toList(), "each asked for once, the slow ones last")
         assertEquals(emptyMap(), env.prefs.syncMemory.fitFailures.first())
+    }
+
+    /**
+     * Downloads that hang: the plan and the end of the sync still come well inside a worker's 10 minutes. On virtual time,
+     * counted in the client only, and with everything on the test thread, so that it moves only while a download hangs.
+     */
+    @Test
+    fun downloadsThatHangHoldUpNeitherThePlanNorTheEndOfTheSync() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val env = TestEnv(this, io, tmp.root)
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8)))
+        val runs = history.take(6)
+        val good = runs[1].id
+        var hungMs = 0L
+        val client = FakeGarminClient(runs, wellness).apply {
+            fitFiles = mapOf(good to garminFit("easy-run-30min.fit"))
+            onFitFile = {
+                val started = testScheduler.currentTime
+                try {
+                    if (it != good) awaitCancellation()
+                } finally {
+                    hungMs += testScheduler.currentTime - started
+                }
+            }
+        }
+        suspend fun sync() {
+            hungMs = 0
+            assertIs<SyncOutcome.Success>(env.syncer(client, io).apply { timeSource = testScheduler.timeSource }.sync())
+            assertTrue(hungMs < 6.minutes.inWholeMilliseconds, "hung for $hungMs ms")
+        }
+        sync()
+        assertEquals(GarminSyncer.MAX_DOWNLOAD.inWholeMilliseconds * GarminSyncer.MAX_OUTAGES, hungMs)
+        assertEquals(runs.take(4).map { it.id }, client.fitRequests.toList(), "three that hang are enough")
+        assertTrue(env.db.activityDao().get(good)!!.hasStreams)
+        assertNotNull(env.db.syncStateDao().get()?.lastSuccessEpochSec)
+        assertNotNull(env.progress.progress.first(), "the plan was matched")
+        assertNotNull(env.adaptation.state.first()?.today, "and adapted")
+
+        // Six syncs a minute apart ask for each at most three times; then a day passes.
+        repeat(6) {
+            env.clock.instant = env.clock.instant.plusSeconds(60)
+            sync()
+        }
+        assertTrue(runs.filter { it.id != good }.all { r -> client.fitRequests.count { it == r.id } <= FitRetry.QUICK_RETRIES + 1 })
+        client.fitRequests.clear()
+        sync()
+        assertEquals(emptyList(), client.fitRequests.toList())
+        env.clock.instant = env.clock.instant.plusSeconds(86_400)
+        // Answered at last: stored and computed with, like any other.
+        val late = runs[0].id
+        val before = env.db.metricsDao().activityMetricsFor(listOf(late)).single()
+        client.onFitFile = {}
+        client.fitFiles = runs.associate { it.id to garminFit("easy-run-30min.fit") }
+        sync()
+        assertTrue(env.db.activityDao().get(late)!!.hasStreams)
+        assertTrue(env.db.metricsDao().activityMetricsFor(listOf(late)).single() != before)
+        assertEquals(emptyMap(), env.prefs.syncMemory.fitUnanswered.first())
+    }
+
+    /** The [n] newest runs of a first import, two a day. */
+    private fun longQueue(n: Int): List<Activity> = (0 until n).map {
+        history.first().copy(id = 5000L - it, startEpochSec = history.first().startEpochSec - it * 43_200L)
+    }
+
+    @Test
+    fun aSignalThatDropsNowAndThenDoesNotStopALongImport() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val runs = longQueue(24)
+        val dropped = listOf(4, 11, 19).map { runs[it - 1].id }
+        val client = FakeGarminClient(runs, wellness).apply {
+            fitErrors = dropped.associateWith { GarminError.Network("reset") }
+            fitFiles = runs.associate { it.id to garminFit("easy-run-30min.fit") }
+        }
+        assertIs<SyncOutcome.Success>(env.syncer(client).sync())
+        assertEquals(runs.map { it.id }, client.fitRequests.toList())
+        assertEquals(dropped.toSet(), env.prefs.syncMemory.fitUnanswered.first().keys)
+        assertTrue(runs.filter { it.id !in dropped }.all { env.db.activityDao().get(it.id)!!.hasStreams })
+    }
+
+    /** Drops that each take a minute of retries, never two in a row: their time together ends the downloads. */
+    @Test
+    fun slowDropsStopTheDownloadsBeforeFiveMinutesAreLost() = runTest {
+        val io = StandardTestDispatcher(testScheduler)
+        val env = TestEnv(this, io, tmp.root)
+        val runs = longQueue(24)
+        val slow = runs.filterIndexed { i, _ -> i % 2 == 0 }.map { it.id }
+        val client = FakeGarminClient(runs, wellness).apply {
+            fitErrors = slow.associateWith { GarminError.Network("timeout") }
+            fitFiles = runs.associate { it.id to garminFit("easy-run-30min.fit") }
+            onFitFile = { if (it in slow) delay(1.minutes) }
+        }
+        assertIs<SyncOutcome.Success>(env.syncer(client, io).apply { timeSource = testScheduler.timeSource }.sync())
+        assertEquals(slow.take(4), client.fitRequests.filter { it in slow }, "a fifth could pass five minutes")
+        assertNotNull(env.db.syncStateDao().get()?.lastSuccessEpochSec)
     }
 
     @Test

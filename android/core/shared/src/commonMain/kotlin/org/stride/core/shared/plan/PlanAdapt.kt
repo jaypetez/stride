@@ -261,18 +261,11 @@ object PlanAdapt {
         )
     }
 
-    /** The breaks behind [keys]; other keys are left out. */
-    private fun breaks(keys: List<String>): List<TrainingGap> = keys.mapNotNull(::gapOfKey)
-
-    /** The breaks saved in the plan: settled, and not undone. */
-    private fun savedBreaks(log: AdaptationLog?): List<TrainingGap> =
-        breaks(log?.applied.orEmpty() - log?.dismissed.orEmpty().toSet())
-
     /**
      * The days still ahead that the breaks saved in the plan made easier: another break gives them no more running. When
      * [gap] is one of them grown longer, that is its whole return, not only the easy days.
      */
-    private fun returnDays(log: AdaptationLog, gap: TrainingGap, today: String): List<HeldDays> = savedBreaks(log).mapNotNull {
+    private fun returnDays(log: AdaptationLog, gap: TrainingGap, today: String): List<HeldDays> = log.savedBreaks().mapNotNull {
         val last = it.lastDay
         if (last != null && breaksOverlap(it, gap)) {
             HeldDays(DateKeys.addDays(last, 1), DateKeys.addDays(last, gapReturnDays(it.days)))
@@ -355,7 +348,6 @@ object PlanAdapt {
         hold: CheckInHold? = null
     ): TodayAdaptation {
         val log = stored.log
-        val settled = breaks(log?.applied.orEmpty() + log?.dismissed.orEmpty())
         return adaptPlanForToday(
             TodayAdaptationInput(
                 plan = stored.plan,
@@ -371,8 +363,8 @@ object PlanAdapt {
                 readiness = inputs.readiness,
                 resolved = inputs.resolved,
                 flags = readinessFlags(inputs.wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
-                settledGaps = settled,
-                savedGaps = savedBreaks(log),
+                settledGaps = log.settledBreaks(),
+                savedGaps = log.savedBreaks(),
                 sickSince = hold?.since,
                 symptomFreeSince = hold?.answeredOn
             )
@@ -487,7 +479,7 @@ object PlanAdapt {
     ) {
         val key = gapKey(gap)
         when {
-            breakSettled(breaks(d.log.applied + d.log.dismissed), gap) -> Unit
+            breakSettled(d.log.settledBreaks(), gap) -> Unit
 
             d.applied != null || d.log.lastAppliedOn == today ->
                 d.pending +=
@@ -543,7 +535,7 @@ object PlanAdapt {
             GapOptions(
                 base = DisruptionOptions(today, inputs.runs, inputs.profile.experienceLevel),
                 profile = inputs.profile,
-                currentVdot = gapCurrentVdot(cp, inputs.resolved, savedBreaks(stored.log), gap),
+                currentVdot = gapCurrentVdot(cp, inputs.resolved, stored.log.savedBreaks(), gap),
                 held = held
             )
         )

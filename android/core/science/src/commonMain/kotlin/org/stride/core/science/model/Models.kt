@@ -362,8 +362,9 @@ data class TrainingPlan(
     /** Days off and easy days a re-plan must keep. Null = none. */
     val holds: List<PlanHold>? = null,
     /**
-     * The race day (YYYY-MM-DD) the training was built for, while the date in [goal] is a correction of it. Internal:
-     * never shown. A re-plan with room for a new taper drops it. Null = the goal's date.
+     * Set once the race was brought forward with no time for a new taper: the race day (YYYY-MM-DD) later corrections
+     * are counted from. While it is set the training only gets easier. Internal: never shown. A re-plan with room for a
+     * new taper drops it. Null = the goal's date.
      */
     val raceBuiltFor: String? = null
 )

@@ -4,6 +4,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
@@ -174,6 +175,29 @@ fun gapOfKey(key: String): TrainingGap? {
 }
 
 private const val GAP_KEY_PREFIX = "gap:"
+
+/** The breaks behind [keys]; other keys are left out. */
+internal fun breaksOf(keys: List<String>): List<TrainingGap> = keys.mapNotNull(::gapOfKey)
+
+/** The breaks never applied again: adapted, found to need no change, or undone (`TodayAdaptationInput.settledGaps`). */
+internal fun AdaptationLog?.settledBreaks(): List<TrainingGap> = breaksOf(this?.applied.orEmpty() + this?.dismissed.orEmpty())
+
+/** The breaks saved in the plan: settled, and not undone (`TodayAdaptationInput.savedGaps`). */
+internal fun AdaptationLog?.savedBreaks(): List<TrainingGap> =
+    breaksOf(this?.applied.orEmpty() - this?.dismissed.orEmpty().toSet())
+
+private val stateJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * The log in a stored [AdaptState]'s JSON, for reading only (Today); null without one, and when it cannot be read, for
+ * example after a newer build wrote it: Today then only eases further. Never save a log from here, that would lose the
+ * stored one: what writes the log decodes the state itself and fails.
+ */
+internal fun adaptationLogOrNull(state: String?): AdaptationLog? = try {
+    state?.takeIf { it.isNotBlank() }?.let { stateJson.decodeFromString(AdaptState.serializer(), it).adaptation }
+} catch (_: IllegalArgumentException) { // SerializationException is one
+    null
+}
 
 /** An edit or a pain check-in of the athlete; with [REBUILT_KEY_SUFFIX] one that rebuilt the plan. */
 internal const val EDIT_KEY_PREFIX = "edit:"

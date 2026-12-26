@@ -132,7 +132,9 @@ data class PlanAdaptationState(
     /** [lastChange] while it is worth showing first (`isNews`); null once it is history. */
     val news: AppliedAdaptation? = lastChange,
     /** The changes that are not [news] any more, newest first. */
-    val history: List<AppliedAdaptation> = emptyList()
+    val history: List<AppliedAdaptation> = emptyList(),
+    /** The saved plan all this is about, for whoever reads it beside the plan itself: one of the two can be a moment behind. */
+    val plan: TrainingPlan? = null
 )
 
 /**
@@ -209,7 +211,8 @@ class PlanAdaptation @Inject constructor(
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
                 movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
                 news = news,
-                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty()
+                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty(),
+                plan = s.plan
             )
         }
     }

@@ -16,6 +16,9 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.metrics.MetricsRecomputer
+import org.stride.core.data.sync.NoSyncNews
+import org.stride.core.data.sync.SyncNewsNotifier
+import org.stride.core.data.sync.withdrawForDemo
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
@@ -48,7 +51,8 @@ class DemoMode @Inject constructor(
     private val recomputer: MetricsRecomputer,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
     private val rows: Set<@JvmSuppressWildcards DemoRows> = emptySet(),
-    scenarios: Optional<DemoScenarios> = Optional.empty()
+    scenarios: Optional<DemoScenarios> = Optional.empty(),
+    private val news: SyncNewsNotifier = NoSyncNews
 ) : DemoController {
     private val scenarios: DemoScenarios? = scenarios.orElse(null)
 
@@ -85,6 +89,7 @@ class DemoMode @Inject constructor(
             holder.switchTo(true)
             load(holder.db)
             prefs.setDemoMode(true)
+            news.withdrawForDemo()
         }
     }
 
@@ -104,6 +109,7 @@ class DemoMode @Inject constructor(
             }
             select()
             load(holder.db)
+            news.withdrawForDemo()
         }
     }
 

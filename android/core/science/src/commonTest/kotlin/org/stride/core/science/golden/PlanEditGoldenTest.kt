@@ -9,13 +9,21 @@ import kotlinx.serialization.json.JsonObject
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.AthletePlanParams
+import org.stride.core.science.plan.D_START
+import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanEditOptions
 import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.acceptedFindings
+import org.stride.core.science.plan.buildAthletePlan
+import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.disruptionDanielsPlan
 import org.stride.core.science.plan.disruptionHandPlan
 import org.stride.core.science.plan.disruptionLived
@@ -24,25 +32,32 @@ import org.stride.core.science.plan.guardCtx
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.painCheckIn
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.replan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotSource
 
 /** plan-edit.json: editing a plan, tune-up races and the pain check-in reproduce packages/core exactly. */
 class PlanEditGoldenTest {
-    private class Scene(val plan: TrainingPlan, val progress: PlanProgress, val opts: PlanEditOptions)
+    private data class Scene(val plan: TrainingPlan, val progress: PlanProgress, val opts: PlanEditOptions)
 
     /** scripts/science-golden.mts#planEditFile: the plan lived to asOf, with the `first` edits saved. */
     private fun scene(c: GoldenCase): Scene {
-        val asOf: String = c.arg("asOf")
-        var plan = if (c.arg<String>("kind") == "hand") {
+        val start = if (c.arg<String>("kind") == "hand") {
             disruptionHandPlan(listOf("RQEQERL", "RQEQERL", "RQEQERL", "REEEERX"))
         } else {
             disruptionDanielsPlan()
         }
+        val s = scene(start, c.arg("asOf"), c.arg("first"))
+        return s.copy(opts = s.opts.copy(held = c.arg<List<HeldDays>?>("held").orEmpty()))
+    }
+
+    /** [start] lived to [asOf], with the [first] edits already saved. */
+    private fun scene(start: TrainingPlan, asOf: String, first: List<PlanEditRequest>): Scene {
+        var plan = start
         val lived = disruptionLived(plan, 50.0, asOf, 0)
         val opts = PlanEditOptions(asOf, AthleteProfile(), lived.runs, GivenVdot(50.0, VdotSource.RACE))
-        for (q in c.arg<List<PlanEditRequest>>("first")) plan = assertNotNull(editPlan(plan, lived.progress, q, opts).plan)
-        return Scene(plan, lived.progress, opts.copy(held = c.arg<List<HeldDays>?>("held").orEmpty()))
+        for (q in first) plan = assertNotNull(editPlan(plan, lived.progress, q, opts).plan)
+        return Scene(plan, lived.progress, opts)
     }
 
     private fun planView(p: TrainingPlan?): JsonElement = if (p == null) {
@@ -81,6 +96,43 @@ class PlanEditGoldenTest {
         )
     }
 
+    private val replanNow: (GoldenCase) -> JsonElement = { c ->
+        val asOf: String = c.arg("asOf")
+        val s = scene(disruptionDanielsPlan(), asOf, c.arg("first"))
+        val opts = ReplanOptions(asOf, AthleteProfile(), s.opts.runs, currentVdot = s.opts.currentVdot)
+        planView(replan(s.plan, s.progress, opts).plan)
+    }
+
+    /** Edits and re-plans (a null step) on a plan of another distance. */
+    private val replay: (GoldenCase) -> JsonElement = { c ->
+        val asOf: String = c.arg("asOf")
+        val km: Double = c.arg("km")
+        val vdot = GivenVdot(c.arg("vdot"), VdotSource.RACE)
+        val distance: RaceDistance = c.arg("distance")
+        val start = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
+        var plan = buildAthletePlan(
+            danielsPlanInputs(
+                DanielsPlanInputsParams(AthleteProfile(), start, asOf = DateKeys.addDays(D_START, -1), currentVdot = vdot)
+            ),
+            AthletePlanParams(
+                goal = RaceGoal(distance, name = c.arg("distance"), date = DateKeys.addDays(D_START, 83)),
+                startDate = D_START,
+                weeks = 12,
+                asOf = D_START,
+                planId = "p"
+            )
+        ).result.plan
+        val lived = disruptionLived(plan, km, asOf, 0)
+        for (q in c.arg<List<PlanEditRequest?>>("steps")) {
+            plan = if (q == null) {
+                replan(plan, lived.progress, ReplanOptions(asOf, AthleteProfile(), lived.runs, currentVdot = vdot)).plan
+            } else {
+                assertNotNull(editPlan(plan, lived.progress, q, PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot)).plan)
+            }
+        }
+        planView(plan)
+    }
+
     /** Every repair next to a race: the race stays as it is. */
     private val repair: (GoldenCase) -> JsonElement = { c ->
         val r = repairPlan(c.arg("plan"), c.arg("ctx"))
@@ -90,7 +142,10 @@ class PlanEditGoldenTest {
     /** Moving a tune-up race in one step, a new race date that is too close or a correction, and repairs around races. */
     @Test
     fun planEditRacesGolden() {
-        runGoldenFile("plan-edit-races.json", mapOf("editPlan" to edit, "repairPlan" to repair))
+        runGoldenFile(
+            "plan-edit-races.json",
+            mapOf("editPlan" to edit, "repairPlan" to repair, "replanNow" to replanNow, "replay" to replay)
+        )
     }
 
     @Test

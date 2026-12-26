@@ -43,7 +43,7 @@ class SyncAnnouncerTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private class Notifier : SyncNewsNotifier {
+    internal class Notifier : SyncNewsNotifier {
         var allowed = true
         var open = false
         val posted = mutableListOf<SyncNews>()
@@ -53,7 +53,10 @@ class SyncAnnouncerTest {
 
         override fun isAppOpen() = open
 
+        var onNotify: () -> Unit = {}
+
         override fun notify(news: SyncNews) {
+            onNotify()
             posted += news
         }
 
@@ -106,6 +109,17 @@ class SyncAnnouncerTest {
         env.db.activityDao().upsert(listOf(stored.copy(id = 999_999, startEpochSec = stored.startEpochSec + 20)))
         news.announce(matched = true)
         assertEquals(1, notifier.posted.size, "the same run from the other source")
+    }
+
+    /** The demo withdrew the news just before this was posted. */
+    @Test
+    fun newsPostedWhileADemoStartsIsTakenAway() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        env.ranTheFirstSession()
+        notifier.onNotify = { env.holder.switchTo(true) }
+        env.announcer().announce(matched = true)
+        assertEquals(1, notifier.posted.size)
+        assertEquals(listOf(SyncNotification.RUN_SYNCED, SyncNotification.PLAN_CHANGED), notifier.cancelled)
     }
 
     @Test

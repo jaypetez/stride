@@ -70,6 +70,26 @@ interface SyncNewsNotifier {
     fun cancel(kind: SyncNotification)
 }
 
+/** Posts nothing: for a test that has no notifications. */
+object NoSyncNews : SyncNewsNotifier {
+    override fun canNotify() = false
+
+    override fun isAppOpen() = false
+
+    override fun notify(news: SyncNews) = Unit
+
+    override fun cancel(kind: SyncNotification) = Unit
+}
+
+/**
+ * A demo is on: takes away what was told about the real runs and the real plan, whose links and "Undo" would now meet
+ * the demo's. The plan's own banner still offers the undo after the demo.
+ */
+internal fun SyncNewsNotifier.withdrawForDemo() {
+    cancel(SyncNotification.RUN_SYNCED)
+    cancel(SyncNotification.PLAN_CHANGED)
+}
+
 /** Tells what a background sync found; [SyncAnnouncer] implements it. */
 fun interface SyncAnnouncing {
     /** [matched]: the sync finished, so new runs are matched to the plan. */
@@ -100,7 +120,11 @@ class SyncAnnouncer @Inject constructor(
         mutex.withLock {
             try {
                 val settings = prefs.currentOrNull()
-                if (settings != null && !settings.demoMode && !holder.isDemo) announce(settings, matched)
+                if (settings != null && !settings.demoMode && !holder.isDemo) {
+                    announce(settings, matched)
+                    // A demo that started meanwhile may have withdrawn the news before it was posted.
+                    if (holder.isDemo) notifier.withdrawForDemo()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {

@@ -10,6 +10,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VdotSource
@@ -229,10 +230,7 @@ class PlanEditPropertyTest {
             "goal time" to { it.edit(PlanEditRequest.Goal(goalTimeSec = 2700.0)).plan },
             "running days" to { it.edit(PlanEditRequest.Days(runDaysPerWeek = 4)).plan },
             "a day later" to { it.edit(PlanEditRequest.Goal(date = DateKeys.addDays(race, -2))).plan },
-            "re-plan" to { s ->
-                val opts = ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
-                replan(s.plan, s.lived.progress, opts).plan
-            }
+            "re-plan" to ::replanned
         )
         for (left in 6 until newRaceMinDays(10_000.0)) {
             val asOf = DateKeys.addDays(race, -left)
@@ -253,6 +251,61 @@ class PlanEditPropertyTest {
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * A race moved later is counted from its new day, and from the first correction on every date change and re-plan only
+     * eases: no walk gets past the limit, and no day gets more running or a hard session.
+     */
+    @Test
+    fun aWalkOfDateChangesNeitherPassesTheLimitNorAddsTraining() {
+        val race = plan.goal.date!!
+        val min = newRaceMinDays(10_000.0)
+        val walks = (4..6).flatMap { left ->
+            (1..4).flatMap { up -> listOf(-1, -3, 2).flatMap { a -> listOf(-2, 0, 3).map { b -> listOf(left, up, -1, a, b, 0) } } }
+        }
+        var eased = 0
+        for (walk in walks) {
+            val asOf = DateKeys.addDays(race, -walk.first())
+            var now = plan
+            var built = race
+            for (step in walk.drop(1)) {
+                val s = Scene(now, asOf)
+                val old = now.goal.date!!
+                val date = DateKeys.addDays(old, step)
+                val label = "$walk: $old by $step"
+                val next = if (step == 0) replanned(s) else s.edit(PlanEditRequest.Goal(date = date)).plan
+                val room = DateKeys.daysBetween(asOf, date) >= min
+                if (next == null) continue
+                if (now.raceBuiltFor != null && !room) {
+                    eased++
+                    assertNoMore(now, next, asOf, label)
+                } else if (room || step > 0) {
+                    built = date
+                }
+                assertTrue(DateKeys.daysBetween(date, built) <= RACE_CORRECTION_MAX_DAYS, label)
+                assertEquals(listOf(WorkoutType.RACE), dayMap(next).getValue(date).sessions.map { it.type }, label)
+                now = next
+            }
+        }
+        assertTrue(eased > 50, "$eased")
+    }
+
+    private fun replanned(s: Scene): TrainingPlan {
+        val opts = ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
+        return replan(s.plan, s.lived.progress, opts).plan
+    }
+
+    /** Until the race no day of [next] has more than in [before], and nothing hard is on the days after the old race. */
+    private fun assertNoMore(before: TrainingPlan, next: TrainingPlan, asOf: String, label: String) {
+        val old = dayMap(before)
+        fun metres(ss: List<WorkoutSuggestion>) = ss.sumOf { it.targetDistanceM ?: 0.0 }
+        for ((date, d) in dayMap(next).filterKeys { it >= asOf && it < next.goal.date!! }) {
+            val was = old[date]?.sessions.orEmpty().takeIf { date < before.goal.date!! }
+            val hard = was?.count(::isPlannedQuality) ?: 0
+            assertTrue(d.sessions.count(::isPlannedQuality) <= hard, "$label: $date is hard")
+            if (was != null) assertTrue(metres(d.sessions) <= metres(was), "$label: $date is longer")
         }
     }
 

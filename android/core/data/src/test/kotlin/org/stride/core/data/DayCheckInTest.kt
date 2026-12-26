@@ -56,7 +56,7 @@ class DayCheckInTest {
             env.checkIns
         )
         val today = env.today(adaptation)
-        val report = RoomMorningReportSource(today, env.holder, env.clock)
+        val report = RoomMorningReportSource(today, env.holder)
 
         suspend fun settled(): TodaySnapshot = today.observe().first { it.settled }
     }

@@ -6,6 +6,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.data.sync.FitRetry
 import org.stride.core.datastore.FitFailure
+import org.stride.core.datastore.FitUnanswered
 
 class FitRetryTest {
     private val now = 1_800_000_000L
@@ -24,8 +25,21 @@ class FitRetryTest {
     @Test
     fun filesThatGotNoAnswerGoBehindAllOthersTheLongestAgoFirst() {
         val failures = mapOf(3L to FitFailure(1, now - 30 * 86_400), 4L to FitFailure(1, now - 60))
-        val unanswered = mapOf(1L to now - 60, 2L to now - 120, 4L to now - 600)
+        val unanswered = mapOf(1L to FitUnanswered(1, now - 60), 2L to FitUnanswered(2, now - 120), 4L to FitUnanswered(1, now - 600))
         assertEquals(listOf(5L, 3L, 2L, 1L), FitRetry.queue(listOf(1, 2, 3, 4, 5), failures, now, unanswered))
+    }
+
+    @Test
+    fun aFileThatKeepsGettingNoAnswerIsAskedForOnceADay() {
+        for (times in 1..FitRetry.QUICK_RETRIES) {
+            assertTrue(FitRetry.isDue(FitUnanswered(times, now - 60), now), "a lost signal: the next sync")
+        }
+        val often = FitRetry.QUICK_RETRIES + 1
+        assertFalse(FitRetry.isDue(FitUnanswered(often, now - 20 * 3600 + 1), now))
+        assertTrue(FitRetry.isDue(FitUnanswered(often, now - 20 * 3600), now))
+        assertTrue(FitRetry.isDue(FitUnanswered(often, now - 86_400 + 600), now), "a daily sync ten minutes early")
+        assertTrue(FitRetry.isDue(FitUnanswered(often, now + 60), now), "the clock was moved back")
+        assertEquals(listOf(2L), FitRetry.queue(listOf(1, 2), emptyMap(), now, mapOf(1L to FitUnanswered(often, now - 60))))
     }
 
     @Test

@@ -312,6 +312,17 @@ class TodayAnswerTest {
         assertEquals(TodayAnswer(TodayAnswerKind.WAITING, day), answer(data(plan = null, hasPlan = true)))
     }
 
+    /** Past midnight the plan's view can be a moment behind: "nothing planned" was yesterday's, so it says nothing of today. */
+    @Test
+    fun aPlansViewOfAnotherDayWaits() {
+        val waiting = TodayAnswer(TodayAnswerKind.WAITING, day)
+        for (date in listOf("2026-12-23", "2026-12-25")) {
+            assertEquals(waiting, answer(data(planned(scheduled = false).copy(date = date))))
+            assertEquals(waiting, answer(data(planned(tempo).copy(date = date))))
+            assertEquals(TodayAnswerKind.HALTED, answer(data(planned(halted = true).copy(date = date))).kind, "a stop holds")
+        }
+    }
+
     @Test
     fun theOtherKinds() {
         assertEquals(TodayAnswerKind.RACE, answer(data(planned(workout(WorkoutType.RACE, "Race", 21_097.5, null)))).kind)
