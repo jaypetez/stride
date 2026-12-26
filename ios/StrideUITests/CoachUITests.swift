@@ -14,7 +14,7 @@ final class CoachUITests: XCTestCase {
         let base = [
             "-onboardingComplete", "YES",
             "-navigation", "<data></data>",
-            "-coachAIConsent", "NO",
+            "-coachConsentVersion", "0",
             "-demoMode", "NO",
         ]
         app.launchArguments = base + extra

@@ -662,7 +662,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const planOpts = { note, readiness: context.readiness ?? null, wellness };
       const planToday = demo
         ? demoPlanToday(asOfDate, planOpts)
-        : await loadPlanToday(store, asOfDate, planOpts);
+        : await loadPlanToday(store, asOfDate, planOpts, config);
       return c.json({
         planToday,
         context: {
@@ -1046,7 +1046,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const requestId = c.get('requestId');
       const result = demo
         ? demoReplanView(demoNow(), reason || undefined)
-        : await replanStoredPlan(store, localNowIso(), reason || undefined);
+        : await replanStoredPlan(store, localNowIso(), reason || undefined, config);
       if ('error' in result) {
         if (result.error === 'no_plan') return c.json({ error: 'No saved plan', requestId }, 404);
         if (result.error === 'guardrail-failed' || result.error === 'build-failed') {

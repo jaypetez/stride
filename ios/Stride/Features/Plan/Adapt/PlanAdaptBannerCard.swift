@@ -4,6 +4,9 @@ import SwiftUI
 /// What the plan-changes banner shows and does (Android `AdaptationBanner`'s state and `AdaptActions`).
 struct PlanAdaptBannerContent {
     let snapshot: PlanAdaptSnapshot
+    /// What the kept check-in means today.
+    var checkIn: CheckInState?
+    var holdActions = CheckInHoldActions()
     /// A re-plan or an undo is running.
     var replanning = false
     /// The outcome of the last re-plan, undo or mark, in words.
@@ -22,6 +25,17 @@ struct PlanAdaptBannerCard: View {
     private var banner: PlanAdaptBanner { content.snapshot.banner }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.step5) {
+            if let checkIn = content.checkIn, checkIn.phase != nil {
+                CheckInHoldCard(state: checkIn, actions: content.holdActions)
+            }
+            changes
+        }
+    }
+
+    private var stopped: Bool { content.checkIn?.stopped == true }
+
+    private var changes: some View {
         StrideCard(
             title: PlanAdaptText.bannerTitle,
             subtitle: banner.lastChange == nil && banner.pending.isEmpty ? PlanAdaptText.bannerNone : nil
@@ -46,13 +60,13 @@ struct PlanAdaptBannerCard: View {
 
     private var actions: some View {
         PlanFlow(spacing: Spacing.step3) {
-            if content.snapshot.canReplan {
+            if content.snapshot.canReplan && !stopped {
                 Button(PlanAdaptText.replanNow, action: content.onReplan)
                     .buttonStyle(.strideOutlined)
                     .disabled(content.replanning)
                     .accessibilityIdentifier(PlanID.replanNow)
             }
-            if content.snapshot.canUndo {
+            if content.snapshot.canUndo && !stopped {
                 Button(PlanAdaptText.undo, action: content.onUndo)
                     .buttonStyle(.strideText)
                     .disabled(content.replanning)

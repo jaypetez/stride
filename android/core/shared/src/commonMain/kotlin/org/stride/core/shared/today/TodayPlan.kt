@@ -25,6 +25,7 @@ import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.readinessFlags
+import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.pmc.buildAcwrSeries
@@ -53,7 +54,9 @@ internal class TodayPlanInputs(
     /** The resolved profile. */
     val profile: AthleteProfile,
     /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
-    val todayReadiness: Readiness?
+    val todayReadiness: Readiness?,
+    /** The kept check-in. */
+    val kept: KeptCheckIn = KeptCheckIn.of(request.checkIn, request.today)
 )
 
 /**
@@ -61,7 +64,31 @@ internal class TodayPlanInputs(
  * the request's check-in, mapped as feature:today's `planToday` maps it. The log in [TodayRequest.planState] says which
  * breaks the adaptation loop already settled, so a saved plan is not eased for them again.
  */
-internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan = planTodayView(adaptPlanForToday(todayAdaptationInput(inputs)))
+internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan {
+    val input = todayAdaptationInput(inputs)
+    val view = inputs.kept.over(adaptPlanForToday(input), input.progress)
+    val shown = planTodayView(view)
+    return if (inputs.kept.hold == null || view.halted) shown else shown.inHold(view, ranKeys(inputs.plan, input.progress))
+}
+
+/**
+ * This card on a day a check-in holds. The rules leave two things in the day that nobody should start: a session that was
+ * already run ([ran], from [ranKeys]), and the race, which stays in the plan. The first is said to be done; the second is
+ * taken out of today and named only as what was planned, without its minutes.
+ */
+private fun TodayPlan.inHold(view: TodayAdaptation, ran: Set<String>): TodayPlan {
+    val day = view.today.orEmpty().withIndex().filter { it.value.type != WorkoutType.REST }
+    val (done, open) = day.partition { sessionKey(view.date, it.index) in ran }
+    val left = day.filter { it in done || it.value.type != WorkoutType.RACE }
+    val here = copy(alreadyRun = done.isNotEmpty() && left.size == done.size)
+    if (open.none { it.value.type == WorkoutType.RACE }) return here
+    return here.copy(
+        sessions = left.map { it.value.title },
+        planned = (view.planned ?: view.today).orEmpty().filter { it.type != WorkoutType.REST }.map(::titleInHold),
+        todaySessions = left.map { it.value },
+        raceHeld = true
+    )
+}
 
 /** The adaptation input `PlanAdaptation.view` builds. */
 internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput {
@@ -101,12 +128,14 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
         ),
         dailyLoads = training,
         runningLoads = trainingDays(inputs.activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),
-        note = request.illnessNote,
+        note = inputs.kept.note,
         readiness = readinessByDate(wellness, today, todayReadiness(wellness, request.dailyLoads, today)),
         resolved = resolved,
         flags = readinessFlags(wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
         settledGaps = log.settledBreaks(),
-        savedGaps = log.savedBreaks()
+        savedGaps = log.savedBreaks(),
+        sickSince = inputs.kept.hold?.since,
+        symptomFreeSince = inputs.kept.hold?.answeredOn
     )
 }
 

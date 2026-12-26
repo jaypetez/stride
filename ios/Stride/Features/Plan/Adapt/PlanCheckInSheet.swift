@@ -9,17 +9,22 @@ struct PlanCheckInState: Equatable, Sendable {
     var selected: CheckInSymptom?
     /// Today's plan after the check-in; nil before one ran.
     var result: CheckInResult?
-    /// The check-in could not be worked out (no plan, or an error).
+    /// The check-in could not be worked out.
     var failed = false
+    /// What the kept answer means today.
+    var hold: CheckInState?
+    /// The answer could not be saved or changed, in words.
+    var message: String?
 }
 
 /// The illness check-in (Android `CheckInContent`): the neck-check questions as one group of choices, then what the
-/// check-in changed and why. A cardiac red flag replaces everything with the safety message and Close. Nothing here
-/// is saved.
+/// check-in changed and why, and the hold the answer puts on the plan. While a cardiac answer stops training only the
+/// safety message, the hold and Close are left.
 struct PlanCheckInSheet: View {
     let state: PlanCheckInState
     let onCheckIn: (CheckInSymptom) -> Void
     let onClose: () -> Void
+    var holdActions = CheckInHoldActions()
     @State private var choice: CheckInSymptom?
 
     var body: some View {
@@ -29,8 +34,14 @@ struct PlanCheckInSheet: View {
                     .font(StrideFont.display(TypeScale.xLarge))
                     .foregroundStyle(BrandColors.text.color)
                     .accessibilityAddTraits(.isHeader)
-                if let result = state.result, result.halted {
-                    PlanCheckInStop(result: result)
+                if let message = state.message {
+                    PlanBodyText(message, weight: .semiBold)
+                }
+                if stopped {
+                    if let result = state.result, result.halted {
+                        PlanCheckInStop(result: result)
+                    }
+                    holdCard
                 } else {
                     questions
                 }
@@ -47,7 +58,23 @@ struct PlanCheckInSheet: View {
         .onAppear { choice = state.selected }
     }
 
+    /// A milder answer changes nothing now; an answer that cannot be read is asked for again.
+    private var stopped: Bool {
+        guard let hold = state.hold else { return state.result?.halted == true }
+        return hold.stopped && !hold.unreadable
+    }
+
+    @ViewBuilder private var holdCard: some View {
+        if let hold = state.hold, hold.phase != nil {
+            CheckInHoldCard(state: hold, actions: holdActions)
+        }
+    }
+
     @ViewBuilder private var questions: some View {
+        if state.hold?.unreadable == true {
+            PlanBodyText(PlanAdaptText.unreadableEmergency, weight: .bold)
+            PlanBodyText(PlanAdaptText.holdUnreadable)
+        }
         PlanBodyText(PlanAdaptText.checkInIntro)
         VStack(alignment: .leading, spacing: Spacing.step2) {
             ForEach(CheckInSymptom.allCases, id: \.self) { symptom in
@@ -75,7 +102,17 @@ struct PlanCheckInSheet: View {
         } else if let result = state.result {
             PlanCheckInOutcome(result: result)
         }
-        PlanBodyText(PlanAdaptText.checkInNotSaved, muted: true)
+        if state.hold?.phase != nil, state.hold?.unreadable != true {
+            holdCard
+        } else {
+            PlanBodyText(PlanAdaptText.checkInSaved, muted: true)
+            if state.hold?.canDelete == true {
+                // Its hold is over, but the answer is still kept.
+                Button(PlanAdaptText.deleteAnswer, action: holdActions.onDelete)
+                    .buttonStyle(.strideText)
+                    .accessibilityIdentifier(PlanID.checkInDelete)
+            }
+        }
     }
 }
 

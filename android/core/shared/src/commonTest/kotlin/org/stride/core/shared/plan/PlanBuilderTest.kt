@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanProgress
@@ -122,6 +123,27 @@ class PlanBuilderTest {
     fun identityAndCreatedAtFollowAndroid() {
         assertEquals("plan-1796904000", PlanBuilder.planId(1_796_904_000))
         assertEquals("2026-12-10T12:00:00Z", PlanBuilder.createdAt(1_796_904_000))
+    }
+
+    @Test
+    fun aPlanIsMadeOnTheRunnersOwnDay() {
+        // 02:00 on 2 November in UTC.
+        val evening = 1_793_584_800L
+        val losAngeles = TimeZone.of("America/Los_Angeles")
+        assertEquals("2026-11-01T18:00:00-08:00", PlanBuilder.createdAt(evening, losAngeles))
+        assertEquals("2026-11-02T15:00:00+13:00", PlanBuilder.createdAt(evening, TimeZone.of("Pacific/Auckland")))
+        assertEquals("2026-11-02T02:00:00Z", PlanBuilder.createdAt(evening, TimeZone.of("Europe/London")))
+    }
+
+    @Test
+    fun aPlanStoredInUtcIsDatedOnlyEarlier() {
+        val request = PlanFixtures.requests.toMap().getValue("10K race with a goal time")
+        val plan = assertIs<PlanBuildOutcome.Built>(PlanBuilder.build(request, PlanFixtures.context())).plan
+        val evening = plan.copy(createdAt = "2026-11-02T02:00:00Z")
+        assertEquals("2026-11-01T18:00:00-08:00", evening.datedIn(TimeZone.of("America/Los_Angeles")).createdAt)
+        // 20:00 on 1 November in UTC is the 2nd in Auckland: dating it later could only take a result away.
+        val morning = plan.copy(createdAt = "2026-11-01T20:00:00Z")
+        assertEquals(morning, morning.datedIn(TimeZone.of("Pacific/Auckland")))
     }
 
     @Test

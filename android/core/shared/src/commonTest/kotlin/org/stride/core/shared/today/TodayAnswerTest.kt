@@ -137,6 +137,38 @@ class TodayAnswerTest {
         assertEquals(TodayAnswerKind.DONE, ran.kind, "a race already run stays run")
     }
 
+    /** A 10-minute warm-up can match a race in part: with a check-in on the day, the race is still not to be run. */
+    @Test
+    fun aRaceMatchedInPartIsNotARaceRun() {
+        val race = data(planned(workout(WorkoutType.RACE, "Race", 21_097.5, null)))
+        val part = progress(0 to PlanSessionStatus.PARTIAL)
+        val without = answer(race, part)
+        assertEquals(TodayAnswerKind.DONE, without.kind, "without a check-in nothing changes")
+        assertEquals(without, afterPain(without, PainSeverity.NONE))
+        val held = listOf(
+            answer(race.copy(illness = IllnessKind.SYSTEMIC), part),
+            todayAnswer(race, part, null, imperial = false, painHeld = true),
+            afterPain(without, PainSeverity.MILD),
+            afterPain(without, PainSeverity.SEVERE)
+        )
+        for (a in held) {
+            assertEquals(TodayAnswerKind.REST, a.kind)
+            assertTrue(a.noRacing)
+            assertNull(a.session)
+        }
+        // The same run over a 10 km race is 81% of it: finished, at an effort too low to match the race in full.
+        val short = data(planned(workout(WorkoutType.RACE, "Race", 10_000.0, null)))
+        val finished = listOf(
+            answer(short.copy(illness = IllnessKind.SYSTEMIC), part),
+            todayAnswer(short, part, null, imperial = false, painHeld = true),
+            afterPain(answer(short, part), PainSeverity.MILD),
+            afterPain(answer(short, part), PainSeverity.SEVERE)
+        )
+        for (a in finished) assertEquals(TodayAnswerKind.DONE, a.kind)
+        val easyCut = answer(data(planned(easy)).copy(illness = IllnessKind.ABOVE_NECK), part)
+        assertEquals(TodayAnswerKind.DONE, easyCut.kind, "an easy run cut short was run")
+    }
+
     /** An easy run shows the whole easy range that Paces shows, not only its slow end. */
     @Test
     fun anEasyRunShowsItsWholeRange() {

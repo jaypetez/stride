@@ -71,7 +71,9 @@
             "reasons": [
               "1 day without running (2026-12-09 to 2026-12-09): carry on with the plan. Missed volume is not made up."
             ],
-            "halted": false
+            "halted": false,
+            "alreadyRun": false,
+            "noRace": null
           },
           "lastRun": {
             "activityId": 9000000116,
@@ -192,7 +194,9 @@
             "reasons": [
               "1 day without running (2026-12-09 to 2026-12-09): carry on with the plan. Missed volume is not made up."
             ],
-            "halted": false
+            "halted": false,
+            "alreadyRun": false,
+            "noRace": null
           },
           "lastRun": {
             "activityId": 9000000116,

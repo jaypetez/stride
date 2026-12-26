@@ -136,13 +136,8 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["plan.watch"].firstMatch.exists)
     }
 
-    /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
-    /// Send is not tapped: the permission prompt and the scheduler are the system's.
     @MainActor
-    func testSendToAppleWatchShowsTheWeek() throws {
-        let app = launch()
-        showForm(in: app)
-        createPlan(in: app)
+    private func openWatchSheet(in app: XCUIApplication) {
         let menu = app.buttons["plan.export"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout))
         menu.tap()
@@ -153,19 +148,44 @@ final class PlanUITests: XCTestCase {
         }
         XCTAssertTrue(watch.waitForExistence(timeout: Self.timeout))
         watch.tap()
-        // The week's workouts with Send, or the message that the next seven days hold no run.
-        let send = app.buttons["watch.send"].firstMatch
-        let empty = element("watch.empty", in: app)
-        let deadline = Date().addingTimeInterval(Self.timeout)
-        while !send.exists && !empty.exists && Date() < deadline {
-            _ = send.waitForExistence(timeout: 1)
-        }
-        XCTAssertTrue(send.exists || empty.exists, "neither the week nor its empty message showed")
-        XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.exists)
-        settle()
-        try AuditRules.audit(app)
+        XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    private func closeWatchSheet(in app: XCUIApplication) {
         app.buttons["watch.close"].firstMatch.tap()
         XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
+    /// Send is not tapped: the permission prompt and the scheduler are the system's. A plan to build fitness starts
+    /// on the Monday after the pinned Thursday, so the next seven days always hold runs.
+    @MainActor
+    func testSendToAppleWatchShowsTheWeek() throws {
+        let app = launch()
+        showForm(in: app)
+        element("plan.kind", in: app).buttons["Build fitness"].firstMatch.tap()
+        createPlan(in: app)
+        openWatchSheet(in: app)
+        XCTAssertTrue(app.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("watch.empty", in: app).exists)
+        settle()
+        try AuditRules.audit(app)
+        closeWatchSheet(in: app)
+    }
+
+    /// The form's own race plan ends on a Thursday, so it starts eight days after the pinned day: the next seven
+    /// days hold no run, and the sheet says so and offers nothing to send. Its text is the plan's body text, whose
+    /// audit is the test above.
+    @MainActor
+    func testSendToAppleWatchSaysWhenTheWeekHoldsNoRun() {
+        let app = launch()
+        showForm(in: app)
+        createPlan(in: app)
+        openWatchSheet(in: app)
+        XCTAssertTrue(element("watch.empty", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(app.buttons["watch.send"].firstMatch.exists)
+        closeWatchSheet(in: app)
     }
 
     @MainActor
