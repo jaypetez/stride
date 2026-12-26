@@ -9,7 +9,7 @@ extension XCUIApplication {
     ///
     /// It taps once. A second tap would hide a selection that the app itself takes back, so a failure says which of
     /// the three things went wrong (#1149):
-    /// - "tap lost": the tab or row never became selected, so the tap did not reach the app;
+    /// - "never selected": no check saw it selected, so the tap was lost, or the app took it back at once;
     /// - "selection reset": it became selected, and later another one was;
     /// - "did not open": it stayed selected, and its screen never came.
     @MainActor
@@ -23,7 +23,7 @@ extension XCUIApplication {
         control.tap()
         guard Self.poll(for: Self.selectionTimeout, until: { control.isSelected }) else {
             let seconds = Int(Self.selectionTimeout)
-            let message = "tap lost: \(label) was not selected \(seconds) s after its tap, \(selectedDestination) is"
+            let message = "never selected: \(label) in the \(seconds) s after its tap, \(selectedDestination) is"
             XCTFail(message, file: file, line: line)
             return
         }

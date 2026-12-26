@@ -301,8 +301,8 @@ gets them, their tests need `apsd` back.
   If that read hits the timeout above, it is made once more, and the run gets a
   **Simulator stall** warning. No check has run at that point, so no result is lost.
   No other query is retried.
-- A tab or sidebar row is tapped once (`openDestination`). "tap lost" means the row
-  never became selected, "selection reset" that the app took the selection back
+- A tab or sidebar row is tapped once (`openDestination`). "never selected" means
+  that no check saw the row selected (the tap was lost, or taken back at once), "selection reset" that the app took the selection back
   (#1149).
 
 Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read
