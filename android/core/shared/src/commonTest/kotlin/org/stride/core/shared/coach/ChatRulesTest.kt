@@ -163,4 +163,17 @@ class ChatRulesTest {
             assertTrue(!Regex("(?i)\\b(ill|illness|fever|cold|symptoms?)\\b").containsMatchIn(limit.instruction), "never why")
         }
     }
+
+    /** A one-tap explanation gets the same limit, without the chat's tools and the hold stated above its answers. */
+    @Test
+    fun anExplanationIsToldTheLimit() {
+        val facts = CoachFacts(subject = CoachFacts.SUBJECT_TREND, distanceUnit = "km")
+        assertTrue("TRAINING LIMIT" !in coachUserPrompt(facts))
+        listOf(TrainingLimit.REST, TrainingLimit.EASY, TrainingLimit(90)).forEach { limit ->
+            val prompt = coachUserPrompt(facts, limit)
+            assertEquals(coachUserPrompt(facts) + "\n\n" + limit.explanationInstruction, prompt)
+            assertEquals(!limit.rests, "No run is longer than ${limit.maxMin} minutes" in prompt)
+            assertTrue(!Regex("(?i)\\b(ill|illness|fever|cold|symptoms?|tools|above)\\b").containsMatchIn(limit.explanationInstruction))
+        }
+    }
 }

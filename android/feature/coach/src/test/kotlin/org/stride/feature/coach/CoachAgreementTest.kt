@@ -507,6 +507,40 @@ class CoachAgreementTest {
         }
     }
 
+    /** #1173: the first easy day after a fever, over the real check-in: the prompt has the limit its answer is held to. */
+    @Test
+    fun anExplanationAfterAFeverIsToldItsLimit() = runTest(main.testDispatcher) {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.holder.switchTo(false)
+        fx.loadDemo()
+        fx.prefs.setDemoMode(false)
+        val app = App(fx)
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val start = fx.clock.instant
+        val days = generateSequence(1L) { it + 1 }.take(10).iterator()
+        while (fx.today.current(fresh = true).chatHold() != ChatHold.EASY) fx.clock.instant = start.plusSeconds(days.next() * 86_400)
+        val limit = assertNotNull(app.explain.limit())
+        assertTrue(limit.maxMin in 1..45, "$limit")
+
+        val secrets = SecretStore(InMemoryPreferences(), Cipher).also { it.saveAnthropicKey("sk-ant-1") }
+        fx.prefs.setCoachEnabled(true)
+        val prompts = mutableListOf<String>()
+        val llm = CoachLlm { _, _, user ->
+            prompts += user
+            CoachLlmResult.Ok("Run easy for ${limit.maxMin + 1} minutes today.")
+        }
+        val vm = CoachViewModel(fx.prefs, secrets, app.explain, llm, ChatStore(InMemoryPreferences(), InMemoryPreferences()))
+        try {
+            vm.setSubject(activityId = null)
+            vm.uiState.first { it.enabled && it.facts != null }
+            vm.onEvent(CoachEvent.Ask)
+            assertEquals(R.string.coach_error_over_easy, vm.uiState.first { it.error != null }.error?.res, "the check is still there")
+            assertTrue("No run is longer than ${limit.maxMin} minutes" in prompts.single(), prompts.single())
+        } finally {
+            vm.viewModelScope.coroutineContext.job.cancelAndJoin()
+        }
+    }
+
     /** What the model may call: every tool reads, and the one about the plan only returns a card. */
     @Test
     fun noToolCallChangesThePlan() = runTest(main.testDispatcher) {

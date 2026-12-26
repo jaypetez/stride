@@ -607,4 +607,31 @@ class CoachViewModelTest {
             assertEquals(R.string.coach_error_over_easy.takeIf { !kept }, vm.uiState.value.error?.res, "$minutes minutes")
         }
     }
+
+    /** #1173: Claude is told the limit its words are checked against; a check-in that cannot be read leaves no running. */
+    @Test
+    fun thePromptNamesTheLimitTheAnswerIsCheckedAgainst() = runTest(main.testDispatcher) {
+        val limits = listOf<Pair<TrainingLimit?, () -> TrainingLimit?>>(
+            null to { null },
+            TrainingLimit(48) to { TrainingLimit(48) },
+            TrainingLimit.REST to { TrainingLimit.REST },
+            TrainingLimit.REST to { error("no store") }
+        )
+        for ((named, read) in limits) {
+            val env = Env(CoachLlmResult.Ok("Your fitness is 52.4."))
+            env.secrets.saveAnthropicKey("k")
+            env.prefs.setCoachEnabled(true)
+            val vm = env.vm(object : Facts() {
+                override suspend fun limit() = read()
+            })
+            vm.setSubject(activityId = null)
+            val facts = vm.uiState.first { it.enabled && it.facts != null }.facts!!
+            vm.onEvent(CoachEvent.Ask)
+            vm.uiState.first { it.answer != null }
+            val prompt = env.llm.calls.single().third
+            assertEquals(coachUserPrompt(facts, named), prompt)
+            assertEquals(named != null, "TRAINING LIMIT" in prompt, "$named")
+            assertEquals(named?.maxMin == 48, "No run is longer than 48 minutes" in prompt, "$named")
+        }
+    }
 }

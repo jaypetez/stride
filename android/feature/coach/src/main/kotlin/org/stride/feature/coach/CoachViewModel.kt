@@ -276,7 +276,7 @@ class CoachViewModel @Inject constructor(
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }
                 return@launch
             }
-            val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts))
+            val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts, trainingLimit()))
             // A subject change cancels this ask; never show its reply under the new subject.
             ensureActive()
             when (result) {
@@ -299,19 +299,25 @@ class CoachViewModel @Inject constructor(
 
     /** What to say instead of [text] when it may go beyond what the check-in leaves; null when it surely does not. */
     private suspend fun overLimit(text: String, facts: CoachFacts): Int? {
-        val limit = try {
-            factsSource.limit()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            StrideLog.w(TAG, "the check-in could not be read", e)
-            TrainingLimit.REST
-        }
+        val limit = trainingLimit()
         return when {
             limit == null || keepsToLimit(text, limit, facts.plan?.paces) -> null
             limit.rests -> R.string.coach_error_over_rest
             else -> R.string.coach_error_over_easy
         }
+    }
+
+    /**
+     * What the check-in leaves of today, for the prompt and for the check on its answer. The check reads it again: the
+     * check-in may have changed since. One that cannot be read leaves nothing.
+     */
+    private suspend fun trainingLimit(): TrainingLimit? = try {
+        factsSource.limit()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        StrideLog.w(TAG, "the check-in could not be read", e)
+        TrainingLimit.REST
     }
 
     private class CoachChoices(val enabled: Boolean, val askReadiness: Boolean)
