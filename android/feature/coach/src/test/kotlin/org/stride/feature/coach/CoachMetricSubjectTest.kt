@@ -48,15 +48,15 @@ class CoachMetricSubjectTest {
         compose.setContent {
             StrideTheme {
                 CoachScreen(
-                    state = CoachUiState(loading = false, enabled = true, askReadiness = true, facts = facts),
+                    state = CoachUiState(loading = false, enabled = true, askNote = true, facts = facts),
                     onEvent = { events += it },
                     onBack = {}
                 )
             }
         }
-        compose.onNodeWithTag(COACH_READINESS_ACCEPT_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).performScrollTo().performClick()
         compose.onNodeWithText("Explain my fitness trend").performScrollTo().performClick()
-        assertEquals(listOf(CoachEvent.AcceptReadiness, CoachEvent.Ask), events)
+        assertEquals(listOf(CoachEvent.AcceptNote, CoachEvent.Ask), events)
     }
 
     /** Opened from "Explain" on a metric the old note did not name: the question is the way on, not "nothing to explain". */
@@ -68,7 +68,7 @@ class CoachMetricSubjectTest {
                     state = CoachUiState(
                         loading = false,
                         enabled = true,
-                        askReadiness = true,
+                        askNote = true,
                         metric = MetricId.HRV,
                         subject = CoachSubject.METRIC,
                         noData = true
@@ -78,7 +78,7 @@ class CoachMetricSubjectTest {
                 )
             }
         }
-        compose.onNodeWithTag(COACH_READINESS_ACCEPT_TAG).assertExists()
+        compose.onNodeWithTag(COACH_NOTE_ACCEPT_TAG).assertExists()
         compose.onNodeWithText("Nothing to explain yet").assertDoesNotExist()
     }
 

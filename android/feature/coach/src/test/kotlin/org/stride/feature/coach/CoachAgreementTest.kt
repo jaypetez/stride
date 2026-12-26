@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -40,6 +41,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
@@ -47,6 +49,7 @@ import org.stride.core.shared.coach.PendingPlanPreview
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
 import org.stride.core.shared.coach.SessionFacts
+import org.stride.core.shared.coach.chatUserTurn
 import org.stride.core.shared.coach.planVdot
 import org.stride.core.shared.coach.readinessFacts
 import org.stride.core.shared.metrics.MetricId
@@ -200,13 +203,31 @@ class CoachAgreementTest {
         check("below par with a raised resting heart rate")
     }
 
+    /** Whatever [sent] may hold is named before the runner agrees, in both notes; the limit without its reason. */
+    @Test
+    fun bothNotesNameEverythingThatIsSent() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val named =
+            listOf("fitness", "heart-rate zone", "plan", "resting heart rate", "HRV", "sleep", "readiness", "longest you may run today")
+        for ((note, noReason) in listOf(R.string.coach_caveat to "does not send why", R.string.chat_sent_text to "but not why")) {
+            val text = context.getString(note)
+            for (word in named + "should not run" + noReason) assertTrue(word in text, "$word: $text")
+        }
+        assertTrue("does not send why" in context.getString(R.string.coach_note_text), "asked again")
+        val never = context.getString(R.string.chat_never_sent_text)
+        for (word in listOf("energy", "soreness", "stress", "illness", "pain")) assertTrue(word in never, "$word: $never")
+    }
+
     private val healthWords = Regex("(?i)\\b(ill|illness|sick|fever|symptoms?|cold|chest|neck|clinician|pain|faint\\w*)\\b")
 
     /** Everything either path could send now. */
     private suspend fun App.sent(): String {
         val simple = CoachTool.entries.mapNotNull { chat.run(CoachToolCall.Simple(it))?.toJson() }
         val more = listOf(CoachToolCall.PlanWeek(null), CoachToolCall.RecentActivities(3)).mapNotNull { chat.run(it)?.toJson() }
-        return (simple + more + listOfNotNull(explain.trend()?.toJson(), explain.plan()?.toJson())).joinToString("\n")
+        val limit = explain.limit()
+        val prompts = listOfNotNull(explain.trend(), explain.plan()).map { coachUserPrompt(it, limit) }
+        val turn = chatUserTurn("How is my week?", fx.clock.today().toString(), AnswerStyle.NORMAL, emptyList(), limit)
+        return (simple + more + prompts + turn).joinToString("\n")
     }
 
     /** What both paths call today's sessions; null for a path that explains nothing now. */
@@ -280,6 +301,7 @@ class CoachAgreementTest {
             assertEquals(hold == ChatHold.NONE, app.explain.trend()?.readiness != null, case)
             val sent = app.sent()
             assertFalse(healthWords.containsMatchIn(sent), "$case: ${healthWords.find(sent)?.value}")
+            assertEquals(hold != ChatHold.NONE, "TRAINING LIMIT" in sent, "$case: the limit itself is sent")
         }
         val skip = PlanProposal(PlanProposalKind.SKIP_SESSION, "2026-11-17")
         for (planned in listOf(false, true)) {
@@ -521,7 +543,7 @@ class CoachAgreementTest {
         assertTrue(limit.maxMin in 1..45, "$limit")
 
         val secrets = SecretStore(InMemoryPreferences(), Cipher).also { it.saveAnthropicKey("sk-ant-1") }
-        fx.prefs.setCoachEnabled(true)
+        fx.prefs.acceptCoachNote()
         val prompts = mutableListOf<String>()
         val llm = CoachLlm { _, _, user ->
             prompts += user

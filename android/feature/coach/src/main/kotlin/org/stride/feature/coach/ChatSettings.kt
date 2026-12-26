@@ -67,7 +67,10 @@ internal fun ChatOptIn(state: ChatUiState, onEvent: (ChatEvent) -> Unit, onOpenE
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() }
         )
-        Text(stringResource(R.string.chat_optin_intro), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(if (state.askAgain) R.string.chat_optin_again else R.string.chat_optin_intro),
+            style = MaterialTheme.typography.bodyLarge
+        )
         StrideCard(title = stringResource(R.string.chat_garmin_title)) {
             Text(stringResource(R.string.chat_garmin_text), style = MaterialTheme.typography.bodyMedium)
         }

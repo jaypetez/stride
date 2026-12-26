@@ -65,6 +65,8 @@ class ChatScreenshotTest {
     @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
     fun optInFull() = chat("optin_full", ChatUiState(loading = false, setup = ChatSetup(accepted = true)))
 
+    @Test fun optInAgain() = chat("optin_again", ChatUiState(loading = false, hasKey = true, askAgain = true))
+
     @Test fun empty() = chat("empty", on)
 
     @Test fun demo() = chat("demo", on.copy(demo = true, enabled = false, turns = listOf(demoAnswer)))

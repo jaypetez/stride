@@ -64,12 +64,12 @@ data class UserSettings(
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
-    /** The runner agreed to a note that names readiness, so the explanations may send it. */
-    val coachMaySendReadiness: Boolean get() = coachEnabled && coachConsentVersion >= COACH_CONSENT_VERSION
+    /** The runner agreed to the note as it is now, so the explanations may send all it names: readiness and the day's limit too. */
+    val coachNoteAccepted: Boolean get() = coachEnabled && coachConsentVersion >= COACH_CONSENT_VERSION
 
     companion object {
-        /** Raise it when the note names something new that is sent. 2: today's readiness. */
-        const val COACH_CONSENT_VERSION = 2
+        /** Raise it when the note names something new that is sent. 2: today's readiness. 3: the day's training limit. */
+        const val COACH_CONSENT_VERSION = 3
 
         const val DEFAULT_SYNC_WINDOW_DAYS = 180
 

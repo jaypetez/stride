@@ -1,6 +1,8 @@
 package org.stride.feature.coach
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -94,6 +96,29 @@ class ChatViewModelTest {
         assertFalse(env.store.stored.first().consent)
         assertEquals("k", env.secrets.anthropicKey())
         assertTrue(env.prefs.current().coachEnabled)
+    }
+
+    /** Turned on with the text from before the day's limit was named: off, and asked again first, until that is accepted. */
+    @Test
+    fun aChatTurnedOnWithTheOldTextIsAskedAgainAndSendsNothing() = runTest(main.testDispatcher) {
+        val file = InMemoryPreferences()
+        file.edit { it[booleanPreferencesKey("chat_consent")] = true }
+        val env = ChatEnv(FakeChatLlm(says("Your fitness is 52.4.")), realFile = file)
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        val state = vm.uiState.first { !it.loading }
+        assertFalse(state.enabled)
+        assertTrue(state.askAgain)
+        assertFalse(state.explainOnly, "the question comes first")
+        ask(vm, "How is my fitness?")
+        assertTrue(env.llm.bodies.isEmpty())
+
+        vm.onEvent(ChatEvent.Accepted(true))
+        vm.onEvent(ChatEvent.TurnOn)
+        assertFalse(vm.uiState.first { it.enabled }.askAgain)
+        vm.onEvent(ChatEvent.TurnOff)
+        assertFalse(vm.uiState.first { !it.enabled }.askAgain, "off is a choice, not an old answer")
     }
 
     @Test

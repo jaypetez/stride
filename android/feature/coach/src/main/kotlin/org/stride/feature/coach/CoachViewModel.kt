@@ -32,8 +32,8 @@ enum class CoachSubject { ACTIVITY, TREND, PLAN, METRIC }
 data class CoachUiState(
     val loading: Boolean = true,
     val enabled: Boolean = false,
-    /** The explanations were turned on with a note that did not name readiness: ask before it is sent. */
-    val askReadiness: Boolean = false,
+    /** The explanations were turned on with an older note: ask before anything it did not name is sent. */
+    val askNote: Boolean = false,
     val caveatAccepted: Boolean = false,
     val keyInput: String = "",
     val keyVisible: Boolean = false,
@@ -42,6 +42,8 @@ data class CoachUiState(
     val metric: MetricId? = null,
     val subject: CoachSubject = CoachSubject.TREND,
     val facts: CoachFacts? = null,
+    /** The day's limit that would go with [facts]; null without one, or while the note that names it is not accepted. */
+    val limit: TrainingLimit? = null,
     val noData: Boolean = false,
     /** The safety layer stopped coaching today: its message replaces the facts, the button and any answer. */
     val safetyStop: SafetyStop? = null,
@@ -63,8 +65,8 @@ sealed interface CoachEvent {
 
     data object Disable : CoachEvent
 
-    /** The note as it is now was read and accepted: readiness may be sent too. */
-    data object AcceptReadiness : CoachEvent
+    /** The note as it is now was read and accepted: all it names may be sent. */
+    data object AcceptNote : CoachEvent
 
     data class SubjectChosen(val subject: CoachSubject) : CoachEvent
 
@@ -118,14 +120,14 @@ class CoachViewModel @Inject constructor(
                 combine(prefs.settings, secrets.hasAnthropicKey) { settings, hasKey ->
                     val enabled = settings.coachEnabled && hasKey
                     // A demo sends nothing, and the runner's own choices stay out of it.
-                    CoachChoices(enabled, askReadiness = enabled && !settings.coachMaySendReadiness && !settings.demoMode)
+                    CoachChoices(enabled, askNote = enabled && !settings.coachNoteAccepted && !settings.demoMode)
                 }
             }.collect { choices ->
                 state.update {
                     if (choices == null) {
                         it.copy(loading = false, loadFailed = true)
                     } else {
-                        it.copy(loading = false, loadFailed = false, enabled = choices.enabled, askReadiness = choices.askReadiness)
+                        it.copy(loading = false, loadFailed = false, enabled = choices.enabled, askNote = choices.askNote)
                     }
                 }
             }
@@ -173,9 +175,10 @@ class CoachViewModel @Inject constructor(
                 state.update { it.copy(answer = null, caveatAccepted = false) }
             }
 
-            CoachEvent.AcceptReadiness -> viewModelScope.launch {
+            CoachEvent.AcceptNote -> viewModelScope.launch {
                 if (prefs.current().demoMode) return@launch
                 prefs.acceptCoachNote()
+                state.update { it.copy(error = null) }
                 loadFacts()
             }
 
@@ -241,7 +244,8 @@ class CoachViewModel @Inject constructor(
                 StrideLog.w(TAG, "coach facts unavailable", e)
                 null
             }
-            state.update { it.copy(facts = facts, noData = facts == null, safetyStop = null) }
+            val limit = if (prefs.current().coachNoteAccepted) trainingLimit() else null
+            state.update { it.copy(facts = facts, limit = limit, noData = facts == null, safetyStop = null) }
         }
     }
 
@@ -267,8 +271,15 @@ class CoachViewModel @Inject constructor(
                 return@launch
             }
             // Read now, not from the screen's state: a demo never uses the runner's key or the network.
-            if (prefs.current().demoMode) {
+            val settings = prefs.current()
+            if (settings.demoMode) {
                 state.update { it.copy(asking = false) }
+                return@launch
+            }
+            // The older note did not name the limit. Asking without it could explain more than the day allows: nothing is sent.
+            val limit = trainingLimit()
+            if (limit != null && !settings.coachNoteAccepted) {
+                state.update { it.copy(asking = false, error = UiText(R.string.coach_error_caveat)) }
                 return@launch
             }
             val key = secrets.anthropicKey()
@@ -276,7 +287,7 @@ class CoachViewModel @Inject constructor(
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }
                 return@launch
             }
-            val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts, trainingLimit()))
+            val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts, limit))
             // A subject change cancels this ask; never show its reply under the new subject.
             ensureActive()
             when (result) {
@@ -320,7 +331,7 @@ class CoachViewModel @Inject constructor(
         TrainingLimit.REST
     }
 
-    private class CoachChoices(val enabled: Boolean, val askReadiness: Boolean)
+    private class CoachChoices(val enabled: Boolean, val askNote: Boolean)
 
     private companion object {
         const val TAG = "Coach"
