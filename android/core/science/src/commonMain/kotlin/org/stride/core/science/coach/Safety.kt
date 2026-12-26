@@ -361,11 +361,69 @@ private val ABOVE_NECK_KEYWORDS = listOf(
     keyword("sinus(?:itis)?")
 )
 
+private const val NO_NOUN =
+    "(?:fever|(?:head ?|chest )?cold|chills|flu|influenza|covid|(?:chesty )?cough|bronchitis|(?:body |muscle )?aches|nausea|" +
+        "vomiting|diarrho?ea|stomach (?:bug|flu|upset|virus)|food poisoning|sore throat|(?:runny|stuffy|blocked) nose|" +
+        "(?:chest |nasal )?congestion|sneezing|sniffles|temperature|illness|sickness|symptoms)"
+private const val NO_ADJECTIVE = "(?:sick|ill|feverish|nauseous|vomiting|throwing up)"
+
 /**
- * Classify an illness note: a STOP red flag is cardiac, then systemic (below the neck), then above the neck; blank or
- * unrecognised text is none. Mirrors safety.ts#classifyIllness.
+ * "no fever", "without fever or chills", "not sick" (#1198): a plain negation right before the symptom, with nothing after
+ * it but the end of the clause. Mirrors safety.ts#RULED_OUT.
+ */
+private val RULED_OUT = Regex(
+    "(?<![A-Za-z0-9_'\\u2019-])" +
+        "(?:(?:(?:i have|i've|i've got|i have got|there is|there's) )?(?:no|without) $NO_NOUN(?: n?or $NO_NOUN)*|" +
+        "(?:(?:i am|i'm|im) )?not $NO_ADJECTIVE(?: n?or $NO_ADJECTIVE)*)" +
+        "(?= ?(?:[,.;!]|$)| (?:and|but) )",
+    RegexOption.IGNORE_CASE
+)
+
+private const val LEG = "(?:legs?|quads?|cal(?:f|ves)|hamstrings?|glutes?)"
+
+/** Sore legs are training, not an illness. "Sore all over" may be one. Mirrors safety.ts#SORE_LEGS. */
+private val SORE_LEGS = Regex(
+    "(?<![A-Za-z0-9_])(?:(?:sore|tight|stiff) $LEG|$LEG (?:(?:are|is|feel|feels) )?(?:(?:a bit|a little|very|really) )?" +
+        "(?:sore|tight|stiff))(?![A-Za-z0-9_'-])",
+    RegexOption.IGNORE_CASE
+)
+
+/**
+ * The only other words a note may have when a symptom in it is ruled out. Everything else, a typo, a number, a question or
+ * a word about time ("yesterday", "gone", "better"), keeps the note an illness: resting a healthy runner costs less than
+ * missing a real report. Mirrors safety.ts#HARMLESS.
+ */
+private val HARMLESS = (
+    "i my legs feel feeling good great fine ok okay well strong fresh ready rested " +
+        "and but with really very a easy long tempo run ran"
+    ).split(' ').toSet()
+
+private val NEW_LINES = Regex("[\\r\\n\\u2028\\u2029]+")
+private val WORD_BREAK = Regex("[ ,.;!]+")
+
+/** True when every symptom [text] names is plainly ruled out and it says nothing else that could be one. */
+private fun rulesIllnessOut(text: String): Boolean {
+    // A new line ends a clause.
+    val note = normalizeNote(text.replace(NEW_LINES, ". ")).lowercase()
+    val rest = note.replace(RULED_OUT, ",").replace(SORE_LEGS, ",")
+    return rest.split(WORD_BREAK).all { it.isEmpty() || it in HARMLESS }
+}
+
+/**
+ * Classify an illness note as [illnessMentioned] does, but "sore legs, no fever" is none (#1198): only when a plain negation
+ * rules every symptom out and nothing else in the note could be an illness. Mirrors safety.ts#classifyIllness.
  */
 fun classifyIllness(text: String?): IllnessKind {
+    val kind = illnessMentioned(text)
+    val mayBeRuledOut = kind == IllnessKind.SYSTEMIC || kind == IllnessKind.ABOVE_NECK
+    return if (mayBeRuledOut && rulesIllnessOut(text.orEmpty())) IllnessKind.NONE else kind
+}
+
+/**
+ * The illness [text] names, even to rule it out: a STOP red flag is cardiac, then systemic (below the neck), then above the
+ * neck; blank or unrecognised text is none. For the chat, which sends no question that names an illness.
+ */
+fun illnessMentioned(text: String?): IllnessKind {
     val t = text ?: ""
     return when {
         t.isBlank() -> IllnessKind.NONE

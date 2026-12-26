@@ -421,6 +421,11 @@ import {
   vdotFreshness,
 } from '../packages/core/src/science/vdot-resolver.ts';
 import {
+  RULED_OUT_NOTES,
+  STILL_ILL_NOTES,
+  STILL_STOP_NOTES,
+} from '../packages/core/test/illness-notes.fixtures.ts';
+import {
   EASY,
   frozenGps,
   INTERVALS,
@@ -7639,6 +7644,9 @@ function disruptionsFile(): GoldenFile {
     'palpitations on the run',
     'disproportionate breathlessness on easy runs',
     'ran in the cold this morning',
+    ...RULED_OUT_NOTES,
+    ...STILL_ILL_NOTES,
+    ...STILL_STOP_NOTES,
   ]) {
     run(cases, text || '(empty)', 'classifyIllness', { text }, (i) => classifyIllness(i.text));
   }

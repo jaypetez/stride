@@ -31,6 +31,22 @@ class ChatRulesTest {
         assertEquals(ChatScreening.CLEAR, screenChatText("How is my fitness?").result)
     }
 
+    /** The check-in may believe "no fever" (#1198); the chat still sends no question that names an illness. */
+    @Test
+    fun ruledOutIllnessIsStillNotSent() {
+        listOf(
+            "sore legs, no fever",
+            "no fever or chills",
+            "no nausea",
+            "no body aches, feeling good",
+            "no flu, no covid",
+            "no sore throat"
+        ).forEach {
+            assertEquals(ChatScreening.ILLNESS, screenChatText(it).result, it)
+        }
+        assertEquals(ChatScreening.HALT, screenChatText("no fever but chest feels tight").result)
+    }
+
     @Test
     fun aWarningSignIsNeverOnlyAnInjuryNorAnInjuryAWarningSign() {
         listOf(
