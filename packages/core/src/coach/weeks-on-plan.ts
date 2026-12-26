@@ -213,8 +213,10 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
       day.open++;
     }
   }
-  // What a break took out of the plan is no week on plan: its days are left out, unless enough was missed to judge it.
-  const weeksBack = new Set(sessions.filter((s) => done.has(s.key)).map((s) => weekStartOf(s.date)));
+  // A week a break took out of the plan is no week on plan: one day of it stays, too few to judge, unless enough was missed.
+  const weeksBack = new Set(
+    sessions.filter((s) => done.has(s.key)).map((s) => weekStartOf(s.date)),
+  );
   const eased = new Set(
     comebacks(input, done).flatMap((c) =>
       c.easy.map(weekStartOf).filter((week) => (c.again && week > c.week) || !weeksBack.has(week)),
@@ -224,7 +226,7 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
     const inWeek = [...days.values()].filter((d) => weekStartOf(d.date) === week);
     const leftOut = inWeek.reduce((sum, d) => sum + d.missed + d.open, 0);
     if (leftOut >= WEEK_BREAKING_MISSES || inWeek.some((d) => isHeld(d.date))) continue;
-    for (const d of inWeek) days.delete(d.date);
+    for (const d of inWeek.slice(1)) days.delete(d.date);
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

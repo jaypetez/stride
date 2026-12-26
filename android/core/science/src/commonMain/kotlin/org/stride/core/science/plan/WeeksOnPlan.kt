@@ -143,7 +143,9 @@ private fun WeeksOnPlanInput.comebacks(plan: TrainingPlan, done: List<PlannedSes
     val given = breaks.filter { it.isEasedFor }
     if (given.isEmpty()) return emptyList()
     val all = given + breaksInProgress(plan, done)
-    return given.map { b -> Comeback(weekStartOf(b.firstDay), b.easyDays, all.any { it.lastDay < b.firstDay && b.firstDay in it.easyDays }) }
+    return given.map { b ->
+        Comeback(weekStartOf(b.firstDay), b.easyDays, all.any { it.lastDay < b.firstDay && b.firstDay in it.easyDays })
+    }
 }
 
 /**
@@ -181,14 +183,22 @@ fun planDayRecords(input: WeeksOnPlanInput): List<PlanDayRecord> {
         val missed = known && (status == PlanSessionStatus.SKIPPED || (status == PlanSessionStatus.MISSED && synced))
         days[s.date] = if (missed) day.copy(missed = day.missed + 1) else day.copy(open = day.open + 1)
     }
-    // What a break took out of the plan is no week on plan: its days are left out, unless enough was missed to judge it.
+    return input.withoutEasedWeeks(plan, done, days.values.sortedBy { it.date }, ::isHeld)
+}
+
+/** [days] with one day, too few to judge, of each week a break took out of the plan, unless enough was missed in it. */
+private fun WeeksOnPlanInput.withoutEasedWeeks(
+    plan: TrainingPlan,
+    done: List<PlannedSession>,
+    days: List<PlanDayRecord>,
+    isHeld: (String) -> Boolean
+): List<PlanDayRecord> {
     val weeksBack = done.mapTo(mutableSetOf()) { weekStartOf(it.date) }
-    val eased = input.comebacks(plan, done).flatMap { c -> c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack } }.toSet()
-    return days.values.groupBy { weekStartOf(it.date) }
-        .filterNot { (week, inWeek) ->
-            week in eased && inWeek.sumOf { it.missed + it.open } < WEEK_BREAKING_MISSES && inWeek.none { isHeld(it.date) }
-        }
-        .values.flatten().sortedBy { it.date }
+    val eased = comebacks(plan, done).flatMap { c -> c.easy.map(::weekStartOf).filter { (c.again && it > c.week) || it !in weeksBack } }.toSet()
+    return days.groupBy { weekStartOf(it.date) }.flatMap { (week, inWeek) ->
+        val judged = inWeek.sumOf { it.missed + it.open } >= WEEK_BREAKING_MISSES || inWeek.any { isHeld(it.date) }
+        if (week in eased && !judged) inWeek.take(1) else inWeek
+    }
 }
 
 /**

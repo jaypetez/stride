@@ -372,7 +372,9 @@ class WeeksOnPlanTest {
             val date = first.plusDays(day)
             at(date.toString())
             if (day % days == 0L) {
-                db.activityDao().upsert(listOf(run.copy(id = 8000 + day, startEpochSec = run.startEpochSec + day * 86_400).toEntity(clock.zone())))
+                db.activityDao().upsert(
+                    listOf(run.copy(id = 8000 + day, startEpochSec = run.startEpochSec + day * 86_400).toEntity(clock.zone()))
+                )
             }
             progress.refresh()
             adaptation.afterSync()

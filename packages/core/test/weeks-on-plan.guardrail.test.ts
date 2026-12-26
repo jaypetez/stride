@@ -249,13 +249,11 @@ describe('a runner who comes back again and again', () => {
     const breaks = [{ firstDay: '2026-06-05', lastDay: '2026-06-08' }];
     const full = plan(4);
     const rest = full.weeks.map((w) =>
-      w.weekNumber === 2
-        ? { ...w, days: w.days.map((d) => ({ ...d, sessions: [] })) }
-        : w,
+      w.weekNumber === 2 ? { ...w, days: w.days.map((d) => ({ ...d, sessions: [] })) } : w,
     );
     const p = { ...full, weeks: rest };
     const now = weeks(MONDAY_4, {}, { plan: p, breaks });
-    expect(now?.weeks.map((w) => w.state)).toEqual(['kept', 'kept']);
+    expect(now?.weeks.map((w) => w.state)).toEqual(['kept', 'not_counted', 'kept']);
     expect(now?.current).toBe(2);
     // The same rest without a break, or for an illness, is the plan's own.
     expect(weeks(MONDAY_4, {}, { plan: p })?.current).toBe(3);

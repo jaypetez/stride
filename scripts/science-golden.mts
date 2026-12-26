@@ -220,8 +220,8 @@ import {
 } from '../packages/core/src/coach/week-template.ts';
 import {
   mergePlanDays,
-  type PlanDayRecord,
   type PlanBreak,
+  type PlanDayRecord,
   planDayRecords,
   type WeeksOnPlanInput,
   weeksOnPlan,
@@ -11227,7 +11227,9 @@ function weeksWithout(plan: TrainingPlan, from: string, to: string): TrainingPla
     ...plan,
     weeks: plan.weeks.map((w) => ({
       ...w,
-      days: w.days.map((d) => (d.date && d.date >= from && d.date <= to ? { ...d, sessions: [] } : d)),
+      days: w.days.map((d) =>
+        d.date && d.date >= from && d.date <= to ? { ...d, sessions: [] } : d,
+      ),
     })),
   };
 }
@@ -11291,7 +11293,10 @@ function weeksOnPlanFile(): GoldenFile {
       'easy days of a comeback, away all week',
       input({ ...leftOut, '2026-06-09': 'missed', '2026-06-14': 'missed' }, { breaks: [away] }),
     ],
-    ['a break of two days excuses nothing', input(two, { breaks: [{ firstDay: '2026-06-07', lastDay: '2026-06-08' }] })],
+    [
+      'a break of two days excuses nothing',
+      input(two, { breaks: [{ firstDay: '2026-06-07', lastDay: '2026-06-08' }] }),
+    ],
     [
       'a week a comeback emptied, nothing run',
       input({}, { plan: weeksWithout(weeksPlan(4), '2026-06-08', '2026-06-14'), breaks: [away] }),
@@ -11461,7 +11466,7 @@ function weeksOnPlanFile(): GoldenFile {
     },
     notes: [
       'A week (Monday to Sunday) that is over: fewer than 4 plan days -> not_counted; 2 or more missed -> not_kept; missed + open >= 2 -> waiting; else kept. An open day from more than 1 day before syncedOn is no longer waited for: not_counted. A run on an open day of `earlier` settles it. Only not_kept ends the run; waiting, not_counted and weeks without a plan leave it as it is.',
-      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has no days unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
+      "No session can be left out on an excused day (held, stopped, or eased for any reason), in a plan hold, or from 7 days before a race plan's goal date through it. `breaks` of 3 days or more: the gapReturnDays easy days after one ask for nothing in a week (Monday to Sunday) with a session of the plan done, unless it began on the easy days after another break, given or found between the sessions done (3 days or more with a session in them). A week with easy days of such a second break, or with easy days and no session done, has the record of its first day only, unless 2 or more were left out or a day was held: not_counted. Cross-training is not judged. completed or partial = done; skipped = missed; the matcher's missed counts only for days before syncedOn, else open; no entry = open. Before easingKnownFrom a session not done is open, never missed.",
       "Days before the plan's createdAt and from asOf on are left out. Two records of one day: the lower missed + open, then the lower open. A week in `settled` that is over by asOf has the state given there; a later one is ignored.",
     ],
     cases,
