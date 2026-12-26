@@ -28,6 +28,7 @@ import {
   planCheckFacts,
   sessionCheckFacts,
 } from './check-facts';
+import { suggestionWhenIll } from './check-in-hold';
 import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
 import {
   applyProposalToDanielsPlan,
@@ -35,6 +36,7 @@ import {
   planUnits,
   rationaleOnly,
 } from './daniels-proposal';
+import { HEAD_COLD_REASON } from './disruptions';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
@@ -61,6 +63,7 @@ import {
 } from './prompts';
 import {
   classifierWarnings,
+  classifyIllness,
   DISCLAIMER,
   describesInjury,
   detectRedFlags,
@@ -293,25 +296,40 @@ export async function suggestNextWorkout(params: {
     return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
   }
 
-  await augmentWithClassifier(redFlags, note, llm, models(deps).classify);
-
   // The readiness guardrail backs the planner up: low readiness never yields a
   // hard session, whatever path picked it (RACE-023).
   // RACE-022: the heat adjustment comes last, so it applies to whatever session
   // survived the readiness guardrail (slower paces, or easy-by-effort when too hot).
-  const suggestion = applyHeatToWorkout(
-    enforceNextWorkoutReadiness(proposeNextWorkout(context, profile), context.readiness),
-    context.heat,
+  const ready = enforceNextWorkoutReadiness(
+    proposeNextWorkout(context, profile),
+    context.readiness,
   );
+  // #1194: an illness in the note limits this run as it limits the plan's day (PLAN-033).
+  const illness = classifyIllness(note);
+  const ill = illness === 'systemic' || illness === 'above_neck';
+  const suggestion = ill
+    ? suggestionWhenIll(ready, illness, context.today ?? context.generatedAt, context.heat)
+    : applyHeatToWorkout(ready, context.heat);
+  // As for an injury: a day of rest needs no model to argue for it.
+  if (ill && suggestion.type === 'rest') {
+    return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
+  }
+
+  await augmentWithClassifier(redFlags, note, llm, models(deps).classify);
+
   if (llm) {
     try {
       const res = await llm.complete({
         model: models(deps).chat,
         system: SYSTEM_PROMPT,
-        prompt: buildNextPrompt(context, suggestion.title),
+        prompt: buildNextPrompt(context, suggestion.title, ill ? HEAD_COLD_REASON : undefined),
         path: 'next',
       });
-      const facts = checkDocument(sessionCheckFacts(suggestion), contextCheckFacts(context));
+      const facts = checkDocument(
+        sessionCheckFacts(suggestion),
+        ill ? { today_reasons: [HEAD_COLD_REASON] } : {},
+        contextCheckFacts(context),
+      );
       suggestion.rationale = checkedProse(res, facts, 'next') ?? suggestion.rationale;
     } catch (err) {
       logLlmFailure('LLM next-workout rationale failed; using deterministic rationale', err);
