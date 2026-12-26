@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
@@ -89,19 +90,39 @@ class TodayCheckInTest {
         assertEquals(false, session(null).screen(imperial = false).plan?.alreadyRun, "without a hold the card reads as before")
     }
 
+    /** Outside the app too: said to be run, with nothing to follow, and no word of why. */
+    @Test
+    fun aRunBeforeTheCheckInIsNobodysNextRun() {
+        val before = session(null)
+        val titles = assertNotNull(before.screen(imperial = false).plan).sessions.joinToString(" + ")
+        assertEquals(TodayWidgetKind.SESSION.wire, before.widget(imperial = false).kind)
+        assertEquals(true, before.morningReport(imperial = false).planSession)
+        for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
+            val held = session(symptom)
+            val widget = held.widget(imperial = false)
+            assertEquals(TodayWidgetKind.DONE.wire, widget.kind, "$symptom")
+            assertEquals(emptyList(), widget.sessions, "$symptom: no pace and no steps")
+            assertEquals("$titles.", widget.note, "$symptom")
+            assertEquals("Already run today: $titles.", widget.answer, "$symptom")
+            val report = held.morningReport(imperial = false)
+            assertTrue(report.body.endsWith("sleep. Already run today: $titles."), "$symptom: ${report.body}")
+            assertEquals(false, report.planSession, "$symptom")
+        }
+    }
+
     /** The demo plan's race day: the race stays in the plan, and no surface offers it while a check-in holds. */
-    private fun raceDay(symptom: CheckInSymptom?, run: Boolean = false): TodaySession {
+    private fun raceDay(symptom: CheckInSymptom?, run: String? = null): TodaySession {
         val race = planSessions(SyncRecomputeGolden.plan).first { it.session.type == WorkoutType.RACE }
         val request = TodayGolden.request()
         val done = request.progress.first {
             it.date == request.today
-        }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index)
+        }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index, status = run.orEmpty())
         return TodaySession(
             request.copy(
                 today = race.date,
                 now = "${race.date}T12:00:00Z",
                 checkIn = answered(symptom, race.date),
-                progress = if (run) request.progress + done else request.progress
+                progress = if (run != null) request.progress + done else request.progress
             ),
             SyncRecomputeGolden.plan
         )
@@ -113,25 +134,48 @@ class TodayCheckInTest {
         assertTrue(offered.data.plan?.todaySessions.orEmpty().any { it.type == WorkoutType.RACE }, "it is race day")
         assertTrue("Do not race" !in offered.widget(imperial = false).answer + offered.morningReport(imperial = false).body)
         for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
-            val held = raceDay(symptom)
-            val plan = assertNotNull(held.screen(imperial = false).plan)
-            assertEquals(emptyList(), plan.sessions, "$symptom")
-            assertEquals(false, plan.alreadyRun, "$symptom: nobody has run it")
-            assertEquals(NO_RACE_FOR_NOW, plan.noRace, "$symptom")
-            assertEquals(listOf("Race"), plan.planned, "$symptom: without the minutes to chase")
-            val widget = held.widget(imperial = false)
-            assertEquals(TodayWidgetKind.REST.wire, widget.kind, "$symptom")
-            assertEquals(NO_RACE_FOR_NOW, widget.note, "$symptom")
-            assertEquals("Today is a rest day. $NO_RACE_FOR_NOW", widget.answer, "$symptom")
-            val report = held.morningReport(imperial = false)
-            assertTrue(report.body.endsWith("Today: rest day. $NO_RACE_FOR_NOW"), "$symptom: ${report.body}")
-            assertEquals(false, report.planSession, "$symptom")
+            // A warm-up jog can match the race in part: it is not the race.
+            assertRaceHeld(raceDay(symptom), "$symptom")
+            assertRaceHeld(raceDay(symptom, run = "partial"), "$symptom, after a warm-up")
         }
+    }
+
+    private fun assertRaceHeld(held: TodaySession, symptom: String) {
+        val plan = assertNotNull(held.screen(imperial = false).plan)
+        assertEquals(emptyList(), plan.sessions, symptom)
+        assertEquals(false, plan.alreadyRun, "$symptom: nobody has run it")
+        assertEquals(NO_RACE_FOR_NOW, plan.noRace, symptom)
+        assertEquals(listOf("Race"), plan.planned, "$symptom: without the minutes to chase")
+        val widget = held.widget(imperial = false)
+        assertEquals(TodayWidgetKind.REST.wire, widget.kind, symptom)
+        assertEquals(NO_RACE_FOR_NOW, widget.note, symptom)
+        assertEquals("Today is a rest day. $NO_RACE_FOR_NOW", widget.answer, symptom)
+        val report = held.morningReport(imperial = false)
+        assertTrue(report.body.endsWith("Today: rest day. $NO_RACE_FOR_NOW"), "$symptom: ${report.body}")
+        assertEquals(false, report.planSession, symptom)
+    }
+
+    @Test
+    fun aRaceRunInPartIsStillHeldOnThePlanAndTheWatch() {
+        val held = raceDay(CheckInSymptom.SYSTEMIC, run = "partial")
+        val today = held.data.today
+        val kept = KeptCheckIn.of(answered(CheckInSymptom.SYSTEMIC, today), today)
+        val progress = assertNotNull(held.planProgress())
+        assertTrue(progress.entries.any { it.date == today && it.status == PlanSessionStatus.PARTIAL })
+        val day = assertNotNull(kept.over(SyncRecomputeGolden.plan, progress).days[today])
+        assertTrue(day.now.all { it.type == WorkoutType.RACE && it.steps == null && it.targetPaceSecPerKm == null }, "${day.now}")
+        assertTrue(kept.watchWeek(SyncRecomputeGolden.plan, progress).none { it.date == today })
+        // An easy run cut short is a run: its day stays as it was.
+        val demo = TodayGolden.request().today
+        val cut = progress.copy(
+            entries = progress.entries.map { if (it.date == demo) it.copy(status = PlanSessionStatus.PARTIAL) else it }
+        )
+        assertTrue(ranKeys(SyncRecomputeGolden.plan, cut).any { it.startsWith(demo) })
     }
 
     @Test
     fun aRaceAlreadyRunStaysAsItWasRun() {
-        val plan = assertNotNull(raceDay(CheckInSymptom.SYSTEMIC, run = true).screen(imperial = false).plan)
+        val plan = assertNotNull(raceDay(CheckInSymptom.SYSTEMIC, run = "completed").screen(imperial = false).plan)
         assertTrue(plan.alreadyRun)
         assertNull(plan.noRace)
         assertEquals(raceDay(null).screen(imperial = false).plan?.sessions, plan.sessions)

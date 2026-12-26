@@ -22,7 +22,7 @@ data class MorningReport(
     val title: String,
     /** Last night's sleep and today's session, e.g. "7h 12m sleep. Today: Easy run (45 min)." */
     val body: String,
-    /** The plan has a session today, so the notification may offer to open it; never when [halted]. */
+    /** The plan has a session to run today, so the notification may offer to open it; never when [halted]. */
     val planSession: Boolean = false,
     /** The safety layer stopped coaching: the notification offers no workout. */
     val halted: Boolean = false
@@ -58,7 +58,7 @@ private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: Re
         sleepArrived = sleepSec != null,
         title = title,
         body = listOfNotNull(sleep, session).joinToString(" "),
-        planSession = screen.plan?.let { !it.halted && it.sessions.isNotEmpty() } ?: false,
+        planSession = screen.plan?.let { !it.halted && !it.alreadyRun && it.sessions.isNotEmpty() } ?: false,
         halted = screen.plan?.halted ?: false
     )
 }
@@ -70,6 +70,7 @@ private fun todaySentence(screen: TodayScreenModel): String? {
     val said = when {
         plan != null && plan.halted -> "Coaching is paused today. Open Stride to see why."
         plan != null && plan.sessions.isEmpty() -> "Today: rest day."
+        plan != null && plan.alreadyRun -> "Already run today: ${plan.sessions.joinToString(" + ")}."
         plan != null -> "Today: ${plan.sessions.joinToString(" + ")}."
         workout == null -> null
         workout.typeName == REST_TYPE_NAME -> "Today: rest day."

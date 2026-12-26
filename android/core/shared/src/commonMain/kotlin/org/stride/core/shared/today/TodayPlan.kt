@@ -73,7 +73,7 @@ internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan {
 
 /**
  * This card on a day a check-in holds. The rules leave two things in the day that nobody should start: a session that was
- * already run ([ran], session keys), and the race, which stays in the plan. The first is said to be done; the second is
+ * already run ([ran], from [ranKeys]), and the race, which stays in the plan. The first is said to be done; the second is
  * taken out of today and named only as what was planned, without its minutes.
  */
 private fun TodayPlan.inHold(view: TodayAdaptation, ran: Set<String>): TodayPlan {

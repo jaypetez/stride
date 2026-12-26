@@ -81,6 +81,15 @@ class WidgetContentTest {
         absent = listOf("No run planned today")
     )
 
+    /** A check-in after today's run: a record of it, and nothing to run. */
+    @Test
+    fun aHeldDayAlreadyRunSaysSo() = today(
+        restDay.copy(today = today(TodayWidgetKind.DONE, answer = "Already run today: Tempo run.", note = "Tempo run.")),
+        TodayGlanceWidget.WIDE,
+        present = listOf("Already run today", "Tempo run."),
+        absent = listOf("Rest day", "Nothing more to run today")
+    )
+
     @Test
     fun aSafetyStopShowsNoWorkoutNoReadinessAndNotWhy() {
         for (size in listOf(TodayGlanceWidget.SMALL, TodayGlanceWidget.SQUARE, TodayGlanceWidget.WIDE, TodayGlanceWidget.HUGE)) {

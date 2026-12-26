@@ -62,6 +62,11 @@ struct TodayWidgetContent: Equatable {
             }
             changedFrom = snapshot.planned.isEmpty ? nil : WidgetText.changed(snapshot.planned.joined(separator: ", "))
             inline = WidgetText.inlineRun(title)
+        case .done:
+            // A check-in holds the day, and it was run before that: a record, with no pace.
+            title = WidgetText.done
+            message = snapshot.note
+            inline = title
         case .rest:
             title = WidgetText.restDay
             // Set when a check-in holds today's race.

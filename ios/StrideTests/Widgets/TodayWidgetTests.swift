@@ -142,6 +142,13 @@ struct TodayWidgetTests {
         #expect(held.title == WidgetText.restDay)
         #expect(held.message == "Do not race.")
 
+        let done = TodayWidgetContent(
+            snapshot: try TodayWidgetFixture.snapshot(kind: .done, note: "Easy run."), isCurrent: true)
+        #expect(done.title == WidgetText.done)
+        #expect(done.message == "Easy run.")
+        #expect(done.session == nil)
+        #expect(done.inline == WidgetText.done)
+
         let halted = TodayWidgetContent(
             snapshot: try TodayWidgetFixture.snapshot(kind: .halted, note: "See a doctor."), isCurrent: true)
         #expect(halted.title == WidgetText.paused)

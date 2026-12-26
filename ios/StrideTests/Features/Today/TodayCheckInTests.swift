@@ -147,6 +147,28 @@ struct TodayCheckInTests {
         let without = try #require(try Self.report(fixture, CheckInStore()).plan)
         let before = try #require(TodayText.planLines(without).first)
         #expect(before.hasPrefix("Today: "))
+
+        // The widget, Siri and the morning report say it too, with nothing to run by.
+        let loader = Self.loader(fixture, checkIns)
+        let widget = try loader.widget()
+        #expect(widget.kind == "done")
+        #expect(widget.sessions.isEmpty)
+        #expect(widget.answer.hasPrefix("Already run today: "))
+        let morning = try loader.morningReport()
+        #expect(morning.body.hasSuffix(widget.answer))
+    }
+
+    /// A warm-up jog on race morning that matches the race in part: it is not the race.
+    private static func warmUp(on day: String, _ fixture: TodayFixture.Synced) throws {
+        let plan = try #require(try fixture.store.savedPlan())
+        let stored = try fixture.store.planProgress(planId: plan.planId)
+        let row = ProgressRow(
+            planId: plan.planId, sessionKey: "\(day).0", date: day, sessionIndex: 0, status: "partial",
+            activityId: nil, actualDistanceM: 9_500, actualDurationSec: 3_600, actualPaceSecPerKm: 379,
+            matchedAt: nil, overridden: false)
+        let entries = stored.entries.filter { $0.sessionKey != row.sessionKey } + [row]
+        try fixture.store.replacePlanProgress(
+            planId: plan.planId, with: ProgressRows(entries: entries, overrides: stored.overrides))
     }
 
     @Test("A race a fever holds is offered by no surface, and is never said to be run")
@@ -158,6 +180,7 @@ struct TodayCheckInTests {
         let before = try #require(try loader.load().plan)
         #expect(before.sessions.contains { $0.hasPrefix("Race") }, "it is race day")
         #expect(before.noRace == nil)
+        try Self.warmUp(on: loader.clock.today, fixture)
 
         try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
         let report = try loader.load()

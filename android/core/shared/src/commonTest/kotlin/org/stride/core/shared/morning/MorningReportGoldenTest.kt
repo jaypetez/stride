@@ -60,6 +60,11 @@ class MorningReportGoldenTest {
         return TodayGolden.request().copy(today = day, now = "${day}T12:00:00Z", checkIn = checkIn)
     }
 
+    /** A fever answered on the demo day, whose session was run before it. */
+    private fun feverAfterTheRun(): TodayRequest = request(sleepArrived = true).let {
+        it.copy(checkIn = KeptCheckIn.of(null, it.today).answered(CheckInSymptom.SYSTEMIC))
+    }
+
     private fun case(
         name: String,
         sleepArrived: Boolean,
@@ -100,7 +105,8 @@ class MorningReportGoldenTest {
             case("last night's sleep is in, with the coach-facts Daniels half plan saved", sleepArrived = true, withPlan = true),
             case("last night's sleep is not in yet, with the plan saved", sleepArrived = false, withPlan = true),
             case("last night's sleep is in, without a plan (the suggested workout)", sleepArrived = true, withPlan = false),
-            case("race day with a fever: the race is not offered", sleepArrived = false, withPlan = true, request = raceDayWithAFever())
+            case("race day with a fever: the race is not offered", sleepArrived = false, withPlan = true, request = raceDayWithAFever()),
+            case("the demo day with a fever after its run", sleepArrived = true, withPlan = true, request = feverAfterTheRun())
         )
         val arrived = session(request(true), withPlan = true).morningReport(imperial = false)
         assertTrue(arrived.title.startsWith("Readiness "))

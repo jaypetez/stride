@@ -141,7 +141,13 @@ class TodayWidgetGoldenTest {
             case("the demo day, with the coach-facts Daniels half plan saved", SyncRecomputeGolden.TODAY, withPlan = true),
             case("a rest day of the plan", restDay(), withPlan = true),
             case("the demo day without a plan (the suggested workout)", SyncRecomputeGolden.TODAY, withPlan = false),
-            case("race day with a fever: the race is not offered", raceDay, withPlan = true, symptom = CheckInSymptom.SYSTEMIC)
+            case("race day with a fever: the race is not offered", raceDay, withPlan = true, symptom = CheckInSymptom.SYSTEMIC),
+            case(
+                "the demo day with a fever after its run: said to be run, with no pace",
+                SyncRecomputeGolden.TODAY,
+                withPlan = true,
+                symptom = CheckInSymptom.SYSTEMIC
+            )
         )
         checkKotlinGolden(
             FILE,

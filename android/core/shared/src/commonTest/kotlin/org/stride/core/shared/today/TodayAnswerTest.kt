@@ -137,6 +137,29 @@ class TodayAnswerTest {
         assertEquals(TodayAnswerKind.DONE, ran.kind, "a race already run stays run")
     }
 
+    /** A 10-minute warm-up can match a race in part: with a check-in on the day, the race is still not to be run. */
+    @Test
+    fun aRaceMatchedInPartIsNotARaceRun() {
+        val race = data(planned(workout(WorkoutType.RACE, "Race", 10_000.0, null)))
+        val part = progress(0 to PlanSessionStatus.PARTIAL)
+        val without = answer(race, part)
+        assertEquals(TodayAnswerKind.DONE, without.kind, "without a check-in nothing changes")
+        assertEquals(without, afterPain(without, PainSeverity.NONE))
+        val held = listOf(
+            answer(race.copy(illness = IllnessKind.SYSTEMIC), part),
+            todayAnswer(race, part, null, imperial = false, painHeld = true),
+            afterPain(without, PainSeverity.MILD),
+            afterPain(without, PainSeverity.SEVERE)
+        )
+        for (a in held) {
+            assertEquals(TodayAnswerKind.REST, a.kind)
+            assertTrue(a.noRacing)
+            assertNull(a.session)
+        }
+        val easyCut = answer(data(planned(easy)).copy(illness = IllnessKind.ABOVE_NECK), part)
+        assertEquals(TodayAnswerKind.DONE, easyCut.kind, "an easy run cut short was run")
+    }
+
     /** An easy run shows the whole easy range that Paces shows, not only its slow end. */
     @Test
     fun anEasyRunShowsItsWholeRange() {

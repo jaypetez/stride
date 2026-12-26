@@ -19,6 +19,7 @@ import org.stride.core.science.plan.easyInstead
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.sessionKey
 import org.stride.core.science.util.DateKeys
 
@@ -219,7 +220,13 @@ fun TodayAdaptation.inHold(hold: CheckInHold?, progress: PlanProgress?): TodayAd
     return copy(plan = held, today = today?.let { day?.sessions ?: it })
 }
 
-/** The sessions of [plan] that were run, by key. */
-fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
-    .filter { it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL }
-    .mapTo(mutableSetOf()) { it.key }
+/**
+ * The sessions of [plan] that were run, by key, for the rules of a check-in. A run cut short counts, but not on a race: a
+ * warm-up jog can match one in part, and the race is then still ahead.
+ */
+fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Set<String> {
+    val entries = progress?.takeIf { it.planId == plan.id }?.entries.orEmpty()
+    val races = planSessions(plan).filter { it.session.type == WorkoutType.RACE }.map { it.key }.toSet()
+    return entries.filter { it.status == PlanSessionStatus.COMPLETED || (it.status == PlanSessionStatus.PARTIAL && it.key !in races) }
+        .mapTo(mutableSetOf()) { it.key }
+}

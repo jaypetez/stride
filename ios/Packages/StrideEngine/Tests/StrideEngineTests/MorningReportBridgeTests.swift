@@ -73,7 +73,7 @@ import Testing
                     ]
                 }
             ])
-        #expect(checked == 4)
+        #expect(checked == 5)
     }
 
     @Test func anEmptyDatabaseHasNoSleepYet() throws {
