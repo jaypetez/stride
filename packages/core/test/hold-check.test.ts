@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCoachContext,
   type CoachLLM,
+  HEAD_COLD_REASON,
   keepsToLimit,
+  NECK_CHECK_NOTE,
   suggestNextWorkout,
 } from '../src/coach/index';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
@@ -91,6 +93,7 @@ describe('Claude and a head cold', () => {
     const run = await next();
     const minutes = Math.round((run.targetDurationSec ?? 0) / 60);
     const text = `With a cold, ${minutes} minutes easy is enough today. Stop if you feel worse.`;
-    expect((await next(text)).rationale).toBe(text);
+    // The limit and when to see a clinician stay in front of them.
+    expect((await next(text)).rationale).toBe(`${HEAD_COLD_REASON} ${NECK_CHECK_NOTE} ${text}`);
   });
 });

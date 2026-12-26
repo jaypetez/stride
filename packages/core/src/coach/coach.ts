@@ -38,7 +38,7 @@ import {
   planUnits,
   rationaleOnly,
 } from './daniels-proposal';
-import { HEAD_COLD_REASON } from './disruptions';
+import { HEAD_COLD_REASON, NECK_CHECK_NOTE } from './disruptions';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
@@ -343,7 +343,8 @@ export async function suggestNextWorkout(params: {
       // #1195: an illness limits the words too, not only the session.
       const { limit, paces } = easyLimit(suggestion);
       if (text !== null && (!ill || keepsToLimit(res.text, limit, paces))) {
-        suggestion.rationale = text;
+        // Claude's words come after the limit and when to see a clinician, never instead of them.
+        suggestion.rationale = ill ? `${HEAD_COLD_REASON} ${NECK_CHECK_NOTE} ${text}` : text;
       } else if (text !== null) {
         log.debug('LLM text replaced: it may go beyond the limit on an ill day', {
           path: 'next',
