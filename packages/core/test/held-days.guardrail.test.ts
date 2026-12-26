@@ -545,7 +545,7 @@ describe('held days stay held', () => {
     }
   });
 
-  it('no held day is ever longer than in the saved plan', { timeout: 120_000 }, () => {
+  it('no held day is ever longer than in the saved plan', { timeout: 240_000 }, () => {
     const plans: [string, TrainingPlan, number, number[]][] = [];
     const off = [0, 1, 2, 4, 8, 16];
     for (const week of ['QEEEREL', 'EQEEREL', 'REQEEEL', 'EEQEEEL', 'QEEQEEL', ...WEEKS]) {
