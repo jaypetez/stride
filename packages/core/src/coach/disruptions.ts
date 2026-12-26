@@ -1695,7 +1695,9 @@ const OWN_DAY = 'Easy running on a day you already had, no more than was planned
  * easy and no longer than they were, at the paces of the rebuilt week, which gets no
  * more runs, distance or load than the rebuild gave it. Only what finds no day in its
  * own week goes to another one (`moved`). No day in `easy`, no day the athlete cannot
- * run on, and not the day before a race that comes earlier.
+ * run on, not the day before a race that comes earlier, and none once the week has the
+ * running days the athlete asked for (the race is not one of them), or, when they did
+ * not change that number, as many as it had.
  */
 function withOwnDays(
   plan: TrainingPlan,
@@ -1707,6 +1709,8 @@ function withOwnDays(
 ): { plan: TrainingPlan; moved: boolean } {
   const old = daysByDate(before);
   const off = plan.goal.preferences?.unavailableDays ?? [];
+  const asked = plan.goal.preferences?.runDaysPerWeek ?? 7;
+  const same = asked === (before.goal.preferences?.runDaysPerWeek ?? 7);
   const race = toDateKey(plan.goal.date ?? plan.endDate ?? today);
   const eve = race < toDateKey(before.goal.date ?? race) ? addDays(race, -1) : null;
   const edits: Edits = new Map();
@@ -1714,17 +1718,22 @@ function withOwnDays(
   const fill = (week: PlanWeek, lost: DayAmounts, pace: WorkoutSuggestion | undefined): boolean => {
     let filled = false;
     const days = week.days.map((day) => ({ day, date: planDayDate(limited, week, day) }));
+    let running = days.filter((d) => edits.has(d.date) || runCount(d.day) > 0).length;
+    const had = days.filter((d) => old.get(d.date)?.day.sessions.some(isRun)).length;
+    const most = same ? Math.max(asked, had) : asked;
     for (const { day, date } of days.sort((a, b) => a.date.localeCompare(b.date))) {
       const own = old.get(date)?.day;
+      if (running >= most) break;
       if (!pace || lost.runs <= 0 || !own?.sessions.some(isRun) || edits.has(date)) continue;
       if (own.sessions.some((s) => s.type === 'race')) continue;
       if (day.sessions.some((s) => s.type !== 'rest') || !editable(date, day, today, ran)) continue;
       if (isIn(easy, date) || date === eve || off.includes(isoWeekday(date))) continue;
-      const share = Math.min(1, ratio(lost.km, dayKm(own)), ratio(lost.tss, dayTss(own)));
+      const share = Math.min(1, ratio(lost.m, dayMetres(own)), ratio(lost.tss, dayTss(own)));
       const sessions = own.sessions.map((s) => easyAtPaceOf(s, pace, Math.max(0, share)));
       if (!sessions.some(isRun)) continue;
       edits.set(date, { sessions, reason: OWN_DAY });
       add(lost, [{ ...day, sessions }], -1);
+      running++;
       filled = true;
     }
     return filled;
@@ -1733,15 +1742,15 @@ function withOwnDays(
     weeks
       .flatMap((w) => w.days.filter((d) => planDayDate(plan, w, d) >= today))
       .flatMap((d) => d.sessions.filter(isRun))[0];
-  const left: DayAmounts = { runs: 0, km: 0, tss: 0 };
+  const left: DayAmounts = { runs: 0, m: 0, tss: 0 };
   for (const week of plan.weeks) {
     const now = limited.weeks.find((w) => w.weekNumber === week.weekNumber) as PlanWeek;
-    const lost: DayAmounts = { runs: 0, km: 0, tss: 0 };
+    const lost: DayAmounts = { runs: 0, m: 0, tss: 0 };
     add(lost, week.days, 1);
     add(lost, now.days, -1);
     fill(now, lost, paceIn([week]));
     left.runs += Math.max(0, lost.runs);
-    left.km += Math.max(0, lost.km);
+    left.m += Math.max(0, lost.m);
     left.tss += Math.max(0, lost.tss);
   }
   const pace = paceIn(plan.weeks);
@@ -1751,7 +1760,7 @@ function withOwnDays(
 
 interface DayAmounts {
   runs: number;
-  km: number;
+  m: number;
   tss: number;
 }
 
@@ -1759,10 +1768,14 @@ interface DayAmounts {
 function add(sum: DayAmounts, days: readonly PlanDay[], sign: 1 | -1): void {
   for (const d of days) {
     sum.runs += sign * runCount(d);
-    sum.km += sign * dayKm(d);
+    sum.m += sign * dayMetres(d);
     sum.tss += sign * dayTss(d);
   }
 }
+
+/** The metres of a day's runs. In whole metres the sums are exact, so a run that just fits is not cut. */
+const dayMetres = (d: PlanDay): number =>
+  d.sessions.filter(isRun).reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
 
 /** The number of runs of a day, a race not counted. */
 const runCount = (d: PlanDay): number => d.sessions.filter(isRun).length;

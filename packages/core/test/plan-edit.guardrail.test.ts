@@ -590,6 +590,75 @@ describe('a re-plan close to the race', () => {
     });
   };
 
+  const REFILLED = 'Easy running on a day you already had';
+  const refilled = (p: TrainingPlan | null) =>
+    (p?.weeks ?? []).filter((w) =>
+      w.days.some((d) => d.sessions.some((x) => x.rationale.includes(REFILLED))),
+    );
+
+  it('fills no more days close to the race than the runner asks for', { timeout: 60_000 }, () => {
+    let n = 0;
+    for (const goal of GOALS) {
+      for (const [weeks, km] of [
+        [8, 25],
+        [12, 40],
+      ] as const) {
+        const plan = buildPlan({ ...goal, preferences: prefs(6) }, weeks, km, 46) as TrainingPlan;
+        for (let left = 3; left < 14; left++) {
+          const asOf = addDays(plan.goal.date as string, -left);
+          const s: Scene = { name: '', plan, asOf, lived: live(plan, km, asOf, 0), rnd: Math.random };
+          for (const runDaysPerWeek of [3, 4, 5]) {
+            const q: PlanEditRequest = { kind: 'days', runDaysPerWeek };
+            for (const w of refilled(editPlan(plan, s.lived.progress, q, optsOf(s, 46)).plan)) {
+              n++;
+              const running = w.days.filter((d) => (work(d)[0] as number) > 0).length;
+              const label = `${goal.distance} ${weeks} weeks, ${left} left, ${runDaysPerWeek} days`;
+              expect(running, label).toBeLessThanOrEqual(runDaysPerWeek);
+            }
+          }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it('puts no run back for a runner whose pain still holds days', () => {
+    let healthy = 0;
+    for (const goal of GOALS) {
+      const plan = buildPlan({ ...goal, preferences: prefs(5) }, 12, 60, 48) as TrainingPlan;
+      const race = plan.goal.date as string;
+      for (let left = 5; left < 12; left++) {
+        const asOf = addDays(race, -left);
+        const s: Scene = { name: '', plan, asOf, lived: live(plan, 60, asOf, 0), rnd: Math.random };
+        const report = { area: 'knee', severity: 'moderate', changesStride: false } as const;
+        const sore = painCheckIn(plan, s.lived.progress, report, optsOf(s, 48)).plan;
+        if (!sore) continue;
+        for (const later of [1, 2, 3]) {
+          const q: PlanEditRequest = { kind: 'goal', date: addDays(race, later) };
+          healthy += refilled(editPlan(plan, s.lived.progress, q, optsOf(s, 48)).plan).length;
+          expect(refilled(editPlan(sore, s.lived.progress, q, optsOf(s, 48)).plan)).toEqual([]);
+        }
+      }
+    }
+    expect(healthy).toBeGreaterThan(0);
+  });
+
+  it('rests a weekday the runner takes off from this week on', () => {
+    const goal = { distance: '5k', name: '5k' } as const;
+    const plan = buildPlan({ ...goal, preferences: prefs(6) }, 12, 60, 48) as TrainingPlan;
+    // A Friday: the run of the next day stayed when only the weeks after this one could be rebuilt.
+    const asOf = '2026-05-15';
+    const s: Scene = { name: '', plan, asOf, lived: live(plan, 60, asOf, 0), rnd: Math.random };
+    const q: PlanEditRequest = { kind: 'days', unavailableDays: [6] };
+    const next = editPlan(plan, s.lived.progress, q, optsOf(s, 48)).plan as TrainingPlan;
+    expect(work(dayMap(plan).get('2026-05-16'))[0]).toBeGreaterThan(0);
+    expect(work(dayMap(next).get('2026-05-16'))[0]).toBe(0);
+    // The weekday stays off after this week too.
+    const later = [...dayMap(next)].filter(([d]) => d > asOf && isoWeekday(d) === 6);
+    expect(later.map(([, d]) => work(d)[0])).toEqual(later.map(() => 0));
+    checkStorable(s, next, undefined, plan);
+  });
+
   it('keeps the threshold session as it was when nothing about the runner changed', () => {
     const plan = buildPlan({ distance: '10k', name: '10k' }, 12, 40, 48) as TrainingPlan;
     const asOf = '2026-05-19';

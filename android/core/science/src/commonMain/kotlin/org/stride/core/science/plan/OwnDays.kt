@@ -17,6 +17,7 @@ import org.stride.core.science.util.DateKeys
 /** Why a day keeps its run, now easy, when the rebuilt plan rests on it. */
 internal const val OWN_DAY = "Easy running on a day you already had, no more than was planned for it."
 
+private const val WEEK_DAYS = 7
 private const val RULE_LONG = "long_run_cap"
 private const val SEC_EPS = 0.01
 private const val PACE_EPS = 1e-9
@@ -47,7 +48,9 @@ internal fun shareOfLess(
  * [limited], the rebuilt [plan] held to the days of [before], with the runs that took away put on other days the athlete had
  * a run on, earliest first. All of them are easy and no longer than they were, at the paces of the rebuilt week, which gets
  * no more runs, distance or load than the rebuild gave it. Only what finds no day in its own week goes to another one
- * ([moved]). No day in [easy], no day the athlete cannot run on, and not the day before a race that comes earlier.
+ * ([moved]). No day in [easy], no day the athlete cannot run on, not the day before a race that comes earlier, and none once
+ * the week has the running days the athlete asked for (the race is not one of them), or, when they did not change that number,
+ * as many as it had.
  * Mirrors disruptions.ts#withOwnDays.
  */
 @Suppress("LongParameterList") // the plan's state, passed explicitly
@@ -61,6 +64,8 @@ internal class OwnDays(
 ) {
     private val old = daysByDate(before)
     private val off = plan.goal.preferences?.unavailableDays.orEmpty()
+    private val asked = plan.goal.preferences?.runDaysPerWeek ?: WEEK_DAYS
+    private val same = asked == (before.goal.preferences?.runDaysPerWeek ?: WEEK_DAYS)
     private val race = DateKeys.toDateKey(plan.goal.date ?: plan.endDate ?: today)
     private val eve = DateKeys.addDays(race, -1).takeIf { race < DateKeys.toDateKey(before.goal.date ?: race) }
     private val edits = LinkedHashMap<String, Edit>()
@@ -101,13 +106,17 @@ internal class OwnDays(
     /** Puts what [lost] holds on the free days of [week], and takes it out of [lost]. */
     private fun fill(week: PlanWeek, lost: Amounts, pace: WorkoutSuggestion?): Boolean {
         var filled = false
+        var running = week.days.count { planDayDate(limited, week, it) in edits || runsOf(listOf(it)) > 0 }
+        val had = week.days.count { d -> old[planDayDate(limited, week, d)]?.day?.sessions.orEmpty().any(::isAdaptableRun) }
+        val most = if (same) max(asked, had) else asked
         for ((date, day) in week.days.map { planDayDate(limited, week, it) to it }.sortedBy { it.first }) {
-            val was = own(date, day)
+            val was = own(date, day).takeIf { running < most }
             if (pace != null && was != null && lost.runs > 0) {
                 val back = was.sessions.map { easyAtPaceOf(it, pace, lost.share(was)) }
                 if (back.any(::isAdaptableRun)) {
                     edits[date] = Edit(back, OWN_DAY)
                     lost.add(listOf(day.copy(sessions = back)), -1)
+                    running++
                     filled = true
                 }
             }

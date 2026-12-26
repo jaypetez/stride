@@ -37,11 +37,12 @@ import type {
   TrainingPlan,
   WorkoutSuggestion,
 } from '@stride/schemas';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
 import { planTrainingVdot } from './checkpoints';
 import { DANIELS_BUILDER_RAMP, danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
 import {
+  acceptedFindings,
   type DayLimit,
   DISRUPTION_RECOVERY_WEEK_CUT,
   type HeldDays,
@@ -497,7 +498,7 @@ function checked(
       kit.guardCtx(limits, asOf),
       most,
       // Only a healthy athlete's plan is held to its days as they were: a run lost by that goes to another of them.
-      limit.most === 'planned',
+      limit.most === 'planned' && !inPain(before, asOf),
       chosen.join,
     ) ?? joined;
   let kept = joined && !joined.validation.valid ? joined : eased(limit.most);
@@ -518,7 +519,14 @@ function checked(
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
   return {
-    plan: kept?.plan ?? chosen.plan,
+    plan: restNewDaysOff(
+      kept?.plan ?? chosen.plan,
+      before,
+      progress,
+      asOf,
+      chosen.fromWeek,
+      limits,
+    ),
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
@@ -531,6 +539,50 @@ function checked(
     regeneratedDays: [...regenerated].sort(),
     repairs: chosen.repairs,
   };
+}
+
+/**
+ * `plan` without the runs ahead on a weekday the athlete just took off. When only
+ * the weeks from `fromWeek` on could be rebuilt, this week still has them. Today's own
+ * run stays, and so do a race, a weekday that was off before (the athlete put that
+ * run there) and all of them when the week without them breaks a limit.
+ */
+function restNewDaysOff(
+  plan: TrainingPlan,
+  before: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  fromWeek: number,
+  limits: Parameters<typeof kit.guardCtx>[0],
+): TrainingPlan {
+  const was = before.goal.preferences?.unavailableDays ?? [];
+  const off = (plan.goal.preferences?.unavailableDays ?? []).filter((d) => !was.includes(d));
+  if (off.length === 0) return plan;
+  const ran = ranKeys(plan, progress);
+  const weeks = plan.weeks.map((w) => {
+    if (w.weekNumber >= fromWeek) return w;
+    const days = w.days.map((d) => {
+      const date = planDayDate(plan, w, d);
+      if (date <= asOf || !off.includes(isoWeekday(date))) return d;
+      if (!d.sessions.some(kit.isRun) || isKeptDay(date, d, asOf, ran)) return d;
+      const rest = (s: WorkoutSuggestion) =>
+        makeSession('rest', 0, thresholdFromSession(s), {
+          date,
+          rationale: 'Rest: you no longer run on this day of the week.',
+        });
+      return { ...d, sessions: d.sessions.map((s) => (kit.isRun(s) ? rest(s) : s)) };
+    });
+    return days.every((d, i) => d === w.days[i]) ? w : danielsWeekTotals({ ...w, days });
+  });
+  if (weeks.every((w, i) => w === plan.weeks[i])) return plan;
+  const next = { ...plan, weeks };
+  const ctx = kit.guardCtx(limits, asOf);
+  return acceptedFindings(next, progress, asOf, ctx, undefined, before) ? next : plan;
+}
+
+/** True when `plan` holds days for pain, from `asOf` on, by more than leaving out the hard work. */
+function inPain(plan: TrainingPlan, asOf: string): boolean {
+  return (plan.holds ?? []).some((h) => h.cause === 'pain' && h.kind !== 'light' && h.to >= asOf);
 }
 
 /** The sessions of `plan` by date, as text to compare them. */

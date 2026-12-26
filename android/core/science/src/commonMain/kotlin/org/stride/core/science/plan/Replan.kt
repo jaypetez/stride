@@ -398,7 +398,7 @@ private fun checked(
             asOf,
             limits,
             most,
-            refill = limit.most == DayLimit.PLANNED,
+            refill = limit.most == DayLimit.PLANNED && !inPain(opts.before ?: plan, asOf),
             join = chosen.join
         ) ?: joined
     val kept = withinLimit(opts.before ?: plan, chosen.plan, joined, limit, asOf, ::eased)
@@ -414,7 +414,7 @@ private fun checked(
         ?.let { stayedDays(opts.before ?: plan, chosen.plan, it.plan) }.orEmpty()
     val regenerated = chosen.regenerated - stayed
     return ReplanResult(
-        plan = kept?.plan ?: chosen.plan,
+        plan = restNewDaysOff(kept?.plan ?: chosen.plan, opts.before ?: plan, progress, asOf, chosen.fromWeek, limits),
         progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
@@ -425,6 +425,46 @@ private fun checked(
         repairs = chosen.repairs
     )
 }
+
+/**
+ * [plan] without the runs ahead on a weekday the athlete just took off. When only the weeks from [fromWeek] on could be rebuilt,
+ * this week still has them. Today's own run stays, and so do a race, a weekday that was off before (the athlete put that run
+ * there) and all of them when the week without them breaks a limit. Mirrors replan.ts#restNewDaysOff.
+ */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun restNewDaysOff(
+    plan: TrainingPlan,
+    before: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    fromWeek: Int,
+    ctx: PlanGuardrailContext
+): TrainingPlan {
+    val was = before.goal.preferences?.unavailableDays.orEmpty()
+    val off = plan.goal.preferences?.unavailableDays.orEmpty() - was.toSet()
+    if (off.isEmpty()) return plan
+    val ran = ranKeys(plan, progress)
+    fun rest(s: WorkoutSuggestion, date: String): WorkoutSuggestion {
+        val why = "Rest: you no longer run on this day of the week."
+        return makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = date, rationale = why)
+    }
+    val weeks = plan.weeks.map { w ->
+        val days = w.days.map { d ->
+            val date = planDayDate(plan, w, d)
+            val ahead = date > asOf && !isKeptDay(date, d, asOf, ran) && d.sessions.any(::isAdaptableRun)
+            val rests = ahead && DateKeys.isoWeekday(date) in off && w.weekNumber < fromWeek
+            if (rests) d.copy(sessions = d.sessions.map { if (isAdaptableRun(it)) rest(it, date) else it }) else d
+        }
+        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+    }
+    val next = plan.copy(weeks = weeks)
+    val fits = weeks == plan.weeks || acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
+    return if (fits) next else plan
+}
+
+/** True when [plan] holds days for pain, from [asOf] on, by more than leaving out the hard work. Mirrors replan.ts#inPain. */
+private fun inPain(plan: TrainingPlan, asOf: String): Boolean =
+    plan.holds.orEmpty().any { it.cause == PlanHoldCause.PAIN && it.kind != PlanHoldKind.LIGHT && it.to >= asOf }
 
 /** [joined], the plan [rebuilt] with its races and holds, [eased] to [limit] and, when that is not enough, to its strict form. */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly

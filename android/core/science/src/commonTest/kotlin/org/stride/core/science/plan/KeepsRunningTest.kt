@@ -1,6 +1,7 @@
 package org.stride.core.science.plan
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
@@ -82,5 +83,53 @@ class KeepsRunningTest {
             }
         }
         assertTrue(edits > 200, "$edits")
+    }
+
+    private fun refilled(p: TrainingPlan?) = p?.weeks.orEmpty()
+        .filter { w -> w.days.any { d -> d.sessions.any { "Easy running on a day you already had" in it.rationale } } }
+
+    @Test
+    fun noMoreDaysAreFilledThanTheRunnerAsksFor() {
+        var weeks = 0
+        for ((distance, _) in goals) {
+            val plan = assertNotNull(planFor(distance, 8, 25.0, 6))
+            for (c in (3..13).map { Case(plan, 25.0, it) }) {
+                for (asked in 3..5) {
+                    for (w in refilled(c.edit(PlanEditRequest.Days(runDaysPerWeek = asked), 48.0))) {
+                        weeks++
+                        val running = w.days.count { d -> d.sessions.any(::isAdaptableRun) }
+                        assertTrue(running <= asked, "$distance, ${c.left} left: $running days, $asked asked")
+                    }
+                }
+            }
+        }
+        assertTrue(weeks > 0)
+    }
+
+    @Test
+    fun noRunIsPutBackWhilePainHoldsDays() {
+        var healthy = 0
+        for ((distance, _) in goals) {
+            val plan = assertNotNull(planFor(distance, 12, 60.0, 5))
+            for (c in (5..11).map { Case(plan, 60.0, it) }) {
+                val opts = PlanEditOptions(c.asOf, AthleteProfile(), c.lived.runs, GivenVdot(48.0, VdotSource.RACE))
+                val report = PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false)
+                val sore = painCheckIn(plan, c.lived.progress, report, opts).plan ?: continue
+                for (q in (1..3).map { PlanEditRequest.Goal(date = DateKeys.addDays(c.race, it)) }) {
+                    healthy += refilled(c.edit(q, 48.0)).size
+                    assertTrue(refilled(editPlan(sore, c.lived.progress, q, opts).plan).isEmpty(), "$distance, ${c.left} left, $q")
+                }
+            }
+        }
+        assertTrue(healthy > 0)
+    }
+
+    @Test
+    fun aWeekdayTakenOffIsARestDayThisWeekToo() {
+        val plan = assertNotNull(planFor(RaceDistance.FIVE_K, 12, 60.0, 6))
+        val c = Case(plan, 60.0, DateKeys.daysBetween("2026-05-15", plan.goal.date!!))
+        fun saturday(p: TrainingPlan) = running(p, c.asOf).getValue("2026-05-16").first
+        assertTrue(saturday(plan) > 0)
+        assertEquals(0.0, saturday(assertNotNull(c.edit(PlanEditRequest.Days(unavailableDays = listOf(6)), 48.0))))
     }
 }

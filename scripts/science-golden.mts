@@ -10116,6 +10116,20 @@ function planEditRacesFile(): GoldenFile {
       unavailableDays: [day],
     });
   }
+  for (const runDaysPerWeek of [3, 4]) {
+    edit(`${runDaysPerWeek} running days from race week on`, 'daniels', D(77), {
+      kind: 'days',
+      runDaysPerWeek,
+    });
+  }
+  for (const asOf of [60, 67, 74]) {
+    for (const day of [6, 7]) {
+      edit(`day ${day} off from now on, as of day ${asOf}`, 'daniels', D(asOf), {
+        kind: 'days',
+        unavailableDays: [day],
+      });
+    }
+  }
   const oneDay: PlanEditRequest = { kind: 'goal', date: D(82) };
   const threeDays: PlanEditRequest = { kind: 'goal', date: D(80) };
   edit('goal race corrected a second time', 'daniels', D(73), threeDays, [oneDay]);
