@@ -27,14 +27,7 @@ final class FitnessUITests: XCTestCase {
         ]
         app.launch()
         // Progress opens on its Overview, the hub, in a fresh window (NAV-032).
-        let tab = app.tabBars.buttons["Progress"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Progress")
-            row.tap()
-        }
+        app.openDestination("Progress", id: "progress", timeout: Self.timeout)
         return app
     }
 
