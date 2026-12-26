@@ -826,10 +826,17 @@ function longRunAhead(
   return longestAheadSec(p, weekNumber, asOf, ran) > total * LONG_RUN_MAX_FRACTION;
 }
 
+/** Engineering default: the days before a moved race whose runs an easy run after it is held to. */
+const SHARE_LAST_DAYS = 14;
+
+const isEasyRun = (s: WorkoutSuggestion) => s.type === 'easy' || s.type === 'recovery';
+
 /**
  * True when a finding is only that a run still ahead is too big a share of its
  * week, and that run is no longer than `saved`, the plan the athlete has, had it
  * on that day: the share broke because other days became rest, not by more running.
+ * From the race day of `saved` on there is no such day. There an easy run counts that is
+ * no longer than the longest one of its last {@link SHARE_LAST_DAYS} days before the race.
  */
 function shareOfLess(
   saved: TrainingPlan,
@@ -848,8 +855,17 @@ function shareOfLess(
     .filter((d) => at === undefined || d.day === at)
     .sort((a, b) => longest(b) - longest(a))[0];
   if (!ahead) return false;
-  const was = daysByDate(saved).get(planDayDate(p, week, ahead))?.day;
-  return longest(ahead) <= longest(was) + LOAD_EPS;
+  const date = planDayDate(p, week, ahead);
+  const days = daysByDate(saved);
+  const race = saved.goal.date === undefined ? undefined : toDateKey(saved.goal.date);
+  if (race === undefined || date < race) {
+    return longest(ahead) <= longest(days.get(date)?.day) + LOAD_EPS;
+  }
+  const easy = ahead.sessions.every((s) => !isRun(s) || (isEasyRun(s) && !hasHardWork(s)));
+  const last = Array.from({ length: SHARE_LAST_DAYS }, (_, k) => addDays(race, -k - 1));
+  return (
+    easy && longest(ahead) <= Math.max(...last.map((d) => longest(days.get(d)?.day))) + LOAD_EPS
+  );
 }
 
 /** Whether the days a finding is about carry no more than in `before`. */
@@ -1609,11 +1625,13 @@ export type DayLimit = 'length' | 'work' | 'planned';
 /**
  * `sessions` of a re-planned day when they ask no more of the legs than `planned`, the day as it was. Else that day
  * itself with `keep`, unless it was built for faster paces than the rebuilt one, or easy running within it.
+ * With `whole` a run that cutting would leave too short to be one is the planned run, easy and at the rebuilt paces.
  */
 function noMoreThanPlanned(
   sessions: WorkoutSuggestion[],
   planned: WorkoutSuggestion[],
   keep: boolean,
+  whole: boolean,
 ): WorkoutSuggestion[] {
   const now = dayWork(sessions);
   const was = dayWork(planned);
@@ -1623,7 +1641,11 @@ function noMoreThanPlanned(
   if (keep && fitness(planned) <= fitness(sessions) + 1e-6) return planned;
   if (!planned.some(isRun)) return sessions.map((s) => restInstead(s, HELD_DAY));
   const share = Math.min(1, ratio(was[0], now[0]), ratio(was[1], now[1]), ratio(was[2], now[2]));
-  return sessions.map((s) => easyInstead(s, HELD_DAY, Number.POSITIVE_INFINITY, share));
+  const cut = sessions.map((s) => easyInstead(s, HELD_DAY, Number.POSITIVE_INFINITY, share));
+  const pace = sessions.find(isRun);
+  if (!whole || !pace || cut.some(isRun)) return cut;
+  const run = planned.map((s) => easyAtPaceOf(s, pace, 1));
+  return dayWork(run).every((x, i) => x <= (was[i] as number) + 1e-6) ? run : cut;
 }
 
 /**
@@ -1666,7 +1688,12 @@ export function easeHeldDays(
       ? day.sessions
       : most === 'length'
         ? atMostPlanned(day.sessions, ceiling, HELD_DAY)
-        : noMoreThanPlanned(day.sessions, ceiling, most === 'planned' && !isIn(easy, date));
+        : noMoreThanPlanned(
+            day.sessions,
+            ceiling,
+            most === 'planned' && !isIn(easy, date),
+            easy.length === 0,
+          );
     const sessions =
       isIn(easy, date) && kept.some(hasHardWork) ? kept.map((s) => easyInstead(s, HELD_DAY)) : kept;
     if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });

@@ -1322,16 +1322,17 @@ private fun atMostPlanned(
 /** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
 internal const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
 
-/** [sessions] of a held day within [planned]; [light] when only a light hold covers the day. */
+/** [sessions] of a held day within [planned]; [light] when only a light hold covers the day, [whole] when none is held otherwise. */
 private fun withinPlanned(
     sessions: List<WorkoutSuggestion>,
     planned: List<WorkoutSuggestion>,
     most: DayLimit,
-    light: Boolean
+    light: Boolean,
+    whole: Boolean
 ): List<WorkoutSuggestion> = if (most == DayLimit.LENGTH) {
     atMostPlanned(sessions, planned, HELD_DAY)
 } else {
-    noMoreThanPlanned(sessions, planned, keep = most == DayLimit.PLANNED && light)
+    noMoreThanPlanned(sessions, planned, keep = most == DayLimit.PLANNED && light, whole = whole)
 }
 
 /**
@@ -1368,7 +1369,7 @@ fun easeHeldDays(
         val race = day.sessions.any { it.type == WorkoutType.RACE }
         if (race || !isIn(all, date) || !editable(date, day, today, ran)) continue
         val planned = old[date]?.day?.sessions?.takeIf { ss -> ss.none { it.type == WorkoutType.RACE } }
-        val kept = planned?.let { withinPlanned(day.sessions, it, most, light = !isIn(easy, date)) } ?: day.sessions
+        val kept = planned?.let { withinPlanned(day.sessions, it, most, !isIn(easy, date), easy.isEmpty()) } ?: day.sessions
         val hard = isIn(easy, date) && kept.any(::hasHardWork)
         val sessions = if (hard) kept.map { easyInstead(it, HELD_DAY) } else kept
         if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)

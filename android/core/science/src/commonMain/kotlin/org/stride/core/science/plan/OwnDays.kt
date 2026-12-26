@@ -22,10 +22,15 @@ private const val RULE_LONG = "long_run_cap"
 private const val SEC_EPS = 0.01
 private const val PACE_EPS = 1e-9
 
+/** Engineering default: the days before a moved race whose runs an easy run after it is held to. */
+private const val SHARE_LAST_DAYS = 14
+private val EASY_RUNS = setOf(WorkoutType.EASY, WorkoutType.RECOVERY)
+
 /**
  * True when a finding is only that a run still ahead is too big a share of its week, and that run is no longer than
  * [saved], the plan the athlete has, had it on that day: the share broke because other days became rest, not by more
- * running. Mirrors disruptions.ts#shareOfLess.
+ * running. From the race day of [saved] on there is no such day. There an easy run counts that is no longer than the longest
+ * one of its last [SHARE_LAST_DAYS] days before the race. Mirrors disruptions.ts#shareOfLess.
  */
 internal fun shareOfLess(
     saved: TrainingPlan,
@@ -41,7 +46,12 @@ internal fun shareOfLess(
     val ahead = week.days
         .filter { (at == null || it.day == at) && editable(planDayDate(p, week, it), it, asOf, ran) }
         .maxByOrNull(::longest) ?: return false
-    return longest(ahead) <= longest(daysByDate(saved)[planDayDate(p, week, ahead)]?.day) + SEC_EPS
+    val date = planDayDate(p, week, ahead)
+    val days = daysByDate(saved)
+    val race = saved.goal.date?.let(DateKeys::toDateKey)
+    if (race == null || date < race) return longest(ahead) <= longest(days[date]?.day) + SEC_EPS
+    val easy = ahead.sessions.filter(::isAdaptableRun).all { it.type in EASY_RUNS && !hasHardWork(it) }
+    return easy && longest(ahead) <= (1..SHARE_LAST_DAYS).maxOf { longest(days[DateKeys.addDays(race, -it)]?.day) } + SEC_EPS
 }
 
 /**
@@ -181,7 +191,7 @@ private class Amounts {
 }
 
 /** [s] itself when it is an easy run at the fitness of [pace], else easy running at it within [share] of [s]. */
-private fun easyAtPaceOf(s: WorkoutSuggestion, pace: WorkoutSuggestion, share: Double): WorkoutSuggestion {
+internal fun easyAtPaceOf(s: WorkoutSuggestion, pace: WorkoutSuggestion, share: Double): WorkoutSuggestion {
     val same = abs(thresholdFromSession(s) - thresholdFromSession(pace)) < PACE_EPS
     val asIs = same && share >= 1 && !hasHardWork(s)
     if (asIs || !isAdaptableRun(s)) return s

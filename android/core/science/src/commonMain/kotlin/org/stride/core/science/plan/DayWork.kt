@@ -71,12 +71,14 @@ enum class DayLimit {
 /**
  * [sessions] of a re-planned day when they ask no more of the legs than [planned], the day as it was. Else that day itself
  * with [keep], unless it was built for faster paces than the rebuilt one, or easy running within it.
+ * With [whole] a run that cutting would leave too short to be one is the planned run, easy and at the rebuilt paces.
  * Mirrors disruptions.ts#noMoreThanPlanned.
  */
 internal fun noMoreThanPlanned(
     sessions: List<WorkoutSuggestion>,
     planned: List<WorkoutSuggestion>,
-    keep: Boolean
+    keep: Boolean,
+    whole: Boolean
 ): List<WorkoutSuggestion> {
     val now = dayWork(sessions)
     val was = dayWork(planned)
@@ -90,7 +92,11 @@ internal fun noMoreThanPlanned(
 
         else -> {
             val share = minOf(1.0, now.zip(was).take(LOADS).minOf { (x, most) -> ratio(most, x) })
-            sessions.map { easyInstead(it, HELD_DAY, fraction = share) }
+            val cut = sessions.map { easyInstead(it, HELD_DAY, fraction = share) }
+            val pace = sessions.first(::isAdaptableRun)
+            planned.map { easyAtPaceOf(it, pace, 1.0) }.takeIf { run ->
+                whole && cut.none(::isAdaptableRun) && dayWork(run).zip(was).all { (x, most) -> x <= most + WORK_EPS }
+            } ?: cut
         }
     }
 }

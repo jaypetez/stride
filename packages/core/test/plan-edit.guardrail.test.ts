@@ -9,10 +9,12 @@ import { PlanPreferences, TrainingPlan as TrainingPlanSchema } from '@stride/sch
 import { describe, expect, it } from 'vitest';
 import {
   acceptedFindings,
+  adaptForGap,
   applyCheckpoint,
   buildAthletePlan,
   type CheckpointEvaluation,
   danielsPlanInputs,
+  detectGap,
   editPlan,
   isQualitySession,
   neverAddsLoad,
@@ -750,6 +752,78 @@ describe('a re-plan close to the race', () => {
       }
     }
     expect(n).toBeGreaterThan(200);
+  });
+
+  const HALF = GOALS.find((g) => g.distance === 'half') as (typeof GOALS)[number];
+  const TEN = GOALS.find((g) => g.distance === '10k') as (typeof GOALS)[number];
+  const week = (runDaysPerWeek: number, longRunDay: number) =>
+    PlanPreferences.parse({ runDaysPerWeek, longRunDay });
+  const runM = (plan: TrainingPlan, date: string) =>
+    (dayMap(plan).get(date)?.sessions ?? [])
+      .filter((s) => s.type !== 'race')
+      .reduce((a, s) => a + (s.targetDistanceM ?? 0), 0);
+
+  // A long rest here means the day limits took the rebuilt runs, or a run after the old race day its share of the week.
+  it.each([
+    ['3 days a week', 18, 0, 25, week(3, 7), 3, 51],
+    ['6 days a week', 12, 0, 10, week(6, 6), 8, 50],
+    ['a first run kept today', 10, 4, 15, week(6, 7), 4, 51],
+  ])(
+    'leaves no week without a run when a healthy runner moves the race: %s',
+    (_, weeks, extra, km, preferences, left, vdot) => {
+      const plan = planOf(HALF, weeks, extra, km, 50, preferences);
+      const race = plan.goal.date as string;
+      const asOf = addDays(race, -left);
+      const lived = live(plan, km, asOf, 0);
+      const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+      const to = addDays(race, 4);
+      const q: PlanEditRequest = { kind: 'goal', date: to };
+      const next = editPlan(plan, lived.progress, q, optsOf(s, vdot)).plan as TrainingPlan;
+      let row = 0;
+      for (let date = asOf; date < to; date = addDays(date, 1)) {
+        row = runM(next, date) > 0 ? 0 : row + 1;
+        expect(row, date).toBeLessThan(7);
+      }
+      const ctx = { recentRuns: lived.runs.filter((r) => r.date < asOf) };
+      expect(acceptedFindings(next, lived.progress, asOf, ctx, undefined, plan)).not.toBeNull();
+    },
+  );
+
+  it('holds the days it keeps to what was run after a break', () => {
+    const plan = planOf(HALF, 18, 6, 70, 45, week(5, 7));
+    const race = plan.goal.date as string;
+    const asOf = addDays(race, -4);
+    const lived = without(live(plan, 70, asOf, 0), asOf, 28, 1);
+    const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+    const q: PlanEditRequest = { kind: 'goal', date: addDays(race, 1) };
+    const next = editPlan(plan, lived.progress, q, optsOf(s, 46)).plan as TrainingPlan;
+    const ahead = (p: TrainingPlan) =>
+      [0, 1, 2, 3, 4].reduce((a, k) => a + runM(p, addDays(asOf, k)), 0);
+    expect(ahead(plan)).toBeGreaterThan(20_000);
+    expect(ahead(next)).toBeGreaterThan(0);
+    expect(ahead(next)).toBeLessThanOrEqual(20_100);
+  });
+
+  it('keeps short easy runs after a break close to the race, no longer than they were', () => {
+    const plan = planOf(TEN, 8, 4, 20, 45, week(4, 6));
+    const asOf = '2026-04-22';
+    const lived = without(live(plan, 20, asOf, 0), asOf, 10, 1);
+    const loads = lived.runs.map((r) => ({
+      date: r.date,
+      tss: 50,
+      durationSec: 3600,
+      distanceM: r.distanceM,
+      method: 'rtss' as const,
+      activityIds: [],
+    }));
+    const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+    const gap = detectGap(lived.progress, loads, asOf);
+    const next = adaptForGap(plan, lived.progress, gap, optsOf(s, 45)).plan as TrainingPlan;
+    const runs = Array.from({ length: 8 }, (_, k) => addDays(asOf, k)).filter(
+      (d) => runM(next, d) > 0,
+    );
+    expect(runs.length).toBeGreaterThanOrEqual(3);
+    for (const d of runs) expect(runM(next, d), d).toBeLessThanOrEqual(runM(plan, d) + 1);
   });
 
   it('keeps the threshold session as it was when nothing about the runner changed', () => {

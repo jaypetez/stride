@@ -12,6 +12,7 @@ import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotSource
 
 /**
@@ -38,13 +39,14 @@ class KeepsRunningTest {
         km: Double,
         runDays: Int,
         extra: Int = 0,
-        at: Double = 48.0
+        at: Double = 48.0,
+        longRunDay: Int = 7
     ): TrainingPlan? {
         val history = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
         val vdot = GivenVdot(at, VdotSource.RACE)
         val inputs = DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(D_START, -1), currentVdot = vdot)
         val date = DateKeys.addDays(D_START, weeks * 7 - 1 + extra)
-        val goal = RaceGoal(distance, name = "race", date = date, preferences = PlanPreferences(runDaysPerWeek = runDays))
+        val goal = RaceGoal(distance, name = "race", date = date, preferences = PlanPreferences(runDays, longRunDay = longRunDay))
         val params = AthletePlanParams(goal = goal, startDate = D_START, weeks = weeks, asOf = D_START, planId = "p")
         return runCatching { buildAthletePlan(danielsPlanInputs(inputs), params).result.plan }.getOrNull()
     }
@@ -173,5 +175,54 @@ class KeepsRunningTest {
                 for ((off, back) in listOf(14 to 4, 28 to 1)) answered(c, without(c, off, back))
             }
         }
+    }
+
+    private fun metres(p: TrainingPlan, date: String) = running(p, date)[date]?.first ?: 0.0
+
+    /** A long rest here means the day limits took the rebuilt runs, or a run after the old race day its share of the week. */
+    @Test
+    fun noWeekIsLeftWithoutARunWhenAHealthyRunnerMovesTheRace() {
+        val scenes = listOf(
+            Case(assertNotNull(planFor(RaceDistance.HALF, 18, 25.0, 3, at = 50.0)), 25.0, 3) to 51.0,
+            Case(assertNotNull(planFor(RaceDistance.HALF, 12, 10.0, 6, at = 50.0, longRunDay = 6)), 10.0, 8) to 50.0,
+            Case(assertNotNull(planFor(RaceDistance.HALF, 10, 15.0, 6, extra = 4, at = 50.0)), 15.0, 4) to 51.0
+        )
+        for ((c, vdot) in scenes) {
+            val next = assertNotNull(c.edit(PlanEditRequest.Goal(date = DateKeys.addDays(c.race, 4)), vdot))
+            var row = 0
+            for (k in 0 until c.left + 4) {
+                val date = DateKeys.addDays(c.asOf, k)
+                row = if (metres(next, date) > 0) 0 else row + 1
+                assertTrue(row < 7, "$date: $row days without a run")
+            }
+            val ctx = guardCtx(DisruptionOptions(c.asOf, c.lived.runs), c.asOf)
+            assertNotNull(acceptedFindings(next, c.lived.progress, c.asOf, ctx, rebuiltFrom = c.plan))
+        }
+    }
+
+    @Test
+    fun theDaysKeptAfterABreakAreHeldToWhatWasRun() {
+        val plan = assertNotNull(planFor(RaceDistance.HALF, 18, 70.0, 5, extra = 6, at = 45.0))
+        val c = Case(plan, 70.0, 4)
+        val lived = without(c, 28, 1)
+        val opts = PlanEditOptions(c.asOf, AthleteProfile(), lived.runs, GivenVdot(46.0, VdotSource.RACE))
+        val q = PlanEditRequest.Goal(date = DateKeys.addDays(c.race, 1))
+        val next = assertNotNull(editPlan(plan, lived.progress, q, opts).plan)
+        fun ahead(p: TrainingPlan) = running(p, c.asOf).values.sumOf { it.first }
+        assertTrue(ahead(plan) > 20_000)
+        assertTrue(ahead(next) > 0 && ahead(next) <= 20_100, "${ahead(next)} m")
+    }
+
+    @Test
+    fun shortEasyRunsStayAfterABreakCloseToTheRace() {
+        val plan = assertNotNull(planFor(RaceDistance.TEN_K, 8, 20.0, 4, extra = 4, at = 45.0, longRunDay = 6))
+        val c = Case(plan, 20.0, 8)
+        val lived = without(c, 10, 1)
+        val loads = lived.runs.map { TrainingDay(it.date, 3600.0) }
+        val opts = GapOptions(DisruptionOptions(c.asOf, lived.runs), AthleteProfile(), GapCurrentVdot(45.0, VdotSource.RACE))
+        val next = assertNotNull(adaptForGap(plan, lived.progress, detectGap(lived.progress, loads, c.asOf), opts).result.plan)
+        val runs = running(next, c.asOf).filterValues { it.first > 0 }
+        assertTrue(runs.size >= 3, "$runs")
+        for ((date, run) in runs) assertTrue(run.first <= metres(plan, date) + 1, "$date: ${run.first} m")
     }
 }

@@ -414,7 +414,9 @@ export function replan(
   const both = (goal: RaceGoal, taper: boolean) =>
     [c, c + 1].map((from) => ({ from, goal, taper }));
   const tries: Omit<Try, 'fit'>[] = [
-    ...(keeps ? [{ from: weeks.length, goal: plan.goal, taper: false }] : []),
+    ...(keeps
+      ? [{ from: weeks.length, goal: plan.goal, taper: false, unchanged: true as const }]
+      : []),
     ...both(plan.goal, false),
     ...(keeps ? [] : both(plan.goal, true)),
     ...(saved ? both(saved, true) : []),
@@ -443,8 +445,8 @@ export function replan(
     ? attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a))
     : undefined;
   /** The plan with its own days, when only its race moved. Null when they do not pass either. */
-  const ownDays = (): ReplanResult | null => {
-    if (!onlyMoved(plan, opts, asOf, chosen?.emptied === true)) return null;
+  const ownDays = (emptied = chosen?.emptied === true): ReplanResult | null => {
+    if (!onlyMoved(plan, opts, asOf, emptied)) return null;
     // The runs stay on their dates and none is added, so a share of a week that ends on another day is a warning too.
     try {
       const own: Try = { from: weeks.length, goal: plan.goal, taper: false, fit: false };
@@ -463,7 +465,14 @@ export function replan(
     }
     const own = chosen.emptied ? ownDays() : null;
     if (own) return own;
-    return checked(plan, progress, opts, asOf, chosen, hasRace);
+    const done = checked(plan, progress, opts, asOf, chosen, hasRace);
+    // The limits of the days can take the runs of a rebuild that had some.
+    const resting = longestRest(done.plan, asOf);
+    const well = !opts.held?.length && !inPain(plan, asOf);
+    if (!well || resting < REPLAN_LONG_REST_DAYS) return done;
+    if (longestRest(opts.before ?? plan, asOf) >= REPLAN_LONG_REST_DAYS) return done;
+    const instead = ownDays(true);
+    return instead && longestRest(instead.plan, asOf) < resting ? instead : done;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const own = ownDays();
@@ -477,11 +486,30 @@ export function replan(
   }
 }
 
+/** Engineering default: a healthy athlete whose race moves gets fewer days in a row without a run than this, when their own days allow it. */
+const REPLAN_LONG_REST_DAYS = 7;
+
+/** The most days in a row without a run from `asOf` until the race (or the end) of `plan`. */
+function longestRest(plan: TrainingPlan, asOf: string): number {
+  const end = toDateKey(plan.goal.date ?? plan.endDate ?? asOf);
+  const days = sessionsByDate(plan);
+  let row = 0;
+  let most = 0;
+  for (let date = asOf; date < end; date = addDays(date, 1)) {
+    const runs = (days.get(date) ?? []).some(
+      (s) => s.type === 'race' || (kit.isRun(s) && (s.targetDistanceM ?? 0) >= REPLAN_GONE_RUN_M),
+    );
+    row = runs ? 0 : row + 1;
+    most = Math.max(most, row);
+  }
+  return most;
+}
+
 /**
  * True when `plan` is the athlete's plan with its corrected race on another day,
  * up to the one the plan was built for, and still too close for a new taper. Its
  * own days can stay then, with rest where it has none, when the rebuilt ones
- * break a limit. Any later day will do when the rebuilt plan has no run left (`emptied`).
+ * break a limit. Any later day will do when the rebuilt plan has no run left, or none for a week (`emptied`).
  */
 function onlyMoved(
   plan: TrainingPlan,
@@ -502,12 +530,14 @@ function onlyMoved(
 /**
  * One attempt to make: rebuild from week index `from` for `goal`, with or without
  * a taper cut to follow the join. `fit`: also cut what the repairs leave just over a limit.
+ * `unchanged`: every day stays, because the plan and the athlete are as they were.
  */
 interface Try {
   from: number;
   goal: RaceGoal;
   taper: boolean;
   fit: boolean;
+  unchanged?: true;
 }
 
 /** What every attempt starts from: the athlete's real running and the limit it sets. */
@@ -1162,7 +1192,7 @@ function attemptReplan(
   progress: PlanProgress | null,
   opts: ReplanOptions,
   { asOf, c, ran, realRuns, inputs, load }: ReturnType<typeof stateOf>,
-  { from, goal, taper, fit }: Try,
+  { from, goal, taper, fit, unchanged }: Try,
 ): Attempt {
   const start = toDateKey(plan.startDate);
   const total = weeks.length;
@@ -1271,7 +1301,9 @@ function attemptReplan(
     weeks: joinedWeeks,
   };
 
-  const rebuiltDays = new Set([...regenerated].filter((d) => d >= fromStart));
+  const built = [...regenerated].filter((d) => d >= fromStart);
+  // With every day ahead kept as planned, those are the ones to hold to the limit. Not when nothing changed.
+  const rebuiltDays = new Set(built.length > 0 || unchanged ? built : regenerated);
   const ends = joinEnds(regenerated, rebuiltDays, asOf);
   const join = (p: TrainingPlan) => easeJoin(p, rebuiltDays, regenerated, asOf, ran, load);
   const jump = (p: TrainingPlan) => joinJump(p, regenerated, ends, opts.before ?? plan, load);
