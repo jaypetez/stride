@@ -421,6 +421,16 @@ import {
   vdotFreshness,
 } from '../packages/core/src/science/vdot-resolver.ts';
 import {
+  changeDefaultShoe,
+  countShoeRuns,
+  deleteDefaultShoe,
+  forgetShoe,
+  type ShoeDefault,
+  type ShoePick,
+  type ShoeRun,
+  shoesReport,
+} from '../packages/core/src/shoes/index.ts';
+import {
   RULED_OUT_NOTES,
   STILL_ILL_NOTES,
   STILL_STOP_NOTES,
@@ -461,6 +471,7 @@ import {
   RaceGoal,
   type RaceOverride,
   type RaceResult,
+  Shoe,
   type SimpleStep,
   type TrainingPlan,
   type Units,
@@ -10772,6 +10783,96 @@ function checkInHoldFile(): GoldenFile {
   };
 }
 
+/** shoes.json (RVP-082): shoes kept by hand, without Strava. */
+function shoesFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day = (n: number) => 1_793_400_000 + n * 86_400;
+  const shoe = (id: string, name: string, more: Partial<Shoe> = {}): Shoe =>
+    Shoe.parse({ id, name, ...more });
+  const rand = mulberry32(82);
+  const sports = ['run', 'run', 'run', 'trail_run', 'treadmill_run', 'walk', 'hike', 'other'];
+  const runs: ShoeRun[] = Array.from({ length: 48 }, (_, i) => ({
+    id: `r${i}`,
+    startSec: day(i * 2) + Math.floor(rand() * 40_000),
+    sportType: sports[Math.floor(rand() * sports.length)] as ShoeRun['sportType'],
+    distance: i % 11 === 10 ? 0 : r1(3000 + rand() * 19_000),
+  }));
+  const shoes = [
+    shoe('a', 'Daily pair', { primary: true, startKm: 455.5, retireLimitKm: 800 }),
+    shoe('b', 'Race pair', { retireLimitKm: 160 }),
+    shoe('c', 'Old pair', { retired: true, startKm: 702, retireLimitKm: 700 }),
+    shoe('d', 'Another pair'),
+    shoe('e', 'New pair'),
+  ];
+  const defaults: ShoeDefault[] = [
+    { fromSec: day(0), shoeId: 'c' },
+    { fromSec: day(14), shoeId: null },
+    { fromSec: day(20), shoeId: 'a' },
+  ];
+  const picks: ShoePick[] = runs
+    .filter((_, i) => i % 5 === 0)
+    .map((r, i) => ({ activityId: r.id, shoeId: i % 4 === 3 ? null : 'b' }));
+  picks.push({ activityId: 'gone', shoeId: 'a' }, { activityId: 'r1', shoeId: 'unknown' });
+  type Ledger = { shoes: Shoe[]; runs: ShoeRun[]; picks: ShoePick[]; defaults: ShoeDefault[] };
+  const report = (name: string, input: Ledger) =>
+    run(cases, name, 'shoesReport', input, (i) =>
+      shoesReport(countShoeRuns(i.shoes, i.runs, i.picks, i.defaults)).shoes.map(
+        // What only a Strava ledger has is left out.
+        ({ distanceSource: _source, stravaDistanceKm: _strava, ...row }) => row,
+      ),
+    );
+  const all: Ledger = { shoes, runs, picks, defaults };
+  report('a season: defaults that changed, picks, walks and a retired pair', all);
+  report('the same without picks', { ...all, picks: [] });
+  report('the same without a default', { ...all, defaults: [] });
+  report('some runs deleted', { ...all, runs: runs.filter((_, i) => i % 3 !== 0) });
+  report('a shoe deleted: its runs are in none', {
+    shoes: shoes.filter((s) => s.id !== 'a'),
+    runs,
+    picks: forgetShoe(picks, 'a'),
+    defaults: forgetShoe(defaults, 'a'),
+  });
+  for (const startKm of [629.9, 630, 699.9, 700, 987.65]) {
+    report(`${startKm} of 700 km`, { ...all, shoes: [shoe('x', 'Pair', { startKm })], runs: [] });
+  }
+  const changes: Array<[string, ShoeDefault[], string | null, number, number]> = [
+    ['the first default, from the start of today', [], 'a', day(3) + 30_000, day(3)],
+    ['another one, from now', defaults, 'b', day(40) + 30_000, day(40)],
+    ['the same one changes nothing', defaults, 'a', day(40) + 30_000, day(40)],
+    ['none any more', defaults, null, day(40) + 30_000, day(40)],
+    ['one after none today, not from before that', defaults, 'b', day(14) + 90, day(13)],
+    ['a clock set back drops what is ahead', defaults, 'b', day(10), day(10) - 20_000],
+    ['none when there was none', [], null, day(1), day(1)],
+  ];
+  for (const [name, before, shoeId, nowSec, daySec] of changes) {
+    run(cases, name, 'changeDefaultShoe', { defaults: before, shoeId, nowSec, daySec }, (i) =>
+      changeDefaultShoe(i.defaults, i.shoeId, i.nowSec, i.daySec),
+    );
+  }
+  const deletions: Array<[string, ShoeDefault[], string, number]> = [
+    ['the default deleted: its time ends now', defaults, 'a', day(40) + 30_000],
+    ['another one deleted: only its own time goes', defaults, 'c', day(40) + 30_000],
+    ['one that never was the default', defaults, 'b', day(40)],
+    ['one deleted in the second it became the default', defaults, 'a', day(20)],
+  ];
+  for (const [name, before, shoeId, nowSec] of deletions) {
+    run(cases, name, 'deleteDefaultShoe', { defaults: before, shoeId, nowSec }, (i) =>
+      deleteDefaultShoe(i.defaults, i.shoeId, i.nowSec),
+    );
+  }
+  const src = 'packages/core/src/shoes/index.ts';
+  return {
+    file: 'shoes.json',
+    description:
+      'Shoe mileage without Strava: which shoe each run was done in, the totals, the retire-soon status and what a new default changes.',
+    functions: { shoesReport: src, changeDefaultShoe: src, deleteDefaultShoe: src },
+    notes: [
+      'shoesReport: countShoeRuns, then the rows of shoesReport without distanceSource and stravaDistanceKm.',
+    ],
+    cases,
+  };
+}
+
 function durabilityFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   const o = { dt: 20 };
@@ -11216,6 +11317,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     weekReviewFile(),
     strengthFile(),
     checkInHoldFile(),
+    shoesFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

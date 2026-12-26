@@ -39,6 +39,7 @@ object RaceTags {
     const val DAY_ADD = "raceday.add"
     const val DAY_EDIT = "raceday.edit"
     const val DAY_START_TIME = "raceday.startTime"
+    const val DAY_SHOES = "raceday.shoes"
     const val DAY_START = "raceday.start"
     const val DAY_CORRECT = "raceday.start.correct"
     const val DAY_FINISH = "raceday.finish"

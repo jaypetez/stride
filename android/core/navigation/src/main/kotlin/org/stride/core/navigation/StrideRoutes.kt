@@ -157,6 +157,10 @@ data class StrengthRoute(val sessionId: String? = null) : NavKey
 @Serializable
 data object ReadinessRoute : NavKey
 
+/** You → Shoes: the runner's pairs and how far each has gone (RVP-082). */
+@Serializable
+data object ShoesRoute : NavKey
+
 /**
  * The views of the Progress tab (NAV-021, docs/design/progress.md §4): the segmented switch at the top of the tab picks
  * one, and the chosen view is the root of the Progress tab's back stack, so it is saved and restored with the stack.
