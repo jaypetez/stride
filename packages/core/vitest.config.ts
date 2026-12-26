@@ -11,6 +11,8 @@ import { coverageScope } from '../../scripts/vitest-coverage-scope.ts';
 export default defineConfig({
   plugins: [coverageScope()],
   test: {
+    // Tests that run the real engine can pass Vitest's 5 s while its sweeps keep a CI runner busy.
+    testTimeout: 30_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

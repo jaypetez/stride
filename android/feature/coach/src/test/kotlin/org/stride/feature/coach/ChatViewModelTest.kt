@@ -90,7 +90,7 @@ class ChatViewModelTest {
         // Turning the chat on and off again leaves the explanations and their key alone.
         vm.onEvent(ChatEvent.Accepted(true))
         vm.onEvent(ChatEvent.TurnOn)
-        vm.uiState.first { it.enabled }
+        assertFalse(vm.uiState.first { it.enabled }.offDeletesKey)
         vm.onEvent(ChatEvent.TurnOff)
         advanceUntilIdle()
         assertFalse(env.store.stored.first().consent)
@@ -132,7 +132,9 @@ class ChatViewModelTest {
             env.prefs.setCoachEnabled(explain)
             env.store.add(ChatTurn(day = CHAT_TODAY, question = "q", answer = "a", kind = ReplyKind.COACH), ChatSpace.Real)
             val vm = main.closing(env.vm())
-            assertEquals(1, vm.uiState.first { it.askAgain }.turns.size)
+            val asked = vm.uiState.first { it.askAgain }
+            assertEquals(1, asked.turns.size)
+            assertEquals(!explain, asked.offDeletesKey, "said before it happens")
             vm.onEvent(ChatEvent.DeleteConversation)
             assertTrue(vm.uiState.first { it.turns.isEmpty() }.askAgain, "deleting it answers nothing")
 
@@ -152,7 +154,7 @@ class ChatViewModelTest {
     fun turningOffDeletesAKeyNothingElseUses() = runTest(main.testDispatcher) {
         val env = ChatEnv().turnedOn()
         val vm = env.vm()
-        vm.uiState.first { it.enabled }
+        assertTrue(vm.uiState.first { it.enabled }.offDeletesKey)
         vm.onEvent(ChatEvent.TurnOff)
         advanceUntilIdle()
         assertNull(env.secrets.anthropicKey())

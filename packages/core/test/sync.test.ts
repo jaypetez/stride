@@ -343,6 +343,7 @@ describe('syncStrava — late uploads (#1026) and skipped streams (#1027)', () =
     expect((await store.loadDailyLoads()).map((d) => d.date)).toContain('2026-07-03');
   });
 
+  // Eight syncs: up to 30 s on a busy Windows runner (4 s for this whole file on Linux).
   it('does not keep a cached run past 7 days by listing it again', async () => {
     const store = await seededStore();
     const { fetchImpl } = mockStrava({ raw: [rawRun(1, T0 - 2 * DAY)] });
@@ -356,7 +357,7 @@ describe('syncStrava — late uploads (#1026) and skipped streams (#1027)', () =
     await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + 7 * DAY + HOUR });
     expect(await store.loadActivities()).toEqual([]);
     expect((await store.loadDailyLoads()).map((d) => d.tss)).toEqual(load.map((d) => d.tss));
-  });
+  }, 120_000);
 
   it('--reconcile keeps the cached runs Strava still lists', async () => {
     const store = await seededStore();
