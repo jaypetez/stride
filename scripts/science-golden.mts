@@ -8713,6 +8713,14 @@ function replanFile(): GoldenFile {
       'half, saved with its long run on the race Friday: the rebuilt days are eased',
       sc(half, 10, 55, 45, 34, 'done', { raceLater: 5 }),
     ],
+    [
+      '10k on 15 km a week, 23 days out: the taper shrinks with the eased join',
+      sc(tenK, 8, 15, 45, 35, 'done', { raceLater: 3 }),
+    ],
+    [
+      'marathon on 15 km a week, 24 days out: the 7 days get the room the taper needs',
+      sc(marathon, 8, 15, 45, 32, 'done', { raceLater: 1 }),
+    ],
   ];
   for (const [name, scenario] of scenarios) {
     run(cases, name, 'replan', { scenario }, (i) => {

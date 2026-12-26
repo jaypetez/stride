@@ -824,7 +824,10 @@ Rosenblat et al. 2025.
   Where the days already run meet the rebuilt ones, only the rebuilt ones give
   way: a long run within 4 days of one you ran becomes easy, and no 7 days that
   hold both pass 1.3 times the most you ran in any 7 of the last 42 days (or
-  20 km). A week that gets clearly lighter becomes a recovery week.
+  20 km). A week that gets clearly lighter becomes a recovery week. When no
+  re-plan passes like that, close to a race on low volume, the taper's easy
+  runs shrink with the join, and only then may the 7 days hold more: 10%,
+  20% or as much as the rebuilt weeks ask, whichever passes first.
   Phase I is not repeated once phase II was reached. If the rebuilt current
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept

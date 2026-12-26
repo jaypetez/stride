@@ -212,6 +212,63 @@ describe('replan guardrail: the join of the days run and the rebuilt ones', () =
   });
 });
 
+describe('replan guardrail: a join eased close to a race on low volume', () => {
+  // The eased week must stay above the taper that follows it; without room the re-plan was refused.
+  const grid = (['5k', '10k', 'half', 'marathon'] as const).flatMap((distance) =>
+    [1, 2, 3, 4, 5, 6].flatMap((extra) =>
+      [15, 20].flatMap((km) =>
+        [[], [2]].map((unavailableDays) => [distance, extra, km, unavailableDays] as const),
+      ),
+    ),
+  );
+
+  it.each(grid)('%s, race %i days after a Sunday, %i km, off %j', (distance, extra, km, off) => {
+    const vdot = { vdot: 41, source: 'race' as const };
+    const date = addDays(LIVED_FROM, 8 * 7 - 1 + extra);
+    const preferences = {
+      runDaysPerWeek: 5,
+      longRunDay: isoWeekday(date),
+      unavailableDays: off.map((d) => ((d + isoWeekday(date) - 1) % 7) + 1),
+      units: 'km' as const,
+    };
+    const inputs = danielsPlanInputs({
+      profile: PROFILE,
+      runs: livedHistory(km),
+      asOf: LIVED_FROM,
+      currentVdot: vdot,
+    });
+    const built = buildAthletePlan(inputs, {
+      goal: { distance, date, preferences },
+      startDate: LIVED_FROM,
+      weeks: 8,
+      asOf: LIVED_FROM,
+      planId: 'p',
+    }).result.plan;
+    const saved: TrainingPlan = {
+      ...built,
+      goal: {
+        ...built.goal,
+        preferences: { ...preferences, longRunDay: 7, unavailableDays: [...off] },
+      },
+    };
+    for (let left = 14; left <= 27; left++) {
+      const asOf = addDays(date, -left);
+      const lived = live(saved, km, asOf, 0);
+      const { plan, validation } = replan(saved, lived.progress, {
+        asOf,
+        profile: PROFILE,
+        runs: lived.runs,
+        currentVdot: vdot,
+      });
+      expect(validation.valid, asOf).toBe(true);
+      const days = [...dayMap(plan)].sort(([a], [b]) => a.localeCompare(b));
+      const at = days.findIndex(([d]) => d === asOf);
+      const long = (i: number) => days[i]?.[1].sessions.some((s) => s.type === 'long') ?? false;
+      expect(long(at - 1) && long(at), `long runs in a row at ${asOf}`).toBe(false);
+    }
+  });
+});
+
 describe('replan guardrail: every re-planned plan validates and keeps its history', () => {
   const grid = cases();
 
