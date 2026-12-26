@@ -109,6 +109,33 @@
           "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering."
         }
       }
+    },
+    {
+      "name": "the demo day with a fever after its run",
+      "fn": "morningReport",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "sleep": "arrived",
+        "plan": true,
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-12-10\",\"since\":\"2026-12-10\"}"
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Your morning report is ready",
+          "body": "7h 3m sleep. Already run today: 7-8 × 2 min H w/1 min jg."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Your morning report is ready",
+          "body": "7h 3m sleep. Already run today: 7-8 × 2 min H w/1 min jg."
+        }
+      }
     }
   ]
 }

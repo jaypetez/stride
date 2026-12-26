@@ -64,7 +64,8 @@ internal fun TodayWidgetContent(snapshot: WidgetSnapshot?) {
     val context = LocalContext.current
     val layout = TodayLayout(LocalSize.current)
     val today = snapshot?.today
-    // A rest day's note says that a check-in holds the race, and a done day's what was run. A stop's own words name symptoms and stay in the app.
+    // A rest day's note says that a check-in holds the race, and a done day's what was run.
+    // A stop's own words name symptoms and stay in the app.
     val note = today?.note?.takeIf { snapshot?.kind == TodayWidgetKind.REST || snapshot?.kind == TodayWidgetKind.DONE }
     val words = messageFor(snapshot)?.let { (title, text) -> context.getString(title) to (note ?: context.getString(text)) }
     val readiness = snapshot?.readiness?.let { context.getString(it.words()) }

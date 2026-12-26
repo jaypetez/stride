@@ -237,6 +237,48 @@
           "answer": "Today is a rest day. Do not race while you are recovering."
         }
       }
+    },
+    {
+      "name": "the demo day with a fever after its run: said to be run, with no pace",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "plan": true,
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-12-10\",\"since\":\"2026-12-10\"}"
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "kind": "done",
+          "sessions": [],
+          "planned": [],
+          "note": "7-8 × 2 min H w/1 min jg.",
+          "week": {
+            "weekNumber": 5,
+            "doneText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.425
+          },
+          "answer": "Already run today: 7-8 × 2 min H w/1 min jg."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "kind": "done",
+          "sessions": [],
+          "planned": [],
+          "note": "7-8 × 2 min H w/1 min jg.",
+          "week": {
+            "weekNumber": 5,
+            "doneText": "12.7 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.425
+          },
+          "answer": "Already run today: 7-8 × 2 min H w/1 min jg."
+        }
+      }
     }
   ]
 }

@@ -83,8 +83,9 @@ data class TodayWidget(
     val planned: List<String>,
     /**
      * A message under the widget's title; null: the widget's own words. Set when a check-in holds today's race
-     * ([NO_RACE_FOR_NOW], which names no symptom), and to what was run when it holds a day already run. Null when halted: the safety layer's message names symptoms, and the
-     * widget and its snapshot file are visible outside the app (#1130). Today shows it instead.
+     * ([NO_RACE_FOR_NOW], which names no symptom), and to what was run when it holds a day already run. Null when
+     * halted: the safety layer's message names symptoms, and the widget and its snapshot file are visible outside the
+     * app (#1130). Today shows it instead.
      */
     val note: String?,
     val week: TodayWidgetWeek,
