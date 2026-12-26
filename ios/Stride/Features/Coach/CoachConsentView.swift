@@ -2,8 +2,9 @@ import StrideEngine
 import SwiftUI
 
 /// The permission App Review 5.1.2(i) asks for before personal data goes to a third-party AI: shown before the
-/// coach's first request, and again when the list grew (#1175). It names Anthropic, every kind of value any request can
-/// send (``CoachText/sentKinds``) and what this one sends (the same lines as the request's FACTS), links the privacy policies, and asks "Allow" or "Not now". Nothing is sent until the user allows it.
+/// coach's first request, and again when the list grew (#1175). It names Anthropic, every kind of value any request
+/// can send (``CoachText/sentKinds``) and what this one sends (the same lines as the request's FACTS), links
+/// the privacy policies, and asks "Allow" or "Not now". Nothing is sent until the user allows it.
 struct CoachConsentView: View {
     let lines: [CoachFactLine]
     var asksAgain = false

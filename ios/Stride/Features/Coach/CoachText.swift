@@ -50,8 +50,8 @@ enum CoachText {
                 Stride sends only numbers it has already computed (training load, fitness, fatigue and form, \
                 heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, \
                 HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. \
-                Your answers to "How do you feel?" stay on this phone. It never sends GPS, streams, laps, FIT files or raw \
-                Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's \
+                Your answers to "How do you feel?" stay on this phone. It never sends GPS, streams, laps, FIT files or \
+                raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's \
                 terms.
                 """)
     }

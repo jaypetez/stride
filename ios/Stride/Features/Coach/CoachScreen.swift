@@ -58,7 +58,8 @@ struct CoachScreen: View {
         }
         .sheet(isPresented: $model.showsConsent) {
             CoachConsentView(
-                lines: model.facts?.lines ?? [], asksAgain: model.asksAgain, onAllow: { model.allowAI() }, onDecline: { model.declineAI() })
+                lines: model.facts?.lines ?? [], asksAgain: model.asksAgain, onAllow: { model.allowAI() },
+                onDecline: { model.declineAI() })
         }
     }
 }

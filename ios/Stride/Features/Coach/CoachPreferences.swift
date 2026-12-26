@@ -42,6 +42,7 @@ final class CoachPreferences: @unchecked Sendable {
 
     /// The user agreed to an older list: the consent screen says why it asks again.
     var hasOlderConsent: Bool {
-        !hasAIConsent && (defaults.integer(forKey: Key.consentVersion) > 0 || defaults.bool(forKey: Key.unversionedConsent))
+        !hasAIConsent
+            && (defaults.integer(forKey: Key.consentVersion) > 0 || defaults.bool(forKey: Key.unversionedConsent))
     }
 }

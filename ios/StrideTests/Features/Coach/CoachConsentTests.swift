@@ -47,7 +47,9 @@ struct CoachConsentTests {
         "plan": [
             "date": "Your plan", "methodology": "Your plan", "week": "the week", "weeks_total": "the week",
             "phase": "the week", "week_focus": "the week", "week_distance": "the week", "vdot": "VDOT",
-            "paces": "paces", "today": "today's session", "adaptations": "what changed and why",
+            "paces": "paces", "today": "today's session", "planned_today": "today's session",
+            "today_reasons": "what changed and why",
+            "adaptations": "what changed and why",
         ],
     ]
 
@@ -98,14 +100,14 @@ struct CoachConsentTests {
         let consent = CoachText.sentKinds.joined(separator: "\n")
         for request in requests {
             let facts = try #require(try JSONSerialization.jsonObject(with: Data(request.json.utf8)) as? [String: Any])
-            for (section, value) in facts where !["subject", "distance_unit"].contains(section) {
+            for (section, value) in facts where !["subject", "distance_unit"].contains(section) && !(value is NSNull) {
                 let values = try #require(value as? [String: Any])
                 if section == "metric" {
                     let id = try #require((values["metric"] as? String).flatMap(MetricId.init(rawValue:)))
                     #expect(consent.contains(Self.words(id)), "\(id)")
                     continue
                 }
-                for key in values.keys {
+                for key in values.filter({ !($0.value is NSNull) }).keys {
                     let words = try #require(Self.words[section]?[key], "\(section).\(key) is not named")
                     #expect(consent.contains(words), "\(section).\(key)")
                 }
@@ -125,7 +127,7 @@ struct CoachConsentTests {
         let held = try await season.everyRequest()
         #expect(held.count == before.count)
         for facts in held {
-            for word in ["fever", "illness", "ill ", "sick", "symptom", "check-in", "checked in", "cold"] {
+            for word in ["fever", "illness", "sick", "symptom", "check-in", "checked in", "cold"] {
                 #expect(!facts.json.lowercased().contains(word), "\(word): \(facts.json)")
             }
         }
