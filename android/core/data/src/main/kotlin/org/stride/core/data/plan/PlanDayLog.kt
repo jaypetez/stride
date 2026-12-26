@@ -5,7 +5,6 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlanDayRecord
@@ -13,6 +12,7 @@ import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.WeeksOnPlanInput
+import org.stride.core.shared.plan.comebackDates
 
 /**
  * What the weeks on plan need and the saved plan cannot tell (#1114): it changes, and what a day was eased to is never
@@ -24,7 +24,10 @@ import org.stride.core.science.plan.WeeksOnPlanInput
 data class PlanDayLog(
     /** The past days of plans that were changed, replaced or deleted since. */
     val days: List<PlanDayRecord> = emptyList(),
-    /** Days no session can be left out on: held, stopped, eased for any reason, or without a plan because it was deleted for a while. */
+    /**
+     * Days no session can be left out on: held, stopped, eased, or without a plan because it was deleted for a while. The
+     * easy days of a comeback are not here: the plan's own log has them ([comebackDates]).
+     */
     val excused: Set<String> = emptySet(),
     /** Weeks whose days are gone from here, as they were judged. */
     val weeks: List<PlanWeekOutcome> = emptyList(),
@@ -36,13 +39,14 @@ data class PlanDayLog(
     /** The first day whose runs [input] needs; null when it needs none. */
     internal val firstRunDate: String? get() = days.filter { it.open > 0 }.minOfOrNull { it.date }
 
-    /** The engine's input for [plan] on [today]. */
-    internal fun input(plan: TrainingPlan?, progress: PlanProgress?, today: String, runDates: Set<String>) = WeeksOnPlanInput(
-        plan = plan,
+    /** The engine's input for the plan [stored] on [today]. */
+    internal fun input(stored: StoredPlan?, progress: PlanProgress?, today: String, runDates: Set<String>) = WeeksOnPlanInput(
+        plan = stored?.plan,
         progress = progress,
         asOf = today,
         syncedOn = syncedOn,
         excusedDates = excused,
+        comebackDates = stored?.adaptation.comebackDates(),
         easingKnownFrom = since ?: today,
         runDates = runDates,
         earlier = days,
@@ -50,24 +54,31 @@ data class PlanDayLog(
     )
 
     /**
-     * This without the days of the weeks from before [until]: of those, only [outcomes] stay. A week that waits for a sync
-     * keeps its days, unless they are from before [oldest].
+     * This without the days from before [oldest], or with [all] those of every week that is over by [today]: of those weeks,
+     * only [outcomes] stay. A week that waits for a sync keeps its days, unless they are from before [oldest]. What was
+     * noted of days and weeks still to come goes too: the clock was wrong then.
      */
-    internal fun settling(outcomes: List<PlanWeekOutcome>, until: String, oldest: String): PlanDayLog {
-        val known = weeks.mapTo(mutableSetOf()) { it.weekStart }
+    internal fun settling(outcomes: List<PlanWeekOutcome>, today: String, oldest: String, all: Boolean): PlanDayLog {
+        val thisWeek = weekStartOf(today)
+        val until = if (all) thisWeek else oldest
+        val settled = weeks.filter { it.weekStart < thisWeek }
+        val known = settled.mapTo(mutableSetOf()) { it.weekStart }
         val over = outcomes.filter { it.weekStart < until }
         val waiting = over.filter { it.state == PlanWeekState.WAITING && it.weekStart >= oldest }.mapTo(mutableSetOf()) { it.weekStart }
         val judged = over.filter { it.weekStart !in waiting && it.weekStart !in known }
             .map { if (it.state == PlanWeekState.WAITING) it.copy(state = PlanWeekState.NOT_COUNTED) else it }
-        fun stays(date: String) = date >= oldest && weekStartOf(date).let { it >= until || it in waiting }
+        fun stays(date: String) = date in oldest..today && weekStartOf(date).let { it >= until || it in waiting }
         return copy(
             days = days.filter { stays(it.date) },
             excused = excused.filterTo(mutableSetOf(), ::stays),
-            weeks = weeks + judged
+            weeks = settled + judged
         )
     }
 
-    /** This with the day of [view], when it stops, rests or eases what was planned, and with the [held] days. */
+    /**
+     * This with the day of [view], when it stops, rests or eases what was planned, and with the [held] days. [view] leaves
+     * out the easing for a break the runner is still in.
+     */
     internal fun noting(view: TodayAdaptation, held: Collection<String>): PlanDayLog {
         val planned = view.planned.runs()
         val eased = view.halted || (planned.isNotEmpty() && view.today.runs() != planned)

@@ -164,4 +164,7 @@ too: out of backups and device transfer, out of the JSON export, eight weeks at
 most, and gone with "Delete all data". Deleting the answers removes the dates of
 every week that is over. Those of the running week, and of a week that waits for
 a sync, go once it is judged and the limit is reached or answers are deleted
-again. What stays is one word for each week: kept, not kept or not counted.
+again. The dates go before the answer does: if they cannot be removed, the
+deletion fails and the answer is still there to try again. The eight weeks hold
+for the real log in demo mode too. What stays is one word for each week: kept,
+not kept or not counted.

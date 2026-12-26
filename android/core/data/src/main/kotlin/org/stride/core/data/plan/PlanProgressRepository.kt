@@ -110,7 +110,7 @@ class PlanProgressRepository @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val weeksOnPlan: Flow<WeeksOnPlan?> = holder.current.flatMapLatest { db ->
-        combine(plans.plan, progress, plans.dayLog, clock.dates()) { plan, done, log, date ->
+        combine(plans.stored, progress, plans.dayLog, clock.dates()) { plan, done, log, date ->
             val today = date.toString()
             // The demo's runs are all there: it never syncs.
             (if (holder.isDemo) log.copy(syncedOn = today) else log).input(plan, done, today, emptySet()) to log.firstRunDate

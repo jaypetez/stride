@@ -774,8 +774,14 @@ the streak of running days, which rewarded never resting.
   stopped, during time off you put in the plan, or from seven days before the
   goal race through race day. Leaving those sessions out never ends the run of
   weeks, and running on such a day adds nothing.
-- **A day Stride made easier**, for whatever reason, asks for nothing either.
-  Run it or leave it out: it never ends the run of weeks.
+- **A day Stride made easier** asks for nothing either, whether for low
+  readiness, a check-in or a comeback. Run it or leave it out: it never ends the
+  run of weeks.
+- **Breaks.** Easing for a comeback, once you are back, excuses; being away
+  without a reason does not. After a break of three days or more, the easy days
+  Stride puts in the plan ask for nothing in any week you do a session of the
+  plan. Sessions left out during the break itself count as left out, also while
+  Today shows what an easy return would look like.
 - **More is not better.** Extra runs, longer runs and runs on rest days change
   nothing. A run a day early or late can still be the planned session, as
   everywhere in Stride; it cannot stand in for a second one.

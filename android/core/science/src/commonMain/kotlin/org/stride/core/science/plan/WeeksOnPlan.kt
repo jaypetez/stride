@@ -44,13 +44,18 @@ data class WeeksOnPlanInput(
     val syncedOn: String? = null,
     /** Days nothing can be left out on: held for illness or pain, stopped, or eased for any reason. */
     val excusedDates: Set<String> = emptySet(),
+    /** The easy days after a break the plan was eased for: excused only in a week with a session of [plan] done. */
+    val comebackDates: Set<String> = emptySet(),
     /** Before this day nobody noted which days were eased: a session left out then is unknown, never missed. */
     val easingKnownFrom: String? = null,
     /** Days with a run. Only read for the days of [earlier] that were still open. */
     val runDates: Set<String> = emptySet(),
     /** Kept records of plans that were changed, replaced or deleted. */
     val earlier: List<PlanDayRecord> = emptyList(),
-    /** Weeks judged before, whose days are not kept any more: they stay as they were. */
+    /**
+     * Weeks judged before, whose days are not kept any more: they stay as they were. One that is not over by [asOf] was
+     * judged under a wrong clock and is ignored.
+     */
     val settled: List<PlanWeekOutcome> = emptyList()
 )
 
@@ -108,14 +113,16 @@ fun planDayRecords(input: WeeksOnPlanInput): List<PlanDayRecord> {
     val knownFrom = input.easingKnownFrom?.let(DateKeys::toDateKey)
     val statuses = input.progress?.takeIf { it.planId == plan.id }?.entries.orEmpty().associate { it.key to it.status }
     val days = plan.dates().filter { it >= made && it < asOf }.associateWithTo(mutableMapOf()) { PlanDayRecord(it, 0, 0) }
-    for (s in planSessions(plan)) {
+    val sessions = planSessions(plan)
+    fun isDone(key: String) = statuses[key].let { it == PlanSessionStatus.COMPLETED || it == PlanSessionStatus.PARTIAL }
+    val weeksBack = sessions.filter { isDone(it.key) }.mapTo(mutableSetOf()) { weekStartOf(it.date) }
+    val excused = input.excusedDates + input.comebackDates.filter { weekStartOf(it) in weeksBack }
+    for (s in sessions) {
         val day = days[s.date]
         val status = statuses[s.key]
-        val done = status == PlanSessionStatus.COMPLETED ||
-            status == PlanSessionStatus.PARTIAL
         // Progress only knows runs, so cross-training cannot be judged.
-        val asked = s.session.type != WorkoutType.CROSS_TRAINING && s.date !in input.excusedDates && !plan.asksNothing(s.date)
-        if (day == null || done || !asked) continue
+        val asked = s.session.type != WorkoutType.CROSS_TRAINING && s.date !in excused && !plan.asksNothing(s.date)
+        if (day == null || isDone(s.key) || !asked) continue
         val known = knownFrom == null || s.date >= knownFrom
         val synced = syncedOn != null && s.date < syncedOn
         val missed = known && (status == PlanSessionStatus.SKIPPED || (status == PlanSessionStatus.MISSED && synced))
@@ -149,7 +156,8 @@ private fun stateOf(days: List<PlanDayRecord>, syncable: String?): PlanWeekState
 /** The weeks that are over by the input's day with a plan in them, oldest first; also without a plan now. Mirrors weeks-on-plan.ts. */
 fun planWeekOutcomes(input: WeeksOnPlanInput): List<PlanWeekOutcome> {
     val thisWeek = weekStartOf(DateKeys.toDateKey(input.asOf))
-    val settled = input.settled.mapTo(mutableSetOf()) { it.weekStart }
+    val settled = input.settled.filter { it.weekStart < thisWeek }
+    val judged = settled.mapTo(mutableSetOf()) { it.weekStart }
     // The matcher will not look at an earlier plan again: a run on a day it left open settles that day.
     val earlier = input.earlier.map { if (it.date in input.runDates) it.copy(open = 0) else it }
     // An open day from before this is not waiting for a sync any more: nothing will tell.
@@ -158,9 +166,9 @@ fun planWeekOutcomes(input: WeeksOnPlanInput): List<PlanWeekOutcome> {
         .map { if (it.date in input.excusedDates) it.copy(missed = 0, open = 0) else it }
         .groupBy { weekStartOf(it.date) }
         .filterKeys { it < thisWeek }
-        .filterKeys { it !in settled }
+        .filterKeys { it !in judged }
         .map { (start, days) -> PlanWeekOutcome(start, stateOf(days, syncable)) }
-    return (weeks + input.settled).sortedBy { it.weekStart }
+    return (weeks + settled).sortedBy { it.weekStart }
 }
 
 /** The weeks on plan as of the input's day; null without a plan, or before there is anything to say. Mirrors weeks-on-plan.ts. */

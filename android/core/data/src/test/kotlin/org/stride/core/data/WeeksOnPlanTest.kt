@@ -307,21 +307,32 @@ class WeeksOnPlanTest {
     }
 
     /** #1206: the days of a comeback are saved into the plan, so today's view does not ease them any more. */
-    @Test
-    fun theEasedDaysOfAComebackCanBeLeftOut() = test {
+    private suspend fun TestEnv.leaveOutTwoDaysOfAComeback(from: String, lastEasy: Int, week: ClosedRange<String>) {
         val plan = firstPlan()
         sync(plan, "2026-11-16")
-        val back = planSessions(plan).first { it.date >= "2026-11-26" }.date
+        val back = planSessions(plan).first { it.date >= from }.date
         at(back)
         run(plan, DateKeys.addDays(back, 1)) { it == back }
         val eased = assertNotNull(plans.current())
-        assertTrue(eased.adaptation?.applied.orEmpty().any { it.startsWith("gap:") }, "the fixture needs a saved comeback")
-        val asked = planSessions(eased.plan).map { it.date }.filter { it in "2026-11-30".."2026-12-06" }
+        assertTrue(eased.adaptation?.applied.orEmpty().any { it.startsWith("gap:") }, "no comeback was saved: ${eased.adaptation}")
+        val asked = planSessions(eased.plan).map { it.date }.filter { it in week }
         assertTrue(asked.size > 2, "the fixture needs a run beside the two left out: $asked")
-        assertTrue(asked[1] <= DateKeys.addDays(back, 9), "both are in the ten days of the comeback")
-        at("2026-12-07")
-        run(eased.plan, "2026-12-07") { it > back && it !in asked.take(2) }
+        assertTrue(asked[1] <= DateKeys.addDays(back, lastEasy), "both must be easy days of the comeback: $back, $asked")
+        val over = DateKeys.addDays(week.endInclusive, 1)
+        at(over)
+        run(eased.plan, over) { it > back && it !in asked.take(2) }
         assertEquals(PlanWeekState.KEPT, assertNotNull(weeks()).weeks.last().state)
+        assertTrue(plans.dayLog.first().excused.none { it in week }, "the plan's own log knows them")
+    }
+
+    @Test
+    fun theEasedDaysAfterAShortBreakCanBeLeftOut() = test {
+        leaveOutTwoDaysOfAComeback("2026-11-20", lastEasy = 6, week = "2026-11-23".."2026-11-29")
+    }
+
+    @Test
+    fun theEasedDaysAfterALongBreakCanBeLeftOut() = test {
+        leaveOutTwoDaysOfAComeback("2026-11-26", lastEasy = 9, week = "2026-11-30".."2026-12-06")
     }
 
     /** A plan rebuilt while an answer holds days: the answer excuses them, also once they are in the plan. */

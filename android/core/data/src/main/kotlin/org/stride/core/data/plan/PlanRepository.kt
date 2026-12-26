@@ -41,7 +41,6 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
-import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
@@ -252,54 +251,79 @@ class PlanRepository @Inject constructor(
         if (holder.isDemo) demo?.takeIf { it.db === db }?.log ?: PlanDayLog() else saved
     }.distinctUntilChanged().flowOn(dispatcher)
 
-    /** Saves [change] to the day log; nothing is written when it changes nothing. */
-    internal suspend fun noteDays(change: (PlanDayLog) -> PlanDayLog) = writes.withLock { changeDays(change) }
+    /**
+     * Saves [change] to the day log; nothing is written when it changes nothing. [change] was worked out from [db], and from
+     * the plan [of] if given: when the app has other data or another plan by now, nothing is written either.
+     */
+    internal suspend fun noteDays(db: StrideDatabase = holder.db, of: TrainingPlan? = null, change: (PlanDayLog) -> PlanDayLog) =
+        writes.withLock {
+            if (holder.db === db && (of == null || current()?.plan == of)) changeDays(change = change)
+        }
 
-    /** Best effort: the plan never fails to save because of its day log. */
-    private suspend fun changeDays(change: (PlanDayLog) -> PlanDayLog) {
+    /** Best effort, unless [required]: the plan never fails to save because of its day log. */
+    private suspend fun changeDays(required: Boolean = false, change: (PlanDayLog) -> PlanDayLog) {
+        val db = holder.db
         val now = dayLog.first()
         val next = change(now.copy(since = now.since ?: clock.today().toString()))
         try {
             when {
-                next == now -> Unit
-                holder.isDemo -> demoDays.value = DemoDays(holder.db, next)
+                next == now || holder.db !== db -> Unit
+                holder.isDemo -> demoDays.value = DemoDays(db, next)
                 else -> days.save(next)
             }
         } catch (e: IOException) {
+            if (required) throw e
             StrideLog.w(TAG, "the day log could not be saved: ${e::class.simpleName}")
         }
     }
 
     /** Keeps how the past days of the saved plan went before [next] takes its place; none when it is deleted. */
     private suspend fun keepPastDays(next: TrainingPlan?) {
-        val leaving = current()?.plan?.takeIf { it != next }
+        val leaving = current()?.takeIf { it.plan != next }
         if (leaving == null) {
             // The first plan starts the log, so its days are known from the start.
             changeDays { it }
             return
         }
-        val (progress, runs) = done(leaving)
         val today = clock.today().toString()
+        val (progress, runs) = holder.db.done(leaving.plan, dayLog.first(), today)
         changeDays { it.copy(days = mergePlanDays(it.days, planDayRecords(it.input(leaving, progress, today, runs)))) }
     }
 
-    /** The progress of [plan] and the days with a run that the day log needs. */
-    private suspend fun done(plan: TrainingPlan?): Pair<PlanProgress?, Set<String>> {
-        val db = holder.db
-        val progress = plan?.let { p -> PlanProgress(p.id, "", db.planProgressDao().entries(p.id).map { it.toModel() }, emptyList()) }
-        return progress to db.runDates(dayLog.first().firstRunDate, clock.today().toString())
+    /** The progress of [plan] and the days with a run that [log] needs. */
+    private suspend fun StrideDatabase.done(plan: TrainingPlan?, log: PlanDayLog, today: String): Pair<PlanProgress?, Set<String>> {
+        val progress = plan?.let { p -> PlanProgress(p.id, "", planProgressDao().entries(p.id).map { it.toModel() }, emptyList()) }
+        return progress to runDates(log.firstRunDate, today)
     }
 
     /**
      * Forgets which days were eased, and keeps only how their weeks went: those from more than [CHECK_IN_DAYS] days ago, or
-     * with [all] every week that is over, for a runner who deleted the answers that may have eased them.
+     * with [all] every week that is over, for a runner who is deleting the answers that may have eased them. That one throws
+     * when it cannot be saved. The limit holds for the runner's own days in demo mode too.
      */
     internal suspend fun forgetEasedDays(all: Boolean = false) = writes.withLock {
         val today = clock.today().toString()
+        val log = dayLog.first()
+        val settled = log.settled(holder.db, current(), today, all)
+        changeDays(required = all) { it.copy(days = settled.days, excused = settled.excused, weeks = settled.weeks) }
+        if (holder.isDemo) forgetOldRealDays(today)
+    }
+
+    /** [forgetEasedDays] for the real log behind the demo; its database is only opened when there is something to forget. */
+    private suspend fun forgetOldRealDays(today: String) {
+        val log = days.log.first()
         val oldest = DateKeys.addDays(today, -CHECK_IN_DAYS)
-        val plan = current()?.plan
-        val (progress, runs) = done(plan)
-        changeDays { it.settling(planWeekOutcomes(it.input(plan, progress, today, runs)), if (all) weekStartOf(today) else oldest, oldest) }
+        if (log.excused.none { it < oldest } && log.days.none { it.date < oldest }) return
+        val stored = (read(dataStore.data.first()) as? SavedPlan.Ready)?.stored
+        days.save(holder.withReal { log.settled(it, stored, today, all = false) })
+    }
+
+    private suspend fun PlanDayLog.settled(db: StrideDatabase, stored: StoredPlan?, today: String, all: Boolean): PlanDayLog {
+        // Before the log's first day the clock is behind: every week would look as if it had been judged too early.
+        if (!all && today < (since ?: today)) return this
+        val (progress, runs) = db.done(stored?.plan, this, today)
+        val outcomes = planWeekOutcomes(input(stored, progress, today, runs))
+        return settling(outcomes, today, DateKeys.addDays(today, -CHECK_IN_DAYS), all)
     }
 
     /** The days [plan] was deleted for asked for nothing. */

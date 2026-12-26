@@ -142,6 +142,18 @@ describe('what never breaks a week', () => {
     expect(weeks(MONDAY_4, TWO_MISSED, { excusedDates, runDates: excusedDates })?.current).toBe(3);
   });
 
+  it('an easy day of a comeback, once the runner is back that week', () => {
+    const comebackDates = eachDay('2026-06-08', '2026-06-14');
+    expect(weeks(MONDAY_4, TWO_MISSED)?.current).toBe(1);
+    expect(weeks(MONDAY_4, TWO_MISSED, { comebackDates })?.current).toBe(3);
+    const one = { ...TWO_MISSED, '2026-06-12': 'missed', '2026-06-14': 'partial' } as const;
+    expect(weeks(MONDAY_4, one, { comebackDates })?.current).toBe(3);
+    // Nothing done all week is being away again, and a day after the comeback asks as any other.
+    const none = { ...one, '2026-06-14': 'missed' } as const;
+    expect(weeks(MONDAY_4, none, { comebackDates })?.current).toBe(1);
+    expect(weeks(MONDAY_4, TWO_MISSED, { comebackDates: ['2026-06-08'] })?.current).toBe(1);
+  });
+
   it('days from before anyone noted what was eased: they are unknown, and good weeks still count', () => {
     const w = weeks(MONDAY_4, TWO_MISSED, { easingKnownFrom: '2026-06-15' });
     expect(w).toMatchObject({ current: 2, total: 2, waiting: false });
@@ -275,6 +287,16 @@ describe('a plan that was changed, replaced or deleted', () => {
       '2026-06-08',
       MONDAY_4,
     ]);
+  });
+
+  it('ignores a week judged before it was over: the clock was wrong then', () => {
+    const settled = [
+      { weekStart: '2026-06-15', state: 'kept' as const },
+      { weekStart: MONDAY_4, state: 'kept' as const },
+      { weekStart: '2027-03-01', state: 'kept' as const },
+    ];
+    expect(weeks(MONDAY_4, {}, { settled })).toEqual(weeks(MONDAY_4));
+    expect(weeks('2026-06-20', {}, { settled })).toEqual(weeks('2026-06-20'));
   });
 
   it('ignores progress of another plan', () => {

@@ -6,7 +6,9 @@
  *
  * - Rest days ask for nothing, so they are kept. A session done in part counts as done.
  * - Nothing is asked on a day held for illness or pain, a stopped day, time off, or in race week.
- * - Nor on a day the plan was eased, for whatever reason: a session left out then is not a session left out.
+ * - Nor on a day the plan was eased: a session left out then is not a session left out.
+ * - The easy days of a comeback ask for nothing either, in a week with a session done: easing for a comeback, once the
+ *   runner is back, excuses; being away without a reason does not.
  * - Only misses are counted. A run the plan did not ask for is not in the input at all, and more than asked is
  *   the same as asked, so doing more never helps.
  * - A week that is not over is never judged. A week still waiting for a sync, or one the plan covered for only a few
@@ -48,6 +50,8 @@ export interface PlanDaysInput {
   syncedOn?: string | null;
   /** Days nothing can be left out on: held for illness or pain, stopped, or eased for any reason. */
   excusedDates?: readonly string[];
+  /** The easy days after a break the plan was eased for: excused only in a week with a session of `plan` done. */
+  comebackDates?: readonly string[];
   /** Before this day nobody noted which days were eased: a session left out then is unknown, never missed. */
   easingKnownFrom?: string | null;
   /** Days with a run. Only read for the days of `earlier` that were still open. */
@@ -59,7 +63,10 @@ export interface WeeksOnPlanInput extends Omit<PlanDaysInput, 'plan'> {
   plan: TrainingPlan | null;
   /** Kept records of plans that were changed, replaced or deleted. */
   earlier?: readonly PlanDayRecord[];
-  /** Weeks judged before, whose days are not kept any more: they stay as they were. */
+  /**
+   * Weeks judged before, whose days are not kept any more: they stay as they were. One that is not over by `asOf` was
+   * judged under a wrong clock and is ignored.
+   */
   settled?: readonly PlanWeekOutcome[];
 }
 
@@ -101,8 +108,22 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
   const knownFrom = input.easingKnownFrom ? toDateKey(input.easingKnownFrom) : null;
   const race = plan.kind !== 'build' && plan.goal.date ? toDateKey(plan.goal.date) : null;
   const raceWeekStart = race ? addDays(race, -RACE_WEEK_DAYS) : null;
+  const statuses = new Map(
+    (input.progress?.planId === plan.id ? input.progress.entries : []).map((e) => [
+      e.key,
+      e.status,
+    ]),
+  );
+  const isDone = (key: string) => {
+    const status = statuses.get(key);
+    return status === 'completed' || status === 'partial';
+  };
+  const sessions = planSessions(plan);
+  const comeback = new Set(input.comebackDates);
+  const weeksBack = new Set(sessions.filter((s) => isDone(s.key)).map((s) => weekStartOf(s.date)));
   const asksNothing = (date: string) =>
     excused.has(date) ||
+    (comeback.has(date) && weeksBack.has(weekStartOf(date))) ||
     (plan.holds ?? []).some((h) => date >= h.from && date <= h.to) ||
     (race !== null && raceWeekStart !== null && date >= raceWeekStart && date <= race);
 
@@ -113,18 +134,12 @@ export function planDayRecords(input: PlanDaysInput): PlanDayRecord[] {
       if (date >= made && date < asOf) days.set(date, { date, missed: 0, open: 0 });
     }
   }
-  const statuses = new Map(
-    (input.progress?.planId === plan.id ? input.progress.entries : []).map((e) => [
-      e.key,
-      e.status,
-    ]),
-  );
-  for (const s of planSessions(plan)) {
+  for (const s of sessions) {
     const day = days.get(s.date);
     // Progress only knows runs, so cross-training cannot be judged.
     if (!day || s.session.type === 'cross_training' || asksNothing(s.date)) continue;
+    if (isDone(s.key)) continue;
     const status = statuses.get(s.key);
-    if (status === 'completed' || status === 'partial') continue;
     const unknown = knownFrom !== null && s.date < knownFrom;
     const synced = syncedOn !== null && s.date < syncedOn;
     if (!unknown && (status === 'skipped' || (status === 'missed' && synced))) {
@@ -186,7 +201,7 @@ export function planWeekOutcomes(input: WeeksOnPlanInput): PlanWeekOutcome[] {
   const weeks = new Map<string, PlanWeekState>(
     [...byWeek].map(([weekStart, d]) => [weekStart, stateOf(d, syncable)]),
   );
-  for (const w of input.settled ?? []) weeks.set(w.weekStart, w.state);
+  for (const w of input.settled ?? []) if (w.weekStart < thisWeek) weeks.set(w.weekStart, w.state);
   return [...weeks]
     .map(([weekStart, state]) => ({ weekStart, state }))
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
