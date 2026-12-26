@@ -189,13 +189,14 @@ final class AppShellUITests: XCTestCase {
     func testShellPassesTheAccessibilityAudit() throws {
         let app = launch()
         app.openDestination("Today", id: "today")
+        let layout = try AuditRules.Layout.read(app)
         var sidebarContrast: [String: CGRect] = [:]
         try app.performAccessibilityAudit { issue in
-            if issue.auditType == .contrast, let element = issue.element, Self.isInSidebarRow(element.frame, in: app) {
+            if issue.auditType == .contrast, let element = issue.element, Self.isInSidebarRow(element.frame, layout) {
                 sidebarContrast[element.label] = element.frame
                 return true
             }
-            return Self.handle(issue, in: app)
+            return Self.handle(issue, layout)
         }
         try checkContrast(of: sidebarContrast, in: app)
     }
@@ -228,20 +229,18 @@ final class AppShellUITests: XCTestCase {
     /// refracts the detail column behind it (Today's cards and its cyan button), as
     /// `AuditRules` says, so it is skipped. Every other issue fails, naming the element.
     @MainActor
-    private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+    private static func handle(_ issue: XCUIAccessibilityAuditIssue, _ layout: AuditRules.Layout) -> Bool {
         guard let element = issue.element else { return issue.auditType == .contrast }
         let frame = element.frame
-        let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
-        if titles.contains(where: { $0.frame == frame }) { return true }
-        if issue.auditType == .textClipped, isInSidebarRow(frame, in: app) { return true }
+        if layout.titles.contains(frame) { return true }
+        if issue.auditType == .textClipped, isInSidebarRow(frame, layout) { return true }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true
     }
 
     @MainActor
-    private static func isInSidebarRow(_ frame: CGRect, in app: XCUIApplication) -> Bool {
-        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'"))
-        return rows.allElementsBoundByIndex.contains { $0.frame.contains(frame) }
+    private static func isInSidebarRow(_ frame: CGRect, _ layout: AuditRules.Layout) -> Bool {
+        layout.sidebarRows.contains { $0.contains(frame) }
     }
 
     @MainActor

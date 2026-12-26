@@ -144,8 +144,9 @@ final class FitnessUITests: XCTestCase {
                     app, for: Self.restingChecks, skipUnattributedText: Self.isPad, measuresContrast: true)
                 return
             } catch {
-                if position == positions {
+                if position == positions || !AuditRules.isTimeout(error) {
                     XCTFail("The audit did not complete: \(error.localizedDescription)")
+                    return
                 } else {
                     app.nudgePage()
                 }
@@ -212,8 +213,9 @@ final class FitnessUITests: XCTestCase {
                         app, for: check.type, skipUnattributedText: skipUnattributedText, measuresContrast: true)
                     break
                 } catch {
-                    if position == positions {
+                    if position == positions || !AuditRules.isTimeout(error) {
                         XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                        break
                     } else {
                         app.nudgePage()
                     }

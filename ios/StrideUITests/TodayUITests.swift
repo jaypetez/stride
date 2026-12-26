@@ -135,8 +135,9 @@ final class TodayUITests: XCTestCase {
                     try AuditRules.audit(app, for: check.type, measuresContrast: true)
                     break
                 } catch {
-                    if position == positions {
+                    if position == positions || !AuditRules.isTimeout(error) {
                         XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                        break
                     } else {
                         app.nudgePage()
                     }

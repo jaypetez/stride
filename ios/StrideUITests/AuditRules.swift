@@ -14,10 +14,12 @@ import XCTest
 ///
 /// Every other issue fails, naming the element, its id and frame, with one screenshot attached per audit.
 ///
-/// The screen's bars and sidebar are read once, before the audit: querying the app inside the issue handler makes
-/// the audit itself time out ("Audit failed to complete in time"). So is every element's frame, in one snapshot:
-/// the audit scrolls a scroll view itself and can leave it elsewhere, so an issue's element may report a frame in
-/// the clear area for text the audit measured under a bar (see ``Layout/framesBefore``).
+/// The screen's bars, its sidebar and every element's frame are read once, before the audit, from one snapshot of the
+/// app. Every query walks the whole app again (2 to 5 s each on the iPad's methods page, and there were 14 per audit),
+/// which kept the simulator busy enough to time out (#1170), and querying the app inside the issue handler makes the
+/// audit itself time out ("Audit failed to complete in time"). The frames are needed because the audit scrolls a
+/// scroll view itself and can leave it elsewhere, so an issue's element may report a frame in the clear area for text
+/// the audit measured under a bar (see ``Layout/framesBefore``).
 enum AuditRules {
     /// How far the bars' scroll-edge effect fades the content next to them, in points.
     static let edgeEffect: CGFloat = 32
@@ -40,7 +42,7 @@ enum AuditRules {
         _ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all, skipUnattributedText: Bool = false,
         measuresContrast: Bool = false
     ) throws {
-        var layout = Layout(app)
+        var layout = try Layout.read(app)
         var failures: [String] = []
         var contrastReports: [ContrastReport] = []
         for attempt in 1...attempts {
@@ -49,18 +51,18 @@ enum AuditRules {
             do {
                 try app.performAccessibilityAudit(for: types) { issue in
                     if skipUnattributedText, isUnattributedText(issue) { return true }
-                    guard let failure = layout.failure(for: issue) else { return true }
-                    if measuresContrast, issue.auditType == .contrast, let frame = layout.unmovedFrame(of: issue) {
-                        contrastReports.append(ContrastReport(failure: failure, frame: frame))
+                    guard let finding = layout.finding(for: issue) else { return true }
+                    if measuresContrast, issue.auditType == .contrast, let frame = finding.unmovedFrame {
+                        contrastReports.append(ContrastReport(failure: finding.failure, frame: frame))
                     } else {
-                        failures.append(failure)
+                        failures.append(finding.failure)
                     }
                     return true
                 }
                 break
-            } catch let error as NSError where isTimeout(error) && attempt < attempts {
+            } catch let error where isTimeout(error) && attempt < attempts {
                 XCTContext.runActivity(named: "The audit timed out; attempt \(attempt + 1) of \(attempts)") { _ in }
-                layout = Layout(app)
+                layout = try Layout.read(app)
             }
         }
         guard !failures.isEmpty || !contrastReports.isEmpty else { return }
@@ -82,8 +84,9 @@ enum AuditRules {
     static let attempts = 3
 
     /// True for the audit's own time limit, `com.apple.xcode.xctest.accessibilityAudit` code -56.
-    private static func isTimeout(_ error: NSError) -> Bool {
-        error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
+    static func isTimeout(_ error: any Error) -> Bool {
+        let error = error as NSError
+        return error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
     /// A contrast issue on text that is still where it was when the audit began, so the screen shows what it measured.
@@ -112,83 +115,115 @@ enum AuditRules {
             && issue.compactDescription == "Potentially inaccessible text"
     }
 
+    /// An issue the rules do not skip.
+    struct Finding {
+        let failure: String
+        /// The element's frame, when it is the same as before the audit; nil when the page has moved.
+        var unmovedFrame: CGRect?
+    }
+
     /// Where the system's bars and the shell's sidebar are, read once before an audit.
     struct Layout {
-        let window: CGRect
-        let navigationBars: [CGRect]
-        /// The ``AuditRules/pinnedBars`` on screen.
-        let pinnedBars: [CGRect]
-        let titles: [CGRect]
+        private(set) var window = CGRect.null
+        private(set) var navigationBars: [CGRect] = []
+        /// The ``AuditRules/pinnedBars`` on screen, by identifier.
+        private(set) var pinnedBars: [String: CGRect] = [:]
+        /// The navigation bars' texts.
+        private(set) var titles: [CGRect] = []
         /// The tab bar's top edge, when there is a tab bar.
-        let tabBarTop: CGFloat?
-        let sidebarRows: [CGRect]
-        /// Every element's frame when the audit began, by ``key(_:_:_:)``. The Dynamic Type and clipped-text checks
+        private(set) var tabBarTop: CGFloat?
+        private(set) var sidebarRows: [CGRect] = []
+        /// Every element's frame when the audit began, by ``key(_:)``. The Dynamic Type and clipped-text checks
         /// grow the text and shrink it back, and the page can scroll as they do: on Fitness (iPhone) an audit that
         /// started at the end of the page, with the calendar's title under the navigation bar's glass, left the page
         /// about 170 pt higher, with it in the clear area. The issue's element and the screenshot are read after the
         /// audit, so only these frames show where it measured. A long screen runs those two checks apart from the
         /// others (see `FitnessUITests`).
-        let framesBefore: [String: [CGRect]]
+        private(set) var framesBefore: [String: [CGRect]] = [:]
 
         @MainActor
-        init(_ app: XCUIApplication) {
-            window = app.windows.firstMatch.frame
-            navigationBars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-            pinnedBars = AuditRules.pinnedBars.map { app.descendants(matching: .any)[$0].firstMatch }
-                .filter(\.exists).map(\.frame)
-            titles = app.navigationBars.staticTexts.allElementsBoundByIndex.map(\.frame)
-            let tabBar = app.tabBars.firstMatch
-            tabBarTop = tabBar.exists ? tabBar.frame.minY : nil
-            let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'"))
-            sidebarRows = rows.allElementsBoundByIndex.map(\.frame).filter { $0.width > 0 && $0.minX >= 0 }
-            var frames: [String: [CGRect]] = [:]
-            if let root = try? app.snapshot() {
-                Self.collect(root, into: &frames)
-            }
-            framesBefore = frames
+        init(_ app: XCUIApplication) throws {
+            let root = try app.snapshot()
+            collect(root, inNavigationBar: false)
+            if window.isNull { window = root.frame }
         }
+
+        /// Reads the layout, once more if XCTest gave up on the snapshot because the simulator had stalled (#1170).
+        ///
+        /// Only that one error is let through, once per read, and it is a warning on the workflow run. It cannot hide
+        /// a failure of the app's: reading the layout checks nothing, so no result is lost, and every check of the
+        /// audit still has to run and pass afterwards. An app that really hangs fails the second read, and so the test.
+        @MainActor
+        static func read(_ app: XCUIApplication) throws -> Layout {
+            do {
+                return try Layout(app)
+            } catch let error where "\(error)".contains(stall) || error.localizedDescription.contains(stall) {
+                let warning = "The simulator stalled before an audit (#1170): \(error.localizedDescription)"
+                print("\n::warning title=Simulator stall::\(warning.replacingOccurrences(of: "\n", with: " "))")
+                XCTContext.runActivity(named: warning) { _ in }
+                return try Layout(app)
+            }
+        }
+
+        /// What XCTest says when it gives up on a query or a snapshot.
+        private static let stall = "Timed out while evaluating UI query"
 
         /// Identifies an element across the audit by its type, id and label.
-        static func key(_ type: XCUIElement.ElementType, _ identifier: String, _ label: String) -> String {
-            "\(type.rawValue)|\(identifier)|\(label)"
+        @MainActor
+        private static func key(_ element: any XCUIElementSnapshot) -> String {
+            "\(element.elementType.rawValue)|\(element.identifier)|\(element.label)"
         }
 
+        /// Notes the element and then everything in it, in the order XCTest's own queries find them.
         @MainActor
-        private static func collect(_ snapshot: any XCUIElementSnapshot, into frames: inout [String: [CGRect]]) {
-            frames[key(snapshot.elementType, snapshot.identifier, snapshot.label), default: []].append(snapshot.frame)
-            for child in snapshot.children {
-                collect(child, into: &frames)
+        private mutating func collect(_ element: any XCUIElementSnapshot, inNavigationBar: Bool) {
+            let frame = element.frame
+            let identifier = element.identifier
+            framesBefore[Self.key(element), default: []].append(frame)
+            switch element.elementType {
+            case .window where window.isNull: window = frame
+            case .navigationBar: navigationBars.append(frame)
+            case .staticText where inNavigationBar: titles.append(frame)
+            case .tabBar where tabBarTop == nil: tabBarTop = frame.minY
+            default: break
+            }
+            if AuditRules.pinnedBars.contains(identifier), pinnedBars[identifier] == nil {
+                pinnedBars[identifier] = frame
+            }
+            if identifier.hasPrefix("nav."), frame.width > 0, frame.minX >= 0 { sidebarRows.append(frame) }
+            let isInBar = inNavigationBar || element.elementType == .navigationBar
+            for child in element.children {
+                collect(child, inNavigationBar: isInBar)
             }
         }
 
-        /// The failure message for an issue, or nil when the rules skip it.
+        /// The issue as a failure, or nil when the rules skip it. Its element is read once, in one snapshot.
         @MainActor
-        func failure(for issue: XCUIAccessibilityAuditIssue) -> String? {
-            guard let element = issue.element else {
+        func finding(for issue: XCUIAccessibilityAuditIssue) -> Finding? {
+            guard let issueElement = issue.element else {
                 if issue.auditType == .contrast { return nil }
-                return "\(issue.compactDescription) (no element): \(issue.detailedDescription)"
+                return Finding(failure: "\(issue.compactDescription) (no element): \(issue.detailedDescription)")
+            }
+            let element: any XCUIElementSnapshot
+            do {
+                element = try issueElement.snapshot()
+            } catch {
+                // Not knowing where it is, no rule can skip it.
+                let why = "its element could not be read: \(error.localizedDescription)"
+                return Finding(failure: "\(issue.compactDescription) (\(why)): \(issue.detailedDescription)")
             }
             let frame = element.frame
             if titles.contains(frame) { return nil }
-            let type = element.elementType
-            let identifier = element.identifier
-            let label = element.label
-            let measuredAgainstGlass = issue.auditType == .contrast || issue.auditType == .dynamicType
+            let before = framesBefore[Self.key(element)] ?? []
             // Clear both where the element was when the audit began and where it is now.
-            let frames = [frame] + (framesBefore[Self.key(type, identifier, label)] ?? [])
-            if measuredAgainstGlass, !frames.allSatisfy(isInClearArea) { return nil }
+            let measuredAgainstGlass = issue.auditType == .contrast || issue.auditType == .dynamicType
+            if measuredAgainstGlass, !([frame] + before).allSatisfy(isInClearArea) { return nil }
             if sidebarRows.contains(where: { $0.contains(frame) }) { return nil }
-            let kind = "type \(type.rawValue), id '\(identifier)'"
-            return "\(issue.compactDescription): '\(label)' \(kind) at \(frame)"
-        }
-
-        /// The issue's element's frame, when it is the same as before the audit; nil when the page has moved.
-        @MainActor
-        func unmovedFrame(of issue: XCUIAccessibilityAuditIssue) -> CGRect? {
-            guard let element = issue.element else { return nil }
-            let frame = element.frame
-            let before = framesBefore[Self.key(element.elementType, element.identifier, element.label)] ?? []
-            return before.contains { $0.insetBy(dx: -1, dy: -1).contains(frame) } ? frame : nil
+            let kind = "type \(element.elementType.rawValue), id '\(element.identifier)'"
+            let hasNotMoved = before.contains { $0.insetBy(dx: -1, dy: -1).contains(frame) }
+            return Finding(
+                failure: "\(issue.compactDescription): '\(element.label)' \(kind) at \(frame)",
+                unmovedFrame: hasNotMoved ? frame : nil)
         }
 
         /// True when the frame lies wholly below every navigation bar above it (clear of the bars' scroll-edge effect)
@@ -197,7 +232,7 @@ enum AuditRules {
         func isInClearArea(_ frame: CGRect) -> Bool {
             func spans(_ bar: CGRect) -> Bool { bar.minX <= frame.midX && bar.maxX >= frame.midX }
             let barTop = (navigationBars.filter(spans).map(\.maxY).max() ?? window.minY) + edgeEffect
-            let top = max(barTop, pinnedBars.filter(spans).map(\.maxY).max() ?? window.minY)
+            let top = max(barTop, pinnedBars.values.filter(spans).map(\.maxY).max() ?? window.minY)
             let bottom = tabBarTop.map { $0 - edgeEffect } ?? window.maxY - bottomEdge
             guard frame.minY >= top, frame.maxY <= bottom else { return false }
             guard let sidebarEdge else { return true }
