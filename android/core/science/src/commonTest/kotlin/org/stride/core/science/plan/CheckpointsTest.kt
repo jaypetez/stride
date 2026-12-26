@@ -3,6 +3,7 @@ package org.stride.core.science.plan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -10,6 +11,10 @@ import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -18,6 +23,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.VdotRaceInput
 import org.stride.core.science.vdot.VdotSource
@@ -126,5 +132,36 @@ class CheckpointsTest {
         assertFailsWith<IllegalArgumentException> {
             applyCheckpoint(lived.plan, lived.progress, e.copy(action = CheckpointAction.NONE), scenarioOptions(scenario, lived))
         }
+    }
+
+    /** A break of [off] days, every second one with a missed session; [day] days after the first day back. */
+    private fun waits(off: Int, day: Int, saved: List<TrainingGap> = emptyList()): Boolean {
+        val asOf = day(1 + off + day)
+        val ran = (listOf(0) + (1 + off..1 + off + day)).map { TrainingDay(day(it), 1800.0) }
+        val missed = (0 until off step 2).map {
+            PlanProgressEntry(
+                key = "${day(1 + it)}.0",
+                date = day(1 + it),
+                index = 0,
+                status = PlanSessionStatus.MISSED,
+                source = PlanProgressSource.MATCHER
+            )
+        }
+        return raiseWaitsForReturn(PlanProgress("cp", asOf, missed), ran, asOf, saved)
+    }
+
+    /** The same table as disruptions.test.ts. */
+    @Test
+    fun aRaiseWaitsToTheLastDayOfTheReturn() {
+        for (off in listOf(3, 6, 7, 13, 14, 27, 28, 56, 70)) {
+            assertTrue(waits(off, 0), "$off days, first day back")
+            assertTrue(waits(off, gapReturnDays(off) - 1), "$off days, last day")
+            assertFalse(waits(off, gapReturnDays(off)), "$off days, the day after")
+        }
+        assertFalse(waits(2, 0))
+        // The plan is still eased for a break that a late run has hidden since.
+        val eased = TrainingGap(9, gapBand(9), day(-8), day(0), ongoing = false, missedKeys = emptyList())
+        assertTrue(waits(0, 0, listOf(eased)))
+        assertFalse(waits(0, 9, listOf(eased)))
     }
 }

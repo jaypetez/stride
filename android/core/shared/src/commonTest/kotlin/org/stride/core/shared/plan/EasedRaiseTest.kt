@@ -46,7 +46,8 @@ class EasedRaiseTest {
         profile = AthleteProfile(),
         runs = lived.runs,
         progress = lived.progress,
-        training = lived.runs.map { TrainingDay(it.date, 1800.0) },
+        // No break on record: the raise would wait for the return from it.
+        training = (lived.runs.map { it.date } + (1..14).map { DateKeys.addDays(today, -it) }).distinct().map { TrainingDay(it, 1800.0) },
         resolved = resolveCurrentVdot(
             ResolveVdotInput(
                 asOf = day,

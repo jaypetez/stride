@@ -1107,6 +1107,7 @@ function relevantGaps(
   progress: PlanProgress | null,
   dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
   asOf: string,
+  since: string = addDays(toDateKey(asOf), -GAP_LOOKBACK_DAYS),
 ): TrainingGap[] {
   const today = toDateKey(asOf);
   const active = new Set<string>();
@@ -1121,7 +1122,7 @@ function relevantGaps(
   }
   const known = [...active, ...missed.keys()].sort();
   if (known.length === 0) return [];
-  const first = [known[0] as string, addDays(today, -GAP_LOOKBACK_DAYS)].sort().at(-1) as string;
+  const first = [known[0] as string, since].sort().at(-1) as string;
 
   const gaps: TrainingGap[] = [];
   let runStart: string | null = null;
@@ -1188,6 +1189,20 @@ export function detectRunningGap(
   const running = breaks[0] ?? NO_GAP;
   if (running.days > Math.max(any.days, GAP_CARRY_ON_MAX_DAYS)) return running;
   return breaks.some((g) => g.ongoing && overlaps(g, any)) ? { ...any, ongoing: true } : any;
+}
+
+/**
+ * True while the return from a break of 3 days or more is not over ({@link gapReturnDays}), or the break itself is not:
+ * a VDOT raise rebuilds the rest of the plan, so it waits until the easier days are done. Nothing is dropped, a raise is
+ * worked out again at the next sync. The whole plan is looked at, not only {@link GAP_LOOKBACK_DAYS} days: the return
+ * from a very long break is longer than that. `runningLoads` are the days with a run.
+ */
+export function raiseWaitsForReturn(
+  progress: PlanProgress | null,
+  runningLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+): boolean {
+  return relevantGaps(progress, runningLoads, asOf, '').some((g) => g.days > GAP_CARRY_ON_MAX_DAYS);
 }
 
 /** What {@link adaptForGap} needs beyond the plan: the `replan` inputs for 7+ days off. */
@@ -2148,10 +2163,14 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   const cp = input.resolved
     ? evaluateCheckpoint(input.plan, input.progress, input.resolved, asOf, { flags })
     : null;
+  // A raise does not come in with the days that ease a break.
+  const waits =
+    cp?.action === 'raise' &&
+    raiseWaitsForReturn(input.progress, input.runningLoads ?? input.dailyLoads, asOf);
   const currentVdot =
     cp && input.resolved
       ? {
-          ...checkpointVdot(input.plan, cp, input.resolved),
+          ...checkpointVdot(input.plan, waits ? { ...cp, action: 'none' } : cp, input.resolved),
           adjustments: input.resolved.adjustments,
         }
       : input.currentVdot;

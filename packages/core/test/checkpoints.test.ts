@@ -411,14 +411,20 @@ describe('stored checkpoints (sync and --replan)', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function seed(store: LocalStore, plan: TrainingPlan, upTo: string, weeklyKm = 40) {
+  async function seed(
+    store: LocalStore,
+    plan: TrainingPlan,
+    upTo: string,
+    weeklyKm = 40,
+    more: PlanHistoryRun[] = [],
+  ) {
     await store.savePlan(plan);
     await store.saveProfile(
       AthleteProfile.parse({ vdot: 50, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
     );
     const { runs } = progressOf(plan, upTo, undefined, weeklyKm);
     await store.saveActivities(
-      runs.map((r, i) =>
+      [...runs, ...more].map((r, i) =>
         Activity.parse({
           id: `h${i}`,
           source: 'strava',
@@ -478,6 +484,47 @@ describe('stored checkpoints (sync and --replan)', () => {
     expect((await checkpointStoredPlan(store, `${asOf}T08:00:00Z`))?.applied).toBe(true);
   });
 
+  it.each([
+    [4, 7],
+    [9, 9],
+  ])('a raise waits for the return from %i days off (%i days), then comes', async (off, days) => {
+    const plan = makePlan();
+    const back = addDays(START, 14 + off);
+    const sessions = planSessions(plan);
+    const at = async (day: number) => {
+      const store = new LocalStore(path.join(dir, `${off}-${day}`));
+      const asOf = addDays(back, day);
+      const since = sessions
+        .filter((s) => s.date >= back && s.date <= asOf)
+        .map((s) => ({
+          date: s.date,
+          distanceM: s.session.targetDistanceM ?? 5000,
+          sportType: 'run' as const,
+        }));
+      // The time trial of the first day back is a run too.
+      const trial = { date: back, distanceM: 5000, sportType: 'run' as const };
+      await seed(store, plan, addDays(START, 14), 40, [trial, ...since]);
+      await store.upsertTimeTrial({ id: 'tt1', date: back, distanceM: 5000, timeSec: 1130 });
+      return { store, now: `${asOf}T20:00:00Z` };
+    };
+    for (let day = 0; day < days; day++) {
+      const { store, now } = await at(day);
+      expect(await checkpointStoredPlan(store, now)).toMatchObject({
+        applied: false,
+        checkpoint: { action: 'none', from: 50 },
+      });
+      expect(await store.loadPlan()).toEqual(plan);
+      const view = await replanStoredPlan(store, now);
+      if ('error' in view) throw new Error(view.error);
+      expect(view.plan.checkpoints).toBeUndefined();
+    }
+    const { store, now } = await at(days);
+    expect(await checkpointStoredPlan(store, now)).toMatchObject({
+      applied: true,
+      checkpoint: { action: 'raise', source: 'time_trial', sourceRef: 'tt1' },
+    });
+  });
+
   it('a raise that can only ease the saved plan is not applied, and still to come', async () => {
     const store = new LocalStore(dir);
     const date = addDays(START, 6 * 7 + 2);
@@ -499,8 +546,13 @@ describe('stored checkpoints (sync and --replan)', () => {
     ).result.plan;
     const plan = { ...built, goal: { ...built.goal, preferences: { ...old, longRunDay: 7 } } };
     const asOf = addDays(START, 20);
-    // Two weeks without a run.
-    await seed(store, plan, addDays(asOf, -14), 6);
+    // Two weeks with next to no running, and no break on record: the raise would wait for the return from it.
+    const steps = Array.from({ length: 14 }, (_, k) => ({
+      date: addDays(asOf, -k - 1),
+      distanceM: 100,
+      sportType: 'run' as const,
+    }));
+    await seed(store, plan, addDays(asOf, -14), 6, steps);
     await store.saveProfile(
       AthleteProfile.parse({ vdot: 45, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
     );
