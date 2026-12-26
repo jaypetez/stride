@@ -7,18 +7,17 @@
  */
 import type { DanielsPhase, PlanWeek, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { danielsPaces } from '../science/daniels';
-import { daysBetween, toDateKey } from '../science/dates';
+import { daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import { formatRaceTime, type GoalAssessment } from '../science/predictions';
 import { formatPace } from '../science/util';
 import { DANIELS_PHASE_NAME } from './daniels-plan';
 import { planUnits, type SlotOffer } from './daniels-proposal';
 import { type CapStatus, type WeekIntensityVsCaps, weekIntensityVsCaps } from './plan-visuals';
 import { QUALITY_TYPES } from './planner';
+import { planDayDate } from './replan';
 import { describeSteps } from './steps';
 
 const DAY_NAME = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-
-const dayName = (day: number) => DAY_NAME[day - 1] ?? `day ${day}`;
 
 /** "Phase II (early quality)". */
 export function danielsPhaseLabel(phase: DanielsPhase): string {
@@ -95,21 +94,23 @@ export function formatDanielsWeek(
   ];
   let q = 0;
   for (const day of [...week.days].sort((a, b) => a.day - b.day)) {
+    // The weekday, not the day of the plan's week: that starts on any weekday (#1162).
+    const name = DAY_NAME[isoWeekday(planDayDate(plan, week, day)) - 1];
     for (const s of day.sessions) {
       if (isQuality(s)) {
         q++;
         const text = s.steps ? describeSteps(s.steps, units) : s.description;
         const id = s.libraryId ? ` [${s.libraryId}]` : '';
-        lines.push(`  Q${q} ${dayName(day.day)}: ${s.title}${id} - ${text}`);
+        lines.push(`  Q${q} ${name}: ${s.title}${id} - ${text}`);
         const offer = offers.find((o) => o.weekNumber === week.weekNumber && o.day === day.day);
         if (offer) {
           const ids = offer.options.map((o) => `${o.id} "${o.title}"`).join('; ');
           lines.push(`    libraryId options for this slot: ${ids}`);
         }
       } else if (s.type === 'long') {
-        lines.push(`  Long ${dayName(day.day)}: ${s.title}, ${km(s.targetDistanceM)}`);
+        lines.push(`  Long ${name}: ${s.title}, ${km(s.targetDistanceM)}`);
       } else if (s.type === 'race') {
-        lines.push(`  Race ${dayName(day.day)}: ${s.title}`);
+        lines.push(`  Race ${name}: ${s.title}`);
       }
     }
   }

@@ -9713,7 +9713,7 @@ function planEditFile(): GoldenFile {
   edit('race four weeks later after days off near it', 'daniels', D(73), race4, [
     { kind: 'time_off', from: D(76), to: D(80) },
   ]);
-  // Another weekday: the new runs fall on old rest days, and the held days keep the runs they had.
+  // Another weekday: the runs keep to their weekdays, and the held days stay as they were.
   edit('race ten days later after days off', 'daniels', D(59), { kind: 'goal', date: D(93) }, [
     { kind: 'time_off', from: D(60), to: D(64) },
   ]);

@@ -1362,7 +1362,7 @@ private fun withOwnRuns(
     val days = daysByDate(plan)
     val empty = emptiedWeeks(plan, done.plan)
     val off = plan.goal.preferences?.unavailableDays.orEmpty()
-    val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && days.getValue(it).day.day !in off }
+    val instead = own.filterKeys { days.getValue(it).week.weekNumber in empty && DateKeys.isoWeekday(it) !in off }
     if (instead.isEmpty()) return done
     val swapped = applyEdits(plan, edits + instead, today, ranEntries(plan, progress))
     val again = finalize(swapped, swapped, progress, today, ctx, known = plan)

@@ -33,7 +33,7 @@ import type {
   WorkoutSuggestion,
 } from '@stride/schemas';
 import { detrainingFactor, returnToRunPlan } from '../science/daniels-adjust';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import { predictRaceTimeSec } from '../science/vdot';
 import type { VdotResolution } from '../science/vdot-resolver';
 import {
@@ -1556,7 +1556,7 @@ export function easeHeldDays(
   const days = daysByDate(plan);
   const instead = [...own].filter(([date]) => {
     const at = days.get(date);
-    return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(at.day.day);
+    return at !== undefined && empty.has(at.week.weekNumber) && !off.includes(isoWeekday(date));
   });
   if (instead.length === 0) return done;
   const swapped = applyEdits(plan, new Map([...edits, ...instead]), today, ran);

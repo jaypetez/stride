@@ -9,10 +9,13 @@
 import type { PlanKind, PlanWeek, RaceDistance } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  buildAthletePlan,
   buildDanielsPlan,
   type DanielsPlanParams,
+  danielsPlanInputs,
   danielsWeekTotals,
   repairPlan,
+  replan,
   taperLengthDays,
   validateDanielsCaps,
   validateDanielsPlan,
@@ -22,6 +25,7 @@ import {
   weekVolumeKm,
 } from '../src/coach/index';
 import { addDays, isoWeekday } from '../src/science/dates';
+import { history, START as LIVED_FROM, live, PROFILE } from './disruptions.fixtures';
 import { eRangeViolations } from './e-range';
 
 const DISTANCES: readonly RaceDistance[] = ['5k', '10k', 'half'];
@@ -236,6 +240,56 @@ describe("guardrail: a race on any weekday, around the athlete's days (#1162, #1
           }
         }
       }
+    }
+  });
+
+  it('a plan saved with its runs on the wrong weekdays is put right by a re-plan', () => {
+    // As saved before the fix: plan days taken for weekdays, so nothing knew about Monday.
+    const preferences = {
+      runDaysPerWeek: 5,
+      longRunDay: 7,
+      unavailableDays: [1],
+      units: 'km' as const,
+    };
+    for (let extra = 0; extra < 7; extra++) {
+      const goal = { distance: '10k' as const, date: addDays(LIVED_FROM, 8 * 7 - 1 + extra) };
+      const inputs = danielsPlanInputs({
+        profile: PROFILE,
+        runs: history(45),
+        asOf: LIVED_FROM,
+        currentVdot: { vdot: 45, source: 'race' },
+      });
+      const built = buildAthletePlan(inputs, {
+        goal,
+        startDate: LIVED_FROM,
+        weeks: 8,
+        asOf: LIVED_FROM,
+        planId: 'saved',
+      }).result.plan;
+      const saved = { ...built, goal: { ...built.goal, preferences } };
+      const asOf = addDays(saved.startDate, 17);
+      const lived = live(saved, 45, asOf, 0);
+      const { plan, regeneratedDays, validation } = replan(saved, lived.progress, {
+        asOf,
+        profile: PROFILE,
+        runs: lived.runs,
+        currentVdot: { vdot: 45, source: 'race' },
+      });
+      expect(validation.valid, goal.date).toBe(true);
+      const ahead = plan.weeks
+        .flatMap((w) => w.days)
+        .filter((d) => regeneratedDays.includes(d.date as string));
+      const on = (type: (t: string) => boolean) =>
+        new Set(
+          ahead
+            .filter((d) => d.sessions.some((s) => type(s.type)))
+            .map((d) => isoWeekday(d.date as string)),
+        );
+      expect(on((t) => t !== 'rest' && t !== 'race').has(1), goal.date).toBe(false);
+      expect(
+        on((t) => t === 'long'),
+        goal.date,
+      ).toEqual(new Set([7]));
     }
   });
 
