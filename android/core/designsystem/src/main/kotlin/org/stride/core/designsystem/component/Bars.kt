@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,7 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
-import org.stride.core.designsystem.chart.rememberEntryProgress
+import org.stride.core.designsystem.chart.rememberEntryProgressState
 import org.stride.core.designsystem.theme.StrideTheme
 
 /**
@@ -43,7 +44,7 @@ data class StepBar(val durationSec: Double, val intensity: Float, val color: Col
 @Composable
 fun StepBars(steps: List<StepBar>, contentDescription: String, modifier: Modifier = Modifier, height: Dp = 48.dp) {
     val quiet = LocalContentColor.current.copy(alpha = 0.45f)
-    val progress = rememberEntryProgress(steps)
+    val progress by rememberEntryProgressState(steps)
     Canvas(modifier = modifier.fillMaxWidth().height(height).clearAndSetSemantics { this.contentDescription = contentDescription }) {
         val total = steps.sumOf { max(0.0, it.durationSec) }
         if (total <= 0.0) return@Canvas
@@ -93,7 +94,7 @@ fun SeasonBars(
     // Lime as a fill only; in light it is the darker chart lime unless the bars sit on a hero.
     val onHero = content == StrideTheme.colors.onHero
     val doneColor = if (onHero) StrideTheme.colors.achievement else StrideTheme.colors.form
-    val progress = rememberEntryProgress(weeks)
+    val progress by rememberEntryProgressState(weeks)
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = contentDescription },
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -155,7 +156,7 @@ data class SplitBar(val label: String, val value: Double, val valueText: String,
 fun SplitBars(splits: List<SplitBar>, modifier: Modifier = Modifier) {
     val fastest = splits.minOfOrNull { it.value } ?: return
     val span = (splits.maxOf { it.value } - fastest).takeIf { it > 0 }
-    val progress = rememberEntryProgress(splits)
+    val progress by rememberEntryProgressState(splits)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         splits.forEach { split ->

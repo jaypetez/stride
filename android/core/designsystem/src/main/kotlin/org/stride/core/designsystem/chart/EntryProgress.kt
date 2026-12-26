@@ -10,7 +10,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 
 /**
  * 0 → 1 entry progress for a chart showing [key]. Restarts when [key] changes; starts at 1 with reduced motion. Read the
- * state while drawing, so a frame redraws without recomposing.
+ * state while drawing or laying out, so a frame redraws without recomposing.
  */
 @Composable
 internal fun rememberEntryProgressState(key: Any?): State<Float> {
@@ -19,7 +19,3 @@ internal fun rememberEntryProgressState(key: Any?): State<Float> {
     LaunchedEffect(key, motion) { progress.animateTo(1f, motion.timed(StrideMotion.CHART_MILLIS)) }
     return progress.asState()
 }
-
-/** [rememberEntryProgressState] as a value, for charts that lay out with it. */
-@Composable
-internal fun rememberEntryProgress(key: Any?): Float = rememberEntryProgressState(key).value
