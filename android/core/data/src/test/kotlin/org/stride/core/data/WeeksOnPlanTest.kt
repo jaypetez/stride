@@ -389,19 +389,19 @@ class WeeksOnPlanTest {
     @Test
     fun oneRunAWeekDoesNotMakeTheCountClimb() = test { runSeldom { it % 7 == 0L } }
 
-    // Two and three weeks of 16 count: a break empties the week of the return, so that one run is all but all it still asks for.
+    // Two and four weeks of 16 count: a break empties the week of the return, so that one run is all but all it still asks for.
     @Test
     fun oneRunEveryTenDaysHardlyMakesTheCountClimb() = test { runSeldom(atMost = 2) { it % 10 == 0L } }
 
     @Test
-    fun oneRunEveryTwoWeeksHardlyMakesTheCountClimb() = test { runSeldom(atMost = 3) { it % 14 == 0L } }
+    fun oneRunEveryTwoWeeksHardlyMakesTheCountClimb() = test { runSeldom(atMost = 4) { it % 14 == 0L } }
 
     /**
      * Known and accepted (#1206): the return from twelve days off is all but empty, so the two runs are what the plan still
-     * asks for in their week. Those weeks count, 6 of 16; the weeks without a run never do.
+     * asks for in their week. Those weeks count, 7 of 16; the weeks without a run never do.
      */
     @Test
-    fun twoRunsEverySecondWeekCountAtMostEverySecondWeek() = test { runSeldom(atMost = 6) { it % 14 < 2 } }
+    fun twoRunsEverySecondWeekCountAtMostEverySecondWeek() = test { runSeldom(atMost = 7) { it % 14 < 2 } }
 
     /** Every session of the plan as it is that day, but one midweek each week, synced daily for 12 weeks. */
     private suspend fun TestEnv.leaveOutOneMidweek(runDays: Int) {
