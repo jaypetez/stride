@@ -1,5 +1,25 @@
 # @stride/schemas
 
+## 0.4.0
+
+### Minor Changes
+
+- 80f8154: Detailed routes from Strava GPS streams (MAP-030). `stride sync` now asks for the `latlng` stream with the others (same read-only endpoint and scope), simplifies it in core (`activityRouteFromStreams`, MAP-001) and stores it on the cached activity as `Activity.route` (`polyline` plus an index-aligned `distanceM`/`timeSec` track for MAP-002); the raw fixes are never stored and the route expires with the activity at the 7-day cache limit. `resolveActivityRoute` picks the line to draw: the stream route, else Strava's summary polyline, else none for treadmill and manual runs. New `GET /activities/:id` (with `?demo=true`) returns an activity with its resolved `route`; `GET /analyze/:id` draws the same route, so the web map shows the detailed line. Core also gains `simplifyRouteIndices`, `gpsDistanceM` and `demoActivityRoute`.
+- e5bbcb5: The engine behind the Android revamp. What changes for everyone:
+  
+  - A walk or hike is never scored by running pace. Its load comes from heart rate, or from an easy walking effort without it.
+  - The first easy runs after a fever are at most 45 minutes.
+  
+  New and additive: a plan can carry `tuneUps` (races before the goal race) and `holds` (days off, easy or shorter after time off or a pain check-in), and every re-plan keeps both. An edited plan can be saved when a limit was already broken on days the edit cannot change: that same finding is then a warning, and any new one still blocks.
+
+### Patch Changes
+
+- a0e87a9: A note about a serious symptom no longer deletes your training plan. The stop message and the week of rest are still shown, but the plan, goal, progress and undo copy you already have stay as they are, and so do calendar and workout files you exported. The output says that nothing was saved.
+- 8fea440: The next-workout suggestion no longer calls an old run "your last session" (#32). A hard run now holds back quality only on its own day and the next, by the athlete's local day (`CoachContext.today`), not a UTC clock that may already be on tomorrow. After more than 2 days off, the first 2 days back are easy, the plan's own rule (PLAN-033). Plan summaries say "An 8-week", "An 11-week" and "An 18-week". The Kotlin engine mirrors all of it.
+  
+  "Hard" now means at least 5 minutes in the hard zone by heart rate, or by pace for a run without heart rate (`recentActivities[].hardSec`), the same split as the week's "% hard". The old average-pace cutoff called ordinary easy runs hard. Every run of today and yesterday counts, not just the last one. A long run (14 km or more) also keeps quality off its day and the next, however easy it was, and below TSB -10 the rationale no longer says "reasonably fresh".
+- 811f996: A day with two activities no longer loses one's training load when they leave the 7-day raw cache on different syncs (#863). Sync works out each pruned activity's load before its raw data goes, and the stored day adds it back to the load it rebuilds from the activities still cached, under a new optional `DailyLoad.prunedLoads` (activity id to its tss, duration, distance and method). An activity fetched again counts from its raw data, not twice; one deleted upstream still loses its load. Once no cached activity backs the day, it keeps its total and drops `prunedLoads`. A `daily-loads.json` written before this still reads.
+
 ## 0.3.0
 
 ### Minor Changes

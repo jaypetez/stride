@@ -1,5 +1,85 @@
 # @stride/web
 
+## 0.4.0
+
+### Minor Changes
+
+- 1b724ee: Hide the start and finish of routes (MAP-003). Core `trimRoute(points, metres)` removes everything within N metres of either end, measured along the line, and interpolates the new ends on the line so the start and finish markers sit on them; a route no longer than twice the trim leaves nothing (no map). `trimmedRoute(route, metres)` gives the drawable route with fresh bounds, `ROUTE_TRIM_OPTIONS` the setting's choices and wording (Off, 200 m, 500 m, 1 km; default Off) and `routeTrimSetting` reads a stored value. Ported to the shared Kotlin engine (`Polyline.trimRoute`, also behind the iOS `StrideEngine` facade) and pinned by the new `contracts/science-golden/route-trim.json`. The web route map has a "Hide start and finish" select, stored in localStorage; Android has it under You > Display and trims the activity route card; iOS has the stored setting and its picker for the You screen and the maps to use. Display only: stored routes and distance totals never change.
+- 521ad34: Full-screen web route map, pace colours and list thumbnails (MAP-031). Core `routeOverlay(track, { unit, paces, trimM })` gives a full-screen map's km (or mile) markers and pace-coloured segments with the privacy trim applied, composed from MAP-012's `trimmedRouteSplitMarkers` and `routePaceSegments(trimRouteTrack(...))` exactly as Android's route map is, so every app shares one definition. `routePaceLegend(paces)` names each pace band with its range, and `activityRoutePolyline(activity)` gives the encoded line an activity list draws (stream route, else summary line, else null). `GET /activities` adds `routePolyline` to each summary, and the demo list carries the demo season's routes. On the web, the route card has a "Full screen" control that opens a modal map with numbered split markers, a MapLibre line coloured by pace band (data-driven `line-color`), a legend and a plain/pace toggle; Escape and Close hand focus back to the control. Offline, or when tiles fail, the dialog draws the same markers and colours as SVG. The activity list shows small offline SVG route thumbnails that never load MapLibre.
+- 3abd428: Split the web dashboard into Today, Plan, Progress and You behind hash routes
+  (`#today`, `#plan`, `#progress`, `#you`), with a side nav on wide screens and a
+  bottom bar on narrow ones. Only the visible section fetches its data; old links
+  redirect and unknown ones open Today (NAV-010).
+- 0634e0d: NAV-011: web Progress hub and metric pages. Core adds `metricHubView` and `metricDetailView` (every tile and detail word and number as text, metric or imperial), the API serves them at `GET /metrics` and `GET /metrics/:id?range=`, and the web `#progress` section opens with the 13 metric tiles; each opens `#progress/metric/<id>` with a range switch, the series chart, what it means, how Stride works it out and related tiles.
+- b23585d: NAV-012: web Progress gets an Overview / Runs / Records tab list (arrow keys, view in the hash). Runs lists every activity and opens `#progress/runs/<id>` with the run's summary and route; Records holds personal records, races and shoes.
+
+### Patch Changes
+
+- 2a2d12d: Confirming or rejecting a race now also refreshes the Personal records table on the same tab, so a rejected race's time no longer stays up as a record (#1017).
+- 6d412c8: Race-day pacing always uses the GPX course you just picked: another file with the same name and length no longer shows the first course's splits, and the same file can be picked again after Clear course (#1030).
+- 9b98e06: The Current form card and the fitness chart show "0" instead of "-0" when form or the weekly ramp rounds to zero (#1031).
+- 1c6f943: Generating a plan in My data now also refreshes the Race-day pacing card beside it, which reads the goal race the plan just saved (#1039).
+- a0e87a9: A note about a serious symptom no longer deletes your training plan. The stop message and the week of rest are still shown, but the plan, goal, progress and undo copy you already have stay as they are, and so do calendar and workout files you exported. The output says that nothing was saved.
+- 6cdf074: The safety screen now recognises other ways of writing the symptoms it already stops for, such as "chest pains", "pain in my chest", "my chest hurts", "passing out", "lost consciousness" and "heart skipped a beat", also with extra spaces, line breaks or curly apostrophes. Everything that stopped before still stops.
+- a5c5e5a: Claude's text in the CLI, API, web and MCP now goes through the same number check as in the phone apps. A sentence that states a pace, distance, time or other number that is not in the facts is dropped, and when too much of the text would go, Stride shows its own text instead. This covers the workout analysis, the reason for the next run, the plan summary and the reasons for the plan's sessions. Numbers the runner typed, such as a goal of 100 km weeks, do not count as facts. When the dropped sentence was a warning, Stride shows its own text too, so the go-ahead beside it never stands alone.
+  
+  The check, in the phone apps too, now reads "5 min/km" as a pace, "55/100" as a score and "12 km/h" as a speed.
+- 5267867: A note about an illness now changes the suggested next run, not only today's planned session. With a fever, a stomach bug or other symptoms below the neck it is rest. With a head cold it is an easy run of at most 45 minutes. This is the rule the plan already followed, and it can only make the day easier.
+- 5267867: When a note about an illness makes the suggested run easier, Claude's reason for it is now checked against that limit, as in the phone apps. If the text may send the runner out for anything harder or longer, Stride shows its own reason instead.
+- cc8915c: A note such as "sore legs, no fever" no longer rests a healthy runner. This only counts when a plain "no", "not" or "without" stands right before the symptom and nothing else in the note could be an illness. In doubt, as with "no fever yesterday" or "not sure if I have a fever", Stride still treats it as one.
+- 2e2d43c: Upgrade to hono 5. Running or building Stride now needs Node.js 22.12 or later.
+- 10d4906: Route split markers and pace bands (MAP-002). Core `routeSplitMarkers(track, 'km' | 'mi')` places a marker at each whole km or mile of a GPS track (points with cumulative distance and elapsed time), interpolated between the two fixes around it, with its elapsed and split time. `routePaceSegments(track, danielsPaces(vdot))` cuts the line into runs that share a pace band: `slow` (slower than easy) or the Daniels E/M/T/I/R zone the pace ladder shows (`routePaceBandLimits`), from a 200 m distance-weighted median pace, with pauses carrying the band before them. `routeTrackOf(resolveActivityRoute(activity))` feeds the MAP-030 stored route (decoded points with index-aligned `distanceM` / `timeSec`) straight in. Ported to the shared Kotlin engine (`RouteTracks`, plus the `simplifyRouteIndices` and `gpsDistanceM` twins of MAP-030, pinned in `route-simplify.json`) and pinned by the new `contracts/science-golden/route-splits.json`. The band colours are a new design token, `chart.<theme>.routeBands` in `assets/brand/tokens.json`, exposed as `--route-band-*` CSS variables (web `routeBandVar`), `StrideColors.routeBand(id)` on Android and `ChartColors.routeBands` on iOS.
+- Updated dependencies [125b35e]
+- Updated dependencies [6ff7bff]
+- Updated dependencies [de050ba]
+- Updated dependencies [f993a4b]
+- Updated dependencies [df6c12e]
+- Updated dependencies [6144f9c]
+- Updated dependencies [8cb4da1]
+- Updated dependencies [68e7846]
+- Updated dependencies [6a962a5]
+- Updated dependencies [630d86a]
+- Updated dependencies [a0e87a9]
+- Updated dependencies [3f1bdd3]
+- Updated dependencies [6cdf074]
+- Updated dependencies [17acdd0]
+- Updated dependencies [a5c5e5a]
+- Updated dependencies [5267867]
+- Updated dependencies [5267867]
+- Updated dependencies [cc8915c]
+- Updated dependencies [8fea440]
+- Updated dependencies [9d4b592]
+- Updated dependencies [811f996]
+- Updated dependencies [2eda242]
+- Updated dependencies [537b22d]
+- Updated dependencies [89fcbe3]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [b2fff06]
+- Updated dependencies [fe39900]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [09dbb78]
+- Updated dependencies [2e2d43c]
+- Updated dependencies [96f1555]
+- Updated dependencies [5ddfb79]
+- Updated dependencies [10d4906]
+- Updated dependencies [1b724ee]
+- Updated dependencies [b9ea275]
+- Updated dependencies [ec2c330]
+- Updated dependencies [80f8154]
+- Updated dependencies [521ad34]
+- Updated dependencies [2d74852]
+- Updated dependencies [6604aef]
+- Updated dependencies [25d5446]
+- Updated dependencies [0634e0d]
+- Updated dependencies [952ed98]
+- Updated dependencies [868603d]
+- Updated dependencies [e5bbcb5]
+- Updated dependencies [013eb02]
+- Updated dependencies [013eb02]
+  - @stride/core@0.4.0
+  - @stride/api@0.4.0
+  - @stride/schemas@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
