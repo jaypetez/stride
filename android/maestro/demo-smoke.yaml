@@ -61,48 +61,34 @@ name: Demo smoke
     visible:
       id: "onboarding.step.parq"
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: "parq_no_0"
-- tapOn:
-    id: "parq_no_0"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_1"
-- tapOn:
-    id: "parq_no_1"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_2"
-- tapOn:
-    id: "parq_no_2"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_3"
-- tapOn:
-    id: "parq_no_3"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_4"
-- tapOn:
-    id: "parq_no_4"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_5"
-- tapOn:
-    id: "parq_no_5"
-    retryTapIfNoChange: true
-- scrollUntilVisible:
-    element:
-      id: "parq_no_6"
-- tapOn:
-    id: "parq_no_6"
-    retryTapIfNoChange: true
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_0"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_1"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_2"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_3"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_4"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_5"
+- runFlow:
+    file: common/parq-no.yaml
+    env:
+      ANSWER: "parq_no_6"
 - tapOn:
     id: "onboarding.next"
 
