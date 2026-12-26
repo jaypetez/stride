@@ -89,6 +89,10 @@ const val NO_RACE_ASK_FIRST = "Do not race while you are recovering. Ask a profe
 /** The planned minutes a session title ends with, e.g. "Race (22 min)": a target too. */
 private val TITLE_MINUTES = Regex(""" \(\d+ min\)$""")
 
+/** [s]'s title on a held day: a race without the minutes to chase. */
+internal fun titleInHold(s: WorkoutSuggestion): String =
+    if (s.type == WorkoutType.RACE) s.title.replace(TITLE_MINUTES, "") else s.title
+
 /** The race stays in the plan, with its distance (that is the event), but without a pace, a time or steps to chase. */
 internal fun raceInHold(race: WorkoutSuggestion, phase: CheckInPhase): WorkoutSuggestion =
     raceWithoutTargets(race, if (phase == CheckInPhase.STOPPED) NO_RACE_WHILE_PAUSED else NO_RACE_FOR_NOW)
@@ -98,7 +102,7 @@ internal fun raceInPain(race: WorkoutSuggestion): WorkoutSuggestion = raceWithou
 
 private fun raceWithoutTargets(race: WorkoutSuggestion, why: String): WorkoutSuggestion = WorkoutSuggestion(
     type = race.type,
-    title = race.title.replace(TITLE_MINUTES, ""),
+    title = titleInHold(race),
     date = race.date,
     targetDistanceM = race.targetDistanceM,
     description = why,

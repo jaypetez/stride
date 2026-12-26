@@ -72,6 +72,7 @@ import org.stride.core.shared.plan.PlanWeekDay
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.TodayWidgetKind
@@ -295,6 +296,15 @@ class CheckInSurfacesTest {
             val shown = assertNotNull(widget.snapshot())
             val said = report.report()
             return listOfNotNull(shown.today?.answer, shown.today?.note, said.title, said.body).joinToString("\n")
+        }
+
+        /** The widget, its spoken answer and the morning report say not to race, and name no race. */
+        suspend fun assertNoRaceOutside(case: String) {
+            val shown = assertNotNull(assertNotNull(widget.snapshot()).today, case)
+            val body = report.report().body
+            assertEquals(NO_RACE_FOR_NOW, shown.note, case)
+            assertEquals("Today is a rest day. $NO_RACE_FOR_NOW", shown.answer, case)
+            assertTrue(body.endsWith("Today: rest day. $NO_RACE_FOR_NOW"), "$case: $body")
         }
 
         /** Today's easy run as every surface that gives a length gives it, "34m", Today's own first. */
@@ -590,6 +600,7 @@ class CheckInSurfacesTest {
         val answer = today.observe().first { it.settled }.answer
         assertEquals(TodayAnswerKind.REST, answer.kind, case)
         assertEquals("No racing today", answer.change?.word, case)
+        assertNoRaceOutside(case)
         for ((surface, targets) in raceTargets()) assertEquals(emptyList(), targets, "$case: $surface")
         val outside = outsideTexts()
         assertFalse(HEALTH_WORDS.containsMatchIn(outside), "$case: $outside")

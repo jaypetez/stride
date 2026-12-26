@@ -48,7 +48,11 @@ data class TodayPlanCard(
     /** Why it moved: readiness's first reason, or null for the apps' "readiness is low". */
     val deferredWhy: String?,
     val reasons: List<String>,
-    val halted: Boolean
+    val halted: Boolean,
+    /** Every session in [sessions] was run before a check-in held the day: say so, do not offer it. */
+    val alreadyRun: Boolean,
+    /** What to say in place of today's race while a check-in holds it; null when there is no race to hold. */
+    val noRace: String?
 )
 
 /** The last run: the app formats [startEpochSec] in [timeZone] as a day and time. */
@@ -129,7 +133,9 @@ fun todayScreen(data: TodayData, imperial: Boolean): TodayScreenModel {
                 deferredTo = p.deferredTo,
                 deferredWhy = (data.recovery?.reasons ?: data.readiness?.reasons)?.firstOrNull(),
                 reasons = p.reasons,
-                halted = p.halted
+                halted = p.halted,
+                alreadyRun = p.alreadyRun,
+                noRace = NO_RACE_FOR_NOW.takeIf { p.raceHeld }
             )
         },
         lastRun = data.lastRun?.let { run ->

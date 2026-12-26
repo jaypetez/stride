@@ -41,7 +41,8 @@ private fun TodayData.withSessionsOf(answer: TodayAnswer, hold: CheckInPhase?): 
         reasons = listOf(words),
         halted = false,
         todaySessions = left,
-        scheduled = true
+        scheduled = true,
+        raceHeld = answer.noRacing
     )
     return copy(plan = day, nextWorkout = null)
 }

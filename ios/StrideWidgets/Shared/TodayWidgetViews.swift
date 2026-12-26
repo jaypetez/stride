@@ -64,7 +64,8 @@ struct TodayWidgetContent: Equatable {
             inline = WidgetText.inlineRun(title)
         case .rest:
             title = WidgetText.restDay
-            message = WidgetText.restMessage
+            // Set when a check-in holds today's race.
+            message = snapshot.note ?? WidgetText.restMessage
             inline = title
         case .halted:
             title = WidgetText.paused

@@ -140,12 +140,72 @@ struct TodayCheckInTests {
         let checkIns = CheckInStore()
         await Self.answer(.systemic, fixture, checkIns)
         let report = try Self.report(fixture, checkIns)
-        let sessions = try #require(report.plan?.sessions)
-        #expect(!sessions.isEmpty)
-        let line = TodayText.planLine(sessions, phase: report.checkIn?.phase)
+        let plan = try #require(report.plan)
+        #expect(!plan.sessions.isEmpty)
+        let line = try #require(TodayText.planLines(plan).first)
         #expect(line.hasPrefix("Already run today: "))
-        #expect(TodayText.planLine(sessions, phase: nil).hasPrefix("Today: "))
-        #expect(TodayText.planLine([], phase: .rest) == "Today: rest")
+        let without = try #require(try Self.report(fixture, CheckInStore()).plan)
+        let before = try #require(TodayText.planLines(without).first)
+        #expect(before.hasPrefix("Today: "))
+    }
+
+    @Test("A race a fever holds is offered by no surface, and is never said to be run")
+    func raceDayWithAFever() throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        let loader = TodayFixture.raceDayLoader(fixture, checkIns: checkIns)
+        let before = try #require(try loader.load().plan)
+        #expect(before.sessions.contains { $0.hasPrefix("Race") }, "it is race day")
+        #expect(before.noRace == nil)
+
+        try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
+        let plan = try #require(try loader.load().plan)
+        let noRace = "Do not race while you are recovering."
+        #expect(TodayText.planLines(plan) == [noRace])
+        #expect(plan.planned == ["Race"])
+        let widget = try loader.widget()
+        #expect(widget.kind == "rest")
+        #expect(widget.note == noRace)
+        #expect(widget.answer == "Today is a rest day. \(noRace)")
+        let morning = try loader.morningReport().body
+        #expect(morning.hasSuffix("Today: rest day. \(noRace)"))
+    }
+
+    @Test("A held day shows no readiness, and the morning report names none")
+    func heldDayHasNoReadiness() throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let checkIns = CheckInStore()
+        let loader = Self.loader(fixture, checkIns)
+        #expect(try loader.load().readiness != nil)
+        for symptom in [CheckInSymptom.aboveNeck, .systemic, .cardiac] {
+            try checkIns.answer(symptom, fixture.store.mode, clock: fixture.clock)
+            #expect(try loader.load().readiness == nil)
+            let title = try loader.morningReport().title
+            #expect(!title.contains("Readiness"))
+        }
+    }
+
+    @Test("An answer that holds or stops today takes the morning notification back; feeling fine does not")
+    func withdrawsTheMorningReport() async throws {
+        let cases: [(CheckInSymptom, Int)] = [(.none, 0), (.aboveNeck, 1), (.systemic, 1), (.cardiac, 1)]
+        for (symptom, cancels) in cases {
+            let fixture = try TodayFixture.demoAfterSync()
+            defer { fixture.cleanUp() }
+            let notifier = FakeMorningNotifier()
+            let context = PlanContext(
+                store: { fixture.store }, clock: fixture.clock, units: { .metric }, preferences: fixture.preferences,
+                checkIns: CheckInStore(), notifier: notifier)
+            let model = PlanModel(context: context)
+            await model.runCheckIn(symptom)
+            #expect(notifier.cancelCount == cancels, "\(symptom)")
+            // Clearing a stop leaves nothing held.
+            if symptom == .cardiac {
+                await model.changeCheckIn { try $0.clinicianCleared($1, clock: $2) }
+                #expect(notifier.cancelCount == cancels)
+            }
+        }
     }
 
     @Test("The check-in works without a plan")

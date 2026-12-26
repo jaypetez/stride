@@ -6,6 +6,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.plan.PlanSessionView
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.plan.SessionPaceView
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayScreenModel
 import org.stride.core.shared.today.TodaySession
@@ -78,8 +79,9 @@ data class TodayWidget(
     /** The planned titles, only when the rules changed today. */
     val planned: List<String>,
     /**
-     * A message under the widget's title; null: the widget's own words. Null when halted too: the safety layer's message
-     * names symptoms, and the widget and its snapshot file are visible outside the app (#1130). Today shows it instead.
+     * A message under the widget's title; null: the widget's own words. Set when a check-in holds today's race
+     * ([NO_RACE_FOR_NOW], which names no symptom). Null when halted: the safety layer's message names symptoms, and the
+     * widget and its snapshot file are visible outside the app (#1130). Today shows it instead.
      */
     val note: String?,
     val week: TodayWidgetWeek,
@@ -121,14 +123,15 @@ object TodayWidgets {
             else -> emptyList()
         }
         val planned = plan?.planned.orEmpty()
+        val noRace = NO_RACE_FOR_NOW.takeIf { plan?.raceHeld == true }
         return TodayWidget(
             date = screen.today,
             kind = kind.wire,
             sessions = sessions,
             planned = planned,
-            note = null,
+            note = noRace,
             week = week(savedPlan, progress, screen, imperial),
-            answer = answer(kind, sessions, planned)
+            answer = listOfNotNull(answer(kind, sessions, planned), noRace).joinToString(" ")
         )
     }
 

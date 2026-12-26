@@ -82,6 +82,33 @@
           "body": "7h 3m sleep. Today: Easy run (45 min)."
         }
       }
+    },
+    {
+      "name": "race day with a fever: the race is not offered",
+      "fn": "morningReport",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2027-01-31",
+        "now": "2027-01-31T12:00:00Z",
+        "zone": "UTC",
+        "sleep": "missing",
+        "plan": true,
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2027-01-31\",\"since\":\"2027-01-31\"}"
+      },
+      "output": {
+        "metric": {
+          "date": "2027-01-31",
+          "sleepArrived": false,
+          "title": "Your morning report is ready",
+          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering."
+        },
+        "imperial": {
+          "date": "2027-01-31",
+          "sleepArrived": false,
+          "title": "Your morning report is ready",
+          "body": "Last night's sleep isn't in yet. Today: rest day. Do not race while you are recovering."
+        }
+      }
     }
   ]
 }

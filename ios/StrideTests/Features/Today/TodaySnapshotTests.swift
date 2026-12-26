@@ -149,6 +149,11 @@ struct TodaySnapshotTests {
         Self.assertContent(try Self.held(.systemic), idiom: .pad, style: .light)
     }
 
+    @Test("Race day with a fever, iPhone, light")
+    func heldRaceIPhoneLight() throws {
+        Self.assertContent(.loaded(try TodayFixture.heldRaceReport()), idiom: .phone, style: .light)
+    }
+
     @Test("A session moved by low readiness, iPhone, light")
     func deferredIPhoneLight() throws {
         Self.assertContent(.loaded(try TodayFixture.deferredReport()), idiom: .phone, style: .light)

@@ -64,7 +64,9 @@ internal fun TodayWidgetContent(snapshot: WidgetSnapshot?) {
     val context = LocalContext.current
     val layout = TodayLayout(LocalSize.current)
     val today = snapshot?.today
-    val words = messageFor(snapshot)?.let { (title, text) -> context.getString(title) to context.getString(text) }
+    // A rest day's note says that a check-in holds the race. A stop's own words name symptoms and stay in the app.
+    val note = today?.note?.takeIf { snapshot?.kind == TodayWidgetKind.REST }
+    val words = messageFor(snapshot)?.let { (title, text) -> context.getString(title) to (note ?: context.getString(text)) }
     val readiness = snapshot?.readiness?.let { context.getString(it.words()) }
     val day = snapshot?.let { Format.day(it.date) }
     // The answer Siri gives on iOS says the whole day in one sentence, so TalkBack reads that and the readiness.

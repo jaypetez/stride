@@ -10,8 +10,10 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.morning.GENERIC_TITLE
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgetKind
@@ -82,6 +84,70 @@ class TodayCheckInTest {
         val ill = session(CheckInSymptom.SYSTEMIC).screen(imperial = false)
         assertNull(ill.nextWorkout)
         assertEquals(session(null).screen(imperial = false).plan?.sessions, ill.plan?.sessions)
+        assertEquals(true, ill.plan?.alreadyRun, "a record, not something to do")
+        assertNull(ill.plan?.noRace)
+        assertEquals(false, session(null).screen(imperial = false).plan?.alreadyRun, "without a hold the card reads as before")
+    }
+
+    /** The demo plan's race day: the race stays in the plan, and no surface offers it while a check-in holds. */
+    private fun raceDay(symptom: CheckInSymptom?, run: Boolean = false): TodaySession {
+        val race = planSessions(SyncRecomputeGolden.plan).first { it.session.type == WorkoutType.RACE }
+        val request = TodayGolden.request()
+        val done = request.progress.first {
+            it.date == request.today
+        }.copy(sessionKey = race.key, date = race.date, sessionIndex = race.index)
+        return TodaySession(
+            request.copy(
+                today = race.date,
+                now = "${race.date}T12:00:00Z",
+                checkIn = answered(symptom, race.date),
+                progress = if (run) request.progress + done else request.progress
+            ),
+            SyncRecomputeGolden.plan
+        )
+    }
+
+    @Test
+    fun aRaceACheckInHoldsIsOfferedNowhere() {
+        val offered = raceDay(null)
+        assertTrue(offered.data.plan?.todaySessions.orEmpty().any { it.type == WorkoutType.RACE }, "it is race day")
+        assertTrue("Do not race" !in offered.widget(imperial = false).answer + offered.morningReport(imperial = false).body)
+        for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
+            val held = raceDay(symptom)
+            val plan = assertNotNull(held.screen(imperial = false).plan)
+            assertEquals(emptyList(), plan.sessions, "$symptom")
+            assertEquals(false, plan.alreadyRun, "$symptom: nobody has run it")
+            assertEquals(NO_RACE_FOR_NOW, plan.noRace, "$symptom")
+            assertEquals(listOf("Race"), plan.planned, "$symptom: without the minutes to chase")
+            val widget = held.widget(imperial = false)
+            assertEquals(TodayWidgetKind.REST.wire, widget.kind, "$symptom")
+            assertEquals(NO_RACE_FOR_NOW, widget.note, "$symptom")
+            assertEquals("Today is a rest day. $NO_RACE_FOR_NOW", widget.answer, "$symptom")
+            val report = held.morningReport(imperial = false)
+            assertTrue(report.body.endsWith("Today: rest day. $NO_RACE_FOR_NOW"), "$symptom: ${report.body}")
+            assertEquals(false, report.planSession, "$symptom")
+        }
+    }
+
+    @Test
+    fun aRaceAlreadyRunStaysAsItWasRun() {
+        val plan = assertNotNull(raceDay(CheckInSymptom.SYSTEMIC, run = true).screen(imperial = false).plan)
+        assertTrue(plan.alreadyRun)
+        assertNull(plan.noRace)
+        assertEquals(raceDay(null).screen(imperial = false).plan?.sessions, plan.sessions)
+    }
+
+    @Test
+    fun aHeldDayShowsNoReadinessAndTheMorningReportNamesNone() {
+        val fine = session(null)
+        assertNotNull(fine.screen(imperial = false).readiness)
+        assertTrue(fine.morningReport(imperial = false).title.startsWith("Readiness "))
+        val answers = listOf(CheckInSymptom.CARDIAC, CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK).map { answered(it) } + ""
+        for (text in answers) {
+            val held = TodaySession(TodayGolden.request().copy(checkIn = text), SyncRecomputeGolden.plan)
+            assertNull(held.screen(imperial = false).readiness, "$text")
+            assertEquals(GENERIC_TITLE, held.morningReport(imperial = false).title, "$text")
+        }
     }
 
     @Test

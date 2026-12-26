@@ -67,7 +67,7 @@ private fun morningReport(screen: TodayScreenModel, sleepSec: Int?, recovery: Re
 private fun todaySentence(screen: TodayScreenModel): String? {
     val plan = screen.plan
     val workout = screen.nextWorkout
-    return when {
+    val said = when {
         plan != null && plan.halted -> "Coaching is paused today. Open Stride to see why."
         plan != null && plan.sessions.isEmpty() -> "Today: rest day."
         plan != null -> "Today: ${plan.sessions.joinToString(" + ")}."
@@ -75,6 +75,8 @@ private fun todaySentence(screen: TodayScreenModel): String? {
         workout.typeName == REST_TYPE_NAME -> "Today: rest day."
         else -> "Today: ${workout.title}."
     }
+    // The race is today and a check-in holds it: it is not among the sessions, and the runner hears why.
+    return listOfNotNull(said, plan?.noRace).joinToString(" ").ifEmpty { null }
 }
 
 /** The Today screen's readiness words (Android feature:today `today_readiness_high` and friends). */

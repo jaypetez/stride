@@ -227,10 +227,14 @@ public struct TodayPlanSummary: Sendable, Equatable {
     public let deferredWhy: String?
     public let reasons: [String]
     public let halted: Bool
+    /// Every session in `sessions` was run before a check-in held the day: say so, do not offer it.
+    public let alreadyRun: Bool
+    /// What to say in place of today's race while a check-in holds it; nil when there is no race to hold.
+    public let noRace: String?
 
     public init(
         sessions: [String], planned: [String], deferredTitle: String?, deferredTo: String?, deferredWhy: String?,
-        reasons: [String], halted: Bool
+        reasons: [String], halted: Bool, alreadyRun: Bool = false, noRace: String? = nil
     ) {
         self.sessions = sessions
         self.planned = planned
@@ -239,6 +243,8 @@ public struct TodayPlanSummary: Sendable, Equatable {
         self.deferredWhy = deferredWhy
         self.reasons = reasons
         self.halted = halted
+        self.alreadyRun = alreadyRun
+        self.noRace = noRace
     }
 }
 
@@ -424,7 +430,8 @@ extension TodayReport {
             plan: k.plan.map { p in
                 TodayPlanSummary(
                     sessions: p.sessions, planned: p.planned, deferredTitle: p.deferredTitle, deferredTo: p.deferredTo,
-                    deferredWhy: p.deferredWhy, reasons: p.reasons, halted: p.halted)
+                    deferredWhy: p.deferredWhy, reasons: p.reasons, halted: p.halted, alreadyRun: p.alreadyRun,
+                    noRace: p.noRace)
             },
             lastRun: k.lastRun.map { r in
                 TodayLastRunSummary(

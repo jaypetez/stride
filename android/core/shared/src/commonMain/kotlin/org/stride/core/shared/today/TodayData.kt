@@ -120,7 +120,11 @@ data class TodayPlan(
      */
     val todaySessions: List<WorkoutSuggestion> = emptyList(),
     /** False when the plan has nothing to say about today: it has not started, or it is over. */
-    val scheduled: Boolean = true
+    val scheduled: Boolean = true,
+    /** A check-in holds today and every session listed was run before it: they are a record, not something to do. */
+    val alreadyRun: Boolean = false,
+    /** The race is today and a check-in holds it: it is not in [sessions], and every surface says [NO_RACE_FOR_NOW]. */
+    val raceHeld: Boolean = false
 )
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
@@ -244,7 +248,8 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
             nextWorkout = next?.let { kept.illness.suggestionInHold(it, kept.phase) },
             illness = kept.illness,
             checkInPhase = kept.phase,
-            readiness = ready,
+            // As with Android's: "Readiness high" beside a held day would invite the runner out. The plan's rules still read it.
+            readiness = ready.takeIf { kept.illness == IllnessKind.NONE },
             hasPlan = plan != null,
             plan = planToday(ready)
         )
