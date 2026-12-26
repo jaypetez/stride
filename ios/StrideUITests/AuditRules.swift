@@ -16,7 +16,7 @@ import XCTest
 ///
 /// The screen's bars, its sidebar and every element's frame are read once, before the audit, from one snapshot of the
 /// app. Every query walks the whole app again (2 to 5 s each on the iPad's methods page, and there were 14 per audit),
-/// which kept the simulator busy enough to time out (#1170), and querying the app inside the issue handler makes the
+/// which gave a stalled simulator more chances to time out (#1170), and querying the app inside the issue handler makes the
 /// audit itself time out ("Audit failed to complete in time"). The frames are needed because the audit scrolls a
 /// scroll view itself and can leave it elsewhere, so an issue's element may report a frame in the clear area for text
 /// the audit measured under a bar (see ``Layout/framesBefore``).
