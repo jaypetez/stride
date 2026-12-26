@@ -43,23 +43,10 @@ final class MethodsUITests: XCTestCase {
         return section
     }
 
-    @MainActor
-    private func openPlan(in app: XCUIApplication) {
-        let tab = app.tabBars.buttons["Plan"]
-        if tab.exists {
-            tab.tap()
-        } else {
-            let row = element("nav.plan", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Plan")
-            row.tap()
-        }
-        XCTAssertTrue(element("screen.plan", in: app).waitForExistence(timeout: Self.timeout))
-    }
-
     /// Shows the saved plan, making one from the form when there is none yet.
     @MainActor
     private func showPlan(in app: XCUIApplication) {
-        openPlan(in: app)
+        app.openDestination("Plan", id: "plan", timeout: Self.timeout)
         let form = element("plan.kind", in: app)
         let content = element("plan.summary", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
