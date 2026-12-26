@@ -355,7 +355,15 @@ jobs:
         if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
-          ./settle-simulator.sh --boot-only "$SIMULATOR"
+          udid=$(./settle-simulator.sh --boot-only "$SIMULATOR")
+          # The simulator's push daemon never gets a connection here, and tries and logs without a pause.
+          # It and the two log daemons took a whole core of the three, for the length of the run, and left
+          # the Mac with nothing idle (#1170, run 51933581346). Stride has no push notifications, so stop it.
+          sleep 20
+          xcrun simctl spawn "$udid" launchctl list | grep -i apsd || true
+          ps -Ao pid,ppid,pcpu,command | grep -E '[a]psd|[d]iagnosticd' || true
+          xcrun simctl spawn "$udid" log show --last 20s --style compact --predicate 'process == "apsd"' | tail -25 | cut -c1-300 || true
+          xcrun simctl spawn "$udid" launchctl remove com.apple.apsd || true
           touch "$RUNNER_TEMP/tests-started"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
@@ -371,7 +379,9 @@ jobs:
       - name: UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
-          ./settle-simulator.sh "$SIMULATOR"
+          udid=$(./settle-simulator.sh "$SIMULATOR")
+          ps -Ao pid,ppid,pcpu,command | grep -E '[a]psd|[d]iagnosticd' || true
+          xcrun simctl spawn "$udid" log show --last 20s --style compact | awk '{ sub(/\[.*/, "", $4); n[$4]++ } END { for (p in n) print n[p], p }' | sort -rn | awk 'NR <= 15' || true
           # What the Mac is busy with, twice a minute, printed when the tests end: a query that
           # times out here is a stalled simulator (#1170), and this says what stalled it.
           load_log="$RUNNER_TEMP/load.txt"
