@@ -68,7 +68,10 @@ class ChatScreenshotTest {
     /** With the way to decline, and the conversation from when it was on. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
-    fun optInAgain() = chat("optin_again", ChatUiState(loading = false, hasKey = true, askAgain = true, turns = listOf(answer)))
+    fun optInAgain() = chat(
+        "optin_again",
+        ChatUiState(loading = false, hasKey = true, askAgain = true, offDeletesKey = true, turns = listOf(answer))
+    )
 
     @Test fun empty() = chat("empty", on)
 
@@ -162,7 +165,7 @@ class ChatScreenshotTest {
     @Test
     fun settings() = snap("settings", dark = false, variant = ScreenshotVariant.DEFAULT) {
         ChatSettingsScreen(
-            state = on.copy(turns = listOf(answer), spentNanoUsd = 18_400_000, questions = 9, askedToday = 3),
+            state = on.copy(offDeletesKey = true, turns = listOf(answer), spentNanoUsd = 18_400_000, questions = 9, askedToday = 3),
             onEvent = {},
             onBack = {},
             onOpenExplain = {}

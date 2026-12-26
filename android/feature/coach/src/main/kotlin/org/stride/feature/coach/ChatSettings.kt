@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -151,6 +152,7 @@ private fun Consent(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
             modifier = Modifier.fillMaxWidth().testTag("coach.turnOn")
         )
         if (state.askAgain) {
+            if (state.offDeletesKey) KeyDeletedNote(R.string.chat_keep_off_deletes_key)
             StrideTextButton(
                 text = stringResource(R.string.chat_keep_off),
                 onClick = { onEvent(ChatEvent.TurnOff) },
@@ -230,6 +232,7 @@ fun ChatSettingsScreen(
             }
             if (!state.demo) StrideTextButton(text = stringResource(R.string.chat_open_explain), onClick = onOpenExplain)
             if (state.enabled && !state.demo) {
+                if (state.offDeletesKey) KeyDeletedNote(R.string.chat_turn_off_deletes_key)
                 StrideTextButton(
                     text = stringResource(R.string.chat_turn_off),
                     onClick = {
@@ -241,6 +244,12 @@ fun ChatSettingsScreen(
             }
         }
     }
+}
+
+/** Above the button that does it, so it is read first. */
+@Composable
+private fun KeyDeletedNote(@StringRes text: Int) {
+    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("coach.keyDeleted"))
 }
 
 /** The button that deletes the kept conversation, and its question. */
