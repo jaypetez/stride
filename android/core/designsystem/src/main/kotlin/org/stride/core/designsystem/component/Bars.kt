@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -178,12 +179,7 @@ fun SplitBars(splits: List<SplitBar>, modifier: Modifier = Modifier) {
                 if (split.band != null) {
                     Text(text = isolated(split.band), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    text = isolated(split.valueText),
-                    style = StrideTheme.numerals.row,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.widthIn(min = 48.dp)
-                )
+                TabularNumber(split.valueText, StrideTheme.numerals.row, Modifier.widthIn(min = 48.dp).wrapContentWidth(Alignment.End))
             }
         }
     }

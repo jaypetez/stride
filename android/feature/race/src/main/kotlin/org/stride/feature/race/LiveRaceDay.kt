@@ -43,7 +43,7 @@ import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.LeanTag
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
-import org.stride.core.designsystem.component.shrinkToFit
+import org.stride.core.designsystem.component.TabularNumber
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.science.fuel.FuelIntake
@@ -308,14 +308,7 @@ private fun Medium(label: String, value: String, detail: String, lime: Boolean =
 @Composable
 private fun FixedNumber(value: String, sizeDp: Int, color: Color) {
     val size = with(LocalDensity.current) { sizeDp.dp.toSp() }
-    Text(
-        text = value,
-        modifier = Modifier.shrinkToFit(),
-        style = StrideTheme.numerals.hero.copy(fontSize = size, lineHeight = size),
-        color = color,
-        maxLines = 1,
-        softWrap = false
-    )
+    TabularNumber(value, StrideTheme.numerals.hero.copy(fontSize = size, lineHeight = size), color = color)
 }
 
 @Composable

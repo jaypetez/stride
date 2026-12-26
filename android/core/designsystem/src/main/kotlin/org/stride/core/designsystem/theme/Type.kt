@@ -29,7 +29,7 @@ val BarlowCondensedFontFamily = FontFamily(
 
 /**
  * Tabular figures keep columns of numbers aligned (splits, tables, live metrics). Exact in Inter; in Barlow Condensed
- * 1.422 the font's own tabular figures still differ, "1" being 14% narrower than "4".
+ * 1.422 the font's own tabular figures still differ, "1" being 14% narrower than "4": `TabularNumber` evens them out.
  */
 internal const val TABULAR = "tnum"
 

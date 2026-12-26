@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Image
@@ -51,6 +52,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.TabularNumber
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.StrideTone
@@ -496,6 +498,8 @@ private fun SplitsCard(hub: RaceHub.Ahead, model: RaceDayModel, actions: PacingA
 /** "4:59 /km +1.2%"; the slope is dropped at a large font, where the chart still shows it. */
 private fun RaceDaySplit.paceCell(large: Boolean): String = if (large) paceText else listOfNotNull(paceText, gradeText).joinToString("  ")
 
+private val CELL_WEIGHTS = listOf(0.7f, 1.8f, 1.2f)
+
 @Composable
 private fun SplitCells(cells: List<String>, header: Boolean = false) {
     val style = if (header) MaterialTheme.typography.labelMedium else StrideTheme.numerals.row
@@ -505,9 +509,15 @@ private fun SplitCells(cells: List<String>, header: Boolean = false) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = cells[0], style = style, color = color, modifier = Modifier.weight(0.7f))
-        Text(text = cells[1], style = style, color = color, textAlign = TextAlign.End, modifier = Modifier.weight(1.8f))
-        Text(text = cells[2], style = style, color = color, textAlign = TextAlign.End, modifier = Modifier.weight(1.2f))
+        cells.forEachIndexed { i, cell ->
+            val end = i > 0
+            val room = Modifier.weight(CELL_WEIGHTS[i])
+            if (header) {
+                Text(text = cell, style = style, color = color, textAlign = if (end) TextAlign.End else TextAlign.Start, modifier = room)
+            } else {
+                TabularNumber(cell, style, room.wrapContentWidth(if (end) Alignment.End else Alignment.Start), color)
+            }
+        }
     }
 }
 
