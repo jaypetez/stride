@@ -330,9 +330,14 @@ class WeeksOnPlanTest {
         leaveOutTwoDaysOfAComeback("2026-11-20", lastEasy = 6, week = "2026-11-23".."2026-11-29")
     }
 
-    /** Back after 11 days: here the eased plan breaks a guardrail, so it is never saved and only Today's view is eased. */
-    private suspend fun TestEnv.backInAPlanThatStaysAsItWas(runs: (List<String>) -> List<String>): PlanWeekState {
-        val plan = firstPlan()
+    /**
+     * Back after 11 days. The eased plan is saved days later, as it breaks a guardrail at first; with [legacy], a plan from
+     * before the Daniels builder, never. Until then only Today's view is eased.
+     */
+    private suspend fun TestEnv.backAfterElevenDays(legacy: Boolean, runs: (List<String>) -> List<String>): PlanWeekState {
+        val made = firstPlan()
+        val plan = if (legacy) made.copy(methodology = null) else made
+        plans.save(assertNotNull(plans.current()).copy(plan = plan))
         sync(plan, "2026-11-16")
         val back = planSessions(plan).first { it.date >= "2026-11-26" }.date
         val ran = listOf(back) + runs(planSessions(plan).map { it.date }.filter { it in "2026-11-30".."2026-12-06" })
@@ -340,18 +345,28 @@ class WeeksOnPlanTest {
             at(date)
             run(plan, DateKeys.addDays(date, 1)) { it in ran }
         }
-        assertEquals(plan, plans.current()?.plan, "the fixture needs a plan that was not eased")
+        assertEquals(legacy, plan == plans.current()?.plan, "only the newer plan is eased")
         return assertNotNull(weeks()).weeks.last().state
     }
 
     @Test
     fun theEasedDaysAfterALongBreakCanBeLeftOut() = test {
-        assertEquals(PlanWeekState.KEPT, backInAPlanThatStaysAsItWas { it.drop(2) })
+        assertEquals(PlanWeekState.KEPT, backAfterElevenDays(legacy = false) { it.drop(2) })
+    }
+
+    @Test
+    fun theDaysOnlyTodayEasedAfterABreakCanBeLeftOut() = test {
+        assertEquals(PlanWeekState.KEPT, backAfterElevenDays(legacy = true) { it.drop(2) })
     }
 
     @Test
     fun oneRunAfterALongBreakIsNoComeback() = test {
-        assertEquals(PlanWeekState.NOT_KEPT, backInAPlanThatStaysAsItWas { emptyList() })
+        assertEquals(PlanWeekState.NOT_KEPT, backAfterElevenDays(legacy = false) { emptyList() })
+    }
+
+    @Test
+    fun oneRunAfterALongBreakIsNoComebackWhenOnlyTodayWasEased() = test {
+        assertEquals(PlanWeekState.NOT_KEPT, backAfterElevenDays(legacy = true) { emptyList() })
     }
 
     /** A plan rebuilt while an answer holds days: the answer excuses them, also once they are in the plan. */
