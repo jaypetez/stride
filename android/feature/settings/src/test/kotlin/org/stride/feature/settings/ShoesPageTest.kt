@@ -80,9 +80,9 @@ class ShoesPageTest {
         rows.onFirst().assertTextContains("Blue everyday pair", substring = true)
         rows.onFirst().assertTextContains("660 of 700 km")
         rows.onFirst().assertTextContains("Near its limit", substring = true)
-        rows.onFirst().assertTextContains("4 runs · 40 km left")
+        rows.onFirst().assertTextContains("4 activities · 40 km left")
         rows[1].assertTextContains("Limit reached", substring = true)
-        rows[3].assertTextContains("707 km · 1 run")
+        rows[3].assertTextContains("707 km · 1 activity")
     }
 
     @Test
