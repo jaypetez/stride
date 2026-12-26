@@ -42,6 +42,8 @@ final class CoachModel {
     var asking = false
     var answer: CheckedReply?
     var message: CoachMessage?
+    /// The user agreed to an older list of what is sent, so the consent screen says why it asks again.
+    var asksAgain = false
     /// The consent screen is up.
     var showsConsent = false
 
@@ -140,11 +142,12 @@ final class CoachModel {
         caveatAccepted = false
     }
 
-    /// "Explain…": asks for consent first if it was never given.
+    /// "Explain…": asks for consent first if it was never given, or given to an older list.
     func ask() {
         guard isEnabled, facts != nil, !asking else { return }
         hasConsent = preferences.hasAIConsent
         guard hasConsent else {
+            asksAgain = preferences.hasOlderConsent
             showsConsent = true
             return
         }

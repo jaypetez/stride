@@ -173,6 +173,17 @@
         }
       }
     },
+    "A run: its date, sport, distance, time, pace, average and maximum heart rate, elevation gain, heart-rate zone minutes, training load, intensity, efficiency and aerobic decoupling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A run: its date, sport, distance, time, pace, average and maximum heart rate, elevation gain, heart-rate zone minutes, training load, intensity, efficiency and aerobic decoupling"
+          }
+        }
+      }
+    },
     "A sync is running. Try again when it finishes.": {},
     "AI coach": {
       "extractionState": "manual",
@@ -525,6 +536,17 @@
         }
       }
     },
+    "Each question sends only what it needs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each question sends only what it needs."
+          }
+        }
+      }
+    },
     "Edit profile": {},
     "Efficiency factor": {
       "extractionState": "manual",
@@ -676,6 +698,17 @@
         }
       }
     },
+    "For this question": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For this question"
+          }
+        }
+      }
+    },
     "Form (TSB)": {
       "extractionState": "manual",
       "localizations": {
@@ -690,13 +723,13 @@
     "Garmin Connect": {},
     "Garmin and sync": {},
     "Garmin rejected your key. Tap to reconnect.": {},
-    "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, and your training plan's paces and sessions) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms.": {
+    "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. Your answers to \"How do you feel?\" stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, and your training plan's paces and sessions) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms."
+            "value": "Garmin's developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. Your answers to \"How do you feel?\" stay on this phone. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's terms."
           }
         }
       }
@@ -1351,6 +1384,17 @@
       }
     },
     "Stride %@": {},
+    "Stride asks again because the coach can now also send your resting heart rate, heart-rate variability (HRV) and sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride asks again because the coach can now also send your resting heart rate, heart-rate variability (HRV) and sleep."
+          }
+        }
+      }
+    },
     "Stride couldn't reach the Keychain. Try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1362,13 +1406,13 @@
         }
       }
     },
-    "Stride never sends GPS, streams, laps, FIT files, your name or raw Garmin data. Anthropic handles what it receives under its privacy policy. You can withdraw this permission at any time in You or on the coach screen.": {
+    "Stride never sends GPS, streams, laps, FIT files, your name, raw Garmin data or what you answered to \"How do you feel?\". Anthropic handles what it receives under its privacy policy. You can withdraw this permission at any time in You or on the coach screen.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stride never sends GPS, streams, laps, FIT files, your name or raw Garmin data. Anthropic handles what it receives under its privacy policy. You can withdraw this permission at any time in You or on the coach screen."
+            "value": "Stride never sends GPS, streams, laps, FIT files, your name, raw Garmin data or what you answered to \"How do you feel?\". Anthropic handles what it receives under its privacy policy. You can withdraw this permission at any time in You or on the coach screen."
           }
         }
       }
@@ -1765,6 +1809,17 @@
         }
       }
     },
+    "What the coach can send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the coach can send"
+          }
+        }
+      }
+    },
     "Where should your runs come from?": {
       "extractionState": "manual",
       "localizations": {
@@ -1857,9 +1912,64 @@
       }
     },
     "You're looking at synthetic runs. Exiting deletes them; your own data is untouched.": {},
+    "Your VDOT, race predictions and training paces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your VDOT, race predictions and training paces"
+          }
+        }
+      }
+    },
     "Your data": {},
     "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach.": {},
+    "Your fitness, fatigue, form and load ratio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your fitness, fatigue, form and load ratio"
+          }
+        }
+      }
+    },
+    "Your plan: the week, its paces, today's session, and what changed and why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan: the week, its paces, today's session, and what changed and why"
+          }
+        }
+      }
+    },
     "Your profile": {},
+    "Your resting heart rate, heart-rate variability (HRV) and sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate, heart-rate variability (HRV) and sleep"
+          }
+        }
+      }
+    },
+    "Your weeks: distance, time, load, number of runs, easy and hard running, and your streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weeks: distance, time, load, number of runs, easy and hard running, and your streak"
+          }
+        }
+      }
+    },
     "onboarding.parq.guidance": {
       "extractionState": "manual",
       "localizations": {

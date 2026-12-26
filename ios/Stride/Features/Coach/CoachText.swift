@@ -14,6 +14,33 @@ enum CoachText {
         URL(string: text) ?? URL(fileURLWithPath: "/")
     }
 
+    /// Every kind of value any coach request can send, as the consent screen lists them. Naming something new raises
+    /// ``CoachPreferences/consentVersion``; `CoachConsentTests` checks the list against every request.
+    static var sentKinds: [String] {
+        [
+            String(
+                localized: """
+                    A run: its date, sport, distance, time, pace, average and maximum heart rate, elevation gain, \
+                    heart-rate zone minutes, training load, intensity, efficiency and aerobic decoupling
+                    """),
+            String(localized: "Your fitness, fatigue, form and load ratio"),
+            String(localized: "Your resting heart rate, heart-rate variability (HRV) and sleep"),
+            String(localized: "Your VDOT, race predictions and training paces"),
+            String(
+                localized: "Your weeks: distance, time, load, number of runs, easy and hard running, and your streak"),
+            String(localized: "Your plan: the week, its paces, today's session, and what changed and why"),
+        ]
+    }
+
+    /// Why someone who already agreed is asked again.
+    static var asksAgain: String {
+        String(
+            localized: """
+                Stride asks again because the coach can now also send your resting heart rate, heart-rate variability \
+                (HRV) and sleep.
+                """)
+    }
+
     /// The Garmin-terms note shown before the coach can be turned on (ADR 0010, docs/garmin/personal-api.md).
     static var caveat: String {
         String(
@@ -21,8 +48,9 @@ enum CoachText {
                 Garmin's developer terms reportedly bar using Garmin data to "create or maintain any AI model, AI \
                 system or AI generated knowledge base". The coach is optional and off by default. If you turn it on, \
                 Stride sends only numbers it has already computed (training load, fitness, fatigue and form, \
-                heart-rate zone minutes, VDOT, efficiency, weekly volume, and your training plan's paces and \
-                sessions) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw \
+                heart-rate zone minutes, VDOT, efficiency, weekly volume, race predictions, your resting heart rate, \
+                HRV and sleep, and your training plan's paces and sessions) to Anthropic, using your own API key. \
+                Your answers to "How do you feel?" stay on this phone. It never sends GPS, streams, laps, FIT files or raw \
                 Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin's \
                 terms.
                 """)

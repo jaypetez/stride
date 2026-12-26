@@ -10,7 +10,7 @@ struct CoachScreen: View {
     let metric: CoachMetric?
     @State private var model: CoachModel
     /// Consent withdrawn in You stops the coach here too.
-    @AppStorage(CoachPreferences.Key.aiConsent) private var storedConsent = false
+    @AppStorage(CoachPreferences.Key.consentVersion) private var storedConsent = 0
 
     init(
         activityId: Int64?, metric: CoachMetric? = nil, model: @autoclosure () -> CoachModel = CoachLive.model()
@@ -53,12 +53,12 @@ struct CoachScreen: View {
         .task(id: Topic(activityId: activityId, metric: metric)) {
             await model.load(activityId: activityId, metric: metric)
         }
-        .onChange(of: storedConsent) { _, allowed in
-            if !allowed { model.withdrawConsent() }
+        .onChange(of: storedConsent) { _, version in
+            if version < CoachPreferences.consentVersion { model.withdrawConsent() }
         }
         .sheet(isPresented: $model.showsConsent) {
             CoachConsentView(
-                lines: model.facts?.lines ?? [], onAllow: { model.allowAI() }, onDecline: { model.declineAI() })
+                lines: model.facts?.lines ?? [], asksAgain: model.asksAgain, onAllow: { model.allowAI() }, onDecline: { model.declineAI() })
         }
     }
 }

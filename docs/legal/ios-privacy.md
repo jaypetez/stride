@@ -96,7 +96,9 @@ The AI coach is **off by default**. To use it you must:
 1. read and accept the coach's note about Garmin's terms,
 2. paste **your own** Anthropic API key (it is stored in the Keychain), and
 3. tap **Allow** on the "Send your training facts to Anthropic?" screen, which
-   is shown before the first request and lists exactly what will be sent.
+   is shown before the first request and lists everything the coach can send
+   and exactly what this request will send. If a later version of the app can
+   send something new, it asks you again before it sends anything.
 
 Until you tap Allow, nothing is sent. The app checks your permission again
 right before every request.
@@ -114,9 +116,14 @@ and the numbers Stride has already computed for that one question:
   distance, time, load and number of runs, and VDOT.
 - **Today in your plan:** the plan week, your training paces, today's session
   and recent plan changes with their reasons.
+- **One metric's page:** that metric's value, its change, its range over the
+  time shown, and what it means. It can be fitness, fatigue, form, load ratio,
+  **resting heart rate, heart-rate variability (HRV), sleep**, VDOT, race
+  prediction, training paces, weekly volume, intensity or your running streak.
 
 The app **never** sends your name or any other profile field, GPS positions or
 routes, sample streams, laps, FIT files, raw Garmin data, Apple Health samples,
+your answers to "How do you feel?",
 your Garmin key or your device identifiers. Strava data is never sent: the iPhone and iPad app
 does not connect to Strava at all.
 

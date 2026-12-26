@@ -604,7 +604,8 @@ into `project.yml`).
   screen names Anthropic, lists exactly what is sent (the engine's
   "What Stride sends" lines, made from the same FACTS JSON as the request)
   and links the privacy policies (App Review 5.1.2(i)). The permission
-  (`coachAIConsent`) is shown in You and withdrawn there or on the coach
+  (`coachConsentVersion`: when the list of what is sent grows, the user is
+  asked again, #1175) is shown in You and withdrawn there or on the coach
   screen; `AnthropicClient` checks it again right before every request. Only
   engine-computed facts from Garmin or demo rows are sent (there is no Strava
   data on iOS), the key stays in the Keychain, and every reply passes the
