@@ -31,6 +31,7 @@ import type {
   PlanProgressEntry,
   PlanValidation,
   PlanWeek,
+  RaceGoal,
   TrainingPlan,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -38,7 +39,7 @@ import { addDays, daysBetween, toDateKey } from '../science/dates';
 import type { VdotResolution } from '../science/vdot-resolver';
 import { planTrainingVdot } from './checkpoints';
 import { danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
-import { type HeldDays, planEditKit as kit } from './disruptions';
+import { type DayLimit, type HeldDays, planEditKit as kit } from './disruptions';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import { LOAD_RULES, type RecentRun, repairDanielsLoad } from './guardrail-daniels';
 import { sessionKey } from './matching';
@@ -74,33 +75,42 @@ export function newRaceMinDays(distanceM: number): number {
  */
 function stillBuiltFor(plan: TrainingPlan, asOf: string): string | undefined {
   const { raceBuiltFor, goal } = plan;
-  if (!raceBuiltFor || !goal.date || plan.kind === 'build') return undefined;
-  return daysBetween(asOf, toDateKey(goal.date)) < newRaceMinDays(resolveRaceDistanceM(goal))
-    ? raceBuiltFor
-    : undefined;
+  if (!raceBuiltFor || plan.kind === 'build') return undefined;
+  return raceIsClose(goal, asOf) ? raceBuiltFor : undefined;
+}
+
+/** True when the race of `goal` is too close to `asOf` for a new taper. */
+function raceIsClose(goal: RaceGoal, asOf: string): boolean {
+  return (
+    goal.date !== undefined &&
+    daysBetween(asOf, toDateKey(goal.date)) < newRaceMinDays(resolveRaceDistanceM(goal))
+  );
 }
 
 /**
- * A race brought forward with no time for a new taper only ever eases the
- * training, and a re-plan of `before`, the plan with that race, keeps to it: no
- * day until the race gets more than it had, and no day after the old race day
- * anything hard. `next` is the plan with its new goal. Null when that does not
- * apply.
+ * With no time left for a new taper a re-plan only ever eases the training: no
+ * day until the race gets more than `before`, the plan the athlete has, had on
+ * it, and no day after the race day it had anything hard. `next` is the plan
+ * with its new goal. A plan whose race was brought forward is eased already, so
+ * a day that would get longer is run easy, as it is after a break or for a
+ * runner who is held; any other plan keeps that day as it was. Null when the
+ * race is far enough away.
  */
 function onlyEases(
   before: TrainingPlan,
   next: TrainingPlan,
-  held: readonly HeldDays[],
+  { held = [], gap }: ReplanOptions,
   asOf: string,
-): { before: TrainingPlan; held: readonly HeldDays[] } | null {
-  if (!before.goal.date || !next.goal.date || !stillBuiltFor(before, asOf)) return null;
+): { before: TrainingPlan; held: readonly HeldDays[]; most: DayLimit } | null {
+  if (before.kind === 'build' || !before.goal.date || !next.goal.date) return null;
+  if (!raceIsClose(next.goal, asOf)) return null;
   const race = toDateKey(before.goal.date);
   const date = toDateKey(next.goal.date);
-  if (daysBetween(asOf, date) >= newRaceMinDays(resolveRaceDistanceM(next.goal))) return null;
-  const most: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
+  const light: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
   return {
-    before: { ...before, holds: [...(before.holds ?? []), most] },
+    before: { ...before, holds: [...(before.holds ?? []), light] },
     held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
+    most: stillBuiltFor(before, asOf) ? 'length' : gap || held.length > 0 ? 'work' : 'planned',
   };
 }
 
@@ -352,7 +362,7 @@ export function replan(
       !opts.gap &&
       !opts.held?.length &&
       (vdot === undefined || vdot === planTrainingVdot(plan, asOf)) &&
-      onlyEases(plan, plan, [], asOf) !== null
+      stillBuiltFor(plan, asOf) !== undefined
     );
   };
   const keeps = keepsDays();
@@ -382,11 +392,11 @@ export function replan(
     }
   }
   const chosen = attempts.reduce((a, b) => (rank(b) < rank(a) ? b : a));
-  if (!keeps) return checked(plan, progress, opts, asOf, chosen, hasRace);
   try {
     return checked(plan, progress, opts, asOf, chosen, hasRace);
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
+    if (!keeps) throw e;
     // Nothing changed, so the plan as saved is no worse than it was: its findings are warnings.
     return checked(plan, progress, opts, asOf, asSaved(attempts[0] as Attempt, weeks), hasRace);
   }
@@ -438,18 +448,25 @@ function checked(
   };
   const joined = keepOnReplan(plan, chosen.plan, progress, limits);
   const before = opts.before ?? plan;
-  const limit = onlyEases(before, plan, opts.held ?? [], asOf) ?? { before, held: opts.held };
-  const kept =
-    joined && !joined.validation.valid
-      ? joined
-      : (kit.easeHeldDays(
-          joined?.plan ?? chosen.plan,
-          limit.before,
-          limit.held,
-          progress,
-          asOf,
-          kit.guardCtx(limits, asOf),
-        ) ?? joined);
+  const close = onlyEases(before, plan, opts, asOf);
+  const limit = close ?? { before, held: opts.held, most: 'length' };
+  const eased = (most: DayLimit) =>
+    kit.easeHeldDays(
+      joined?.plan ?? chosen.plan,
+      limit.before,
+      limit.held,
+      progress,
+      asOf,
+      kit.guardCtx(limits, asOf),
+      most,
+    ) ?? joined;
+  let kept = joined && !joined.validation.valid ? joined : eased(limit.most);
+  // A day that had to be cut is no longer the day as it was: it does not keep the old paces next to the new ones.
+  const mixed =
+    kept !== null && limit.most === 'planned' && mixesPaces(before, chosen.plan, kept.plan);
+  if (mixed || (close && kit.asksMore(before, kept?.plan ?? chosen.plan, asOf))) {
+    kept = eased('work');
+  }
   if (kept && !kept.validation.valid) {
     const errors = kept.validation.violations.filter((v) => v.severity === 'error');
     throw new ReplanError(
@@ -458,9 +475,11 @@ function checked(
       errors,
     );
   }
+  const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
+  const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
   return {
     plan: kept?.plan ?? chosen.plan,
-    progress: replanProgress(chosen.plan, progress, chosen.regenerated),
+    progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
       repaired: chosen.repairs.length > 0,
@@ -468,10 +487,46 @@ function checked(
     inputs: chosen.inputs,
     replannedFrom: chosen.plan.replannedFrom ?? asOf,
     fromWeek: chosen.fromWeek,
-    keptDays: chosen.keptDays.sort(),
-    regeneratedDays: [...chosen.regenerated].sort(),
+    keptDays: [...chosen.keptDays, ...stayed].sort(),
+    regeneratedDays: [...regenerated].sort(),
     repairs: chosen.repairs,
   };
+}
+
+/** The sessions of `plan` by date, as text to compare them. */
+function sessionTexts(plan: TrainingPlan): Map<string, string> {
+  return new Map(
+    plan.weeks.flatMap((w) =>
+      w.days.map((d) => [planDayDate(plan, w, d), JSON.stringify(d.sessions)] as const),
+    ),
+  );
+}
+
+/** The dates `rebuilt` had another day for, that are in `plan` as they were in `before`. */
+function stayedDays(before: TrainingPlan, rebuilt: TrainingPlan, plan: TrainingPlan): string[] {
+  const was = sessionTexts(before);
+  const built = sessionTexts(rebuilt);
+  return [...sessionTexts(plan)]
+    .filter(([date, day]) => day === was.get(date) && day !== built.get(date))
+    .map(([date]) => date);
+}
+
+/** True when a day of `plan` that is neither as in `before` nor as `rebuilt` made it has another VDOT than there. */
+function mixesPaces(before: TrainingPlan, rebuilt: TrainingPlan, plan: TrainingPlan): boolean {
+  const was = sessionTexts(before);
+  const vdots = (p: TrainingPlan) =>
+    new Map(
+      p.weeks.flatMap((w) =>
+        w.days.map((d) => [planDayDate(p, w, d), d.sessions.map((s) => s.vdot)] as const),
+      ),
+    );
+  const built = vdots(rebuilt);
+  const texts = sessionTexts(plan);
+  return [...vdots(plan)].some(
+    ([date, now]) =>
+      texts.get(date) !== was.get(date) &&
+      now.some((v, i) => v !== undefined && v !== (built.get(date)?.[i] ?? v)),
+  );
 }
 
 const RUN_SPORTS = new Set(['run', 'trail_run', 'treadmill_run']);

@@ -404,17 +404,105 @@ describe('a new race date that is too close', () => {
   }
 });
 
-describe('the date of a race that is almost here', () => {
-  /** What a day asks of the legs: distance, time, load and hard sessions, the race apart. */
-  const work = (d: PlanDay | undefined) => {
-    const runs = (d?.sessions ?? []).filter((x) => x.type !== 'race' && x.type !== 'rest');
-    return [
-      runs.reduce((t, x) => t + (x.targetDistanceM ?? 0), 0),
-      runs.reduce((t, x) => t + (x.targetDurationSec ?? 0), 0),
-      runs.reduce((t, x) => t + (x.targetTss ?? 0), 0),
-      runs.filter(isQualitySession).length,
-    ];
+/** What a day asks of the legs: distance, time, load and hard sessions, the race apart. */
+const work = (d: PlanDay | undefined) => {
+  const runs = (d?.sessions ?? []).filter((x) => x.type !== 'race' && x.type !== 'rest');
+  return [
+    runs.reduce((t, x) => t + (x.targetDistanceM ?? 0), 0),
+    runs.reduce((t, x) => t + (x.targetDurationSec ?? 0), 0),
+    runs.reduce((t, x) => t + (x.targetTss ?? 0), 0),
+    runs.filter(isQualitySession).length,
+  ];
+};
+
+describe('a re-plan close to the race', () => {
+  const daysFor = (
+    goal: (typeof GOALS)[number],
+    weeks: number,
+    km: number,
+    seen: { n: number },
+  ) => {
+    const plan = buildPlan(goal, weeks, km, 48);
+    if (!plan) return;
+    const race = plan.goal.date as string;
+    const old = dayMap(plan);
+    const min = newRaceMinDays(resolveRaceDistanceM(plan.goal));
+    for (let left = 1; left < min; left++) {
+      const asOf = addDays(race, -left);
+      for (const missed of [0, 4]) {
+        const lived = live(plan, km, asOf, missed);
+        const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+        const slower = Math.round(resolveRaceDistanceM(plan.goal) * 0.3);
+        // Later, but still too close for a new taper.
+        const later = addDays(race, Math.min(2, min - 1 - left));
+        const tries: [string, TrainingPlan | null][] = [
+          ...[48, 49.4, 46].map((v): [string, TrainingPlan] => [
+            `re-plan at ${v}`,
+            replan(plan, lived.progress, optsOf(s, v)).plan,
+          ]),
+          ...(
+            [
+              { kind: 'goal', goalTimeSec: slower },
+              { kind: 'days', runDaysPerWeek: 4 },
+              { kind: 'days', runDaysPerWeek: 7 },
+              { kind: 'goal', date: later },
+            ] as PlanEditRequest[]
+          ).map((q): [string, TrainingPlan | null] => [
+            JSON.stringify(q),
+            editPlan(plan, lived.progress, q, optsOf(s)).plan,
+          ]),
+        ];
+        for (const [words, next] of tries) {
+          if (!next) continue;
+          const label = `${goal.distance} ${weeks} weeks ${km} km, ${left} left, ${missed} missed, ${words}`;
+          checkHistory(s, next);
+          checkValid(s, next);
+          for (const [date, day] of dayMap(next)) {
+            if (date < asOf || date >= (next.goal.date as string)) continue;
+            const now = work(day);
+            if (date >= race) {
+              // The old race day and the days after it had no training to compare with.
+              expect(now[3], `${label}: ${date}`).toBe(0);
+              continue;
+            }
+            const was = work(old.get(date));
+            now.forEach((x, i) => {
+              expect(x, `${label}: ${date} [${i}]`).toBeLessThanOrEqual((was[i] as number) + 1e-6);
+            });
+            seen.n++;
+          }
+        }
+      }
+    }
   };
+  for (const goal of GOALS) {
+    it(`${goal.distance}: no day before the race gets more or harder`, { timeout: 60_000 }, () => {
+      const seen = { n: 0 };
+      for (const [weeks, km] of [
+        [6, 25],
+        [12, 40],
+        [16, 60],
+        [9, 85],
+      ] as const) {
+        daysFor(goal, weeks, km, seen);
+      }
+      expect(seen.n).toBeGreaterThan(300);
+    });
+  }
+
+  it('keeps the threshold session as it was when nothing about the runner changed', () => {
+    const plan = buildPlan({ distance: '10k', name: '10k' }, 12, 40, 48) as TrainingPlan;
+    const asOf = '2026-05-19';
+    const lived = live(plan, 40, asOf, 0);
+    const s: Scene = { name: '', plan, asOf, lived, rnd: Math.random };
+    const hard = (p: TrainingPlan) => dayMap(p).get('2026-05-20')?.sessions;
+    expect(work({ day: 3, sessions: hard(plan) ?? [] })[3]).toBe(1);
+    const next = replan(plan, lived.progress, optsOf(s)).plan;
+    expect(hard(next)).toEqual(hard(plan));
+  });
+});
+
+describe('the date of a race that is almost here', () => {
   let corrected = 0;
   let heldRuns = 0;
   for (const goal of GOALS) {
@@ -785,13 +873,14 @@ describe('the date of a race that is almost here', () => {
           const before = dayMap(now);
           for (const [d, day] of dayMap(next)) {
             if (d < asOf || d >= race) continue;
-            const [m, sec, , hard] = work(day) as [number, number, number, number];
+            const [m, sec, tss, hard] = work(day) as [number, number, number, number];
             const was = work(before.get(d)) as [number, number, number, number];
             // Past the old race day there was nothing to compare with, but nothing hard goes there.
             expect(hard, `${label}: ${d}`).toBeLessThanOrEqual(d < old ? was[3] : 0);
             if (d >= old) continue;
             expect(m, `${label}: ${d}`).toBeLessThanOrEqual(was[0]);
             expect(sec, `${label}: ${d}`).toBeLessThanOrEqual(was[1]);
+            expect(tss, `${label}: ${d}`).toBeLessThanOrEqual(was[2]);
           }
           seen.held++;
         } else if (race < old) {

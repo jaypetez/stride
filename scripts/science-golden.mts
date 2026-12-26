@@ -10088,10 +10088,10 @@ function planEditRacesFile(): GoldenFile {
     const s = scene({ kind: 'daniels', ...i });
     return editPlanView(replan(s.plan, s.progress, s.opts).plan);
   });
-  // Two replays on 40 km a week: null is "re-plan now". Each plan has its race, and neither is refused.
+  // Replays on 40 km a week: null is "re-plan now". Each plan has its race, and none is refused.
   const replay = (
     name: string,
-    distance: 'half' | 'marathon',
+    distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
   ) =>
@@ -10126,6 +10126,14 @@ function planEditRacesFile(): GoldenFile {
     });
   replay('a corrected race moved back a day keeps its race', 'half', D(76), [later(80), later(81)]);
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
+  replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
+  replay('a new goal time in race week adds nothing', '10k', D(78), [
+    { kind: 'goal', goalTimeSec: 2500 },
+  ]);
+  replay('more running days in race week add nothing', '10k', D(78), [
+    { kind: 'days', runDaysPerWeek: 7 },
+  ]);
+  replay('a race two days later in race week adds nothing hard', '10k', D(78), [later(85)]);
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],

@@ -365,16 +365,6 @@ internal fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
 /** A planned Z2/Z3 session (M/T/I/R work), never the race. Mirrors disruptions.ts#isQualitySession (renamed: Taper.kt has its own). */
 fun isPlannedQuality(s: WorkoutSuggestion): Boolean = isAdaptableRun(s) && plannedIntensityLevel(s) >= 1
 
-private fun minutesOf(s: WorkoutSuggestion): Double {
-    s.targetDurationSec?.let { return it / SECONDS_PER_MINUTE }
-    val d = s.targetDistanceM
-    val p = s.targetPaceSecPerKm
-    if (d.truthy() && p.truthy()) return d!! / METERS_PER_KM * p!! / SECONDS_PER_MINUTE
-    return 0.0
-}
-
-private fun ratio(cap: Double?, value: Double?): Double = if (cap == null || value == null || value <= 0) 1.0 else cap / value
-
 /** A [type] session of about [minutes], paced from [prev], never more than [fraction] of its distance, load or time. */
 private fun boundedSession(
     prev: WorkoutSuggestion,
@@ -1304,23 +1294,37 @@ private fun atMostPlanned(
 }
 
 /** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
-private const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
+internal const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
+
+/** [sessions] of a held day within [planned]; [light] when only a light hold covers the day. */
+private fun withinPlanned(
+    sessions: List<WorkoutSuggestion>,
+    planned: List<WorkoutSuggestion>,
+    most: DayLimit,
+    light: Boolean
+): List<WorkoutSuggestion> = if (most == DayLimit.LENGTH) {
+    atMostPlanned(sessions, planned, HELD_DAY)
+} else {
+    noMoreThanPlanned(sessions, planned, keep = most == DayLimit.PLANNED && light)
+}
 
 /**
  * [plan], rebuilt or brought back in place of [before], with the [held] days no longer than [before] had them and without
  * a hard session. A day [before] did not have, or had a race on, only loses its hard session; a race stays. The holds
  * saved in [before] (pain, time off) are held days too: what it has on them is already eased, so it is the most they
  * get. Only a light one keeps a hard session it had. When that would empty a week (the runs of a moved race fall on the
- * old rest days), its held days keep the runs [before] had instead, all easy. Null when nothing changes. Mirrors
- * disruptions.ts#easeHeldDays.
+ * old rest days), its held days keep the runs [before] had instead, all easy. [most] is the limit of each day.
+ * Null when nothing changes. Mirrors disruptions.ts#easeHeldDays.
  */
+@Suppress("LongParameterList") // the plan's state, passed explicitly
 fun easeHeldDays(
     plan: TrainingPlan,
     before: TrainingPlan?,
     held: List<HeldDays>,
     progress: PlanProgress?,
     asOf: String,
-    ctx: PlanGuardrailContext
+    ctx: PlanGuardrailContext,
+    most: DayLimit = DayLimit.LENGTH
 ): Finalized? {
     val today = DateKeys.toDateKey(asOf)
     val ran = ranEntries(plan, progress)
@@ -1335,11 +1339,14 @@ fun easeHeldDays(
         val race = day.sessions.any { it.type == WorkoutType.RACE }
         if (race || !isIn(all, date) || !editable(date, day, today, ran)) continue
         val planned = old[date]?.day?.sessions?.takeIf { ss -> ss.none { it.type == WorkoutType.RACE } }
-        val kept = planned?.let { atMostPlanned(day.sessions, it, HELD_DAY) } ?: day.sessions
+        val kept = planned?.let { withinPlanned(day.sessions, it, most, light = !isIn(easy, date)) } ?: day.sessions
         val hard = isIn(easy, date) && kept.any(::hasHardWork)
         val sessions = if (hard) kept.map { easyInstead(it, HELD_DAY) } else kept
         if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)
-        if (planned?.any(::isAdaptableRun) == true) {
+        // Close to the race an emptied week gets back no run of a held day, and none after a break or at other paces.
+        val free = !isIn(easy, date) && (most == DayLimit.PLANNED || before?.raceBuiltFor != null)
+        val refill = most == DayLimit.LENGTH || free
+        if (refill && planned?.any(::isAdaptableRun) == true) {
             val run = planned.map { if (hasHardWork(it)) easyInstead(it, HELD_DAY) else it }
             own[date] = Edit(atMostPlanned(run, planned, HELD_DAY), HELD_DAY)
         }

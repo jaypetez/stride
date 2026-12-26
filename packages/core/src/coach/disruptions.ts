@@ -1524,6 +1524,57 @@ function atMostPlanned(
 /** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
 const HELD_DAY = 'No more than was planned for this day, and nothing hard for now.';
 
+/** True when a day of `plan` from `asOf` on, before the race of `before`, asks more of the legs than it did there. */
+export function asksMore(before: TrainingPlan, plan: TrainingPlan, asOf: string): boolean {
+  const old = daysByDate(before);
+  const end = before.goal.date ?? before.endDate;
+  const race = end === undefined ? undefined : toDateKey(end);
+  return [...daysByDate(plan)].some(([date, { day }]) => {
+    const raced = race !== undefined && date >= race;
+    if (date < asOf || raced || day.sessions.some((s) => s.type === 'race')) return false;
+    const was = dayWork(old.get(date)?.day.sessions ?? []);
+    return dayWork(day.sessions).some((x, i) => x > (was[i] as number) + 1e-6);
+  });
+}
+
+/** What a day asks of the legs: distance (m), time (min), load and how hard its hardest run is. */
+function dayWork(sessions: readonly WorkoutSuggestion[]): number[] {
+  const runs = sessions.filter(isRun);
+  const sum = (f: (s: WorkoutSuggestion) => number) => runs.reduce((t, s) => t + f(s), 0);
+  return [
+    sum((s) => s.targetDistanceM ?? 0),
+    sum(minutesOf),
+    sum((s) => s.targetTss ?? 0),
+    Math.max(0, ...runs.map((s) => Math.max(plannedIntensityLevel(s), hasHardWork(s) ? 1 : 0))),
+  ];
+}
+
+/**
+ * What {@link easeHeldDays} holds a day to: no longer than it was (`length`), or no more of anything: easy running when
+ * it would be (`work`), or the day as it was (`planned`, only for a day under nothing but a light hold).
+ */
+export type DayLimit = 'length' | 'work' | 'planned';
+
+/**
+ * `sessions` of a re-planned day when they ask no more of the legs than `planned`, the day as it was. Else that day
+ * itself with `keep`, unless it was built for faster paces than the rebuilt one, or easy running within it.
+ */
+function noMoreThanPlanned(
+  sessions: WorkoutSuggestion[],
+  planned: WorkoutSuggestion[],
+  keep: boolean,
+): WorkoutSuggestion[] {
+  const now = dayWork(sessions);
+  const was = dayWork(planned);
+  if (now.every((x, i) => x <= (was[i] as number) + 1e-6)) return sessions;
+  const fitness = (ss: readonly WorkoutSuggestion[]) =>
+    Math.max(0, ...ss.filter(isRun).map(thresholdFromSession));
+  if (keep && fitness(planned) <= fitness(sessions) + 1e-6) return planned;
+  if (!planned.some(isRun)) return sessions.map((s) => restInstead(s, HELD_DAY));
+  const share = Math.min(1, ratio(was[0], now[0]), ratio(was[1], now[1]), ratio(was[2], now[2]));
+  return sessions.map((s) => easyInstead(s, HELD_DAY, Number.POSITIVE_INFINITY, share));
+}
+
 /**
  * `plan`, rebuilt or brought back in place of `before`, with the `held` days no
  * longer than `before` had them and without a hard session. A day `before` did
@@ -1531,8 +1582,8 @@ const HELD_DAY = 'No more than was planned for this day, and nothing hard for no
  * `before` (pain, time off) are held days too: what it has on them is already
  * eased, so it is the most they get. Only a light one keeps a hard session it
  * had. When that would empty a week (the runs of a moved race fall on the old
- * rest days), its held days keep the runs `before` had instead, all easy. Null
- * when nothing changes.
+ * rest days), its held days keep the runs `before` had instead, all easy. `most`
+ * is the limit of each day. Null when nothing changes.
  */
 export function easeHeldDays(
   plan: TrainingPlan,
@@ -1541,6 +1592,7 @@ export function easeHeldDays(
   progress: PlanProgress | null,
   asOf: string,
   ctx: PlanGuardrailContext,
+  most: DayLimit = 'length',
 ): { plan: TrainingPlan; validation: PlanValidation } | null {
   const today = toDateKey(asOf);
   const ran = ranEntries(plan, progress);
@@ -1554,11 +1606,18 @@ export function easeHeldDays(
     if (day.sessions.some((s) => s.type === 'race')) continue;
     const planned = old?.get(date)?.day.sessions;
     const ceiling = planned?.every((s) => s.type !== 'race') ? planned : undefined;
-    const kept = ceiling ? atMostPlanned(day.sessions, ceiling, HELD_DAY) : day.sessions;
+    const kept = !ceiling
+      ? day.sessions
+      : most === 'length'
+        ? atMostPlanned(day.sessions, ceiling, HELD_DAY)
+        : noMoreThanPlanned(day.sessions, ceiling, most === 'planned' && !isIn(easy, date));
     const sessions =
       isIn(easy, date) && kept.some(hasHardWork) ? kept.map((s) => easyInstead(s, HELD_DAY)) : kept;
     if (sessions !== day.sessions) edits.set(date, { sessions, reason: HELD_DAY });
-    if (ceiling?.some(isRun)) {
+    // Close to the race an emptied week gets back no run of a held day, and none after a break or at other paces.
+    const free = !isIn(easy, date) && (most === 'planned' || before?.raceBuiltFor !== undefined);
+    const refill = most === 'length' || free;
+    if (refill && ceiling?.some(isRun)) {
       const run = ceiling.map((s) => (hasHardWork(s) ? easyInstead(s, HELD_DAY) : s));
       own.set(date, { sessions: atMostPlanned(run, ceiling, HELD_DAY), reason: HELD_DAY });
     }
@@ -2235,6 +2294,7 @@ export const planEditKit = {
   stampRevision,
   guardCtx,
   boundedSession,
+  asksMore,
   easeHeldDays,
 };
 /** @internal Per-date session edits, with the reason for each. */
