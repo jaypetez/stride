@@ -413,8 +413,9 @@ private fun checked(
     val stayed = kept?.takeIf { limit.most == DayLimit.PLANNED }
         ?.let { stayedDays(opts.before ?: plan, chosen.plan, it.plan) }.orEmpty()
     val regenerated = chosen.regenerated - stayed
+    val free = restNewDaysOff(kept?.plan ?: chosen.plan, opts.before ?: plan, progress, asOf, chosen.fromWeek, limits)
     return ReplanResult(
-        plan = restNewDaysOff(kept?.plan ?: chosen.plan, opts.before ?: plan, progress, asOf, chosen.fromWeek, limits),
+        plan = restGoneRuns(free, progress, asOf),
         progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
@@ -424,6 +425,29 @@ private fun checked(
         regeneratedDays = regenerated.sorted(),
         repairs = chosen.repairs
     )
+}
+
+/** [plan] with rest in place of the runs ahead that [which] picks, none on a day already run. Mirrors replan.ts#restRuns. */
+private fun restRuns(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    why: String,
+    which: (WorkoutSuggestion, String, PlanWeek) -> Boolean
+): TrainingPlan {
+    val ran = ranKeys(plan, progress)
+    fun rest(s: WorkoutSuggestion, date: String) =
+        makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = date, rationale = why)
+    val weeks = plan.weeks.map { w ->
+        val days = w.days.map { d ->
+            val date = planDayDate(plan, w, d)
+            fun goes(s: WorkoutSuggestion) = isAdaptableRun(s) && which(s, date, w)
+            val kept = d.sessions.none(::goes) || isKeptDay(date, d, asOf, ran)
+            if (kept) d else d.copy(sessions = d.sessions.map { if (goes(it)) rest(it, date) else it })
+        }
+        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+    }
+    return plan.copy(weeks = weeks)
 }
 
 /**
@@ -442,29 +466,31 @@ private fun restNewDaysOff(
 ): TrainingPlan {
     val was = before.goal.preferences?.unavailableDays.orEmpty()
     val off = plan.goal.preferences?.unavailableDays.orEmpty() - was.toSet()
-    if (off.isEmpty()) return plan
-    val ran = ranKeys(plan, progress)
-    fun rest(s: WorkoutSuggestion, date: String): WorkoutSuggestion {
-        val why = "Rest: you no longer run on this day of the week."
-        return makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = date, rationale = why)
+    val next = restRuns(plan, progress, asOf, "Rest: you no longer run on this day of the week.") { _, date, w ->
+        w.weekNumber < fromWeek && date > asOf && DateKeys.isoWeekday(date) in off
     }
-    val weeks = plan.weeks.map { w ->
-        val days = w.days.map { d ->
-            val date = planDayDate(plan, w, d)
-            val ahead = date > asOf && !isKeptDay(date, d, asOf, ran) && d.sessions.any(::isAdaptableRun)
-            val rests = ahead && DateKeys.isoWeekday(date) in off && w.weekNumber < fromWeek
-            if (rests) d.copy(sessions = d.sessions.map { if (isAdaptableRun(it)) rest(it, date) else it }) else d
-        }
-        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
-    }
-    val next = plan.copy(weeks = weeks)
-    val fits = weeks == plan.weeks || acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
+    val fits = next == plan || acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
     return if (fits) next else plan
 }
 
 /** True when [plan] holds days for pain, from [asOf] on, by more than leaving out the hard work. Mirrors replan.ts#inPain. */
 private fun inPain(plan: TrainingPlan, asOf: String): Boolean =
     plan.holds.orEmpty().any { it.cause == PlanHoldCause.PAIN && it.kind != PlanHoldKind.LIGHT && it.to >= asOf }
+
+/**
+ * Engineering default: a run ahead of less than this is a rest day. A long run that has what is left of its week to itself is
+ * always over its share of it, so the repair cuts it until a few metres are left, or less (#1201).
+ */
+const val REPLAN_GONE_RUN_M = 100.0
+
+/**
+ * [plan] with rest in place of the runs that were cut to nothing. It is the last step, on the plan already chosen and checked:
+ * resting them sooner changes which rebuild passes, and so other days. Mirrors replan.ts#restGoneRuns.
+ */
+private fun restGoneRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String): TrainingPlan =
+    restRuns(plan, progress, asOf, "Rest: this week has too little running left for a long run.") { s, _, _ ->
+        s.targetDistanceM?.let { it < REPLAN_GONE_RUN_M } == true
+    }
 
 /** [joined], the plan [rebuilt] with its races and holds, [eased] to [limit] and, when that is not enough, to its strict form. */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly

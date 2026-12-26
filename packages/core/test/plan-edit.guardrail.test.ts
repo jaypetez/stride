@@ -606,7 +606,13 @@ describe('a re-plan close to the race', () => {
         const plan = buildPlan({ ...goal, preferences: prefs(6) }, weeks, km, 46) as TrainingPlan;
         for (let left = 3; left < 14; left++) {
           const asOf = addDays(plan.goal.date as string, -left);
-          const s: Scene = { name: '', plan, asOf, lived: live(plan, km, asOf, 0), rnd: Math.random };
+          const s: Scene = {
+            name: '',
+            plan,
+            asOf,
+            lived: live(plan, km, asOf, 0),
+            rnd: Math.random,
+          };
           for (const runDaysPerWeek of [3, 4, 5]) {
             const q: PlanEditRequest = { kind: 'days', runDaysPerWeek };
             for (const w of refilled(editPlan(plan, s.lived.progress, q, optsOf(s, 46)).plan)) {
