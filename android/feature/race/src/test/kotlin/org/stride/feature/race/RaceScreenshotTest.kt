@@ -31,9 +31,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.race.RaceHub
+import org.stride.core.data.repository.OwnedShoe
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
+import org.stride.core.science.shoes.Shoe
+import org.stride.core.science.shoes.Shoes
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceOutcome
@@ -297,6 +300,13 @@ class RaceScreenshotTest {
 
     @Test
     fun raceWeek() = raceDay("week", week())
+
+    /** RVP-082: with a pair kept for races. */
+    @Test
+    fun raceWeekShoes() {
+        val pair = Shoes.report(listOf(Shoe("a", "Light race pair", startKm = 112.0)), emptyList(), emptyList(), emptyList()).single()
+        raceDay("week_shoes", week().copy(shoes = listOf(OwnedShoe(pair, startKm = 112.0, forRaces = true))))
+    }
 
     @Test
     @Config(qualifiers = TALL_LARGE_TEXT)

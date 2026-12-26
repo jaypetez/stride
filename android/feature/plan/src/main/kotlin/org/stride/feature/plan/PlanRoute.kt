@@ -24,6 +24,7 @@ import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.ui.Format
+import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.checkin.CheckInHoldActions
 import org.stride.core.ui.checkin.PainHoldActions
 
@@ -158,7 +159,7 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
 
         PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
 
-        PlanEffect.HoldNotChanged -> showSnackbar(context.getString(R.string.plan_hold_failed))
+        PlanEffect.HoldNotChanged -> showSnackbar(context.getString(CoreUiR.string.check_in_change_failed))
 
         PlanEffect.MarkFailed -> showSnackbar(context.getString(R.string.plan_mark_failed))
 

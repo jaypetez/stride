@@ -7,10 +7,14 @@ import org.stride.core.database.entity.FuelLogEntity
 import org.stride.core.database.entity.FuelProductEntity
 import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.RunShoeEntity
 import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.database.entity.ShoeDefaultEntity
+import org.stride.core.database.entity.ShoeEntity
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.shoes.DEFAULT_SHOE_RETIRE_KM
 
 /** The debug scenario of someone who has just started: nothing typed in yet. */
 internal const val NEW_USER_SCENARIO = "new-user"
@@ -146,5 +150,51 @@ class RunFeelDemoRows @Inject constructor() : DemoRows {
             WorkoutType.REPETITION to 7,
             WorkoutType.RACE to 8
         )
+    }
+}
+
+/**
+ * Three pairs with their runs: the default one, close to its limit, one for long runs and one for races and fast sessions.
+ * The older runs of a long season are in no shoe.
+ */
+class ShoeDemoRows @Inject constructor() : DemoRows {
+    override suspend fun load(target: DemoTarget) {
+        if (target.scenario == NEW_USER_SCENARIO) return
+        val dao = target.db.shoeDao()
+        // Treadmill runs too: they count for the default pair.
+        val runs = target.db.activityDao().allChronological().filter { "RUN" in it.sport }.reversed()
+        val fast = runs.filter { it.isRaceFlagged || it.name.startsWith("Tempo") || "intervals" in it.name }.take(FAST_RUNS)
+        val long = (runs - fast.toSet()).filter { it.durationSec >= LONG_RUN_MIN * SEC_PER_MIN }.take(LONG_RUNS)
+        val rest = runs - fast.toSet() - long.toSet()
+        var km = 0.0
+        // Newest first, for as long as they fit in what the default pair has run.
+        val daily = rest.takeWhile { run ->
+            km += run.distanceM / M_PER_KM
+            km <= DAILY_KM
+        }
+        val oldest = daily.lastOrNull() ?: return
+        val dailyKm = daily.sumOf { it.distanceM } / M_PER_KM
+        listOf(
+            ShoeEntity(DAILY, "Blue everyday pair", (DAILY_KM - dailyKm).toInt().toDouble(), DAILY_LIMIT_KM, false, null, added(oldest, 0)),
+            ShoeEntity(LONG, "Soft long-run pair", 0.0, DEFAULT_SHOE_RETIRE_KM, false, null, added(oldest, 1)),
+            ShoeEntity(RACE, "Light race pair", 0.0, RACE_LIMIT_KM, true, null, added(oldest, 2))
+        ).forEach { dao.upsertShoe(it) }
+        dao.upsertDefaults(listOf(ShoeDefaultEntity(oldest.startEpochSec, DAILY)))
+        dao.upsertPicks(long.map { RunShoeEntity(it.id, LONG) } + fast.map { RunShoeEntity(it.id, RACE) })
+    }
+
+    private fun added(first: ActivityEntity, second: Int) = "${first.localDate}T06:00:0${second}Z"
+
+    private companion object {
+        const val DAILY = "demo-shoe-daily"
+        const val LONG = "demo-shoe-long"
+        const val RACE = "demo-shoe-race"
+        const val DAILY_KM = 655.0
+        const val DAILY_LIMIT_KM = 700.0
+        const val RACE_LIMIT_KM = 400.0
+        const val LONG_RUN_MIN = 80
+        const val LONG_RUNS = 12
+        const val FAST_RUNS = 12
+        const val M_PER_KM = 1000.0
     }
 }

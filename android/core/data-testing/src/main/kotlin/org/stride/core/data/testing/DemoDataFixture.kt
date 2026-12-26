@@ -37,6 +37,7 @@ import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
+import org.stride.core.data.repository.ShoeRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.SyncController
@@ -102,10 +103,11 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
         clock,
         dispatcher
     )
-    val progress = ProgressRepository(insights, runReviews, holder, prefs, clock, dispatcher)
+    val progress = ProgressRepository(insights, runReviews, planProgress, holder, prefs, clock, dispatcher)
     val sync = FakeSyncController()
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)
+    val shoes = ShoeRepository(holder, clock, dispatcher)
     val raceInputs = RaceInputsRepository(holder, clock, dispatcher)
 
     /** Shared by every PlanAdaptation of a test, as in the app. */

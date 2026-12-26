@@ -151,12 +151,10 @@ private fun HubContent(state: ProgressHubUiState, onOpenPage: (String) -> Unit, 
         GroupHeading(stringResource(groupTitleRes(g.group)))
         // The calendar says what the streak tile would, and shows the days behind it.
         val calendar = state.calendar.takeIf { g.group == MetricGroup.HISTORY }
-        val streaks = state.streaks
-        val hasCalendar = calendar != null && streaks != null
-        if (calendar != null && streaks != null) {
-            CalendarTile(calendar.lastWeeks(HUB_CALENDAR_WEEKS), streaks, state.tiles[MetricId.STREAK], state.units, onOpenPage)
+        if (calendar != null) {
+            CalendarTile(calendar.lastWeeks(HUB_CALENDAR_WEEKS), state.weeksOnPlan, onOpenPage)
         }
-        val shown = g.tiles.filter { it.id !in HERO_METRICS && !(hasCalendar && it.id == MetricId.STREAK) }
+        val shown = g.tiles.filter { it.id !in HERO_METRICS && !(calendar != null && it.id == MetricId.STREAK) }
         val tiles = shown.map { progressTile(it, state.units, state.predictionDistanceM, state.sparks[it.id]) }
         val extra = when (g.group) {
             MetricGroup.FORM_LOAD -> runningLoadTile(state)

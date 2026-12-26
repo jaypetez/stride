@@ -6,9 +6,12 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.toScience
 import org.stride.core.database.DatabaseHolder
@@ -35,9 +39,11 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.MATCH_WINDOW_DAYS
 import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.StripProgressEntry
+import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.plan.matchPlan
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.summarizeProgress
+import org.stride.core.science.plan.weeksOnPlan
 import org.stride.core.science.util.DateKeys
 
 /** Re-matches the saved plan's progress after a sync (PLAN-062). */
@@ -97,6 +103,27 @@ class PlanProgressRepository @Inject constructor(
             }
         }
     }
+
+    /**
+     * The weeks in a row the runner did what the plan asked, by the engine's [weeksOnPlan]; null when there is nothing to
+     * say. Follows the plan, its progress, the kept days, the runs and the date.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val weeksOnPlan: Flow<WeeksOnPlan?> = holder.current.flatMapLatest { db ->
+        combine(plans.stored, progress, plans.dayLog, clock.dates()) { plan, done, log, date ->
+            val today = date.toString()
+            // The demo's runs are all there: it never syncs.
+            (if (holder.isDemo) log.copy(syncedOn = today) else log).input(plan, done, today, emptySet()) to log.firstRunDate
+        }.flatMapLatest { (input, from) ->
+            if (from == null) {
+                flowOf(input)
+            } else {
+                db.activityDao().observeBetween(from, input.asOf).map { runs ->
+                    input.copy(runDates = runs.filter { it.toModel().sport.isRun }.mapTo(mutableSetOf()) { it.localDate })
+                }
+            }
+        }.map { weeksOnPlan(it) }
+    }.distinctUntilChanged().flowOn(dispatcher)
 
     override suspend fun refresh(): PlanProgressSummary? = withContext(dispatcher) {
         mutex.withLock {

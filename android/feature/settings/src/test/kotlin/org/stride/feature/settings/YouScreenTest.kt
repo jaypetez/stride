@@ -37,6 +37,7 @@ import org.stride.core.navigation.NotificationsRoute
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.RaceRoute
+import org.stride.core.navigation.ShoesRoute
 import org.stride.core.navigation.StrengthRoute
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
@@ -69,6 +70,7 @@ class YouScreenTest {
             TestTags.YOU_CONNECTIONS to ConnectionsRoute,
             TestTags.YOU_COACH to CoachRoute(),
             TestTags.YOU_STRENGTH to StrengthRoute(),
+            TestTags.YOU_SHOES to ShoesRoute,
             TestTags.YOU_APPEARANCE to AppearanceRoute,
             TestTags.YOU_NOTIFICATIONS to NotificationsRoute,
             TestTags.YOU_DATA to DataPrivacyRoute,

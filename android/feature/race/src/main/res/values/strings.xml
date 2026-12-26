@@ -157,6 +157,7 @@
     <string name="raceday_week_starts">Race week starts %1$s. You can tick things off early.</string>
     <string name="raceday_details">On the day</string>
     <string name="raceday_start_time">Start time</string>
+    <string name="raceday_shoes">Race shoes</string>
     <string name="raceday_set">Set</string>
     <string name="raceday_not_set">Not set</string>
     <string name="raceday_set_time">Set the start time</string>
