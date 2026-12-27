@@ -1,6 +1,5 @@
 package org.stride.core.data.plan
 
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -263,11 +262,14 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** The days of earlier check-ins are kept for eight weeks, whether or not the runner answers again or has a plan. Best effort. */
+    @Suppress("TooGenericExceptionCaught") // best effort, whatever the file or the database says; cancellation is rethrown
     private suspend fun forgetOldDays() {
         try {
             checkIns.forgetOldDays(clock.today().toString())
             plans.forgetEasedDays()
-        } catch (e: IOException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
             StrideLog.w(TAG, "old check-in days could not be removed: ${e::class.simpleName}")
         }
     }
@@ -461,12 +463,12 @@ class PlanAdaptation @Inject constructor(
     private suspend fun changeHold(change: suspend () -> Boolean): Boolean = withContext(dispatcher) {
         mutex.withLock {
             change().also { changed ->
-                forgetOldDays()
                 if (changed) {
                     answers.emit(CheckInSymptom.NONE)
                     // It is saved: a view that cannot be read now does not make it a failure.
                     if (bestEffort { readToday(note = null) } == null) lastToday.value = null
                 }
+                forgetOldDays()
             }
         }
     }
