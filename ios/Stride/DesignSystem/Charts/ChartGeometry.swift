@@ -26,17 +26,24 @@ struct PlotScale: Equatable, Sendable {
     }
 }
 
-/// Where the samples of a series lie, from edge to edge of a plot.
+/// Where the samples of a series lie: from edge to edge of a plot, or for bars (`inSlots`) in the middle of equal slots.
 enum SamplePlaces {
     /// How far along the plot sample `index` of `count` is, 0 to 1. A lone sample sits in the middle.
-    static func along(_ index: Int, of count: Int) -> CGFloat {
-        count > 1 ? CGFloat(index) / CGFloat(count - 1) : 0.5
+    static func along(_ index: Int, of count: Int, inSlots: Bool = false) -> CGFloat {
+        if inSlots {
+            return (CGFloat(index) + 0.5) / CGFloat(max(count, 1))
+        }
+        return count > 1 ? CGFloat(index) / CGFloat(count - 1) : 0.5
     }
 
     /// The sample nearest to `share` of the way along.
-    static func nearest(to share: CGFloat, of count: Int) -> Int {
+    static func nearest(to share: CGFloat, of count: Int, inSlots: Bool = false) -> Int {
         guard count > 1 else { return 0 }
-        return Int((min(max(share, 0), 1) * CGFloat(count - 1)).rounded())
+        let inside = min(max(share, 0), 1)
+        if inSlots {
+            return min(Int(inside * CGFloat(count)), count - 1)
+        }
+        return Int((inside * CGFloat(count - 1)).rounded())
     }
 
     /// The runs of samples without a gap in between; each is drawn as a line of its own.

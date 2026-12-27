@@ -23,6 +23,7 @@ enum FloodlitSample: String, CaseIterable, Sendable {
     case lineCharts
     case lineChartStates
     case linkedCharts
+    case trends
 }
 
 /// One group of samples, as wide as it may be.
@@ -43,6 +44,7 @@ struct FloodlitSampleView: View {
             case .states: StateSamples()
             case .stepBars, .rangeLanes, .seasonBars, .splitBars: BarSamples(sample: sample)
             case .lineCharts, .lineChartStates, .linkedCharts: LineChartSamples(sample: sample)
+            case .trends: TrendSamples()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

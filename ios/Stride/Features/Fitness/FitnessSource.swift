@@ -58,8 +58,12 @@ extension StrideStore {
 struct ProgressSnapshot: Sendable {
     let metrics: MetricTilesSession
     let fitness: FitnessSession
-    /// Every tile as of today, in catalogue (hub) order.
-    let tiles: MetricTiles
+    /// Every tile as of today, in catalogue (hub) order, with its line, and the hero's days; under ``checkIn``.
+    let hub: ProgressHub
+    /// The kept answer the hub and the pages are under, as the engine wrote it; nil without one.
+    let checkIn: String?
+    /// The day all of it is as of.
+    let today: String
     /// The catalogue: each metric's decimals and unit for the value text.
     let catalogue: [MetricId: MetricDefinition]
     /// Runs are stored but their daily loads are not computed yet (a sync in flight).
@@ -75,18 +79,27 @@ struct FitnessSource: Sendable {
     let store: @Sendable () throws -> StrideStore?
     /// The runner's profile: its overrides feed the zones, its race goal the race estimate.
     let profile: @Sendable () -> RunnerProfile
+    /// The kept "How do you feel?" answer. The one place Progress gets it from: a stop leaves no pace and no race time.
+    let checkIn: @Sendable (StoreMode) -> String?
     let clock: StrideClock
     var engine: StrideEngine = .shared
 
     /// The app's one database (``AppServices/holder``), the runner's profile and the launch's clock.
     static var live: FitnessSource {
         FitnessSource(
-            store: { AppServices.holder?.current }, profile: { SyncPreferences().profile }, clock: AppServices.clock)
+            store: { AppServices.holder?.current }, profile: { SyncPreferences().profile },
+            checkIn: { CheckInStore.app.text($0) }, clock: AppServices.clock)
+    }
+
+    /// The answer to keep to now.
+    func keptCheckIn() throws -> String? {
+        checkIn(try store()?.mode ?? .real)
     }
 
     /// Reads the rows and builds the engine's sessions. Blocking: call it off the main thread.
     func snapshot() throws -> ProgressSnapshot {
         let profile = profile()
+        let checkIn = try keptCheckIn()
         let rows = try store().map { try StoredRows($0) } ?? StoredRows()
         let units: Units = profile.unitSystem == "IMPERIAL" ? .imperial : .metric
         let metrics = try engine.metricTilesSession(
@@ -117,7 +130,8 @@ struct FitnessSource: Sendable {
         let catalogue = Dictionary(
             try engine.metricCatalogue().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ProgressSnapshot(
-            metrics: metrics, fitness: fitness, tiles: try metrics.tiles(), catalogue: catalogue,
+            metrics: metrics, fitness: fitness, hub: try metrics.hub(checkIn: checkIn), checkIn: checkIn,
+            today: clock.today, catalogue: catalogue,
             calculating: !rows.activities.isEmpty && rows.dailyLoads.isEmpty,
             importingHistory: rows.importingHistory, units: units)
     }

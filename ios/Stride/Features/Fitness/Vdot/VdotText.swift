@@ -17,12 +17,14 @@ enum VdotText {
     static var band: String { text("80% estimate to race day") }
     static var goalLine: String { text("Goal VDOT") }
     static var today: String { text("Today") }
-    static var key: String {
-        text(
+    /// The key to the marks, and to the goal-race times at the end side when the chart has any.
+    static func key(times: Bool) -> String {
+        let marks = text(
             """
             Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training \
-            break. The end-side labels are the goal-race time at each VDOT.
+            break.
             """)
+        return times ? "\(marks) \(text("The end-side labels are the goal-race time at each VDOT."))" : marks
     }
     static var tableShow: String { text("Show as table") }
     static var tableHide: String { text("Hide table") }

@@ -7,15 +7,27 @@ import SwiftUI
 /// engine's ``VdotCardModel``; this view only lays it out.
 struct VdotCard: View {
     let card: VdotCardModel
+    /// While a check-in stops training the card has no time to run for: the engine left them out, and it says so.
+    let isStopped: Bool
     @State private var tableOpen: Bool
 
-    init(card: VdotCardModel, tableOpen: Bool = false) {
+    init(card: VdotCardModel, isStopped: Bool = false, tableOpen: Bool = false) {
         self.card = card
+        self.isStopped = isStopped
         _tableOpen = State(initialValue: tableOpen)
     }
 
     var body: some View {
-        StrideCard(title: VdotText.title, subtitle: card.currentVdotText.map(VdotText.current)) {
+        FloodlitCard(
+            title: isStopped ? VdotText.chartTitle : VdotText.title,
+            subtitle: card.currentVdotText.map(VdotText.current)
+        ) {
+            if isStopped {
+                Text(StrideEngine.shared.trainingPaused)
+                    .font(StrideFont.body(TypeScale.medium))
+                    .foregroundStyle(FloodlitColors.text.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let progression = card.progression {
                 VdotProgression(progression: progression, tableOpen: $tableOpen)
             }
@@ -46,7 +58,7 @@ struct VdotProgression: View {
                 .accessibilityChartDescriptor(VdotAudioGraph(chart: chart, progression: progression, summary: summary))
                 .accessibilityIdentifier(FitnessID.vdotChart)
             VdotLegend(chart: chart)
-            FitnessNote(text: VdotText.key)
+            FitnessNote(text: VdotText.key(times: chart.yTicks.contains { $0.endLabel != nil }))
             if let bandReason = progression.bandReason {
                 FitnessNote(text: bandReason)
             }
@@ -54,7 +66,7 @@ struct VdotProgression: View {
         } else if let reason = progression.reason {
             Text(reason)
                 .font(StrideFont.body(TypeScale.medium))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -79,18 +91,18 @@ struct VdotHero: View {
         VStack(alignment: .leading, spacing: Spacing.step1) {
             Text(VdotText.predicted(VdotText.goalName(goal)))
                 .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(FloodlitColors.textMuted.color)
             Text(prediction.medianText)
                 .font(StrideFont.display(TypeScale.xxxLarge))
-                .foregroundStyle(BrandColors.text.color)
+                .foregroundStyle(FloodlitColors.text.color)
             Text(VdotText.predictedRange(low: prediction.lowText, high: prediction.highText))
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(FloodlitColors.textMuted.color)
                 .fixedSize(horizontal: false, vertical: true)
             if let time = goal?.goalTimeText, let vdot = goal?.goalVdotText {
                 Text(VdotText.goalNeeds(time: time, vdot: vdot))
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.textMuted.color)
+                    .foregroundStyle(FloodlitColors.textMuted.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -108,7 +120,7 @@ struct VdotTable: View {
         Button(open ? VdotText.tableHide : VdotText.tableShow) {
             open.toggle()
         }
-        .buttonStyle(.strideText)
+        .buttonStyle(.floodlit(.text))
         .accessibilityIdentifier(FitnessID.vdotTable)
         if open {
             VStack(alignment: .leading, spacing: Spacing.step3) {
@@ -120,7 +132,7 @@ struct VdotTable: View {
                         detail: VdotText.evidence(step.evidence, separator: "; "))
                 }
                 if !progression.band.isEmpty {
-                    Divider().overlay(BrandColors.border.color)
+                    Divider().overlay(FloodlitColors.outline.color)
                     VdotTableRow(
                         date: VdotText.tableDate, vdot: VdotText.tableVdot, detail: VdotText.tableBand, header: true)
                     ForEach(Array(progression.band.enumerated()), id: \.offset) { _, row in
@@ -168,7 +180,7 @@ struct VdotTableRow: View {
     private func cell(_ text: String) -> some View {
         Text(text)
             .font(StrideFont.body(TypeScale.small, weight: header ? .semiBold : .regular))
-            .foregroundStyle((header ? BrandColors.textMuted : BrandColors.text).color)
+            .foregroundStyle((header ? FloodlitColors.textMuted : FloodlitColors.text).color)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -186,7 +198,7 @@ struct VdotEstimates: View {
     var body: some View {
         Text(VdotText.predictions)
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
             .accessibilityAddTraits(.isHeader)
         ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
             VdotEstimateLine(row: row)
@@ -217,17 +229,17 @@ struct VdotEstimateLine: View {
     private var name: some View {
         Text(VdotText.race(row.race, distanceKm: row.distanceKmText))
             .font(StrideFont.body(TypeScale.medium))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
     }
 
     @ViewBuilder private var times: some View {
         Text(row.timeText)
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
+            .foregroundStyle(FloodlitColors.text.color)
         if let low = row.lowText, let high = row.highText {
             Text(VdotText.predictionRange(low: low, high: high))
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(FloodlitColors.textMuted.color)
         }
     }
 }

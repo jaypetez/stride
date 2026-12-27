@@ -31,7 +31,7 @@ import Testing
             [
                 "progressHub": { c in try Golden.tree(try session.hub(checkIn: try checkIn(c))) },
                 "progressPage": { c in
-                    let range = try #require(MetricRange(rawValue: try #require(c.string("range"))))
+                    let range = try #require(c.string("range").flatMap(MetricRange.init(rawValue:)))
                     let units: Units = (c.input["imperial"] as? Bool) == true ? .imperial : .metric
                     let kept = try checkIn(c)
                     return try MetricId.allCases.map { id -> [String: Any] in
@@ -111,5 +111,11 @@ import Testing
         #expect(engine.signed(0.94, decimals: 1) == "+0.9")
         #expect(engine.signed(-9.3, decimals: 1) == "−9.3")
         #expect(engine.signed(0, decimals: 1) == "0.0")
+    }
+
+    @Test func formsLanesAndTheStopHaveWords() {
+        #expect(engine.statusWord(.form, key: "fresh")?.isEmpty == false)
+        #expect(engine.statusWord(.form, key: "nonsense") == nil)
+        #expect(!engine.trainingPaused.isEmpty)
     }
 }

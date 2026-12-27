@@ -155,13 +155,13 @@
         }
       }
     },
-    "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.": {
+    "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT."
+            "value": "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break."
           }
         }
       }
@@ -283,6 +283,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show as table"
+          }
+        }
+      }
+    },
+    "The end-side labels are the goal-race time at each VDOT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end-side labels are the goal-race time at each VDOT."
           }
         }
       }

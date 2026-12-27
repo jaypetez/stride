@@ -2,19 +2,23 @@ import UIKit
 import XCTest
 
 /// Fitness as the Progress hub (NAV-031) on the simulator the scheme runs on, in demo mode with the clock pinned to the
-/// goldens' day: every metric tile appears with one spoken label, a tile opens its metric's page (pushed on iPhone,
-/// beside the hub on a wide iPad window) whose range switch and related tiles work, and the accessibility audit passes
-/// on the hub and on a page (iPhone and iPad runs). The audit of the hub's screenfuls below the first is quarantined
-/// (#838).
+/// goldens' day: every metric appears with one spoken label, picking a day on the hero moves its numbers, a tile opens
+/// its metric's page (pushed on iPhone, beside the hub on a wide iPad window) whose range switch and related tiles
+/// work, and the accessibility audit passes on the hub and on a page (iPhone and iPad runs). The audit of the hub's
+/// screenfuls below the first is quarantined (#838).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
 
-    /// Every tile's identifier, in hub order.
-    private static let tiles = [
-        "form", "fitness", "fatigue", "loadRatio", "restingHr", "hrv", "sleep", "vdot", "racePrediction",
-        "trainingPaces", "weeklyVolume", "intensity", "streak",
-    ]
+    /// The hero's three numbers, in its order.
+    private static let heroNumbers = ["fitness", "fatigue", "form"]
+
+    /// Every metric's identifier, in hub order: the hero's, then the tiles under it.
+    private static let tiles =
+        heroNumbers + [
+            "loadRatio", "restingHr", "hrv", "sleep", "vdot", "racePrediction", "trainingPaces", "weeklyVolume",
+            "intensity", "streak",
+        ]
 
     @MainActor
     private func launchFitness() -> XCUIApplication {
@@ -72,6 +76,27 @@ final class FitnessUITests: XCTestCase {
             // One control, one label: its name, value, status and change, never empty.
             XCTAssertFalse(tile.label.isEmpty, id)
         }
+    }
+
+    /// A tap on the hero's chart moves all three numbers to that day; a tap on the same day again brings today back.
+    @MainActor
+    func testPickingADayOnTheHeroMovesItsNumbers() {
+        let app = launchFitness()
+        XCTAssertTrue(hubTile("form", in: app).waitForExistence(timeout: Self.timeout))
+        let chart = element("progress.hero.chart", in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        settle()
+        func labels() -> [String] { Self.heroNumbers.map { hubTile($0, in: app).label } }
+        let today = labels()
+        let earlier = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+        earlier.tap()
+        settle()
+        for (before, now) in zip(today, labels()) {
+            XCTAssertNotEqual(before, now)
+        }
+        earlier.tap()
+        settle()
+        XCTAssertEqual(labels(), today)
     }
 
     /// A tile opens its page; the range switch marks the chosen range; a related tile opens its own page.
