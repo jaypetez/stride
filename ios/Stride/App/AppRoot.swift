@@ -32,7 +32,9 @@ struct AppRoot: View {
 
     var body: some View {
         Group {
-            if onboardingComplete {
+            if FloodlitShowcaseScreen.isRequested {
+                FloodlitShowcaseScreen()
+            } else if onboardingComplete {
                 NavigationShell(navigation: navigation)
                     // The keyboard commands act on the focused window's navigation (IOS-060).
                     .focusedSceneValue(\.navigation, navigation)

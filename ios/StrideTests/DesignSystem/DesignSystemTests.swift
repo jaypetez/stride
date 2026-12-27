@@ -19,7 +19,7 @@ struct DesignSystemTests {
 
     /// The sRGB channels (0...255) of an asset-catalog colour in an appearance,
     /// with Increase Contrast off (`.normal`) or on (`.high`).
-    private static func channels(
+    static func channels(
         _ token: ColorToken, _ style: UIUserInterfaceStyle, _ contrast: UIAccessibilityContrast = .normal
     ) throws -> [Int] {
         let traits = UITraitCollection { traits in
@@ -37,7 +37,7 @@ struct DesignSystemTests {
         return [red, green, blue].map { Int(($0 * 255).rounded()) }
     }
 
-    private static func channels(hex: UInt32) -> [Int] {
+    static func channels(hex: UInt32) -> [Int] {
         [Int((hex >> 16) & 0xFF), Int((hex >> 8) & 0xFF), Int(hex & 0xFF)]
     }
 
@@ -52,7 +52,7 @@ struct DesignSystemTests {
     }
 
     /// WCAG 2.x contrast ratio, 1...21.
-    private static func contrast(_ first: [Int], _ second: [Int]) -> Double {
+    static func contrast(_ first: [Int], _ second: [Int]) -> Double {
         let lighter = max(luminance(first), luminance(second))
         let darker = min(luminance(first), luminance(second))
         return (lighter + 0.05) / (darker + 0.05)
