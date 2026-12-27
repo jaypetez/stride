@@ -89,7 +89,7 @@ internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): 
         answer = now.answer,
         readiness = now.readiness,
         week = todayWeek(data, now.answer, now.weekPlan, now.progress, now.imperial),
-        race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted),
+        race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted, now::raceHeld),
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,
         planUnreadable = now.saved is SavedPlan.Unreadable,

@@ -93,7 +93,11 @@ sealed interface RaceHub {
         /** Null until it is known: ask how it went. */
         val outcome: RaceOutcome?,
         /** The gentle block; null when declined, not started, or on race day itself. */
-        val recovery: RecoveryModel?
+        val recovery: RecoveryModel?,
+        /** A check-in rests today: nothing asks the runner to run, and no easy day is promised or offered. */
+        val rests: Boolean,
+        /** A check-in stops training: no day of [recovery] is one to run on, nor is the next goal offered. */
+        val halted: Boolean
     ) : RaceHub
 }
 
@@ -241,19 +245,21 @@ class RaceHubRepository @Inject constructor(
         val outcome = inputs.outcomeWith(finish)
         val model = if (inputs.wantsBlock(finish)) {
             combine(recoveries.block(plan, raceDate, today), todayKnown.filter { it.data.today == today }) { block, now ->
-                block?.asToday(now.answer, held = now.painHold != null)
+                block?.asToday(now.answer, held = now.painHold != null)?.within(now.hold, plan, today)
             }.distinctUntilChanged()
         } else {
             flowOf(null)
         }
-        return model.map { recovery ->
+        return combine(model, adaptation.hold.map { it.rests to it.stopped }.distinctUntilChanged()) { recovery, (rests, halted) ->
             RaceHub.Passed(
                 raceDate = raceDate,
                 raceName = plan.goal.name,
                 inputs = inputs,
                 finish = finish.takeIf { outcome == RaceOutcome.FINISHED },
                 outcome = outcome,
-                recovery = recovery
+                recovery = recovery,
+                rests = rests,
+                halted = halted
             )
         }
     }

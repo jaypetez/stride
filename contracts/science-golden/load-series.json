@@ -2682,10 +2682,40 @@
       },
       "name": "none in the last 7 days",
       "output": null
+    },
+    {
+      "fn": "recentRunSpike",
+      "input": {
+        "asOf": "2026-06-25",
+        "resting": true,
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "a check-in rests today: no advice for the next days",
+      "output": {
+        "date": "2026-06-24",
+        "distanceM": 27000,
+        "limitM": 19800,
+        "longestDate": "2026-06-22",
+        "longestM": 18000,
+        "percentLonger": 50,
+        "runs": 6,
+        "sentence": "This run of 27.0 km is 50% longer than your longest of the 30 days before (18.0 km). Runs like this were followed by more injuries in a large study.",
+        "status": "much_longer",
+        "word": "Much longer than usual"
+      }
     }
   ],
   "meta": {
-    "caseCount": 20,
+    "caseCount": 21,
     "description": "Total and running load series, their overview, and the single-run spike check.",
     "formatVersion": 1,
     "functions": {

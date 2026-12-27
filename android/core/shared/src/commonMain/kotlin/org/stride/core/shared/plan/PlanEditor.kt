@@ -304,7 +304,8 @@ object PlanEditor {
         }
     }
 
-    private fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.weeks.flatMap { w ->
+    /** Each day of [plan] in words, by date. */
+    internal fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.weeks.flatMap { w ->
         w.days.map { d ->
             val runs = d.sessions.filter { it.type != WorkoutType.REST }
             planDayDate(plan, w, d) to runs.joinToString(" and ") { s ->
@@ -313,7 +314,7 @@ object PlanEditor {
         }
     }.toMap()
 
-    private fun weeks(weeks: List<EditedWeek>, imperial: Boolean): List<PreviewWeek> {
+    internal fun weeks(weeks: List<EditedWeek>, imperial: Boolean): List<PreviewWeek> {
         fun text(km: Double?) = km?.let { PlanViews.distanceWithUnit(it * METRES_PER_KM, imperial, 1) }
         return weeks.map { PreviewWeek(it.weekNumber, "Week ${it.weekNumber}", text(it.beforeKm), text(it.afterKm)) }
     }

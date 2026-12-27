@@ -264,7 +264,8 @@ object PlanBuilder {
             built.guardrailContext,
             seed,
             inputs,
-            built.marathon
+            built.marathon,
+            safety = built.unrepaired?.let { PlanSafety.changes(it, built.plan, built.repairs) }.orEmpty()
         )
     }
 
@@ -378,7 +379,9 @@ sealed interface PlanBuildOutcome {
         val seed: FitnessSeed?,
         val inputs: DanielsPlanInputs,
         /** What the marathon builder found (its advisories, 30 km runs, volume tier); null for other plans. */
-        val marathon: MarathonPlanInfo? = null
+        val marathon: MarathonPlanInfo? = null,
+        /** What [repairs] came down to for the runner: the runs and weeks that changed, and why. */
+        val safety: List<SafetyChange> = emptyList()
     ) : PlanBuildOutcome
 
     /** The request itself is unusable (e.g. the race is before the plan could start). */
@@ -397,5 +400,5 @@ fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today:
     val eased = easeHeldDays(plan, before, held, progress = null, asOf = today, ctx = context)?.plan ?: return this
     val check = validatePlan(eased, context)
     if (!check.valid) return PlanBuildOutcome.Failed("The plan does not fit the days you need to recover. Try again after them.")
-    return copy(plan = eased, validation = check)
+    return copy(plan = eased, validation = check, safety = PlanSafety.stillIn(safety, eased))
 }

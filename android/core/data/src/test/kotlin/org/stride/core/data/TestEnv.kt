@@ -114,7 +114,7 @@ class TestEnv(
         progress,
         RacePlanRepository(holder, d),
         RaceRepository(holder, clock, d),
-        insights(d),
+        insights(d, adaptation),
         adaptation,
         d
     )
@@ -142,5 +142,6 @@ class TestEnv(
     val db: StrideDatabase get() = holder.db
 
     /** Insights that read the saved plan's goal and checkpoints (PLAN-065). */
-    fun insights(d: CoroutineDispatcher = dispatcher) = InsightsRepository(holder, prefs, clock, recomputer, plans, d)
+    fun insights(d: CoroutineDispatcher = dispatcher, adaptation: PlanAdaptation = this.adaptation) =
+        InsightsRepository(holder, prefs, clock, recomputer, plans, adaptation, d)
 }

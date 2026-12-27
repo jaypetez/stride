@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.healthconnect.HealthConnectFailure
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserSettings
 import org.stride.core.designsystem.theme.StrideTheme
@@ -22,9 +23,12 @@ import org.stride.core.model.AthleteProfile
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.Sex
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.Zones
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.computePaceZones
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.checkInHold
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -59,6 +63,18 @@ class SettingsScreenshotTest {
         SettingsUiState(loading = false, profile = AthleteProfile(name = "Ada", birthYear = 1990)),
         goal = YouGoal(loaded = true)
     )
+
+    /** #1275: a fever the day before the race: its day, and no countdown to it. */
+    private val heldGoal = LocalDate.of(2027, 3, 13).let { day ->
+        val fever = CheckInHoldState(checkInHold(CheckInAnswer(IllnessKind.SYSTEMIC, "$day", "$day"), "$day"))
+        youGoal(day, UserSettings(profile = profile), plan = null, hold = fever)
+    }
+
+    @Test fun youRaceHeld() = hub("you_race_held", state, heldGoal, dark = true)
+
+    @Test fun youRaceHeldLight() = hub("you_race_held_light", state, heldGoal)
+
+    @Test fun youRaceHeldFont200() = hub("you_race_held_font200", state, heldGoal, variant = ScreenshotVariant.FONT_200)
 
     @Test fun youDemo() = hub("you_demo", state.copy(demoMode = true, coachEnabled = true), dark = true)
 
@@ -119,6 +135,12 @@ class SettingsScreenshotTest {
 
     @Test fun zones() = snap("profile_zones", true) {
         Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { ZoneTable(zones, UnitSystem.METRIC) }
+    }
+
+    @Test fun zonesStopped() = snap("profile_zones_stopped", true) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+            ZoneTable(zones, UnitSystem.METRIC, stopped = true)
+        }
     }
 
     @Test fun zonesNone() = snap("profile_zones_none", false) {

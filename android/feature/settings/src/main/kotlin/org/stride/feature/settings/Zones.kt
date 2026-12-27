@@ -25,8 +25,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.designsystem.component.GroupItem
@@ -38,6 +40,7 @@ import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.Zones
 import org.stride.core.science.zones.computeZones
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
 
 /** The zones the engine works out from the saved profile and, where that is blank, from the runs (RVP-044). */
@@ -45,7 +48,8 @@ import org.stride.core.ui.Format
 class ZonesViewModel @Inject constructor(
     prefs: UserPreferences,
     activities: ActivityRepository,
-    recomputer: ScienceMetricsRecomputer
+    recomputer: ScienceMetricsRecomputer,
+    adaptation: PlanAdaptation
 ) : ViewModel() {
     /** Worked out again whenever the profile or a run changes; null until they are read. */
     val zones: StateFlow<Zones?> = combine(prefs.settings, activities.observeActivities()) { _, _ ->
@@ -53,6 +57,10 @@ class ZonesViewModel @Inject constructor(
     }
         // An unreadable profile is the page's own error state.
         .catch { }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
+
+    /** A check-in stops training: the pace zones are not shown. Null until that is known: the page waits for it. */
+    val stopped: StateFlow<Boolean?> = adaptation.hold.map<_, Boolean?> { it.stopped }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)
 }
 
@@ -62,7 +70,7 @@ private const val STOP_AFTER_MS = 5_000L
 private const val NO_LOWER_SPEED = 0.05
 
 @Composable
-internal fun ZoneTable(zones: Zones, units: UnitSystem, modifier: Modifier = Modifier) {
+internal fun ZoneTable(zones: Zones, units: UnitSystem, modifier: Modifier = Modifier, stopped: Boolean = false) {
     val colors = StrideTheme.colors.zones
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.settings_zones))
@@ -86,7 +94,8 @@ internal fun ZoneTable(zones: Zones, units: UnitSystem, modifier: Modifier = Mod
                         stringResource(R.string.settings_zones_pace, Format.paceUnit(units)),
                         style = MaterialTheme.typography.titleSmall
                     )
-                    zones.pace.forEach {
+                    if (stopped) Text(PAUSED_FOR_NOW, style = MaterialTheme.typography.bodyMedium)
+                    zones.pace.takeUnless { stopped }.orEmpty().forEach {
                         ZoneRow(it.label.name, it.name, it.range(units, last = it == zones.pace.last()), colors[it.zone - 1])
                     }
                 }

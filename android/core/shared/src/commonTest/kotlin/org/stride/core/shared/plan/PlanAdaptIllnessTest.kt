@@ -104,7 +104,7 @@ class PlanAdaptIllnessTest {
     /** The days of another check-in that the plan does not know of, alone or with an illness: the later end counts. */
     @Test
     fun aMissedSessionIsNotSavedOntoAnyOtherHeldDay() {
-        val held = listOf(HeldDays(TODAY, "2026-03-12"))
+        val held = listOf(HeldDays(TODAY, "2026-03-12", stop = false))
         assertEquals(listOf("2026-03-14"), hardDays(null, held))
         assertEquals(listOf("2026-03-14"), hardDays(IllnessKind.SYSTEMIC, held))
     }

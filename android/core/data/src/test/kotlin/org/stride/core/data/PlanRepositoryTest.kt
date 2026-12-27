@@ -49,6 +49,8 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.plan.withSteps
+import org.stride.core.shared.plan.SafetyChange
+import org.stride.core.shared.plan.SafetyReason
 
 /** MVP-018: plans are generated from the demo athlete, saved as JSON and only ever returned when valid. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -278,6 +280,27 @@ class PlanRepositoryTest {
         assertEquals(UndoResult.NothingToUndo, env.plans.undo())
     }
 
+    /** #1088: what was changed to keep the plan safe stays with it through every revision; a new plan starts its own list. */
+    @Test
+    fun theSafetyListStaysWithItsPlan() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.plans.create(PlanRequest.build(8))
+        val new = assertNotNull(env.plans.current())
+        assertNull(new.safety, "nothing had to change")
+        val list = listOf(SafetyChange(2, null, listOf(SafetyReason.BUILD_UP), beforeM = 40_000.0, afterM = 35_000.0))
+        env.plans.save(new.copy(safety = list))
+        env.plans.saveRevision(StoredPlan(new.plan.copy(revision = 2), new.context))
+        assertEquals(list, env.plans.current()?.safety, "a revision")
+        assertIs<UndoResult.Restored>(env.plans.undo())
+        val back = assertNotNull(env.plans.current())
+        assertEquals(list, back.safety, "an undo")
+        assertTrue(env.plans.update(back, StoredPlan(new.plan.copy(revision = 2), new.context), revision = true))
+        assertEquals(list, env.plans.current()?.safety, "an update")
+        env.clock.instant = env.clock.instant.plusSeconds(60)
+        env.plans.create(PlanRequest.build(6))
+        assertNull(env.plans.current()?.safety, "another plan")
+    }
+
     /** PLAN-063: a plan stored before StoredPlan gained `previous` and `adaptation` loads, and they are never written empty. */
     @Test
     fun storedPlansFromBeforeTheAdaptationLoopStillLoad() = runTest(UnconfinedTestDispatcher()) {
@@ -291,7 +314,10 @@ class PlanRepositoryTest {
         assertNull(stored.adaptation)
         repo.save(stored)
         val raw = store.data.first()[stringPreferencesKey("plan_json")]!!
-        assertTrue("\"previous\":" !in raw && "\"adaptation\":" !in raw, "absent fields stay absent: older app versions read it")
+        assertTrue(
+            "\"previous\":" !in raw && "\"adaptation\":" !in raw && "\"safety\":" !in raw,
+            "absent fields stay absent: older app versions read it"
+        )
         assertEquals(stored, repo.current())
     }
 

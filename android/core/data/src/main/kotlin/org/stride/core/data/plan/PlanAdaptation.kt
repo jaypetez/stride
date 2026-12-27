@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -58,6 +59,7 @@ import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
@@ -224,6 +226,16 @@ class PlanAdaptation @Inject constructor(
         }
     }
 
+    /**
+     * What [CheckInHoldState.over] takes, for every screen that draws the plan ahead: [hold] with today's adapted plan, null
+     * until that is worked out. Of the same check-in: the two arrive one after the other, and an older view would keep easing
+     * a day set free.
+     */
+    val held: Flow<Pair<CheckInHoldState, TrainingPlan?>> =
+        combine(hold, state.map { it?.today }.onStart { emit(null) }.distinctUntilChanged()) { kept, view ->
+            kept to view?.takeIf { it.illness == kept.illness }?.plan
+        }.distinctUntilChanged()
+
     override suspend fun afterSync() {
         val db = holder.db
         forgetOldDays()
@@ -307,6 +319,21 @@ class PlanAdaptation @Inject constructor(
 
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
+
+    /**
+     * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
+     * it, and today as the readiness and break rules leave it. Without [painToo] the kept pain answer is left out, never what
+     * an earlier one left in the plan itself. Read-only.
+     */
+    internal suspend fun shownAs(stored: StoredPlan, painToo: Boolean = true): HeldPlan = withContext(dispatcher) {
+        mutex.withLock {
+            val pain = if (painToo) pains.on(stored) else null
+            val hold = holds.now().with(pain, pains.days.first(), stored, plans.namesPain.first())
+            val inputs = inputs(stored.plan)
+            val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
+            hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
+        }
+    }
 
     private suspend fun holdNow(): CheckInHoldState =
         holds.now().with(pains.now(), pains.days.first(), plans.current(), plans.namesPain.first())
@@ -541,16 +568,22 @@ class PlanAdaptation @Inject constructor(
         null
     }
 
-    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). */
-    private suspend fun view(stored: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation =
-        PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
-            .inHold(spell.hold, inputs.progress)
+    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). [pain] is what pain leaves of today. */
+    private suspend fun view(
+        stored: StoredPlan,
+        inputs: AdaptInputs,
+        spell: Spell,
+        pain: suspend () -> CheckInPhase? = { holdNow().painPhase }
+    ): TodayAdaptation {
+        val ran = progress.done.first().ran?.wholeRaces(stored.plan)
+        return PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
+            .inHold(spell.hold, ran)
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
-            .let { if (sorelyLow(it, inputs)) it.easedOnLowReadiness(stored.plan, inputs.progress) else it }
+            .let { if (inputs.lowOn(it.date) && pain() == CheckInPhase.EASY) it.easedOnLowReadiness(stored.plan, ran) else it }
+    }
 
-    /** Readiness is low on a day a pain stage leaves for easy running. */
-    private suspend fun sorelyLow(view: TodayAdaptation, inputs: AdaptInputs): Boolean =
-        inputs.readiness[view.date]?.level == ReadinessLevel.LOW && holdNow().painPhase == CheckInPhase.EASY
+    /** Readiness is low on [day]: on a day a pain stage leaves for easy running it shortens the run further. */
+    private fun AdaptInputs.lowOn(day: String): Boolean = readiness[day]?.level == ReadinessLevel.LOW
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
         lastToday.value = TodayView(plan, view)

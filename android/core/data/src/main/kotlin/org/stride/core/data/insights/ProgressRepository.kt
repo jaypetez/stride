@@ -136,7 +136,8 @@ class ProgressRepository @Inject constructor(
 
     /** The running-load page for [range]. */
     fun observeRunningLoad(range: Flow<MetricRange>): Flow<RunningLoadInsights> =
-        combine(insights.observeMetrics(), range) { _, r -> r }.mapLatest(::runningLoad).flowOn(dispatcher)
+        combine(insights.observeMetrics(), range) { m, r -> m.resting to r }.mapLatest { (resting, r) -> runningLoad(r, resting) }
+            .flowOn(dispatcher)
 
     /** How the long runs of the last [DURABILITY_BLOCK_WEEKS] weeks held up. */
     fun observeDurability(): Flow<DurabilityTrend> = insights.observeMetrics().mapLatest {
@@ -179,7 +180,7 @@ class ProgressRepository @Inject constructor(
         )
     }
 
-    private suspend fun runningLoad(range: MetricRange): RunningLoadInsights {
+    private suspend fun runningLoad(range: MetricRange, resting: Boolean): RunningLoadInsights {
         val today = clock.today()
         val loads = holder.db.sportLoads(clock.zone())
         val units = if (prefs.current().unitSystem == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC
@@ -187,7 +188,7 @@ class ProgressRepository @Inject constructor(
         return RunningLoadInsights(
             overview = overviewOf(loads, today),
             weeks = weeklyLoadSplit(splitLoads(loads), today.toString(), weeksIn(range, loads, today)),
-            spike = recentRunSpike(runs, today.toString(), units)
+            spike = recentRunSpike(runs, today.toString(), units, resting = resting)
         )
     }
 

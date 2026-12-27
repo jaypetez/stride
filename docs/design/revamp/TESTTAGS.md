@@ -131,6 +131,7 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
 | `plan.history`, `plan.history.more` | Season: the changes that are over, and the button that shows all of them |
 | `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
+| `plan.safety.open`, `plan.safety`, `plan.safety.<YYYY-MM-DD>`, `plan.safety.week<n>` | Season: opens the list of what was changed to keep a new plan safe; the list; a changed run; a changed week |
 | `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
 | `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |
 
