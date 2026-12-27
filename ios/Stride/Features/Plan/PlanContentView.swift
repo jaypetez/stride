@@ -132,7 +132,7 @@ struct SeasonStripCard: View {
     var body: some View {
         StrideCard(title: PlanText.stripTitle) {
             SeasonStripChart(strip: view.strip, description: description)
-            PlanFlow(spacing: Spacing.step4) {
+            FlowRows(spacing: Spacing.step4) {
                 key(PlanText.stripPlanned(view.distanceUnit)) {
                     Rectangle().strokeBorder(ChartColors.fitness.color, lineWidth: 1.5)
                 }
@@ -190,7 +190,7 @@ struct PaceLadderCard: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            PlanFlow(spacing: Spacing.step4) {
+            FlowRows(spacing: Spacing.step4) {
                 MethodsLink(.paces)
                 MethodsLink(.vdot)
             }

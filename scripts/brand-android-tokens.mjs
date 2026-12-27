@@ -50,7 +50,7 @@ ${color('Pink400', tokens.chart.dark.fatigue)}
 ${color('Pink600', tokens.chart.light.fatigue)}
 
 // "Floodlit" (docs/design/revamp, \`floodlit\`): the Night track hues on a deeper canvas with visible tonal steps, so
-// cards need no outline. Android-only until web and iOS adopt it.
+// cards need no outline. iOS has them too (scripts/brand-ios-floodlit.mjs); web not yet.
 ${color('Flood950', dark.bg)}
 ${color('Flood900', dark.surface)}
 ${color('Flood850', dark.surfaceRaised)}
