@@ -1,7 +1,9 @@
 package org.stride.core.shared.today
 
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.illnessMentioned
 import org.stride.core.science.coach.stopSigns
+import org.stride.core.science.coach.withoutStopSigns
 import org.stride.core.science.plan.PainReport
 
 /*
@@ -75,6 +77,16 @@ fun signQuestion(text: String, source: SignSource): SignQuestionWords? {
 /** This once the runner said "no" to the question: without the note, but "severe pain" in it still stops training. */
 fun PainReport.withoutSign(): PainReport =
     copy(note = if (SEVERE_PAIN.containsMatchIn(note.orEmpty())) "severe pain" else null)
+
+/**
+ * The illness a [message] to the coach still names once the runner said "no" to the question: a fever in it counts as in the
+ * same message without the sign.
+ */
+fun illnessWithoutSign(message: String): IllnessKind = illnessMentioned(withoutStopSigns(message))
+
+/** These answers with the illness [left] in a message after a "no" ([illnessWithoutSign]) kept as any other answer. */
+fun IllnessAnswers.withIllnessLeft(left: IllnessKind, today: String): IllnessAnswers =
+    if (left == IllnessKind.NONE) this else answered(left, today) ?: this
 
 /**
  * The stop for a sign the runner wrote while the question about it is open. In memory only: with it gone, the stop is like

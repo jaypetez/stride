@@ -227,9 +227,11 @@ class TodayViewModelTest {
             vm.checkInPain(report, PainDuration.TODAY)
             val asked = awaitUntil { it.pain.asking != null && it.content?.halted == true }
             assertTrue("chest pain" in assertNotNull(asked.pain.asking).question)
+            vm.painNote.text = "sore knee, no chest pain"
             vm.answerSign(had = false)
             val free = awaitUntil { it.pain.advice?.level == PainLevel.EASE && it.content?.halted == false }
             assertFalse(free.hold.stopped)
+            assertEquals("", vm.painNote.text, "the denied words are not offered again")
 
             vm.checkInPain(report, PainDuration.TODAY)
             awaitUntil { it.pain.asking != null }

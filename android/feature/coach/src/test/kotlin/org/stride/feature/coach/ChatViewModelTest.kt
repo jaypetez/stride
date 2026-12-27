@@ -228,44 +228,6 @@ class ChatViewModelTest {
         assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported)
     }
 
-    /** Training stops first, then the question; only "no" ends it, and what was typed is not sent after it either. */
-    @Test
-    fun aTypedWarningSignIsAskedAbout() = runTest(main.testDispatcher) {
-        for (had in listOf(true, false)) {
-            val env = ChatEnv(FakeChatLlm(says("Steady."))).turnedOn()
-            val vm = env.vm()
-            ask(vm, "My father had chest pain, should I worry?")
-            assertTrue(vm.uiState.value.halted)
-            assertFalse(vm.uiState.value.canTakeBack)
-            assertContains(assertNotNull(vm.uiState.value.signQuestion).question, "Your message mentions chest pain")
-            vm.onEvent(ChatEvent.SignAnswered(had))
-            advanceUntilIdle()
-            assertNull(vm.uiState.value.signQuestion)
-            assertEquals(had, vm.uiState.value.halted)
-            assertTrue(env.llm.bodies.isEmpty(), "had $had")
-            if (!had) {
-                ask(vm, "How is my fitness?")
-                assertFalse("father" in env.llm.bodies.single().toString())
-            }
-        }
-    }
-
-    /** The question names no severe pain, so a "no" to it must not end that: nothing is asked and the stop stays. */
-    @Test
-    fun severePainInAMessageIsNotAskedAbout() = runTest(main.testDispatcher) {
-        for (typed in listOf("Severe pain in my foot, no chest pain", "severe pain", "severe pain, and dizzy on the hills")) {
-            val env = ChatEnv(FakeChatLlm(says("Steady."))).turnedOn()
-            val vm = env.vm()
-            ask(vm, typed)
-            assertTrue(vm.uiState.value.halted, typed)
-            assertNull(vm.uiState.value.signQuestion, typed)
-            vm.onEvent(ChatEvent.SignAnswered(had = false))
-            advanceUntilIdle()
-            assertTrue(vm.uiState.value.halted, typed)
-            assertFalse(vm.uiState.value.canTakeBack, typed)
-        }
-    }
-
     /** The check-in could not take it: it stands past midnight and a restart, until the check-in has it and it ends there. */
     @Test
     fun aStopTheCheckInMissedIsGivenToItAgain() = runTest(main.testDispatcher) {
@@ -408,7 +370,7 @@ class ChatViewModelTest {
 
                     override suspend fun stopForWords() = WordsStop(emptyList(), null)
 
-                    override suspend fun denySign(question: SignQuestion) = false
+                    override suspend fun denySign(question: SignQuestion, left: IllnessKind) = false
 
                     override suspend fun takeBack() = false
                 }

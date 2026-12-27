@@ -183,6 +183,9 @@ fun stopSigns(text: String): List<String> {
     return STOP_PATTERNS.flatMap { re -> re.findAll(note).map { it.value } }
 }
 
+/** [text] with a dash in place of each of its [stopSigns]: a mark that starts no sentence, so nothing new can match. */
+fun withoutStopSigns(text: String): String = STOP_PATTERNS.fold(normalizeNote(text)) { note, re -> note.replace(re, " - ") }
+
 private val WARN_KEYWORDS = listOf(
     keyword("injur(y|ed)"),
     keyword("pain"),

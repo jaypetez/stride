@@ -241,14 +241,22 @@ data class CheckInAnswers(
      */
     internal fun sore(report: PainReport, today: String): CheckInAnswers {
         val flagged = if (report.redFlag() == PainRedFlag.CARDIAC) {
-            val stop = illness.answered(IllnessKind.CARDIAC, today)
-            val asks = signQuestion(report.note.orEmpty(), SignSource.NOTE) != null
-            copy(illness = stop ?: illness, given = null, asked = stop?.takeIf { asks }?.let { AskedSign.of(illness, it) })
+            stoppedBy(report.note.orEmpty(), SignSource.NOTE, today)
         } else {
             copy(asked = null)
         }
         return flagged.copy(pain = pain.answered(report, today) ?: pain)
     }
+
+    /** The stop for a warning sign in [text]; [asked] is open when there is a question for it. */
+    private fun stoppedBy(text: String, source: SignSource, today: String): CheckInAnswers {
+        val stop = illness.answered(IllnessKind.CARDIAC, today)
+        val asks = signQuestion(text, source) != null
+        return copy(illness = stop ?: illness, given = null, asked = stop?.takeIf { asks }?.let { AskedSign.of(illness, it) })
+    }
+
+    /** The stop for a warning sign in a [message] to the coach, which only a "no" to its question ends ([denied]) or clearance. */
+    fun stopped(message: String, today: String): CheckInAnswers = stoppedBy(message, SignSource.MESSAGE, today)
 
     /** The pain check-in with every copy of a plan the phone keeps: "no pain" ends the last answer, and then none names it. */
     fun sore(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
@@ -264,6 +272,17 @@ data class CheckInAnswers(
     fun denied(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
         val back = asked?.denied(illness) ?: return CheckInChange(this, plans)
         return copy(illness = back, asked = null).sore(report.withoutSign(), today, plans)
+    }
+
+    /**
+     * "No, I have not had it", said at [at] (epoch ms) to the question about a [message] to the coach: the stop ends, and an
+     * illness in the rest of the message is kept as if the sign had not been in it, so it can be taken back too. Itself, stop
+     * and all, when no question is open any more.
+     */
+    fun denied(message: String, today: String, at: Long): CheckInAnswers {
+        val back = asked?.denied(illness) ?: return this
+        val next = back.withIllnessLeft(illnessWithoutSign(message), today)
+        return copy(illness = next, given = if (next == back) null else GivenAnswer.of(back, next, at), asked = null)
     }
 
     /** This once a clinician has cleared the runner, by their own word; itself without a cardiac answer. */

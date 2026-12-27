@@ -233,6 +233,270 @@
       "chatQuestion": null
     }
   ],
+  "messagesAfterNo": [
+    {
+      "message": "fever and dizzy",
+      "earlierFever": false,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "fever and dizzy",
+      "earlierFever": true,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "cold and dizzy",
+      "earlierFever": false,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": null
+    },
+    {
+      "message": "cold and dizzy",
+      "earlierFever": true,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "I have a cold and I am dizzy",
+      "earlierFever": false,
+      "illnessLeft": "above_neck",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"above_neck\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "I have a cold and I am dizzy",
+      "earlierFever": true,
+      "illnessLeft": "above_neck",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "no fever, but dizzy",
+      "earlierFever": false,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "no fever, but dizzy",
+      "earlierFever": true,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "I have a fever and I am dizzy",
+      "earlierFever": false,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "I have a fever and I am dizzy",
+      "earlierFever": true,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "Dizzy, head cold since Monday",
+      "earlierFever": false,
+      "illnessLeft": "above_neck",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"above_neck\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "Dizzy, head cold since Monday",
+      "earlierFever": true,
+      "illnessLeft": "above_neck",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "Flu last week, chest pain on Friday, can I race?",
+      "earlierFever": false,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "Flu last week, chest pain on Friday, can I race?",
+      "earlierFever": true,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "no fever, but palpitations at night",
+      "earlierFever": false,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": true,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "no fever, but palpitations at night",
+      "earlierFever": true,
+      "illnessLeft": "systemic",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "coughing up blood",
+      "earlierFever": false,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": null
+    },
+    {
+      "message": "coughing up blood",
+      "earlierFever": true,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    },
+    {
+      "message": "My father had chest pain, should I worry?",
+      "earlierFever": false,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": null
+    },
+    {
+      "message": "My father had chest pain, should I worry?",
+      "earlierFever": true,
+      "illnessLeft": "none",
+      "stopped": false,
+      "canTakeBack": false,
+      "kept": {
+        "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+        "sickDays": null,
+        "pain": null,
+        "painDays": null,
+        "version": 1
+      }
+    }
+  ],
   "stories": [
     {
       "name": "a no ends the stop and the pain still holds",

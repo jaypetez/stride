@@ -404,8 +404,12 @@ class PlanAdaptation @Inject constructor(
         return WordsStop(outcome?.reasons.orEmpty(), question)
     }
 
-    /** "No, I have not had it": the stop [question] is about ends. False, changing nothing, when it is no longer open. */
-    suspend fun denySign(question: SignQuestion): Boolean = undoAnswer { holds.denied(question) }
+    /**
+     * "No, I have not had it": the stop [question] is about ends, and the illness [left] in what the runner wrote to the coach
+     * counts as a [checkIn] (core:shared's `illnessWithoutSign`). False, changing nothing, when it is no longer open.
+     */
+    suspend fun denySign(question: SignQuestion, left: IllnessKind = IllnessKind.NONE): Boolean =
+        undoAnswer { holds.denied(question, left) }
 
     /** Deletes the saved pain answer and any mention of one in the saved plan, whose eased days stay; false without either. */
     suspend fun deletePain(): Boolean = withContext(dispatcher) {

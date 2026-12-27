@@ -11,6 +11,7 @@ import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.plan.WordsStop
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.today.CheckInPhase
 
 /**
@@ -42,8 +43,11 @@ interface CoachCheckIn {
      */
     suspend fun stopForWords(): WordsStop
 
-    /** "No, I have not had it". False, still stopped, when [question] is no longer open. */
-    suspend fun denySign(question: SignQuestion): Boolean
+    /**
+     * "No, I have not had it"; the illness [left] in the message then counts as if [report]ed. False, still stopped, when
+     * [question] is no longer open.
+     */
+    suspend fun denySign(question: SignQuestion, left: IllnessKind): Boolean
 
     /** "That was a mistake": puts back what the last answer replaced. False, changing nothing, unless it was given moments ago. */
     suspend fun takeBack(): Boolean
@@ -67,7 +71,7 @@ class PlanCoachCheckIn @Inject constructor(
 
     override suspend fun stopForWords(): WordsStop = adaptation.stopForWords()
 
-    override suspend fun denySign(question: SignQuestion): Boolean = adaptation.denySign(question)
+    override suspend fun denySign(question: SignQuestion, left: IllnessKind): Boolean = adaptation.denySign(question, left)
 
     override suspend fun takeBack(): Boolean = adaptation.takeBackCheckIn()
 }

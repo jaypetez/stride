@@ -358,6 +358,28 @@ class CheckInHoldTest {
         app.assertStopped("the real one")
     }
 
+    /** "Fever and dizzy" to the coach: after a "no" the fever holds as if it had been typed alone, and only it can be taken back. */
+    @Test
+    fun aFeverInTheMessageHoldsAfterANo() = test { app ->
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        // Read once: waiting on the flow can pass the ten minutes on the test's clock.
+        val alone = app.adaptation.holdToday()
+        assertTrue(alone.canTakeBack)
+        assertTrue(app.adaptation.takeBackCheckIn())
+
+        val question = assertNotNull(app.adaptation.stopForWords().question)
+        app.assertStopped("while it is asked")
+        assertTrue(app.adaptation.denySign(question, IllnessKind.SYSTEMIC))
+        assertEquals(alone, app.adaptation.holdToday())
+        app.restart()
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday(), "kept")
+
+        // A cold next to the sign does not shorten the fever that was already kept.
+        val again = assertNotNull(app.adaptation.stopForWords().question)
+        assertTrue(app.adaptation.denySign(again, IllnessKind.ABOVE_NECK))
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday())
+    }
+
     /** Pain without such a sign is no illness answer, so it leaves the way back alone. */
     @Test
     fun aPlainPainAnswerLeavesTheWayBackOpen() = test { app ->

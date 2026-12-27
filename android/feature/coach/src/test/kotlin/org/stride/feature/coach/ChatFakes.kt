@@ -152,10 +152,11 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
         return WordsStop(reasons, open)
     }
 
-    override suspend fun denySign(question: SignQuestion): Boolean {
+    override suspend fun denySign(question: SignQuestion, left: IllnessKind): Boolean {
         if (question !== open) return false
         open = null
         now.value = before
+        if (left != IllnessKind.NONE) report(CheckInSymptom.valueOf(left.name))
         return true
     }
 

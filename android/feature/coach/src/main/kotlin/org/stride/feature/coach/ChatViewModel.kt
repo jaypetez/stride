@@ -32,6 +32,7 @@ import org.stride.core.data.plan.SignQuestion
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.CHAT_DAILY_QUESTIONS
 import org.stride.core.shared.coach.ChatFacts
@@ -54,6 +55,7 @@ import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.SignQuestionWords
 import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.illnessWithoutSign
 import org.stride.core.shared.today.signQuestion
 import org.stride.core.ui.UiText
 
@@ -244,7 +246,10 @@ class ChatViewModel @Inject constructor(
     private var handedOver: ChatSpace? = null
 
     /** The open question about a warning sign typed here. With this screen gone it is not answered: the stop stays. */
-    private var openQuestion: SignQuestion? = null
+    private var openQuestion: OpenQuestion? = null
+
+    /** [left]: the illness in the rest of the message, for after a "no". The words themselves are not needed. */
+    private class OpenQuestion(val question: SignQuestion, val left: IllnessKind)
 
     /** The chat's own stop that was seen while the check-in was stopped too: it ends with that one. */
     private var stoppedWith: OwnStop? = null
@@ -637,18 +642,18 @@ class ChatViewModel @Inject constructor(
         val stop = checkIn.stopForWords()
         if (sameSide(space) && shown == space) {
             val words = stop.question?.let { signQuestion(typed, SignSource.MESSAGE) }
-            openQuestion = stop.question.takeIf { words != null }
+            openQuestion = stop.question?.takeIf { words != null }?.let { OpenQuestion(it, illnessWithoutSign(typed)) }
             state.update { it.copy(signQuestion = words) }
         }
         return stop.reasons
     }
 
-    /** What was typed is not sent after a "no" either: it still names a warning sign. */
+    /** What was typed is not sent after a "no" either: it still names a warning sign. A fever in it counts as if typed alone. */
     private fun answerSign(had: Boolean) {
-        val question = openQuestion ?: return
+        val open = openQuestion ?: return
         openQuestion = null
         state.update { it.copy(signQuestion = null) }
-        if (!had) viewModelScope.launch { quietly("check-in") { checkIn.denySign(question) } }
+        if (!had) viewModelScope.launch { quietly("check-in") { checkIn.denySign(open.question, open.left) } }
     }
 
     /** Whether the check-in is [space]'s own: a demo's stop never reaches the real one, nor the other way round. */

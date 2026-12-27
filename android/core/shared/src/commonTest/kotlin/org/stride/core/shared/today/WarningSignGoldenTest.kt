@@ -16,7 +16,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.STOP_PATTERNS
+import org.stride.core.science.coach.illnessMentioned
 import org.stride.core.science.coach.stopSigns
+import org.stride.core.science.coach.withoutStopSigns
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -64,6 +66,20 @@ class WarningSignGoldenTest {
         "Severe  pains in my knee",
         "severe\u00A0pain in my chest",
         "severe pain"
+    )
+
+    /** Messages with a sign that is denied, each with the same message without it. */
+    private val denied = mapOf(
+        "fever and dizzy" to "fever",
+        "cold and dizzy" to "cold",
+        "I have a cold and I am dizzy" to "I have a cold",
+        "no fever, but dizzy" to "no fever",
+        "I have a fever and I am dizzy" to "I have a fever",
+        "Dizzy, head cold since Monday" to "Head cold since Monday",
+        "Flu last week, chest pain on Friday, can I race?" to "Flu last week, can I race?",
+        "no fever, but palpitations at night" to "no fever, but at night",
+        "coughing up blood" to "",
+        "My father had chest pain, should I worry?" to "My father, should I worry?"
     )
 
     /** At least one text for every pattern that stops training. */
@@ -134,6 +150,20 @@ class WarningSignGoldenTest {
                 addJsonObject {
                     put("message", text)
                     put("chatQuestion", signQuestion(text, SignSource.MESSAGE)?.question)
+                }
+            }
+        }
+        putJsonArray("messagesAfterNo") {
+            for ((text, earlierFever) in denied.keys.flatMap { listOf(it to false, it to true) }) {
+                val before = if (earlierFever) CheckInAnswers().ill(IllnessKind.SYSTEMIC, DAY, at = 0) else CheckInAnswers()
+                val after = before.stopped(text, DAY).denied(text, DAY, at = 0)
+                addJsonObject {
+                    put("message", text)
+                    put("earlierFever", earlierFever)
+                    put("illnessLeft", illnessWithoutSign(text).name.lowercase())
+                    put("stopped", after.state(DAY).stopped)
+                    put("canTakeBack", after.takeBackLeft(1) != null)
+                    put("kept", after.stored?.let { json.parseToJsonElement(it) } ?: JsonNull)
                 }
             }
         }
@@ -230,6 +260,29 @@ class WarningSignGoldenTest {
         for (text in notAsked) {
             assertTrue(stopSigns(text).isNotEmpty(), text)
             assertNull(signQuestion(text, SignSource.MESSAGE), text)
+        }
+    }
+
+    /** Never milder than the same message without the sign, whatever was kept before. */
+    @Test
+    fun theRestOfAMessageCountsAfterANo() {
+        val fever = CheckInAnswers().ill(IllnessKind.SYSTEMIC, DAY, at = 0)
+        val cold = CheckInAnswers().ill(IllnessKind.ABOVE_NECK, DAY, at = 0)
+        for ((text, without) in denied) {
+            for (before in listOf(CheckInAnswers(), cold, fever)) {
+                val stop = before.stopped(text, DAY)
+                assertTrue(stop.state(DAY).stopped, text)
+                val kind = illnessMentioned(without)
+                val alone = if (kind == IllnessKind.NONE) before else before.ill(kind, DAY, at = 5)
+                assertEquals(alone.stored, stop.denied(text, DAY, at = 5).stored, text)
+            }
+        }
+        val closed = CheckInAnswers().stopped("dizzy with a fever", DAY).copy(asked = null)
+        assertEquals(closed, closed.denied("dizzy with a fever", DAY, at = 5), "no open question")
+        for (sign in samples) {
+            assertEquals(emptyList(), stopSigns(withoutStopSigns("$sign, $sign")), sign)
+            assertEquals(IllnessKind.SYSTEMIC, illnessWithoutSign("I have a fever. $sign"), sign)
+            assertEquals(IllnessKind.SYSTEMIC, illnessWithoutSign("$sign and a fever"), sign)
         }
     }
 

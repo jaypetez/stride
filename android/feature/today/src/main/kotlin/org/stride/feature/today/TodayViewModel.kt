@@ -55,6 +55,9 @@ class TodayViewModel @Inject constructor(
     private var painDraft: PainDraft? = null
     private var painReport: PainReport? = null
 
+    /** Counts up when the check-in sheet is opened or closed: what an earlier one asked for is then not shown any more. */
+    private var sheet = 0
+
     /** The open question about a warning sign in the note. With the sheet closed or this screen gone it is not answered: the stop stays. */
     private var openQuestion: SignQuestion? = null
     private val selfReportFailed = MutableStateFlow(false)
@@ -102,7 +105,9 @@ class TodayViewModel @Inject constructor(
 
     /** Opens or closes the check-in sheet; closing forgets the last answer. */
     fun setCheckInOpen(open: Boolean) {
+        sheet++
         painDraft = null
+        painReport = null
         openQuestion = null
         pain.value = PainState()
         painNote.text = ""
@@ -165,14 +170,18 @@ class TodayViewModel @Inject constructor(
     fun checkInPain(report: PainReport, since: PainDuration) {
         viewModelScope.launch {
             pain.value = PainState(running = true)
-            pain.value = try {
+            openQuestion = null
+            val asked = sheet
+            val result = try {
                 val dated = report.copy(since = clock.today().minusDays(since.days).toString())
-                openQuestion = null
-                val draft = today.checkInPain(dated) { openQuestion = it }
+                var question: SignQuestion? = null
+                val draft = today.checkInPain(dated) { question = it }
+                // The sheet was closed meanwhile: the answer is kept, but nothing of the note outlives the sheet.
+                if (asked != sheet) return@launch
                 painDraft = draft
                 painReport = dated
-                val words = openQuestion?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) }
-                if (words == null) openQuestion = null
+                val words = question?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) }
+                openQuestion = question.takeIf { words != null }
                 PainState(advice = draft.checkIn, asking = words)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -180,6 +189,7 @@ class TodayViewModel @Inject constructor(
                 StrideLog.w(TAG, "the pain check-in failed: ${e::class.simpleName}")
                 PainState(failed = true)
             }
+            if (asked == sheet) pain.value = result
         }
     }
 
@@ -198,20 +208,24 @@ class TodayViewModel @Inject constructor(
         }
         viewModelScope.launch {
             pain.update { it.copy(running = true) }
+            val asked = sheet
             try {
                 val draft = today.denySign(question, report)
+                if (asked != sheet) return@launch
                 if (draft == null) {
                     pain.update { it.copy(running = false, asking = null) }
                 } else {
                     painDraft = draft
                     painReport = report
+                    // "Answer again" must not start with the words just denied. First, as the form reads them when it is back.
+                    painNote.text = ""
                     pain.value = PainState(advice = draft.checkIn)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the answer about a warning sign was not kept: ${e::class.simpleName}")
-                pain.value = PainState(failed = true)
+                if (asked == sheet) pain.value = PainState(failed = true)
             }
         }
     }
