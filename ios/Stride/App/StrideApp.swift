@@ -28,8 +28,8 @@ struct StrideApp: App {
     var body: some Scene {
         WindowGroup {
             AppRoot()
-                // nil, following the system, unless a UI test asks for dark (IOS-061).
-                .preferredColorScheme(LaunchAppearance.current)
+                // The runner's theme (IOS-134), or what a UI test asks for (IOS-061).
+                .windowTheme()
                 // Today's sync status, pull-to-refresh and "Sync now" (IOS-041).
                 .environment(sync)
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.

@@ -183,24 +183,46 @@ which Android's numbers are held to as well); the view lays out its text.
 
 ## You (settings)
 
-You (`Stride/Features/You`, IOS-050) mirrors Android's `feature/settings`:
-units, the route privacy trim, the sync window and "Sync now", demo mode, the
-AI coach, export, delete everything, the profile form and the licences. Every
-setting is a `UserDefaults` preference the other screens read on their next
-load, so nothing needs a relaunch.
+You (`Stride/Features/You`, IOS-050, IOS-134) mirrors Android's
+`feature/settings`: a short first page (`YouHub`: the runner, a Garmin key that
+needs them, the goal race) that leads to a page for each group of settings.
+In a wide iPad window (`WideLayout`) the first page stays on the left and the
+chosen page shows beside it (`YouSplit`). Every setting is a `UserDefaults`
+preference the other screens read on their next load, so nothing needs a
+relaunch.
 
+| Page | Link | What is on it |
+| --- | --- | --- |
+| Connections | `stride://you/connections` | Garmin, Apple Health (its switch has a page of its own), how far back to sync, "Sync now", demo mode |
+| Units and appearance | `stride://you/appearance` | Units, theme |
+| Notifications | `stride://you/notifications` | The morning report and its time, the way to Settings |
+| Data and privacy | `stride://you/data` | What is stored, the route privacy trim, the coach's consent, export, delete everything |
+| About and licences | `stride://you/about` | Version, promises, the licences |
+| Goal race | `stride://you/goal` | A race that is not in a plan |
+
+- **Theme** (`ThemeSetting`) is set on every window (`WindowTheme`), so sheets
+  and alerts follow it too, from the first frame. The system draws the launch
+  picture before the app runs, so that one always follows the phone.
+- **The goal race** is core:shared's `RaceCountdowns` through
+  `GoalRaceBridge.kt` and `GoalRace.swift`. While the runner's last health
+  answer stops training, or holds race day, it has no goal time and no plan
+  week. You shows only the days to go, so it never looks different.
 - **Export** is the engine's document (core:shared `DataExport`, the
   `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
   It never reads a secret.
-- **Delete all data** cancels background sync, takes the sync lock, deletes
-  both database files (`StoreHolder.wipe`), every Keychain item and every
-  preference, which puts the app back on onboarding.
+- **Delete all data** takes the sync lock and first deletes both database files
+  (`StoreHolder.wipe`, or `StoreFiles.removeAll` when the database could not be
+  opened at launch). If one cannot be deleted it says so and leaves everything
+  else alone. Then it cancels background sync and removes the kept health
+  answer, every Keychain item and every preference, which puts the app back on
+  onboarding.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
 - **Licences** list what `THIRD_PARTY_NOTICES.md` says the app ships plus the
   linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
-- Its strings are in `Stride/Localizable.xcstrings`, with onboarding's.
+- Its strings are in `Stride/Features/You/You.xcstrings`; words it shares with
+  onboarding are in `Stride/Localizable.xcstrings`.
 
 ## Commands
 

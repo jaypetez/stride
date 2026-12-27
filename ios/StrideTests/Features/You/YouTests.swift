@@ -12,7 +12,7 @@ import Testing
 struct YouTests {
     // MARK: - Settings
 
-    @Test("Units, the route trim and the sync window persist and read back without a relaunch")
+    @Test("Units, the theme, the route trim and the sync window persist and read back without a relaunch")
     func settingsPersist() async throws {
         let harness = try YouHarness()
         defer { harness.remove() }
@@ -23,17 +23,19 @@ struct YouTests {
 
         let trim = try #require(RouteTrimSetting.choices.last).metres
         model.setUnits(.imperial)
+        model.setTheme(.dark)
         model.setRouteTrim(trim)
         model.setSyncWindow(YouSyncWindow.oneYear, sync: nil)
 
         // What every other screen reads: the same preferences, with no relaunch.
         #expect(UnitsSetting(defaults: harness.defaults).units == .imperial)
+        #expect(ThemeSetting(defaults: harness.defaults).theme == .dark)
         #expect(RouteTrimSetting(defaults: harness.defaults).metres == trim)
         #expect(SyncPreferences(defaults: harness.defaults).windowDays == YouSyncWindow.oneYear)
         #expect(SyncPreferences(defaults: harness.defaults).profile.unitSystem == "IMPERIAL")
         let reread = harness.services.state()
         #expect(reread == model.state)
-        #expect(reread.units == .imperial && reread.routeTrimMetres == trim)
+        #expect(reread.units == .imperial && reread.routeTrimMetres == trim && reread.theme == .dark)
     }
 
     @Test("Turning the coach off removes the Anthropic key")
@@ -207,20 +209,49 @@ struct YouTests {
         #expect(UnitsSetting(defaults: harness.defaults).units == .imperial)
     }
 
-    @Test("The profile card's summary, as Android words it")
-    func profileSummary() {
+    @Test("The first page's words, as Android's")
+    func hubWords() {
         var profile = RunnerProfile()
         #expect(YouText.profileTitle(profile) == "Your profile")
+        #expect(YouText.profileSummary(profile) == "Edit profile")
         profile.name = "Ada"
         profile.birthYear = 1990
+        #expect(YouText.profileSummary(profile) == "Edit profile · Born 1990")
         profile.maxHr = 190
-        profile.raceGoal = ProfileRaceGoal(distanceM: 10_000, date: "2027-03-14")
-        let summary = YouText.profileSummary(profile, units: .imperial, locale: Locale(identifier: "en_GB"))
         #expect(YouText.profileTitle(profile) == "Ada")
-        #expect(summary.hasPrefix("Born 1990 · Miles · Max HR 190 · Race "))
-        #expect(summary.hasSuffix("2027"))
+        #expect(YouText.profileSummary(profile) == "Edit profile · Max HR 190")
         #expect(YouText.syncWindow(YouSyncWindow.oneYear) == "1 year")
         #expect(YouText.syncWindow(90) == "90 days")
+        let locale = Locale(identifier: "en_GB")
+        #expect(YouText.morningOn(390, locale: locale) == "Morning report at 06:30")
+        let sync = YouText.lastSync(Date(timeIntervalSince1970: 1_796_904_000), locale: locale, zone: .gmt)
+        #expect(sync.hasPrefix("Last sync: 10 Dec") && sync.hasSuffix("12:00"))
+    }
+
+    @Test("The Garmin key that needs the runner most, as Android's You")
+    func attention() {
+        func attention(_ connection: GarminConnection) -> YouAttention? {
+            YouAttention(connection: connection, today: YouHarness.today)
+        }
+        var connection = GarminConnection(hasKey: true, keyExpiry: "2026-12-25", keyRejected: false, keyLost: false)
+        #expect(attention(connection) == nil)
+        #expect(attention(.disconnected) == nil)
+        connection.keyExpiry = "2026-12-24"
+        #expect(attention(connection) == .keyExpiring)
+        connection.keyExpiry = YouHarness.today
+        #expect(attention(connection) == .keyExpiring)
+        connection.keyExpiry = "2026-12-09"
+        #expect(attention(connection) == .keyExpired)
+        connection.keyRejected = true
+        #expect(attention(connection) == .keyRejected)
+        let lost = GarminConnection(hasKey: false, keyExpiry: nil, keyRejected: false, keyLost: true)
+        #expect(attention(lost) == .keyLost)
+    }
+
+    @Test("The data page says that pain and illness answers stay here and are not in the export")
+    func dataPageSaysWhatStaysHere() {
+        #expect(YouText.storedHealthText.contains("pain or illness stays on this device only"))
+        #expect(YouText.storedHealthText.contains("not in the export"))
     }
 
     @Test("The licences list what the iOS app ships")

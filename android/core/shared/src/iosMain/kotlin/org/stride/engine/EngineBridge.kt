@@ -121,7 +121,7 @@ class EngineProfileCheck(val errors: List<ProfileError>, val profileJson: String
  * The stored profile's JSON, as Android's `UserPreferences` writes it (`Json { ignoreUnknownKeys = true }`): an iOS
  * profile and an Android one are the same text.
  */
-private val storedProfileJson = Json { ignoreUnknownKeys = true }
+internal val storedProfileJson = Json { ignoreUnknownKeys = true }
 
 /**
  * The Kotlin half of the iOS engine facade (ADR 0012 §4, IOS-014). The `StrideEngine` Swift package

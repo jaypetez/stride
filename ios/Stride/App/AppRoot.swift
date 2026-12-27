@@ -51,6 +51,10 @@ struct AppRoot: View {
             restoreOnce()
             store.save(state, window: windowID)
         }
+        // "Delete all data" leads back to onboarding: the next runner starts on Today, not on the page it was tapped on.
+        .onChange(of: onboardingComplete) { _, isComplete in
+            if !isComplete { navigation.restore(NavigationState()) }
+        }
         // The Today widget's snapshot (IOS-092): at launch, after a sync or an import, back in front and on a new day.
         .task { await TodayWidgetPublisher.refresh() }
         .reloadsOnDataChange { await TodayWidgetPublisher.refresh() }

@@ -1,7 +1,9 @@
+import UIKit
 import XCTest
 
-/// You (IOS-050) on the simulator the scheme runs on, in demo mode on a pinned day: the screen and its profile form
-/// and licences pass the accessibility audit, a setting takes effect at once, and "Delete all data" asks first.
+/// You (IOS-050, IOS-134) on the simulator the scheme runs on, in demo mode on a pinned day: the first page and each
+/// page behind it pass the accessibility audit, a setting takes effect at once, the theme survives a relaunch, and
+/// "Delete all data" asks first.
 final class YouUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
 
@@ -22,9 +24,30 @@ final class YouUITests: XCTestCase {
     @MainActor
     private func openYou(in app: XCUIApplication) {
         app.openDestination("You", id: "you", timeout: Self.timeout)
-        let content = app.descendants(matching: .any)["you.content"].firstMatch
-        XCTAssertTrue(content.waitForExistence(timeout: Self.timeout), "You's cards are on screen")
+        let profile = app.buttons["you.profile"].firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: Self.timeout), "You's first page is on screen")
     }
+
+    /// Taps the button `id`, scrolling to it first.
+    @MainActor
+    private func tap(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "no \(id)", file: file, line: line)
+        for _ in 0..<8 where !button.isHittable {
+            app.swipeUp()
+        }
+        button.tap()
+    }
+
+    /// Opens a page from the first one: pushed on iPhone, beside it on a wide iPad.
+    @MainActor
+    private func openPage(_ row: String, screen: String, in app: XCUIApplication) {
+        openYou(in: app)
+        tap(row, in: app)
+        XCTAssertTrue(app.descendants(matching: .any)[screen].firstMatch.waitForExistence(timeout: Self.timeout))
+    }
+
+    // MARK: - Accessibility
 
     @MainActor
     func testYouPassesTheAccessibilityAudit() throws {
@@ -34,9 +57,58 @@ final class YouUITests: XCTestCase {
     }
 
     @MainActor
+    func testConnectionsPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.connections", screen: "screen.connections", in: app)
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testNotificationsPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.notifications", screen: "screen.notifications", in: app)
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testDataAndPrivacyPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.data", screen: "screen.dataPrivacy", in: app)
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testAboutAndLicencesPassTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.about", screen: "screen.about", in: app)
+        try AuditRules.audit(app)
+        tap("you.licences", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["screen.licences"].waitForExistence(timeout: Self.timeout))
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testProfileEditPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.profile", screen: "screen.profileEdit", in: app)
+        XCTAssertTrue(app.textFields["profile.name"].waitForExistence(timeout: Self.timeout))
+        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    func testGoalRacePassesTheAccessibilityAudit() throws {
+        let app = launch()
+        openPage("you.goal", screen: "screen.goal", in: app)
+        XCTAssertTrue(app.buttons["profile.race.half"].waitForExistence(timeout: Self.timeout))
+        try AuditRules.audit(app)
+    }
+
+    // MARK: - Settings
+
+    @MainActor
     func testUnitsTakeEffectAtOnce() {
         let app = launch()
-        openYou(in: app)
+        openPage("you.appearance", screen: "screen.appearance", in: app)
         let miles = app.buttons["you.units.imperial"]
         XCTAssertTrue(miles.waitForExistence(timeout: Self.timeout))
         miles.tap()
@@ -45,54 +117,88 @@ final class YouUITests: XCTestCase {
         XCTAssertTrue(app.buttons["you.units.metric"].isSelected)
     }
 
-    /// The Morning report switch (IOS-105) is off until turned on, and its card says iOS picks the exact time. Not
+    /// The theme applies at once, to the alert over the page too, and is still there after a relaunch. It ends as the
+    /// phone, which the other suites expect.
+    @MainActor
+    func testThemeAppliesAtOnceAndAfterARelaunch() throws {
+        var app = launch()
+        openPage("you.appearance", screen: "screen.appearance", in: app)
+        try AuditRules.audit(app)
+        defer { tap("you.theme.system", in: app) }
+        tap("you.theme.light", in: app)
+        XCTAssertTrue(waitForBrightness(in: app) { $0 > 0.6 }, "light at once")
+        tap("you.theme.dark", in: app)
+        XCTAssertTrue(waitForBrightness(in: app) { $0 < 0.4 }, "dark at once")
+
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(waitForBrightness(in: app) { $0 < 0.4 }, "still dark after a relaunch")
+        openPage("you.appearance", screen: "screen.appearance", in: app)
+        XCTAssertTrue(app.buttons["you.theme.dark"].isSelected)
+    }
+
+    /// Whether the screen's average brightness (0 black, 1 white) comes to satisfy `condition`.
+    @MainActor
+    private func waitForBrightness(in app: XCUIApplication, _ condition: (CGFloat) -> Bool) -> Bool {
+        for _ in 0..<20 {
+            if let brightness = Self.brightness(app.screenshot().image), condition(brightness) { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        return false
+    }
+
+    /// The picture drawn as one grey pixel.
+    private static func brightness(_ image: UIImage) -> CGFloat? {
+        guard let picture = image.cgImage else { return nil }
+        let context = CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        guard let context else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        context.flush()
+        return context.data.map { CGFloat($0.load(as: UInt8.self)) / 255 }
+    }
+
+    /// The Morning report switch (IOS-105) is off until turned on, and its page says iOS picks the exact time. Not
     /// switched on here: that would raise the system's notification prompt.
     @MainActor
     func testMorningReportSwitchIsOffAndSaysIOSDecides() {
         let app = launch()
-        openYou(in: app)
+        openPage("you.notifications", screen: "screen.notifications", in: app)
         let toggle = app.switches["you.morningReport"].firstMatch
-        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) {
-            app.swipeUp()
-        }
-        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Morning report switch is in You")
+        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Morning report switch is on its page")
         XCTAssertEqual(toggle.value as? String, "0", "off by default")
         XCTAssertFalse(app.descendants(matching: .any)["you.morningReportTime"].exists, "no time while off")
         let note = NSPredicate(format: "label CONTAINS %@", "iOS decides exactly when")
-        XCTAssertTrue(app.staticTexts.matching(note).firstMatch.exists, "the card says iOS picks the time")
+        XCTAssertTrue(app.staticTexts.matching(note).firstMatch.exists, "the page says iOS picks the time")
     }
 
     @MainActor
     func testDeleteAllDataAsksFirst() {
         let app = launch()
-        openYou(in: app)
-        let delete = app.buttons["you.delete"]
-        for _ in 0..<8 where !delete.isHittable {
-            app.swipeUp()
-        }
-        delete.tap()
+        openPage("you.data", screen: "screen.dataPrivacy", in: app)
+        tap("you.delete", in: app)
         // iOS exposes an alert's button as a button inside a button, both with its identifier: take the first.
-        let confirm = app.buttons["you.deleteConfirm"].firstMatch
+        let confirm = app.buttons["you.delete.confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
         // Cancel: nothing is deleted.
-        let cancel = app.buttons["you.deleteCancel"].firstMatch
+        let cancel = app.buttons["you.delete.cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: Self.timeout))
         cancel.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: Self.timeout), "the dialog closes")
-        XCTAssertTrue(app.descendants(matching: .any)["you.content"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["screen.dataPrivacy"].firstMatch.exists)
     }
 
-    /// IOS-090: the Apple Health switch is in You, off by default. Demo mode never reads Apple Health, so a tap says
-    /// why and leaves it off, without HealthKit's permission sheet; the card passes the audit.
+    /// IOS-090: the Apple Health switch is off by default. Demo mode never reads Apple Health, so a tap says why and
+    /// leaves it off, without HealthKit's permission sheet; the page passes the audit.
     @MainActor
     func testAppleHealthSwitchStaysOffInDemoMode() throws {
         let app = launch()
-        openYou(in: app)
+        openPage("you.connections", screen: "screen.connections", in: app)
+        tap("you.health", in: app)
         let toggle = app.switches["you.appleHealth"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Apple Health switch is in You")
-        for _ in 0..<4 where !toggle.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Apple Health switch is on its page")
         XCTAssertEqual(toggle.value as? String, "0", "off by default")
         try AuditRules.audit(app)
         // A SwiftUI toggle's label does not flip it: tap the switch itself.
@@ -102,28 +208,5 @@ final class YouUITests: XCTestCase {
         XCTAssertTrue(message.waitForExistence(timeout: Self.timeout), "the tap says why it stays off")
         XCTAssertTrue(message.label.localizedCaseInsensitiveContains("demo"))
         XCTAssertEqual(toggle.value as? String, "0", "demo mode leaves it off")
-    }
-
-    @MainActor
-    func testProfileEditPassesTheAccessibilityAudit() throws {
-        let app = launch()
-        openYou(in: app)
-        app.buttons["you.profile"].firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["screen.profileEdit"].waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.textFields["profile.name"].waitForExistence(timeout: Self.timeout))
-        try AuditRules.audit(app)
-    }
-
-    @MainActor
-    func testLicencesPassTheAccessibilityAudit() throws {
-        let app = launch()
-        openYou(in: app)
-        let licences = app.buttons["you.licences"]
-        for _ in 0..<8 where !licences.isHittable {
-            app.swipeUp()
-        }
-        licences.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["screen.licences"].waitForExistence(timeout: Self.timeout))
-        try AuditRules.audit(app)
     }
 }
