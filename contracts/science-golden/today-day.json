@@ -2,7 +2,7 @@
   "meta": {
     "generator": "android/core/shared DayGoldenTest (Kotlin; no TypeScript twin)",
     "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
-    "description": "Today put together from stored rows, a saved plan and the check-ins (IOS-116): the one answer, the session page, the plan as drawn, and what the widget, the morning report, the calendar, the watch and the coach get. The rows are the demo season's; every answer and the changed readings are made up."
+    "description": "Today put together from stored rows, a saved plan and the check-ins (IOS-116): the one answer, the session page, the plan as drawn, and what the widget, the morning report, the calendar, the watch and the coach get. The rows are the demo season's; every answer and the changed readings are made up. `season` is the screen after a sync of the whole season, as an app shows it from its own database."
   },
   "fixture": {
     "plan": {
@@ -11111,6 +11111,662 @@
       ]
     }
   },
+  "season": {
+    "metric": {
+      "answer": {
+        "kind": "DONE",
+        "date": "2026-12-10",
+        "session": {
+          "index": 0,
+          "title": "Interval run",
+          "number": "10.4",
+          "unit": "km",
+          "durationText": "51m",
+          "paceText": "4:55 /km",
+          "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+          "steps": [
+            {
+              "zone": "E",
+              "weight": 11.54,
+              "intensity": 0.3333333333333333,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "E",
+              "weight": 11.54,
+              "intensity": 0.3333333333333333,
+              "isWork": false
+            }
+          ],
+          "isHard": true,
+          "done": true,
+          "raceAhead": false,
+          "skipped": false,
+          "runId": 9000000116
+        },
+        "others": [],
+        "messages": [],
+        "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4)."
+      },
+      "week": {
+        "weekNumber": 5,
+        "weekCount": 12,
+        "doneText": "20.4 km",
+        "plannedText": "48.0 km",
+        "fraction": 0.4257666666666666,
+        "days": [
+          {
+            "date": "2026-12-07",
+            "mark": "REST",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-08",
+            "mark": "PARTIAL",
+            "isToday": false,
+            "isHard": true
+          },
+          {
+            "date": "2026-12-09",
+            "mark": "MISSED",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-10",
+            "mark": "DONE",
+            "isToday": true,
+            "isHard": true
+          },
+          {
+            "date": "2026-12-11",
+            "mark": "PLANNED",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-12",
+            "mark": "REST",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-13",
+            "mark": "PLANNED",
+            "isToday": false,
+            "isHard": true
+          }
+        ],
+        "lastWeekText": "45.1 km"
+      },
+      "readiness": {
+        "date": "2026-12-10",
+        "verdict": "ready",
+        "word": "Ready",
+        "headline": "Your signals look normal. Train as planned.",
+        "reasons": [
+          "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+          "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms.",
+          "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min.",
+          "Your training load over the last 7 days is 406, within your normal week of 281-421."
+        ],
+        "signals": [
+          {
+            "id": "resting_hr",
+            "label": "Resting heart rate",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "47 bpm",
+            "normal": "45 to 52 bpm",
+            "position": 0.29,
+            "trackPosition": 0.429,
+            "enoughData": true,
+            "sentence": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm)."
+          },
+          {
+            "id": "hrv",
+            "label": "Heart rate variability (HRV)",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "63 ms",
+            "normal": "59 to 67 ms",
+            "position": 0.56,
+            "trackPosition": 0.516,
+            "enoughData": true,
+            "sentence": "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms."
+          },
+          {
+            "id": "sleep",
+            "label": "Sleep",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "7 h 3 min",
+            "normal": "6 h 35 min to 8 h 5 min",
+            "position": 0.31,
+            "trackPosition": 0.438,
+            "enoughData": true,
+            "sentence": "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min."
+          },
+          {
+            "id": "load",
+            "label": "Recent training load",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "406",
+            "normal": "281 to 421 a week",
+            "position": 0.89,
+            "trackPosition": 0.631,
+            "enoughData": true,
+            "sentence": "Your training load over the last 7 days is 406, within your normal week of 281-421."
+          },
+          {
+            "id": "self_report",
+            "label": "How you feel",
+            "status": "no_data",
+            "statusWord": "Not answered",
+            "enoughData": false,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds."
+          }
+        ],
+        "change": {
+          "kind": "kept",
+          "word": "Kept as planned",
+          "sentence": "Interval run stays as planned.",
+          "planned": "Interval run",
+          "today": "Interval run",
+          "byReadiness": false
+        },
+        "waitingForToday": false
+      },
+      "checkIn": {
+        "stopped": false,
+        "unreadable": false,
+        "needsClearance": false,
+        "painUnreadable": false,
+        "planUnreadable": false
+      },
+      "askIfDone": false,
+      "noRacing": false,
+      "raceHeld": false,
+      "raceRun": false,
+      "beside": {
+        "isEmpty": false,
+        "hasPlan": true,
+        "ranToday": true,
+        "lastRun": {
+          "activityId": 9000000116,
+          "name": "6 × 800 m intervals",
+          "startEpochSec": 1796887080,
+          "timeZone": "Europe/London",
+          "distance": "10.36 km",
+          "time": "51:00",
+          "pace": "4:55 /km",
+          "runLoad": "100"
+        },
+        "body": {
+          "date": "2026-12-10",
+          "tiles": [
+            {
+              "kind": "restingHr",
+              "value": "47"
+            },
+            {
+              "kind": "hrv",
+              "value": "64",
+              "caption": "Balanced"
+            },
+            {
+              "kind": "sleep",
+              "value": "7h 3m",
+              "caption": "75"
+            },
+            {
+              "kind": "bodyBattery",
+              "value": "74",
+              "caption": "19"
+            },
+            {
+              "kind": "stress",
+              "value": "33"
+            }
+          ]
+        },
+        "bodyIsToday": true,
+        "race": {
+          "date": "2027-01-31",
+          "daysToGo": 52
+        },
+        "raceHeldToday": false
+      }
+    },
+    "imperial": {
+      "answer": {
+        "kind": "DONE",
+        "date": "2026-12-10",
+        "session": {
+          "index": 0,
+          "title": "Interval run",
+          "number": "6.4",
+          "unit": "mi",
+          "durationText": "51m",
+          "paceText": "7:55 /mi",
+          "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+          "steps": [
+            {
+              "zone": "E",
+              "weight": 11.54,
+              "intensity": 0.3333333333333333,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "R",
+              "weight": 0.38,
+              "intensity": 1.0,
+              "isWork": true
+            },
+            {
+              "weight": 0.77,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "I",
+              "weight": 2.31,
+              "intensity": 0.8333333333333334,
+              "isWork": true
+            },
+            {
+              "weight": 1.15,
+              "intensity": 0.16666666666666666,
+              "isWork": false
+            },
+            {
+              "zone": "E",
+              "weight": 11.54,
+              "intensity": 0.3333333333333333,
+              "isWork": false
+            }
+          ],
+          "isHard": true,
+          "done": true,
+          "raceAhead": false,
+          "skipped": false,
+          "runId": 9000000116
+        },
+        "others": [],
+        "messages": [],
+        "why": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit. Trimmed to Daniels' per-session caps (DRF4 ch. 4)."
+      },
+      "week": {
+        "weekNumber": 5,
+        "weekCount": 12,
+        "doneText": "12.7 mi",
+        "plannedText": "29.8 mi",
+        "fraction": 0.4257666666666666,
+        "days": [
+          {
+            "date": "2026-12-07",
+            "mark": "REST",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-08",
+            "mark": "PARTIAL",
+            "isToday": false,
+            "isHard": true
+          },
+          {
+            "date": "2026-12-09",
+            "mark": "MISSED",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-10",
+            "mark": "DONE",
+            "isToday": true,
+            "isHard": true
+          },
+          {
+            "date": "2026-12-11",
+            "mark": "PLANNED",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-12",
+            "mark": "REST",
+            "isToday": false,
+            "isHard": false
+          },
+          {
+            "date": "2026-12-13",
+            "mark": "PLANNED",
+            "isToday": false,
+            "isHard": true
+          }
+        ],
+        "lastWeekText": "28.0 mi"
+      },
+      "readiness": {
+        "date": "2026-12-10",
+        "verdict": "ready",
+        "word": "Ready",
+        "headline": "Your signals look normal. Train as planned.",
+        "reasons": [
+          "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+          "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms.",
+          "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min.",
+          "Your training load over the last 7 days is 406, within your normal week of 281-421."
+        ],
+        "signals": [
+          {
+            "id": "resting_hr",
+            "label": "Resting heart rate",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "47 bpm",
+            "normal": "45 to 52 bpm",
+            "position": 0.29,
+            "trackPosition": 0.429,
+            "enoughData": true,
+            "sentence": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm)."
+          },
+          {
+            "id": "hrv",
+            "label": "Heart rate variability (HRV)",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "63 ms",
+            "normal": "59 to 67 ms",
+            "position": 0.56,
+            "trackPosition": 0.516,
+            "enoughData": true,
+            "sentence": "Your 7-day HRV of 63 ms is within your normal range of 59-67 ms."
+          },
+          {
+            "id": "sleep",
+            "label": "Sleep",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "7 h 3 min",
+            "normal": "6 h 35 min to 8 h 5 min",
+            "position": 0.31,
+            "trackPosition": 0.438,
+            "enoughData": true,
+            "sentence": "You slept 7 h 3 min last night, within your normal 6 h 35 min to 8 h 5 min."
+          },
+          {
+            "id": "load",
+            "label": "Recent training load",
+            "status": "normal",
+            "statusWord": "Normal",
+            "value": "406",
+            "normal": "281 to 421 a week",
+            "position": 0.89,
+            "trackPosition": 0.631,
+            "enoughData": true,
+            "sentence": "Your training load over the last 7 days is 406, within your normal week of 281-421."
+          },
+          {
+            "id": "self_report",
+            "label": "How you feel",
+            "status": "no_data",
+            "statusWord": "Not answered",
+            "enoughData": false,
+            "sentence": "You have not said how you feel today. It is optional and takes 10 seconds."
+          }
+        ],
+        "change": {
+          "kind": "kept",
+          "word": "Kept as planned",
+          "sentence": "Interval run stays as planned.",
+          "planned": "Interval run",
+          "today": "Interval run",
+          "byReadiness": false
+        },
+        "waitingForToday": false
+      },
+      "checkIn": {
+        "stopped": false,
+        "unreadable": false,
+        "needsClearance": false,
+        "painUnreadable": false,
+        "planUnreadable": false
+      },
+      "askIfDone": false,
+      "noRacing": false,
+      "raceHeld": false,
+      "raceRun": false,
+      "beside": {
+        "isEmpty": false,
+        "hasPlan": true,
+        "ranToday": true,
+        "lastRun": {
+          "activityId": 9000000116,
+          "name": "6 × 800 m intervals",
+          "startEpochSec": 1796887080,
+          "timeZone": "Europe/London",
+          "distance": "6.44 mi",
+          "time": "51:00",
+          "pace": "7:55 /mi",
+          "runLoad": "100"
+        },
+        "body": {
+          "date": "2026-12-10",
+          "tiles": [
+            {
+              "kind": "restingHr",
+              "value": "47"
+            },
+            {
+              "kind": "hrv",
+              "value": "64",
+              "caption": "Balanced"
+            },
+            {
+              "kind": "sleep",
+              "value": "7h 3m",
+              "caption": "75"
+            },
+            {
+              "kind": "bodyBattery",
+              "value": "74",
+              "caption": "19"
+            },
+            {
+              "kind": "stress",
+              "value": "33"
+            }
+          ]
+        },
+        "bodyIsToday": true,
+        "race": {
+          "date": "2027-01-31",
+          "daysToGo": 52
+        },
+        "raceHeldToday": false
+      }
+    }
+  },
   "cases": [
     {
       "name": "a normal day",
@@ -11447,7 +12103,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -12945,7 +13602,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -14335,7 +14993,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -15256,7 +15915,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -16135,7 +16795,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 50
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -17110,7 +17771,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -17789,7 +18451,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -18443,7 +19106,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 50
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -19372,7 +20036,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -20289,7 +20954,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -21260,7 +21926,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -21870,7 +22537,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -22820,7 +23488,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 52
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -23406,7 +24075,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -23656,7 +24326,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -23935,7 +24606,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -24182,7 +24854,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -24349,7 +25022,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -24528,7 +25202,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -24827,7 +25502,8 @@
             "race": {
               "date": "2027-01-31",
               "daysToGo": 0
-            }
+            },
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -25469,7 +26145,8 @@
                 }
               ]
             },
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": true
           }
         },
         "session": {
@@ -26015,7 +26692,8 @@
                 }
               ]
             },
-            "bodyIsToday": true
+            "bodyIsToday": true,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -26303,7 +26981,8 @@
                 }
               ]
             },
-            "bodyIsToday": true
+            "bodyIsToday": true,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -26555,7 +27234,8 @@
                 }
               ]
             },
-            "bodyIsToday": true
+            "bodyIsToday": true,
+            "raceHeldToday": false
           }
         },
         "session": {
@@ -26776,7 +27456,8 @@
             "isEmpty": false,
             "hasPlan": false,
             "ranToday": false,
-            "bodyIsToday": false
+            "bodyIsToday": false,
+            "raceHeldToday": false
           }
         },
         "session": {
