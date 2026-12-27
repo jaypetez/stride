@@ -69,7 +69,7 @@ enum GarminKeyStatus: Equatable, Sendable {
 @Observable
 final class GarminConnectModel {
     /// The connected card warns this many days before the key expires (Android `EXPIRY_WARNING_DAYS`).
-    static let warningDays = 14
+    nonisolated static let warningDays = 14
 
     enum Load: Equatable {
         case loading

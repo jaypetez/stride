@@ -59,20 +59,27 @@ tags:
     env:
       LINK: you
       SCREEN: screen.you
+- takeScreenshot: dark-you
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: you/data
+      SCREEN: screen.dataPrivacy
 - scrollUntilVisible:
     element:
       id: "you.delete"
     centerElement: true
     timeout: 30000
-- takeScreenshot: dark-you
+- takeScreenshot: dark-you-data
 
 # Alerts use the dark appearance too.
 - tapOn:
     id: "you.delete"
 - extendedWaitUntil:
     visible:
-      id: "you.deleteCancel"
+      id: "you.delete.cancel"
     timeout: 10000
 - takeScreenshot: dark-delete-dialog
 - tapOn:
-    id: "you.deleteCancel"
+    id: "you.delete.cancel"
