@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -25,28 +26,19 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.database.DatabaseHolder
-import org.stride.core.database.localDate
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
-import org.stride.core.model.RaceEntry
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.RECOVERY_MAX_DAYS
-import org.stride.core.science.plan.RecoveryRun
-import org.stride.core.science.plan.planSessions
-import org.stride.core.shared.fuel.RecoveryInputs
+import org.stride.core.shared.fuel.RaceRun
 import org.stride.core.shared.fuel.RecoveryModel
-import org.stride.core.shared.fuel.RecoveryScreens
 import org.stride.core.shared.fuel.dayOn
+import org.stride.core.shared.fuel.raceFinish
+import org.stride.core.shared.fuel.recoveryAfterRace
+import org.stride.core.shared.fuel.recoveryDaysToRead
+import org.stride.core.shared.fuel.wantsBlock
 import org.stride.core.shared.race.RaceFinish
-import org.stride.core.shared.race.RaceFinishes
-import org.stride.core.shared.race.RaceOutcome
-import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.raceDate
-import org.stride.core.shared.today.signals
 
 /**
  * The gentle block after the goal race, for the race page and for today's suggestion alike, so both read the same day.
@@ -99,55 +91,18 @@ class RecoveryRepository @Inject constructor(
             db.selfReportDao().observeLatest(),
             adaptation.hold
         ) { _, _, _, kept -> kept }.mapLatest { kept ->
-            val runs = db.activityDao().allChronological().map { it.toModel() }.filter { it.sport.isRun }.map { a ->
-                RecoveryRun(a.localDate(clock.zone()), (a.movingTimeSec ?: a.durationSec) / SECONDS_PER_MINUTE)
-            }
-            val signals = kept.signals(raceDate, today, lowDays(raceDate, today))
-            RecoveryScreens.build(RecoveryInputs(today, plan, raceRun = true, runs = runs, signals = signals))
+            val all = db.activityDao().allChronological().map { it.toModel() }
+            val days = recoveryDaysToRead(raceDate, today).map(LocalDate::parse)
+            val low = if (days.isEmpty()) emptyList() else insights.lowReadinessDays(days.first(), days.last())
+            recoveryAfterRace(plan, raceDate, today, all, clock.zone().toKotlinTimeZone(), kept, low)
         }
-    }
-
-    /** The rough days since the race, over twice the longest block at most: later ones cannot make it longer. */
-    private suspend fun lowDays(raceDate: String, today: String): List<String> {
-        val race = LocalDate.parse(raceDate)
-        val last = minOf(LocalDate.parse(today), race.plusDays(2L * RECOVERY_MAX_DAYS))
-        return insights.lowReadinessDays(race.plusDays(1), last)
     }
 
     /** The run of the race: one that Records calls a race on that day, else the run matched to the plan's race session. */
     fun finish(plan: TrainingPlan, raceDate: String): Flow<RaceFinish?> {
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
         return combine(races.observeRaces(), progress.progress, units) { found, done, imperial ->
-            val race = found.filter { it.isRace && it.date == raceDate }.maxByOrNull(RaceEntry::distanceM)
-            if (race != null) {
-                RaceFinishes.build(plan, race.raceTimeSec, race.distanceM, imperial)
-            } else {
-                val entry = done?.raceEntry(plan)
-                val seconds = entry?.actualDurationSec
-                val metres = entry?.actualDistanceM
-                if (seconds == null || metres == null) null else RaceFinishes.build(plan, seconds, metres, imperial)
-            }
+            raceFinish(plan, found.filter { it.isRace && it.date == raceDate }.map { RaceRun(it.raceTimeSec, it.distanceM) }, done, imperial)
         }.distinctUntilChanged()
     }
-
-    private fun PlanProgress.raceEntry(plan: TrainingPlan) = planSessions(plan).lastOrNull {
-        it.session.type == WorkoutType.RACE
-    }?.let { race ->
-        entries.firstOrNull { it.key == race.key && it.status == PlanSessionStatus.COMPLETED }
-    }
-
-    private companion object {
-        const val SECONDS_PER_MINUTE = 60.0
-    }
-}
-
-/** How the race went: the runner's word, else a run of the whole distance. One that stopped short is no finish: ask. */
-internal fun RacePlanInputs.outcomeWith(finish: RaceFinish?): RaceOutcome? =
-    outcome ?: RaceOutcome.FINISHED.takeIf { finish?.fullDistance == true }
-
-/** A race that was not finished gets a choice, never a block by itself; one that was not started needs none. */
-internal fun RacePlanInputs.wantsBlock(finish: RaceFinish?): Boolean = when (outcomeWith(finish)) {
-    RaceOutcome.FINISHED -> recoveryWanted != false
-    RaceOutcome.NOT_FINISHED -> recoveryWanted == true
-    RaceOutcome.NOT_STARTED, null -> false
 }

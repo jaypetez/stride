@@ -243,3 +243,7 @@ private fun TrainingPlan.withDays(held: Map<String, HeldDay>): TrainingPlan = co
         if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
     }
 )
+
+/** No run moves onto or off a day the check-in holds. */
+fun PlanWeekModel.under(held: HeldPlan): PlanWeekModel =
+    if (held.days.isEmpty()) this else copy(days = days.map { if (held.holds(it.date)) it.copy(canEdit = false) else it })

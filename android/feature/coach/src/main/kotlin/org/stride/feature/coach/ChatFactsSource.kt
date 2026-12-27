@@ -265,7 +265,7 @@ class RepositoryChatFactsSource @Inject constructor(
         val noCheckIn = !now.hold.stopped && now.hold.hold == null
         return now.shownDays?.takeIf { now.painHold != null }
             ?: now.weekPlan?.takeIf { noCheckIn && it.id == saved.id }
-            ?: now.shownView?.withoutHealthAnswer().planInHold(saved, now.hold, clock.today().toString())
+            ?: now.shownView?.withoutHealthAnswer().planInHold(saved, now.hold, clock.today().toString(), now.ran)
     }
 
     /** Today as the Today screen shows it, with what [saved] had planned. */

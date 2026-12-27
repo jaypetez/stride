@@ -130,7 +130,6 @@ class CheckInSurfacesTest {
             adaptation,
             plans,
             progress,
-            readiness,
             editing,
             d
         )

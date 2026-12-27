@@ -118,12 +118,17 @@ fun CheckInHoldState.andPain(
     ).inRecovery(plan, today)
 }
 
-/** [saved] as the check-ins leave it on [today]: [heldPlan] and [withPain]. [view] is today's adapted view, when known. */
-fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan =
-    heldPlan(saved, progress, hold, stopped, today, view).let { held ->
+/**
+ * [saved] as the check-ins leave it on [today]: [heldPlan] and [withPain]. [view] is today's adapted view, when known. Like the
+ * other rules here it takes a race as run only over its distance and from its own day on ([racesFor]).
+ */
+fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan {
+    val ran = progress?.racesFor(saved, today)
+    return heldPlan(saved, ran, hold, stopped, today, view).let { held ->
         val given = pain?.takeIf { !it.inPlan } ?: return@let held
-        held.withPain(saved, given.stages, given.eased, progress, today, view)
-    }.withRacesHeld(saved, progress, today)
+        held.withPain(saved, given.stages, given.eased, ran, today, view)
+    }.withRacesHeld(saved, ran, today)
+}
 
 /** What the check-ins mean on [today] for a race on [raceDate], of [saved] or without a plan: the days [over] and Today hold, no others. */
 fun CheckInHoldState.raceHold(saved: TrainingPlan?, raceDate: String, today: String): RaceHold? =
@@ -131,7 +136,7 @@ fun CheckInHoldState.raceHold(saved: TrainingPlan?, raceDate: String, today: Str
 
 /** [saved] as today's rules left it (this plan), without the targets of a race on a day of a pain stage saved in it. */
 fun TrainingPlan.holdingRaces(saved: TrainingPlan, progress: PlanProgress?, today: String): TrainingPlan =
-    withRacesHeld(saved, today, ranKeys(saved, progress))
+    withRacesHeld(saved, today, ranKeys(saved, progress?.racesFor(saved, today)))
 
 /** The hold to show for: a stop for pain, or an answer that cannot be read, rests every day as a cardiac one does; null without one. */
 private fun CheckInHoldState.inForce(today: String): CheckInHold? =
@@ -154,14 +159,21 @@ fun TodayAdaptation?.planInHold(
     progress: PlanProgress? = null
 ): TrainingPlan {
     val adapted = this?.takeIf { it.illness != IllnessKind.NONE && it.date == today }?.plan?.takeIf { it.id == saved.id }
-    val ran = ranKeys(saved, progress)
+    val ran = ranKeys(saved, progress?.racesFor(saved, today))
     val held = planInHold(adapted?.copy(replanReason = saved.replanReason) ?: saved, state.inForce(today), today, ran)
     return if (state.stopped) held else held.withRacesHeld(saved, today, ran)
 }
 
-/** The plan to draw: [over], and while [CheckInHoldState.stopped] every day still ahead at rest. The saved plan never changes. */
-fun CheckInHoldState.shown(saved: TrainingPlan, progress: PlanProgress?, today: String): TrainingPlan =
-    if (stopped) planInHold(saved, inForce(today), today, ranKeys(saved, progress)) else over(saved, progress, today).plan
+/**
+ * The plan to draw: [over], and while [CheckInHoldState.stopped] every day still ahead at rest. The saved plan never changes.
+ * [view] as in [over].
+ */
+fun CheckInHoldState.shown(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan? = null): TrainingPlan =
+    if (stopped) {
+        planInHold(saved, inForce(today), today, ranKeys(saved, progress?.racesFor(saved, today)))
+    } else {
+        over(saved, progress, today, view).plan
+    }
 
 /** This view with today's run kept to what low readiness leaves of a day with a pain stage on it. */
 fun TodayAdaptation.easedOnLowReadiness(saved: TrainingPlan, progress: PlanProgress?): TodayAdaptation {
