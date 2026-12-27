@@ -3438,6 +3438,13 @@ function loadSeriesFile(): GoldenFile {
       recentRunSpike(i.runs, i.asOf, i.units as Units),
     );
   }
+  run(
+    cases,
+    'a check-in rests today: no advice for the next days',
+    'recentRunSpike',
+    { runs: week, asOf: '2026-06-25', units: 'metric', resting: true },
+    (i) => recentRunSpike(i.runs, i.asOf, i.units as Units, 7, i.resting),
+  );
 
   return {
     file: 'load-series.json',
@@ -11105,6 +11112,18 @@ function executionFile(): GoldenFile {
       { ...runOf(tempoRun.slice(0, 2), { ...o, seed: 14 }), streams: undefined },
       { laps: [lap(0, 1970, 7000)] },
     ],
+    [
+      'long run, a little fast, while a check-in rests today',
+      LONG,
+      runOf([{ sec: 7200, pace: 300 }], { dt: 20, seed: 17 }),
+      { resting: true },
+    ],
+    [
+      'long run, much longer, while a check-in rests today',
+      LONG,
+      runOf([{ sec: 9600, pace: 340 }], { dt: 20, seed: 18 }),
+      { resting: true },
+    ],
     ['rest day', plannedSession(undefined, { type: 'rest' }), runOf([WARM], { dt: 20 })],
     ['a ride', INTERVALS, runOf([WARM], { dt: 20, over: { sportType: 'other' } })],
   ];
@@ -11525,6 +11544,24 @@ function weekReviewFile(): GoldenFile {
     progress: full,
     activities,
   };
+  const mixed: WeekReviewInput = {
+    ...base,
+    progress: reviewProgress({
+      '2026-06-30': 'completed',
+      '2026-07-01': 'partial',
+      '2026-07-02': 'missed',
+      '2026-07-04': 'skipped',
+      '2026-07-05': 'completed',
+    }),
+    wellness: reviewWellness(50, 7.5, 55, 6.6),
+  };
+  const justStarted: WeekReviewInput = {
+    ...base,
+    plan: null,
+    progress: null,
+    activities: [],
+    asOf: '2026-06-29',
+  };
   const rows: Array<[string, WeekReviewInput]> = [
     [
       'the whole week, with everything',
@@ -11542,20 +11579,7 @@ function weekReviewFile(): GoldenFile {
         },
       },
     ],
-    [
-      'a mixed week, short nights',
-      {
-        ...base,
-        progress: reviewProgress({
-          '2026-06-30': 'completed',
-          '2026-07-01': 'partial',
-          '2026-07-02': 'missed',
-          '2026-07-04': 'skipped',
-          '2026-07-05': 'completed',
-        }),
-        wellness: reviewWellness(50, 7.5, 55, 6.6),
-      },
-    ],
+    ['a mixed week, short nights', mixed],
     [
       'a good week for sleep, ran on a rest day',
       {
@@ -11575,9 +11599,11 @@ function weekReviewFile(): GoldenFile {
     ['a week that is not matched yet', { ...base, weekStart: '2026-07-06', asOf: '2026-07-13' }],
     ['no plan', { ...base, plan: null, progress: null }],
     ['no plan, no runs', { ...base, plan: null, progress: null, activities: [] }],
+    ['no plan, the week just started', justStarted],
+    ['a mixed week, short nights, while a check-in rests today', { ...mixed, resting: true }],
     [
-      'no plan, the week just started',
-      { ...base, plan: null, progress: null, activities: [], asOf: '2026-06-29' },
+      'no plan, the week just started, while a check-in rests today',
+      { ...justStarted, resting: true },
     ],
   ];
   for (const [name, input] of rows) {

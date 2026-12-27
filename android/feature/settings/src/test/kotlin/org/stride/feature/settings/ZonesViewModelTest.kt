@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.testing.MainDispatcherRule
 
@@ -27,9 +28,21 @@ class ZonesViewModelTest {
     @Test
     fun theZonesFollowTheSavedThresholdHeartRate() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = main.closing(ZonesViewModel(fx.prefs, fx.activities, fx.recomputer))
+        val vm = main.closing(ZonesViewModel(fx.prefs, fx.activities, fx.recomputer, fx.adaptation))
         assertTrue(vm.zones.first { it != null }!!.hr.isEmpty(), "nothing to work from yet")
         fx.prefs.updateProfile(fx.prefs.current().profile.copy(thresholdHr = 170, maxHr = 188))
         assertEquals(computeHrZones(170.0, 188.0), vm.zones.first { it?.hr?.isNotEmpty() == true }!!.hr)
+    }
+
+    /** #1227: no pace to run at while a check-in stops training. */
+    @Test
+    fun aStopIsKnownUntilItEnds() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = main.closing(ZonesViewModel(fx.prefs, fx.activities, fx.recomputer, fx.adaptation))
+        assertEquals(false, vm.stopped.first { it != null })
+        fx.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertEquals(true, vm.stopped.first { it == true })
+        fx.adaptation.confirmClearedByClinician()
+        assertEquals(false, vm.stopped.first { it == false })
     }
 }

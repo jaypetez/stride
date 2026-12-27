@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -152,6 +153,31 @@ class WeekReviewTest {
         compose.onNodeWithTag(WEEK_NEXT_TAG).assertIsEnabled().assertHasClickAction()
         compose.onNodeWithTag(WEEK_SHARE_TAG).performClick()
         assertEquals(1, shares)
+    }
+
+    /** While training is stopped next week is one line, with nothing to open. */
+    @Test
+    fun aStopLeavesOneLineOfNextWeek() {
+        compose.setContent {
+            StrideTheme {
+                WeekReviewScreen(
+                    state = WeekReviewUiState(
+                        isLoading = false,
+                        monday = LocalDate.parse("2026-10-19"),
+                        thisMonday = LocalDate.parse("2026-10-26"),
+                        review = review.copy(nextSessions = emptyList(), nextWeekNote = "Training is paused.")
+                    ),
+                    onBack = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onShare = {},
+                    onOpenRun = {},
+                    onOpenSession = {}
+                )
+            }
+        }
+        compose.onNodeWithTag(WEEK_NEXT_NOTE_TAG).performScrollTo().assertTextEquals("Training is paused.")
+        compose.onNodeWithTag(weekSessionTag("2026-10-31.0")).assertDoesNotExist()
     }
 
     @Test

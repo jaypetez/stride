@@ -124,7 +124,9 @@ data class RunDetailRows(
     val plan: TrainingPlan? = null,
     val progress: PlanProgress? = null,
     val conditions: RunConditions? = null,
-    val feel: RunFeel? = null
+    val feel: RunFeel? = null,
+    /** A check-in rests today or stops training: what is said of the run has no advice for the next ones. */
+    val resting: Boolean = false
 )
 
 object RunDetails {
@@ -142,7 +144,7 @@ object RunDetails {
         val run = science(rows)
         val laps = rows.laps.map(::runLap)
         val match = RunPlanLinks.match(rows.activity.id, rows.plan, rows.progress)
-        val report = match?.let { (_, session) -> executionReport(session, run, ExecutionOptions(laps, rows.conditions)) }
+        val report = match?.let { (_, session) -> executionReport(session, run, ExecutionOptions(laps, rows.conditions, rows.resting)) }
         val unitM = if (units == UnitSystem.IMPERIAL) METRES_PER_MILE else METRES_PER_KM
         val splits = if (rows.activity.sport.isRun) runSplits(run, laps, unitM) else emptyList()
         return RunDetailModel(
@@ -159,7 +161,7 @@ object RunDetails {
 
     /** The execution report of a stored run against the session it was matched to; null when it was not. */
     fun report(rows: RunDetailRows): ExecutionReport? = RunPlanLinks.match(rows.activity.id, rows.plan, rows.progress)?.let { (_, s) ->
-        executionReport(s, science(rows), ExecutionOptions(rows.laps.map(::runLap), rows.conditions))
+        executionReport(s, science(rows), ExecutionOptions(rows.laps.map(::runLap), rows.conditions, rows.resting))
     }
 
     /** The durability of a stored run, for the trend over a block. */

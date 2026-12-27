@@ -203,6 +203,8 @@ export interface ExecutionReport {
 export interface ExecutionOptions {
   laps?: readonly RunLap[];
   conditions?: RunConditions;
+  /** A check-in rests today or stops training: the summary says what was run, with no advice for the next runs. */
+  resting?: boolean;
 }
 
 const RECOVERIES: ReadonlySet<StepIntensity> = new Set<StepIntensity>(['jog', 'walk', 'rest']);
@@ -608,7 +610,7 @@ const TOTALS_SHORT_SUMMARY =
 
 const EASY_SUMMARY: Readonly<Record<StepStatus, string>> = {
   on_target: 'You ran this as planned, at an easy effort.',
-  a_little_fast: 'A little faster than easy. Slower is fine on easy days.',
+  a_little_fast: 'A little faster than easy.',
   a_little_slow: 'You ran this as planned, at an easy effort.',
   cut_short: 'Shorter than planned. What you ran still counts.',
   not_found: 'This run could not be lined up with the plan.',
@@ -625,7 +627,11 @@ const WHOLE_SUMMARY: Readonly<Record<JudgedStatus, string>> = {
 };
 
 const LENGTH_SUMMARY = 'You ran the planned length.';
-const LONGER_SUMMARY = 'Longer than planned. Keep the next easy day easy.';
+const LONGER_SUMMARY = 'Longer than planned.';
+
+/** Said after the summary, unless the runner is not to run now. */
+const LONGER_ADVICE = 'Keep the next easy day easy.';
+const FAST_EASY_ADVICE = 'Slower is fine on easy days.';
 
 /**
  * What the session asked for against what was run, step by step; null when there is nothing to compare: not a run, a
@@ -770,12 +776,18 @@ export function executionReport(
     // The longest step is what an easy or long run is about.
     const main = steps.reduce((m, s) => (s.plannedDurationSec > m.plannedDurationSec ? s : m));
     status = share < EXECUTION_FULL_LENGTH ? 'cut_short' : main.status;
-    summary =
-      status === 'on_target' && share > EXECUTION_LONGER
-        ? LONGER_SUMMARY
-        : status === 'on_target' && main.judgedBy === 'length'
-          ? LENGTH_SUMMARY
-          : EASY_SUMMARY[status];
+    const longer = status === 'on_target' && share > EXECUTION_LONGER;
+    summary = longer
+      ? LONGER_SUMMARY
+      : status === 'on_target' && main.judgedBy === 'length'
+        ? LENGTH_SUMMARY
+        : EASY_SUMMARY[status];
+    const advice = longer
+      ? LONGER_ADVICE
+      : status === 'a_little_fast'
+        ? FAST_EASY_ADVICE
+        : undefined;
+    if (advice && !options.resting) summary = `${summary} ${advice}`;
   } else {
     // Several steps and only totals: the length is known, how the steps went is not.
     status = 'could_not_compare';

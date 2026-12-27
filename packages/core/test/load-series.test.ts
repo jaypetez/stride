@@ -87,4 +87,13 @@ describe('single-run spike', () => {
     expect(recentRunSpike(runs, '2026-06-20')?.distanceM).toBe(24000);
     expect(recentRunSpike(runs, '2026-06-30')).toBeNull();
   });
+
+  it('says nothing about the next days while a check-in rests today', () => {
+    const runs = [...history, { date: '2026-06-18', distanceM: 24000 }];
+    const usual = recentRunSpike(runs, '2026-06-20');
+    const resting = recentRunSpike(runs, '2026-06-20', 'metric', 7, true);
+    expect(usual?.sentence).toMatch(/in a large study, so keep the next days easy\.$/);
+    expect(resting?.sentence).toMatch(/in a large study\.$/);
+    expect({ ...resting, sentence: '' }).toEqual({ ...usual, sentence: '' });
+  });
 });
