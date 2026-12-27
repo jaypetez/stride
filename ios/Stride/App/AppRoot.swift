@@ -28,12 +28,16 @@ struct AppRoot: View {
     @State private var imports = ImportCenter()
     /// Links from tapped notifications (IOS-105): the morning report opens Today.
     @State private var notificationLinks = NotificationLinks.shared
+    /// "Delete all data" without an open database: nothing works until the next launch.
+    @State private var restart = RestartNotice.shared
     private let store = NavigationStore()
 
     var body: some View {
         Group {
             if FloodlitShowcaseScreen.isRequested {
                 FloodlitShowcaseScreen()
+            } else if restart.isNeeded {
+                YouRestartScreen()
             } else if onboardingComplete {
                 NavigationShell(navigation: navigation)
                     // The keyboard commands act on the focused window's navigation (IOS-060).

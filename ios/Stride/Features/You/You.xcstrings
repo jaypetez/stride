@@ -408,6 +408,17 @@
         }
       }
     },
+    "Everything is deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is deleted"
+          }
+        }
+      }
+    },
     "Exit demo": {
       "extractionState": "manual",
       "localizations": {
@@ -1218,6 +1229,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time"
+          }
+        }
+      }
+    },
+    "To start again, swipe Stride away in the app switcher and open it once more.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To start again, swipe Stride away in the app switcher and open it once more."
           }
         }
       }

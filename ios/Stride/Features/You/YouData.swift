@@ -187,6 +187,8 @@ enum YouDataEraser {
         // The kept check-in answer is a file of its own (#1134).
         try services.checkIns.removeAll()
         try services.secrets.removeAll()
+        // Everything the runner had is gone. Before onboarding would come up: without a database it can do nothing.
+        if services.holder == nil { services.askForRestart() }
         // Key by key, so views reading a key with @AppStorage (onboarding, units, the theme) see it change at once.
         if let domain = services.defaultsDomain, let stored = services.defaults.persistentDomain(forName: domain) {
             for key in stored.keys {

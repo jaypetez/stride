@@ -28,6 +28,9 @@ struct YouServices: @unchecked Sendable {
     /// Where the database files are, for "Delete all data" without an open database.
     var databaseDirectory: @Sendable () throws -> URL = { try StoreFiles.defaultDirectory() }
 
+    /// After "Delete all data" without an open database: the app needs a new launch to make a new one.
+    var askForRestart: @Sendable () -> Void = { Task { @MainActor in RestartNotice.shared.isNeeded = true } }
+
     static var live: YouServices {
         YouServices(
             holder: AppServices.holder, defaults: .standard, defaultsDomain: Bundle.main.bundleIdentifier,

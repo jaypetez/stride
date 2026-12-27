@@ -167,6 +167,11 @@ enum YouText {
         text("Stride could not delete your runs, so it deleted nothing. Please try again.")
     }
 
+    static var restartTitle: String { text("Everything is deleted") }
+    static var restartText: String {
+        text("To start again, swipe Stride away in the app switcher and open it once more.")
+    }
+
     // MARK: About and licences
 
     static var privacy: String { text("Privacy") }
