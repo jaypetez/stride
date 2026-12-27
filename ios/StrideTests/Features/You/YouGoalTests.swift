@@ -23,12 +23,12 @@ struct YouGoalTests {
         _ = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(harness.holder.current))
     }
 
-    /// The state without the two facts a stop takes away: everything else is the same, so You never tells.
-    private static func withoutTimeAndWeek(_ state: YouState) -> YouState {
+    /// The state with only the race and its date: everything else stays, and nothing tells why.
+    private static func onlyTheDate(_ state: YouState) -> YouState {
         var state = state
         state.goal = state.goal.map {
             GoalRace(
-                raceDate: $0.raceDate, daysToGo: $0.daysToGo, name: $0.name, distance: $0.distance,
+                raceDate: $0.raceDate, daysToGo: nil, name: $0.name, distance: $0.distance,
                 customDistanceText: $0.customDistanceText, fromPlan: $0.fromPlan)
         }
         return state
@@ -47,11 +47,11 @@ struct YouGoalTests {
         let locale = Locale(identifier: "en_GB")
         #expect(YouText.raceTitle(race) == "10K")
         #expect(YouText.raceDetail(race, locale: locale).contains("7 Mar 2027"))
-        #expect(YouText.daysToGo(race.daysToGo) == "days to go" && YouText.daysToGo(1) == "day to go")
+        #expect(YouText.daysToGo(87) == "days to go" && YouText.daysToGo(1) == "day to go")
     }
 
     @Test(
-        "While training is stopped only the days are left: the next day, after a restart, a new plan and an undo",
+        "While training is stopped only the race and its date are left, also after a restart, a new plan or an undo",
         arguments: [CheckInSymptom.cardiac, nil])
     func stopped(symptom: CheckInSymptom?) throws {
         let harness = try YouHarness()
@@ -67,39 +67,42 @@ struct YouGoalTests {
         }
 
         let stopped = Self.services(harness).state()
-        #expect(stopped.goal?.daysToGo == 87)
+        #expect(stopped.goal?.raceDate == "2027-03-07" && stopped.goal?.daysToGo == nil)
         #expect(stopped.goal?.goalTimeText == nil && stopped.goal?.weekNumber == nil && stopped.goal?.weekCount == nil)
-        #expect(stopped == Self.withoutTimeAndWeek(before), "nothing else on You changes")
+        #expect(stopped == Self.onlyTheDate(before), "nothing else on You changes")
 
         // The next day, a month later, and with a new plan.
-        #expect(Self.services(harness, day: 1).state().goal?.daysToGo == 86)
-        #expect(Self.services(harness, day: 1).state().goal?.goalTimeText == nil)
-        #expect(Self.services(harness, day: 30).state().goal?.weekNumber == nil)
+        for day in [1, 30] {
+            let goal = try #require(Self.services(harness, day: day).state().goal)
+            #expect(goal.daysToGo == nil && goal.goalTimeText == nil && goal.weekNumber == nil, "day \(day)")
+        }
         let store = harness.holder.current
         let plan = try #require(try store.savedPlan())
         try store.savePlan(id: "another", json: plan.planJson, keepingPrevious: true)
-        #expect(Self.services(harness, day: 1).state().goal?.goalTimeText == nil)
+        #expect(Self.services(harness, day: 1).state().goal?.daysToGo == nil)
         #expect(try store.restorePreviousPlan() != nil)
-        #expect(Self.services(harness, day: 1).state().goal?.goalTimeText == nil)
+        #expect(Self.services(harness, day: 1).state().goal?.daysToGo == nil)
 
         // Neither can be deleted, nor answered away.
         let services = Self.services(harness, day: 1)
         try services.checkIns.delete(.real, clock: services.clock)
-        #expect(Self.services(harness, day: 1).state().goal?.goalTimeText == nil)
+        #expect(Self.services(harness, day: 1).state().goal?.daysToGo == nil)
     }
 
-    @Test("A fever takes the goal time away only while it covers race day")
+    @Test("A fever stops the countdown only while it covers race day")
     func heldRaceDay() throws {
         let harness = try YouHarness()
         defer { harness.remove() }
         try Self.addPlan(harness)
         let services = Self.services(harness)
         try services.checkIns.answer(.systemic, .real, clock: services.clock)
-        #expect(Self.services(harness).state().goal?.goalTimeText == "45:00")
+        let counting = try #require(Self.services(harness).state().goal)
+        #expect(counting.goalTimeText == "45:00" && counting.daysToGo == 87)
         let eve = Self.services(harness, day: 86)
         try eve.checkIns.answer(.systemic, .real, clock: eve.clock)
         let race = try #require(Self.services(harness, day: 86).state().goal)
-        #expect(race.daysToGo == 1 && race.goalTimeText == nil && race.weekNumber == nil)
+        #expect(
+            race.raceDate == "2027-03-07" && race.daysToGo == nil && race.goalTimeText == nil && race.weekNumber == nil)
     }
 
     @Test("Without a plan the runner's own race counts, but never in the demo")

@@ -123,11 +123,11 @@ struct YouSnapshotTests {
         Self.assertPage(YouHub(data: Self.data { $0.attention = .keyExpiring }), "expiring")
     }
 
-    /// The runner's health answer takes the goal time and the plan week away and changes nothing on the picture.
-    @Test("The first page while training is stopped is the same picture")
-    func hubStopped() {
-        let stopped = Self.data { $0.goal = GoalRace(raceDate: "2027-03-14", daysToGo: 94, distance: "half") }
-        Self.assertPage(YouHub(data: stopped), "race", testName: "hub()")
+    /// As Android's `you_race_held`: the race and its date, and no countdown.
+    @Test("The first page while a check-in rules the race out or training is stopped")
+    func hubHeld() {
+        let held = Self.data { $0.goal = GoalRace(raceDate: "2027-03-14", daysToGo: nil, distance: "half") }
+        Self.assertPage(YouHub(data: held), "held", largest: true)
     }
 
     @Test("The first page with a page beside it, full screen on iPad")
@@ -139,6 +139,11 @@ struct YouSnapshotTests {
                 NavigationStack { split.toolbar(.hidden, for: .navigationBar) },
                 size: CGSize(width: 1_000, height: 1_100), look: look, name: "split", testName: "split")
         }
+    }
+
+    @Test("What is left after deleting everything without an open database")
+    func restart() {
+        Self.assertPage(YouRestartScreen(), "restart", largest: true)
     }
 
     // MARK: - Its pages

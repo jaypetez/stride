@@ -131,17 +131,17 @@ struct YouHub: View {
     }
 }
 
-/// The race the runner trains for and the days to it (Android `GoalCard`). It never shows a goal time or a plan week, so
-/// it looks the same whatever the runner said about their health.
+/// The race the runner trains for and the days to it (Android `GoalCard`). While a check-in rules the race out, or has
+/// stopped training, a calm card names the race and its date and counts nothing; it does not say why.
 struct YouGoalHero: View {
     let race: GoalRace
     let locale: Locale
 
     var body: some View {
         StrideHero(
-            tag: YouText.goal, title: YouText.raceTitle(race),
+            tone: race.daysToGo == nil ? .calm : .go, tag: YouText.goal, title: YouText.raceTitle(race),
             supporting: YouText.raceDetail(race, locale: locale),
-            number: HeroNumber(value: String(race.daysToGo), unit: YouText.daysToGo(race.daysToGo), size: .display)
+            number: race.daysToGo.map { HeroNumber(value: String($0), unit: YouText.daysToGo($0), size: .display) }
         ) {
             EmptyView()
         } actions: {

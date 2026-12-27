@@ -3,8 +3,8 @@ import StrideEngine
 import Testing
 
 /// The goal race on You (IOS-134) through the facade. The rules are core:shared's `RaceCountdowns` and `KeptCheckIn`,
-/// tested there; these check that they are put together so that a stop or a hold on race day hides the goal time and
-/// the plan week, and that the days still count.
+/// tested there; these check that they are put together so that a stop or a hold on race day leaves the race and
+/// its date: no days to go, no goal time and no plan week.
 @Suite struct GoalRaceBridgeTests {
     let engine = StrideEngine.shared
     let today = "2026-12-10"
@@ -34,32 +34,31 @@ import Testing
         #expect(race.weekNumber == 5 && race.weekCount == 12)
     }
 
-    /// Only the days are left, and nothing says why.
-    private func expectOnlyDays(_ race: GoalRace, _ days: Int) {
+    /// Only the race and its date are left, and nothing says why.
+    private func expectOnlyTheDate(_ race: GoalRace) {
         #expect(
-            race
-                == GoalRace(
-                    raceDate: raceDay, daysToGo: days, name: race.name, distance: "half", fromPlan: true))
+            race == GoalRace(raceDate: raceDay, daysToGo: nil, name: race.name, distance: "half", fromPlan: true))
     }
 
-    @Test func aStopHidesTheTimeAndTheWeekUntilCleared() throws {
+    @Test func aStopLeavesOnlyTheDateUntilCleared() throws {
         let cardiac = try engine.checkInAnswered(nil, symptom: .cardiac, today: today)
-        expectOnlyDays(try race(cardiac), 52)
+        expectOnlyTheDate(try race(cardiac))
         // The next day and weeks later, whatever milder answer came after it.
-        expectOnlyDays(try race(cardiac, on: "2026-12-11"), 51)
+        expectOnlyTheDate(try race(cardiac, on: "2026-12-11"))
         let later = try engine.checkInAnswered(cardiac, symptom: .none, today: "2027-01-10")
-        expectOnlyDays(try race(later, on: "2027-01-10"), 21)
+        expectOnlyTheDate(try race(later, on: "2027-01-10"))
         // An answer nobody can read is a stop too.
-        expectOnlyDays(try race("", on: "2026-12-11"), 51)
-        expectOnlyDays(try race("{\"symptom\":\"?\"}"), 52)
+        expectOnlyTheDate(try race("", on: "2026-12-11"))
+        expectOnlyTheDate(try race("{\"symptom\":\"?\"}"))
     }
 
-    @Test func aHoldHidesThemOnlyWhenItCoversRaceDay() throws {
+    @Test func aHoldDoesSoOnlyWhenItCoversRaceDay() throws {
         let early = try engine.checkInAnswered(nil, symptom: .systemic, today: today)
-        #expect(try race(early).goalTimeText == "1:45:00")
+        let counting = try race(early)
+        #expect(counting.goalTimeText == "1:45:00" && counting.daysToGo == 52)
         let eve = "2027-01-30"
         let late = try engine.checkInAnswered(nil, symptom: .systemic, today: eve)
-        expectOnlyDays(try race(late, on: eve), 1)
+        expectOnlyTheDate(try race(late, on: eve))
     }
 
     @Test func theProfilesRaceCountsWithoutAPlanOrOnceItsRaceIsOver() throws {

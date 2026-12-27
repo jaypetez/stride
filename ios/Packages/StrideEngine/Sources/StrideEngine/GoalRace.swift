@@ -2,13 +2,13 @@ import Foundation
 internal import StrideEngineKt
 
 /// The race You counts down to (IOS-134; core:shared's `RaceCountdowns`, as on Android): the saved plan's until it is
-/// over, then the profile's. While the kept check-in stops training, or a hold covers race day, there is no goal time
-/// and no plan week; it never says why.
+/// over, then the profile's. While the kept check-in stops training, or a hold covers race day, there are no
+/// days to go, no goal time and no plan week; it never says why.
 public struct GoalRace: Sendable, Equatable {
     /// The race day (YYYY-MM-DD).
     public let raceDate: String
-    /// Whole days left; 0 on race day.
-    public let daysToGo: Int
+    /// Whole days left, 0 on race day; nil while the check-in rules the race out.
+    public let daysToGo: Int?
     /// The race's own name, when it has one.
     public let name: String?
     /// "5k", "10k", "half", "marathon" or "custom".
@@ -24,7 +24,7 @@ public struct GoalRace: Sendable, Equatable {
     public let fromPlan: Bool
 
     public init(
-        raceDate: String, daysToGo: Int, name: String? = nil, distance: String, customDistanceText: String? = nil,
+        raceDate: String, daysToGo: Int?, name: String? = nil, distance: String, customDistanceText: String? = nil,
         goalTimeText: String? = nil, weekNumber: Int? = nil, weekCount: Int? = nil, fromPlan: Bool = false
     ) {
         self.raceDate = raceDate
@@ -53,7 +53,7 @@ extension StrideEngine {
         }
         return race.map {
             GoalRace(
-                raceDate: $0.raceDate, daysToGo: Int($0.daysToGo), name: $0.name, distance: $0.distance,
+                raceDate: $0.raceDate, daysToGo: $0.daysToGo.int, name: $0.name, distance: $0.distance,
                 customDistanceText: $0.customDistanceText, goalTimeText: $0.goalTimeText,
                 weekNumber: $0.weekNumber.int, weekCount: $0.weekCount.int, fromPlan: $0.fromPlan)
         }

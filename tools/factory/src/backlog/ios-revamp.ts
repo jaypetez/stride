@@ -617,7 +617,7 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The first page and its sub-pages as grouped lists, with a theme choice (system, light, dark). On iPad they use the split view. Android: \`feature/settings/YouScreen.kt\`, \`YouPages.kt\`.`,
     acceptance: [
       'Every setting of the old screen is still there; the PR lists where each went',
-      'While training is stopped, or a hold covers race day, the goal race shows the days to go and no goal time or plan week (test)',
+      'While training is stopped, or a hold covers race day, the goal race shows its name and date on the calm card: no days to go, no goal time and no plan week, as on Android (test)',
       STOP,
       'The theme choice applies at once and after a restart, also to sheets and the launch (test)',
       'Export, "Delete all data" and coach consent behave as before (the existing tests pass)',

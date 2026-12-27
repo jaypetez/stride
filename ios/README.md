@@ -205,8 +205,8 @@ relaunch.
   picture before the app runs, so that one always follows the phone.
 - **The goal race** is core:shared's `RaceCountdowns` through
   `GoalRaceBridge.kt` and `GoalRace.swift`. While the runner's last health
-  answer stops training, or holds race day, it has no goal time and no plan
-  week. You shows only the days to go, so it never looks different.
+  answer stops training, or holds race day, You shows the race and its date on
+  the calm card: no days to go, no goal time and no plan week.
 - **Export** is the engine's document (core:shared `DataExport`, the
   `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
   It never reads a secret.
@@ -215,7 +215,8 @@ relaunch.
   opened at launch). If one cannot be deleted it says so and leaves everything
   else alone. Then it cancels background sync and removes the kept health
   answer, every Keychain item and every preference, which puts the app back on
-  onboarding.
+  onboarding. Without an open database it asks the runner to close and open
+  Stride instead (`YouRestartScreen`): the next launch makes a new database.
 - **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
   `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
   the error words are onboarding's `ProfileError.message`.
