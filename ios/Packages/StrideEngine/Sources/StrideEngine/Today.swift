@@ -404,7 +404,7 @@ extension StrideEngine {
 // MARK: - Mapping
 
 extension ActivityStreams {
-    var kotlin: StrideEngineKt.ActivityStreams {
+    var kotlin: StrideEngineKt.ModelActivityStreams {
         let of = KotlinDoubleArray.of
         return Bridge.kotlin.activityStreams(
             activityId: activityId, timeSec: of(timeSec), heartRate: heartRate.map(of), speedMps: speedMps.map(of),

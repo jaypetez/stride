@@ -137,7 +137,7 @@ public struct PlanSeed: Sendable, Equatable {
     public let longestRunMinText: String
 }
 
-/// What ``StrideEngine/buildFormPlan(_:context:)`` made of a request.
+/// What ``StrideEngine/buildFormPlan(_:context:kept:replacing:)`` made of a request.
 public enum FormPlanBuild: Sendable {
     /// Passed the guardrails, possibly after the `repairs`. `adaptState` is the state to store with the plan (the
     /// guardrail context it passed), which the adaptation loop reads (IOS-047).
