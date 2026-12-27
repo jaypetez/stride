@@ -48,8 +48,8 @@ import {
 } from '../src/plan-replan-view';
 import { loadPlanView } from '../src/plan-view-data';
 import { addDays, eachDay } from '../src/science/dates';
-import { demoCurrentVdot } from '../src/time-trials';
 import { LocalStore } from '../src/store/index';
+import { demoCurrentVdot } from '../src/time-trials';
 
 const DAY = '2026-07-09';
 const at = (day: string) => `${day}T08:00:00Z`;
@@ -135,7 +135,10 @@ describe('what is kept', () => {
     ['empty', ''],
     ['null', 'null'],
     ['another shape', '{"symptom":"systemic","answeredOn":"2026-07-09"}'],
-    ['a date that is none', '{"symptom":"systemic","answeredOn":"2026-02-30","since":"2026-02-30"}'],
+    [
+      'a date that is none',
+      '{"symptom":"systemic","answeredOn":"2026-02-30","since":"2026-02-30"}',
+    ],
     ['more than an answer', `{"symptom":"systemic","answeredOn":"${DAY}","since":"${DAY}","x":1}`],
   ])('a file that is %s stops training, and only an answer ends that', async (_, raw) => {
     const err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
@@ -249,7 +252,8 @@ describe('on the days after the note', () => {
         }
       }
       expect(today?.illness).toBe('none');
-      expect(JSON.stringify([today, view, progress])).not.toMatch(NAMES);
+      const said = JSON.stringify([today, view, progress]).replaceAll('"illness":"none"', '');
+      expect(said).not.toMatch(NAMES);
       expect(planToIcs(view?.plan as TrainingPlan, { now: at(day) })).not.toMatch(NAMES);
     }
     // Shown only: the saved plan is as it was, and comes back when the hold is over.
@@ -375,25 +379,28 @@ describe('the longer long runs', () => {
   it.each([
     ['a fever', FEVER, 3],
     ['a head cold', COLD, 0],
-  ])('%s takes them out of the saved plan, and none may come for 14 days', async (_, note, held) => {
-    expect(longer(marathon).length).toBeGreaterThan(0);
-    await store.savePlan(marathon);
-    const until = addDays(addDays(START, held), EXTRA_LONG_RUN_WAIT_DAYS);
-    await rememberNote(store, note, at(START));
-    const saved = (await store.loadPlan()) as TrainingPlan;
-    expect(longer(saved)).toEqual([]);
-    expect(saved.longRunsNotUntil).toBe(until);
-    expect(saved.revision).toBe(marathon.revision);
-    // For every day: no more than was planned.
-    for (const d of daysOf(saved)) {
-      const was = daysOf(marathon).find((x) => x.date === d.date)?.sessions ?? [];
-      expect(metres(d.sessions)).toBeLessThanOrEqual(metres(was) + 1);
-    }
-    // Deleting the answer brings nothing back: the plan keeps the day, and not why.
-    expect(await deleteCheckIn(store, at(START))).toBe('removed');
-    expect(((await store.loadPlan()) as TrainingPlan).longRunsNotUntil).toBe(until);
-    expect(await loadLongRunsWait(store, at(START))).toBe(until);
-  });
+  ])(
+    '%s takes them out of the saved plan, and none may come for 14 days',
+    async (_, note, held) => {
+      expect(longer(marathon).length).toBeGreaterThan(0);
+      await store.savePlan(marathon);
+      const until = addDays(addDays(START, held), EXTRA_LONG_RUN_WAIT_DAYS);
+      await rememberNote(store, note, at(START));
+      const saved = (await store.loadPlan()) as TrainingPlan;
+      expect(longer(saved)).toEqual([]);
+      expect(saved.longRunsNotUntil).toBe(until);
+      expect(saved.revision).toBe(marathon.revision);
+      // For every day: no more than was planned.
+      for (const d of daysOf(saved)) {
+        const was = daysOf(marathon).find((x) => x.date === d.date)?.sessions ?? [];
+        expect(metres(d.sessions)).toBeLessThanOrEqual(metres(was) + 1);
+      }
+      // Deleting the answer brings nothing back: the plan keeps the day, and not why.
+      expect(await deleteCheckIn(store, at(START))).toBe('removed');
+      expect(((await store.loadPlan()) as TrainingPlan).longRunsNotUntil).toBe(until);
+      expect(await loadLongRunsWait(store, at(START))).toBe(until);
+    },
+  );
 
   it('a new plan waits as long when no plan is saved, and longer when the old one is broken', async () => {
     await rememberNote(store, FEVER, at(START));

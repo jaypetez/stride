@@ -9,13 +9,8 @@
  * a tool output, a log line or a prompt. This file only reads; `check-in.ts` writes.
  */
 import type { PlanProgress, StoredCheckIn, TrainingPlan } from '@stride/schemas';
+import { type CheckInHold, checkInHold, PAUSED_FOR_NOW, planInHold } from './coach/check-in-hold';
 import type { CoachDeps } from './coach/coach';
-import {
-  type CheckInHold,
-  checkInHold,
-  PAUSED_FOR_NOW,
-  planInHold,
-} from './coach/check-in-hold';
 import { type HeldDays, illnessHeld } from './coach/disruptions';
 import { detectRedFlags, shouldHalt } from './coach/safety';
 import { loadLivePlanProgress } from './plan-progress-view';

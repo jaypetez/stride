@@ -21,7 +21,7 @@ afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true })));
 });
 
-const NAMES = /fever|\bill\b|illness"?:"?(?!none)|sick|\bcold\b|cardiac|systemic|above_neck|chest/i;
+const NAMES = /fever|\bill\b|illness|sick|\bcold\b|cardiac|systemic|above_neck|chest/i;
 const send = (method: string, body: unknown = {}, headers = {}) => ({
   method,
   headers: { 'content-type': 'application/json', ...headers },
@@ -41,7 +41,8 @@ async function setup() {
     const config = loadConfig({ STRIDE_NOW: `${day}T08:00:00Z` });
     const app = buildApp({ config, store, llm: null });
     const get = async (url: string, headers = {}) => app.request(url, { headers });
-    const json = async (url: string, headers = {}) => (await (await get(url, headers)).json()) as any;
+    const json = async (url: string, headers = {}) =>
+      (await (await get(url, headers)).json()) as any;
     return { app, get, json };
   };
   const kept = async () => (await readdir(dir)).includes('check-in.json');
@@ -63,7 +64,8 @@ describe('an illness told in a note', () => {
     expect(next.planToday.today.every((s: any) => s.type === 'rest')).toBe(true);
     const plan = await json('/plan');
     const progress = await json('/plan/progress');
-    expect(JSON.stringify([next, plan, progress])).not.toMatch(NAMES);
+    const said = JSON.stringify([next, plan, progress]).replaceAll('"illness":"none"', '');
+    expect(said).not.toMatch(NAMES);
     expect(await (await get('/plan.ics')).text()).not.toMatch(NAMES);
     expect((await on('2026-07-13').json('/next')).workout.rationale).not.toMatch(/for now/);
   });

@@ -17,9 +17,9 @@ import {
 import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints';
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
-import { classifyIllness } from './coach/safety';
 import { planHistoryRuns } from './coach/plan-inputs';
 import { planDayDate } from './coach/replan';
+import { classifyIllness } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoHistory, demoWellness } from './fixtures';
 import { type KeptCheckIn, loadKeptCheckIn, pausedReasons, planAsHeld } from './kept-check-in';

@@ -706,6 +706,74 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'POST /check-in': {
+    success: {
+      'keeps the kind and the day, and answers with what is left of training': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/check-in', json({ answer: 'above_neck' }));
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ saved: true, training: 'easy' });
+        expect(await store.loadCheckIn()).toMatchObject({ symptom: 'above_neck' });
+      },
+    },
+    failure: {
+      'an unknown answer is a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/check-in', json({ answer: 'tired' })),
+          400,
+          /answer/,
+        );
+      },
+    },
+  },
+
+  'DELETE /check-in': {
+    success: {
+      'nothing saved: nothing deleted': async () => {
+        const app = await emptyApp();
+        const res = await app.request('/check-in', { ...json({}), method: 'DELETE' });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ deleted: false });
+      },
+    },
+    failure: {
+      'a stop is a 409 envelope': async () => {
+        const app = await emptyApp();
+        await app.request('/check-in', json({ answer: 'cardiac' }));
+        await expectEnvelope(
+          await app.request('/check-in', { ...json({}), method: 'DELETE' }),
+          409,
+          /clinician has cleared you/,
+        );
+      },
+    },
+  },
+
+  'POST /check-in/cleared': {
+    success: {
+      'ends a stop with the words of the apps': async () => {
+        const app = await emptyApp();
+        await app.request('/check-in', json({ answer: 'cardiac' }));
+        const res = await app.request(
+          '/check-in/cleared',
+          json({ confirm: 'Yes, I am cleared to train' }),
+        );
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ cleared: true });
+      },
+    },
+    failure: {
+      'other words are a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/check-in/cleared', json({ confirm: 'ok' })),
+          400,
+          /Has a clinician cleared you/,
+        );
+      },
+    },
+  },
+
   'POST /plan/replan': {
     success: {
       'demo: the demo plan re-planned in memory, nothing written': async () => {

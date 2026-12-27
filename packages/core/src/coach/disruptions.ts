@@ -2908,7 +2908,10 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   const planned = todaySessions(input.plan, asOf);
   const gap = detectRunningGap(input.progress, input.dailyLoads, input.runningLoads, asOf);
   // PLAN-032: the checkpoint sets the re-plan VDOT and may call for a deload.
-  const flags = [...(input.flags ?? []), ...illnessFlags(input.kind ?? classifyIllness(input.note), asOf)];
+  const flags = [
+    ...(input.flags ?? []),
+    ...illnessFlags(input.kind ?? classifyIllness(input.note), asOf),
+  ];
   const cp = input.resolved
     ? evaluateCheckpoint(input.plan, input.progress, input.resolved, asOf, { flags })
     : null;

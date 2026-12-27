@@ -132,7 +132,8 @@ function evaluateStateCheckpoint(state: ReplanState, nowIso: string): Checkpoint
   });
   const waits =
     Boolean(state.kept?.hold) ||
-    painHoldAhead(state.plan, day) || raiseWaitsForReturn(state.progress, daysRun(state), day);
+    painHoldAhead(state.plan, day) ||
+    raiseWaitsForReturn(state.progress, daysRun(state), day);
   return evaluated.action === 'raise' && waits
     ? { action: 'none', from: evaluated.from, reason: 'The VDOT raise waits for now.' }
     : evaluated;
@@ -159,6 +160,10 @@ const heldBy = (kept: KeptCheckIn | undefined) => ({
   ...(kept?.held.length ? { held: kept.held } : {}),
   ...(kept?.easedUntil ? { easedUntil: kept.easedUntil } : {}),
 });
+
+/** The last day `kept` holds or held, and at least `day`. */
+const easedUntilOr = (day: string, kept: KeptCheckIn): string =>
+  [day, kept.easedUntil ?? day].sort()[1] as string;
 
 /** Run `replan` over a state; the CTL seed is the fitness the day before the rebuilt week. */
 function runReplan(
@@ -300,9 +305,7 @@ export async function replanStoredPlan(
   // A reason mostly tells of an illness that is over ("back from the flu"), so it holds no day. But a
   // longer long run waits after it.
   if (state.kept && classifyIllness(reason) !== 'none') {
-    const today = toDateKey(nowIso);
-    const until = state.kept.easedUntil ?? today;
-    state.kept = { ...state.kept, easedUntil: until > today ? until : today };
+    state.kept = { ...state.kept, easedUntil: easedUntilOr(toDateKey(nowIso), state.kept) };
   }
   const paused = pausedStop(state.kept);
   if (paused) return paused;
@@ -325,14 +328,14 @@ async function loadReplanState(
   if (!plan) return null;
   const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness, kept] =
     await Promise.all([
-    store.loadActivities(),
-    store.loadProfile(),
-    store.loadDailyLoads(),
-    store.loadPlanProgress(),
-    loadCurrentVdot(store, nowIso),
-    store.loadWellness(),
-    loadKeptCheckIn(store, nowIso),
-  ]);
+      store.loadActivities(),
+      store.loadProfile(),
+      store.loadDailyLoads(),
+      store.loadPlanProgress(),
+      loadCurrentVdot(store, nowIso),
+      store.loadWellness(),
+      loadKeptCheckIn(store, nowIso),
+    ]);
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
@@ -380,8 +383,8 @@ export async function loadLongRunsWait(
     log.warn('The saved plan cannot be read; no longer long run for 14 days', {
       error: err instanceof Error ? err.name : 'unknown',
     });
-    const { easedUntil = today } = await loadKeptCheckIn(store, nowIso);
-    return addDays(easedUntil > today ? easedUntil : today, EXTRA_LONG_RUN_WAIT_DAYS);
+    const kept = await loadKeptCheckIn(store, nowIso);
+    return addDays(easedUntilOr(today, kept), EXTRA_LONG_RUN_WAIT_DAYS);
   }
 }
 
