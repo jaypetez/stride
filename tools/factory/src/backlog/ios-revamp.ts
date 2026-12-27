@@ -32,7 +32,7 @@ const COPY =
 const HEALTH =
   'Health answers stay on the phone (ADR 0011): pain and illness answers, their dates, a strength session that hurt and the reason a day is held are never in the data export, a backup, a widget, a Siri answer, a notification, a shared picture or file, a calendar event, a watch workout, a request to Anthropic or any other service, or a log. Such a place may say "rest" or "easy", never why (test for each one this item touches)';
 const STOP =
-  'A stop is never shorter than the shared rule: after a warning sign there is no training advice until the runner answers again, after a cardiac sign until they confirm that a clinician has cleared them, and an answer that cannot be read counts as a stop. The next day, a restart, a new plan or an undo changes nothing (test)';
+  'A stop is never shorter than the shared rule: after a warning sign there is no training advice until the runner answers again or deletes that answer, after a cardiac sign until they confirm that a clinician has cleared them, and an answer that cannot be read is a stop until they answer again. A cardiac answer and an unreadable one cannot be deleted. The next day, a restart, a new plan or an undo changes nothing (test)';
 /** Energy, soreness and stress (`self_report`): ADR 0011 does not name them, so this is what Android does. */
 const SELF_REPORT =
   'Energy, soreness and stress answers are treated as on Android: they are in the data export the runner makes, and never in a request to Anthropic or in a log (test)';
@@ -385,7 +385,7 @@ export const REVAMP_ISSUES: Issue[] = [
       SELF_REPORT,
       'How a run felt and its note are in the export as on Android, and the note is never in a request to Anthropic (test)',
       'Both reports can be changed and removed, and go with "Delete all data" (test)',
-      'On a held day the page says so first, whatever the signals say, and a self report never lifts the hold (test)',
+      'On a held day the page says so first, whatever the signals say, and a self report never lifts the hold; while training is stopped it opens with the stop and offers no session (test)',
       'The page says what the signals can and cannot tell, and makes no medical claim',
     ],
     testPlan: ['`ReadinessUITests` (new)'],
@@ -402,7 +402,7 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The page frame with the three views, the countdown, and This week on \`PlanModels.week\`: day rows that open the session page, week by week with buttons as well as a swipe. Calendar export, re-plan, undo and delete go into one menu, and a deleted plan can be brought back. Season and Paces keep today's cards until IOS-125 and IOS-127. iPad keeps its split view. Android: \`feature/plan/PlanScreen.kt\`, \`PlanWeekPage.kt\`.`,
     acceptance: [
       'Opens on the week holding today; before the start and after the race on the nearest week (test)',
-      'Held days are shown as the check-in leaves them, and while training is stopped the week shows the stop and no sessions (test)',
+      'Held days are shown as the check-in leaves them, and while training is stopped the stop replaces all three views (This week, Season and Paces), as `PausedPage` does on Android: no session, date, pace or target, and no calendar export or re-plan (test)',
       STOP,
       HEALTH,
       'Weeks change without a swipe too, also with VoiceOver and the keyboard',
@@ -426,6 +426,7 @@ export const REVAMP_ISSUES: Issue[] = [
       'Tapping a week opens it in This week',
       'The list names each change and its reason in plain words, or says that nothing had to change (snapshots)',
       'The weeks shown are the plan as the check-in leaves it (test)',
+      'While training is stopped the view shows the stop, and no weeks, limits or checkpoints (test)',
       STOP,
       'The safety list comes from the same shared function as on Android and has a golden or bridge test',
     ],
@@ -466,6 +467,8 @@ export const REVAMP_ISSUES: Issue[] = [
       replay('heat', 'predictions-time-trials'),
       'Heat only ever slows a pace, and the page says when it is too hot to train by pace (test)',
       'A time trial changes the fitness number the same way as on Android, and removing it changes it back (test)',
+      'While training is stopped the view shows the stop and no paces, heat adjustment or time trial entry (test)',
+      STOP,
       'Impossible times and distances are refused with a reason (test)',
     ],
     testPlan: ['`ios/StrideUITests/PlanPacesUITests.swift` (new)'],
@@ -483,6 +486,7 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Building, the goal-time judgement and every refusal behave as before (the existing tests pass)',
       'Replacing a plan asks first and can be undone (test)',
+      'While training is stopped the builder does not open and the stop is shown: no preview, pace or goal-time judgement (test)',
       STOP,
       'The form can be filled in with VoiceOver and with a keyboard on iPad',
     ],
@@ -506,8 +510,14 @@ export const REVAMP_ISSUES: Issue[] = [
       'Without a plan the screen says so instead of showing zero',
     ],
     testPlan: ['`ios/StrideTests/Features/Fitness` unit tests'],
-    files: ['ios/Stride/Features/Fitness/**', 'ios/Stride/Store/**', 'ios/Stride/Sync/**'],
-    dependsOn: ['IOS-115', 'IOS-121', 'IOS-133'],
+    files: [
+      'ios/Stride/Features/Fitness/**',
+      'ios/Stride/Features/Today/TodayCheckIn.swift',
+      'ios/Stride/Features/You/YouData.swift',
+      'ios/Stride/Store/**',
+      'ios/Stride/Sync/**',
+    ],
+    dependsOn: ['IOS-115', 'IOS-123', 'IOS-133', 'IOS-134'],
   }),
   daily({
     key: 'IOS-130',
@@ -522,6 +532,7 @@ export const REVAMP_ISSUES: Issue[] = [
       'Runs without a route, heart rate, laps or a planned session each have a snapshot',
       'The coach of IOS-051, opened from the page, is not sent the note about how the run felt (test)',
       'Linking a run to a session, or removing the link, works the same as on Android (test)',
+      'While training is stopped the run and its result stay as a record, and the page names no next session, target or fuel amount to aim for (test)',
       'Garmin attribution stays, and "View on Strava" shows on Strava runs once INTEG-016 has landed',
       'A two-hour run with full data opens and scrubs without blocking the main thread: the points are prepared off it (test)',
     ],
@@ -559,6 +570,8 @@ export const REVAMP_ISSUES: Issue[] = [
       replay('metric-trends'),
       'A trend is shown or left out for the same metrics and days as on Android (test)',
       'Scrubbing the hero changes all three numbers to that day',
+      'While training is stopped the tiles and pages for training paces and race times show the stop in place of a pace or a predicted time, and what was measured stays (test)',
+      STOP,
       'Every tile still opens its page, and each page keeps its explanation and Methods link',
     ],
     testPlan: ['`pnpm check:android`', '`ios/StrideUITests/FitnessUITests.swift`'],
@@ -604,6 +617,8 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The first page and its sub-pages as grouped lists, with a theme choice (system, light, dark). On iPad they use the split view. Android: \`feature/settings/YouScreen.kt\`, \`YouPages.kt\`.`,
     acceptance: [
       'Every setting of the old screen is still there; the PR lists where each went',
+      'While training is stopped, or a hold covers race day, the goal race shows the days to go and no goal time or plan week (test)',
+      STOP,
       'The theme choice applies at once and after a restart, also to sheets and the launch (test)',
       'Export, "Delete all data" and coach consent behave as before (the existing tests pass)',
       HEALTH,
@@ -718,12 +733,17 @@ export const REVAMP_ISSUES: Issue[] = [
       'The range is as easy to see as the middle estimate, and is read out by VoiceOver',
       'No race, too little data, race over and a held race each have a snapshot',
       'When a hold reaches race day the page shows no goal, prediction or target (test)',
+      'While training is stopped the page shows only the stop: no predicted time, range, goal or way in to pacing and fuel (test)',
       STOP,
       'A goal far outside the range says so plainly (test)',
     ],
     testPlan: ['`RaceUITests` (new)'],
-    files: ['ios/Stride/Features/Race/**'],
-    dependsOn: ['IOS-111', 'IOS-112', 'IOS-113', 'IOS-140'],
+    files: [
+      'ios/Stride/Features/Race/**',
+      'ios/Stride/Features/Plan/PlanContentView.swift',
+      'ios/Stride/Features/You/YouScreen.swift',
+    ],
+    dependsOn: ['IOS-111', 'IOS-112', 'IOS-113', 'IOS-124', 'IOS-134', 'IOS-140'],
   }),
   extra({
     key: 'IOS-142',
@@ -775,6 +795,7 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The after-race state of the race page, Today and Plan on \`RecoveryScreens\`: the result against the plan, day-by-day recovery, the check-ins that slow it down, and when a new plan can start. Android: \`feature/race/AfterRace.kt\`.`,
     acceptance: [
       'Pain, illness and low readiness only ever make the return slower, and the day never offers more than Today does (test)',
+      'While training is stopped the race result stays as a record, and the page, Today and Plan show the stop: no run or minutes for any recovery day, and no date for a new plan (test)',
       STOP,
       HEALTH,
       'Deleting the check-in answers says first that the easier days are counted again (test)',
@@ -782,8 +803,14 @@ export const REVAMP_ISSUES: Issue[] = [
       'A race that was not run, or has no matching run yet, has its own state (snapshots)',
     ],
     testPlan: ['`RaceRecoveryUITests` (new)'],
-    files: ['ios/Stride/Features/Race/After/**', 'ios/Stride/Features/Today/**'],
-    dependsOn: ['IOS-123', 'IOS-141'],
+    files: [
+      'ios/Stride/Features/Race/After/**',
+      'ios/Stride/Features/Today/**',
+      'ios/Stride/Features/Plan/PlanScreen.swift',
+      'ios/Stride/Features/Plan/PlanContentView.swift',
+      'ios/Stride/Features/Plan/PlanFormView.swift',
+    ],
+    dependsOn: ['IOS-123', 'IOS-128', 'IOS-129', 'IOS-141'],
   }),
   extra({
     key: 'IOS-145',
@@ -847,6 +874,7 @@ export const REVAMP_ISSUES: Issue[] = [
       'Each step can be followed with VoiceOver and with haptics, without looking',
       '"Something hurts" is one tap away in every step, ends the session, pauses strength as the shared rule says, and can be corrected in the log (test)',
       HEALTH,
+      'While training is stopped no strength session is offered and one cannot be started; the log stays readable (test)',
       STOP,
       'With strength turned off, no screen mentions it (test)',
     ],
@@ -920,13 +948,14 @@ export const REVAMP_ISSUES: Issue[] = [
       'The export holds the chat through the filter of IOS-149: no turn that could name pain or illness, or that was asked during a hold (test)',
       HEALTH,
       SELF_REPORT,
+      'While training is stopped the chat is closed: it shows the stop, takes no question and offers no proposal, session or pace (test)',
       STOP,
       'The demo works offline and never calls the network (test)',
       'New text is announced to VoiceOver in whole sentences, and the keyboard never covers the field',
     ],
     testPlan: ['`ios/StrideUITests/CoachUITests.swift`'],
     files: ['ios/Stride/Features/Coach/**', 'ios/Stride/Features/You/YouData.swift'],
-    dependsOn: ['IOS-126', 'IOS-134', 'IOS-149'],
+    dependsOn: ['IOS-126', 'IOS-129', 'IOS-134', 'IOS-149'],
   }),
   extra({
     key: 'IOS-151',
