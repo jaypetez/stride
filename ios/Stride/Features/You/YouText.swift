@@ -200,7 +200,8 @@ extension YouText {
     @MainActor
     static func themeLabel(_ theme: ThemeChoice) -> String {
         switch theme {
-        case .system: UIDevice.current.userInterfaceIdiom == .pad ? text("As iPad") : text("As phone")
+        case .system:
+            if UIDevice.current.userInterfaceIdiom == .pad { text("As iPad") } else { text("As phone") }
         case .light: text("Light")
         case .dark: text("Dark")
         }

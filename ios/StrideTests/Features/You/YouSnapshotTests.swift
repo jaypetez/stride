@@ -90,6 +90,10 @@ struct YouSnapshotTests {
             testName: testName)
     }
 
+    /// Room for the navigation bar, which keeps its place above a page while hidden. More than it needs: the end of the
+    /// page has to be in the picture.
+    private static let barHeight: CGFloat = 120
+
     /// How high the page is when nothing scrolls: a scroll view's ideal height is its content's.
     private static func height(_ page: some View, width: CGFloat, look: Look) -> CGFloat {
         let whole = page.fixedSize(horizontal: false, vertical: true)
@@ -109,7 +113,7 @@ struct YouSnapshotTests {
         // A navigation stack, so the links are drawn as in the app; its bar is the system's.
         let screen = NavigationStack { page.toolbar(.hidden, for: .navigationBar) }
         for look in [Look.light, .dark] + (largest && !isPad ? [Look.largest] : []) {
-            let size = CGSize(width: width, height: height ?? Self.height(page, width: width, look: look))
+            let size = CGSize(width: width, height: height ?? Self.height(page, width: width, look: look) + barHeight)
             assertPicture(screen, size: size, look: look, name: name, testName: testName)
         }
     }
