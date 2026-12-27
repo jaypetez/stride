@@ -60,6 +60,8 @@ class RecoveryStopTest {
     @Test
     fun aWarningSignWithPain() = assertNoRuns {
         val today = data.clock.today().toString()
-        data.adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, since = today, note = "severe pain"))
+        data.adaptation.checkInPain(
+            PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, since = today, note = "severe pain")
+        )
     }
 }
