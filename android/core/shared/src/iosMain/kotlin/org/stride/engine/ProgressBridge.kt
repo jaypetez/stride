@@ -19,6 +19,7 @@ import org.stride.core.shared.metrics.progressHub
 import org.stride.core.shared.metrics.progressPage
 import org.stride.core.shared.metrics.weeklyLoadSplit as weekSplit
 import org.stride.core.shared.today.KeptCheckIn
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 
 /**
  * The redesigned Progress hub and metric pages for the iOS app (#1244; rules as [EngineBridge]): it only forwards to
@@ -46,6 +47,9 @@ object ProgressBridge {
     @Throws(Throwable::class)
     fun cards(session: FitnessSession, range: String?, stopped: Boolean, imperial: Boolean): String =
         wireJson.encodeToString(FitnessScreenModel.serializer(), session.screen(range, imperial, stopped))
+
+    /** What stands in place of a pace or a race time while training is stopped. */
+    fun paused(): String = PAUSED_FOR_NOW
 
     /** [value] with its sign and [decimals] decimals: "+0.9", "−9.3". */
     @Throws(Throwable::class)

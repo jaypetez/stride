@@ -11,9 +11,9 @@ import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.today.CheckInPhase
 
 /*
- * What the iOS Progress hub and metric pages draw around the engine's tiles and details (#1244): the lines, bands,
- * dashed values and axis Android's feature:fitness draws, worked out here so SwiftUI only lays them out (ADR 0012).
- * The words stay in the app: a band or a dashed value travels as a key.
+ * What the Progress hub and the metric pages draw around the engine's tiles and details (#1244), so the screens only lay
+ * it out (ADR 0012). Both apps take the hold, the bands and the dashed values from here; the words stay in the app, so a
+ * band or a dashed value travels as a key. Only iOS reads [MetricChart.ticks]: Android's LineChart picks its own.
  */
 
 /** What a check-in leaves of today, for the screens that show numbers. */
@@ -94,8 +94,8 @@ data class MetricPage(
 /** The hub of [this] session under [hold]. */
 fun MetricTilesSession.progressHub(hold: ProgressHold): ProgressHub {
     val pages = MetricId.entries.associateWith { heldDetail(it, MetricRange.THREE_MONTHS, hold) }
-    val all = tiles()
-    val shown = if (hold.stopped) all.tiles.map { it.whileStopped() } else all.tiles
+    val all = tiles().under(hold)
+    val shown = all.tiles
     return ProgressHub(
         asOf = all.asOf,
         stopped = hold.stopped,
@@ -118,15 +118,27 @@ fun MetricTilesSession.progressPage(id: MetricId, range: MetricRange, hold: Prog
     val detail = heldDetail(id, range, hold)
     return MetricPage(
         detail = detail,
-        // Without readings the headline already says why.
-        explanation = metricExplanation(detail).takeUnless { hold.resting || it == METRIC_EMPTY_TEXT[detail.headline.emptyReason] },
+        explanation = pageExplanation(detail, hold),
         method = metricMethod(detail),
         chart = metricChart(detail, imperial)
     )
 }
 
 private fun MetricTilesSession.heldDetail(id: MetricId, range: MetricRange, hold: ProgressHold): MetricDetail =
-    detail(id, range).let { if (hold.stopped) it.whileStopped() else it }
+    detail(id, range).under(hold)
+
+/** These tiles under [hold]: no training pace and no race time while training is stopped. */
+fun MetricTiles.under(hold: ProgressHold): MetricTiles = if (hold.stopped) copy(tiles = tiles.map { it.whileStopped() }) else this
+
+/** This page under [hold], as [MetricTiles.under]. */
+fun MetricDetail.under(hold: ProgressHold): MetricDetail = if (hold.stopped) whileStopped() else this
+
+/**
+ * "What it means" for [detail] (already under [hold]). None on a day a check-in rests, for some of them say when to race or
+ * test, and none without readings, for then the headline already says why.
+ */
+fun pageExplanation(detail: MetricDetail, hold: ProgressHold): String? =
+    metricExplanation(detail).takeUnless { hold.resting || it == METRIC_EMPTY_TEXT[detail.headline.emptyReason] }
 
 /** The chart of [detail]; null without a value. */
 fun metricChart(detail: MetricDetail, imperial: Boolean): MetricChart? {

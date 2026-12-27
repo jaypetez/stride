@@ -132,6 +132,16 @@ extension FitnessSession {
 }
 
 extension StrideEngine {
+    /// What stands in place of a pace or a race time while training is stopped.
+    public var trainingPaused: String {
+        ProgressBridge.shared.paused()
+    }
+
+    /// The word for a status key of `id`, e.g. for a lane of form's chart; nil for a key it does not have.
+    public func statusWord(_ id: MetricId, key: String) -> String? {
+        MetricsBridge.shared.statusWord(id: id.rawValue, statusKey: key)
+    }
+
     /// `value` with its sign: "+0.9", "−9.3"; zero has none.
     public func signed(_ value: Double, decimals: Int) -> String {
         (try? Bridge.call { try ProgressBridge.shared.signed(value: value, decimals: Int32(decimals)) }) ?? "–"

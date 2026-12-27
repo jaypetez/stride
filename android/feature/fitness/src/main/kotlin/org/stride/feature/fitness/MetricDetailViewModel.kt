@@ -29,8 +29,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricSeriesPoint
 import org.stride.core.shared.metrics.MetricSpark
 import org.stride.core.shared.metrics.MetricTile
-import org.stride.core.shared.metrics.metricExplanation
-import org.stride.core.shared.metrics.normalRange
+import org.stride.core.shared.metrics.pageExplanation
 import org.stride.core.shared.metrics.trend
 
 @Immutable
@@ -42,7 +41,7 @@ data class MetricDetailUiState(
     val range: MetricRange = DEFAULT_METRIC_RANGE,
     /** The engine's page: headline, the range's series, explanation values, Methods anchor, related ids. */
     val detail: MetricDetail? = null,
-    /** "What it means": the engine's template filled with its numbers; null without one, and while a check-in rests today. */
+    /** "What it means": the engine's template filled with its numbers; null without one or readings, and while a check-in rests today. */
     val explanation: String? = null,
     /** The related metrics' hub tiles. */
     val related: List<MetricTile> = emptyList(),
@@ -52,8 +51,6 @@ data class MetricDetailUiState(
     val fitness: FitnessInsights? = null,
     /** The 7-day trend of the series, for a metric that jumps from day to day; null for the others. */
     val trend: List<MetricSeriesPoint>? = null,
-    /** The runner's normal range, to shade behind the series. */
-    val normal: ClosedFloatingPointRange<Double>? = null,
     /** The related tiles' lines. */
     val sparks: Map<MetricId, MetricSpark> = emptyMap(),
     /** The weeks in a row on plan, on the pages with the calendar; null when there is nothing to say. */
@@ -73,15 +70,13 @@ internal fun metricPageState(
     metric = detail.id,
     range = detail.range,
     detail = detail,
-    // Some of them say when to race or test: not on a day without running.
-    explanation = metricExplanation(detail).takeUnless { metrics.resting },
+    explanation = pageExplanation(detail, metrics.hold),
     // With a plan the streak's page is about the plan, and the calendar card already says it.
     related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,
     units = units,
     fitness = fitness,
     trend = detail.trend(),
-    normal = detail.normalRange(),
     sparks = sparks,
     weeksOnPlan = weeksOnPlan
 )
