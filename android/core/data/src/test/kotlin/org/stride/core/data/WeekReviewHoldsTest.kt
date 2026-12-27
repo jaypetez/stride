@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
@@ -25,10 +26,13 @@ import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.review.WeekReviewModel
+import org.stride.core.shared.today.NO_RACE_ASK_FIRST
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 
 /** #1226: next week in the week review is the plan as the check-ins leave it, as the Plan tab shows it. */
@@ -152,12 +156,92 @@ class WeekReviewHoldsTest : PainAppCase() {
         }
     }
 
+    /** The week that is over with one run missed and the others longer than asked, on the Monday after it; and its long run. */
+    private suspend fun PainApp.longWeek(): Long {
+        val runs = planRuns(plan(), before = DAY.plusDays(8)).drop(1).map {
+            it.copy(distanceM = it.distanceM * LONGER, durationSec = it.durationSec * LONGER, movingTimeSec = it.durationSec * LONGER)
+        }
+        env.db.activityDao().upsert(runs.map { it.toEntity(env.clock.zone()) })
+        at(DAY.plusDays(8))
+        env.progress.refresh()
+        return runs.last().id
+    }
+
+    /** Last week's review, this week's, and the page of last week's long run. */
+    private suspend fun TestScope.texts(app: PainApp, run: Long): List<String> = reviews(app).let { all ->
+        listOf(all.week(DAY.plusDays(7)), all.week(DAY.plusDays(14)), all.observeRunDetail(run).first()?.execution).map { "$it" }
+    }
+
+    private suspend fun TestScope.assertNoAdvice(app: PainApp, answer: suspend () -> Unit) {
+        val run = app.longWeek()
+        val before = texts(app, run)
+        for (said in listOf("The plan carries on from here", "Keep the next easy day easy.")) assertTrue(said in before[0], before[0])
+        assertTrue("just starting" in before[1], before[1])
+        assertTrue("Keep the next easy day easy." in before[2], before[2])
+        answer()
+        val now = texts(app, run)
+        now.forEach { assertNull(ADVICE.find(it)?.value, it) }
+        for (fact in listOf("1 session did not happen.", "Longer than planned.")) assertTrue(fact in now[0], now[0])
+        assertTrue("Longer than planned." in now[2], now[2])
+    }
+
+    @Test
+    fun noAdviceWhileTrainingIsStopped() = test { app ->
+        assertNoAdvice(app) { app.adaptation.checkIn(CheckInSymptom.CARDIAC) }
+    }
+
+    @Test
+    fun noAdviceWhileAFeverRestsToday() = test { app ->
+        assertNoAdvice(app) { app.adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
+    }
+
+    @Test
+    fun noAdviceWhilePainRestsToday() = test { app ->
+        assertNoAdvice(app) { app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = app.env.clock.today().toString())) }
+    }
+
+    /** A Wednesday, with the race on the Saturday of the same week. */
+    private suspend fun TestScope.raceWeek(app: PainApp, answer: suspend (wednesday: String) -> Unit): String {
+        val race = LocalDate.parse("2027-01-23")
+        app.env.plans.create(PlanRequest(RaceDistance.HALF, race))
+        val wednesday = race.minusDays(3)
+        app.at(wednesday)
+        suspend fun row() = reviews(app).week(race.plusDays(1)).keySessions.single { it.date == race.toString() }
+        assertEquals("Still to come", row().stateText)
+        answer(wednesday.toString())
+        assertTrue(app.shown().days.getValue(race.toString()).race, "the race's day is held")
+        return "${row()}"
+    }
+
+    @Test
+    fun aFeverHoldsTheRaceOfThisWeek() = test { app ->
+        val row = raceWeek(app) { app.adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
+        assertTrue(NO_RACE_FOR_NOW in row && "Still to come" !in row, row)
+    }
+
+    @Test
+    fun painHoldsTheRaceOfThisWeek() = test { app ->
+        val row = raceWeek(app) { app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = it)) }
+        assertTrue(NO_RACE_ASK_FIRST in row && "Still to come" !in row, row)
+    }
+
+    @Test
+    fun painSavedInThePlanHoldsTheRaceOfThisWeek() = test { app ->
+        val row = raceWeek(app) {
+            app.adaptation.checkInPain(pain(PainSeverity.SEVERE).copy(since = it))
+            assertIs<PlanSaveResult.Saved>(app.editing.applyKeptPain())
+        }
+        assertTrue(NO_RACE_ASK_FIRST in row && "Still to come" !in row, row)
+    }
+
     /** The page's own words; a plan always says some of them, but not here. */
     private fun assertNoWords(review: WeekReviewModel) {
         assertNull(HEALTH_WORDS.find(review.toString())?.value)
     }
 
     private companion object {
+        const val LONGER = 1.5
+        val ADVICE = Regex("carries on|next easy day|Slower is fine|good answer|just starting|steps up to|of the plan\\b")
         val HEALTH_WORDS = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")
     }
 }
