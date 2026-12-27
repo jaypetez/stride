@@ -1192,19 +1192,37 @@ This changes load for runners with hikes on purpose. The demo season must stay b
       epic: 'RVP-E9',
       title: 'Bring the revamp to iPhone and iPad',
       phase: 'Next',
-      priority: 'low',
-      size: 'L',
-      context: `**Why.** The revamp is Android first. Its engine work and screen models live in shared Kotlin, so iOS should be a layout job once Android has proved them. Parked until then.
+      priority: 'medium',
+      size: 'M',
+      context: `**Why.** The revamp was Android first. Its engine work and most of its screen models live in shared Kotlin, so iOS is mostly bridge entries and layout.
 
-**Build.** Split this into issues when it starts: the Floodlit tokens in Swift, then Today, session, plan week, race, readiness and the run page, in the order Android found most useful. No maths in Swift (ADR 0012).`,
+**Split on 2026-12-27.** The work is in IOS-E12 (shared pieces and daily screens) and IOS-E13 (race, fuel, strength and coach chat), one issue per screen or shared piece, in \`tools/factory/src/backlog/ios-revamp.ts\`. This issue closes last. It is the check that the whole is done.
+
+**Do.** Go through Android and iOS side by side on the committed snapshots, screen by screen. Fix small differences; open an issue for each bigger one. No maths in Swift (ADR 0012).`,
       acceptance: [
-        'The follow-up issues exist, one per screen, and name the shared function each uses',
+        'Every issue of IOS-E12 and IOS-E13 is closed, and each names the shared function its screen uses',
+        'The PR lists every screen with both snapshots, and each difference is an iOS habit, fixed or its own issue',
         'The old token values are removed only when no platform reads them',
         '`pnpm guard:ios` passes and each shared golden has an iOS replay',
       ],
-      testPlan: ['The `iOS` workflow on each PR', '`pnpm factory validate`'],
-      files: ['ios/**', 'tools/factory/src/backlog/**'],
-      dependsOn: ['RVP-021', 'RVP-030', 'RVP-032'],
+      testPlan: ['The `iOS` workflow on the PR', '`pnpm factory validate`'],
+      files: ['ios/**', 'docs/design/revamp/**', 'tools/factory/src/backlog/**'],
+      dependsOn: [
+        'RVP-021',
+        'RVP-030',
+        'RVP-032',
+        'IOS-136',
+        'IOS-142',
+        'IOS-143',
+        'IOS-144',
+        'IOS-145',
+        'IOS-147',
+        'IOS-148',
+        'IOS-150',
+        'IOS-151',
+        'IOS-152',
+        'IOS-153',
+      ],
     }),
     rvp({
       key: 'RVP-081',

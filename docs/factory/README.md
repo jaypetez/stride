@@ -22,7 +22,7 @@ tools/factory/src/backlog/*.ts  ──pnpm factory seed──▶  GitHub issues 
 ## The pieces
 | Piece | Where |
 |---|---|
-| Backlog: 21 workstreams, about 90 epics and about 410 issues | `tools/factory/src/backlog/*.ts` (typed by `src/types.ts`) |
+| Backlog: 21 workstreams, about 95 epics and about 450 issues | `tools/factory/src/backlog/*.ts` (typed by `src/types.ts`) |
 | Projects: which phases or workstreams each one holds | `tools/factory/src/projects.ts` |
 | Validator: unique keys, anchors, dependencies resolve, no cycles, no phase inversions, acceptance criteria and test plan present | `pnpm factory validate`. It also runs in `pnpm test`. |
 | Seeder (idempotent) | `pnpm factory seed [--dry-run] [--skip-projects] [--private] [--close-stale-projects]` |
