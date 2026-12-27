@@ -207,6 +207,52 @@ internal fun keepFewRuns(
     return back.takeIf { it.validation.valid && runs(it.plan) > runs(eased) }
 }
 
+/**
+ * [now], a plan rebuilt close to the race for a healthy runner, with the running of [before] put back on its days until the
+ * race: for a rebuild on other weekdays, where the smaller of the two on each day leaves less than either plan. All of it is
+ * easy, no longer than it was and at the rebuilt paces, so no hard session comes back. A day that is hard in [now] stays as it
+ * is, and so does a weekday the runner cannot run on. [join] eases the first days to the ones already run, and a run too big a
+ * share of its week is cut to what that week holds. Null when no day goes back within the guardrails. The caller checks the
+ * finished plan with [addsFindings]. Mirrors disruptions.ts#keepSavedDays.
+ */
+@Suppress("LongParameterList") // the plan's state, passed explicitly
+internal fun keepSavedDays(
+    now: TrainingPlan,
+    before: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext,
+    join: (TrainingPlan) -> TrainingPlan
+): Finalized? {
+    val today = DateKeys.toDateKey(asOf)
+    val ran = ranEntries(now, progress)
+    val old = daysByDate(before)
+    val off = now.goal.preferences?.unavailableDays.orEmpty()
+    val race = DateKeys.toDateKey(now.goal.date ?: now.endDate ?: today)
+    val ahead = daysByDate(now).filterKeys { it in today..race }.mapValues { it.value.day }
+    // The race, or the last run before it, always has the paces of the rebuild.
+    val pace = ahead.values.flatMap { it.sessions }.lastOrNull { isAdaptableRun(it) || it.type == WorkoutType.RACE } ?: return null
+    fun own(date: String, day: PlanDay): List<WorkoutSuggestion>? {
+        val was = old[date]?.day?.sessions.orEmpty()
+        val hard = day.sessions.any { it.type == WorkoutType.RACE || hasHardWork(it) }
+        val open = !hard && DateKeys.isoWeekday(date) !in off && editable(date, day, today, ran)
+        return was.takeIf { open && it.any(::isAdaptableRun) && it.none { s -> s.type == WorkoutType.RACE } }
+    }
+    val edits = LinkedHashMap<String, Edit>()
+    for ((date, day) in ahead) {
+        own(date, day)?.let { was -> edits[date] = Edit(was.map { easyAtPaceOf(it, pace, 1.0) }, OWN_DAY) }
+    }
+    if (edits.isEmpty()) return null
+    val full = join(applyEdits(now, edits, today, ran))
+    return finalize(full, full, progress, today, ctx, known = now).takeIf { it.validation.valid }
+}
+
+/** True when [next] has a guardrail finding, an error or a warning, that [now] does not have. Mirrors disruptions.ts#addsFindings. */
+internal fun addsFindings(now: TrainingPlan, next: TrainingPlan, ctx: PlanGuardrailContext): Boolean {
+    fun found(p: TrainingPlan) = validatePlan(p, ctx).violations.map { it.severity to findingKey(it) }
+    return !found(now).toSet().containsAll(found(next))
+}
+
 private fun minutes(sessions: List<WorkoutSuggestion>) = sessions.filter(::isAdaptableRun).sumOf(::minutesOf)
 
 /** The number of runs, a race not counted. */

@@ -63,7 +63,7 @@ import {
   sessionWorkVolume,
   singleRunSpikes,
 } from './guardrail-daniels';
-import { plannedIntensityLevel, sessionKey, TYPE_LEVEL } from './matching';
+import { plannedIntensityLevel, planSessions, sessionKey, TYPE_LEVEL } from './matching';
 import type { PlanHistoryRun } from './plan-inputs';
 import {
   carryPaceAnchors,
@@ -1239,6 +1239,41 @@ function relevantGaps(
   );
 }
 
+/** The sports that end a break from running. */
+const RUNNING: ReadonlySet<string> = new Set(['run', 'trail_run', 'treadmill_run']);
+
+/**
+ * True while the return days of a break from running still cover `asOf`, or the break is still going on. A re-plan close to
+ * the race asks this itself, so that no caller has to say so. Read as {@link detectGap} reads a break, from the runs alone,
+ * and a planned run that `progress` says nothing about counts as missed. Up to {@link GAP_CARRY_ON_MAX_DAYS} days off carry
+ * on with the plan. Without runs, or without the progress of `plan`, nobody knows, and that counts as a break.
+ */
+export function onReturnFromBreak(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  runs: readonly PlanHistoryRun[],
+  asOf: string,
+): boolean {
+  const today = toDateKey(asOf);
+  const loads = runs
+    .filter((r) => r.distanceM > 0 && RUNNING.has(r.sportType) && toDateKey(r.date) <= today)
+    .map((r) => ({ date: r.date, durationSec: 1 }));
+  if (!progress || progress.planId !== plan.id || loads.length === 0) return true;
+  const told = new Set(progress.entries.map((e) => e.key));
+  const untold = planSessions(plan)
+    .filter((s) => s.date < today && isRun(s.session) && !told.has(s.key))
+    .map(({ key, date, index }) => ({
+      key,
+      date,
+      index,
+      status: 'missed' as const,
+      source: 'matcher' as const,
+    }));
+  const known = { ...progress, entries: [...progress.entries, ...untold] };
+  // The whole plan: the return from a very long break is longer than the lookback.
+  return relevantGaps(known, loads, today, '').some((g) => g.days > GAP_CARRY_ON_MAX_DAYS);
+}
+
 /** True when two breaks share a day. */
 function overlaps(a: TrainingGap, b: TrainingGap): boolean {
   if (a.firstDay === null || a.lastDay === null || b.firstDay === null || b.lastDay === null)
@@ -1819,6 +1854,61 @@ export function keepFewRuns(
   const runs = (p: TrainingPlan) =>
     p.weeks.reduce((t, w) => t + w.days.reduce((n, d) => n + runCount(d), 0), 0);
   return back.validation.valid && runs(back.plan) > runs(eased) ? back : null;
+}
+
+/**
+ * `now`, a plan rebuilt close to the race for a healthy runner, with the running of `before` put back on its days until
+ * the race: for a rebuild on other weekdays, where the smaller of the two on each day leaves less than either plan.
+ * All of it is easy, no longer than it was and at the rebuilt paces, so no hard session comes back. A day that is hard
+ * in `now` stays as it is, and so does a weekday the runner cannot run on. `join` eases the first days to the ones
+ * already run, and a run too big a share of its week is cut to what that week holds. Null when no day goes back
+ * within the guardrails. The caller checks the finished plan with {@link addsFindings}.
+ */
+export function keepSavedDays(
+  now: TrainingPlan,
+  before: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  join: (p: TrainingPlan) => TrainingPlan,
+): { plan: TrainingPlan; validation: PlanValidation } | null {
+  const today = toDateKey(asOf);
+  const ran = ranEntries(now, progress);
+  const old = daysByDate(before);
+  const off = now.goal.preferences?.unavailableDays ?? [];
+  const race = toDateKey(now.goal.date ?? now.endDate ?? today);
+  const ahead = [...daysByDate(now)].filter(([date]) => date >= today && date <= race);
+  // The race, or the last run before it, always has the paces of the rebuild.
+  const pace = ahead
+    .flatMap(([, { day }]) => day.sessions)
+    .filter((s) => isRun(s) || s.type === 'race')
+    .at(-1);
+  if (!pace) return null;
+  const hard = (s: WorkoutSuggestion) => s.type === 'race' || hasHardWork(s);
+  const edits: Edits = new Map();
+  for (const [date, { day }] of ahead) {
+    const own = old.get(date)?.day.sessions;
+    if (!own?.some(isRun) || own.some((s) => s.type === 'race') || day.sessions.some(hard))
+      continue;
+    if (off.includes(isoWeekday(date)) || !editable(date, day, today, ran)) continue;
+    edits.set(date, { sessions: own.map((s) => easyAtPaceOf(s, pace, 1)), reason: OWN_DAY });
+  }
+  if (edits.size === 0) return null;
+  const full = join(applyEdits(now, edits, today, ran));
+  const back = finalize(full, full, progress, today, ctx, now);
+  return back.validation.valid ? back : null;
+}
+
+/** True when `next` has a guardrail finding, an error or a warning, that `now` does not have. */
+export function addsFindings(
+  now: TrainingPlan,
+  next: TrainingPlan,
+  ctx: PlanGuardrailContext,
+): boolean {
+  const found = (p: TrainingPlan) =>
+    validatePlan(p, ctx).violations.map((v) => `${v.severity} ${findingKey(v)}`);
+  const had = new Set(found(now));
+  return found(next).some((k) => !had.has(k));
 }
 
 /** Why a day keeps its run, now easy, when the rebuilt plan rests on it. */
@@ -2620,6 +2710,9 @@ export const planEditKit = {
   longRunAhead,
   easeHeldDays,
   keepFewRuns,
+  keepSavedDays,
+  addsFindings,
+  onReturnFromBreak,
 };
 /** @internal Per-date session edits, with the reason for each. */
 export type PlanDayEdits = Edits;

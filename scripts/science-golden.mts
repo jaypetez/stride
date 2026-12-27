@@ -10375,7 +10375,12 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
+    {
+      weeks,
+      km = 40,
+      held,
+      missed,
+    }: { weeks?: number; km?: number; held?: HeldDays[]; missed?: number } = {},
   ) =>
     run(
       cases,
@@ -10389,6 +10394,7 @@ function planEditRacesFile(): GoldenFile {
         steps,
         ...(weeks ? { weeks } : {}),
         ...(held ? { held } : {}),
+        ...(missed ? { missed } : {}),
       },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
@@ -10408,7 +10414,7 @@ function planEditRacesFile(): GoldenFile {
             planId: 'p',
           },
         ).result.plan;
-        const lived = disruptionLived(plan, i.km, i.asOf, 0);
+        const lived = disruptionLived(plan, i.km, i.asOf, i.missed ?? 0);
         const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
         for (const q of i.steps) {
           const next = q
@@ -10447,6 +10453,37 @@ function planEditRacesFile(): GoldenFile {
     km: 25,
     held: [{ ...eased, stop: true }],
   });
+  // A healthy runner whose rebuild on other weekdays would leave far less than the saved plan (#1214).
+  replay(
+    'a new long run day in race week keeps the easy running',
+    'half',
+    D(48),
+    [{ kind: 'days', longRunDay: 6 }],
+    { weeks: 8, km: 25 },
+  );
+  replay('re-plan now close to the race keeps the easy running', 'marathon', D(45), [null], {
+    weeks: 8,
+    km: 25,
+  });
+  replay('a new long run day before a marathon keeps the easy running', 'marathon', D(73), [
+    { kind: 'days', longRunDay: 6 },
+  ]);
+  replay(
+    'a new long run day before a marathon with days held gets nothing back',
+    'marathon',
+    D(73),
+    [{ kind: 'days', longRunDay: 6 }],
+    { held: [{ from: D(73), to: D(76), stop: true }] },
+  );
+  for (const missed of [5, 9]) {
+    replay(
+      `a new long run day before a marathon, back today after ${missed} days off, gets nothing back`,
+      'marathon',
+      D(73),
+      [{ kind: 'days', longRunDay: 6 }],
+      { missed },
+    );
+  }
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],

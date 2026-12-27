@@ -362,6 +362,8 @@ interface Attempt {
   join: (p: TrainingPlan) => TrainingPlan;
   /** The jump left in the first days of a plan. */
   jump: (p: TrainingPlan) => GuardrailViolation[];
+  /** What a plan asks too much of after the days as really run: a single-run spike, or the ramp. */
+  overHistory: (p: TrainingPlan) => GuardrailViolation[];
   /** True when `join` made the rebuilt plan lighter. */
   eased: boolean;
   /** 1-based number of the first rebuilt week. */
@@ -779,6 +781,38 @@ function checked(
     );
     if (back && chosen.jump(back.plan).length === 0) kept = back;
   }
+  const passes = (kept?.validation.valid ?? true) && jump.length === 0;
+  const now = kept?.plan ?? joined?.plan ?? chosen.plan;
+  const ctx = kit.guardCtx(limits, asOf);
+  // The last steps can rest a day, and so change what the week's findings are.
+  const finish = (p: TrainingPlan) => {
+    const free = restNewDaysOff(p, before, progress, asOf, chosen.fromWeek, ctx);
+    return restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf);
+  };
+  if (
+    puts === 'all' &&
+    passes &&
+    !asksForLess(before.goal, now.goal) &&
+    !kit.onReturnFromBreak(before, progress, opts.runs, asOf)
+  ) {
+    const off = now.goal.preferences?.unavailableDays ?? [];
+    const running = (p: TrainingPlan) => metresAhead(p, asOf, off);
+    const back =
+      running(now) < LIGHT_REPLAN_SHARE * running(before)
+        ? kit.keepSavedDays(now, before, progress, asOf, ctx, chosen.join)
+        : null;
+    if (
+      back !== null &&
+      running(back.plan) > running(now) &&
+      chosen.jump(back.plan).length === 0 &&
+      chosen.overHistory(back.plan).length === 0 &&
+      !kit.asksMore(before, back.plan, asOf) &&
+      !mixesPaces(before, chosen.plan, back.plan) &&
+      !kit.addsFindings(finish(now), finish(back.plan), ctx)
+    ) {
+      kept = back;
+    }
+  }
   if (kept && (!kept.validation.valid || jump.length > 0)) {
     const errors = [...kept.validation.violations.filter((v) => v.severity === 'error'), ...jump];
     throw new ReplanError(
@@ -789,11 +823,8 @@ function checked(
   }
   const stayed = limit.most === 'planned' && kept ? stayedDays(before, chosen.plan, kept.plan) : [];
   const regenerated = new Set([...chosen.regenerated].filter((d) => !stayed.includes(d)));
-  const ctx = kit.guardCtx(limits, asOf);
-  const open = kept?.plan ?? chosen.plan;
-  const free = restNewDaysOff(open, before, progress, asOf, chosen.fromWeek, ctx);
   return {
-    plan: restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf),
+    plan: finish(kept?.plan ?? chosen.plan),
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
@@ -857,6 +888,33 @@ function restNewDaysOff(
   );
   if (next === plan) return plan;
   return acceptedFindings(next, progress, asOf, ctx, undefined, before) ? next : plan;
+}
+
+/**
+ * Engineering default: a healthy runner's plan rebuilt close to the race with less than this share of the
+ * running it had on the days the runner can still run, gets that back as easy running (#1214).
+ */
+export const LIGHT_REPLAN_SHARE = 0.75;
+
+/** The running of `plan` from `asOf` on (m), the race and the weekdays in `off` not counted. */
+function metresAhead(plan: TrainingPlan, asOf: string, off: readonly number[]): number {
+  return [...sessionsByDate(plan)]
+    .filter(([date]) => date >= asOf && !off.includes(isoWeekday(date)))
+    .flatMap(([, ss]) => ss.filter(kit.isRun))
+    .reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+}
+
+/** True when `next` asks for less running than `goal`: an earlier or shorter race, a slower time or fewer running days. */
+function asksForLess(goal: RaceGoal, next: RaceGoal): boolean {
+  const days = (g: RaceGoal) => PlanPreferences.parse(g.preferences ?? {}).runDaysPerWeek;
+  const date = (g: RaceGoal) => (g.date ? toDateKey(g.date) : '');
+  const time = (g: RaceGoal) => g.goalTimeSec ?? 0;
+  return (
+    days(next) < days(goal) ||
+    date(next) < date(goal) ||
+    resolveRaceDistanceM(next) < resolveRaceDistanceM(goal) ||
+    time(next) > time(goal)
+  );
 }
 
 /**
@@ -1507,17 +1565,18 @@ function attemptReplan(
   };
   const actionable = (vs: readonly GuardrailViolation[], offset: number) =>
     vs.filter((v) => v.severity === 'error' && !onHistory(v, offset));
+  const overHistory = (p: TrainingPlan) =>
+    actionable(realHistoryErrors(validatePlan(slice(p, c, 'real'), viewCtx), seeded), c);
   const check = () => {
     const whole = validatePlan(joined, joinedCtx).violations;
     const tail = validateDanielsPlan(slice(joined, from, 'season'), tailCtx).violations;
-    const real = realHistoryErrors(validatePlan(slice(joined, c, 'real'), viewCtx), seeded);
     return {
       whole,
       tail,
       errors: {
         whole: actionable(whole, 0),
         tail: actionable(tail, from),
-        real: actionable(real, c),
+        real: overHistory(joined),
       },
     };
   };
@@ -1612,6 +1671,7 @@ function attemptReplan(
     inputs,
     join,
     jump,
+    overHistory,
     eased,
     emptied: hadRuns && !runsAhead(joined),
     fromWeek: from + 1,

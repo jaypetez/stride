@@ -123,7 +123,7 @@ class PlanEditGoldenTest {
                 planId = "p"
             )
         ).result.plan
-        val lived = disruptionLived(plan, km, asOf, 0)
+        val lived = disruptionLived(plan, km, asOf, c.arg<Int?>("missed") ?: 0)
         val edits = PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot, held = c.arg<List<HeldDays>?>("held").orEmpty())
         for (q in c.arg<List<PlanEditRequest?>>("steps")) {
             plan = if (q == null) {

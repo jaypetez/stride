@@ -1111,6 +1111,7 @@ that its value matches the code.
 | `CONVERTED_TOLERANCE` | 5% | quantities.ts | How far Claude's text may round a number it gives in another unit ("3 hours" for 176 minutes) |
 | `LOOSE_WORD_BELOW` | 11 | quantities.ts | A smaller number word without a unit is ordinary language ("one of", "two things"), so Claude's text may use it |
 | `REPLAN_FIT_SHARE` | 0.75 | replan.ts | Cutting a rebuilt plan to its limits leaves every week at least this share of its running; a rebuild that needs more is not used |
+| `LIGHT_REPLAN_SHARE` | 0.75 | replan.ts | A plan a healthy runner changes close to the race with less than this share of the running it had gets the saved days back as easy running, unless the change asks for less |
 | `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |

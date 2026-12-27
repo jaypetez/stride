@@ -3793,14 +3793,14 @@
               "sessions": [
                 [1, "easy", null, 2971, 1025, 13],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 1739, 600, 8],
+                [3, "easy", null, 4666, 1610, 21],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 5000, 1238, 34]
               ],
-              "targetDistanceKm": 9.7,
-              "targetTss": 55,
+              "targetDistanceKm": 12.6,
+              "targetTss": 68,
               "weekNumber": 6
             }
           ]
@@ -3813,7 +3813,7 @@
         "validation": {
           "repaired": false,
           "valid": true,
-          "violations": ["warning long_run_cap@6: Week 6's longest run is 63% of weekly volume (cap 45%). (kept history, not adapted)", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@6: Week 6 has 57% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning long_run_cap@6: Week 6's longest run is 61% of weekly volume (cap 45%). (kept history, not adapted)", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@6: Week 6 has 68% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },
