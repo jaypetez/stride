@@ -105,13 +105,15 @@ struct ScrubVoice: ViewModifier {
     let count: Int
     /// The sample read before anything is picked.
     let latest: Int
+    /// The samples a step does not pass.
+    let stops: [Int]
     let text: (Int) -> String
 
     func body(content: Content) -> some View {
         content.modifier(
             ChartVoice(
                 label: label, value: count > 1 ? text(scrubber.picked(of: count) ?? latest) : "", graph: graph,
-                onStep: count > 1 ? { scrubber.step($0, of: count) } : nil))
+                onStep: count > 1 ? { scrubber.step($0, of: count, from: latest, stops: stops) } : nil))
     }
 }
 

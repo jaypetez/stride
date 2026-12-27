@@ -3,7 +3,8 @@ import SwiftUI
 /// One line of a `LineChart`.
 struct LineSeries: Sendable {
     let name: String
-    /// One value per sample; nil is a gap. All series of a chart have the same samples.
+    /// One value per sample; nil, or a value that is not a number, is a gap. All series of a chart have the same
+    /// samples.
     let values: [Double?]
     let color: ColorToken
     /// The latest value as text, written after the name.
@@ -15,7 +16,7 @@ struct LineSeries: Sendable {
 
     /// The text of sample `index`, nil in a gap.
     func words(at index: Int) -> String? {
-        guard values.indices.contains(index), values[index] != nil else { return nil }
+        guard values.indices.contains(index), values[index]?.isFinite == true else { return nil }
         return text(index)
     }
 }
@@ -103,9 +104,12 @@ struct PlotModel: Equatable, Sendable {
     let marks: [Mark]
 
     var isEmpty: Bool { lines.allSatisfy { $0.latest == nil } }
+    /// The last sample with a value, which is read before anything is picked.
+    var latest: Int { lines.compactMap(\.latest).max() ?? 0 }
 
-    /// The strokes that tell the lines apart without their colours: whole, dashed, dotted.
-    static let dashes: [[CGFloat]] = [[], [8, 6], [0.1, 6]]
+    /// The strokes that tell the lines apart without their colours: whole, dashed, dotted, dash and dot. More than four
+    /// strong lines are too many for one chart: the fifth looks like the first.
+    static let dashes: [[CGFloat]] = [[], [8, 6], [0.1, 6], [8, 6, 0.1, 6]]
 
     /// The dash of each of `series`; the faint ones are whole and do not count.
     static func dashes(for series: [LineSeries]) -> [[CGFloat]] {
