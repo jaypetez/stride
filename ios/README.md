@@ -368,7 +368,10 @@ driver quits when one times out. That wait is
 [`settle-simulator.sh`](settle-simulator.sh), which `ios.yml` also runs before
 its UI tests, where a touch could get lost. The script also waits up to 5
 minutes for a Mac that does not list its simulators yet, then fails and names
-the one it missed; `ios.yml` asks for that before it builds anything. On a
+the one it missed; `ios.yml` asks for that before it builds anything. Both
+workflows install Maestro in a step before it with
+[`maestro/install.sh`](maestro/install.sh), which tries a failed download up to 3
+times; a journey that fails is never run again. On a
 Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
 
 ```sh
