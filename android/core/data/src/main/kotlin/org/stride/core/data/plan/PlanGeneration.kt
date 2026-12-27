@@ -23,6 +23,8 @@ import org.stride.core.science.plan.validatePlan
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
+import org.stride.core.shared.plan.PlanSafety
+import org.stride.core.shared.plan.SafetyChange
 
 // The form rules and the Daniels generation are shared with iOS (core:shared PlanBuilder, IOS-046); this file keeps
 // Android's java.time API over them and the legacy fallback.
@@ -80,7 +82,9 @@ sealed interface PlanResult {
         val seed: FitnessSeed? = null,
         val context: PlanGuardrailContext = PlanGuardrailContext(),
         /** What the marathon builder found (advisories, 30 km runs, volume tier); null for other plans. */
-        val marathon: MarathonPlanInfo? = null
+        val marathon: MarathonPlanInfo? = null,
+        /** What [repairs] came down to for the runner: the runs and weeks that changed, and why. */
+        val safety: List<SafetyChange> = emptyList()
     ) : PlanResult
 
     /** Still violates the guardrails after repair; nothing is saved. */
@@ -141,7 +145,7 @@ fun generatePlan(
         PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs, currentVdot)
 ) {
     is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
-    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon)
+    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon, outcome.safety)
     is PlanBuildOutcome.Failed -> generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
 }
 
@@ -188,7 +192,9 @@ fun generateLegacyPlan(
     if (validatePlan(skeleton, ctx).valid) return PlanResult.Created(skeleton, emptyList(), seed, ctx)
     val repaired = repairPlan(skeleton, ctx)
     val check = validatePlan(repaired.plan, ctx)
-    return if (check.valid) PlanResult.Created(repaired.plan, repaired.fixed, seed, ctx) else PlanResult.Rejected(check.violations)
+    if (!check.valid) return PlanResult.Rejected(check.violations)
+    val safety = PlanSafety.changes(skeleton, repaired.plan, repaired.fixed)
+    return PlanResult.Created(repaired.plan, repaired.fixed, seed, ctx, safety = safety)
 }
 
 /** Why [request] cannot become a plan as of [today], or null when it can. */

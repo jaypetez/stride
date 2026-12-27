@@ -1,6 +1,7 @@
 package org.stride.feature.plan
 
 import java.time.LocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.CheckInHoldState
@@ -13,8 +14,10 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanProgressSource
@@ -26,7 +29,13 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.shared.plan.PlanBuildOutcome
+import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanFormRequest
+import org.stride.core.shared.plan.SafetyLine
+import org.stride.core.shared.plan.SafetyReason
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.checkInHold
@@ -156,5 +165,44 @@ internal object AdaptSamples {
         canUndo = false,
         news = null,
         history = listOfNotNull(adaptation.lastChange) + adaptation.history
+    )
+}
+
+/** A new plan the engine had to change (#1088): the long runs of two weeks that grew too fast, and one that was too big a jump. */
+internal object SafetySamples {
+    private val today = LocalDate.parse("2026-12-10")
+
+    private val built = PlanBuilder.buildDaniels(
+        request = PlanFormRequest(
+            distance = RaceDistance.FIVE_K,
+            raceDate = "2027-01-10",
+            preferences = PlanPreferences(runDaysPerWeek = 6, longRunDay = 7)
+        ),
+        profile = AthleteProfile(vdot = 45.0),
+        today = today.toKotlinLocalDate(),
+        ctx = PlanGuardrailContext(seedCtl = 10.0, seedAtl = 10.0),
+        planId = "safety-sample",
+        createdAt = "2026-12-10T12:00:00Z",
+        runs = (1L..26L).map { PlanHistoryRun(today.minusDays(it).toString(), 12_000.0, "run") }
+    ) as PlanBuildOutcome.Built
+
+    /** A week where every run was cut, and a run that two rules changed. */
+    val wholeWeek = listOf(
+        SafetyLine(1, null, "42.0 km", "35.7 km", listOf(SafetyReason.BUILD_UP), moved = false),
+        SafetyLine(
+            2,
+            "2026-12-27",
+            "Long run, 18.4 km",
+            "Long run, 13.1 km",
+            listOf(SafetyReason.BUILD_UP, SafetyReason.WEEK_SHARE),
+            moved = true
+        )
+    )
+
+    fun state(units: UnitSystem = UnitSystem.METRIC): PlanUiState = planState(
+        SavedPlan.Ready(StoredPlan(built.plan, built.context, safety = built.safety)),
+        progress = null,
+        units = units,
+        day = LocalDate.parse("2026-12-15")
     )
 }
