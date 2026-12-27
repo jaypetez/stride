@@ -1,8 +1,8 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { PlanProgressAction, TrainingPlan } from '@stride/schemas';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { planSessions } from '../src/coach/matching';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
 import { markPlanSession, refreshPlanProgress } from '../src/plan-progress-view';
@@ -132,4 +132,29 @@ describe('undoStoredReplan with longer long runs asked for', () => {
     expect(back?.plan.longRunsNotUntil).toBe(until);
     expect(await store.loadPlan()).toEqual(back?.plan);
   });
+
+  it.each([
+    ['plan', 'cut off', '{"summary":"sore shin'],
+    ['plan', 'not a plan', '{"summary":"sore shin"}'],
+    ['plan-progress', 'cut off', '{"entries":"sore shin'],
+    ['plan-progress', 'no progress', '{"entries":"sore shin"}'],
+  ])(
+    'a new plan waits 14 days when the saved %s is %s, and the log quotes nothing',
+    async (name, _, raw) => {
+      const err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      try {
+        await writeFile(path.join(dir, `${name}.json`), raw);
+        expect(await loadLongRunsWait(store, LATER)).toBe('2026-07-29');
+        const logged = err.mock.calls.map((c) => String(c[0])).join('');
+        expect(logged).toContain('The saved plan cannot be read');
+        // The new plan can be saved, and its progress starts empty.
+        await store.saveNewPlan(original);
+        expect(await store.loadPlan()).toEqual(original);
+        expect(await store.loadPlanProgress()).toBeNull();
+        expect(err.mock.calls.join('')).not.toContain('shin');
+      } finally {
+        err.mockRestore();
+      }
+    },
+  );
 });

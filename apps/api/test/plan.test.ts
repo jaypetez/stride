@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { LocalStore, loadConfig } from '@stride/core';
@@ -30,7 +30,7 @@ function setup() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-  return { store, post };
+  return { dir, store, post };
 }
 
 describe('POST /plan goal time and custom distance (PLAN-025)', () => {
@@ -202,6 +202,45 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     const next = (await (await post(body)).json()) as any;
     expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
   });
+
+  it('live: a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
+    const { dir, store, post } = setup();
+    const file = path.join(dir, 'plan.json');
+    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
+    await post(body);
+    await writeFile(file, '{');
+    // The stop comes first, with the option on (saved with the goal), and saves nothing.
+    const stop = await post({ ...body, note: 'chest pain on the hills' });
+    expect(stop.status).toBe(200);
+    expect((await stop.json()) as any).toMatchObject({ halted: true, saved: false });
+    expect(await readFile(file, 'utf8')).toBe('{');
+    // Nobody knows what the old plan stopped for, so the new one waits 14 days.
+    const asked = await post(body);
+    expect(asked.status).toBe(200);
+    expect(((await asked.json()) as any).plan.longRunsNotUntil).toBe('2026-07-23');
+    expect((await store.loadPlan())?.longRunsNotUntil).toBe('2026-07-23');
+    await writeFile(file, '{');
+    const normal = await post({ ...body, preferences: { extraLongRuns: false } });
+    expect(normal.status).toBe(200);
+    expect(((await normal.json()) as any).saved).toBe(true);
+    expect((await store.loadPlan())?.longRunsNotUntil).toBeUndefined();
+  });
+
+  it.each([true, false])(
+    'live: a broken progress file does not block a new plan (longer long runs: %s)',
+    async (extraLongRuns) => {
+      const { dir, store, post } = setup();
+      const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns } };
+      await post(body);
+      await writeFile(path.join(dir, 'plan-progress.json'), '{');
+      const res = await post(body);
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as any).saved).toBe(true);
+      // The file could have held a break.
+      const wait = (await store.loadPlan())?.longRunsNotUntil;
+      expect(wait).toBe(extraLongRuns ? '2026-07-23' : undefined);
+    },
+  );
 
   it.each([
     [{ preferences: { runDaysPerWeek: 2 } }, /runDaysPerWeek/],

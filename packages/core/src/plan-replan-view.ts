@@ -26,7 +26,7 @@ import {
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
 import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
-import type { ExtraLongRuns } from './coach/extra-long-runs';
+import { EXTRA_LONG_RUN_WAIT_DAYS, type ExtraLongRuns } from './coach/extra-long-runs';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
@@ -41,11 +41,14 @@ import {
 import { detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
+import { logger } from './log';
 import { addDays, toDateKey } from './science/dates';
 import { RUNNING_LOAD_SPORTS, runningDays } from './science/load-series';
 import type { VdotResolution } from './science/vdot-resolver';
 import type { LocalStore } from './store/index';
 import { demoCurrentVdot, loadCurrentVdot } from './time-trials';
+
+const log = logger.child('plan-replan');
 
 /** What every surface returns for a re-plan. */
 export interface ReplanView {
@@ -303,19 +306,30 @@ async function loadReplanState(
 /**
  * #1219: the last day without a longer long run for a new plan that replaces the
  * saved one, from that plan's breaks, holds and own wait; undefined without any.
+ * Never throws: a saved plan that cannot be read must not block the new one, and
+ * could hide a break, so the wait is then the full 14 days from today.
  */
 export async function loadLongRunsWait(
   store: LocalStore,
   nowIso: string,
 ): Promise<string | undefined> {
-  const state = await loadReplanState(store, nowIso, {});
-  if (!state) return undefined;
-  return extraLongRunsNotUntil(
-    state.plan,
-    state.progress,
-    { asOf: nowIso, runs: planHistoryRuns(state.activities) },
-    toDateKey(nowIso),
-  );
+  const today = toDateKey(nowIso);
+  try {
+    const state = await loadReplanState(store, nowIso, {});
+    if (!state) return undefined;
+    return extraLongRunsNotUntil(
+      state.plan,
+      state.progress,
+      { asOf: nowIso, runs: planHistoryRuns(state.activities) },
+      today,
+    );
+  } catch (err) {
+    // The class only: the message can quote the file.
+    log.warn('The saved plan cannot be read; no longer long run for 14 days', {
+      error: err instanceof Error ? err.name : 'unknown',
+    });
+    return addDays(today, EXTRA_LONG_RUN_WAIT_DAYS);
+  }
 }
 
 /** What a sync-time checkpoint did (PLAN-032). */

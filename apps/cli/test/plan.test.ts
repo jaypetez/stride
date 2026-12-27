@@ -183,6 +183,23 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     expect((await store.loadGoal())?.preferences?.extraLongRuns).toBeUndefined();
   });
 
+  it('a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    const file = path.join(dir, 'plan.json');
+    await planCommand({ ...opts, extraLongRuns: true });
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: true, note: 'chest pain on the hills' });
+    expect(lastJson().halted).toBe(true);
+    expect(fs.readFileSync(file, 'utf8')).toBe('{');
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe('2026-07-23');
+    fs.writeFileSync(file, '{');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().plan.longRunsNotUntil).toBeUndefined();
+    expect((await new LocalStore(dir).loadPlan())?.weeks).toHaveLength(18);
+    expect(process.exitCode).toBeUndefined();
+  });
+
   it.each([
     [{ runDays: '9' }, /--run-days/],
     [{ runDays: '2.5' }, /--run-days/],

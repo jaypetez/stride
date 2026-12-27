@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -150,6 +150,20 @@ describe('generate_plan: the Daniels builder and availability (PLAN-026)', () =>
     await s.store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
     const next = (await toolPlan(s, args)).data as any;
     expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
+  });
+
+  it('live: a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {
+    const s = await state();
+    await writeFile(path.join(dirs.at(-1) as string, 'plan.json'), '{');
+    const args = { demo: false, race: 'marathon' as const, weeks: 18 };
+    const asks = { ...args, preferences: { extraLongRuns: true } };
+    const stop = await toolPlan(s, { ...asks, note: 'chest pain on the hills' });
+    expect(stop.data).toMatchObject({ halted: true });
+    const asked = (await toolPlan(s, asks)).data as any;
+    expect(asked.plan.longRunsNotUntil).toBe('2026-07-23');
+    const normal = await toolPlan(s, args);
+    expect(normal.isError).toBeFalsy();
+    expect((normal.data as any).plan.longRunsNotUntil).toBeUndefined();
   });
 
   it('accepts preferences over MCP and rejects bad ones', async () => {

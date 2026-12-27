@@ -472,13 +472,24 @@ export class LocalStore {
   /**
    * Save a newly made plan. Its ID is only its start and length, so a plan made
    * for another race on the same day can have the old one's: the old plan's
-   * matches and marks are dropped with it (#1167).
+   * matches and marks are dropped with it (#1167). So is a broken progress
+   * file: nothing in it can be used, and it would block every new plan.
    */
   async saveNewPlan(plan: TrainingPlan): Promise<void> {
     await this.enqueueWrite(async () => {
-      const progress = await this.loadPlanProgress();
+      let drop: boolean;
+      try {
+        drop = (await this.loadPlanProgress())?.planId === plan.id;
+      } catch (err) {
+        // The disk refused: the file itself may be fine.
+        if ((err as NodeJS.ErrnoException).code !== undefined) throw err;
+        log.warn('The old plan progress cannot be read; starting a new one', {
+          error: err instanceof Error ? err.name : 'unknown',
+        });
+        drop = true;
+      }
       await this.writeJsonUnqueued('plan.json', plan);
-      if (progress?.planId === plan.id) await rm(this.file('plan-progress.json'), { force: true });
+      if (drop) await rm(this.file('plan-progress.json'), { force: true });
     });
   }
 

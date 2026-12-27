@@ -412,8 +412,12 @@ export async function generatePlan(params: {
   activities?: readonly Activity[];
   /** PLAN-026: the resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
   currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
-  /** #1219: no longer long run up to this day, from the plan this one replaces (`loadLongRunsWait`). */
-  extraLongRunsNotUntil?: string;
+  /**
+   * #1219: reads the day up to which no longer long run may come, from the plan
+   * this one replaces (`loadLongRunsWait`). Only asked for a race plan that wants
+   * them, and after the note was screened: a STOP never waits for the old plan.
+   */
+  longRunsWait?: () => Promise<string | undefined>;
   /**
    * PLAN-027: the goal time rated against current fitness (`planGoalAssessment`).
    * Only narrated: the LLM sees it among the Daniels facts. Never changes the plan.
@@ -499,6 +503,8 @@ export async function generatePlan(params: {
     ...(context?.fitness ? { seedCtl: context.fitness.ctl, seedAtl: context.fitness.atl } : {}),
     experienceLevel: profile.experienceLevel,
   };
+  const longRunsNotUntil =
+    kind === 'race' && goal.preferences?.extraLongRuns ? await params.longRunsWait?.() : undefined;
   let daniels: DanielsPlanResult | undefined;
   try {
     const built = buildAthletePlan(inputs, {
@@ -509,9 +515,7 @@ export async function generatePlan(params: {
       planId,
       athleteContext,
       ...(kind === 'build' ? { kind } : {}),
-      ...(params.extraLongRunsNotUntil
-        ? { extraLongRunsNotUntil: params.extraLongRunsNotUntil }
-        : {}),
+      ...(longRunsNotUntil ? { extraLongRunsNotUntil: longRunsNotUntil } : {}),
     });
     daniels = built.result;
     if (built.baseline !== 'recent-runs') {

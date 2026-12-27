@@ -260,7 +260,7 @@ export async function planCommand(opts: {
     context,
     activities,
     currentVdot,
-    extraLongRunsNotUntil: opts.demo ? undefined : await loadLongRunsWait(app.store, asOfDate),
+    longRunsWait: opts.demo ? undefined : () => loadLongRunsWait(app.store, asOfDate),
     goalAssessment,
     note: opts.note,
     deps: coachDeps(app),

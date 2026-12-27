@@ -430,6 +430,11 @@ runner's wish stays in the plan's goal.
   breaks in the runs, the real weekly distance and the 10% and 40% limits decide.
 - Known limit: the CLI and the API do not store an illness told in a note. When
   it did not lead to such a break, they forget it once the note is gone.
+- Known limit: missed runs belong to the plan they were missed in. A plan made
+  without the option does not keep the wait. So when such a plan was made in
+  between, a break of 2 missed runs that was shorter than 5 days is forgotten.
+- The CLI, the API and the MCP server read the replaced plan only when the
+  option is on. If they cannot read it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too
   soon or over its limits. When the change only made a longer long run shorter
   and the limits still hold, the plan stays and the runner reads why.
