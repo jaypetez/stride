@@ -1,0 +1,209 @@
+package org.stride.core.shared.plan
+
+import kotlin.math.abs
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.stride.core.science.coach.weekDistanceM
+import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.CapRules
+import org.stride.core.science.plan.LoadRules
+import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.sessionDistanceM
+
+/** Why a guardrail changed part of a new plan; the screens have the words. */
+@Serializable
+enum class SafetyReason {
+    /** The week was too much more than the athlete is used to. */
+    @SerialName("build_up")
+    BUILD_UP,
+
+    /** Too big a jump from the longest run of the 30 days before it. */
+    @SerialName("long_jump")
+    LONG_JUMP,
+
+    /** One run was too big a share of its week. */
+    @SerialName("week_share")
+    WEEK_SHARE,
+
+    /** One run would have taken too long. */
+    @SerialName("time_on_feet")
+    TIME_ON_FEET,
+
+    /** Too close to another hard day. */
+    @SerialName("spacing")
+    SPACING,
+
+    /** The week had enough hard runs already. */
+    @SerialName("hard_runs")
+    HARD_RUNS,
+
+    /** The hard part of a run was too much for its week. */
+    @SerialName("hard_part")
+    HARD_PART,
+
+    /** The week had no rest day. */
+    @SerialName("rest_day")
+    REST_DAY,
+
+    /** Another training limit. */
+    @SerialName("limit")
+    LIMIT
+}
+
+/**
+ * One thing the guardrails changed in a plan as it was built: a run, or a whole week when [date] is null. Stored with the
+ * plan (Android's `StoredPlan`), so the list can be opened later.
+ */
+@Serializable
+data class SafetyChange(
+    val weekNumber: Int,
+    /** YYYY-MM-DD; null for the whole week. */
+    val date: String? = null,
+    val reasons: List<SafetyReason>,
+    /** The day's runs in words ("Long run"), null for a rest day or a whole week. */
+    val beforeTitle: String? = null,
+    val afterTitle: String? = null,
+    val beforeM: Double,
+    val afterM: Double,
+    /** Other runs of the week took over some of the distance. */
+    val moved: Boolean = false
+)
+
+/** A [SafetyChange] as a screen shows it: "Long run, 9.4 km" before, "Long run, 8.6 km" now. */
+@Serializable
+data class SafetyLine(
+    val weekNumber: Int,
+    val date: String?,
+    /** Null for a rest day. */
+    val before: String?,
+    val after: String?,
+    val reasons: List<SafetyReason>,
+    val moved: Boolean
+)
+
+/** What was changed to keep a new plan safe, from the engine's repairs. */
+object PlanSafety {
+    private const val RAMP = "ramp"
+    private const val LONG_RUN_CAP = "long_run_cap"
+    private const val SAME_M = 1.0
+
+    /** A smaller change is not told: a tenth of a mile, so that both sides never read the same in either unit. */
+    private const val MIN_TOLD_M = 161.0
+
+    // Repairs are contract text (the guardrail goldens): "Repaired: capped the week 4 day 7 long run to 30% of the week."
+    private val DAY = Regex("""\bday (\d)\b""")
+
+    /** What [repairs] made of [before], the plan as it was first built, in [after]: weeks in order, a whole week first. */
+    fun changes(before: TrainingPlan, after: TrainingPlan, repairs: List<GuardrailViolation>): List<SafetyChange> {
+        val old = before.weeks.associateBy { it.weekNumber }
+        return after.weeks.sortedBy { it.weekNumber }.flatMap { week ->
+            val fixes = repairs.filter { it.weekNumber == week.weekNumber }
+            val was = old[week.weekNumber]
+            if (fixes.isEmpty() || was == null) emptyList() else weekChanges(was, week, fixes) { planDayDate(after, week, it) }
+        }
+    }
+
+    private fun weekChanges(
+        was: PlanWeek,
+        now: PlanWeek,
+        fixes: List<GuardrailViolation>,
+        dateOf: (PlanDay) -> String
+    ): List<SafetyChange> {
+        val beforeM = weekDistanceM(was.days)
+        val afterM = weekDistanceM(now.days)
+        val whole = SafetyChange(now.weekNumber, reasons = listOf(SafetyReason.BUILD_UP), beforeM = beforeM, afterM = afterM)
+            .takeIf { fixes.any { f -> f.rule == RAMP } && beforeM - afterM >= MIN_TOLD_M }
+        val rules = fixes.filter { it.rule != RAMP }.groupBy({ dayOf(it, was, now) }, { it.rule })
+        val old = was.days.associateBy { it.day }
+        val grew = now.days.any { d -> old[d.day]?.let { distanceM(d) - distanceM(it) >= MIN_TOLD_M } == true }
+        val days = now.days.sortedBy { it.day }.mapNotNull { day ->
+            val reasons = rules[day.day].orEmpty().map(::reasonOf).distinct()
+            val from = old[day.day]
+            if (reasons.isEmpty() || from == null) return@mapNotNull null
+            val shorter = distanceM(from) - distanceM(day) >= MIN_TOLD_M
+            val easier = SafetyReason.HARD_PART in reasons && from.sessions != day.sessions
+            // A limit can also have held back a run that grew: that is no change for the runner to hear of.
+            if (!shorter && !easier && titleOf(from) == titleOf(day)) return@mapNotNull null
+            SafetyChange(
+                weekNumber = now.weekNumber,
+                date = dateOf(day),
+                reasons = reasons,
+                beforeTitle = titleOf(from),
+                afterTitle = titleOf(day),
+                beforeM = distanceM(from),
+                afterM = distanceM(day),
+                moved = grew && shorter
+            )
+        }
+        return listOfNotNull(whole) + days
+    }
+
+    /** The day a repair names; the long-run cap names none and shortened the week's longest run. */
+    private fun dayOf(fix: GuardrailViolation, was: PlanWeek, now: PlanWeek): Int? {
+        DAY.find(fix.message)?.let { return it.groupValues[1].toInt() }
+        if (fix.rule != LONG_RUN_CAP) return null
+        val left = now.days.associate { it.day to distanceM(it) }
+        return was.days.filter { distanceM(it) > (left[it.day] ?: 0.0) }.maxByOrNull(::distanceM)?.day
+    }
+
+    private fun reasonOf(rule: String): SafetyReason = when (rule) {
+        LoadRules.SINGLE_RUN_SPIKE -> SafetyReason.LONG_JUMP
+
+        LONG_RUN_CAP, CapRules.LONG_CAP -> SafetyReason.WEEK_SHARE
+
+        CapRules.LONG_TIME -> SafetyReason.TIME_ON_FEET
+
+        "back_to_back_hard", LoadRules.Z3_SPACING, LoadRules.Z2_SPACING, LoadRules.BACK_TO_BACK_Q, LoadRules.LONG_AFTER_QUALITY ->
+            SafetyReason.SPACING
+
+        CapRules.I_SESSIONS -> SafetyReason.HARD_RUNS
+
+        "rest_minimum" -> SafetyReason.REST_DAY
+
+        else -> if (rule.startsWith("daniels.")) SafetyReason.HARD_PART else SafetyReason.LIMIT
+    }
+
+    private fun distanceM(day: PlanDay): Double =
+        day.sessions.filter { it.type != WorkoutType.REST }.sumOf(::sessionDistanceM)
+
+    private fun titleOf(day: PlanDay): String? =
+        day.sessions.filter { it.type != WorkoutType.REST }.joinToString(" and ") { PlanModels.titleOf(it) }.ifEmpty { null }
+
+    /**
+     * The [changes] that [plan] still holds: a day or week that was edited, eased or rebuilt since is no longer what the
+     * list says, so it drops out (and is back once that is undone).
+     */
+    fun stillIn(changes: List<SafetyChange>, plan: TrainingPlan): List<SafetyChange> {
+        if (changes.isEmpty()) return changes
+        val days = plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }.toMap()
+        val weeks = plan.weeks.associateBy { it.weekNumber }
+        return changes.filter { c ->
+            if (c.date == null) {
+                weeks[c.weekNumber]?.let { abs(weekDistanceM(it.days) - c.afterM) < SAME_M } == true
+            } else {
+                days[c.date]?.let { titleOf(it) == c.afterTitle && abs(distanceM(it) - c.afterM) < SAME_M } == true
+            }
+        }
+    }
+
+    /** The list for the screens, in the athlete's units. */
+    fun lines(changes: List<SafetyChange>, plan: TrainingPlan, imperial: Boolean): List<SafetyLine> = stillIn(changes, plan).map {
+        SafetyLine(
+            weekNumber = it.weekNumber,
+            date = it.date,
+            before = text(it, it.beforeTitle, it.beforeM, imperial),
+            after = text(it, it.afterTitle, it.afterM, imperial),
+            reasons = it.reasons,
+            moved = it.moved
+        )
+    }
+
+    private fun text(change: SafetyChange, title: String?, metres: Double, imperial: Boolean): String? {
+        val distance = PlanViews.distanceWithUnit(metres, imperial, 1)
+        return if (change.date == null) distance else title?.let { "$it, $distance" }
+    }
+}

@@ -139,6 +139,9 @@ fun danielsPlanView(r: DanielsPlanResult): JsonObject = buildJsonObject {
     put("startDate", plan.startDate)
     put("endDate", plan.endDate)
     put("repairs", JsonArray(r.repairs.map { JsonPrimitive(it.rule) }))
+    r.unrepaired?.let { u ->
+        put("unrepairedM", JsonArray(u.weeks.map { w -> JsonArray(w.days.map { JsonPrimitive(it.sessions[0].targetDistanceM) }) }))
+    }
     put("warnings", JsonArray(r.validation.violations.map { JsonPrimitive("${it.rule}@${it.weekNumber ?: "-"}") }))
     r.marathon?.let { m ->
         put(

@@ -7545,6 +7545,13 @@ function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
     startDate: r.plan.startDate,
     endDate: r.plan.endDate,
     repairs: r.repairs.map((v) => v.rule),
+    ...(r.unrepaired
+      ? {
+          unrepairedM: r.unrepaired.weeks.map((w) =>
+            w.days.map((d) => d.sessions[0].targetDistanceM ?? null),
+          ),
+        }
+      : {}),
     warnings: r.validation.violations.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
     ...(r.marathon
       ? {
@@ -7636,6 +7643,34 @@ function danielsPlanFile(now: string): GoldenFile {
         recentWeeklyKm: 50,
         weeks: 6,
         preferences: { runDaysPerWeek: 5, longRunDay: 7, unavailableDays: [1, 3], units: 'mi' },
+      },
+    ],
+    [
+      'marathon in 8 weeks on 3 run days: a long run over its share of the week is repaired (#1088)',
+      {
+        ...base,
+        goal: { distance: 'marathon', date: '2027-02-28' },
+        vdot: 45,
+        recentWeeklyKm: 30,
+        recentRuns: [
+          { date: '2026-12-25', distanceM: 14_000 },
+          { date: '2026-12-30', distanceM: 8_000 },
+        ],
+        weeks: 8,
+        preferences: { runDaysPerWeek: 3, longRunDay: 7 },
+      },
+    ],
+    [
+      '5k in 4 weeks from a low fitness score: the first weeks are scaled down (#1088)',
+      {
+        ...base,
+        goal: { distance: '5k', date: '2027-01-31' },
+        vdot: 45,
+        recentWeeklyKm: 78,
+        recentRuns: [{ date: '2026-12-31', distanceM: 12_000 }],
+        weeks: 4,
+        preferences: { runDaysPerWeek: 6, longRunDay: 7 },
+        athleteContext: { seedCtl: 10, seedAtl: 10, experienceLevel: 'intermediate' },
       },
     ],
   ];
@@ -7761,7 +7796,7 @@ function danielsPlanFile(now: string): GoldenFile {
       marathonLong30kWeeks: 'packages/core/src/coach/marathon-plan.ts',
     },
     notes: [
-      'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.',
+      'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }, plus unrepairedM (the targetDistanceM of every day as built, by week) when repairPlan changed the plan. The description is describeSteps(steps) and pins the structure.',
       'Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has " H ") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.',
       'weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].',
       'structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded.',

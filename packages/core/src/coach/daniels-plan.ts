@@ -303,6 +303,8 @@ export interface DanielsPlanResult {
   guardrailContext: PlanGuardrailContext;
   /** What `repairPlan` changed (empty when the built plan already validated). */
   repairs: GuardrailViolation[];
+  /** The plan as built, before `repairPlan` changed it (absent when it did not have to). */
+  unrepaired?: TrainingPlan;
   /** The final validation: always valid; warnings are kept. */
   validation: PlanValidation;
   /** Marathon race plans only (PLAN-024). */
@@ -1614,7 +1616,9 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
 
   let validation = validateDanielsPlan(plan, guardrailContext);
   let repairs: GuardrailViolation[] = [];
+  let unrepaired: TrainingPlan | undefined;
   if (!validation.valid) {
+    unrepaired = plan;
     const repaired = repairPlan(plan, guardrailContext);
     repairs = repaired.fixed;
     plan = stampAnchors(repaired.plan, stamp);
@@ -1627,7 +1631,14 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     throw new Error(`buildDanielsPlan: the plan does not validate:\n${errors.join('\n')}`);
   }
   plan = inUnits(plan, units);
-  if (!marathon) return { plan, guardrailContext, repairs, validation };
+  const result = {
+    plan,
+    guardrailContext,
+    repairs,
+    ...(unrepaired ? { unrepaired: inUnits(unrepaired, units) } : {}),
+    validation,
+  };
+  if (!marathon) return result;
   const info = marathonInfo(plan, {
     currentVdot: anchors.vdot,
     goalVdot,
@@ -1641,5 +1652,5 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     goalTimeSec: goal.goalTimeSec,
     distanceM,
   });
-  return { plan, guardrailContext, repairs, validation, marathon: info };
+  return { ...result, marathon: info };
 }

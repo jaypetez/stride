@@ -206,6 +206,30 @@ class PlanScreenshotTest {
     @Config(qualifiers = TALL)
     fun seasonFont200() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.FONT_200)
 
+    /** A plan that was changed to keep it safe: the season opens the list. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun seasonSafety() = plan("season_safety", SafetySamples.state(), PlanSegment.SEASON)
+
+    private fun safety(
+        name: String = "safety",
+        units: UnitSystem = UnitSystem.METRIC,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT
+    ) = capture(name, variant) { Sheet { PlanSafetyContent(SafetySamples.state(units).safety) } }
+
+    @Test
+    fun safetyList() = safety()
+
+    @Test
+    fun safetyListMiles() = safety("safety_miles", UnitSystem.IMPERIAL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun safetyListFont200() = safety(variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun safetyListRtl() = safety(variant = ScreenshotVariant.RTL)
+
     /** Weeks after the changes: they are in the season's history, and the week has no notice. */
     private val settled = screenState(AdaptSamples.plan, "2026-12-25", adaptation = AdaptSamples.settled)
 
