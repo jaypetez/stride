@@ -184,6 +184,11 @@ class HeldPreviewTest {
     /** On a day with a hard session for some of the runners, which low readiness swaps for an easy run. */
     @Test
     fun theRaceCountsOnceInEachWeekOnLowReadiness() = aroundTheRace(today = "2026-05-19", heldPlans = 1..20) {
+        badMornings()
+    }
+
+    /** Six usual weeks, then a bad morning today and on the two days before it: readiness is low. */
+    private suspend fun TestEnv.badMornings() {
         val days = (0L..42L).map {
             val usual = if (it % 2 == 0L) 47 else 49
             DailyWellness(clock.today().minusDays(it).toString(), restingHr = if (it < 3) 64 else usual)
@@ -212,6 +217,64 @@ class HeldPreviewTest {
         assertEquals(emptyList(), draft.preview.changes)
         assertEquals("The days you see stay the same for now.", draft.preview.notes.first())
     }
+
+    /**
+     * The changes a pain check-in lists on a day something else already holds or eases, under [first], for runners on three
+     * to six days a week: what the screens said before the answer and what they say once the eased plan is saved.
+     */
+    private fun painList(today: String, first: suspend TestEnv.() -> Unit) = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val editing = PlanEditing(env.plans, env.adaptation, env.progress, env.prefs, env.clock, dispatcher)
+        var listed = 0
+        for ((runDays, severity) in (3..6).flatMap { n -> PainSeverity.entries.filter { it != PainSeverity.NONE }.map { n to it } }) {
+            val why = "$runDays days a week, $severity pain"
+            env.at(LocalDate.parse(RACE).minusWeeks(8).toString())
+            val request = PlanRequest(RaceDistance.TEN_K, LocalDate.parse(RACE), preferences = PlanPreferences(runDaysPerWeek = runDays))
+            val plan = assertIs<PlanResult.Created>(env.plans.create(request)).plan
+            env.db.activityDao().upsert(planRuns(plan, LocalDate.parse(today)).map { it.toEntity(env.clock.zone()) })
+            env.at(today)
+            env.progress.refresh()
+            env.first()
+            env.at(today)
+
+            val before = env.shown().plan.words()
+            val draft = env.today(editing = editing).checkInPain(PainReport(PainArea.KNEE, severity, changesStride = false))
+            if (!draft.checkIn.canApply) continue
+            val saved = assertIs<PlanSaveResult.Saved>(editing.apply(draft), why).plan
+            assertEquals(saved, env.plans.current()?.plan, why)
+            val after = env.shown().plan.words().filterKeys { it >= today }
+
+            val changed = after.keys.sorted().map { Triple(it, before[it] ?: "Nothing", after.getValue(it)) }
+                .filter { it.second != it.third }
+            assertEquals(changed, draft.checkIn.changes.map { Triple(it.date, it.before, it.after) }, "$why: the days that change")
+            listed += changed.size
+            env.adaptation.deleteAnswers()
+        }
+        assertTrue(listed > 0, "no answer changed a day")
+    }
+
+    @Test
+    fun aPainCheckInListsNoRunOnADayAFeverRests() = painList("2026-05-10") { adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
+
+    /** Training is stopped, so there is no run to list. */
+    @Test
+    fun aPainCheckInListsNothingWhileTrainingIsStopped() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.at("2026-04-02")
+        assertIs<PlanResult.Created>(env.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse(RACE))))
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+
+        val advice = env.today().checkInPain(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false)).checkIn
+        assertEquals(emptyList(), advice.changes)
+        assertEquals(emptyList(), advice.weeks)
+    }
+
+    @Test
+    fun aPainCheckInListsWhatLowReadinessLeavesOfToday() = painList("2026-05-19") { badMornings() }
+
+    @Test
+    fun aPainCheckInWithNothingElseHeldListsTheSavedPlan() = painList("2026-05-10") {}
 
     private companion object {
         const val RACE = "2026-05-28"

@@ -311,13 +311,15 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
-     * it, and today as the readiness and break rules leave it. Read-only.
+     * it, and today as the readiness and break rules leave it. Without [painToo] the kept pain answer is left out, never what
+     * an earlier one left in the plan itself. Read-only.
      */
-    internal suspend fun shownAs(stored: StoredPlan): HeldPlan = withContext(dispatcher) {
+    internal suspend fun shownAs(stored: StoredPlan, painToo: Boolean = true): HeldPlan = withContext(dispatcher) {
         mutex.withLock {
-            val hold = holds.now().with(pains.on(stored), pains.days.first(), stored, plans.namesPain.first())
+            val pain = if (painToo) pains.on(stored) else null
+            val hold = holds.now().with(pain, pains.days.first(), stored, plans.namesPain.first())
             val inputs = inputs(stored.plan)
-            val view = bestEffort { view(stored, inputs, spell(given = null)) }
+            val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
             hold.over(stored.plan, inputs.progress, clock.today().toString(), view?.plan)
         }
     }
@@ -555,16 +557,20 @@ class PlanAdaptation @Inject constructor(
         null
     }
 
-    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). */
-    private suspend fun view(stored: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation =
+    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). [pain] is what pain leaves of today. */
+    private suspend fun view(
+        stored: StoredPlan,
+        inputs: AdaptInputs,
+        spell: Spell,
+        pain: suspend () -> CheckInPhase? = { holdNow().painPhase }
+    ): TodayAdaptation =
         PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
             .inHold(spell.hold, inputs.progress)
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
-            .let { if (sorelyLow(it, inputs)) it.easedOnLowReadiness(stored.plan, inputs.progress) else it }
+            .let { if (inputs.lowOn(it.date) && pain() == CheckInPhase.EASY) it.easedOnLowReadiness(stored.plan, inputs.progress) else it }
 
-    /** Readiness is low on a day a pain stage leaves for easy running. */
-    private suspend fun sorelyLow(view: TodayAdaptation, inputs: AdaptInputs): Boolean =
-        inputs.readiness[view.date]?.level == ReadinessLevel.LOW && holdNow().painPhase == CheckInPhase.EASY
+    /** Readiness is low on [day]: on a day a pain stage leaves for easy running it shortens the run further. */
+    private fun AdaptInputs.lowOn(day: String): Boolean = readiness[day]?.level == ReadinessLevel.LOW
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
         lastToday.value = TodayView(plan, view)
