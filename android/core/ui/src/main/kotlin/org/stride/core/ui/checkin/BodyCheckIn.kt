@@ -44,6 +44,7 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.plan.PainCheckIn
+import org.stride.core.shared.today.SignQuestionWords
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
 import org.stride.core.ui.feel.SelfReportForm
@@ -61,6 +62,8 @@ enum class CheckInTopic(@StringRes internal val label: Int) {
 @Immutable
 data class PainState(
     val running: Boolean = false,
+    /** The question about a warning sign in the note (core:shared's `signQuestion`): training is stopped until it is answered. */
+    val asking: SignQuestionWords? = null,
     val advice: PainCheckIn? = null,
     val failed: Boolean = false,
     val applying: Boolean = false,
@@ -88,6 +91,8 @@ class BodyCheckIn(
     val startPain: PainSeverity? = null,
     /** `since` is left out of the report: the screen turns [PainDuration] into a date with its clock. */
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
+    /** The answer to [PainState.asking]: whether the runner has or had the sign. */
+    val onSign: (had: Boolean) -> Unit = {},
     val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
 ) {

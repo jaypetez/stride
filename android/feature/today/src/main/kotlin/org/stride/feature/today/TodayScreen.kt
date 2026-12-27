@@ -107,6 +107,7 @@ class TodayActions(
     val onCleared: () -> Unit = {},
     val onDeleteCheckIn: () -> Unit = {},
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
+    val onSign: (had: Boolean) -> Unit = {},
     val onApplyPain: () -> Unit = {},
     val onApplyKeptPain: () -> Unit = {},
     val onDeletePain: () -> Unit = {},
@@ -145,6 +146,7 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onCleared = viewModel::confirmCleared,
             onDeleteCheckIn = viewModel::deleteCheckIn,
             onPain = viewModel::checkInPain,
+            onSign = viewModel::answerSign,
             onApplyPain = viewModel::applyPain,
             onApplyKeptPain = viewModel::applyKeptPain,
             onDeletePain = viewModel::deletePain,
@@ -251,6 +253,7 @@ fun TodayScreen(
                     reportFailed = state.selfReportFailed,
                     start = if (state.painFirst) CheckInTopic.PAIN else CheckInTopic.ILLNESS,
                     onPain = actions.onPain,
+                    onSign = actions.onSign,
                     onApplyPain = actions.onApplyPain,
                     onSelfReport = actions.onSelfReport
                 ),

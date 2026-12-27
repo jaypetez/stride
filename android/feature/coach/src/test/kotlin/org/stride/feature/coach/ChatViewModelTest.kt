@@ -24,6 +24,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.SignQuestion
+import org.stride.core.data.plan.WordsStop
 import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.datastore.DemoLock
 import org.stride.core.model.CheckInSymptom
@@ -214,14 +216,38 @@ class ChatViewModelTest {
         ask(vm, "How is my fitness?")
         assertTrue(env.llm.bodies.isEmpty(), "nothing is answered while halted")
 
-        // A new screen is still halted; moments later the runner can still say it was a mistake.
+        // The screen left without an answer: a new one is halted, asks nothing and offers no way back.
         val again = env.vm()
         assertTrue(again.uiState.first { !it.loading }.halted)
-        assertTrue(again.uiState.value.canTakeBack)
+        assertNull(again.uiState.value.signQuestion)
+        assertFalse(again.uiState.value.canTakeBack)
+        again.onEvent(ChatEvent.SignAnswered(had = false))
         again.onEvent(ChatEvent.TakeBack)
         advanceUntilIdle()
-        assertFalse(again.uiState.value.halted)
-        assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported, "a mistake is not an answer")
+        assertTrue(again.uiState.value.halted)
+        assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported)
+    }
+
+    /** Training stops first, then the question; only "no" ends it, and what was typed is not sent after it either. */
+    @Test
+    fun aTypedWarningSignIsAskedAbout() = runTest(main.testDispatcher) {
+        for (had in listOf(true, false)) {
+            val env = ChatEnv(FakeChatLlm(says("Steady."))).turnedOn()
+            val vm = env.vm()
+            ask(vm, "My father had chest pain, should I worry?")
+            assertTrue(vm.uiState.value.halted)
+            assertFalse(vm.uiState.value.canTakeBack)
+            assertContains(assertNotNull(vm.uiState.value.signQuestion).question, "Your message mentions chest pain")
+            vm.onEvent(ChatEvent.SignAnswered(had))
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.signQuestion)
+            assertEquals(had, vm.uiState.value.halted)
+            assertTrue(env.llm.bodies.isEmpty(), "had $had")
+            if (!had) {
+                ask(vm, "How is my fitness?")
+                assertFalse("father" in env.llm.bodies.single().toString())
+            }
+        }
     }
 
     /** The check-in could not take it: it stands past midnight and a restart, until the check-in has it and it ends there. */
@@ -274,8 +300,9 @@ class ChatViewModelTest {
     fun theWayBackEndsWithTheCheckIns() = runTest(main.testDispatcher) {
         val env = ChatEnv().turnedOn()
         val vm = env.vm()
-        ask(vm, "I had chest pain")
-        assertTrue(vm.uiState.value.canTakeBack)
+        env.fakeCheckIn.report(CheckInSymptom.CARDIAC)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.canTakeBack, "tapped on Today")
         env.fakeCheckIn.real.value = checkedIn(IllnessKind.CARDIAC)
         advanceUntilIdle()
         assertFalse(vm.uiState.value.canTakeBack)
@@ -362,6 +389,10 @@ class ChatViewModelTest {
                     override suspend fun current() = now
 
                     override suspend fun report(symptom: CheckInSymptom) = emptyList<String>()
+
+                    override suspend fun stopForWords() = WordsStop(emptyList(), null)
+
+                    override suspend fun denySign(question: SignQuestion) = false
 
                     override suspend fun takeBack() = false
                 }

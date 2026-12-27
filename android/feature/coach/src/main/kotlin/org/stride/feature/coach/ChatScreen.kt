@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Settings
@@ -66,6 +68,7 @@ import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.checkin.Emergency
+import org.stride.core.ui.checkin.SignQuestionCard
 import org.stride.core.ui.checkin.holdWords
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
@@ -228,7 +231,12 @@ private fun ConversationColumn(
                 }
             }
         }
-        if (state.halted) {
+        val asking = state.signQuestion
+        if (state.halted && asking != null) {
+            // Its answers stay in reach with large text.
+            val modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)
+            SignQuestionCard(asking, { onEvent(ChatEvent.SignAnswered(it)) }, modifier)
+        } else if (state.halted) {
             HaltCard(state, onEvent, onOpenToday, Modifier.padding(16.dp))
         } else {
             Composer(state, onEvent)

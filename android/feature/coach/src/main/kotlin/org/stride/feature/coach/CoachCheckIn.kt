@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.SignQuestion
+import org.stride.core.data.plan.WordsStop
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.shared.today.CheckInPhase
@@ -34,6 +36,15 @@ interface CoachCheckIn {
     /** Runs the check-in, as the Today screen does, and returns why today changed (empty without a plan). */
     suspend fun report(symptom: CheckInSymptom): List<String>
 
+    /**
+     * A warning sign the runner typed: training stops, with no "that was a mistake". The question it comes with is the only way
+     * out but a clinician's clearance; unanswered, the stop stays.
+     */
+    suspend fun stopForWords(): WordsStop
+
+    /** "No, I have not had it". False, still stopped, when [question] is no longer open. */
+    suspend fun denySign(question: SignQuestion): Boolean
+
     /** "That was a mistake": puts back what the last answer replaced. False, changing nothing, unless it was given moments ago. */
     suspend fun takeBack(): Boolean
 }
@@ -53,6 +64,10 @@ class PlanCoachCheckIn @Inject constructor(
     override suspend fun clearances(): Int? = adaptation.clearances()
 
     override suspend fun report(symptom: CheckInSymptom): List<String> = adaptation.checkIn(symptom)?.reasons.orEmpty()
+
+    override suspend fun stopForWords(): WordsStop = adaptation.stopForWords()
+
+    override suspend fun denySign(question: SignQuestion): Boolean = adaptation.denySign(question)
 
     override suspend fun takeBack(): Boolean = adaptation.takeBackCheckIn()
 }

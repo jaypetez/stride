@@ -34,6 +34,8 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.ui.TestTags
 
 /** PLAN-064: the illness check-in sheet: one radio group of 48 dp rows, what changed and why, and the cardiac stop. */
@@ -139,6 +141,26 @@ class CheckInSheetTest {
         for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", "checkin.pain.advice", TestTags.CHECK_IN_SUBMIT)) {
             assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
         }
+    }
+
+    /** The question stands alone, is read before its answers, and "yes" comes first. */
+    @Test
+    fun aSignInTheNoteIsAskedAboutAlone() {
+        val answers = mutableListOf<Boolean>()
+        val question = signQuestion("I fainted on Tuesday", SignSource.NOTE)
+        val body = BodyCheckIn(pain = PainState(asking = question), onSign = { answers += it })
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        val asked = compose.onNodeWithText(question.question).assertIsDisplayed().fetchSemanticsNode()
+        assertTrue(SemanticsProperties.LiveRegion in asked.config, "it is announced")
+        val yes = compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_YES).fetchSemanticsNode().positionInRoot.y
+        val no = compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_NO).fetchSemanticsNode().positionInRoot.y
+        assertTrue(asked.positionInRoot.y < yes && yes < no)
+        for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", TestTags.CHECK_IN_SUBMIT, TestTags.CHECK_IN_STOP)) {
+            assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
+        }
+        compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_NO).performClick()
+        compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_YES).performClick()
+        assertEquals(listOf(false, true), answers)
     }
 
     @Test

@@ -1,0 +1,507 @@
+{
+  "day": "2026-11-02",
+  "yes": "Yes, or I am not sure",
+  "unanswered": "Training is stopped. Without an answer it stays stopped.",
+  "notes": [
+    {
+      "note": "I fainted on Tuesday",
+      "signs": [
+        "fainting"
+      ],
+      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "chest pain yesterday, gone now",
+      "signs": [
+        "chest"
+      ],
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "sore knee, no chest pain",
+      "signs": [
+        "chest"
+      ],
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "sharp chest pain on the stairs",
+      "signs": [
+        "chest"
+      ],
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "my chest feels tight",
+      "signs": [
+        "chest"
+      ],
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "I can't breathe on hills",
+      "signs": [
+        "breath"
+      ],
+      "question": "Your note mentions trouble breathing. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions trouble breathing. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "short of breath and dizzy",
+      "signs": [
+        "breath",
+        "dizziness"
+      ],
+      "question": "Your note mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "no": "No, I have not had any of them",
+      "chatQuestion": "Your message mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "passed out after the race",
+      "signs": [
+        "fainting"
+      ],
+      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "I blacked out",
+      "signs": [
+        "fainting"
+      ],
+      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "lost consciousness",
+      "signs": [
+        "fainting"
+      ],
+      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "I collapsed after the race",
+      "signs": [
+        "fainting"
+      ],
+      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "light-headed",
+      "signs": [
+        "dizziness"
+      ],
+      "question": "Your note mentions dizziness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions dizziness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "palpitations at night",
+      "signs": [
+        "heart"
+      ],
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "my heart was racing at rest",
+      "signs": [
+        "heart"
+      ],
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "I have a-fib",
+      "signs": [
+        "heart"
+      ],
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "pain down my left arm",
+      "signs": [
+        "arm"
+      ],
+      "question": "Your note mentions pain or numbness in an arm. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions pain or numbness in an arm. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "coughing up blood",
+      "signs": [
+        "blood"
+      ],
+      "question": "Your note mentions coughing up blood. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions coughing up blood. Do you have it now, or have you had it lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "chest pain, dizzy and nearly fainted",
+      "signs": [
+        "chest",
+        "fainting",
+        "dizziness"
+      ],
+      "question": "Your note mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "no": "No, I have not had any of them",
+      "chatQuestion": "Your message mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "noteAfterNo": null
+    },
+    {
+      "note": "severe pain and dizzy",
+      "signs": [
+        "dizziness"
+      ],
+      "question": "Your note mentions dizziness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions dizziness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": "severe pain"
+    },
+    {
+      "note": "severe pain in my chest",
+      "signs": [
+        "chest"
+      ],
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "no": "No, I have not had it",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "noteAfterNo": "severe pain"
+    }
+  ],
+  "stories": [
+    {
+      "name": "a no ends the stop and the pain still holds",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": false,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": null,
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "no answer keeps the stop",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "closed",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "it cannot be taken back",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "take_back",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a fever is back after a no",
+      "steps": [
+        {
+          "do": "fever",
+          "asked": false,
+          "stopped": false,
+          "canTakeBack": true,
+          "kept": {
+            "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": null,
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": false,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"systemic\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a stop already kept is not asked about",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "closed",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "note",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "another answer in between closes the question",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "fever",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "clearance ends the stop",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "closed",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "cleared",
+          "asked": false,
+          "stopped": false,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": null,
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    }
+  ]
+}

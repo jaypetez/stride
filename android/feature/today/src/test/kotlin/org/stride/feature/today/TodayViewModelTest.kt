@@ -195,7 +195,9 @@ class TodayViewModelTest {
                 awaitUntil { it.content?.answer?.session != null }
                 val report = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run")
                 vm.checkInPain(report, PainDuration.TODAY)
-                val state = awaitUntil { it.pain.advice != null && it.content?.halted == true }
+                awaitUntil { it.pain.asking != null && it.content?.halted == true }
+                vm.answerSign(had = true)
+                val state = awaitUntil { it.pain.asking == null && it.pain.advice != null && it.content?.halted == true }
                 assertEquals(PainLevel.HALT, state.pain.advice?.level)
                 val answer = assertNotNull(state.content).answer
                 assertNull(answer.session)
@@ -209,6 +211,32 @@ class TodayViewModelTest {
                 }
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+    }
+
+    /** "No" sets today free and the pain eases it; the sheet closed instead keeps the stop. */
+    @Test
+    fun onlyANoToTheQuestionEndsTheStop() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        val report = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "sore knee, no chest pain")
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            vm.checkInPain(report, PainDuration.TODAY)
+            val asked = awaitUntil { it.pain.asking != null && it.content?.halted == true }
+            assertTrue("chest pain" in assertNotNull(asked.pain.asking).question)
+            vm.answerSign(had = false)
+            val free = awaitUntil { it.pain.advice?.level == PainLevel.EASE && it.content?.halted == false }
+            assertFalse(free.hold.stopped)
+
+            vm.checkInPain(report, PainDuration.TODAY)
+            awaitUntil { it.pain.asking != null }
+            vm.setCheckInOpen(false)
+            vm.answerSign(had = false)
+            assertTrue(fx.settled().hold.stopped, "closed without an answer")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

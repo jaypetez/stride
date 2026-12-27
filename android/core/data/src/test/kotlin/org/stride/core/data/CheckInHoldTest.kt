@@ -324,6 +324,40 @@ class CheckInHoldTest {
         assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
     }
 
+    /** Training stops before the question: only a clear "no" to it, in the same process, ends that. */
+    @Test
+    fun aNoToTheQuestionEndsTheStopFromAPainNote() = test { app ->
+        val note = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "I fainted on Tuesday")
+        suspend fun ask() = assertNotNull(app.adaptation.checkInPain(note))
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val question = ask()
+        app.assertStopped("while it is asked")
+        assertTrue(app.adaptation.denySign(question))
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday(), "the fever is back")
+        assertNotNull(app.hold().pain, "the pain holds as answered")
+        assertFalse(app.adaptation.takeBackCheckIn())
+        assertFalse(app.adaptation.denySign(question), "once")
+
+        val left = ask()
+        app.restart()
+        app.assertStopped("closed before the answer")
+        assertFalse(app.adaptation.denySign(left))
+        assertNull(app.adaptation.checkInPain(note), "a stop that is kept is not asked about")
+        assertTrue(app.adaptation.confirmClearedByClinician())
+
+        val open = ask()
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertFalse(app.adaptation.denySign(open), "a tapped answer came after it")
+        app.assertStopped("tapped")
+        assertTrue(app.adaptation.confirmClearedByClinician())
+
+        val real = ask()
+        app.env.holder.switchTo(true)
+        assertFalse(app.adaptation.denySign(real), "a demo answers nothing of the runner's")
+        app.env.holder.switchTo(false)
+        app.assertStopped("the real one")
+    }
+
     /** Pain without such a sign is no illness answer, so it leaves the way back alone. */
     @Test
     fun aPlainPainAnswerLeavesTheWayBackOpen() = test { app ->

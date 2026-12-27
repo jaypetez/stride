@@ -8,6 +8,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.SignQuestion
+import org.stride.core.data.plan.WordsStop
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.ChatFacts
@@ -138,6 +140,23 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
         before = now.value
         now.value = checkedIn(IllnessKind.valueOf(symptom.name), canTakeBack = true)
         return reasons
+    }
+
+    private var open: SignQuestion? = null
+
+    override suspend fun stopForWords(): WordsStop {
+        val asks = !now.value.stopped
+        report(CheckInSymptom.CARDIAC)
+        now.value = now.value.copy(canTakeBack = false)
+        open = if (asks) object : SignQuestion {} else null
+        return WordsStop(reasons, open)
+    }
+
+    override suspend fun denySign(question: SignQuestion): Boolean {
+        if (question !== open) return false
+        open = null
+        now.value = before
+        return true
     }
 
     override suspend fun takeBack(): Boolean {

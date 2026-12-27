@@ -22,6 +22,7 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanSaveResult
+import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.strength.StrengthToday
@@ -30,6 +31,9 @@ import org.stride.core.data.sync.orLastFailure
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.plan.PainReport
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
+import org.stride.core.shared.today.withoutSign
 import org.stride.core.ui.checkin.CheckInState
 import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.ui.checkin.PainState
@@ -49,6 +53,9 @@ class TodayViewModel @Inject constructor(
     private val painFirst = MutableStateFlow(false)
     private var painDraft: PainDraft? = null
     private var painReport: PainReport? = null
+
+    /** The open question about a warning sign in the note. With the sheet closed or this screen gone it is not answered: the stop stays. */
+    private var openQuestion: SignQuestion? = null
     private val selfReportFailed = MutableStateFlow(false)
     private val holdNotChanged = Channel<Unit>(Channel.BUFFERED)
 
@@ -92,6 +99,7 @@ class TodayViewModel @Inject constructor(
     /** Opens or closes the check-in sheet; closing forgets the last answer. */
     fun setCheckInOpen(open: Boolean) {
         painDraft = null
+        openQuestion = null
         pain.value = PainState()
         painFirst.value = false
         checkIn.value = CheckInState(open = open)
@@ -154,15 +162,49 @@ class TodayViewModel @Inject constructor(
             pain.value = PainState(running = true)
             pain.value = try {
                 val dated = report.copy(since = clock.today().minusDays(since.days).toString())
-                val draft = today.checkInPain(dated)
+                openQuestion = null
+                val draft = today.checkInPain(dated) { openQuestion = it }
                 painDraft = draft
                 painReport = dated
-                PainState(advice = draft.checkIn)
+                PainState(advice = draft.checkIn, asking = openQuestion?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the pain check-in failed", e)
                 PainState(failed = true)
+            }
+        }
+    }
+
+    /**
+     * The answer to the question about a warning sign in the note. Training is stopped already, and stays so unless the runner
+     * has not [had] it; then the rest of the check-in holds as answered.
+     */
+    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
+    fun answerSign(had: Boolean) {
+        val question = openQuestion ?: return
+        val report = painReport?.withoutSign() ?: return
+        openQuestion = null
+        if (had) {
+            pain.update { it.copy(asking = null) }
+            return
+        }
+        viewModelScope.launch {
+            pain.update { it.copy(running = true) }
+            try {
+                val draft = today.denySign(question, report)
+                if (draft == null) {
+                    pain.update { it.copy(running = false, asking = null) }
+                } else {
+                    painDraft = draft
+                    painReport = report
+                    pain.value = PainState(advice = draft.checkIn)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the answer about a warning sign was not kept: ${e::class.simpleName}")
+                pain.value = PainState(failed = true)
             }
         }
     }
