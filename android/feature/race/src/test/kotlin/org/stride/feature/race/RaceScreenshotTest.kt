@@ -214,6 +214,28 @@ class RaceScreenshotTest {
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun afterRecovered() = race("after_recovered", after("2027-03-15", raceSec = 12_700.0))
 
+    /** #1271: a fever a week into the block: today and tomorrow rest, and the easy days after them are short. */
+    private fun afterFever() = after("2027-02-09", raceSec = 12_521.0) { fever() }
+
+    @Test
+    @Config(qualifiers = SHORT)
+    fun afterFeverHeld() = race("after_fever", afterFever())
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun afterFeverHeldFont200() = race("after_fever", afterFever(), ScreenshotVariant.FONT_200)
+
+    /** #1227: no day of the block is one to run on. */
+    private fun afterStopped() = after("2027-02-05", raceSec = 12_521.0) { warningSign() }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun afterStop() = race("after_stop", afterStopped())
+
+    @Test
+    @Config(qualifiers = SHORT)
+    fun afterStopFont200() = race("after_stop", afterStopped(), ScreenshotVariant.FONT_200)
+
     private fun pacing(name: String, hub: RaceHub, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = snap(name, variant) {
         PacingScreen(PacingUiState(RaceUiState(isLoading = false, hub = hub)), PacingActions(), onBack = {})
     }

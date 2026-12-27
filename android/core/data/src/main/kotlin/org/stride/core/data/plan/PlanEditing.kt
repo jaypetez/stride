@@ -29,12 +29,14 @@ import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.plan.asShown
 import org.stride.core.shared.plan.noLongerThan
 
 /** An edit shown to the athlete and not saved yet: hand it back to [PlanEditing.apply] on confirmation. */
@@ -89,10 +91,10 @@ class PlanEditing @Inject constructor(
 
     /** The plan as the kept check-in leaves it; none while training is stopped. */
     private val shown: Flow<Shown> =
-        combine(plans.plan, progress.progress, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
+        combine(plans.plan, progress.done, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
             val today = clock.today().toString()
-            val held = plan?.let { now.over(it, done, today) }
-            Shown(held?.takeIf { !it.stopped }?.plan, done, today, settings.unitSystem == UnitSystem.IMPERIAL)
+            val held = plan?.let { now.over(it, done.ran, today) }
+            Shown(held?.takeIf { !it.stopped }?.plan, done.all, today, settings.unitSystem == UnitSystem.IMPERIAL)
         }
 
     /** One week of the plan, by default the one holding today; null without a plan, without that week, or while stopped. */
@@ -109,18 +111,21 @@ class PlanEditing @Inject constructor(
 
     /**
      * Works out [request] on the saved plan; nothing is saved. Null without a plan and while a check-in has stopped
-     * training. A run never goes onto a day the check-in rests or eases: that is refused.
+     * training. A run never goes onto a day the check-in rests or eases: that is refused. The preview shows both plans as
+     * the screens do, with those days rested or eased; what is saved is the plan itself.
      */
     suspend fun preview(request: PlanEditRequest): PlanEditDraft? = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext null
-        val held = adaptation.holdToday().over(stored.plan, progress.progress.first(), today())
+        val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today())
         if (held.stopped) return@withContext null
         val days = adaptation.heldDays()
         val r = PlanEditor.edit(stored.toAdapt(), adaptation.inputs(stored.plan), request, today(), imperial(), days)
         if (request.targets(stored.plan).any(held::holds)) {
             return@withContext PlanEditDraft(r.preview.refusedWhileHeld(), stored, next = null, held = days)
         }
-        PlanEditDraft(r.preview, stored, r.next?.let { stored.revised(it) }, days)
+        val next = r.next?.let { stored.revised(it) } ?: return@withContext PlanEditDraft(r.preview, stored, next = null, held = days)
+        val preview = r.preview.asShown(adaptation.shownAs(stored), adaptation.shownAs(next), today(), imperial())
+        PlanEditDraft(preview, stored, next, days)
     }
 
     /** Saves a previewed edit. A check-in answered since holds other days, so it needs a new preview. */
@@ -130,11 +135,16 @@ class PlanEditing @Inject constructor(
         else -> save(draft.from, draft.next)
     }
 
-    /** The advice for [report] given on [asOf], with the eased plan when there is one. Works without a plan too. Nothing is saved. */
+    /**
+     * The advice for [report] given on [asOf], with the eased plan when there is one. Works without a plan too. Its list of
+     * changes says what the screens show without this answer and what they show once the eased plan is saved. Nothing is saved.
+     */
     suspend fun previewPain(report: PainReport, asOf: String = today()): PainDraft = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext PainDraft(PlanEditor.painWithoutPlan(report, asOf), null, null)
         val r = PlanEditor.pain(stored.toAdapt(), adaptation.inputs(stored.plan), report, asOf, imperial())
-        PainDraft(r.checkIn, stored, r.next?.let { stored.revised(it.appliedOn(today())) })
+        val next = r.next?.let { stored.revised(it.appliedOn(today())) } ?: return@withContext PainDraft(r.checkIn, stored, next = null)
+        val advice = r.checkIn.asShown(adaptation.shownAs(stored, painToo = false), adaptation.shownAs(next), today(), imperial())
+        PainDraft(advice, stored, next)
     }
 
     /** Saves the eased plan of a pain check-in; today's run is then no longer than it is shown now. */
@@ -145,7 +155,7 @@ class PlanEditing @Inject constructor(
     private suspend fun noLongerToday(from: StoredPlan, next: StoredPlan): StoredPlan = withContext(dispatcher) {
         val hold = adaptation.holdToday()
         val view = adaptation.todayView()?.plan
-        val shown = hold.over(from.plan, progress.progress.first(), today(), view)
+        val shown = hold.over(from.plan, progress.done.first().ran, today(), view)
         val kept = next.plan.noLongerThan(shown.plan, today(), hold.hold?.symptom)
         if (!shown.stopped && kept != next.plan && validatePlan(kept, next.context).valid) next.copy(plan = kept) else next
     }
@@ -199,6 +209,23 @@ private fun PlanEditRequest.Goal.raceMovedTo(goal: RaceGoal): String? {
     val day = date?.let(DateKeys::toDateKey) ?: was
     val next = goal.copy(distance = distance ?: goal.distance, customDistanceM = customDistanceM ?: goal.customDistanceM)
     return day?.takeIf { it != was || resolveRaceDistanceM(next) > resolveRaceDistanceM(goal) }
+}
+
+/** This advice with its changes as [PlanEditPreview.asShown] draws them; none while training is stopped, which leaves no run. */
+private fun PainCheckIn.asShown(before: HeldPlan, after: HeldPlan, today: String, imperial: Boolean): PainCheckIn {
+    if (before.stopped || after.stopped) return copy(changes = emptyList(), weeks = emptyList())
+    val shown = PlanEditPreview(
+        status = PlanEditStatus.READY,
+        title = "",
+        message = "",
+        limits = emptyList(),
+        changes = changes,
+        weeks = weeks,
+        notes = emptyList(),
+        alternative = null,
+        canApply = canApply
+    ).asShown(before, after, today, imperial)
+    return copy(messages = messages + shown.notes, changes = shown.changes, weeks = shown.weeks)
 }
 
 private fun PlanEditPreview.refusedWhileHeld() = PlanEditPreview(

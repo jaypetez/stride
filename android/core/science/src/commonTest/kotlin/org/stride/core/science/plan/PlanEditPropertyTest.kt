@@ -144,7 +144,7 @@ class PlanEditPropertyTest {
         repeat(30) {
             val n = rnd.nextInt(2, 45)
             val base = Scene(plan, day(n))
-            val held = HeldDays(day(n), day(n + rnd.nextInt(2, 9)))
+            val held = HeldDays(day(n), day(n + rnd.nextInt(2, 9)), stop = false)
             val from = day(n + rnd.nextInt(12, 26))
             val added = base.edit(PlanEditRequest.AddTuneUp(from, 5000.0)).plan ?: return@repeat
             val opts = base.opts.copy(held = listOf(held))
@@ -187,7 +187,7 @@ class PlanEditPropertyTest {
         val min = newRaceMinDays(10_000.0)
         for (left in 2 until min + RACE_CORRECTION_MAX_DAYS) {
             val s = Scene(plan, DateKeys.addDays(race, -left))
-            val hold = HeldDays(s.asOf, DateKeys.addDays(s.asOf, 2))
+            val hold = HeldDays(s.asOf, DateKeys.addDays(s.asOf, 2), stop = false)
             for (days in listOf(emptyList(), listOf(hold))) {
                 for (back in 1..RACE_CORRECTION_MAX_DAYS) {
                     val date = DateKeys.addDays(race, -back)

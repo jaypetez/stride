@@ -221,7 +221,7 @@ private fun Attention(attention: ConnectionAttention, onNavigate: (NavKey) -> Un
     )
 }
 
-/** The race being trained for and the days to it, or a way to set one. */
+/** The race being trained for and the days to it, unless a check-in rules them out ([YouGoal.quiet]), or a way to set one. */
 @Composable
 private fun GoalCard(goal: YouGoal, onNavigate: (NavKey) -> Unit) {
     val race = goal.race
@@ -242,15 +242,9 @@ private fun GoalCard(goal: YouGoal, onNavigate: (NavKey) -> Unit) {
     val distance = raceDistance(race)
     StrideHero(
         modifier = Modifier.testTag(TestTags.YOU_GOAL),
-        tone = HeroTone.Go,
+        tone = if (goal.quiet) HeroTone.Calm else HeroTone.Go,
         tag = stringResource(R.string.you_goal),
-        number = {
-            HeroNumber(
-                value = race.daysToGo.toString(),
-                unit = pluralStringResource(R.plurals.you_goal_days, race.daysToGo),
-                size = HeroNumberSize.Display
-            )
-        },
+        number = if (goal.quiet) null else ({ DaysToGo(race.daysToGo) }),
         title = race.name ?: distance,
         supporting = listOfNotNull(distance.takeIf { race.name != null }, Format.dayWithYear(LocalDate.parse(race.raceDate)))
             .joinToString(" · "),
@@ -272,6 +266,13 @@ private fun GoalCard(goal: YouGoal, onNavigate: (NavKey) -> Unit) {
         }
     )
 }
+
+@Composable
+private fun DaysToGo(days: Int) = HeroNumber(
+    value = days.toString(),
+    unit = pluralStringResource(R.plurals.you_goal_days, days),
+    size = HeroNumberSize.Display
+)
 
 @Composable
 private fun raceDistance(race: RaceCountdown): String = when (race.distance) {

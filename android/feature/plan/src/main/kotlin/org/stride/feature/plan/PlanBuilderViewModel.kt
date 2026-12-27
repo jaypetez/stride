@@ -92,8 +92,8 @@ data class PlanBuilderUiState(
 )
 
 sealed interface PlanBuilderEffect {
-    /** The plan is saved; [eased] is how many places were made easier to stay inside the training limits. */
-    data class Created(val eased: Int) : PlanBuilderEffect
+    /** The plan is saved; with [changed], some of it was changed to stay inside the training limits, and a list says what. */
+    data class Created(val changed: Boolean) : PlanBuilderEffect
 
     /** The unreadable plan's text was written to the picked file, or could not be. */
     data class UnreadableCopySaved(val ok: Boolean) : PlanBuilderEffect
@@ -221,7 +221,7 @@ class PlanBuilderViewModel @Inject constructor(
             when (val result = adaptation.create(request)) {
                 is PlanResult.Created -> {
                     outcome.value = Outcome()
-                    effectChannel.send(PlanBuilderEffect.Created(result.repairs.size))
+                    effectChannel.send(PlanBuilderEffect.Created(result.safety.isNotEmpty()))
                 }
 
                 is PlanResult.Rejected -> outcome.value = Outcome(refusals = result.violations.map { limitWords(it.rule) }.distinct())

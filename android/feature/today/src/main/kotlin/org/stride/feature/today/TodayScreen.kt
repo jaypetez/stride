@@ -408,11 +408,15 @@ private fun subtitle(content: TodayContent): String {
     return parts.joinToString(" · ")
 }
 
+/** The countdown. A race a check-in holds is not counted down to, and its day is not called race day. */
 @Composable
-private fun raceText(race: RaceCountdown?): String? = when (val days = race?.daysToGo) {
-    null -> null
-    0 -> stringResource(R.string.today_race_today)
-    else -> pluralStringResource(R.plurals.today_days_to_race, days, days)
+private fun raceText(race: RaceCountdown?): String? {
+    val days = race?.daysToGo ?: return null
+    return when {
+        race.held -> if (days == 0) stringResource(R.string.today_race_held) else null
+        days == 0 -> stringResource(R.string.today_race_today)
+        else -> pluralStringResource(R.plurals.today_days_to_race, days, days)
+    }
 }
 
 /** Today's strength session, placed around the run. */

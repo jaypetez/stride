@@ -124,11 +124,12 @@ class PlanEditGoldenTest {
             )
         ).result.plan
         val lived = disruptionLived(plan, km, asOf, 0)
+        val edits = PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot, held = c.arg<List<HeldDays>?>("held").orEmpty())
         for (q in c.arg<List<PlanEditRequest?>>("steps")) {
             plan = if (q == null) {
                 replan(plan, lived.progress, ReplanOptions(asOf, AthleteProfile(), lived.runs, currentVdot = vdot)).plan
             } else {
-                assertNotNull(editPlan(plan, lived.progress, q, PlanEditOptions(asOf, AthleteProfile(), lived.runs, vdot)).plan)
+                assertNotNull(editPlan(plan, lived.progress, q, edits).plan)
             }
         }
         planView(plan)

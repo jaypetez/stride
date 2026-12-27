@@ -63,6 +63,8 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
+import org.stride.core.shared.plan.PlanSafety
+import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.keeping
@@ -87,7 +89,12 @@ data class StoredPlan(
     /** PLAN-063: what the adaptation loop has done to this plan (absent in older stores and on a new plan). */
     val adaptation: AdaptationLog? = null,
     /** What the marathon builder found, re-measured on each revision (absent for other plans and in older stores). */
-    val marathon: MarathonPlanInfo? = null
+    val marathon: MarathonPlanInfo? = null,
+    /**
+     * What was changed to keep the plan safe when it was built; kept for the life of the plan (absent when nothing was, and
+     * in older stores). [PlanSafety.lines] shows what the plan still holds of it.
+     */
+    val safety: List<SafetyChange>? = null
 ) {
     /** The same plan, kept revision and log once the pain answer is deleted. */
     internal fun withPainForgotten(): StoredPlan = copy(
@@ -389,7 +396,7 @@ class PlanRepository @Inject constructor(
         )
         val result = if (made is PlanResult.Created) made.easedOn(held, current()?.plan, today.toString()) else made
         if (result is PlanResult.Created) {
-            save(StoredPlan(result.plan, result.context, marathon = result.marathon))
+            save(StoredPlan(result.plan, result.context, marathon = result.marathon, safety = result.safety.ifEmpty { null }))
             val raceDate = request.raceDate
             // A demo plan never sets the real profile's race goal (#911).
             if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
@@ -408,7 +415,11 @@ class PlanRepository @Inject constructor(
         val eased = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: return this
         val check = validatePlan(eased, context)
         if (!check.valid) return PlanResult.Rejected(check.violations)
-        return copy(plan = eased, marathon = marathon?.let { remeasureMarathonInfo(it, eased) })
+        return copy(
+            plan = eased,
+            marathon = marathon?.let { remeasureMarathonInfo(it, eased) },
+            safety = PlanSafety.stillIn(safety, eased)
+        )
     }
 
     /** The saved plan as [stored] emits it (null when absent or now invalid). */
@@ -420,13 +431,14 @@ class PlanRepository @Inject constructor(
      */
     suspend fun saveRevision(next: StoredPlan) {
         val before = current()
-        // Only a revision of the same plan inherits its marathon info; the caller rarely has a new one.
-        val inherited = before?.takeIf { it.plan.id == next.plan.id }?.marathon
+        // Only a revision of the same plan inherits its marathon info and safety list; the caller rarely has a new one.
+        val same = before?.takeIf { it.plan.id == next.plan.id }
         save(
             next.copy(
                 previous = before?.let { PreviousPlan(it.plan, it.context) },
-                adaptation = next.adaptation?.keeping(before?.takeIf { it.plan.id == next.plan.id }?.adaptation),
-                marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
+                adaptation = next.adaptation?.keeping(same?.adaptation),
+                marathon = (next.marathon ?: same?.marathon)?.let { remeasureMarathonInfo(it, next.plan) },
+                safety = next.safety ?: same?.safety
             )
         )
     }
@@ -483,7 +495,8 @@ class PlanRepository @Inject constructor(
                         prev.context,
                         previous = null,
                         adaptation = now.adaptation?.afterUndo(),
-                        marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
+                        marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) },
+                        safety = now.safety
                     )
                 )
                 recordGoal(now.plan, prev.plan)
@@ -502,7 +515,8 @@ class PlanRepository @Inject constructor(
         val inherited = from.marathon.takeIf { revision && from.plan.id == next.plan.id }
         val measured = next.copy(
             adaptation = next.adaptation?.keeping(from.adaptation),
-            marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
+            marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) },
+            safety = next.safety ?: from.safety.takeIf { from.plan.id == next.plan.id }
         )
         write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true

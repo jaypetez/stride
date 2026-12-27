@@ -30,7 +30,6 @@ private const val PREVIEW_TODAY = "2026-11-11"
 
 private fun previewState() = planState(
     SavedPlan.Ready(StoredPlan(previewPlan, PlanGuardrailContext())),
-    progress = null,
     units = UnitSystem.METRIC,
     day = LocalDate.parse(PREVIEW_TODAY)
 )

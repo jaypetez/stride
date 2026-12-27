@@ -295,9 +295,9 @@ class HeldDaysTest {
             heldAfterGap(TrainingGap(days, band, "2026-03-01", "2026-03-10", ongoing = true, missedKeys = emptyList()))
         assertNull(held(0, GapBand.NONE))
         assertNull(held(2, GapBand.CARRY_ON))
-        assertEquals(HeldDays("2026-03-11", "2026-03-12"), held(4, GapBand.RESUME))
+        assertEquals(HeldDays("2026-03-11", "2026-03-12", stop = false), held(4, GapBand.RESUME))
         val end = DateKeys.addDays("2026-03-10", gapReturnDays(9))
-        assertEquals(HeldDays("2026-03-11", end), held(9, GapBand.RETURN_SHORT))
+        assertEquals(HeldDays("2026-03-11", end, stop = false), held(9, GapBand.RETURN_SHORT))
     }
 
     @Test
@@ -331,8 +331,8 @@ class HeldDaysTest {
             return byDate(out).filter { it.key.startsWith("2026-03-1") && hard(it.value) }.keys.toList()
         }
         assertEquals(listOf("2026-03-11"), hardDays())
-        assertEquals(listOf("2026-03-12"), hardDays(HeldDays("2026-03-11", "2026-03-11")))
-        assertEquals(emptyList(), hardDays(HeldDays("2026-03-11", "2026-03-12")))
+        assertEquals(listOf("2026-03-12"), hardDays(HeldDays("2026-03-11", "2026-03-11", stop = false)))
+        assertEquals(emptyList(), hardDays(HeldDays("2026-03-11", "2026-03-12", stop = false)))
     }
 
     /** Each day of a fever or a head cold in the second week, after 1 to 16 missed days: from 7 on the plan is rebuilt. */
@@ -429,7 +429,7 @@ class HeldDaysTest {
                         ReplanOptions(asOf = asOf, profile = AthleteProfile(), runs = lived.runs, currentVdot = VDOT, held = held)
                     ).also { assertTrue(it.validation.valid, "$week $asOf") }.plan
                     withoutHold += worse(plan, rebuilt(emptyList()), asOf, to).size
-                    val held = listOf(HeldDays(DateKeys.addDays(asOf, -2), to))
+                    val held = listOf(HeldDays(DateKeys.addDays(asOf, -2), to, stop = false))
                     assertEquals(emptyList(), worse(plan, rebuilt(held), asOf, to), "$week as of $asOf, held to $to")
                 }
             }
@@ -471,7 +471,7 @@ class HeldDaysTest {
                 extra = rnd.nextInt(7)
             )
             val lived = livedPlan(scenario)
-            val held = HeldDays(lived.asOf, DateKeys.addDays(lived.asOf, 5))
+            val held = HeldDays(lived.asOf, DateKeys.addDays(lived.asOf, 5), stop = false)
             val opts = scenarioOptions(scenario, lived)
             fun onHeld(p: TrainingPlan) = byDate(p).filterKeys { it >= held.from && it <= held.to }
             hidden += onHeld(lived.plan).count { (_, ss) -> ss.any { anyHard(it) && !isPlannedQuality(it) } }
@@ -550,7 +550,7 @@ class HeldDaysTest {
                 ).plan,
                 "$weeks weeks, $later days later"
             )
-            val now = moved(lived, listOf(HeldDays(lived.asOf, last)))
+            val now = moved(lived, listOf(HeldDays(lived.asOf, last, stop = false)))
             assertTrue(plannedWeekLoads(now).all { it.km > 0 }, "$weeks weeks, $later days later")
             assertEquals(emptyList(), worse(lived.plan, now, lived.asOf, minOf(last, DateKeys.addDays(race, -1))))
             if (left >= 14) continue

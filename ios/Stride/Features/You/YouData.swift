@@ -6,8 +6,29 @@ import UniformTypeIdentifiers
 
 /// You → Export all data (IOS-050, Android `DataExporter`): the profile and what is in the open database, as the
 /// engine's export document (core:shared `DataExport`), so it validates against the same schema as Android's. Swift
-/// only reads the rows and copies them; the engine builds and writes the JSON. Secrets are never read.
+/// only reads the rows and copies them; the engine builds and writes the JSON, and leaves out what a pain or illness
+/// answer was about (ADR 0011). The check-in answers themselves are never read here, nor are secrets.
+/// Android also exports its coach chat; this app does not keep one.
 enum YouDataExporter {
+    /// The tables whose rows are in the export.
+    static let exportedTables: Set<String> = [
+        "activity", "activity_metrics", "lap", "daily_wellness", "daily_load", "race_override", "fuel_product",
+        "fuel_log", "fuel_settings", "race_checklist", "self_report", "time_trial", "race_conditions", "run_feel",
+        "strength_preferences", "strength_log", "race_plan", "shoe", "shoe_default", "run_shoe", "saved_plan",
+        "plan_progress", "plan_progress_override",
+    ]
+
+    /// The tables that are not in the export, as on Android, each with the reason. A new table must be added here or
+    /// to ``exportedTables`` (`ExportRowsTests` checks).
+    static let tablesNotExported: [String: String] = [
+        "stream": "every second of a run: too large for the document, and in the FIT file it came from",
+        "activity_route": "where the runner ran: a file they may share must not hold it, and the FIT file does",
+        "race_result": "worked out again from the activities",
+        "best_effort": "worked out again from the activities",
+        "sync_state": "how far the sync got, not the runner's data",
+        "strength_recorded": "a copy of what the watch's own app keeps",
+    ]
+
     /// The export's file name for `day` (`yyyy-MM-dd`), as Android names it.
     static func fileName(day: String) -> String { "stride-export-\(day).json" }
 
@@ -34,9 +55,52 @@ enum YouDataExporter {
                 dailyLoads: try DailyLoadRecord.order(Column("date")).fetchAll(db).map(StoredDailyLoad.init),
                 raceOverrides: try RaceOverrideRecord.fetchAll(db).map {
                     StoredRaceVerdict(activityId: $0.activityId, verdict: $0.verdict, setAt: $0.setAt)
-                })
+                },
+                entered: ExportRows(try YouEnteredRows(db)))
         }
         return try engine.dataExport(request)
+    }
+}
+
+/// The rows of the tables a runner fills by hand, and the saved plan with its progress, under core:shared's names
+/// (`EnteredRows`). The plan is the current one: the revision kept for an undo is not exported, as on Android.
+private struct YouEnteredRows: Encodable, Sendable {
+    let fuelSettings: FuelSettingsRecord?
+    let fuelProducts: [FuelProductRecord]
+    let fuelLog: [FuelLogRecord]
+    let raceChecklist: [RaceChecklistRecord]
+    let selfReports: [SelfReportRecord]
+    let timeTrials: [TimeTrialRecord]
+    let raceConditions: [RaceConditionsRecord]
+    let runFeels: [RunFeelRecord]
+    let strengthPreferences: StrengthPreferencesRecord?
+    let strengthLog: [StrengthLogRecord]
+    let racePlans: [RacePlanRecord]
+    let shoes: [ShoeRecord]
+    let shoeDefaults: [ShoeDefaultRecord]
+    let runShoes: [RunShoeRecord]
+    let plan: SavedPlanRecord?
+    let planProgress: [PlanProgressRecord]
+    let planOverrides: [PlanProgressOverrideRecord]
+
+    init(_ db: Database) throws {
+        fuelSettings = try FuelSettingsRecord.fetchOne(db, key: FuelSettingsRecord.rowId)
+        fuelProducts = try FuelProductRecord.order(Column("created_at"), Column("id")).fetchAll(db)
+        fuelLog = try FuelLogRecord.order(Column("date").desc, Column("id")).fetchAll(db)
+        raceChecklist = try RaceChecklistRecord.order(Column("race_date"), Column.rowID).fetchAll(db)
+        selfReports = try SelfReportRecord.order(Column("date")).fetchAll(db)
+        timeTrials = try TimeTrialRecord.order(Column("date"), Column("id")).fetchAll(db)
+        raceConditions = try RaceConditionsRecord.order(Column("activity_id")).fetchAll(db)
+        runFeels = try RunFeelRecord.order(Column("activity_id")).fetchAll(db)
+        strengthPreferences = try StrengthPreferencesRecord.fetchOne(db, key: StrengthPreferencesRecord.rowId)
+        strengthLog = try StrengthLogRecord.order(Column("logged_at"), Column("id")).fetchAll(db)
+        racePlans = try RacePlanRecord.order(Column("race_date")).fetchAll(db)
+        shoes = try ShoeRecord.order(Column("created_at"), Column("id")).fetchAll(db)
+        shoeDefaults = try ShoeDefaultRecord.order(Column("from_epoch_sec")).fetchAll(db)
+        runShoes = try RunShoeRecord.order(Column("activity_id")).fetchAll(db)
+        plan = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
+        planProgress = try PlanProgressRecord.order(Column("session_key")).fetchAll(db)
+        planOverrides = try PlanProgressOverrideRecord.order(Column("session_key")).fetchAll(db)
     }
 }
 

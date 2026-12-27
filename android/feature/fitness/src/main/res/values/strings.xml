@@ -22,6 +22,7 @@
     </plurals>
 
     <string name="fitness_vdot_title">VDOT progression &amp; race estimates</string>
+    <string name="fitness_vdot_title_stopped">VDOT progression</string>
     <string name="fitness_vdot_current">Current VDOT %1$s</string>
     <string name="fitness_vdot_predicted">Predicted %1$s</string>
     <string name="fitness_vdot_predicted_range">80%% range %1$s–%2$s · estimate</string>
@@ -31,7 +32,8 @@
     <string name="fitness_vdot_band" formatted="false">80% estimate to race day</string>
     <string name="fitness_vdot_goal_line">Goal VDOT</string>
     <string name="fitness_vdot_today">Today</string>
-    <string name="fitness_vdot_key">Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.</string>
+    <string name="fitness_vdot_key">Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break.</string>
+    <string name="fitness_vdot_key_times">The end-side labels are the goal-race time at each VDOT.</string>
     <plurals name="fitness_vdot_chart_description">
         <item quantity="one">VDOT from %1$s to %2$s: %3$d step, changing only on evidence; now %4$s.</item>
         <item quantity="other">VDOT from %1$s to %2$s: %3$d steps, changing only on evidence; now %4$s.</item>
@@ -150,6 +152,11 @@
     <string name="hero_form_building_means">Fatigue is above your fitness, as it should be in the middle of training.</string>
     <string name="hero_form_tired">You are carrying a lot of fatigue</string>
     <string name="hero_form_tired_means">Fatigue is far above your fitness. Easy days and rest help most now.</string>
+    <!-- The same, while a check-in rests today: what the numbers are, and nothing to do with them. -->
+    <string name="hero_form_fresh_resting">Your fitness is above your fatigue.</string>
+    <string name="hero_form_neutral_resting">You started today neither rested nor worn down.</string>
+    <string name="hero_form_building_resting">Fatigue is above your fitness.</string>
+    <string name="hero_form_tired_resting">Fatigue is far above your fitness.</string>
     <string name="hero_empty">Your fitness will show here</string>
     <string name="hero_chart_description">Fitness and fatigue from %1$s to %2$s. Fitness went from %3$s to %4$s. Fatigue is %5$s now.</string>
     <string name="hero_chart_day">%1$s: fitness %2$s, fatigue %3$s, form %4$s</string>

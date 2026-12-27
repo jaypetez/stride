@@ -77,6 +77,8 @@ export interface WeekReviewInput {
   planChanges?: readonly ReviewPlanChange[];
   /** Execution reports of matched runs, by session key. */
   execution?: Readonly<Record<string, Pick<ExecutionReport, 'status' | 'summary'>>>;
+  /** A check-in rests today or stops training: the review keeps its facts and gives no advice for the next runs. */
+  resting?: boolean;
 }
 
 /** How a planned session stands in the review. */
@@ -225,8 +227,10 @@ function vital(
 const SLEEP_TEXT: Readonly<Record<ReviewVital['word'], string>> = {
   higher: 'You slept more than is normal for you.',
   normal: 'Your sleep was about normal for you.',
-  lower: 'You slept less than is normal for you. An easy day is a good answer to a short night.',
+  lower: 'You slept less than is normal for you.',
 };
+
+const SHORT_NIGHT_ADVICE = 'An easy day is a good answer to a short night.';
 
 const RESTING_HR_TEXT: Readonly<Record<ReviewVital['word'], string>> = {
   higher:
@@ -243,6 +247,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   const inProgress = asOf <= weekEnd;
   const until = inProgress ? asOf : weekEnd;
   const plan = input.plan ?? null;
+  const resting = input.resting ?? false;
 
   const week = input.activities.filter((a) => inRange(a.date, weekStart, until));
   const runs = week.filter((a) => a.isRun);
@@ -315,7 +320,8 @@ export function weekReview(input: WeekReviewInput): WeekReview {
     weekStart,
     until,
     REVIEW_SLEEP_HOURS,
-    (word) => SLEEP_TEXT[word],
+    (word) =>
+      word === 'lower' && !resting ? `${SLEEP_TEXT[word]} ${SHORT_NIGHT_ADVICE}` : SLEEP_TEXT[word],
   );
   const restingHr = vital(
     wellness.flatMap((w) =>
@@ -379,7 +385,9 @@ export function weekReview(input: WeekReviewInput): WeekReview {
       runs.length > 0
         ? `${count(runs.length, 'run', 'runs')} ${inProgress ? 'so far this week' : 'this week'}.`
         : inProgress
-          ? 'Your week is just starting.'
+          ? resting
+            ? 'No runs so far this week.'
+            : 'Your week is just starting.'
           : 'A week without running. Rest counts too.';
   } else if (kept.done === kept.of) {
     headline = inProgress
@@ -397,8 +405,9 @@ export function weekReview(input: WeekReviewInput): WeekReview {
     );
   }
   if (notDone + skipped > 0) {
+    const left = `${count(notDone + skipped, 'session', 'sessions')} did not happen.`;
     lines.push(
-      `${count(notDone + skipped, 'session', 'sessions')} did not happen. The plan carries on from here; there is nothing to make up.`,
+      resting ? left : `${left} The plan carries on from here; there is nothing to make up.`,
     );
   }
   if (sleep) lines.push(sleep.text);

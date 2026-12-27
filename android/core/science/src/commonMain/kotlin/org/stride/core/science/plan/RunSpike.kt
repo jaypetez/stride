@@ -72,6 +72,9 @@ data class RunSpike(
     val sentence: String
 )
 
+/** What to do after a spike, at the end of its sentence. */
+private const val SPIKE_ADVICE = ", so keep the next days easy"
+
 private fun distanceText(m: Double, units: Units): String =
     if (units == Units.IMPERIAL) "${toFixedString(m / M_PER_MILE, 1)} mi" else "${toFixedString(m / 1000, 1)} km"
 
@@ -86,10 +89,10 @@ private fun spikeStatus(distanceM: Double, longestM: Double, limitM: Double): Ru
 }
 
 /**
- * Compares [run] with the runs of the 30 days before its day. Informational: it never changes a plan. Mirrors
- * run-spike.ts#runSpike.
+ * Compares [run] with the runs of the 30 days before its day. Informational: it never changes a plan. While a check-in
+ * rests today ([resting]) the sentence says nothing about the days to come. Mirrors run-spike.ts#runSpike.
  */
-fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.METRIC): RunSpike {
+fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.METRIC, resting: Boolean = false): RunSpike {
     val date = DateKeys.toDateKey(run.date)
     val from = DateKeys.addDays(date, -SINGLE_RUN_SPIKE_WINDOW_DAYS)
     val prior = history.map { it.copy(date = DateKeys.toDateKey(it.date)) }
@@ -126,8 +129,8 @@ fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.
         runs = n,
         sentence = when {
             status.isSpike ->
-                "$what $percent% longer than $than. Runs like this were followed by more injuries in a large study, " +
-                    "so keep the next days easy."
+                "$what $percent% longer than $than. Runs like this were followed by more injuries in a large study" +
+                    "${if (resting) "" else SPIKE_ADVICE}."
 
             ratio > 1 -> "$what about as long as $than."
 
@@ -137,11 +140,17 @@ fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.
 }
 
 /** The biggest spike among the runs of the last [days] days, or null when none was one. Mirrors run-spike.ts#recentRunSpike. */
-fun recentRunSpike(runs: List<RunDistance>, asOf: String, units: Units = Units.METRIC, days: Int = 7): RunSpike? {
+fun recentRunSpike(
+    runs: List<RunDistance>,
+    asOf: String,
+    units: Units = Units.METRIC,
+    days: Int = 7,
+    resting: Boolean = false
+): RunSpike? {
     val end = DateKeys.toDateKey(asOf)
     val from = DateKeys.addDays(end, -(days - 1))
     return runs.filter { DateKeys.toDateKey(it.date) in from..end }
-        .map { runSpike(it, runs, units) }
+        .map { runSpike(it, runs, units, resting) }
         .filter { it.status.isSpike }
         .maxByOrNull { it.percentLonger ?: 0 }
 }

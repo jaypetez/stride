@@ -496,7 +496,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest and PlanModelsGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, PlanModelsGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
  * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
@@ -508,6 +508,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'coach-hold-check.json',
   'coach-number-check.json',
   'coach-plan-today.json',
+  'data-export.json',
   'demo-season.json',
   'fitness-screen.json',
   'metric-tiles-screen.json',
@@ -3438,6 +3439,13 @@ function loadSeriesFile(): GoldenFile {
       recentRunSpike(i.runs, i.asOf, i.units as Units),
     );
   }
+  run(
+    cases,
+    'a check-in rests today: no advice for the next days',
+    'recentRunSpike',
+    { runs: week, asOf: '2026-06-25', units: 'metric', resting: true },
+    (i) => recentRunSpike(i.runs, i.asOf, i.units as Units, 7, i.resting),
+  );
 
   return {
     file: 'load-series.json',
@@ -7545,6 +7553,13 @@ function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
     startDate: r.plan.startDate,
     endDate: r.plan.endDate,
     repairs: r.repairs.map((v) => v.rule),
+    ...(r.unrepaired
+      ? {
+          unrepairedM: r.unrepaired.weeks.map((w) =>
+            w.days.map((d) => d.sessions[0].targetDistanceM ?? null),
+          ),
+        }
+      : {}),
     warnings: r.validation.violations.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
     ...(r.marathon
       ? {
@@ -7636,6 +7651,34 @@ function danielsPlanFile(now: string): GoldenFile {
         recentWeeklyKm: 50,
         weeks: 6,
         preferences: { runDaysPerWeek: 5, longRunDay: 7, unavailableDays: [1, 3], units: 'mi' },
+      },
+    ],
+    [
+      'marathon in 8 weeks on 3 run days: a long run over its share of the week is repaired (#1088)',
+      {
+        ...base,
+        goal: { distance: 'marathon', date: '2027-02-28' },
+        vdot: 45,
+        recentWeeklyKm: 30,
+        recentRuns: [
+          { date: '2026-12-25', distanceM: 14_000 },
+          { date: '2026-12-30', distanceM: 8_000 },
+        ],
+        weeks: 8,
+        preferences: { runDaysPerWeek: 3, longRunDay: 7 },
+      },
+    ],
+    [
+      '5k in 4 weeks from a low fitness score: the first weeks are scaled down (#1088)',
+      {
+        ...base,
+        goal: { distance: '5k', date: '2027-01-31' },
+        vdot: 45,
+        recentWeeklyKm: 78,
+        recentRuns: [{ date: '2026-12-31', distanceM: 12_000 }],
+        weeks: 4,
+        preferences: { runDaysPerWeek: 6, longRunDay: 7 },
+        athleteContext: { seedCtl: 10, seedAtl: 10, experienceLevel: 'intermediate' },
       },
     ],
   ];
@@ -7761,7 +7804,7 @@ function danielsPlanFile(now: string): GoldenFile {
       marathonLong30kWeeks: 'packages/core/src/coach/marathon-plan.ts',
     },
     notes: [
-      'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.',
+      'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }, plus unrepairedM (the targetDistanceM of every day as built, by week) when repairPlan changed the plan. The description is describeSteps(steps) and pins the structure.',
       'Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has " H ") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.',
       'weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].',
       'structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded.',
@@ -8892,7 +8935,11 @@ function replanFile(): GoldenFile {
           ...(c.reason !== undefined ? { reason: c.reason } : {}),
           ...(c.gap ? { gap: c.gap } : {}),
           ...(c.held
-            ? { held: [{ from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]) }] }
+            ? {
+                held: [
+                  { from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]), stop: false },
+                ],
+              }
             : {}),
           ...(c.seeded
             ? {
@@ -10216,7 +10263,7 @@ function planEditRacesFile(): GoldenFile {
     race,
     { kind: 'time_off', from: D(24), to: D(27) },
   ]);
-  const ill = [{ from: D(22), to: D(27) }];
+  const ill = [{ from: D(22), to: D(27), stop: false }];
   edit('to a held day', 'daniels', D(22), move(27), [race], ill);
   edit('with held days', 'daniels', D(22), move(48), [race], ill);
   edit('off a held day', 'daniels', D(22), move(48, 26), [{ ...race, date: D(26) }], ill);
@@ -10328,13 +10375,21 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40 }: { weeks?: number; km?: number } = {},
+    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
   ) =>
     run(
       cases,
       name,
       'replay',
-      { distance, km, vdot: 48, asOf, steps, ...(weeks ? { weeks } : {}) },
+      {
+        distance,
+        km,
+        vdot: 48,
+        asOf,
+        steps,
+        ...(weeks ? { weeks } : {}),
+        ...(held ? { held } : {}),
+      },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
         const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
@@ -10357,7 +10412,8 @@ function planEditRacesFile(): GoldenFile {
         const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
         for (const q of i.steps) {
           const next = q
-            ? editPlan(plan, lived.progress, q, opts).plan
+            ? editPlan(plan, lived.progress, q, { ...opts, ...(i.held ? { held: i.held } : {}) })
+                .plan
             : replan(plan, lived.progress, opts).plan;
           if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
           plan = next;
@@ -10382,6 +10438,15 @@ function planEditRacesFile(): GoldenFile {
     [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
     { weeks: 16, km: 60 },
   );
+  const eased = { from: D(68), to: D(74), stop: false };
+  replay('a recovering runner keeps a few short easy runs', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [eased],
+  });
+  replay('a runner with a fever gets no run back', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [{ ...eased, stop: true }],
+  });
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],
@@ -10439,7 +10504,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(82) },
     [],
-    [{ from: D(75), to: D(78) }],
+    [{ from: D(75), to: D(78), stop: false }],
   );
   edit(
     'goal race corrected onto a held day',
@@ -10447,7 +10512,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(80) },
     [],
-    [{ from: D(75), to: D(80) }],
+    [{ from: D(75), to: D(80), stop: false }],
   );
   edit('goal race a day later in race week', 'daniels', D(77), { kind: 'goal', date: D(84) });
   return {
@@ -11048,6 +11113,18 @@ function executionFile(): GoldenFile {
       { ...runOf(tempoRun.slice(0, 2), { ...o, seed: 14 }), streams: undefined },
       { laps: [lap(0, 1970, 7000)] },
     ],
+    [
+      'long run, a little fast, while a check-in rests today',
+      LONG,
+      runOf([{ sec: 7200, pace: 300 }], { dt: 20, seed: 17 }),
+      { resting: true },
+    ],
+    [
+      'long run, much longer, while a check-in rests today',
+      LONG,
+      runOf([{ sec: 9600, pace: 340 }], { dt: 20, seed: 18 }),
+      { resting: true },
+    ],
     ['rest day', plannedSession(undefined, { type: 'rest' }), runOf([WARM], { dt: 20 })],
     ['a ride', INTERVALS, runOf([WARM], { dt: 20, over: { sportType: 'other' } })],
   ];
@@ -11468,6 +11545,24 @@ function weekReviewFile(): GoldenFile {
     progress: full,
     activities,
   };
+  const mixed: WeekReviewInput = {
+    ...base,
+    progress: reviewProgress({
+      '2026-06-30': 'completed',
+      '2026-07-01': 'partial',
+      '2026-07-02': 'missed',
+      '2026-07-04': 'skipped',
+      '2026-07-05': 'completed',
+    }),
+    wellness: reviewWellness(50, 7.5, 55, 6.6),
+  };
+  const justStarted: WeekReviewInput = {
+    ...base,
+    plan: null,
+    progress: null,
+    activities: [],
+    asOf: '2026-06-29',
+  };
   const rows: Array<[string, WeekReviewInput]> = [
     [
       'the whole week, with everything',
@@ -11485,20 +11580,7 @@ function weekReviewFile(): GoldenFile {
         },
       },
     ],
-    [
-      'a mixed week, short nights',
-      {
-        ...base,
-        progress: reviewProgress({
-          '2026-06-30': 'completed',
-          '2026-07-01': 'partial',
-          '2026-07-02': 'missed',
-          '2026-07-04': 'skipped',
-          '2026-07-05': 'completed',
-        }),
-        wellness: reviewWellness(50, 7.5, 55, 6.6),
-      },
-    ],
+    ['a mixed week, short nights', mixed],
     [
       'a good week for sleep, ran on a rest day',
       {
@@ -11518,9 +11600,11 @@ function weekReviewFile(): GoldenFile {
     ['a week that is not matched yet', { ...base, weekStart: '2026-07-06', asOf: '2026-07-13' }],
     ['no plan', { ...base, plan: null, progress: null }],
     ['no plan, no runs', { ...base, plan: null, progress: null, activities: [] }],
+    ['no plan, the week just started', justStarted],
+    ['a mixed week, short nights, while a check-in rests today', { ...mixed, resting: true }],
     [
-      'no plan, the week just started',
-      { ...base, plan: null, progress: null, activities: [], asOf: '2026-06-29' },
+      'no plan, the week just started, while a check-in rests today',
+      { ...justStarted, resting: true },
     ],
   ];
   for (const [name, input] of rows) {

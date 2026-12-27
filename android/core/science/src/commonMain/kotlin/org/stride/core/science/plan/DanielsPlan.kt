@@ -168,7 +168,9 @@ data class DanielsPlanResult(
     val guardrailContext: PlanGuardrailContext,
     val repairs: List<GuardrailViolation>,
     val validation: PlanValidation,
-    val marathon: MarathonPlanInfo? = null
+    val marathon: MarathonPlanInfo? = null,
+    /** The plan as built, before [repairPlan] changed it; null when it did not have to. */
+    val unrepaired: TrainingPlan? = null
 )
 
 /** The builder could not make the plan validate. Mirrors the TS `Error` buildDanielsPlan throws. */
@@ -1230,7 +1232,9 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
 
     var validation = validateDanielsPlan(plan, guardrailContext)
     var repairs: List<GuardrailViolation> = emptyList()
+    var unrepaired: TrainingPlan? = null
     if (!validation.valid) {
+        unrepaired = plan
         val repaired = repairPlan(plan, guardrailContext)
         repairs = repaired.fixed
         plan = stampAnchors(repaired.plan, stamp)
@@ -1241,7 +1245,8 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         throw DanielsPlanException("buildDanielsPlan: the plan does not validate:\n$errors")
     }
     plan = inUnits(plan, units)
-    if (!marathon) return DanielsPlanResult(plan, guardrailContext, repairs, validation)
+    val result = DanielsPlanResult(plan, guardrailContext, repairs, validation, unrepaired = unrepaired?.let { inUnits(it, units) })
+    if (!marathon) return result
     val info = marathonInfo(
         plan,
         MarathonInfoInput(
@@ -1258,5 +1263,5 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             distanceM = distanceM
         )
     )
-    return DanielsPlanResult(plan, guardrailContext, repairs, validation, info)
+    return result.copy(marathon = info)
 }

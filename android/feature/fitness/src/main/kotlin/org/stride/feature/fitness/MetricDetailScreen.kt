@@ -51,6 +51,7 @@ import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.stopped
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 
@@ -137,7 +138,8 @@ fun MetricDetailScreen(
                 else -> PageColumn(Modifier.padding(padding).testTag("metric.${metric.wire}")) {
                     var picked by remember(detail) { mutableStateOf(initialPick) }
                     Headline(detail, state, picked?.let(detail.series::getOrNull))
-                    RangeSwitch(metric.wire, state.range, onSelectRange)
+                    // Nothing to look back over while the headline says that training is stopped.
+                    if (!detail.headline.stopped) RangeSwitch(metric.wire, state.range, onSelectRange)
                     MetricChart(state, detail, title, picked) { picked = it }
                     // Without readings the headline has already said why.
                     state.explanation?.takeIf { it != METRIC_EMPTY_TEXT[detail.headline.emptyReason] }?.let {
@@ -331,10 +333,13 @@ private const val METRES_PER_KM = 1000.0
 @Composable
 private fun FitnessCardsFor(metric: MetricId, fitness: FitnessInsights, weeksOnPlan: WeeksOnPlan?, onOpenWeek: (String) -> Unit) {
     when (metric) {
-        MetricId.VDOT, MetricId.RACE_PREDICTION ->
-            if (fitness.vdotHistory?.steps?.isNotEmpty() == true || fitness.predictions.isNotEmpty()) {
-                VdotCard(fitness.vdotHistory, fitness.currentVdot, fitness.predictions)
+        MetricId.VDOT, MetricId.RACE_PREDICTION -> {
+            // The race page has nothing but the stop then; the steps stay on the VDOT page.
+            val hidden = fitness.stopped && metric == MetricId.RACE_PREDICTION
+            if (!hidden && (fitness.vdotHistory?.steps?.isNotEmpty() == true || fitness.predictions.isNotEmpty())) {
+                VdotCard(fitness.vdotHistory, fitness.currentVdot, fitness.predictions, stopped = fitness.stopped)
             }
+        }
 
         MetricId.WEEKLY_VOLUME, MetricId.STREAK -> {
             val calendar = fitness.calendar
