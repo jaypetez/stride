@@ -994,7 +994,8 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   follows Table 6.1 for acclimatised runners: a 20 min sea-level race takes
   51 s longer at 2000 m. Races of 800 m or less are not slowed.
 - **What you ran.** [`matchPlan`](../../packages/core/src/coach/matching.ts)
-  matches runs to planned sessions on the same day or one day either side. A
+  matches runs to planned sessions on the same day or one day either side,
+  but a race only to a run of its own day. A
   session is `completed` at 80% of its planned distance or time at its
   planned intensity or harder (a race at 80% of its distance on the day,
   whatever the intensity), `partial` from 40%, and `missed` when its day
@@ -1292,7 +1293,7 @@ that its value matches the code.
 | `EXTRA_LONG_RUN_MIN_WEEKLY_KM` | 55 km/week | extra-long-runs.ts | Least recent weekly distance for the option |
 | `EXTRA_LONG_RUN_MIN_RUN_DAYS` | 4 days | extra-long-runs.ts | Fewest run days a week for the option |
 | `EXTRA_LONG_RUN_MIN_LONGEST_KM` | 26, 24, 22, 20, 18 km | extra-long-runs.ts | Longest recent run a new plan needs, with 1 to 5 of those weeks left |
-| `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side |
+| `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side (a race: only on its day) |
 | `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
 | `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |
 | `QUALITY_SHARE_MIN` | 10% | matching.ts | Time above easy that makes a run moderate or hard |

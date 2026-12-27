@@ -8,6 +8,7 @@ import {
   demoProgressPlan,
   LocalStore,
   loadConfig,
+  makeSession,
 } from '@stride/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
@@ -144,6 +145,23 @@ describe('PATCH /plan/progress/:key', () => {
       404,
       /not found/,
     );
+  });
+
+  it('refuses a race marked done before its day (409), and takes it on the day', async () => {
+    const store = await seededStore();
+    const plan = demoProgressPlan(NOW);
+    const day = plan.weeks.flatMap((w) => w.days).find((d) => (d.date ?? '') > '2026-07-12');
+    const race = { ...makeSession('race', 25, 3.33), date: day?.date, targetDistanceM: 5000 };
+    if (day) day.sessions = [race];
+    await store.savePlan(plan);
+    const url = `/plan/progress/${day?.date}.0`;
+    const at = (now: string) =>
+      buildApp({ config: loadConfig({ STRIDE_NOW: now }), store, llm: null });
+    await expectEnvelope(await at(NOW).request(url, patch({ action: 'done' })), 409, /own day/);
+    expect(await store.loadPlanProgress()).toBeNull();
+    const res = await at(`${day?.date}T10:00:00Z`).request(url, patch({ action: 'done' }));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).session.status).toBe('completed');
   });
 
   it('live with no saved plan is a 404', async () => {

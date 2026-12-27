@@ -1153,6 +1153,12 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           ? markDemoPlanSession(key, action, demoNow())
           : await markPlanSession(store, key, action, localNowIso());
         if ('error' in result) {
+          if (result.error === 'too_early') {
+            return c.json(
+              { error: 'A race can be marked done from its own day on', requestId },
+              409,
+            );
+          }
           return c.json(
             {
               error: result.error === 'no_plan' ? 'No saved plan' : `Session "${key}" not found`,
