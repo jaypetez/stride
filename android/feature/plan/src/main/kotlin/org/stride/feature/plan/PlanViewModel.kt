@@ -34,6 +34,7 @@ import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.over
+import org.stride.core.data.plan.raceHold
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
@@ -303,7 +304,9 @@ internal fun planState(
         visuals = planVisuals(plan, today, units, done?.stripEntries()),
         season = seasonSize(plan, done),
         safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
-        countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false)
+        countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
+            hold.raceHold(stored, race, today)?.coversRace == true
+        }
     )
 }
 

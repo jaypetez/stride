@@ -129,7 +129,7 @@ fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: S
     }.withRacesHeld(saved, progress, today)
 
 /** What the check-ins mean on [today] for a race on [raceDate], of [saved] or without a plan: the days [over] and Today hold, no others. */
-internal fun CheckInHoldState.raceHold(saved: TrainingPlan?, raceDate: String, today: String): RaceHold? =
+fun CheckInHoldState.raceHold(saved: TrainingPlan?, raceDate: String, today: String): RaceHold? =
     RaceHolds.of(hold, raceDate, today, pain = pain?.stages.orEmpty() + saved?.painStages().orEmpty(), painToo = painPhase != null)
 
 /** [saved] as today's rules left it (this plan), without the targets of a race on a day of a pain stage saved in it. */
