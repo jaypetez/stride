@@ -125,7 +125,7 @@ function onlyEases(
   const light: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
   return {
     before: { ...before, holds: [...(before.holds ?? []), light] },
-    held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
+    held: date > race ? [...held, { from: race, to: addDays(date, -1), stop: false }] : held,
     most: stillBuiltFor(before, asOf)
       ? 'length'
       : isReturn(gap) || held.length > 0
@@ -874,7 +874,8 @@ function refillOf(
   if (isReturn(opts.gap)) return 'none';
   if (!opts.held?.length && !inPain(before, asOf)) return 'all';
   const stopped =
-    opts.held?.some((h) => h.stop) || before.holds?.some((h) => stopsRunning(h, asOf));
+    // Days from JSON that do not say it count as stopped.
+    opts.held?.some((h) => h.stop !== false) || before.holds?.some((h) => stopsRunning(h, asOf));
   return stopped || plan === before ? 'none' : 'few';
 }
 

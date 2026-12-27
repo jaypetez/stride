@@ -702,7 +702,7 @@ private class PlanEditor(
         summary: String,
         notes: List<String>
     ): PlanEditResult {
-        val held = opts.held + plan.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
+        val held = opts.held + plan.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { it.asHeld(asOf) }
         if (held.any { date in it.from..it.to }) {
             return refused(summary, "${plainDate(date)} is a rest day or an easy day for now.")
         }

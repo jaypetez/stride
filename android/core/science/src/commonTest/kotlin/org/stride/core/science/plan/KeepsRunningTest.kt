@@ -130,7 +130,7 @@ class KeepsRunningTest {
     /** The runs put back in [next], a change of [plan]: each short, easy, on a day it had a run and nothing in [held]. */
     private fun putBack(plan: TrainingPlan, next: TrainingPlan, held: List<HeldDays>, label: String): Int {
         val saved = running(plan, plan.startDate)
-        val holds = held + plan.holds.orEmpty().map { HeldDays(it.from, it.to) }
+        val holds = held + plan.holds.orEmpty().map { HeldDays(it.from, it.to, stop = false) }
         return refilled(next).sumOf { w ->
             val days = w.days.filter { d -> d.sessions.any(::isAdaptableRun) }
             val back = days.filter { d -> d.sessions.any { OWN_DAY in it.rationale } }

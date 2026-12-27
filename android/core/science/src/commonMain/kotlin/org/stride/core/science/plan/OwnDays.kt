@@ -199,7 +199,7 @@ internal fun keepFewRuns(
     join: (TrainingPlan) -> TrainingPlan
 ): Finalized? {
     val today = DateKeys.toDateKey(asOf)
-    val easy = held + before.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
+    val easy = held + before.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { it.asHeld(today) }
     val own = OwnDays(plan, eased, before, easy, today, ranEntries(plan, progress), few = true)
     val full = join(own.plan)
     val back = finalize(full, full, progress, today, ctx, known = plan, saved = before)

@@ -332,7 +332,11 @@ describe('moving a tune-up race', () => {
       const spot = () => pick(s, addDays(s.asOf, 1), left);
       const distanceM = [5000, 10000, 15000][Math.floor(s.rnd() * 3)] as number;
       // Every second scene has days an illness holds, every third days off in the plan.
-      const ill = { from: s.asOf, to: addDays(s.asOf, 2 + Math.floor(s.rnd() * 8)) };
+      const ill = {
+        from: s.asOf,
+        to: addDays(s.asOf, 2 + Math.floor(s.rnd() * 8)),
+        stop: false,
+      };
       const opts = { ...optsOf(s), ...(n % 2 === 0 ? { held: [ill] } : {}) };
       const go = (plan: TrainingPlan, q: PlanEditRequest) => {
         const r = editPlan(plan, s.lived.progress, q, opts);
@@ -644,15 +648,20 @@ describe('a re-plan close to the race', () => {
 
   /** Runners the check-in holds today: the days it holds, and whether they may not run at all for now. */
   type Hold = { from: string; to: string };
-  const checkIns: Record<string, { stopped: boolean; pain?: PainSeverity; ill?: number[] }> = {
+  const checkIns: Record<
+    string,
+    { stopped: boolean; pain?: PainSeverity; ill?: number[]; unsaid?: true }
+  > = {
     'mild pain': { stopped: false, pain: 'mild' },
     'moderate pain': { stopped: false, pain: 'moderate' },
     'severe pain': { stopped: true, pain: 'severe' },
     'fever today': { stopped: true, ill: [0, 0] },
     'the easy days after a fever': { stopped: false, ill: [3, 2] },
+    // From JSON: nothing says whether the runner may run.
+    'held days that do not say it': { stopped: true, ill: [3, 2], unsaid: true },
   };
 
-  for (const [name, { stopped, pain, ill }] of Object.entries(checkIns)) {
+  for (const [name, { stopped, pain, ill, unsaid }] of Object.entries(checkIns)) {
     const words = stopped ? 'puts no run back with' : 'puts back only a few short easy runs with';
     it(`${words} ${name}`, { timeout: 60_000 }, () => {
       let healthy = 0;
@@ -684,6 +693,7 @@ describe('a re-plan close to the race', () => {
               symptomFreeSince: free,
             };
             const held = ill ? [illnessHeld(illness) as HeldDays] : [];
+            if (unsaid) for (const h of held as Partial<HeldDays>[]) delete h.stop;
             const holds: Hold[] = [...held, ...(plan.holds ?? [])];
             for (const q of [
               { kind: 'goal', date: addDays(race, 2) },
@@ -1039,7 +1049,7 @@ describe('the date of a race that is almost here', () => {
               lived: live(plan, km, asOf, missed),
               rnd: Math.random,
             };
-            for (const held of [[], [{ from: asOf, to: addDays(asOf, 2) }]]) {
+            for (const held of [[], [{ from: asOf, to: addDays(asOf, 2), stop: false }]]) {
               for (let back = 1; back <= RACE_CORRECTION_MAX_DAYS; back++) {
                 const date = addDays(race, -back);
                 // From the minimum on it is a new date, and the plan is rebuilt.

@@ -1593,9 +1593,15 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
 export interface HeldDays {
   from: string;
   to: string;
-  /** Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. */
-  stop?: true;
+  /**
+   * Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either.
+   * Everyone who holds days has to say it: leaving it out must never read as "may run".
+   */
+  stop: boolean;
 }
+
+/** Any run of days, first and last included: held ones, or a hold saved in the plan. */
+type Days = Pick<HeldDays, 'from' | 'to'>;
 
 /** Engineering default: a week of a sore or recovering runner gets a run back only while it has fewer running days than this. */
 export const FEW_RUNS_PER_WEEK = 3;
@@ -1611,7 +1617,7 @@ function isHeld(plan: TrainingPlan, held: readonly HeldDays[] | undefined, date:
   return isIn(plan.holds, date) || isIn(held, date);
 }
 
-function isIn(held: readonly HeldDays[] | undefined, date: string): boolean {
+function isIn(held: readonly Days[] | undefined, date: string): boolean {
   return (held ?? []).some((h) => date >= h.from && date <= h.to);
 }
 
@@ -1834,7 +1840,7 @@ function withOwnDays(
   plan: TrainingPlan,
   limited: TrainingPlan,
   before: TrainingPlan,
-  easy: readonly HeldDays[],
+  easy: readonly Days[],
   today: string,
   ran: Map<string, PlanProgressEntry>,
   few = false,
@@ -1954,7 +1960,7 @@ function emptiedWeeks(plan: TrainingPlan, after: TrainingPlan): Set<number> {
 export function heldAfterGap(gap: TrainingGap): HeldDays | null {
   if (gap.lastDay === null || gap.band === 'none' || gap.band === 'carry_on') return null;
   const easyDays = gap.band === 'resume' ? GAP_RESUME_EASY_DAYS : gapReturnDays(gap.days);
-  return { from: addDays(gap.lastDay, 1), to: addDays(gap.lastDay, easyDays) };
+  return { from: addDays(gap.lastDay, 1), to: addDays(gap.lastDay, easyDays), stop: false };
 }
 
 /** A day that can take a moved Q: editable, one E/recovery run, not the long run. */
@@ -2087,11 +2093,7 @@ export function illnessHeld(opts: IllnessOptions): HeldDays | null {
   const { from, restUntil, easyUntil } = illnessDays(kind, opts);
   const asOf = toDateKey(opts.asOf);
   if (asOf > easyUntil) return null;
-  return {
-    from,
-    to: easyUntil,
-    ...(restUntil && asOf <= restUntil ? { stop: true as const } : {}),
-  };
+  return { from, to: easyUntil, stop: restUntil !== null && asOf <= restUntil };
 }
 
 /**

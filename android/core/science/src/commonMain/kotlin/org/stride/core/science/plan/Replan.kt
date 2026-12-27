@@ -715,7 +715,7 @@ private enum class Refill { NONE, FEW, ALL }
  * replan.ts#refillOf.
  */
 private fun refillOf(before: TrainingPlan, plan: TrainingPlan, held: List<HeldDays>, asOf: String): Refill {
-    val stopped = held.any { it.stop == true } || before.holds.orEmpty().any { it.stopsRunning(asOf) }
+    val stopped = held.any { it.stop } || before.holds.orEmpty().any { it.stopsRunning(asOf) }
     return when {
         held.isEmpty() && !inPain(before, asOf) -> Refill.ALL
         stopped || plan === before -> Refill.NONE
@@ -873,7 +873,7 @@ private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOpti
     if (race == null || !raceIsClose(next.goal, asOf)) return Limit(before, held)
     val date = DateKeys.toDateKey(next.goal.date!!)
     val light = PlanHold(asOf, DateKeys.addDays(race, -1), PlanHoldKind.LIGHT, cause = PlanHoldCause.TIME_OFF)
-    val after = if (date > race) listOf(HeldDays(race, DateKeys.addDays(date, -1))) else emptyList()
+    val after = if (date > race) listOf(HeldDays(race, DateKeys.addDays(date, -1), stop = false)) else emptyList()
     return Limit(
         before = before.copy(holds = before.holds.orEmpty() + light),
         held = held + after,

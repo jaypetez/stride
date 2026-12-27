@@ -20,6 +20,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPhase
@@ -1289,9 +1290,15 @@ private fun hardOn(at: DayAt?): Boolean = at?.day?.sessions?.any(::isPlannedQual
 data class HeldDays(
     val from: String,
     val to: String,
-    /** Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. */
-    val stop: Boolean? = null
+    /**
+     * Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. Everyone who
+     * holds days has to say it: leaving it out must never read as "may run".
+     */
+    val stop: Boolean
 )
+
+/** The days of this hold saved in the plan. */
+internal fun PlanHold.asHeld(asOf: String): HeldDays = HeldDays(from, to, stop = stopsRunning(asOf))
 
 /**
  * True when no step may add work to [date] or move a session onto it: it lies in one of [held] (the days an illness
@@ -1372,8 +1379,8 @@ fun easeHeldDays(
     val ran = ranEntries(plan, progress)
     val old = before?.let(::daysByDate).orEmpty()
     val saved = before?.holds.orEmpty()
-    val easy = held + saved.filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
-    val all = easy + saved.map { HeldDays(it.from, it.to) }
+    val easy = held + saved.filter { it.kind != PlanHoldKind.LIGHT }.map { it.asHeld(today) }
+    val all = easy + saved.map { it.asHeld(today) }
     val edits = LinkedHashMap<String, Edit>()
     val own = LinkedHashMap<String, Edit>()
     for ((date, at) in daysByDate(plan)) {
@@ -1435,7 +1442,7 @@ fun heldAfterGap(gap: TrainingGap): HeldDays? {
     val lastDay = gap.lastDay
     if (lastDay == null || gap.band == GapBand.NONE || gap.band == GapBand.CARRY_ON) return null
     val easyDays = if (gap.band == GapBand.RESUME) GAP_RESUME_EASY_DAYS else gapReturnDays(gap.days)
-    return HeldDays(DateKeys.addDays(lastDay, 1), DateKeys.addDays(lastDay, easyDays))
+    return HeldDays(DateKeys.addDays(lastDay, 1), DateKeys.addDays(lastDay, easyDays), stop = false)
 }
 
 /** A day that can take a moved Q: one E/recovery run. */
@@ -1540,7 +1547,7 @@ fun illnessHeld(opts: IllnessOptions): HeldDays? {
     val days = illnessDays(kind, opts)
     val today = DateKeys.toDateKey(opts.base.asOf)
     val stop = days.restUntil != null && today <= days.restUntil
-    return HeldDays(days.from, days.easyUntil, stop = true.takeIf { stop }).takeIf { today <= it.to }
+    return HeldDays(days.from, days.easyUntil, stop).takeIf { today <= it.to }
 }
 
 /**

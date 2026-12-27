@@ -8892,7 +8892,11 @@ function replanFile(): GoldenFile {
           ...(c.reason !== undefined ? { reason: c.reason } : {}),
           ...(c.gap ? { gap: c.gap } : {}),
           ...(c.held
-            ? { held: [{ from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]) }] }
+            ? {
+                held: [
+                  { from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]), stop: false },
+                ],
+              }
             : {}),
           ...(c.seeded
             ? {
@@ -10216,7 +10220,7 @@ function planEditRacesFile(): GoldenFile {
     race,
     { kind: 'time_off', from: D(24), to: D(27) },
   ]);
-  const ill = [{ from: D(22), to: D(27) }];
+  const ill = [{ from: D(22), to: D(27), stop: false }];
   edit('to a held day', 'daniels', D(22), move(27), [race], ill);
   edit('with held days', 'daniels', D(22), move(48), [race], ill);
   edit('off a held day', 'daniels', D(22), move(48, 26), [{ ...race, date: D(26) }], ill);
@@ -10391,7 +10395,7 @@ function planEditRacesFile(): GoldenFile {
     [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
     { weeks: 16, km: 60 },
   );
-  const eased = { from: D(68), to: D(74) };
+  const eased = { from: D(68), to: D(74), stop: false };
   replay('a recovering runner keeps a few short easy runs', 'half', D(73), [later(84)], {
     km: 25,
     held: [eased],
@@ -10457,7 +10461,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(82) },
     [],
-    [{ from: D(75), to: D(78) }],
+    [{ from: D(75), to: D(78), stop: false }],
   );
   edit(
     'goal race corrected onto a held day',
@@ -10465,7 +10469,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(80) },
     [],
-    [{ from: D(75), to: D(80) }],
+    [{ from: D(75), to: D(80), stop: false }],
   );
   edit('goal race a day later in race week', 'daniels', D(77), { kind: 'goal', date: D(84) });
   return {
