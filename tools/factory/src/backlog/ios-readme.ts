@@ -10,7 +10,7 @@ One engine, three screens. This workstream brings Stride to iPhone and iPad with
 
 ## How to read this board
 
-- **One column per epic.** Each issue is a sub-issue of one of the ten epics below.
+- **One column per epic.** Each issue is a sub-issue of one of the epics below.
 - **Status** is the only traffic light: Backlog, Ready, In progress, In review, Done.
 - **\`agent:ok\`** issues are pulled with \`pnpm factory next --workstream IOS\`; **\`human-only\`** issues need an Apple account, money, a device or a decision.
 - **No Mac needed.** Every Swift change is built and tested on GitHub's macOS runners (free for this public repo). A PR proves its iOS claims with a linked \`ios\` CI run.
@@ -29,6 +29,9 @@ One engine, three screens. This workstream brings Stride to iPhone and iPad with
 | 8 | TestFlight release | Tag-triggered upload, versioning, privacy policy, screenshots, friends install |
 | 9 | Apple Health & Apple Watch | Apple Watch runs and resting HR, Daniels intervals on the Watch, widget and Siri (Later) |
 | 10 | Stride Groups on iOS | Sign in with Apple, groups, feed, chat and push, account deletion (waits for the cloud) |
+| 11 | Morning report | Sync from a chosen morning time and a notification when last night's sleep is in |
+| 12 | The redesign: shared pieces and daily screens | Floodlit look, components and charts, Today, session page, check-ins, Plan, runs, Progress, You, first start |
+| 13 | The redesign: race, fuel, strength and coach chat | Race page, pacing, race week, recovery, fuel, strength, shoes, chat, notifications, widgets |
 
 ## Architecture
 

@@ -46,7 +46,9 @@ import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
 import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.widget.RaceCountdown
@@ -74,6 +76,8 @@ data class PlanUiState(
     val visuals: PlanVisualState? = null,
     /** The biggest training week, and the race apart from the running around it. */
     val season: SeasonSize? = null,
+    /** What was changed to keep the plan safe when it was built, as far as the plan still holds it. */
+    val safety: List<SafetyLine> = emptyList(),
     /** Days to the plan's race; null for a plan without one, and once the race is over. */
     val countdown: RaceCountdown? = null,
     /** PLAN-064: what the adaptation loop changed and why, what waits for tomorrow, and whether undo is possible. */
@@ -287,7 +291,8 @@ internal fun planState(
 ): PlanUiState {
     val today = day.toString()
     val state = PlanUiState(isLoading = false, today = today, units = units, unreadable = saved is SavedPlan.Unreadable, hold = hold)
-    val stored = (saved as? SavedPlan.Ready)?.stored?.plan ?: return state
+    val kept = (saved as? SavedPlan.Ready)?.stored ?: return state
+    val stored = kept.plan
     val done = progress?.takeIf { it.planId == stored.id }
     val held = hold.over(stored, done, today, view)
     val plan = held.plan
@@ -298,6 +303,7 @@ internal fun planState(
         weeks = plan.weeks.mapNotNull { PlanModels.week(plan, done, today, imperial, it.weekNumber)?.under(held) },
         visuals = planVisuals(plan, today, units, done?.stripEntries()),
         season = seasonSize(plan, done),
+        safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
             hold.raceHold(stored, race, today)?.coversRace == true
         }

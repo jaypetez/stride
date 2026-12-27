@@ -4,12 +4,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,7 +25,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -240,6 +249,97 @@ class PlanScreenTest {
         compose.onNodeWithContentDescription(context.getString(R.string.plan_more)).performClick()
         compose.onNodeWithText(context.getString(R.string.plan_add_to_calendar)).performClick()
         assertEquals(1, shared)
+    }
+
+    private fun season(state: PlanUiState, onSafety: (Boolean) -> Unit = {}, safetyOpen: Boolean = false) = compose.setContent {
+        StrideTheme {
+            PlanScreen(
+                state = state,
+                paces = pacesFor(checkNotNull(state.plan), state.today),
+                actions = PlanActions(onSafety = onSafety),
+                paceActions = PaceActions(),
+                initialSegment = PlanSegment.SEASON,
+                safetyOpen = safetyOpen
+            )
+        }
+    }
+
+    /** #1088: the season opens the list of what was changed to keep the plan safe. */
+    @Test
+    fun theSeasonOpensWhatWasChangedToKeepThePlanSafe() {
+        val opened = mutableListOf<Boolean>()
+        season(SafetySamples.state(), onSafety = { opened += it })
+        compose.onNodeWithTag("plan.season").performScrollToNode(hasTestTag("plan.safety.open"))
+        compose.onNodeWithTag("plan.safety.open").assertHeightIsAtLeast(48.dp).assertHasClickAction()
+        compose.onNodeWithText("3 changes when your plan was built").assertExists()
+        compose.onNodeWithTag("plan.safety.open").performClick()
+        assertEquals(listOf(true), opened)
+    }
+
+    /** The list opens over the season, and closing it says so. */
+    @Test
+    fun theSafetyListOpensAndCloses() {
+        val opened = mutableListOf<Boolean>()
+        season(SafetySamples.state(), onSafety = { opened += it }, safetyOpen = true)
+        compose.onNodeWithTag("plan.safety").assertIsDisplayed()
+        compose.onNodeWithTag("plan.safety.2026-12-20").assertExists()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        assertEquals(listOf(false), opened)
+    }
+
+    /** Each change is one stop for TalkBack: which run, before, now and why. */
+    @Test
+    fun theSafetyListSaysWhichRunsAndWhy() {
+        val state = SafetySamples.state()
+        compose.setContent { StrideTheme { PlanSafetyContent(state.safety) } }
+        val run = state.safety.first()
+        compose.onNodeWithTag("plan.safety.2026-12-20").assertTextContains("week 1", substring = true)
+            .assertTextContains(checkNotNull(run.before), substring = true)
+            .assertTextContains(checkNotNull(run.after), substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_build_up_run), substring = true)
+        compose.onNodeWithTag("plan.safety.2027-01-03").performScrollTo()
+            .assertTextContains(context.getString(R.string.plan_safety_long_jump), substring = true)
+        compose.onAllNodesWithText("All of", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aWholeWeekAndARunWithTwoReasonsSaySo() {
+        compose.setContent { StrideTheme { PlanSafetyContent(SafetySamples.wholeWeek) } }
+        compose.onNodeWithTag("plan.safety.week1").assertTextContains("All of week 1", substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_build_up), substring = true)
+        compose.onNodeWithTag("plan.safety.2026-12-27").performScrollTo()
+            .assertTextContains(context.getString(R.string.plan_safety_build_up_run), substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_week_share), substring = true)
+    }
+
+    @Test
+    fun aPlanWithoutChangesHasNoSafetyList() {
+        season(screenState(AdaptSamples.plan, AdaptSamples.TODAY), safetyOpen = true)
+        compose.onNodeWithTag("plan.season.bars").assertExists()
+        compose.onNodeWithTag("plan.safety.open").assertDoesNotExist()
+        compose.onNodeWithTag("plan.safety").assertDoesNotExist()
+    }
+
+    /** Right after building, the message opens the list; a plan as asked only says that it is ready. */
+    @Test
+    fun theMessageAfterBuildingOpensTheList() {
+        var opened = 0
+        var effect by mutableStateOf(PlanBuilderEffect.Created(changed = false))
+        val host = SnackbarHostState()
+        compose.setContent {
+            StrideTheme {
+                SnackbarHost(host)
+                LaunchedEffect(effect) { host.show(effect, context, onSafety = { opened++ }) }
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.plan_created)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.plan_created_see)).assertDoesNotExist()
+        effect = PlanBuilderEffect.Created(changed = true)
+        compose.onNodeWithText(context.getString(R.string.plan_created_changed)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.plan_created_see)).performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
     }
 
     @Test

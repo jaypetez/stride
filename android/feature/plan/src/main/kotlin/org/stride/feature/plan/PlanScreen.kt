@@ -93,7 +93,9 @@ data class PlanActions(
     val hold: CheckInHoldActions = CheckInHoldActions({}, {}, {}, {}),
     /** What the kept pain answer's card offers. */
     val pain: PainHoldActions = PainHoldActions(),
-    val onDeleteAnswers: () -> Unit = {}
+    val onDeleteAnswers: () -> Unit = {},
+    /** Open or close the list of what was changed to keep the plan safe. */
+    val onSafety: (Boolean) -> Unit = {}
 )
 
 /** The plan's three pages. */
@@ -112,7 +114,8 @@ internal fun PlanScreen(
     paceActions: PaceActions,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    initialSegment: PlanSegment = PlanSegment.WEEK
+    initialSegment: PlanSegment = PlanSegment.WEEK,
+    safetyOpen: Boolean = false
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var segment by rememberSaveable { mutableStateOf(initialSegment) }
@@ -167,7 +170,8 @@ internal fun PlanScreen(
                                 pickedWeek = it
                                 segment = PlanSegment.WEEK
                             },
-                            onWhy = actions.onWhy
+                            onWhy = actions.onWhy,
+                            onSafety = { actions.onSafety(true) }
                         )
 
                         PlanSegment.PACES -> PlanPacesPage(state = paces, actions = paceActions, onWhy = actions.onWhy)
@@ -183,6 +187,9 @@ internal fun PlanScreen(
                 },
                 saved = state.hold.deletable?.let { SavedAnswers(it, actions.onDeleteAnswers) }
             )
+            if (safetyOpen && !state.paused && state.safety.isNotEmpty()) {
+                PlanSafetySheet(state.safety, onDismiss = { actions.onSafety(false) })
+            }
             if (confirmDelete) {
                 DeleteDialog(
                     onDismiss = { confirmDelete = false },

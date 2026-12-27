@@ -6,6 +6,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -22,7 +23,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.database.toEntity
+import org.stride.core.model.Activity
+import org.stride.core.model.DataSource
 import org.stride.core.model.RaceGoal
+import org.stride.core.model.SportType
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPreferences
@@ -62,7 +67,7 @@ class PlanBuilderViewModelTest {
             assertEquals(17, ready.weeks, "the hero counts the weeks before the plan is built")
             assertEquals(LocalDate.parse("2026-11-02"), ready.startDate)
             vm.create()
-            assertIs<PlanBuilderEffect.Created>(vm.effects.first())
+            assertEquals(PlanBuilderEffect.Created(changed = false), vm.effects.first(), "nothing had to change")
             val stored = assertNotNull(fx.plans.stored.first())
             val plan = stored.plan
             assertTrue(validatePlan(plan, stored.context).valid, "every displayed plan passed validatePlan")
@@ -75,6 +80,51 @@ class PlanBuilderViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    /** #1088: what was changed to keep the plan safe is said, kept with the plan and shown on the Plan tab. */
+    @Test
+    fun whatWasChangedToKeepThePlanSafeIsKeptWithIt() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.prefs.updateProfile(fx.prefs.current().profile.copy(vdot = 45.0))
+        val runs = listOf(2L, 4L, 6L, 9L, 11L, 13L, 16L, 18L, 20L, 23L, 25L, 27L)
+            .mapIndexed { i, daysAgo -> run(fx.clock.today().minusDays(daysAgo), if (i % 3 == 2) 14_000.0 else 8_000.0) }
+        fx.holder.db.activityDao().upsert(runs.map { it.toEntity(fx.clock.zone()) })
+        val vm = main.closing(fx.builderViewModel())
+        vm.uiState.test {
+            vm.setDistance(RaceDistance.MARATHON)
+            vm.setRaceDate(LocalDate.parse("2026-12-27"))
+            vm.setRunDays(3)
+            vm.create()
+            assertEquals(PlanBuilderEffect.Created(changed = true), vm.effects.first())
+            cancelAndIgnoreRemainingEvents()
+        }
+        main.closing(fx.planViewModel()).uiState.test {
+            var state = awaitItem()
+            while (state.plan == null) state = awaitItem()
+            assertTrue(state.safety.any { it.before.orEmpty().startsWith("Long run, ") && it.after.orEmpty().startsWith("Long run, ") })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** One easy run on [date], as synced. */
+    private fun run(date: LocalDate, distanceM: Double) = Activity(
+        id = date.toEpochDay(),
+        name = "Run $date",
+        sport = SportType.RUN,
+        startEpochSec = date.atTime(7, 0).toEpochSecond(ZoneOffset.UTC),
+        timeZone = "UTC",
+        durationSec = distanceM * 0.36,
+        movingTimeSec = distanceM * 0.36,
+        distanceM = distanceM,
+        elevationGainM = 10.0,
+        avgHr = null,
+        maxHr = null,
+        avgSpeedMps = 2.8,
+        maxSpeedMps = 3.2,
+        avgCadenceSpm = 170.0,
+        calories = 300.0,
+        source = DataSource.GARMIN
+    )
 
     @Test
     fun anUnreadablePlanIsShownAsOneAndItsCopyCanBeSaved() = runTest {

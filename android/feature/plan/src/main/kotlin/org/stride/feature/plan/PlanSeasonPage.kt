@@ -70,7 +70,13 @@ internal fun seasonBlocks(weeks: List<PlanWeekModel>): List<SeasonBlock> {
 
 /** Plan → Season: the whole plan as bars, then its weeks under what each part is for. Any week opens. */
 @Composable
-internal fun PlanSeasonPage(state: PlanUiState, onOpenWeek: (Int) -> Unit, onWhy: (MethodsAnchor) -> Unit, modifier: Modifier = Modifier) {
+internal fun PlanSeasonPage(
+    state: PlanUiState,
+    onOpenWeek: (Int) -> Unit,
+    onWhy: (MethodsAnchor) -> Unit,
+    onSafety: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val list = rememberLazyListState()
     ScrollToTopOnReselect(list)
     LazyColumn(
@@ -80,6 +86,7 @@ internal fun PlanSeasonPage(state: PlanUiState, onOpenWeek: (Int) -> Unit, onWhy
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         state.visuals?.let { v -> item(key = "bars") { SeasonCard(state.weeks, v, state.season, onOpenWeek, onWhy) } }
+        if (state.safety.isNotEmpty()) item(key = "safety") { PlanSafetyRow(state.safety.size, onSafety) }
         val checkpoints = state.visuals?.checkpoints.orEmpty()
         if (checkpoints.isNotEmpty()) item(key = "checkpoints") { FitnessChanges(checkpoints) }
         seasonBlocks(state.weeks).forEach { block ->

@@ -273,6 +273,32 @@ internal fun editedWeeks(before: TrainingPlan, after: TrainingPlan): List<Edited
     return (b.keys + a.keys).sorted().map { EditedWeek(it, b[it], a[it]) }.filter { it.beforeKm != it.afterKm }
 }
 
+/**
+ * The weeks whose distance a change of [before] into [after] on [asOf] changes: the one comparison for the engine and for the
+ * screens, which draw both plans with the days a check-in holds. A race brought forward with no time left for a rebuild ends
+ * the weeks on another weekday: each is compared with what the plan had on the same days, the race on its new one. Every
+ * other change compares the weeks by number, so a race that moved counts once on each side.
+ */
+fun editedWeeks(before: TrainingPlan, after: TrainingPlan, asOf: String): List<EditedWeek> {
+    val was = goalDateOf(before)
+    val now = goalDateOf(after)
+    val corrected = was != null && now != null && now < was &&
+        DateKeys.daysBetween(DateKeys.toDateKey(asOf), now) < newRaceMinDays(resolveRaceDistanceM(after.goal))
+    if (!corrected) return editedWeeks(before, after)
+    val had = daysByDate(before)
+    val sameDays = after.copy(
+        weeks = after.weeks.map { w ->
+            w.copy(
+                days = w.days.map { d ->
+                    val date = planDayDate(after, w, d)
+                    if (date == now) d else d.copy(sessions = had[date]?.day?.sessions.orEmpty())
+                }
+            )
+        }
+    )
+    return editedWeeks(sameDays, after)
+}
+
 private fun uniqueRules(rules: List<BrokenRule>): List<BrokenRule> = rules.distinctBy { it.message to it.weekNumber }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -335,7 +361,7 @@ private class PlanEditor(
             summary = summary,
             broken = broken,
             changes = changes,
-            weeks = editedWeeks(plan, done.plan),
+            weeks = editedWeeks(plan, done.plan, asOf),
             notes = notes,
             plan = stampRevision(plan, done.plan, asOf, summary)
         )
@@ -527,7 +553,7 @@ private class PlanEditor(
             status = PlanEditStatus.READY,
             summary = summary,
             changes = diffChanges(plan, rebuilt, asOf, emptyMap(), REBUILT),
-            weeks = editedWeeks(plan, rebuilt),
+            weeks = editedWeeks(plan, rebuilt, asOf),
             notes = notes + lost.map {
                 "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} no longer fits and comes out."
             },
@@ -702,7 +728,7 @@ private class PlanEditor(
         summary: String,
         notes: List<String>
     ): PlanEditResult {
-        val held = opts.held + plan.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { HeldDays(it.from, it.to) }
+        val held = opts.held + plan.holds.orEmpty().filter { it.kind != PlanHoldKind.LIGHT }.map { it.asHeld(asOf) }
         if (held.any { date in it.from..it.to }) {
             return refused(summary, "${plainDate(date)} is a rest day or an easy day for now.")
         }
@@ -716,10 +742,7 @@ private class PlanEditor(
         val edits = easyBefore(moved, date) + off + onDay
         val next = applyEdits(moved, edits, asOf, ran)
             .copy(tuneUps = plan.tuneUps?.filter { it !in lost }, raceBuiltFor = builtFor(plan))
-        val result = settle(edits, summary, notes + "The race is close, so the plan only gets easier.") { next }
-        // The weeks now end on another weekday: compare each with what the plan had on the same days.
-        val sameDays = applyEdits(moved, onDay, asOf, ran)
-        return result.plan?.let { result.copy(weeks = editedWeeks(sameDays, it)) } ?: result
+        return settle(edits, summary, notes + "The race is close, so the plan only gets easier.") { next }
     }
 
     /** The days before an important race on [date]: nothing hard, and half of a long run. */
@@ -883,7 +906,7 @@ private class PlanEditor(
         val reasons = tuneUpEdits(without.plan, race, asOf, ran).orEmpty().mapValues { it.value.reason }
         return put.copy(
             changes = diffChanges(plan, next, asOf, reasons, REBUILT),
-            weeks = editedWeeks(plan, next),
+            weeks = editedWeeks(plan, next, asOf),
             notes = off.notes + put.notes,
             plan = next
         )

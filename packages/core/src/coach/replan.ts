@@ -51,6 +51,7 @@ import {
   type HeldDays,
   isQualitySession,
   planEditKit as kit,
+  OWN_DAY,
   plannedWeekLoads,
 } from './disruptions';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
@@ -124,7 +125,7 @@ function onlyEases(
   const light: PlanHold = { from: asOf, to: addDays(race, -1), kind: 'light', cause: 'time_off' };
   return {
     before: { ...before, holds: [...(before.holds ?? []), light] },
-    held: date > race ? [...held, { from: race, to: addDays(date, -1) }] : held,
+    held: date > race ? [...held, { from: race, to: addDays(date, -1), stop: false }] : held,
     most: stillBuiltFor(before, asOf)
       ? 'length'
       : isReturn(gap) || held.length > 0
@@ -737,9 +738,9 @@ function checked(
   const before = opts.before ?? plan;
   const close = onlyEases(before, plan, opts, asOf);
   const limit = close ?? { before, held: opts.held, most: 'length' };
-  // A run a healthy athlete loses to the limit of its day goes to another of their days.
-  const well = close !== null && !isReturn(opts.gap) && !opts.held?.length;
-  const refill = well && !inPain(before, asOf);
+  // A run the athlete loses to the limit of its day goes to another of their days.
+  const puts = close ? refillOf(plan, before, opts, asOf) : 'none';
+  const refill = puts === 'all';
   const easedTo = (most: DayLimit, fill: boolean) =>
     kit.easeHeldDays(
       joined?.plan ?? chosen.plan,
@@ -765,6 +766,19 @@ function checked(
     kept = eased('work');
   }
   const jump = kept ? chosen.jump(kept.plan) : [];
+  if (puts === 'few' && kept?.validation.valid && jump.length === 0) {
+    const back = kit.keepFewRuns(
+      joined?.plan ?? chosen.plan,
+      kept.plan,
+      limit.before,
+      limit.held,
+      progress,
+      asOf,
+      kit.guardCtx(limits, asOf),
+      chosen.join,
+    );
+    if (back && chosen.jump(back.plan).length === 0) kept = back;
+  }
   if (kept && (!kept.validation.valid || jump.length > 0)) {
     const errors = [...kept.validation.violations.filter((v) => v.severity === 'error'), ...jump];
     throw new ReplanError(
@@ -779,7 +793,7 @@ function checked(
   const open = kept?.plan ?? chosen.plan;
   const free = restNewDaysOff(open, before, progress, asOf, chosen.fromWeek, ctx);
   return {
-    plan: restGoneRuns(free, progress, asOf),
+    plan: restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf),
     progress: replanProgress(chosen.plan, progress, regenerated),
     validation: {
       ...(kept?.validation ?? chosen.validation),
@@ -845,6 +859,38 @@ function restNewDaysOff(
   return acceptedFindings(next, progress, asOf, ctx, undefined, before) ? next : plan;
 }
 
+/**
+ * Which lost runs a re-plan close to the race may put back. None on the return from a
+ * break, whose re-plan sets its own days, and none while fever or severe pain stops
+ * running. A runner who is sore or was ill gets a few back when they changed the plan
+ * themself: re-planning it as it is only ever eases it.
+ */
+function refillOf(
+  plan: TrainingPlan,
+  before: TrainingPlan,
+  opts: ReplanOptions,
+  asOf: string,
+): 'none' | 'few' | 'all' {
+  if (isReturn(opts.gap)) return 'none';
+  if (!opts.held?.length && !inPain(before, asOf)) return 'all';
+  const stopped =
+    // Days from JSON that do not say it count as stopped.
+    opts.held?.some((h) => h.stop !== false) || before.holds?.some((h) => stopsRunning(h, asOf));
+  return stopped || plan === before ? 'none' : 'few';
+}
+
+/** The days {@link PAIN_STOP_DAYS} of `pain.ts` rests for severe pain, which imports this file. */
+const SEVERE_REST_DAYS = 7;
+
+/** True when `hold` rests `asOf` for severe pain: no other hold for pain rests that long. */
+function stopsRunning(hold: PlanHold, asOf: string): boolean {
+  const { from, to, kind, cause } = hold;
+  const today = asOf >= from && asOf <= to;
+  return (
+    today && kind === 'rest' && cause === 'pain' && daysBetween(from, to) >= SEVERE_REST_DAYS - 1
+  );
+}
+
 /** True when `plan` holds days for pain, from `asOf` on, by more than leaving out the hard work. */
 function inPain(plan: TrainingPlan, asOf: string): boolean {
   return (plan.holds ?? []).some((h) => h.cause === 'pain' && h.kind !== 'light' && h.to >= asOf);
@@ -875,6 +921,26 @@ function restGoneRuns(
     why,
     (s) => s.targetDistanceM !== undefined && s.targetDistanceM < REPLAN_GONE_RUN_M,
   );
+}
+
+/** `plan` without the reason of an easy run on the days ahead that a later step cut to rest (#1216). */
+function restOwnDays(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+): TrainingPlan {
+  const ran = ranKeys(plan, progress);
+  const rationale = 'Rest: no run fits on this day so close to the race.';
+  const wrong = (s: WorkoutSuggestion) => s.type === 'rest' && s.rationale === OWN_DAY;
+  const weeks = plan.weeks.map((w) => ({
+    ...w,
+    days: w.days.map((d) =>
+      !d.sessions.some(wrong) || isKeptDay(planDayDate(plan, w, d), d, asOf, ran)
+        ? d
+        : { ...d, sessions: d.sessions.map((s) => (wrong(s) ? { ...s, rationale } : s)) },
+    ),
+  }));
+  return { ...plan, weeks };
 }
 
 /** The sessions of `plan` by date, as text to compare them. */

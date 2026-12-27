@@ -271,7 +271,7 @@ object PlanAdapt {
     private fun returnDays(log: AdaptationLog, gap: TrainingGap, today: String): List<HeldDays> = log.savedBreaks().mapNotNull {
         val last = it.lastDay
         if (last != null && breaksOverlap(it, gap)) {
-            HeldDays(DateKeys.addDays(last, 1), DateKeys.addDays(last, gapReturnDays(it.days)))
+            HeldDays(DateKeys.addDays(last, 1), DateKeys.addDays(last, gapReturnDays(it.days)), stop = false)
         } else {
             heldAfterGap(it)
         }
