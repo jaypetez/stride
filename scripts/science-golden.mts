@@ -523,6 +523,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'race-evidence.json',
   'sync-recompute.json',
   'today-answer.json',
+  'today-day.json',
   'today-screen.json',
   'today-widget.json',
   'watch-workouts.json',
