@@ -78,7 +78,7 @@ class PainApp(val env: TestEnv, private val file: File, private val dispatcher: 
 
     suspend fun saved(): TrainingPlan = assertNotNull(env.plans.current()).plan
 
-    suspend fun shown(): HeldPlan = hold().over(saved(), env.progress.progress.first(), env.clock.today().toString())
+    suspend fun shown(): HeldPlan = hold().over(saved(), env.progress.done.first().ran, env.clock.today().toString())
 
     suspend fun today(): TodaySnapshot = env.today(adaptation).current()
 }

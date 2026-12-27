@@ -21,6 +21,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
@@ -68,19 +69,21 @@ class RunReviewRepository @Inject constructor(
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /** The plan with its progress, and the weather recorded for runs, by activity id. */
-    private class Saved(val stored: StoredPlan?, val progress: PlanProgress?, val weather: Map<Long, RunConditions>)
+    private class Saved(val stored: StoredPlan?, val done: PlanDone, val weather: Map<Long, RunConditions>) {
+        val progress: PlanProgress? get() = done.all
+    }
 
     private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }
         .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
 
-    private val savedRows: Flow<Saved> = combine(plans.stored, progress.progress, weather, ::Saved)
+    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, ::Saved)
 
     /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
     private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
 
     /** From today on, again at each answer and each new day. */
     private val heldRows: Flow<Held> = combine(savedRows, adaptation.held, clock.dates()) { saved, (hold, view), today ->
-        Held(saved, saved.stored?.plan?.let { hold.over(it, saved.progress, today.toString(), view) }, hold.rests)
+        Held(saved, saved.stored?.plan?.let { hold.over(it, saved.done.ran, today.toString(), view) }, hold.rests)
     }
 
     private val rests: Flow<Boolean> = adaptation.hold.map { it.rests }.distinctUntilChanged()
