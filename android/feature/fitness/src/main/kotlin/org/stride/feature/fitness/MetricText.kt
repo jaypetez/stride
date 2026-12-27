@@ -64,11 +64,16 @@ internal data class MetricValueText(val text: String, val unit: String?, val spo
 internal fun metricValueText(id: MetricId, v: Double, units: UnitSystem): MetricValueText =
     LocalResources.current.metricValueText(id, v, units)
 
-/** The same outside composition, for a chart that words each value as it is stepped to. */
-internal fun Resources.metricValueText(id: MetricId, v: Double, units: UnitSystem): MetricValueText {
+/** The same outside composition, for a chart that words each value as it is stepped to. Form is [signed]. */
+internal fun Resources.metricValueText(
+    id: MetricId,
+    v: Double,
+    units: UnitSystem,
+    signed: Boolean = id == MetricId.FORM
+): MetricValueText {
     val def = metricDefinition(id)
     val imperial = units == UnitSystem.IMPERIAL
-    val number = if (id == MetricId.FORM) Format.signed(v, def.decimals) else Format.number(v, def.decimals)
+    val number = if (signed) Format.signed(v, def.decimals) else Format.number(v, def.decimals)
     val spokenNumber = if (v < 0) getString(R.string.metric_spoken_minus, Format.number(abs(v), def.decimals)) else number
     return when (def.unit) {
         MetricUnit.TSS_PER_DAY, MetricUnit.RATIO, MetricUnit.VDOT -> MetricValueText(number, null, spokenNumber)
@@ -134,7 +139,7 @@ private fun deltaText(id: MetricId, delta: Double, units: UnitSystem): String {
         MetricUnit.KM -> Format.distance(size * METRES_PER_KM, units, def.decimals)
 
         else -> {
-            val v = metricValueText(id, size, units)
+            val v = LocalResources.current.metricValueText(id, size, units, signed = false)
             listOfNotNull(v.text, v.unit).joinToString(" ")
         }
     }

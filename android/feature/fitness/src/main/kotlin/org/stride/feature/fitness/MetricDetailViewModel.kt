@@ -70,7 +70,7 @@ internal fun metricPageState(
     metric = detail.id,
     range = detail.range,
     detail = detail,
-    explanation = pageExplanation(detail, metrics.hold),
+    explanation = pageExplanation(detail, metrics.hold, units),
     // With a plan the streak's page is about the plan, and the calendar card already says it.
     related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,

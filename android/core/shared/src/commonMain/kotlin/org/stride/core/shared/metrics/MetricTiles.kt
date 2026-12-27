@@ -653,9 +653,5 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
     )
 }
 
-/** The explanation of a detail, its template filled in; null when the detail has none. */
-fun metricExplanation(detail: MetricDetail): String? =
-    detail.explanationKey?.let { METRIC_EXPLANATIONS[it] }?.let { renderMetricText(it, detail.explanationValues) }
-
 /** A detail's "How Stride works it out" sentence, its numbers filled in (NAV-004). Mirrors tiles.ts#metricMethodText. */
 fun metricMethod(detail: MetricDetail): String = renderMetricText(METRIC_METHODS.getValue(detail.methodKey), detail.methodValues)

@@ -1,6 +1,7 @@
 package org.stride.core.shared.metrics
 
 import kotlinx.serialization.Serializable
+import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.FRESH_MIN_TSB
 import org.stride.core.shared.coach.NEUTRAL_MIN_TSB
 import org.stride.core.shared.coach.PRODUCTIVE_MIN_TSB
@@ -113,12 +114,12 @@ fun MetricTilesSession.progressHub(hold: ProgressHold): ProgressHub {
     )
 }
 
-/** The page of [id] over [range] under [hold], with the axis in miles when [imperial]. */
+/** The page of [id] over [range] under [hold], with its axis and words in miles when [imperial]. */
 fun MetricTilesSession.progressPage(id: MetricId, range: MetricRange, hold: ProgressHold, imperial: Boolean): MetricPage {
     val detail = heldDetail(id, range, hold)
     return MetricPage(
         detail = detail,
-        explanation = pageExplanation(detail, hold),
+        explanation = pageExplanation(detail, hold, if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC),
         method = metricMethod(detail),
         chart = metricChart(detail, imperial)
     )
@@ -134,11 +135,11 @@ fun MetricTiles.under(hold: ProgressHold): MetricTiles = if (hold.stopped) copy(
 fun MetricDetail.under(hold: ProgressHold): MetricDetail = if (hold.stopped) whileStopped() else this
 
 /**
- * "What it means" for [detail] (already under [hold]). None on a day a check-in rests, for some of them say when to race or
+ * "What it means" for [detail] (already under [hold]) in [units]. None on a day a check-in rests, for some of them say when to race or
  * test, and none without readings, for then the headline already says why.
  */
-fun pageExplanation(detail: MetricDetail, hold: ProgressHold): String? =
-    metricExplanation(detail).takeUnless { hold.resting || it == METRIC_EMPTY_TEXT[detail.headline.emptyReason] }
+fun pageExplanation(detail: MetricDetail, hold: ProgressHold, units: UnitSystem): String? =
+    metricExplanation(detail, units).takeUnless { hold.resting || it == METRIC_EMPTY_TEXT[detail.headline.emptyReason] }
 
 /** The chart of [detail]; null without a value. */
 fun metricChart(detail: MetricDetail, imperial: Boolean): MetricChart? {

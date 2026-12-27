@@ -1,0 +1,5 @@
+---
+"@stride/core": patch
+---
+
+"What it means" on a metric's page now speaks your units. It printed the engine's own numbers ("Threshold pace 309 s/km", "Estimated 21097.5 m time 7228 s", kilometres for a runner who uses miles); it now reads "Threshold pace 5:09/km" or "8:17/mi" and "Estimated half marathon time 2:00:28", on the web, Android and iOS and in what the coach is told.
