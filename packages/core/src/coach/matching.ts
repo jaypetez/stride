@@ -331,6 +331,20 @@ function markedDoneEarly(
   return asOfDate < planned.date || override.setAt < `${addDays(planned.date, -1)}T10:00`;
 }
 
+/**
+ * Whether `override` marks a race of `plan` done before its day, as of `asOf`
+ * (ISO). {@link matchPlan} drops such a mark, so callers refuse it before it
+ * replaces the runner's saved mark.
+ */
+export function markedTooEarly(
+  plan: TrainingPlan,
+  override: PlanProgressOverride,
+  asOf: string,
+): boolean {
+  const planned = planSessions(plan).find((s) => s.key === override.key);
+  return planned !== undefined && markedDoneEarly(planned, override, toDateKey(asOf));
+}
+
 export interface MatchPlanOptions {
   /** The athlete's anchors, for each activity's intensity. Default: no anchors (all easy). */
   profile?: AthleteProfile;

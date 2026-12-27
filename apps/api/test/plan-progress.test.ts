@@ -158,7 +158,7 @@ describe('PATCH /plan/progress/:key', () => {
     const at = (now: string) =>
       buildApp({ config: loadConfig({ STRIDE_NOW: now }), store, llm: null });
     await expectEnvelope(await at(NOW).request(url, patch({ action: 'done' })), 409, /own day/);
-    expect((await store.loadPlanProgress())?.overrides).toEqual([]);
+    expect(await store.loadPlanProgress()).toBeNull();
     const res = await at(`${day?.date}T10:00:00Z`).request(url, patch({ action: 'done' }));
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).session.status).toBe('completed');

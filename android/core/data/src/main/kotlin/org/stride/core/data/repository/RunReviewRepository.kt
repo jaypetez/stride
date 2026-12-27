@@ -20,13 +20,14 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.NotJudged
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.plan.over
-import org.stride.core.data.plan.withoutDays
+import org.stride.core.data.plan.without
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -74,10 +75,13 @@ class RunReviewRepository @Inject constructor(
         val stored: StoredPlan?,
         val done: PlanDone,
         val weather: Map<Long, RunConditions>,
-        /** The past days a check-in held or eased: a run is not held against the harder session saved for them (#1269). */
-        val notJudged: Set<String>
+        not: NotJudged
     ) {
-        val progress: PlanProgress? = done.all?.withoutDays(notJudged)
+        /** Without the past days a check-in held or eased, and their runs: none is held against a harder saved session (#1269). */
+        val progress: PlanProgress? = done.all?.without(not)
+
+        /** The days whose sessions the week review leaves out: those, and the day of a session that one of their runs was given to. */
+        val notJudged: Set<String> = not.days + done.all?.entries.orEmpty().filter { it in not }.map { it.date }
     }
 
     private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }

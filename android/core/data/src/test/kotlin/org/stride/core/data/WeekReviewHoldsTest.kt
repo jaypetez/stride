@@ -30,9 +30,14 @@ import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.AcceptedFinding
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.plannedIntensityLevel
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.today.NO_RACE_ASK_FIRST
 import org.stride.core.shared.today.NO_RACE_FOR_NOW
@@ -163,6 +168,82 @@ class WeekReviewHoldsTest : PainAppCase() {
         }
     }
 
+    /** Saves the plan with only this session on each of these days. */
+    private suspend fun PainApp.planWith(sessions: Map<LocalDate, WorkoutSuggestion>) {
+        val stored = assertNotNull(env.plans.current())
+        val byDate = sessions.mapKeys { it.key.toString() }
+        val weeks = stored.plan.weeks.map { week ->
+            week.copy(
+                days = week.days.map { day ->
+                    val date = planDayDate(stored.plan, week, day)
+                    byDate[date]?.let { day.copy(sessions = listOf(it.copy(date = date))) } ?: day
+                }
+            )
+        }
+        val plan = stored.plan.copy(weeks = weeks)
+        // The rest of the week stays as it was, so its shares are off; that is not what is tested here.
+        val accepted = validatePlan(plan, stored.context).violations.map { it.rule }.distinct().flatMap { rule ->
+            plan.weeks.flatMap { w -> (listOf(null) + (1..7)).map { AcceptedFinding(rule, w.weekNumber, it) } }
+        }
+        env.plans.save(stored.copy(plan = plan, context = stored.context.copy(accepted = accepted)))
+    }
+
+    /**
+     * #1269: Saturday's 8 km tempo was not run and Sunday's long run was held. The matcher gives Sunday's 6 km jog to the tempo,
+     * but a jog on a held day is not held against it either.
+     */
+    @Test
+    fun aJogOnAHeldDayIsNotJudgedAsTheDayBefore() {
+        for (ill in listOf(false, true)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                val sunday = DAY.plusWeeks(1)
+                val saturday = sunday.minusDays(1)
+                val plan = app.plan()
+                val any = planSessions(plan).first { plannedIntensityLevel(it.session) >= 1 }.session.copy(label = null, steps = null)
+                val rest = plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }.first { it.type == WorkoutType.REST }
+                app.planWith(
+                    mapOf(
+                        saturday to any.copy(type = WorkoutType.TEMPO, targetDistanceM = 8_000.0, targetDurationSec = 2_400.0),
+                        sunday to any.copy(type = WorkoutType.LONG, targetDistanceM = 16_000.0, targetDurationSec = 5_760.0),
+                        sunday.plusDays(1) to rest
+                    )
+                )
+                val runs = planRuns(app.saved(), before = saturday)
+                app.env.db.activityDao().upsert(runs.map { it.toEntity(ZoneOffset.UTC) })
+                app.at(sunday)
+                app.env.progress.refresh()
+                if (ill) app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+                app.today()
+                val jog = runs.last().copy(
+                    id = JOG,
+                    startEpochSec = sunday.atTime(8, 0).toEpochSecond(ZoneOffset.UTC),
+                    distanceM = 6_000.0,
+                    durationSec = 2_160.0,
+                    movingTimeSec = 2_160.0
+                )
+                app.env.db.activityDao().upsert(listOf(jog.toEntity(ZoneOffset.UTC)))
+                app.at(sunday.plusDays(1))
+                app.env.progress.refresh()
+
+                val why = "ill $ill"
+                val tempo = "$saturday.0"
+                val stored = assertNotNull(app.env.progress.progress.first()).entries.single { it.activityId == "$JOG" }
+                assertEquals(tempo, stored.key, "$why: the match itself is kept")
+                val listed = assertNotNull(app.env.progress.judged.first()).entries.map { it.key }
+                assertEquals(!ill, tempo in listed, why)
+                val page = assertNotNull(reviews(app).observeRunDetail(JOG).first())
+                assertEquals(tempo.takeUnless { ill }, page.session?.key, why)
+                val review = reviews(app).week(sunday)
+                val rows = review.keySessions.map { it.date }
+                assertEquals(!ill, saturday.toString() in rows, "$why: $rows")
+                assertEquals(!ill, sunday.toString() in rows, "$why: $rows")
+                assertTrue("lined up" !in review.headline, "$why: ${review.headline}")
+                assertNoWords(review)
+            }
+        }
+    }
+
     /** An open page follows the answers: held, stopped, and as saved again. */
     @Test
     fun anOpenPageFollowsTheAnswers() = test { app ->
@@ -282,6 +363,7 @@ class WeekReviewHoldsTest : PainAppCase() {
 
     private companion object {
         const val LONGER = 1.5
+        const val JOG = 9_000L
         val ADVICE = Regex("carries on|next easy day|Slower is fine|good answer|just starting|steps up to|of the plan\\b")
         val HEALTH_WORDS = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")
     }

@@ -286,6 +286,13 @@ private fun PlannedSession.markedDoneEarly(override: PlanProgressOverride, asOfD
     return asOfDate < date || override.setAt < "${DateKeys.addDays(date, -1)}T10:00"
 }
 
+/**
+ * Whether [override] marks a race of [plan] done before its day, as of [asOf] (ISO). [matchPlan] drops such a mark, so callers
+ * refuse it before it replaces the runner's saved mark. Mirrors matching.ts#markedTooEarly.
+ */
+fun markedTooEarly(plan: TrainingPlan, override: PlanProgressOverride, asOf: String): Boolean =
+    planSessions(plan).firstOrNull { it.key == override.key }?.markedDoneEarly(override, DateKeys.toDateKey(asOf)) == true
+
 /** Options of [matchPlan]. Mirrors matching.ts#MatchPlanOptions. */
 @Serializable
 data class MatchPlanOptions(

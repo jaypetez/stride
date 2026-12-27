@@ -181,6 +181,23 @@ class RaceRunDayTest : PainAppCase() {
     @Test
     fun aRaceSavedAsMarkedDoneBeforeItsDayIsNotRun() = assertNotTheRace { saveOldMatch(marked = true) }
 
+    /** The refusal writes nothing: what the runner said about the race before stays. */
+    @Test
+    fun anEarlyDoneKeepsTheSavedMark() {
+        for (said in listOf(PlanProgressAction.SKIPPED, PlanProgressAction.UNLINK)) {
+            startOver()
+            raceWeekend { app ->
+                assertIs<MarkResult.Marked>(app.env.progress.mark(app.raceKey(), said))
+                val dao = app.env.db.planProgressDao()
+                val plan = app.saved().id
+                val before = dao.entries(plan) to dao.overrides(plan)
+                assertEquals(listOf(said.name.lowercase()), before.second.map { it.action })
+                assertEquals(MarkResult.TooEarly, app.markRace())
+                assertEquals(before, dao.entries(plan) to dao.overrides(plan))
+            }
+        }
+    }
+
     /** The race page has no finish on race morning, and the next matching puts the Plan list right (#1280). */
     @Test
     fun anOldMatchIsCorrectedAtTheNextMatching() {
