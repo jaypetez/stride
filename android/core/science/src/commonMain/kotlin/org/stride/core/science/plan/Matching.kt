@@ -28,14 +28,17 @@ import org.stride.core.science.zones.activityZoneSeconds
  * Plan progress (PLAN-030): match completed activities to planned sessions. Mirrors
  * packages/core/src/coach/matching.ts (ported in PLAN-060).
  *
- * - A session can be matched by a run on its local date or one day either side (MATCH_WINDOW_DAYS).
+ * - A session can be matched by a run on its local date or one day either side (MATCH_WINDOW_DAYS). A race is
+ *   run on its own day or not at all (#1280): it takes a run of its own local date only, a match made before that date
+ *   is not kept, and marking it done before then has no effect.
  * - The closest pairing wins: the same day first, then the distance/duration closest to plan, then the closest
  *   intensity, then the earliest session.
  * - completed needs >= COMPLETED_MIN_RATIO of the planned distance or duration at the planned intensity or harder;
  *   anything else that matches is partial. A session whose day has ended with no match is missed; skipped is
  *   user-only.
  * - One activity fulfils at most one session and one session takes at most one activity; activities are
- *   deduplicated by id. Prior matches of pruned activities are kept. User overrides always win.
+ *   deduplicated by id. Prior matches of pruned activities are kept. User overrides always win (but
+ *   see the race above).
  *
  * The TS tie-breaks use `localeCompare` on dates, ISO instants and activity ids; those are ASCII here, so plain
  * `compareTo` orders them the same way.
@@ -221,16 +224,18 @@ data class SessionMatch(
 
 private class Candidate(val planned: PlannedSession, val facts: ActivityFacts, val match: SessionMatch)
 
+private fun PlannedSession.isRace(): Boolean = session.type == WorkoutType.RACE
+
 /** Score one activity against one session; null when it cannot fulfil it. */
 private fun pairActivity(facts: ActivityFacts, planned: PlannedSession): SessionMatch? {
     val dayGap = abs(DateKeys.daysBetween(planned.date, facts.date))
-    if (dayGap > MATCH_WINDOW_DAYS) return null
+    // A jog on the day before a race is not the race (#1280).
+    if (dayGap > (if (planned.isRace()) 0 else MATCH_WINDOW_DAYS)) return null
     val ratio = coverageRatio(planned.session, facts.distanceM, facts.durationSec)
     if (ratio < PARTIAL_MIN_RATIO) return null
     val plannedLevel = plannedIntensityLevel(planned.session)
     // A race run to the end, on its day, is done whatever its heart rate or pace says (#1164).
-    val finished = planned.session.type == WorkoutType.RACE &&
-        dayGap == 0 &&
+    val finished = planned.isRace() &&
         facts.distanceM >= COMPLETED_MIN_RATIO * (planned.session.targetDistanceM ?: Double.POSITIVE_INFINITY)
     val hardEnough = finished || facts.level >= plannedLevel
     val status = if (ratio >= COMPLETED_MIN_RATIO && hardEnough) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL
@@ -271,6 +276,16 @@ fun matchActivityToSession(activity: Activity, sessions: List<PlannedSession>, p
         .firstOrNull()?.match
 }
 
+/**
+ * A race was marked done before its day (#1280), as [asOfDate] or the mark's own time tells. `setAt` can be in UTC: the race's
+ * day starts nowhere before 10:00 UTC on the day before (UTC+14), so a mark from before then is surely early.
+ * Mirrors matching.ts#markedDoneEarly.
+ */
+private fun PlannedSession.markedDoneEarly(override: PlanProgressOverride, asOfDate: String): Boolean {
+    if (!isRace() || override.action != PlanProgressAction.DONE) return false
+    return asOfDate < date || override.setAt < "${DateKeys.addDays(date, -1)}T10:00"
+}
+
 /** Options of [matchPlan]. Mirrors matching.ts#MatchPlanOptions. */
 @Serializable
 data class MatchPlanOptions(
@@ -306,6 +321,14 @@ fun matchPlan(
     for (o in overrides.sortedBy { it.setAt }) {
         if (o.key in keys) overrideByKey[o.key] = o
     }
+    // Dropped, not only passed over: it must not take effect by itself on the race's day.
+    for (s in sessions) {
+        if (overrideByKey[s.key]?.let { s.markedDoneEarly(it, asOfDate) } == true) overrideByKey.remove(s.key)
+    }
+    val races = sessions.filter { it.isRace() }.associate { it.key to it.date }
+
+    // A race's match dated before the race was some other run's.
+    fun matchedEarly(e: PlanProgressEntry): Boolean = e.matchedAt?.let { DateKeys.toDateKey(it) < races[e.key].orEmpty() } == true
 
     // Deduplicate by id (the last copy wins) and keep running activities only.
     val byId = LinkedHashMap<String, Activity>()
@@ -320,7 +343,7 @@ fun matchPlan(
     val kept = LinkedHashMap<String, PlanProgressEntry>()
     for (e in prior?.entries.orEmpty()) {
         val id = e.activityId ?: continue
-        val pruned = id !in byId && id !in removed
+        val pruned = id !in byId && id !in removed && !matchedEarly(e)
         if (e.key in keys && pruned && !isReleased(overrideByKey[e.key]?.action)) kept[e.key] = e
     }
 
@@ -353,7 +376,7 @@ fun matchPlan(
         }
         val hit = matched[s.key]
         val entry = kept[s.key] ?: hit?.let { h ->
-            val previous = priorByKey[s.key]
+            val previous = priorByKey[s.key]?.takeUnless(::matchedEarly)
             val previousMatchedAt = previous?.matchedAt?.takeIf { previous.activityId == h.facts.id && it.isNotEmpty() }
             base.copy(
                 status = h.match.status,

@@ -240,7 +240,12 @@ export function resolveSessionKey(
 }
 
 /** Why a plan-progress override was refused. */
-export type MarkSessionError = 'no_plan' | 'not_found';
+export type MarkSessionError = 'no_plan' | 'not_found' | 'too_early';
+
+/** `matchPlan` drops a race marked done before its day: the runner is told, rather than nothing happening. */
+function markDropped(view: PlanProgressView, key: string): boolean {
+  return !view.overrides.some((o) => o.key === key);
+}
 
 /** Upsert `override` into `overrides` (one per key, the new one wins). */
 export function withOverride(
@@ -255,7 +260,7 @@ export function withOverride(
 /**
  * Record the user's override of one session of the saved plan and re-match:
  * writes `plan-progress.json`. Overrides always win over the matcher, also
- * across later syncs.
+ * across later syncs. `too_early` for a race marked done before its day.
  */
 export async function markPlanSession(
   store: LocalStore,
@@ -275,7 +280,8 @@ export async function markPlanSession(
       prior: current,
     });
   });
-  return { view: planProgressView(plan, stored, nowIso) };
+  const view = planProgressView(plan, stored, nowIso);
+  return markDropped(view, key) ? { error: 'too_early' } : { view };
 }
 
 /**
@@ -289,5 +295,6 @@ export function markDemoPlanSession(
 ): { view: PlanProgressView } | { error: MarkSessionError } {
   const plan = demoProgressPlan(nowIso);
   if (!planSessions(plan).some((s) => s.key === key)) return { error: 'not_found' };
-  return { view: demoPlanProgressView(nowIso, [{ key, action, setAt: nowIso }]) };
+  const view = demoPlanProgressView(nowIso, [{ key, action, setAt: nowIso }]);
+  return markDropped(view, key) ? { error: 'too_early' } : { view };
 }

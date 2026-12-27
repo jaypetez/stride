@@ -1,9 +1,11 @@
 package org.stride.core.data
 
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +32,7 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.plannedIntensityLevel
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.today.NO_RACE_ASK_FIRST
 import org.stride.core.shared.today.NO_RACE_FOR_NOW
@@ -120,6 +123,44 @@ class WeekReviewHoldsTest : PainAppCase() {
         assertTrue(review.planChanges.isNotEmpty(), "the change is listed")
         app.assertAsShown(review)
         assertNoWords(review)
+    }
+
+    /**
+     * #1269: a run on a day the fever held is not held against the session the runner was told not to do, once that day is
+     * over: not on the run page, in the runs list, in the durability trend or in the week review.
+     */
+    @Test
+    fun aPastHeldDayIsNotJudged() {
+        for (ill in listOf(false, true)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                val hard = planSessions(app.saved()).first { plannedIntensityLevel(it.session) >= 1 }
+                val day = LocalDate.parse(hard.date)
+                app.at(day)
+                if (ill) app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+                app.today()
+                val runs = planRuns(app.saved(), before = day.plusDays(1))
+                val id = runs.single { it.name == "Run ${hard.key}" }.id
+                app.env.db.activityDao().upsert(runs.map { it.toEntity(ZoneOffset.UTC) })
+                app.env.progress.refresh()
+                app.at(day.plusDays(1))
+                app.env.progress.refresh()
+
+                val why = "ill $ill"
+                val stored = assertNotNull(app.env.progress.progress.first()).entries.single { it.key == hard.key }
+                assertEquals("$id", stored.activityId, "the match itself is kept")
+                val listed = assertNotNull(app.env.progress.judged.first()).entries.map { it.key }
+                assertEquals(!ill, hard.key in listed, why)
+                val page = assertNotNull(reviews(app).observeRunDetail(id).first())
+                assertEquals(hard.key.takeUnless { ill }, page.session?.key, why)
+                assertEquals(ill, page.execution == null, why)
+                val review = reviews(app).week(day.plusDays(7L - day.dayOfWeek.value))
+                val row = review.keySessions.firstOrNull { it.key == hard.key }
+                assertEquals(ill, row == null, why)
+                assertNoWords(review)
+            }
+        }
     }
 
     /** An open page follows the answers: held, stopped, and as saved again. */

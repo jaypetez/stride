@@ -26,6 +26,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.plan.over
+import org.stride.core.data.plan.withoutDays
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -69,14 +70,20 @@ class RunReviewRepository @Inject constructor(
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /** The plan with its progress, and the weather recorded for runs, by activity id. */
-    private class Saved(val stored: StoredPlan?, val done: PlanDone, val weather: Map<Long, RunConditions>) {
-        val progress: PlanProgress? get() = done.all
+    private class Saved(
+        val stored: StoredPlan?,
+        val done: PlanDone,
+        val weather: Map<Long, RunConditions>,
+        /** The past days a check-in held or eased: a run is not held against the harder session saved for them (#1269). */
+        val notJudged: Set<String>
+    ) {
+        val progress: PlanProgress? = done.all?.withoutDays(notJudged)
     }
 
     private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }
         .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
 
-    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, ::Saved)
+    private val savedRows: Flow<Saved> = combine(plans.stored, progress.done, weather, progress.notJudged, ::Saved)
 
     /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
     private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
@@ -148,7 +155,8 @@ class RunReviewRepository @Inject constructor(
                 held = held.plan,
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation,
-                resting = held.rests
+                resting = held.rests,
+                notJudged = saved.notJudged
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->

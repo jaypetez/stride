@@ -100,7 +100,9 @@ data class WeekReviewRows(
     /** Execution reports of the week's matched runs, by session key. */
     val executions: Map<String, ExecutionReport> = emptyMap(),
     /** A check-in rests today or stops training: no advice for the next runs, in the week that is over neither. */
-    val resting: Boolean = false
+    val resting: Boolean = false,
+    /** The days a check-in held or eased (Android's plan day log): the past ones are not compared with the plan. */
+    val notJudged: Set<String> = emptySet()
 )
 
 object WeekReviews {
@@ -141,7 +143,8 @@ object WeekReviews {
             if (rows.resting) all.map { it.copy(text = PLAN_CHANGED) }.distinct() else all
         },
         execution = rows.executions.mapValues { (_, r) -> ReviewExecution(r.status, r.summary) },
-        resting = rows.resting
+        resting = rows.resting,
+        notJudged = rows.notJudged
     )
 
     /** Every record ever set, each with the time it replaced; the review keeps the week's. */

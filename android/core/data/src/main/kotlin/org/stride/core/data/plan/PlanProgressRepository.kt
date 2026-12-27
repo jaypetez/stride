@@ -61,6 +61,9 @@ sealed interface MarkResult {
 
     /** The saved plan has no matchable session with that key. */
     data object NotFound : MarkResult
+
+    /** A race can be marked done from its own day on, not before (#1280). */
+    data object TooEarly : MarkResult
 }
 
 /**
@@ -104,6 +107,17 @@ class PlanProgressRepository @Inject constructor(
             }
         }
     }.distinctUntilChanged()
+
+    /**
+     * The days that are over and on which a check-in, or tired readings, asked for less than the plan; from the plan's day log.
+     * What was asked instead is not kept, so nothing may compare those days with the saved, harder session (#1269).
+     */
+    val notJudged: Flow<Set<String>> = combine(plans.dayLog, clock.dates()) { log, today ->
+        log.excused.filterTo(mutableSetOf()) { it < today.toString() }.toSet()
+    }.distinctUntilChanged()
+
+    /** [progress] without the sessions of the days that are [notJudged]: a run is held against its session only by this. */
+    val judged: Flow<PlanProgress?> = combine(progress, notJudged) { all, days -> all?.withoutDays(days) }.distinctUntilChanged()
 
     private fun StrideDatabase.stored(plan: TrainingPlan): Flow<PlanProgress> =
         planProgressDao().observeEntries(plan.id).map { rows ->
@@ -159,7 +173,8 @@ class PlanProgressRepository @Inject constructor(
             val plan = plans.plan.first() ?: return@withLock MarkResult.NoPlan
             if (planSessions(plan).none { it.key == key }) return@withLock MarkResult.NotFound
             val override = PlanProgressOverride(key = key, action = action, setAt = clock.now().toString())
-            MarkResult.Marked(rematch(holder.db, plan, extra = override))
+            val matched = rematch(holder.db, plan, extra = override)
+            if (matched.overrides.any { it.key == key }) MarkResult.Marked(matched) else MarkResult.TooEarly
         }
     }
 
@@ -204,6 +219,9 @@ class PlanProgressRepository @Inject constructor(
             }
     }
 }
+
+/** This without the sessions dated on [days]. */
+internal fun PlanProgress.withoutDays(days: Set<String>): PlanProgress = copy(entries = entries.filterNot { it.date in days })
 
 /** The slice of plan progress the season strip reads (PLAN-043): completed km per week. */
 fun PlanProgress.stripEntries(): List<StripProgressEntry> =

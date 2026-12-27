@@ -6556,8 +6556,22 @@ function matchingFile(): GoldenFile {
       marathonDay,
     ],
     [
-      'an easy run the day before the race: partial',
+      'an easy run the day before the race: no match',
       matchingRun('a', '2026-07-11T09:00:00', 8),
+      raceDay,
+    ],
+    [
+      'the race distance the day after: no match',
+      matchingRun('a', '2026-07-13T09:00:00', 10),
+      raceDay,
+    ],
+    [
+      'a race just before midnight, the next day in UTC: completed',
+      {
+        ...matchingRun('a', '2026-07-12T23:50:00', 10),
+        startDate: '2026-07-13T06:50:00Z',
+        startDateLocal: '2026-07-12T23:50:00Z',
+      },
       raceDay,
     ],
   ] as const) {
@@ -6619,13 +6633,82 @@ function matchingFile(): GoldenFile {
       removedActivityIds: ['tue'],
     },
   ];
-  for (const sc of scenarios) {
+  const raceWeek = matchingPlan({ 7: [race10k] });
+  const jog = matchingRun('jog', '2026-07-11T09:00:00', 8);
+  const wrong: PlanProgress = {
+    planId: raceWeek.id,
+    updatedAt: '2026-07-11T10:00:00Z',
+    entries: [
+      {
+        key: '2026-07-12.0',
+        date: '2026-07-12',
+        index: 0,
+        status: 'partial',
+        activityId: 'jog',
+        actualDistanceM: 8000,
+        actualDurationSec: 2640,
+        matchedAt: '2026-07-11T10:00:00Z',
+        source: 'matcher',
+      },
+    ],
+    overrides: [],
+  };
+  const doneRace = (setAt: string): PlanProgressOverride[] => [
+    { key: '2026-07-12.0', action: 'done', setAt },
+  ];
+  const raceMorning = '2026-07-12T07:00:00Z';
+  const raceScenarios: typeof scenarios = [
+    {
+      name: 'race: a saved match with the jog of the day before is corrected',
+      activities: [jog],
+      overrides: [],
+      asOf: raceMorning,
+      prior: wrong,
+    },
+    {
+      name: 'race: the same once the jog is pruned',
+      activities: [],
+      overrides: [],
+      asOf: '2026-07-20T00:00:00Z',
+      prior: wrong,
+    },
+    {
+      name: 'race: a match dated before the race is dated again',
+      activities: [matchingRun('race', '2026-07-12T09:00:00', 10)],
+      overrides: [],
+      asOf: '2026-07-12T12:00:00Z',
+      prior: { ...wrong, entries: [{ ...wrong.entries[0], activityId: 'race' }] },
+    },
+    {
+      name: 'race: marked done before its day',
+      activities: [],
+      overrides: doneRace('2026-07-09T08:00:00Z'),
+      asOf: '2026-07-09T08:00:00Z',
+    },
+    {
+      name: 'race: an old early mark, first seen on race morning',
+      activities: [],
+      overrides: doneRace('2026-07-09T08:00:00Z'),
+      asOf: raceMorning,
+    },
+    {
+      name: 'race: marked done on race morning in Asia, stored in UTC',
+      activities: [],
+      overrides: doneRace('2026-07-11T23:30:00Z'),
+      asOf: '2026-07-12T08:30:00Z',
+    },
+  ];
+  const all = [
+    ...scenarios.map((sc) => ({ ...sc, plan: week })),
+    ...raceScenarios.map((sc) => ({ ...sc, plan: raceWeek })),
+  ];
+  for (const sc of all) {
     run(
       cases,
       sc.name,
       'matchPlan',
       {
-        plan: week,
+        plan: sc.plan,
         activities: sc.activities,
         overrides: sc.overrides,
         asOf: sc.asOf,
@@ -6662,9 +6745,9 @@ function matchingFile(): GoldenFile {
       'activityIntensityLevel: intensityLevelOf(activityZoneSeconds(activity, profile)) (zones.json).',
       'coverageRatio: max of distance / targetDistanceM and duration / targetDurationSec over the targets that are > 0; 1 when neither is.',
       'planSessions: every dated, non-rest session, key = "<date>.<index within the day>", sorted by date then index.',
-      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial; a race needs no level when the activity is on its date and its distance >= 0.8 x targetDistanceM. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
+      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day (0 for a race) and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial; a race needs no level when the distance of the activity is >= 0.8 x targetDistanceM. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
       'Pairs are taken greedily in order: day gap, |1 - coverage|, |planned level - actual level|, session date, session index, activity startDate, activity id; each session and activity at most once. Activities are deduplicated by id (the last copy wins).',
-      'matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, and not released by a skipped/unlink override is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).',
+      'matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins; then a done override of a race is dropped, also from the output, when asOf is before the date of the race or setAt is before 10:00 UTC on the day before the race. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, not released by a skipped/unlink override and, for a race, with no matchedAt dated before the race is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity and, for a race, is not dated before it, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).',
       'summarizeProgress: counts per status over the entries of this plan; pending = sessions - decided; adherencePct = round(100 * (completed + 0.5 * partial) / decided), null when nothing is decided.',
     ],
     cases,
@@ -11595,6 +11678,28 @@ function weekReviewFile(): GoldenFile {
         ...base,
         asOf: '2026-07-01',
         progress: reviewProgress({ '2026-06-30': 'completed' }),
+      },
+    ],
+    [
+      'a week with days a check-in held or eased',
+      { ...mixed, notJudged: ['2026-07-01', '2026-07-02', '2026-07-03'] },
+    ],
+    [
+      'a whole week held, with an easy run on a workout day',
+      {
+        ...mixed,
+        activities: [reviewRun('2026-07-01', 5)],
+        notJudged: ['2026-06-30', '2026-07-01', '2026-07-02', '2026-07-04', '2026-07-05'],
+      },
+    ],
+    [
+      'a week in progress, eased yesterday and today',
+      {
+        ...base,
+        asOf: '2026-07-01',
+        activities: [],
+        progress: reviewProgress({ '2026-06-30': 'missed' }),
+        notJudged: ['2026-06-30', '2026-07-01'],
       },
     ],
     ['a week that is not matched yet', { ...base, weekStart: '2026-07-06', asOf: '2026-07-13' }],
