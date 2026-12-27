@@ -39,6 +39,9 @@ data class CheckInSummary(
     val deleting: DeletedAnswers?
 ) {
     companion object {
+        /** What to show when the answers could not be worked out: a stop, as for an answer that cannot be read. */
+        val STOPPED: CheckInSummary = of(CheckInHoldState(unreadable = true))
+
         fun of(state: CheckInHoldState): CheckInSummary {
             val hold = state.hold
             // No way to run, however easy, is said beside a stop that only clearance or a new answer ends.

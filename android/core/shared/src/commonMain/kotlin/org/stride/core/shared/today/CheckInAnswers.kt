@@ -2,6 +2,7 @@ package org.stride.core.shared.today
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -12,7 +13,11 @@ import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.PreparedPain
+import org.stride.core.shared.plan.appliedOn
+import org.stride.core.shared.plan.asShown
 import org.stride.core.shared.plan.withPainForgotten
+import org.stride.core.shared.plan.withoutIllnessWords
 import org.stride.core.shared.plan.withoutPainWords
 
 /*
@@ -102,6 +107,25 @@ data class IllnessAnswers(
     fun inReach(today: String): IllnessAnswers = copy(sick = sick.inReach(today))
 }
 
+/**
+ * An illness answer given at [at] (epoch ms): what it replaced and what it [wrote]. In memory only, so closing the app ends
+ * "I tapped this by mistake".
+ */
+class GivenAnswer(val before: IllnessAnswers, private val wrote: IllnessAnswers, private val at: Long) {
+    /**
+     * How much longer, in ms, it can be taken back at [now] with [kept] as what is kept then; null when it cannot: too late,
+     * or [kept] is no longer what it wrote, so taking it back would undo something else.
+     */
+    fun leftMs(kept: IllnessAnswers, now: Long): Long? =
+        if (kept.answer == wrote.answer && kept.unreadable == wrote.unreadable) takeBackLeftMs(at, now) else null
+
+    companion object {
+        /** [next] kept in place of [before]; null when it keeps no answer, which leaves nothing to take back. */
+        fun of(before: IllnessAnswers, next: IllnessAnswers, at: Long): GivenAnswer? =
+            if (next.answer == null) null else GivenAnswer(before, next, at)
+    }
+}
+
 /** What is kept of the pain check-ins. */
 data class PainAnswers(
     /** The last answer; null without one, or when it cannot be read. */
@@ -148,18 +172,46 @@ fun takeBackLeftMs(answeredAt: Long, now: Long): Long? {
 
 private const val MS_PER_MINUTE = 60_000L
 
-/** Everything kept of the check-ins as the texts the app stores and never reads; null: nothing kept of it. */
+/**
+ * Everything kept of the check-ins as texts; null: nothing kept of it. Each field is required when it is read, so a stored
+ * text in which one is missing or has another name is a damaged one and never "nothing kept" ([CheckInAnswers.read]).
+ */
 @Serializable
 data class KeptTexts(
     /** The illness answer, the text of [KeptCheckIn]. */
-    val checkIn: String? = null,
-    val sickDays: String? = null,
-    val pain: String? = null,
-    val painDays: String? = null
-)
+    @Required val checkIn: String? = null,
+    @Required val sickDays: String? = null,
+    @Required val pain: String? = null,
+    @Required val painDays: String? = null,
+    @Required val version: Int = VERSION
+) {
+    internal companion object {
+        const val VERSION = 1
+    }
+}
 
-/** Both check-ins as one app keeps them: [KeptTexts] read, changed and written back. */
-data class CheckInAnswers(val illness: IllnessAnswers = IllnessAnswers(), val pain: PainAnswers = PainAnswers()) {
+/** A copy of a plan the phone keeps: the saved one, the one an undo brings back or a deleted one, each with its stored state. */
+data class PlanCopy(val plan: TrainingPlan, val stateJson: String?) {
+    /** The same days, saying what is left of one eased for pain and not why. A state that does not decode is reworded too. */
+    fun withPainForgotten(): PlanCopy = PlanCopy(plan.withPainForgotten(), stateJson?.withoutPainWords())
+
+    /** The state without what an earlier version wrote because of an illness. */
+    fun withIllnessForgotten(): PlanCopy = copy(stateJson = stateJson?.withoutIllnessWords())
+}
+
+/** What to store after a change: first the [plans], in the order they were given, then the [answers]. */
+class CheckInChange(val answers: CheckInAnswers, val plans: List<PlanCopy>)
+
+/** Both check-ins as one app keeps them: [stored] read, changed and written back. */
+data class CheckInAnswers(
+    val illness: IllnessAnswers = IllnessAnswers(),
+    val pain: PainAnswers = PainAnswers(),
+    /** The illness answer just given, which [takenBack] can undo. Never [stored]. */
+    val given: GivenAnswer? = null
+) {
+    /** The one text the app stores and never reads; null: nothing to keep. */
+    val stored: String? get() = texts.takeIf { it != KeptTexts() }?.let { STORED.encodeToString(KeptTexts.serializer(), it) }
+
     val texts: KeptTexts get() = KeptTexts(
         checkIn = if (illness.unreadable) CheckInTexts.UNREADABLE else illness.answer?.let { CheckInTexts.illness(it) },
         sickDays = CheckInTexts.sickDays(illness.sick),
@@ -167,50 +219,125 @@ data class CheckInAnswers(val illness: IllnessAnswers = IllnessAnswers(), val pa
         painDays = CheckInTexts.painDays(pain.days)
     )
 
-    /** The illness check-in; itself when that changes nothing. */
-    fun ill(symptom: IllnessKind, today: String): CheckInAnswers = copy(illness = illness.answered(symptom, today) ?: illness)
+    /** The illness check-in, given at [at] (epoch ms); itself when that changes nothing. */
+    fun ill(symptom: IllnessKind, today: String, at: Long): CheckInAnswers {
+        val next = illness.answered(symptom, today) ?: return this
+        return copy(illness = next, given = GivenAnswer.of(illness, next, at))
+    }
+
+    /** How much longer, in ms, the last illness answer can be taken back at [now]; null when it cannot. */
+    fun takeBackLeft(now: Long): Long? = given?.leftMs(illness, now)
+
+    /** "I tapped this by mistake": what the last illness answer replaced is back; itself when it cannot be taken back at [now]. */
+    fun takenBack(now: Long): CheckInAnswers =
+        if (given == null || takeBackLeft(now) == null) this else copy(illness = given.before, given = null)
 
     /**
      * The pain check-in; itself when that changes nothing. A warning sign of the heart, breathing or fainting in the note is a
-     * cardiac illness answer too, which only a clinician's clearance ends.
+     * cardiac illness answer too, which only a clinician's clearance ends: it was written, not tapped by mistake, so nothing
+     * can be taken back after it.
      */
-    fun sore(report: PainReport, today: String): CheckInAnswers {
-        val flagged = if (report.redFlag() == PainRedFlag.CARDIAC) ill(IllnessKind.CARDIAC, today) else this
+    internal fun sore(report: PainReport, today: String): CheckInAnswers {
+        val flagged = if (report.redFlag() == PainRedFlag.CARDIAC) {
+            copy(illness = illness.answered(IllnessKind.CARDIAC, today) ?: illness, given = null)
+        } else {
+            this
+        }
         return flagged.copy(pain = pain.answered(report, today) ?: pain)
     }
 
+    /** The pain check-in with every copy of a plan the phone keeps: "no pain" ends the last answer, and then none names it. */
+    fun sore(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
+        val next = pain.answered(report, today)
+        val ended = next != null && next.answer == null
+        return CheckInChange(sore(report, today), if (ended) plans.map { it.withPainForgotten() } else plans)
+    }
+
     /** This once a clinician has cleared the runner, by their own word; itself without a cardiac answer. */
-    fun cleared(today: String): CheckInAnswers = copy(illness = illness.cleared(today) ?: illness)
+    fun cleared(today: String): CheckInAnswers = illness.cleared(today)?.let { copy(illness = it, given = null) } ?: this
 
     /** This without the illness answer and the days before it, as far as those can be deleted ([IllnessAnswers.deleted]). */
-    fun withoutIllness(today: String): CheckInAnswers = copy(illness = illness.deleted(today) ?: illness)
+    internal fun withoutIllness(today: String): CheckInAnswers = illness.deleted(today)?.let { copy(illness = it, given = null) } ?: this
 
-    /** This without the pain answer and the days before it ([PainAnswers.deleted]). What the plan says of it is deleted on its own. */
-    fun withoutPain(): CheckInAnswers = copy(pain = pain.deleted() ?: pain)
+    /** The same with every copy of a plan the phone keeps, which then says nothing of the answer either. */
+    fun withoutIllness(today: String, plans: List<PlanCopy>): CheckInChange =
+        CheckInChange(withoutIllness(today), if (illness.deleted(today) != null) plans.map { it.withIllnessForgotten() } else plans)
+
+    /** This without the pain answer and the days before it ([PainAnswers.deleted]). */
+    internal fun withoutPain(): CheckInAnswers = copy(pain = pain.deleted() ?: pain)
+
+    /** The same with every copy of a plan the phone keeps, which then names no pain either, also with no answer left. */
+    fun withoutPain(plans: List<PlanCopy>): CheckInChange = CheckInChange(withoutPain(), plans.map { it.withPainForgotten() })
 
     /** This with the days of earlier answers as far back from [today] as they are kept. */
-    fun inReach(today: String): CheckInAnswers = CheckInAnswers(illness.inReach(today), pain.inReach(today))
+    fun inReach(today: String): CheckInAnswers = copy(illness = illness.inReach(today), pain = pain.inReach(today))
 
     /** What the answers mean on [today], without a plan. */
     fun state(today: String): CheckInHoldState =
         illness.state(today).andPain(pain.on(today, plan = null), pain.days, plan = null, inTexts = false, today = today)
 
-    /** What they mean on [today] with [stored] as the saved plan, whose [inputs] are worked out as of that day. */
-    fun state(today: String, stored: AdaptPlan, inputs: AdaptInputs): CheckInHoldState {
+    /**
+     * What they mean on [today] with [stored] as the saved plan, whose [inputs] are worked out as of that day. [imperial]: the
+     * runner's units, for the list of changes a pain answer asks for.
+     */
+    fun state(today: String, stored: AdaptPlan, inputs: AdaptInputs, imperial: Boolean): CheckInHoldState {
         val now = pain.on(today, stored.plan)
         val given = now?.given
         val sore = if (given == null || !now.waits) {
             now
         } else {
-            // The stages hold without a proposal. The units only matter to its list of changes.
-            runCatching { PlanEditor.pain(stored, inputs, given.report, given.date, imperial = false) }
-                .map { now.proposed(it) }.getOrDefault(now)
+            // The stages hold without a proposal.
+            runCatching { eased(given.report, given.date, today, stored, inputs, imperial) }.map { now.proposed(it) }.getOrDefault(now)
         }
+        return holding(sore, today, stored)
+    }
+
+    private fun holding(sore: PainToday?, today: String, stored: AdaptPlan): CheckInHoldState {
         val inTexts = stored.plan != stored.plan.withPainForgotten() || stored.log != stored.log?.withoutPainWords()
         return illness.state(today).andPain(sore, pain.days, stored.plan, inTexts, today)
     }
 
+    /**
+     * What [report], given on [asOf], would do to the [stored] plan, whose [inputs] are worked out as of [today]. Its list of
+     * changes says what the screens show without a pain answer and what they show once the eased plan is saved, so beside a
+     * fever it names no run on a day the fever rests; it is empty while training is stopped. Nothing is saved.
+     */
+    @Suppress("LongParameterList") // the day of the answer, the day it is read and the plan with its rows
+    fun eased(
+        report: PainReport,
+        asOf: String,
+        today: String,
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        imperial: Boolean
+    ): PreparedPain {
+        val r = PlanEditor.pain(stored, inputs, report, asOf, imperial)
+        val next = r.next?.appliedOn(today) ?: return r
+        val given = sore(report, asOf)
+        val before = copy(pain = PainAnswers(days = pain.days)).holding(null, today, stored).over(stored.plan, inputs.progress, today)
+        val after = given.holding(given.pain.on(today, next.plan), today, next).over(next.plan, inputs.progress, today)
+        return PreparedPain(r.checkIn.asShown(before, after, today, imperial), next)
+    }
+
     companion object {
+        /** Its own strict format: every field written, every field required and no unknown one. */
+        private val STORED = Json {
+            encodeDefaults = true
+            explicitNulls = true
+        }
+
+        private val DAMAGED = KeptTexts(checkIn = CheckInTexts.UNREADABLE, pain = CheckInTexts.UNREADABLE)
+
+        /**
+         * The answers in [stored]; null: nothing was kept. A text that is not one of ours, lacks a field or is of another
+         * version may have held a stop: training is stopped until the runner answers both check-ins again.
+         */
+        fun read(stored: String?): CheckInAnswers {
+            if (stored == null) return CheckInAnswers()
+            val texts = runCatching { STORED.decodeFromString(KeptTexts.serializer(), stored) }.getOrNull()
+            return of(texts?.takeIf { it.version == KeptTexts.VERSION } ?: DAMAGED)
+        }
+
         /** The answers in [kept]. One that cannot be read stops training until the next one; days that cannot be read are left out. */
         fun of(kept: KeptTexts): CheckInAnswers {
             val ill = kept.checkIn?.let { runCatching { CheckInTexts.illness(it) } }

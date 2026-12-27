@@ -155,7 +155,7 @@ object PlanAdaptBridge {
     @Throws(Throwable::class)
     fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
         val (r, stored, inputs) = read(plan, requestJson)
-        val s = CheckInSymptom.valueOf(symptom)
+        val s = quietly { CheckInSymptom.valueOf(symptom) }
         val kept = r.kept
         val note = if (r.checkIn == null) checkInNote(s) else kept.note
         val o = kept.over(PlanAdapt.view(stored, inputs, note, r.today, r.now, kept.hold), inputs.progress).toCheckInOutcome(s)
@@ -191,7 +191,8 @@ object PlanAdaptBridge {
     )
 
     internal fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
-        val r = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson)
+        // It holds the kept check-in, which a decoding error would quote.
+        val r = quietly { wireJson.decodeFromString(AdaptRequest.serializer(), requestJson) }
         val state = decodeState(r.stateJson)
         val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
         val stored = AdaptPlan(plan.datedIn(zone), state.context ?: PlanGuardrailContext(), state.adaptation)

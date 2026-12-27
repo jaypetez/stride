@@ -64,9 +64,10 @@ object CheckInBridge {
 
     /** The [CheckInHold] the answer in [answerJson] puts on [today], as JSON; null without one, and once a clinician [cleared] a cardiac one. */
     @Throws(Throwable::class)
-    fun holdJson(answerJson: String, today: String, cleared: Boolean): String? =
+    fun holdJson(answerJson: String, today: String, cleared: Boolean): String? = quietly {
         checkInHold(wireJson.decodeFromString(CheckInAnswer.serializer(), answerJson), today, cleared)
             ?.let { wireJson.encodeToString(CheckInHold.serializer(), it) }
+    }
 
     /** The workout in [nextJson] as the hold in [holdJson] (`null`: none) leaves it, as JSON; null: nothing to suggest. */
     @Throws(Throwable::class)
@@ -82,12 +83,12 @@ object CheckInBridge {
     fun heldPlan(plan: TrainingPlan, holdJson: String, today: String, ran: List<String>): TrainingPlan =
         planInHold(plan, hold(holdJson), today, ran.toSet())
 
-    private fun hold(json: String): CheckInHold? = wireJson.decodeFromString(CheckInHold.serializer().nullable, json)
+    private fun hold(json: String): CheckInHold? = quietly { wireJson.decodeFromString(CheckInHold.serializer().nullable, json) }
 
     /** The text to keep once the runner answers [symptom] on [today]; null: nothing to keep. */
     @Throws(Throwable::class)
     fun answered(checkIn: String?, symptom: String, today: String): String? =
-        KeptCheckIn.of(checkIn, today).answered(CheckInSymptom.valueOf(symptom))
+        quietly { KeptCheckIn.of(checkIn, today).answered(CheckInSymptom.valueOf(symptom)) }
 
     /** True while "I tapped this by mistake" is possible. */
     fun canTakeBack(answeredEpochSec: Long, nowEpochSec: Long): Boolean = KeptCheckIn.canTakeBack(answeredEpochSec, nowEpochSec)

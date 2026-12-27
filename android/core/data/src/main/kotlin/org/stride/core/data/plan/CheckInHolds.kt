@@ -1,6 +1,5 @@
 package org.stride.core.data.plan
 
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,11 +17,11 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.IllnessAnswers
 import org.stride.core.shared.today.SickDays
 import org.stride.core.shared.today.over as sharedOver
 import org.stride.core.shared.today.planInHold as sharedPlanInHold
-import org.stride.core.shared.today.takeBackLeftMs
 
 /** What the kept check-ins mean today (core:shared, shared with iOS since IOS-114). */
 typealias CheckInHoldState = org.stride.core.shared.today.CheckInHoldState
@@ -46,7 +45,7 @@ fun TodayAdaptation?.planInHold(
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class CheckInHolds(private val store: CheckInStore, private val clock: StrideClock, private val holder: DatabaseHolder) {
     /** The answer just given and what it replaced, in memory only. */
-    private class LastAnswer(val demo: Boolean, val before: IllnessAnswers, val wrote: KeptCheckIn, val at: Instant)
+    private class LastAnswer(val demo: Boolean, val answer: GivenAnswer)
 
     private val last = MutableStateFlow<LastAnswer?>(null)
 
@@ -63,7 +62,7 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
                 emit(now)
                 if (now.canTakeBack) {
                     // What is left of the ten minutes: a screen opened later, or midnight, does not start them again.
-                    delay(takeBackLeft() ?: 0)
+                    delay(takeBackLeft(kept, demo) ?: 0)
                     emit(stateOf(kept, sick, demo).copy(canTakeBack = false))
                 }
             }
@@ -82,7 +81,7 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         val demo = holder.isDemo
         val before = kept(demo)
         val next = before.answered(symptom, clock.today().toString()) ?: return
-        last.value = LastAnswer(demo, before, next.kept(), clock.now()).takeIf { next.answer != null }
+        last.value = GivenAnswer.of(before, next, clock.now().toEpochMilli())?.let { LastAnswer(demo, it) }
         write(next, demo)
     }
 
@@ -90,8 +89,8 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     suspend fun takeBack(): Boolean {
         val demo = holder.isDemo
         val answer = last.value ?: return false
-        if (!recent(store.kept(demo).first(), demo)) return false
-        write(answer.before, demo)
+        if (takeBackLeft(store.kept(demo).first(), demo) == null) return false
+        write(answer.answer.before, demo)
         last.value = null
         return true
     }
@@ -121,16 +120,13 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     }
 
     private fun stateOf(kept: KeptCheckIn, sick: List<SickDays>, demo: Boolean): CheckInHoldState =
-        kept.with(sick).state(clock.today().toString(), canTakeBack = recent(kept, demo))
+        kept.with(sick).state(clock.today().toString(), canTakeBack = takeBackLeft(kept, demo) != null)
 
-    /** [kept] is still what the last answer wrote, moments ago. */
-    private fun recent(kept: KeptCheckIn, demo: Boolean): Boolean =
-        last.value?.let { it.demo == demo && it.wrote == kept } == true && takeBackLeft() != null
+    /** How long the last answer can still be taken back, in ms; null when it cannot, also when [kept] is not what it wrote. */
+    private fun takeBackLeft(kept: KeptCheckIn, demo: Boolean): Long? =
+        last.value?.takeIf { it.demo == demo }?.answer?.leftMs(kept.with(), clock.now().toEpochMilli())
 
-    /** How long the last answer can still be taken back, in ms; null when it cannot. */
-    private fun takeBackLeft(): Long? = last.value?.let { takeBackLeftMs(it.at.toEpochMilli(), clock.now().toEpochMilli()) }
-
-    private fun KeptCheckIn.with(sick: List<SickDays>) =
+    private fun KeptCheckIn.with(sick: List<SickDays> = emptyList()) =
         IllnessAnswers((this as? KeptCheckIn.Answer)?.answer, unreadable = this == KeptCheckIn.Unreadable, sick = sick)
 
     private fun IllnessAnswers.kept(): KeptCheckIn =

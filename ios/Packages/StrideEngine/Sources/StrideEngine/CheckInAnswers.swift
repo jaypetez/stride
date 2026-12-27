@@ -2,26 +2,65 @@ import Foundation
 internal import StrideEngineKt
 
 // Pain and illness as they are kept (IOS-114): core:shared's `CheckInAnswers`, whose rules Android's store uses too. The
-// app keeps the four texts of ``KeptCheckIns`` on the phone and never reads, logs or sends them (ADR 0011): the engine
-// writes them, says what they mean on a day, and draws the saved plan as they leave it.
+// app keeps one text (``KeptCheckIns/stored``) on the phone and never reads, logs or sends it (ADR 0011): the engine
+// writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was in it.
 
-/// Everything kept of the check-ins, as engine texts; nil: nothing kept of it. A text that does not read stops training
-/// until the runner answers again.
-public struct KeptCheckIns: Codable, Sendable, Equatable {
-    /// The illness answer: the `checkIn` text of ``StrideEngine/checkInState(_:today:)``.
-    public var checkIn: String?
-    /// The days of the illness answers before it.
-    public var sickDays: String?
-    public var pain: String?
-    /// The days that hurt before the last "no pain".
-    public var painDays: String?
+/// Everything kept of the check-ins. Only the engine changes it, so a take-back or a clearance cannot be done by hand.
+public struct KeptCheckIns: Sendable, Equatable {
+    /// The one text to store; nil: nothing to keep. A text that is not one of the engine's, lacks a field or is of
+    /// another version stops training until the runner answers again, so hand over whatever the store holds.
+    public let stored: String?
+    /// The illness answer that can still be taken back. Never stored: closing the app ends it.
+    private let given: KotlinRef<GivenAnswer>?
 
-    public init(checkIn: String? = nil, sickDays: String? = nil, pain: String? = nil, painDays: String? = nil) {
-        self.checkIn = checkIn
-        self.sickDays = sickDays
-        self.pain = pain
-        self.painDays = painDays
+    public init(stored: String?) {
+        self.stored = stored
+        given = nil
     }
+
+    /// What an app that kept only the `checkIn` text of ``StrideEngine/checkInState(_:today:)`` starts with.
+    public init(checkIn: String?) {
+        self.init(stored: StrideEngine.checkInAnswers.fromCheckIn(checkIn: checkIn))
+    }
+
+    init(_ k: EngineKeptCheckIns) {
+        stored = k.stored
+        given = k.given.map { KotlinRef($0) }
+    }
+
+    /// Something was kept and the store could not read it: training is stopped until the runner answers again.
+    public static let unreadable = KeptCheckIns(stored: "unreadable")
+
+    /// The illness answer alone, for the calls that take a `checkIn`. It says nothing of pain.
+    public var checkIn: String? { StrideEngine.checkInAnswers.checkIn(kept: kotlin) }
+
+    var kotlin: EngineKeptCheckIns { EngineKeptCheckIns(stored: stored, given: given?.value) }
+
+    public static func == (a: KeptCheckIns, b: KeptCheckIns) -> Bool { a.stored == b.stored }
+}
+
+/// A copy of a plan the phone keeps, with the state stored next to it.
+public struct KeptPlan: Sendable {
+    public let plan: TrainingPlan
+    public let stateJson: String?
+
+    public init(plan: TrainingPlan, stateJson: String?) {
+        self.plan = plan
+        self.stateJson = stateJson
+    }
+
+    init(_ k: PlanCopy) {
+        self.init(plan: TrainingPlan(k.plan), stateJson: k.stateJson)
+    }
+
+    var kotlin: PlanCopy { PlanCopy(plan: plan.ref.value, stateJson: stateJson) }
+}
+
+/// What to store after a change: first the plans, then what is kept, so an app closed in between still has an answer.
+public struct CheckInChange: Sendable {
+    /// Every plan that was handed over, in the same order; one that named an ended answer does not any more.
+    public let plans: [KeptPlan]
+    public let kept: KeptCheckIns
 }
 
 /// What the runner says about pain.
@@ -175,120 +214,158 @@ public struct CheckInSummary: Codable, Sendable, Equatable {
     public let deleting: DeletedCheckIns?
 }
 
+/// A day under the check-ins.
+public struct CheckInDay: Sendable {
+    public let summary: CheckInSummary
+    /// The saved plan as the check-ins leave it, to draw; nil when it could not be worked out, and then nothing of the
+    /// plan may be shown.
+    public let plan: TrainingPlan?
+}
+
 /// A pain check-in worked out against the saved plan; nothing is saved by it.
 public struct PainPlan: Sendable {
+    /// Its list of changes says what the screens show now and once `plan` is saved; empty while training is stopped.
     public let advice: PainAdvice
     /// The eased plan to save once the runner confirms, with the state to store next to it; nil: nothing to save.
     public let plan: TrainingPlan?
     public let stateJson: String?
+
+    fileprivate init(_ k: EnginePainPlan) throws {
+        advice = try decodeCheckIn(PainAdvice.self, k.checkInJson)
+        plan = k.plan.map { TrainingPlan($0) }
+        stateJson = k.stateJson
+    }
+}
+
+extension CheckInSummary {
+    /// What to show when nothing could be worked out: a stop, as for an answer that cannot be read.
+    static let stoppedForNow = CheckInSummary(
+        stopped: true, symptom: nil, phase: .stopped, since: nil, restUntil: nil, until: nil, easyMaxMin: nil,
+        unreadable: true, needsClearance: false, painPhase: nil, painUnreadable: false, pain: nil, advice: nil,
+        deleting: nil)
+
+    fileprivate init(engine json: String) {
+        self = (try? decodeCheckIn(CheckInSummary.self, json)) ?? .stoppedForNow
+    }
 }
 
 extension StrideEngine {
     static var checkInAnswers: CheckInAnswersBridge { CheckInAnswersBridge.shared }
 
-    /// What is kept once the runner reports an illness, or none, on `today`. A milder answer never shortens a cardiac or
-    /// a fever hold. Keep the texts from before for ``canTakeBackCheckIn(answered:now:)``.
-    public func illnessAnswered(_ kept: KeptCheckIns, symptom: CheckInSymptom, today: String) throws -> KeptCheckIns {
-        try changed(kept) {
-            try Self.checkInAnswers.illnessAnswered(keptJson: $0, symptom: symptom.rawValue, today: today)
-        }
+    /// What is kept once the runner reports an illness, or none, on `today`, at `at` (Unix seconds). A milder answer
+    /// never shortens a cardiac or a fever hold.
+    public func illnessAnswered(_ kept: KeptCheckIns, symptom: CheckInSymptom, today: String, at: Int64) throws
+        -> KeptCheckIns
+    {
+        KeptCheckIns(
+            try Bridge.call {
+                try Self.checkInAnswers.illnessAnswered(
+                    kept: kept.kotlin, symptom: symptom.rawValue, today: today, at: at)
+            })
     }
 
-    /// What is kept once the runner reports pain, or none, on `today`. A sign of the heart, breathing or fainting in the
-    /// note is a cardiac illness answer too.
-    public func painAnswered(_ kept: KeptCheckIns, report: PainReport, today: String) throws -> KeptCheckIns {
+    /// For how many more seconds "I tapped this by mistake" is possible at `now` (Unix seconds); nil when it is not.
+    public func takeBackLeft(_ kept: KeptCheckIns, now: Int64) -> Int64? {
+        let left = Self.checkInAnswers.takeBackLeft(kept: kept.kotlin, now: now)
+        return left > 0 ? left : nil
+    }
+
+    /// What is kept once the last illness answer is taken back at `now`. The same when it cannot be: too late, answered
+    /// again since, or a pain note named a sign of the heart, breathing or fainting.
+    public func takenBack(_ kept: KeptCheckIns, now: Int64) -> KeptCheckIns {
+        KeptCheckIns(Self.checkInAnswers.takenBack(kept: kept.kotlin, now: now))
+    }
+
+    /// What to store once the runner reports pain, or none, on `today`. `plans` is every copy of a plan the phone keeps
+    /// (the saved one, the one an undo brings back, a deleted one): "no pain" ends the last answer, and then none may
+    /// name it. A sign of the heart, breathing or fainting in the note is a cardiac illness answer too.
+    public func painAnswered(_ kept: KeptCheckIns, report: PainReport, today: String, plans: [KeptPlan]) throws
+        -> CheckInChange
+    {
         let report = try Bridge.json(report)
-        return try changed(kept) {
-            try Self.checkInAnswers.painAnswered(keptJson: $0, reportJson: report, today: today)
+        return try changed(plans) {
+            try Self.checkInAnswers.painAnswered(kept: kept.kotlin, reportJson: report, today: today, plans: $0)
         }
     }
 
     /// What is kept once the runner says that a clinician has cleared them: the only end of a cardiac stop.
     public func clearedByClinician(_ kept: KeptCheckIns, today: String) throws -> KeptCheckIns {
-        try changed(kept) { try Self.checkInAnswers.cleared(keptJson: $0, today: today) }
+        KeptCheckIns(try Bridge.call { try Self.checkInAnswers.cleared(kept: kept.kotlin, today: today) })
     }
 
-    /// What is left once the illness answer is deleted. A cardiac one and one that cannot be read stay.
-    public func illnessDeleted(_ kept: KeptCheckIns, today: String) throws -> KeptCheckIns {
-        try changed(kept) { try Self.checkInAnswers.illnessDeleted(keptJson: $0, today: today) }
+    /// What to store once the illness answer is deleted, with `plans` as for a pain answer. A cardiac one and one that
+    /// cannot be read stay.
+    public func illnessDeleted(_ kept: KeptCheckIns, today: String, plans: [KeptPlan]) throws -> CheckInChange {
+        try changed(plans) { try Self.checkInAnswers.illnessDeleted(kept: kept.kotlin, today: today, plans: $0) }
     }
 
-    /// What is left once the pain answer is deleted; one that cannot be read stays. Use ``painForgotten(_:)`` on the saved
-    /// plan first.
-    public func painDeleted(_ kept: KeptCheckIns) throws -> KeptCheckIns {
-        try changed(kept) { try Self.checkInAnswers.painDeleted(keptJson: $0) }
+    /// What to store once the pain answer is deleted, with `plans` as for a pain answer; one that cannot be read stays.
+    public func painDeleted(_ kept: KeptCheckIns, plans: [KeptPlan]) throws -> CheckInChange {
+        try changed(plans) { try Self.checkInAnswers.painDeleted(kept: kept.kotlin, plans: $0) }
     }
 
     /// What is kept without the days too old to count on `today`: to be used whenever the app opens.
     public func oldCheckInDaysForgotten(_ kept: KeptCheckIns, today: String) throws -> KeptCheckIns {
-        try changed(kept) { try Self.checkInAnswers.oldDaysForgotten(keptJson: $0, today: today) }
+        KeptCheckIns(try Bridge.call { try Self.checkInAnswers.oldDaysForgotten(kept: kept.kotlin, today: today) })
     }
 
-    /// What `kept` means on `today` without a plan.
-    public func checkInSummary(_ kept: KeptCheckIns, today: String) throws -> CheckInSummary {
-        let kept = try Bridge.json(kept)
-        return try Self.decodeCheckIn(
-            CheckInSummary.self, try Bridge.call { try Self.checkInAnswers.summaryJson(keptJson: kept, today: today) })
+    /// What `kept` means on `today` without a plan. It never fails: what cannot be worked out is a stop.
+    public func checkInSummary(_ kept: KeptCheckIns, today: String) -> CheckInSummary {
+        CheckInSummary(engine: Self.checkInAnswers.summaryJson(kept: kept.kotlin, today: today))
     }
 
-    /// What `kept` means on the request's day with `plan` saved. The request's own `checkIn` is not read.
-    public func checkInSummary(_ kept: KeptCheckIns, plan: TrainingPlan, request: PlanAdaptRequest) throws
-        -> CheckInSummary
+    /// What `kept` means on the request's day with `plan` saved, and that plan as it is to be drawn. It never fails:
+    /// what cannot be worked out is a stop, with every day ahead at rest. The request's own `checkIn` is not read.
+    public func checkInDay(_ kept: KeptCheckIns, plan: TrainingPlan, request: PlanAdaptRequest, units: Units)
+        -> CheckInDay
     {
-        let kept = try Bridge.json(kept)
-        let request = try Bridge.json(request)
-        let json = try Bridge.call {
-            try Self.checkInAnswers.planSummaryJson(keptJson: kept, plan: plan.ref.value, requestJson: request)
-        }
-        return try Self.decodeCheckIn(CheckInSummary.self, json)
+        // An empty request does not read, which is a stop too.
+        let json = (try? Bridge.json(request)) ?? ""
+        let k = Self.checkInAnswers.day(
+            kept: kept.kotlin, plan: plan.ref.value, requestJson: json, today: request.today,
+            imperial: units == .imperial)
+        return CheckInDay(summary: CheckInSummary(engine: k.summaryJson), plan: k.plan.map { TrainingPlan($0) })
     }
 
-    /// The saved `plan` as `kept` leaves it on the request's day, to draw. The saved plan never changes.
-    public func shownPlan(_ plan: TrainingPlan, kept: KeptCheckIns, request: PlanAdaptRequest) throws -> TrainingPlan {
-        let kept = try Bridge.json(kept)
+    /// What a pain check-in on the request's day would do to the saved `plan`, beside what is `kept`. Keep the answer
+    /// first (``painAnswered(_:report:today:plans:)``): a stop is then never lost with a plan that could not be made.
+    public func painPlan(
+        _ plan: TrainingPlan, kept: KeptCheckIns, request: PlanAdaptRequest, report: PainReport, units: Units
+    ) throws -> PainPlan {
         let request = try Bridge.json(request)
-        return TrainingPlan(
+        let report = try Bridge.json(report)
+        return try PainPlan(
             try Bridge.call {
-                try Self.checkInAnswers.shownPlan(keptJson: kept, plan: plan.ref.value, requestJson: request)
+                try Self.checkInAnswers.painPlan(
+                    kept: kept.kotlin, plan: plan.ref.value, requestJson: request, reportJson: report,
+                    imperial: units == .imperial)
             })
     }
 
-    /// What a pain check-in would do to the saved `plan` on the request's day.
-    public func painPlan(_ plan: TrainingPlan, request: PlanAdaptRequest, report: PainReport, units: Units) throws
-        -> PainPlan
+    /// The same for the kept pain answer, also days after it was given; nil when the plan needs no easing for it.
+    public func keptPainPlan(_ plan: TrainingPlan, kept: KeptCheckIns, request: PlanAdaptRequest, units: Units) throws
+        -> PainPlan?
     {
         let request = try Bridge.json(request)
-        let report = try Bridge.json(report)
-        let k = try Bridge.call {
-            try Self.checkInAnswers.painPlan(
-                plan: plan.ref.value, requestJson: request, reportJson: report, imperial: units == .imperial)
-        }
-        return PainPlan(
-            advice: try Self.decodeCheckIn(PainAdvice.self, k.checkInJson), plan: k.plan.map { TrainingPlan($0) },
-            stateJson: k.stateJson)
+        return try Bridge.call {
+            try Self.checkInAnswers.keptPainPlan(
+                kept: kept.kotlin, plan: plan.ref.value, requestJson: request, imperial: units == .imperial)
+        }.map { try PainPlan($0) }
     }
 
-    /// `plan` with the same days, saying what is left of one eased for pain and not why.
-    public func painForgotten(_ plan: TrainingPlan) -> TrainingPlan {
-        TrainingPlan(Self.checkInAnswers.painForgotten(plan: plan.ref.value))
+    private func changed(_ plans: [KeptPlan], _ change: ([PlanCopy]) throws -> EngineCheckInChange) throws
+        -> CheckInChange
+    {
+        let k = try Bridge.call { try change(plans.map(\.kotlin)) }
+        return CheckInChange(plans: k.plans.map { KeptPlan($0) }, kept: KeptCheckIns(k.kept))
     }
+}
 
-    /// The state stored with a plan, without what a pain check-in was about.
-    public func painForgotten(stateJson: String) throws -> String {
-        try Bridge.call { try Self.checkInAnswers.painForgottenState(stateJson: stateJson) }
-    }
-
-    private func changed(_ kept: KeptCheckIns, _ change: (String) throws -> String) throws -> KeptCheckIns {
-        let json = try Bridge.json(kept)
-        return try Self.decodeCheckIn(KeptCheckIns.self, try Bridge.call { try change(json) })
-    }
-
-    /// The error never carries the text: it may be the runner's answer.
-    private static func decodeCheckIn<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
-        do {
-            return try JSONDecoder().decode(T.self, from: Data(json.utf8))
-        } catch {
-            throw EngineError(message: "could not read the engine's check-in")
-        }
+/// The error never carries the text: it may be the runner's answer.
+private func decodeCheckIn<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+    do {
+        return try JSONDecoder().decode(T.self, from: Data(json.utf8))
+    } catch {
+        throw EngineError(message: "could not read the engine's check-in")
     }
 }

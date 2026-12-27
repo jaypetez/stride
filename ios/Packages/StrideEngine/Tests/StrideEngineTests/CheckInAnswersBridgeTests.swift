@@ -34,7 +34,8 @@ import Testing
         let symptom: String?
         let report: PainReport?
         let minutesLater: Int64?
-        let kept: KeptCheckIns?
+        /// What the app finds in its store, for a damaged one.
+        let stored: String?
     }
 
     let engine = StrideEngine.shared
@@ -43,31 +44,30 @@ import Testing
         try #require(CheckInSymptom(rawValue: try #require(step.symptom).uppercased()))
     }
 
-    /// What is kept after `step`; `before` is what the last illness answer replaced.
-    private func take(_ step: Step, _ kept: KeptCheckIns, before: inout KeptCheckIns?) throws -> KeptCheckIns {
+    /// What is kept after `step`. The last illness answer is always given at 0.
+    private func take(_ step: Step, _ kept: KeptCheckIns) throws -> KeptCheckIns {
         switch step.do {
         case "illness":
-            let next = try engine.illnessAnswered(kept, symptom: try symptom(step), today: step.today)
-            if next != kept { before = kept }
-            return next
+            return try engine.illnessAnswered(kept, symptom: try symptom(step), today: step.today, at: 0)
         case "pain":
-            return try engine.painAnswered(kept, report: try #require(step.report), today: step.today)
+            return try engine.painAnswered(kept, report: try #require(step.report), today: step.today, plans: []).kept
         case "take_back":
             let now = try #require(step.minutesLater) * 60
-            guard let last = before, engine.canTakeBackCheckIn(answered: 0, now: now) else { return kept }
-            return KeptCheckIns(
-                checkIn: last.checkIn, sickDays: last.sickDays, pain: kept.pain, painDays: kept.painDays)
+            let next = engine.takenBack(kept, now: now)
+            #expect((engine.takeBackLeft(kept, now: now) == nil) == (next == kept))
+            return next
         case "cleared":
             return try engine.clearedByClinician(kept, today: step.today)
         case "delete_illness":
-            return try engine.illnessDeleted(kept, today: step.today)
+            return try engine.illnessDeleted(kept, today: step.today, plans: []).kept
         case "delete_pain":
-            return try engine.painDeleted(kept)
+            return try engine.painDeleted(kept, plans: []).kept
         case "open":
             return try engine.oldCheckInDaysForgotten(kept, today: step.today)
         default:
-            // A damaged file, as the app finds it.
-            return try engine.oldCheckInDaysForgotten(try #require(step.kept), today: step.today)
+            // A damaged file, as the app finds it: the engine writes back what it makes of it.
+            return try engine.oldCheckInDaysForgotten(
+                KeptCheckIns(stored: try #require(step.stored)), today: step.today)
         }
     }
 
@@ -93,23 +93,21 @@ import Testing
             "check-in-answers.json",
             [
                 "checkIns": { c in
-                    var kept = KeptCheckIns()
-                    var before: KeptCheckIns?
+                    var kept = KeptCheckIns(stored: nil)
                     return try c.decode([Step].self, "steps").map { step -> [String: Any] in
-                        kept = try take(step, kept, before: &before)
+                        kept = try take(step, kept)
                         let request = fixture.request(step.today)
-                        let shown = try engine.shownPlan(fixture.plan, kept: kept, request: request)
+                        let day = engine.checkInDay(kept, plan: fixture.plan, request: request, units: .metric)
                         return [
-                            "kept": try Golden.tree(kept),
-                            "summary": try Golden.tree(
-                                try engine.checkInSummary(kept, plan: fixture.plan, request: request)),
-                            "withoutPlan": try Golden.tree(try engine.checkInSummary(kept, today: step.today)),
-                            "changed": changed(fixture.plan, shown),
+                            "kept": try kept.stored.map { try Golden.parse($0) } ?? NSNull(),
+                            "summary": try Golden.tree(day.summary),
+                            "withoutPlan": try Golden.tree(engine.checkInSummary(kept, today: step.today)),
+                            "changed": changed(fixture.plan, try #require(day.plan)),
                         ]
                     }
                 }
             ])
-        #expect(checked > 20)
+        #expect(checked > 30)
     }
 
     @Test func painCasesOfThePlanModelsMatch() throws {
@@ -123,7 +121,8 @@ import Testing
                         area: .knee, severity: try #require(PainReport.Severity(rawValue: name)),
                         changesStride: try #require(c.input["changesStride"] as? Bool))
                     let request = fixture.request(try #require(c.string("today")))
-                    let pain = try engine.painPlan(fixture.plan, request: request, report: report, units: .metric)
+                    let pain = try engine.painPlan(
+                        fixture.plan, kept: KeptCheckIns(stored: nil), request: request, report: report, units: .metric)
                     #expect((pain.plan != nil) == pain.advice.canApply)
                     #expect((pain.stateJson != nil) == pain.advice.canApply)
                     return try Golden.tree(pain.advice)
@@ -132,30 +131,70 @@ import Testing
         #expect(checked == 4)
     }
 
-    /// Once the eased plan is saved the answer is in it, and what the plan says of it goes when the answer does.
+    /// Once the eased plan is saved the answer is in it, and what every copy of a plan says of it goes when the answer does.
     @Test func aSavedPainPlanIsForgottenWithItsAnswer() throws {
         let fixture = try Fixture()
         let today = "2027-01-13"
         let report = PainReport(
             area: .knee, severity: .moderate, changesStride: false, since: nil, note: "worse on the stairs")
-        let kept = try engine.painAnswered(KeptCheckIns(), report: report, today: today)
-        #expect(kept.pain?.contains("stairs") == false)
+        let none = KeptCheckIns(stored: nil)
+        let kept = try engine.painAnswered(none, report: report, today: today, plans: []).kept
+        #expect(kept.stored?.contains("stairs") == false)
 
-        let eased = try engine.painPlan(fixture.plan, request: fixture.request(today), report: report, units: .metric)
+        let eased = try engine.painPlan(
+            fixture.plan, kept: kept, request: fixture.request(today), report: report, units: .metric)
+        let again = try #require(
+            try engine.keptPainPlan(fixture.plan, kept: kept, request: fixture.request(today), units: .metric))
+        #expect(again.advice == eased.advice && again.plan?.json == eased.plan?.json)
         let plan = try #require(eased.plan)
-        let state = try #require(eased.stateJson)
+        let saved = KeptPlan(plan: plan, stateJson: try #require(eased.stateJson))
         var request = fixture.request(today)
-        request.stateJson = state
-        #expect(try engine.checkInSummary(kept, plan: plan, request: request).pain?.inPlan == true)
+        request.stateJson = saved.stateJson
+        #expect(engine.checkInDay(kept, plan: plan, request: request, units: .metric).summary.pain?.inPlan == true)
+        #expect(try engine.keptPainPlan(plan, kept: kept, request: request, units: .metric) == nil)
 
-        let deleted = try engine.painDeleted(kept)
-        #expect(deleted == KeptCheckIns())
-        #expect(try engine.checkInSummary(deleted, plan: plan, request: request).deleting != nil)
-        let neutral = engine.painForgotten(plan)
-        request.stateJson = try engine.painForgotten(stateJson: state)
-        let after = try engine.checkInSummary(deleted, plan: neutral, request: request)
-        #expect(after.deleting == nil && after.pain == nil && after.painPhase == .rest)
-        #expect(plan.json.contains("Knee pain") && !neutral.json.contains("Knee pain"))
-        #expect(request.stateJson?.lowercased().contains("knee") == false)
+        let undo = KeptPlan(plan: fixture.plan, stateJson: fixture.stateJson)
+        let fine = PainReport(area: .knee, severity: .none, changesStride: false)
+        for change in [
+            try engine.painDeleted(kept, plans: [undo, saved]),
+            try engine.painAnswered(kept, report: fine, today: "2027-01-14", plans: [undo, saved]),
+        ] {
+            #expect(change.plans.count == 2 && change.plans[0].plan.json == fixture.plan.json)
+            let neutral = change.plans[1]
+            #expect(plan.json.contains("Knee pain") && !neutral.plan.json.contains("Knee pain"))
+            #expect(neutral.stateJson?.lowercased().contains("knee") == false)
+            request.stateJson = neutral.stateJson
+            let after = engine.checkInDay(change.kept, plan: neutral.plan, request: request, units: .metric).summary
+            #expect(after.pain == nil && after.painPhase == .rest)
+        }
+        #expect(try engine.painDeleted(kept, plans: []).kept == none)
+    }
+
+    /// A failure never shows the saved plan, and never says what the runner answered.
+    @Test func whatCannotBeWorkedOutIsAStop() throws {
+        let fixture = try Fixture()
+        let today = "2027-01-13"
+        let none = KeptCheckIns(stored: nil)
+        var request = fixture.request(today)
+        #expect(!engine.checkInDay(none, plan: fixture.plan, request: request, units: .metric).summary.stopped)
+        request.stateJson = "{"
+        let day = engine.checkInDay(none, plan: fixture.plan, request: request, units: .metric)
+        #expect(day.summary.stopped && day.summary.phase == .stopped && day.summary.advice == nil)
+        let ahead = days(try #require(day.plan)).filter { $0.date > today }.flatMap(\.sessions)
+        #expect(!ahead.isEmpty && ahead.allSatisfy { $0.type == "rest" || $0.type == "race" })
+
+        #expect(engine.checkInSummary(.unreadable, today: today).stopped)
+        #expect(KeptCheckIns(checkIn: "broken").checkIn == KeptCheckIns.unreadable.checkIn)
+        #expect(KeptCheckIns(checkIn: nil) == none)
+
+        let damaged = #"{"symptom":"cardiac"}"#
+        let calls: [() throws -> Void] = [
+            { _ = try engine.checkInHold(answerJSON: damaged, today: today, cleared: false) },
+            { _ = try engine.planInHold(fixture.plan, holdJSON: damaged, today: today, ran: []) },
+        ]
+        for call in calls {
+            let error = #expect(throws: EngineError.self) { try call() }
+            #expect(error?.message == "the check-in could not be worked out")
+        }
     }
 }
