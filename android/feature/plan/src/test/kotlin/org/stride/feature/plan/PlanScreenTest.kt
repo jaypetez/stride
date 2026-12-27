@@ -282,7 +282,7 @@ class PlanScreenTest {
         val opened = mutableListOf<Boolean>()
         season(SafetySamples.state(), onSafety = { opened += it }, safetyOpen = true)
         compose.onNodeWithTag("plan.safety").assertIsDisplayed()
-        compose.onNodeWithTag("plan.safety.2026-12-20").assertExists()
+        compose.onNodeWithTag("plan.safety.2027-01-03").assertExists()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitForIdle()
         assertEquals(listOf(false), opened)
@@ -293,14 +293,13 @@ class PlanScreenTest {
     fun theSafetyListSaysWhichRunsAndWhy() {
         val state = SafetySamples.state()
         compose.setContent { StrideTheme { PlanSafetyContent(state.safety) } }
-        val run = state.safety.first()
-        compose.onNodeWithTag("plan.safety.2026-12-20").assertTextContains("week 1", substring = true)
+        val run = state.safety.last()
+        compose.onNodeWithTag("plan.safety.week1").assertTextContains("All of week 1", substring = true)
+        compose.onNodeWithTag("plan.safety.2027-01-03").performScrollTo()
+            .assertTextContains("week 3", substring = true)
             .assertTextContains(checkNotNull(run.before), substring = true)
             .assertTextContains(checkNotNull(run.after), substring = true)
-            .assertTextContains(context.getString(R.string.plan_safety_build_up_run), substring = true)
-        compose.onNodeWithTag("plan.safety.2027-01-03").performScrollTo()
             .assertTextContains(context.getString(R.string.plan_safety_long_jump), substring = true)
-        compose.onAllNodesWithText("All of", substring = true).assertCountEquals(0)
     }
 
     @Test

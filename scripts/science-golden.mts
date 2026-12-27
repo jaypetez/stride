@@ -2596,6 +2596,28 @@ function guardrailFile(now: string): GoldenFile {
       ]),
     ],
     ['empty plan', plan('empty', [])],
+    // #1223: the cut is spread before the long run gets shorter than the easy runs.
+    [
+      'easy runs share the cut with the long run',
+      plan('shared-cut', [
+        week(1, 'build', [S.rest(1), S.easy(2, 40), S.easy(4, 40), S.easy(6, 40), S.long(7, 45)]),
+        week(2, 'build', [
+          S.rest(1),
+          S.easy(2, 50),
+          S.easy(3, 45),
+          S.thr(4, 40),
+          S.easy(5, 50),
+          S.long(7, 120),
+        ]),
+      ]),
+    ],
+    [
+      'a long run shorter than an easy run becomes easy in a cut week',
+      plan('short-long-run', [
+        week(1, 'build', [S.rest(1), S.easy(2, 40), S.easy(4, 40), S.long(7, 45)]),
+        week(2, 'build', [S.rest(1), S.easy(2, 80), S.easy(4, 80), S.easy(5, 50), S.long(7, 60)]),
+      ]),
+    ],
   ];
 
   const ctxs: Array<[string, Record<string, unknown>]> = [

@@ -188,7 +188,7 @@ internal object AdaptSamples {
     )
 }
 
-/** A new plan the engine had to change (#1088): the long runs of two weeks that grew too fast, and one that was too big a jump. */
+/** A new plan the engine had to change (#1088): two weeks that grew too fast, and a long run that was too big a jump. */
 internal object SafetySamples {
     private val today = LocalDate.parse("2026-12-10")
 

@@ -86,16 +86,15 @@ class PlanSafetyTest {
         assertEquals("Long run, 5.8 mi" to "Long run, 5.3 mi", miles.before to miles.after)
     }
 
-    /** Weeks 1 and 2 were too much, but only their long run was cut: the five easy runs stay, so it is not "all of" the week. */
+    /** The easy runs took their share of the cut (#1223), so weeks 1 and 2 are told as a whole. */
     @Test
-    fun aWeekWhereOnlyTheLongRunWasCutNamesThatRun() {
+    fun aWeekWhereTheEasyRunsShareTheCutIsOneEntry() {
         val lines = PlanSafety.lines(soon.safety, soon.plan, imperial = false)
-        assertEquals(listOf(1 to "2026-12-20", 2 to "2026-12-27", 3 to "2027-01-03"), lines.map { it.weekNumber to it.date })
+        assertEquals(listOf(1 to null, 2 to null, 3 to "2027-01-03"), lines.map { it.weekNumber to it.date })
         assertEquals(
             listOf(SafetyReason.BUILD_UP, SafetyReason.BUILD_UP, SafetyReason.LONG_JUMP),
             lines.map { it.reasons.single() }
         )
-        assertEquals("Long run, 13.2 km" to "Long run, 3.6 km", lines.first().before to lines.first().after)
         assertTrue(lines.none { it.moved }, "$lines")
     }
 
@@ -104,7 +103,7 @@ class PlanSafetyTest {
     fun anotherRunOfTheWeekChangedSinceKeepsTheEntry() {
         fun edited(day: Int) = soon.plan.copy(
             weeks = soon.plan.weeks.map { w ->
-                if (w.weekNumber != 1) return@map w
+                if (w.weekNumber != 3) return@map w
                 w.copy(
                     days = w.days.map { d ->
                         if (d.day == day) d.copy(sessions = d.sessions.map { it.copy(targetDistanceM = 2_000.0) }) else d
@@ -113,7 +112,7 @@ class PlanSafetyTest {
             }
         )
         assertEquals(3, PlanSafety.lines(soon.safety, edited(day = 2), imperial = false).size)
-        assertEquals(listOf(2, 3), PlanSafety.lines(soon.safety, edited(day = 7), imperial = false).map { it.weekNumber })
+        assertEquals(listOf(1, 2), PlanSafety.lines(soon.safety, edited(day = 7), imperial = false).map { it.weekNumber })
     }
 
     /** What the runner, a check-in or a rebuild changed since is not what the list says any more. */
@@ -167,6 +166,16 @@ class PlanSafetyTest {
         assertEquals(1 to null, line.weekNumber to line.date)
         assertEquals(listOf(SafetyReason.BUILD_UP), line.reasons)
         assertTrue(line.before!!.endsWith(" km") && line.before != line.after, "$line")
+    }
+
+    /** Only the long run was cut: the five easy runs stay, so it is not "all of" the week. */
+    @Test
+    fun aWeekWhereOnlyTheLongRunWasCutNamesThatRun() {
+        val easy = WorkoutType.EASY to 45.0
+        val line = repaired(week(easy, easy, rest, easy, easy, easy, WorkoutType.LONG to 130.0), untrained).single()
+        assertEquals("2026-12-20", line.date)
+        assertEquals(listOf(SafetyReason.BUILD_UP), line.reasons)
+        assertEquals("Long run, 19.7 km" to "Long run, 12.1 km", line.before to line.after)
     }
 
     /** Most runs were cut, but not the easy one: "all of" the week would not be true, so each cut run is named. */

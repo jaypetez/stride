@@ -1073,34 +1073,34 @@
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 12961, 4707, 60, null],
-              [3, "easy", null, 12961, 4707, 60, null],
-              [4, "easy", null, 12961, 4707, 60, null],
-              [5, "easy", null, 12961, 4707, 60, null],
-              [6, "easy", null, 12961, 4707, 60, null],
-              [7, "long", null, 3596, 1306, 18, null]
+              [2, "easy", null, 11113, 4036, 52, null],
+              [3, "easy", null, 11113, 4036, 52, null],
+              [4, "easy", null, 11113, 4036, 52, null],
+              [5, "easy", null, 11113, 4036, 52, null],
+              [6, "easy", null, 11113, 4036, 52, null],
+              [7, "long", null, 11312, 4108, 56, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
-            "targetDistanceKm": 68.4,
-            "targetTss": 318,
+            "targetDistanceKm": 66.9,
+            "targetTss": 316,
             "weekNumber": 1
           },
           {
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 12697, 4611, 59, null],
-              [3, "easy", null, 12697, 4611, 59, null],
-              [4, "easy", null, 12697, 4611, 59, null],
-              [5, "easy", null, 12697, 4611, 59, null],
-              [6, "easy", null, 12697, 4611, 59, null],
-              [7, "long", null, 10483, 3807, 52, null]
+              [2, "easy", null, 11457, 4161, 53, null],
+              [3, "easy", null, 11457, 4161, 53, null],
+              [4, "easy", null, 11457, 4161, 53, null],
+              [5, "easy", null, 11457, 4161, 53, null],
+              [6, "easy", null, 11457, 4161, 53, null],
+              [7, "long", null, 13096, 4756, 65, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
-            "targetDistanceKm": 74,
-            "targetTss": 347,
+            "targetDistanceKm": 70.4,
+            "targetTss": 330,
             "weekNumber": 2
           },
           {
@@ -1112,12 +1112,12 @@
               [4, "easy", null, 12410, 4507, 58, null],
               [5, "easy", null, 12410, 4507, 58, null],
               [6, "easy", null, 12410, 4507, 58, null],
-              [7, "long", null, 14255, 5177, 70, null]
+              [7, "long", null, 14404, 5231, 71, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
-            "targetDistanceKm": 76.3,
-            "targetTss": 360,
+            "targetDistanceKm": 76.5,
+            "targetTss": 361,
             "weekNumber": 3
           },
           {

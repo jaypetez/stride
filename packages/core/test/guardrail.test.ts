@@ -106,6 +106,45 @@ describe('guardrail — CTL ramp cap (GOAL §7)', () => {
   });
 });
 
+describe('guardrail — the ramp cut keeps the long run the longest (#1223)', () => {
+  const light = week(1, 'build', [rest(1), easy(2, 40), easy(4, 40), easy(6, 40), long(7, 45)]);
+  const minutes = (w: PlanWeek) =>
+    w.days.map((d) => Math.round((d.sessions[0].targetDurationSec ?? 0) / 60));
+  const typeOn = (w: PlanWeek, day: number) => w.days.find((d) => d.day === day)?.sessions[0].type;
+
+  it('spreads the cut over the easy runs instead of cutting the long run below them', () => {
+    const heavy = week(2, 'build', [
+      rest(1),
+      easy(2, 50),
+      easy(3, 45),
+      threshold(4, 40),
+      easy(5, 50),
+      long(7, 120),
+    ]);
+    const before = plan([light, heavy]);
+    const { plan: after, fixed } = repairPlan(before);
+    expect(fixed.map((f) => f.rule)).toContain('ramp');
+    expect(validatePlan(after).valid).toBe(true);
+    const cut = after.weeks[1];
+    expect(typeOn(cut, 7)).toBe('long');
+    const [, a, b, , c, last] = minutes(cut);
+    expect(last).toBeGreaterThanOrEqual(Math.max(a, b, c));
+    minutes(cut).forEach((m, i) => {
+      expect(m).toBeLessThanOrEqual(minutes(heavy)[i]);
+    });
+  });
+
+  it('makes a long run that is not the longest an easy run of its length', () => {
+    const heavy = week(2, 'build', [rest(1), easy(2, 80), easy(4, 80), easy(5, 50), long(7, 60)]);
+    const { plan: after } = repairPlan(plan([light, heavy]));
+    expect(validatePlan(after).valid).toBe(true);
+    const cut = after.weeks[1];
+    expect(typeOn(cut, 7)).toBe('easy');
+    expect(cut.days.at(-1)?.sessions[0].rationale).toContain('too light for a long run');
+    expect(minutes(cut).at(-1)).toBeLessThan(60);
+  });
+});
+
 describe('guardrail — back-to-back-hard downgrade uses the athlete anchor', () => {
   // A fast athlete whose real threshold (4.0 m/s) is far from the 3.0 default.
   const FAST = 4.0;

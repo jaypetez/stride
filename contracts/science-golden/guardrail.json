@@ -16037,15 +16037,15 @@
                   "day": 2,
                   "sessions": [
                     {
-                      "description": "45 min at a conversational, aerobic pace.",
+                      "description": "19 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 6743,
-                      "targetDurationSec": 2700,
+                      "targetDistanceM": 2823,
+                      "targetDurationSec": 1129,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 35,
-                      "title": "Easy run (45 min)",
+                      "targetTss": 14,
+                      "title": "Easy run (19 min)",
                       "type": "easy"
                     }
                   ]
@@ -16054,15 +16054,15 @@
                   "day": 3,
                   "sessions": [
                     {
-                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~10 min total).",
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~17 min total).",
                       "label": "T",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1968,
-                      "targetDurationSec": 610,
+                      "targetDistanceM": 3232,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 4,
                       "targetPaceSecPerKm": 310,
-                      "targetTss": 13,
-                      "title": "Threshold session (10 min)",
+                      "targetTss": 22,
+                      "title": "Threshold session (17 min)",
                       "type": "threshold"
                     }
                   ]
@@ -16071,15 +16071,15 @@
                   "day": 4,
                   "sessions": [
                     {
-                      "description": "40 min at a conversational, aerobic pace.",
+                      "description": "17 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 5994,
-                      "targetDurationSec": 2400,
+                      "targetDistanceM": 2505,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 31,
-                      "title": "Easy run (40 min)",
+                      "targetTss": 13,
+                      "title": "Easy run (17 min)",
                       "type": "easy"
                     }
                   ]
@@ -16101,15 +16101,15 @@
                   "day": 6,
                   "sessions": [
                     {
-                      "description": "40 min at a conversational, aerobic pace.",
+                      "description": "17 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 5994,
-                      "targetDurationSec": 2400,
+                      "targetDistanceM": 2505,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 31,
-                      "title": "Easy run (40 min)",
+                      "targetTss": 13,
+                      "title": "Easy run (17 min)",
                       "type": "easy"
                     }
                   ]
@@ -16118,15 +16118,15 @@
                   "day": 7,
                   "sessions": [
                     {
-                      "description": "11 min steady long run to build aerobic durability.",
+                      "description": "29 min steady long run to build aerobic durability.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 1511,
-                      "targetDurationSec": 630,
+                      "targetDistanceM": 4216,
+                      "targetDurationSec": 1758,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 417,
-                      "targetTss": 9,
-                      "title": "Long run (11 min)",
+                      "targetTss": 24,
+                      "title": "Long run (29 min)",
                       "type": "long"
                     }
                   ]
@@ -16134,8 +16134,8 @@
               ],
               "focus": "base week",
               "phase": "base",
-              "targetDistanceKm": 22.2,
-              "targetTss": 119,
+              "targetDistanceKm": 15.3,
+              "targetTss": 86,
               "weekNumber": 2
             }
           ]
@@ -17519,15 +17519,15 @@
                   "day": 1,
                   "sessions": [
                     {
-                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~10 min total).",
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~16 min total).",
                       "label": "T",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1939,
-                      "targetDurationSec": 601,
+                      "targetDistanceM": 3068,
+                      "targetDurationSec": 951,
                       "targetHrZone": 4,
                       "targetPaceSecPerKm": 310,
-                      "targetTss": 13,
-                      "title": "Threshold session (10 min)",
+                      "targetTss": 20,
+                      "title": "Threshold session (16 min)",
                       "type": "threshold"
                     }
                   ]
@@ -17536,15 +17536,15 @@
                   "day": 2,
                   "sessions": [
                     {
-                      "description": "60 min at a conversational, aerobic pace.",
+                      "description": "16 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Downgraded to easy to keep ~48h between quality sessions.",
-                      "targetDistanceM": 9004,
-                      "targetDurationSec": 3600,
+                      "targetDistanceM": 2378,
+                      "targetDurationSec": 951,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 46,
-                      "title": "Easy run (60 min)",
+                      "targetTss": 12,
+                      "title": "Easy run (16 min)",
                       "type": "easy"
                     }
                   ]
@@ -17553,15 +17553,15 @@
                   "day": 3,
                   "sessions": [
                     {
-                      "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~10 min total).",
+                      "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~16 min total).",
                       "label": "M",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1799,
-                      "targetDurationSec": 601,
+                      "targetDistanceM": 2847,
+                      "targetDurationSec": 951,
                       "targetHrZone": 3,
                       "targetPaceSecPerKm": 334,
-                      "targetTss": 12,
-                      "title": "Tempo run (10 min)",
+                      "targetTss": 19,
+                      "title": "Tempo run (16 min)",
                       "type": "tempo"
                     }
                   ]
@@ -17583,15 +17583,15 @@
                   "day": 5,
                   "sessions": [
                     {
-                      "description": "50 min at a conversational, aerobic pace.",
+                      "description": "13 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 7493,
-                      "targetDurationSec": 3000,
+                      "targetDistanceM": 1975,
+                      "targetDurationSec": 790,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 39,
-                      "title": "Easy run (50 min)",
+                      "targetTss": 10,
+                      "title": "Easy run (13 min)",
                       "type": "easy"
                     }
                   ]
@@ -17600,15 +17600,15 @@
                   "day": 6,
                   "sessions": [
                     {
-                      "description": "50 min at a conversational, aerobic pace.",
+                      "description": "13 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 7493,
-                      "targetDurationSec": 3000,
+                      "targetDistanceM": 1975,
+                      "targetDurationSec": 790,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 39,
-                      "title": "Easy run (50 min)",
+                      "targetTss": 10,
+                      "title": "Easy run (13 min)",
                       "type": "easy"
                     }
                   ]
@@ -17617,15 +17617,15 @@
                   "day": 7,
                   "sessions": [
                     {
-                      "description": "10 min steady long run to build aerobic durability.",
+                      "description": "47 min steady long run to build aerobic durability.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 1508,
-                      "targetDurationSec": 629,
+                      "targetDistanceM": 6823,
+                      "targetDurationSec": 2845,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 417,
-                      "targetTss": 9,
-                      "title": "Long run (10 min)",
+                      "targetTss": 39,
+                      "title": "Long run (47 min)",
                       "type": "long"
                     }
                   ]
@@ -17633,8 +17633,8 @@
               ],
               "focus": "build week",
               "phase": "build",
-              "targetDistanceKm": 29.2,
-              "targetTss": 158,
+              "targetDistanceKm": 19.1,
+              "targetTss": 110,
               "weekNumber": 2
             }
           ]
@@ -22485,6 +22485,2752 @@
           "createdAt": "2026-07-09T00:00:00Z",
           "endDate": "2026-08-09",
           "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "easy runs share the cut with the long run / cold start (TSS ratio ramp)",
+      "output": {
+        "repaired": false,
+        "valid": false,
+        "violations": [
+          {
+            "message": "Week 2 load jumps 102% over the previous loading week (cap is 35%).",
+            "rule": "ramp",
+            "severity": "error",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "repairPlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "easy runs share the cut with the long run / cold start (TSS ratio ramp)",
+      "output": {
+        "fixed": [
+          {
+            "message": "Repaired: scaled week 2 down to keep the ramp within cap (≤ 35% week-over-week).",
+            "rule": "ramp",
+            "severity": "error",
+            "weekNumber": 2
+          }
+        ],
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 24.5,
+              "targetTss": 130,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "28 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4255,
+                      "targetDurationSec": 1702,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 22,
+                      "title": "Easy run (28 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~25 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 4877,
+                      "targetDurationSec": 1512,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 33,
+                      "title": "Threshold session (25 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "76 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 10880,
+                      "targetDurationSec": 4537,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 62,
+                      "title": "Long run (76 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 29.5,
+              "targetTss": 165,
+              "weekNumber": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "beginner", "seedAtl": 25, "seedCtl": 20},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "easy runs share the cut with the long run / seeded CTL ramp, beginner",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
+    },
+    {
+      "fn": "repairPlan",
+      "input": {
+        "ctx": {"experienceLevel": "beginner", "seedAtl": 25, "seedCtl": 20},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "easy runs share the cut with the long run / seeded CTL ramp, beginner",
+      "output": {
+        "fixed": [],
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 24.5,
+              "targetTss": 130,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 46.7,
+              "targetTss": 263,
+              "weekNumber": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "advanced", "seedAtl": 50, "seedCtl": 55},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6743,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~40 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 7752,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 52,
+                      "title": "Threshold session (40 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "120 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 17263,
+                      "targetDurationSec": 7200,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 98,
+                      "title": "Long run (120 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "easy runs share the cut with the long run / seeded CTL ramp, advanced",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "a long run shorter than an easy run becomes easy in a cut week / cold start (TSS ratio ramp)",
+      "output": {
+        "repaired": false,
+        "valid": false,
+        "violations": [
+          {
+            "message": "Week 2 load jumps 114% over the previous loading week (cap is 35%).",
+            "rule": "ramp",
+            "severity": "error",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "repairPlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "a long run shorter than an easy run becomes easy in a cut week / cold start (TSS ratio ramp)",
+      "output": {
+        "fixed": [
+          {
+            "message": "Repaired: scaled week 2 down to keep the ramp within cap (≤ 35% week-over-week).",
+            "rule": "ramp",
+            "severity": "error",
+            "weekNumber": 2
+          }
+        ],
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 18.5,
+              "targetTss": 99,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7563,
+                      "targetDurationSec": 3025,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7563,
+                      "targetDurationSec": 3025,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "38 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "An easy run: this week is too light for a long run.",
+                      "targetDistanceM": 5670,
+                      "targetDurationSec": 2270,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 29,
+                      "title": "Easy run (38 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 25.5,
+              "targetTss": 131,
+              "weekNumber": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "beginner", "seedAtl": 25, "seedCtl": 20},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "a long run shorter than an easy run becomes easy in a cut week / seeded CTL ramp, beginner",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
+    },
+    {
+      "fn": "repairPlan",
+      "input": {
+        "ctx": {"experienceLevel": "beginner", "seedAtl": 25, "seedCtl": 20},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "a long run shorter than an easy run becomes easy in a cut week / seeded CTL ramp, beginner",
+      "output": {
+        "fixed": [],
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 18.5,
+              "targetTss": 99,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 40.1,
+              "targetTss": 212,
+              "weekNumber": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "advanced", "seedAtl": 50, "seedCtl": 55},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "80 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 11988,
+                      "targetDurationSec": 4800,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 62,
+                      "title": "Easy run (80 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7493,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8631,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "a long run shorter than an easy run becomes easy in a cut week / seeded CTL ramp, advanced",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
           "id": "b2b",
           "startDate": "2026-07-13",
           "weeks": [
@@ -23448,15 +26194,15 @@
                   "day": 2,
                   "sessions": [
                     {
-                      "description": "45 min at a conversational, aerobic pace.",
+                      "description": "19 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 6743,
-                      "targetDurationSec": 2700,
+                      "targetDistanceM": 2823,
+                      "targetDurationSec": 1129,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 35,
-                      "title": "Easy run (45 min)",
+                      "targetTss": 14,
+                      "title": "Easy run (19 min)",
                       "type": "easy"
                     }
                   ]
@@ -23465,15 +26211,15 @@
                   "day": 3,
                   "sessions": [
                     {
-                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~10 min total).",
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~17 min total).",
                       "label": "T",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1968,
-                      "targetDurationSec": 610,
+                      "targetDistanceM": 3232,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 4,
                       "targetPaceSecPerKm": 310,
-                      "targetTss": 13,
-                      "title": "Threshold session (10 min)",
+                      "targetTss": 22,
+                      "title": "Threshold session (17 min)",
                       "type": "threshold"
                     }
                   ]
@@ -23482,15 +26228,15 @@
                   "day": 4,
                   "sessions": [
                     {
-                      "description": "40 min at a conversational, aerobic pace.",
+                      "description": "17 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 5994,
-                      "targetDurationSec": 2400,
+                      "targetDistanceM": 2505,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 31,
-                      "title": "Easy run (40 min)",
+                      "targetTss": 13,
+                      "title": "Easy run (17 min)",
                       "type": "easy"
                     }
                   ]
@@ -23512,15 +26258,15 @@
                   "day": 6,
                   "sessions": [
                     {
-                      "description": "40 min at a conversational, aerobic pace.",
+                      "description": "17 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 5994,
-                      "targetDurationSec": 2400,
+                      "targetDistanceM": 2505,
+                      "targetDurationSec": 1002,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 31,
-                      "title": "Easy run (40 min)",
+                      "targetTss": 13,
+                      "title": "Easy run (17 min)",
                       "type": "easy"
                     }
                   ]
@@ -23529,15 +26275,15 @@
                   "day": 7,
                   "sessions": [
                     {
-                      "description": "11 min steady long run to build aerobic durability.",
+                      "description": "29 min steady long run to build aerobic durability.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 1511,
-                      "targetDurationSec": 630,
+                      "targetDistanceM": 4216,
+                      "targetDurationSec": 1758,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 417,
-                      "targetTss": 9,
-                      "title": "Long run (11 min)",
+                      "targetTss": 24,
+                      "title": "Long run (29 min)",
                       "type": "long"
                     }
                   ]
@@ -23545,8 +26291,8 @@
               ],
               "focus": "base week",
               "phase": "base",
-              "targetDistanceKm": 22.2,
-              "targetTss": 119,
+              "targetDistanceKm": 15.3,
+              "targetTss": 86,
               "weekNumber": 2
             }
           ]
@@ -23562,12 +26308,6 @@
             "rule": "long_run_cap",
             "severity": "error",
             "weekNumber": 1
-          },
-          {
-            "message": "Week 2 load jumps 86% over the previous loading week (cap is 35%).",
-            "rule": "ramp",
-            "severity": "error",
-            "weekNumber": 2
           }
         ]
       }
@@ -23662,15 +26402,15 @@
                   "day": 1,
                   "sessions": [
                     {
-                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~10 min total).",
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~16 min total).",
                       "label": "T",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1939,
-                      "targetDurationSec": 601,
+                      "targetDistanceM": 3068,
+                      "targetDurationSec": 951,
                       "targetHrZone": 4,
                       "targetPaceSecPerKm": 310,
-                      "targetTss": 13,
-                      "title": "Threshold session (10 min)",
+                      "targetTss": 20,
+                      "title": "Threshold session (16 min)",
                       "type": "threshold"
                     }
                   ]
@@ -23679,15 +26419,15 @@
                   "day": 2,
                   "sessions": [
                     {
-                      "description": "60 min at a conversational, aerobic pace.",
+                      "description": "16 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Downgraded to easy to keep ~48h between quality sessions.",
-                      "targetDistanceM": 9004,
-                      "targetDurationSec": 3600,
+                      "targetDistanceM": 2378,
+                      "targetDurationSec": 951,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 46,
-                      "title": "Easy run (60 min)",
+                      "targetTss": 12,
+                      "title": "Easy run (16 min)",
                       "type": "easy"
                     }
                   ]
@@ -23696,15 +26436,15 @@
                   "day": 3,
                   "sessions": [
                     {
-                      "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~10 min total).",
+                      "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~16 min total).",
                       "label": "M",
                       "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                      "targetDistanceM": 1799,
-                      "targetDurationSec": 601,
+                      "targetDistanceM": 2847,
+                      "targetDurationSec": 951,
                       "targetHrZone": 3,
                       "targetPaceSecPerKm": 334,
-                      "targetTss": 12,
-                      "title": "Tempo run (10 min)",
+                      "targetTss": 19,
+                      "title": "Tempo run (16 min)",
                       "type": "tempo"
                     }
                   ]
@@ -23726,15 +26466,15 @@
                   "day": 5,
                   "sessions": [
                     {
-                      "description": "50 min at a conversational, aerobic pace.",
+                      "description": "13 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 7493,
-                      "targetDurationSec": 3000,
+                      "targetDistanceM": 1975,
+                      "targetDurationSec": 790,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 39,
-                      "title": "Easy run (50 min)",
+                      "targetTss": 10,
+                      "title": "Easy run (13 min)",
                       "type": "easy"
                     }
                   ]
@@ -23743,15 +26483,15 @@
                   "day": 6,
                   "sessions": [
                     {
-                      "description": "50 min at a conversational, aerobic pace.",
+                      "description": "13 min at a conversational, aerobic pace.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 7493,
-                      "targetDurationSec": 3000,
+                      "targetDistanceM": 1975,
+                      "targetDurationSec": 790,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 400,
-                      "targetTss": 39,
-                      "title": "Easy run (50 min)",
+                      "targetTss": 10,
+                      "title": "Easy run (13 min)",
                       "type": "easy"
                     }
                   ]
@@ -23760,15 +26500,15 @@
                   "day": 7,
                   "sessions": [
                     {
-                      "description": "10 min steady long run to build aerobic durability.",
+                      "description": "47 min steady long run to build aerobic durability.",
                       "label": "E",
                       "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                      "targetDistanceM": 1508,
-                      "targetDurationSec": 629,
+                      "targetDistanceM": 6823,
+                      "targetDurationSec": 2845,
                       "targetHrZone": 2,
                       "targetPaceSecPerKm": 417,
-                      "targetTss": 9,
-                      "title": "Long run (10 min)",
+                      "targetTss": 39,
+                      "title": "Long run (47 min)",
                       "type": "long"
                     }
                   ]
@@ -23776,8 +26516,8 @@
               ],
               "focus": "build week",
               "phase": "build",
-              "targetDistanceKm": 29.2,
-              "targetTss": 158,
+              "targetDistanceKm": 19.1,
+              "targetTss": 110,
               "weekNumber": 2
             }
           ]
@@ -23786,15 +26526,8 @@
       "name": "re-validate repaired: everything wrong at once",
       "output": {
         "repaired": false,
-        "valid": false,
-        "violations": [
-          {
-            "message": "Week 2 load jumps 84% over the previous loading week (cap is 35%).",
-            "rule": "ramp",
-            "severity": "error",
-            "weekNumber": 2
-          }
-        ]
+        "valid": true,
+        "violations": []
       }
     },
     {
@@ -24359,10 +27092,412 @@
         "valid": true,
         "violations": []
       }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "shared-cut",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 24.5,
+              "targetTss": 130,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "28 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4255,
+                      "targetDurationSec": 1702,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 22,
+                      "title": "Easy run (28 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~25 min total).",
+                      "label": "T",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "targetDistanceM": 4877,
+                      "targetDurationSec": 1512,
+                      "targetHrZone": 4,
+                      "targetPaceSecPerKm": 310,
+                      "targetTss": 33,
+                      "title": "Threshold session (25 min)",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "76 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 10880,
+                      "targetDurationSec": 4537,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 62,
+                      "title": "Long run (76 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 29.5,
+              "targetTss": 165,
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "re-validate repaired: easy runs share the cut with the long run",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
+    },
+    {
+      "fn": "validatePlan",
+      "input": {
+        "ctx": {"experienceLevel": "intermediate"},
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-08-09",
+          "goal": {"distance": "10k"},
+          "id": "short-long-run",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "40 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 5994,
+                      "targetDurationSec": 2400,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 31,
+                      "title": "Easy run (40 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "45 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 6474,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 417,
+                      "targetTss": 37,
+                      "title": "Long run (45 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 18.5,
+              "targetTss": 99,
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7563,
+                      "targetDurationSec": 3025,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "50 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7563,
+                      "targetDurationSec": 3025,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 39,
+                      "title": "Easy run (50 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "32 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 4728,
+                      "targetDurationSec": 1891,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 24,
+                      "title": "Easy run (32 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "38 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "An easy run: this week is too light for a long run.",
+                      "targetDistanceM": 5670,
+                      "targetDurationSec": 2270,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 29,
+                      "title": "Easy run (38 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "build week",
+              "phase": "build",
+              "targetDistanceKm": 25.5,
+              "targetTss": 131,
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "re-validate repaired: a long run shorter than an easy run becomes easy in a cut week",
+      "output": {
+        "repaired": false,
+        "valid": true,
+        "violations": []
+      }
     }
   ],
   "meta": {
-    "caseCount": 76,
+    "caseCount": 88,
     "description": "Plan guardrail validator and deterministic repairer.",
     "formatVersion": 1,
     "functions": {

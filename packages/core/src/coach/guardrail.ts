@@ -36,6 +36,8 @@ export const LONG_RUN_MAX_FRACTION = 0.45;
 const MIN_SESSION_MIN = 10;
 /** Bound the repair scaling loops so they always terminate. */
 const MAX_REPAIR_ITERS = 40;
+/** Step of a cut every run of a week shares; small, so the week loses little more than it must. */
+const SHARED_CUT = 0.95;
 /** Arbitrary epoch for projecting the plan's daily TSS onto a calendar. */
 const PROJECTION_EPOCH = '2000-01-01';
 /** Bound the Daniels repair passes (load repair, then the legacy repairs) so they always terminate. */
@@ -339,22 +341,26 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
  * would misprescribe pace and distance).
  */
 function downgradeToEasy(day: PlanDay): PlanDay {
-  const hard = day.sessions[0];
-  const dur = (hard?.targetDurationSec ?? 2700) / 60;
-  const threshold = hard ? thresholdFromSession(hard) : undefined;
-  return {
-    ...day,
-    sessions: [
-      carryAnchorsFrom(
-        hard,
-        makeSession('easy', dur, threshold ?? 3.0, {
-          date: day.date,
-          rationale: 'Downgraded to easy to keep ~48h between quality sessions.',
-          ...(hard?.vdot !== undefined ? { vdot: hard.vdot } : {}),
-        }),
-      ),
-    ],
-  };
+  const why = 'Downgraded to easy to keep ~48h between quality sessions.';
+  return { ...day, sessions: [easyInstead(day.sessions[0], why, day.date)] };
+}
+
+/** An easy run as long as `from`, paced off its own threshold. */
+function easyInstead(
+  from: WorkoutSuggestion | undefined,
+  rationale: string,
+  date?: string,
+): WorkoutSuggestion {
+  const dur = (from?.targetDurationSec ?? 2700) / 60;
+  const threshold = from ? thresholdFromSession(from) : undefined;
+  return carryAnchorsFrom(
+    from,
+    makeSession('easy', dur, threshold ?? 3.0, {
+      date,
+      rationale,
+      ...(from?.vdot !== undefined ? { vdot: from.vdot } : {}),
+    }),
+  );
 }
 
 /** {@link carryPaceAnchors} when there is a source session. */
@@ -452,6 +458,66 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
   return changed ? { ...week, days } : null;
 }
 
+/** `week` with each long run that is shorter than its longest easy run turned into an easy run. */
+function easeShortLongRuns(week: PlanWeek): PlanWeek {
+  const longestEasySec = Math.max(
+    0,
+    ...week.days
+      .flatMap((d) => d.sessions)
+      .filter((s) => s.type === 'easy' || s.type === 'recovery')
+      .map((s) => s.targetDurationSec ?? 0),
+  );
+  const isShort = (s: WorkoutSuggestion) =>
+    s.type === 'long' && (s.targetDurationSec ?? 0) < longestEasySec;
+  if (!week.days.some((d) => d.sessions.some(isShort))) return week;
+  const why = 'An easy run: this week is too light for a long run.';
+  const days = week.days.map((d) => ({
+    ...d,
+    sessions: d.sessions.map((s) => (isShort(s) ? easyInstead(s, why, d.date) : s)),
+  }));
+  return { ...week, days };
+}
+
+/** `week` after `step` for as long as `over` holds and there is something to cut; null when nothing was. */
+function cutWhile(
+  week: PlanWeek,
+  over: (w: PlanWeek) => boolean,
+  step: (w: PlanWeek) => PlanWeek | null,
+): PlanWeek | null {
+  let out: PlanWeek | null = null;
+  for (let iter = 0; iter < MAX_REPAIR_ITERS && over(out ?? week); iter++) {
+    const next = step(out ?? week);
+    if (!next) break;
+    out = withWeekTotals(next);
+  }
+  return out;
+}
+
+/**
+ * The ramp repair of one week: quality and long runs scale by `factor` until it
+ * is no longer `over` the cap (with `daniels`, easy runs too once nothing else
+ * can). When that leaves the long run shorter than an easy run, every run of the
+ * week shares the cut instead, down to the same load at most (#1223). A long run
+ * that is still shorter becomes an easy run. Null when nothing was cut.
+ */
+function cutWeek(
+  week: PlanWeek,
+  factor: number,
+  daniels: boolean,
+  over: (w: PlanWeek) => boolean,
+): PlanWeek | null {
+  const cut = cutWhile(
+    week,
+    over,
+    (w) =>
+      scaleWeekQualityLong(w, factor) ?? (daniels ? scaleWeekQualityLong(w, factor, true) : null),
+  );
+  if (!cut || easeShortLongRuns(cut) === cut) return cut;
+  const isTooMuch = (w: PlanWeek) => weekTss(w) > weekTss(cut) || over(w);
+  const shared = cutWhile(week, isTooMuch, (w) => scaleWeekQualityLong(w, SHARED_CUT, true));
+  return withWeekTotals(easeShortLongRuns(shared && !isTooMuch(shared) ? shared : cut));
+}
+
 /**
  * Repair error-level violations and return the repaired plan plus the fixes.
  * No repair changes a race: its distance and time stay, and a hard day next to
@@ -459,7 +525,8 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
  * week boundary, then within a week) to easy; (2)
  * insert a rest day when below the weekly minimum; (3) cap an oversized long
  * run; (4) scale a loading week down until its ramp (CTL rise when seeded, else
- * week-over-week TSS) is within cap. Re-validate afterwards to see what remains.
+ * week-over-week TSS) is within cap: the long run stays at least as long as the
+ * easy runs, or becomes one. Re-validate afterwards to see what remains.
  *
  * A `methodology: 'daniels'` plan first gets the PLAN-013 load repairs
  * (`repairDanielsLoad`: spacing, then single-run spikes) in place of (0)/(1),
@@ -590,40 +657,22 @@ function repairLegacy(
 
   let prevLoadTss: number | undefined;
   for (const weekNumber of loadingOrder) {
-    let idx = weeks.findIndex((w) => w.weekNumber === weekNumber);
-    let scaled = false;
+    const idx = weeks.findIndex((w) => w.weekNumber === weekNumber);
+    const prev = prevLoadTss;
+    let cut: PlanWeek | null = null;
 
     if (useCtlRamp) {
-      for (let iter = 0; iter < MAX_REPAIR_ITERS; iter++) {
-        const rise = projectWeekRises({ ...plan, weeks }, ctx.seedCtl ?? 0, ctx.seedAtl ?? 0).get(
-          weekNumber,
-        )?.rise;
-        if (rise === undefined || rise <= rampCap) break;
-        const next =
-          scaleWeekQualityLong(weeks[idx], 0.85) ??
-          (daniels ? scaleWeekQualityLong(weeks[idx], 0.85, true) : null);
-        if (!next) break;
-        weeks[idx] = withWeekTotals(next);
-        scaled = true;
-      }
-    } else if (
-      prevLoadTss !== undefined &&
-      prevLoadTss > 0 &&
-      weekTss(weeks[idx]) > prevLoadTss * MAX_WEEKLY_RAMP
-    ) {
-      for (let iter = 0; iter < MAX_REPAIR_ITERS; iter++) {
-        if (weekTss(weeks[idx]) <= prevLoadTss * MAX_WEEKLY_RAMP) break;
-        const next =
-          scaleWeekQualityLong(weeks[idx], 0.9) ??
-          (daniels ? scaleWeekQualityLong(weeks[idx], 0.9, true) : null);
-        if (!next) break;
-        weeks[idx] = withWeekTotals(next);
-        scaled = true;
-      }
+      cut = cutWeek(weeks[idx], 0.85, daniels, (w) => {
+        const now = weeks.map((x, i) => (i === idx ? w : x));
+        const rises = projectWeekRises({ ...plan, weeks: now }, ctx.seedCtl ?? 0, ctx.seedAtl ?? 0);
+        return (rises.get(weekNumber)?.rise ?? 0) > rampCap;
+      });
+    } else if (prev !== undefined && prev > 0) {
+      cut = cutWeek(weeks[idx], 0.9, daniels, (w) => weekTss(w) > prev * MAX_WEEKLY_RAMP);
     }
 
-    if (scaled) {
-      idx = weeks.findIndex((w) => w.weekNumber === weekNumber);
+    if (cut) {
+      weeks[idx] = cut;
       const detail = useCtlRamp
         ? `CTL rise ≤ ${rampCap} pts/week`
         : `≤ ${Math.round((MAX_WEEKLY_RAMP - 1) * 100)}% week-over-week`;

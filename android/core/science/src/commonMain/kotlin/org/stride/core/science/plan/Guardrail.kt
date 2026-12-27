@@ -44,6 +44,9 @@ const val LONG_RUN_MAX_FRACTION = 0.45
 
 private const val MIN_SESSION_MIN = 10.0
 private const val MAX_REPAIR_ITERS = 40
+
+/** Step of a cut every run of a week shares; small, so the week loses little more than it must. */
+private const val SHARED_CUT = 0.95
 private const val PROJECTION_EPOCH = "2000-01-01"
 
 private const val RULE_RAMP = "ramp"
@@ -329,37 +332,57 @@ private fun scaleWeekQualityLong(week: PlanWeek, factor: Double, allRuns: Boolea
     return if (changed) week.copy(days = days) else null
 }
 
-/**
- * Scales weeks[idx] (in place) by [factor] while [overCap] holds, at most MAX_REPAIR_ITERS times or until no
- * session can shrink further (with [daniels], easy runs may scale once nothing else can). Returns whether anything
- * was scaled.
- */
-private fun scaleWhile(weeks: MutableList<PlanWeek>, idx: Int, factor: Double, daniels: Boolean, overCap: () -> Boolean): Boolean {
+/** [week] with each long run that is shorter than its longest easy run turned into an easy run. Mirrors guardrail.ts#easeShortLongRuns. */
+private fun easeShortLongRuns(week: PlanWeek): PlanWeek {
+    val longestEasySec = week.days.flatMap { it.sessions }
+        .filter { it.type == WorkoutType.EASY || it.type == WorkoutType.RECOVERY }
+        .maxOfOrNull { it.targetDurationSec ?: 0.0 } ?: 0.0
+    fun isShort(s: WorkoutSuggestion) = s.type == WorkoutType.LONG && (s.targetDurationSec ?: 0.0) < longestEasySec
+    if (week.days.none { d -> d.sessions.any(::isShort) }) return week
+    val why = "An easy run: this week is too light for a long run."
+    val days = week.days.map { d -> d.copy(sessions = d.sessions.map { if (isShort(it)) easyInstead(it, why, d.date) else it }) }
+    return week.copy(days = days)
+}
+
+/** [week] after [step] for as long as [over] holds and there is something to cut; null when nothing was. Mirrors guardrail.ts#cutWhile. */
+private fun cutWhile(week: PlanWeek, over: (PlanWeek) -> Boolean, step: (PlanWeek) -> PlanWeek?): PlanWeek? {
+    var out: PlanWeek? = null
     var steps = 0
-    while (steps < MAX_REPAIR_ITERS && overCap()) {
-        val next = scaleWeekQualityLong(weeks[idx], factor)
-            ?: (if (daniels) scaleWeekQualityLong(weeks[idx], factor, allRuns = true) else null)
-            ?: break
-        weeks[idx] = withWeekTotals(next)
+    while (steps < MAX_REPAIR_ITERS && over(out ?: week)) {
+        out = withWeekTotals(step(out ?: week) ?: break)
         steps++
     }
-    return steps > 0
+    return out
+}
+
+/**
+ * The ramp repair of one week: quality and long runs scale by [factor] until it is no longer [over] the cap (with [daniels],
+ * easy runs too once nothing else can). When that leaves the long run shorter than an easy run, every run of the week shares
+ * the cut instead, down to the same load at most (#1223). A long run that is still shorter becomes an easy run. Null when
+ * nothing was cut. Mirrors guardrail.ts#cutWeek.
+ */
+private fun cutWeek(week: PlanWeek, factor: Double, daniels: Boolean, over: (PlanWeek) -> Boolean): PlanWeek? {
+    val cut = cutWhile(week, over) {
+        scaleWeekQualityLong(it, factor) ?: if (daniels) scaleWeekQualityLong(it, factor, allRuns = true) else null
+    }
+    if (cut == null || easeShortLongRuns(cut) === cut) return cut
+    fun isTooMuch(w: PlanWeek) = weekTss(w) > weekTss(cut) || over(w)
+    val shared = cutWhile(week, ::isTooMuch) { scaleWeekQualityLong(it, SHARED_CUT, allRuns = true) }
+    return withWeekTotals(easeShortLongRuns(shared?.takeUnless(::isTooMuch) ?: cut))
 }
 
 /** The hard day as an easy run of the same length, paced off the athlete's recovered threshold. Mirrors guardrail.ts#downgradeToEasy. */
 private fun downgradeToEasy(day: PlanDay): PlanDay {
-    val hard = day.sessions.firstOrNull()
-    val dur = (hard?.targetDurationSec ?: 2700.0) / 60
-    val threshold = hard?.let { thresholdFromSession(it) } ?: DEFAULT_THRESHOLD_MPS
-    val easy = makeSession(
-        WorkoutType.EASY,
-        dur,
-        threshold,
-        date = day.date,
-        rationale = "Downgraded to easy to keep ~48h between quality sessions.",
-        vdot = hard?.vdot
-    )
-    return day.copy(sessions = listOf(if (hard != null) carryPaceAnchors(hard, easy) else easy))
+    val why = "Downgraded to easy to keep ~48h between quality sessions."
+    return day.copy(sessions = listOf(easyInstead(day.sessions.firstOrNull(), why, day.date)))
+}
+
+/** An easy run as long as [from], paced off its own threshold. Mirrors guardrail.ts#easyInstead. */
+private fun easyInstead(from: WorkoutSuggestion?, rationale: String, date: String?): WorkoutSuggestion {
+    val dur = (from?.targetDurationSec ?: 2700.0) / 60
+    val threshold = from?.let { thresholdFromSession(it) } ?: DEFAULT_THRESHOLD_MPS
+    val easy = makeSession(WorkoutType.EASY, dur, threshold, date = date, rationale = rationale, vdot = from?.vdot)
+    return if (from != null) carryPaceAnchors(from, easy) else easy
 }
 
 /** Repair (1): of two hard [days] in a row the later becomes easy, or the one before a race. Two races stay. */
@@ -464,17 +487,18 @@ private fun repairLegacy(plan: TrainingPlan, ctx: PlanGuardrailContext, daniels:
     for (weekNumber in loadingOrder) {
         val idx = weeks.indexOfFirst { it.weekNumber == weekNumber }
         val prev = prevLoadTss
-        val scaled = when {
-            useCtlRamp -> scaleWhile(weeks, idx, 0.85, daniels) {
-                val rise = projectWeekRises(weeks, ctx.seedCtl, ctx.seedAtl ?: 0.0)[weekNumber]?.rise
-                rise != null && rise > rampCap
+        val cut = when {
+            useCtlRamp -> cutWeek(weeks[idx], 0.85, daniels) { w ->
+                val now = weeks.toMutableList().also { it[idx] = w }
+                (projectWeekRises(now, ctx.seedCtl, ctx.seedAtl ?: 0.0)[weekNumber]?.rise ?: 0.0) > rampCap
             }
 
-            prev != null && prev > 0 -> scaleWhile(weeks, idx, 0.9, daniels) { weekTss(weeks[idx]) > prev * MAX_WEEKLY_RAMP }
+            prev != null && prev > 0 -> cutWeek(weeks[idx], 0.9, daniels) { weekTss(it) > prev * MAX_WEEKLY_RAMP }
 
-            else -> false
+            else -> null
         }
-        if (scaled) {
+        if (cut != null) {
+            weeks[idx] = cut
             val detail = if (useCtlRamp) {
                 "CTL rise ≤ ${jsString(rampCap)} pts/week"
             } else {
