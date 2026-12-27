@@ -180,6 +180,20 @@ import Testing
         request.stateJson = "{"
         let day = engine.checkInDay(none, plan: fixture.plan, request: request, units: .metric)
         #expect(day.summary.stopped && day.summary.phase == .stopped && day.summary.advice == nil)
+        #expect(day.summary.planUnreadable && !day.summary.unreadable && !day.summary.painUnreadable)
+        #expect(!day.summary.needsClearance && day.summary.deleting == nil)
+
+        // Fine again after a head cold: only the days of it are kept.
+        let cold = try engine.illnessAnswered(none, symptom: .aboveNeck, today: "2027-01-12", at: 0)
+        let fine = try engine.illnessAnswered(cold, symptom: .none, today: today, at: 0)
+        let well = engine.checkInDay(fine, plan: fixture.plan, request: request, units: .metric).summary
+        #expect(well.stopped && well.planUnreadable && !well.unreadable && !well.needsClearance)
+        #expect(well.deleting != nil)
+
+        let heart = try engine.illnessAnswered(none, symptom: .cardiac, today: today, at: 0)
+        let stop = engine.checkInDay(heart, plan: fixture.plan, request: request, units: .metric).summary
+        #expect(stop.stopped && stop.planUnreadable && !stop.unreadable && stop.needsClearance)
+        #expect(stop.symptom == .cardiac && stop.deleting == nil)
         let ahead = days(try #require(day.plan)).filter { $0.date > today }.flatMap(\.sessions)
         #expect(!ahead.isEmpty && ahead.allSatisfy { $0.type == "rest" || $0.type == "race" })
 
@@ -192,6 +206,12 @@ import Testing
             { _ = try engine.checkInHold(answerJSON: damaged, today: today, cleared: false) },
             { _ = try engine.planInHold(fixture.plan, holdJSON: damaged, today: today, ran: []) },
         ]
+        var named = fixture.request(today)
+        named.stateJson = #"{"adaptation":"Knee pain check-in"}"#
+        let state = #expect(throws: EngineError.self) { try engine.adaptPlan(fixture.plan, request: named) }
+        #expect(state?.message == "the plan's state could not be read")
+        let plan = #expect(throws: EngineError.self) { try TrainingPlan(json: #"{"weeks":"Knee pain check-in"}"#) }
+        #expect(plan?.message == "the plan could not be read")
         for call in calls {
             let error = #expect(throws: EngineError.self) { try call() }
             #expect(error?.message == "the check-in could not be worked out")

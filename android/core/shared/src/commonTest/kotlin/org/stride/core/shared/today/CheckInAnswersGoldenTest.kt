@@ -480,6 +480,23 @@ class CheckInAnswersGoldenTest {
         for (summary in held) assertTrue(summary.advice?.runToday != true, "$summary")
     }
 
+    /** A plan that cannot be read stops, but is no reason to ask for another answer, and hides none. */
+    @Test
+    fun aPlanThatCannotBeReadStopsAndKeepsWhatWasAnswered() {
+        for ((name, steps) in scenarios) {
+            for (seen in play(steps)) {
+                val alone = CheckInSummary.of(seen.answers.state(seen.step.today))
+                val summary = alone.withPlanUnreadable()
+                assertTrue(summary.stopped && summary.planUnreadable && summary.phase == CheckInPhase.STOPPED, name)
+                assertTrue(summary.until == null && summary.pain == null && summary.advice == null, name)
+                assertFalse(alone.planUnreadable, name)
+                fun answers(s: CheckInSummary) = listOf(s.unreadable, s.painUnreadable, s.needsClearance, s.deleting, s.symptom)
+                assertEquals(answers(alone), answers(summary), name)
+            }
+        }
+        assertFalse(CheckInSummary.of(CheckInAnswers().state(DAY)).withPlanUnreadable().unreadable)
+    }
+
     @Test
     fun theNoteIsNeverKept() {
         val noted = scenarios.flatMap { (_, steps) -> steps.zip(play(steps)) }.filter { it.first.report?.note != null }

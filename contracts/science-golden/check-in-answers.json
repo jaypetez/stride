@@ -5451,7 +5451,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5467,7 +5468,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5515,7 +5517,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5531,7 +5534,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5572,7 +5576,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5588,7 +5593,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5616,7 +5622,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5626,7 +5633,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         },
@@ -5646,7 +5654,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5656,7 +5665,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         },
@@ -5676,7 +5686,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5686,7 +5697,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -5744,7 +5756,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5760,7 +5773,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5808,7 +5822,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5824,7 +5839,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5865,7 +5881,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5881,7 +5898,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5915,7 +5933,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5931,7 +5950,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -5959,7 +5979,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -5969,7 +5990,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -6020,7 +6042,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -6036,7 +6059,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6084,7 +6108,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -6100,7 +6125,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6141,7 +6167,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -6157,7 +6184,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6217,7 +6245,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -6232,7 +6261,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6260,7 +6290,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -6270,7 +6301,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -6321,7 +6353,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -6330,7 +6363,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6630,7 +6664,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -6639,7 +6674,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -6932,7 +6968,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -6941,7 +6978,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -7234,7 +7272,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -7243,7 +7282,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -7390,7 +7430,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -7400,7 +7441,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -7450,7 +7492,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -7465,7 +7508,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -7492,7 +7536,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -7501,7 +7546,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -7807,7 +7853,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -7822,7 +7869,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -7869,7 +7917,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -7878,7 +7927,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -8178,7 +8228,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -8187,7 +8238,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -8507,7 +8559,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -8516,7 +8569,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -8816,7 +8870,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -8825,7 +8880,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -9156,7 +9212,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -9171,7 +9228,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -9198,7 +9256,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -9207,7 +9266,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -9508,7 +9568,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -9518,7 +9579,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -9574,7 +9636,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -9590,7 +9653,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -9636,7 +9700,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -9650,7 +9715,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -9955,7 +10021,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -9969,7 +10036,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -10299,7 +10367,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -10308,7 +10377,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -10613,7 +10683,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -10627,7 +10698,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -10932,7 +11004,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -10946,7 +11019,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11282,7 +11356,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11298,7 +11373,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11357,7 +11433,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11384,7 +11461,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11495,7 +11573,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11531,7 +11610,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11613,7 +11693,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11629,7 +11710,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11677,7 +11759,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11693,7 +11776,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11748,7 +11832,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11764,7 +11849,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -11806,7 +11892,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -11816,7 +11903,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -11991,7 +12079,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12028,7 +12117,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -12250,7 +12340,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12287,7 +12378,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -12516,7 +12608,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12553,7 +12646,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -12651,7 +12745,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12661,7 +12756,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -12706,7 +12802,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12722,7 +12819,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -12754,13 +12852,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -12873,7 +12973,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -12909,7 +13010,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -12982,7 +13084,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13016,7 +13119,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -13058,7 +13162,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13068,7 +13173,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         },
@@ -13088,7 +13194,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13098,7 +13205,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -13240,7 +13348,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13277,7 +13386,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -13372,7 +13482,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13407,7 +13518,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -13504,7 +13616,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13540,7 +13653,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -13727,7 +13841,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13764,7 +13879,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -13887,7 +14003,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -13922,7 +14039,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -14017,7 +14135,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14052,7 +14171,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -14140,7 +14260,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14175,7 +14296,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -14203,7 +14325,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14213,7 +14336,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -14352,7 +14476,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14389,7 +14514,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -14459,7 +14585,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14469,7 +14596,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -14602,7 +14730,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -14639,7 +14768,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -14699,13 +14829,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -14783,7 +14915,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -14814,7 +14947,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -15136,7 +15270,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -15167,7 +15302,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -15482,7 +15618,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -15513,7 +15650,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -15673,7 +15811,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -15709,7 +15848,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -15803,7 +15943,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -15834,7 +15975,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -16125,13 +16267,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -16196,7 +16340,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -16210,7 +16355,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -16514,7 +16660,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -16527,7 +16674,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -16824,7 +16972,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -16837,7 +16986,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -17130,7 +17280,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -17139,7 +17290,8 @@
             "since": "2027-01-13",
             "unreadable": false,
             "needsClearance": true,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -17426,7 +17578,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -17436,7 +17589,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -17588,7 +17742,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -17625,7 +17780,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -17716,7 +17872,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -17747,7 +17904,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -18062,7 +18220,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -18093,7 +18252,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -18380,7 +18540,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -18390,7 +18551,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -18529,7 +18691,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -18566,7 +18729,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -18640,7 +18804,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -18654,7 +18819,8 @@
             "deleting": {
               "today": "still_stopped",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -18990,7 +19156,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19006,7 +19173,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19065,7 +19233,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19092,7 +19261,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19158,7 +19328,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19185,7 +19356,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19257,7 +19429,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19297,7 +19470,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19332,7 +19506,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19342,7 +19517,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -19480,7 +19656,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19517,7 +19694,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19682,7 +19860,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19724,7 +19903,8 @@
             "deleting": {
               "today": "saved_plan",
               "strengthReturns": true
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -19794,7 +19974,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
@@ -19804,7 +19985,8 @@
             "deleting": {
               "today": "same_runs",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -19849,7 +20031,8 @@
             "deleting": {
               "today": "still_unreadable",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -19860,7 +20043,8 @@
             "deleting": {
               "today": "still_unreadable",
               "strengthReturns": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -20158,14 +20342,16 @@
             "phase": "stopped",
             "unreadable": true,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
             "phase": "stopped",
             "unreadable": true,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -20302,13 +20488,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -20368,7 +20556,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -20386,7 +20575,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -20695,7 +20885,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -20713,7 +20904,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -21015,7 +21207,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -21033,7 +21226,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -21170,13 +21364,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -21201,13 +21397,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -21258,7 +21456,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -21266,7 +21465,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -21565,7 +21765,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -21573,7 +21774,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -21875,7 +22077,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -21893,7 +22096,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -22170,13 +22374,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -22227,7 +22433,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -22235,7 +22442,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -22534,7 +22742,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -22542,7 +22751,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -22844,7 +23054,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -22862,7 +23073,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -23139,13 +23351,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -23196,7 +23410,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -23204,7 +23419,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -23503,7 +23719,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -23511,7 +23728,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -23813,7 +24031,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -23831,7 +24050,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -24108,13 +24328,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }
@@ -24165,7 +24387,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -24173,7 +24396,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -24472,7 +24696,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -24480,7 +24705,8 @@
             "unreadable": true,
             "needsClearance": false,
             "painPhase": "stopped",
-            "painUnreadable": true
+            "painUnreadable": true,
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -24782,7 +25008,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": true,
@@ -24800,7 +25027,8 @@
               "changes": [],
               "weeks": [],
               "canApply": false
-            }
+            },
+            "planUnreadable": false
           },
           "changed": [
             {
@@ -25077,13 +25305,15 @@
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "withoutPlan": {
             "stopped": false,
             "unreadable": false,
             "needsClearance": false,
-            "painUnreadable": false
+            "painUnreadable": false,
+            "planUnreadable": false
           },
           "changed": []
         }

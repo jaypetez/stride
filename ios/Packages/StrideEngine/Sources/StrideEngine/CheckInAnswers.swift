@@ -6,6 +6,8 @@ internal import StrideEngineKt
 // writes it, says what it means on a day, and draws the saved plan as it leaves it. No error here says what was in it.
 
 /// Everything kept of the check-ins. Only the engine changes it, so a take-back or a clearance cannot be done by hand.
+/// Always replace the value you hold with the one a call returns: `==` compares only ``stored``, and an equal value can
+/// differ in whether the last answer can still be taken back.
 public struct KeptCheckIns: Sendable, Equatable {
     /// The one text to store; nil: nothing to keep. A text that is not one of the engine's, lacks a field or is of
     /// another version stops training until the runner answers again, so hand over whatever the store holds.
@@ -212,13 +214,16 @@ public struct CheckInSummary: Codable, Sendable, Equatable {
     public let advice: PainAdvice?
     /// What deleting the answers would do; nil with nothing to delete.
     public let deleting: DeletedCheckIns?
+    /// The saved plan or its rows could not be read, so training is stopped whatever was answered. Another check-in does
+    /// not end this: ask for one only when ``unreadable`` or ``painUnreadable`` is set.
+    public let planUnreadable: Bool
 }
 
 /// A day under the check-ins.
 public struct CheckInDay: Sendable {
     public let summary: CheckInSummary
-    /// The saved plan as the check-ins leave it, to draw; nil when it could not be worked out, and then nothing of the
-    /// plan may be shown.
+    /// The saved plan as the check-ins leave it, to draw and never to save; nil when it could not be worked out, and then
+    /// nothing of the plan may be shown.
     public let plan: TrainingPlan?
 }
 
@@ -242,7 +247,7 @@ extension CheckInSummary {
     static let stoppedForNow = CheckInSummary(
         stopped: true, symptom: nil, phase: .stopped, since: nil, restUntil: nil, until: nil, easyMaxMin: nil,
         unreadable: true, needsClearance: false, painPhase: nil, painUnreadable: false, pain: nil, advice: nil,
-        deleting: nil)
+        deleting: nil, planUnreadable: false)
 
     fileprivate init(engine json: String) {
         self = (try? decodeCheckIn(CheckInSummary.self, json)) ?? .stoppedForNow
@@ -315,7 +320,8 @@ extension StrideEngine {
     }
 
     /// What `kept` means on the request's day with `plan` saved, and that plan as it is to be drawn. It never fails:
-    /// what cannot be worked out is a stop, with every day ahead at rest. The request's own `checkIn` is not read.
+    /// a request that cannot be read is a stop (``CheckInSummary/planUnreadable``), with every day ahead at rest. The
+    /// request's own `checkIn` is not read.
     public func checkInDay(_ kept: KeptCheckIns, plan: TrainingPlan, request: PlanAdaptRequest, units: Units)
         -> CheckInDay
     {

@@ -84,7 +84,7 @@ object CheckInAnswersBridge {
 
     /**
      * What the answers mean on [today], the request's day, with [plan] saved, and that plan as they leave it, to draw. It never
-     * fails: what cannot be worked out is a stop, with every day ahead at rest.
+     * fails: when the request cannot be read it is a stop ([CheckInSummary.planUnreadable]), with every day ahead at rest.
      */
     fun day(kept: EngineKeptCheckIns, plan: TrainingPlan, requestJson: String, today: String, imperial: Boolean): EngineCheckInDay =
         orNull {
@@ -92,7 +92,7 @@ object CheckInAnswersBridge {
             val state = read(kept).state(r.today, stored, inputs, imperial)
             EngineCheckInDay(summary(CheckInSummary.of(state)), state.shown(plan, inputs.progress, r.today))
         } ?: EngineCheckInDay(
-            summary(CheckInSummary.STOPPED),
+            summary((orNull { CheckInSummary.of(read(kept).state(today)) } ?: CheckInSummary.STOPPED).withPlanUnreadable()),
             orNull { CheckInHoldState(unreadable = true).shown(plan, progress = null, today = today) }
         )
 
@@ -141,7 +141,7 @@ object CheckInAnswersBridge {
 
 /**
  * [work] on something that may hold a health answer. A decoding error quotes what it was given, so every failure is replaced
- * by one that says nothing of it: errors end up in logs and on screens (ADR 0011).
+ * by [error], which says nothing of it: errors end up in logs and on screens (ADR 0011).
  */
-internal fun <T> quietly(work: () -> T): T =
-    runCatching(work).getOrElse { throw IllegalArgumentException("the check-in could not be worked out") }
+internal fun <T> quietly(error: String = "the check-in could not be worked out", work: () -> T): T =
+    runCatching(work).getOrElse { throw IllegalArgumentException(error) }

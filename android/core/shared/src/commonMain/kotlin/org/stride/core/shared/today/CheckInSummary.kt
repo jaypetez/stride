@@ -36,8 +36,29 @@ data class CheckInSummary(
      */
     val advice: PainCheckIn?,
     /** What deleting the saved answers would do; null with nothing to delete. */
-    val deleting: DeletedAnswers?
+    val deleting: DeletedAnswers?,
+    /**
+     * The saved plan or its rows could not be read, so training is stopped ([stopped]) whatever was answered. Another check-in
+     * does not end this: say that the plan cannot be read, and ask for one only when [unreadable] or [painUnreadable] is set.
+     */
+    val planUnreadable: Boolean = false
 ) {
+    /**
+     * This, what the answers mean without a plan, on a day the saved plan could not be read: a stop with no end, that still
+     * says what the answers are, and nothing of a way to run.
+     */
+    fun withPlanUnreadable(): CheckInSummary = copy(
+        stopped = true,
+        phase = CheckInPhase.STOPPED,
+        restUntil = null,
+        until = null,
+        easyMaxMin = null,
+        painPhase = painPhase?.let { CheckInPhase.STOPPED },
+        pain = null,
+        advice = null,
+        planUnreadable = true
+    )
+
     companion object {
         /** What to show when the answers could not be worked out: a stop, as for an answer that cannot be read. */
         val STOPPED: CheckInSummary = of(CheckInHoldState(unreadable = true))

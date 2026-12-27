@@ -200,8 +200,10 @@ object PlanAdaptBridge {
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
     }
 
-    internal fun decodeState(json: String?): AdaptState =
-        json?.takeIf { it.isNotBlank() }?.let { wireJson.decodeFromString(AdaptState.serializer(), it) } ?: AdaptState()
+    /** Its log can name a pain check-in, which a decoding error would quote. */
+    internal fun decodeState(json: String?): AdaptState = json?.takeIf { it.isNotBlank() }
+        ?.let { quietly("the plan's state could not be read") { wireJson.decodeFromString(AdaptState.serializer(), it) } }
+        ?: AdaptState()
 
     internal fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
         wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
