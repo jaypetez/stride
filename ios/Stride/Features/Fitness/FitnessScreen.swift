@@ -13,7 +13,7 @@ enum FitnessID {
 }
 
 /// The Fitness destination: the Progress hub over the app's database, loaded when it appears and again after a sync,
-/// an import, a pull to refresh or a new day (a new check-in answer or a demo switch shows when the tab appears again).
+/// an import, a pull to refresh, a new check-in answer or a new day (a demo switch shows when the tab appears again).
 struct FitnessRoute: View {
     let title: String
     private let model = ProgressModel.live

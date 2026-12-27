@@ -113,11 +113,18 @@ final class ProgressModel {
         if hasNewAnswer {
             forget()
         }
-        let result = await Task.detached(priority: .userInitiated) {
-            Result { try source.snapshot() }
-        }.value
-        if mine == started {
+        while true {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try source.snapshot() }
+            }.value
+            guard mine == started else { return }
+            // Answered while this load ran: it was read under the answer before.
+            if case .success(let loaded) = result, isOutdated(loaded) {
+                forget()
+                continue
+            }
             apply(result)
+            return
         }
     }
 
@@ -129,8 +136,11 @@ final class ProgressModel {
     }
 
     private var hasNewAnswer: Bool {
-        guard let snapshot else { return false }
-        return (try? source.keptCheckIn()) != snapshot.checkIn
+        snapshot.map(isOutdated) ?? false
+    }
+
+    private func isOutdated(_ snapshot: ProgressSnapshot) -> Bool {
+        (try? source.keptCheckIn()) != snapshot.checkIn
     }
 
     private func forget() {
