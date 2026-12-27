@@ -60,6 +60,7 @@ test('ios, engine, golden, brand, privacy-report and workflow changes trigger th
   // The Methods page the app bundles, and the Gradle files that build the framework.
   for (const file of [
     'docs/science/daniels.md',
+    'android/core/navigation/src/main/kotlin/org/stride/core/navigation/StrideRoutes.kt',
     'android/gradlew',
     'android/gradle/wrapper/gradle-wrapper.properties',
     'android/build.gradle.kts',

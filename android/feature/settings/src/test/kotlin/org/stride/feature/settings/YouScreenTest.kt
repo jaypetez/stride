@@ -1,8 +1,12 @@
 package org.stride.feature.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,6 +22,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.DayPain
+import org.stride.core.data.plan.PainToday
 import org.stride.core.datastore.SyncNotification
 import org.stride.core.datastore.UserSettings
 import org.stride.core.designsystem.theme.StrideTheme
@@ -39,6 +46,12 @@ import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ShoesRoute
 import org.stride.core.navigation.StrengthRoute
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.checkInHold
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -128,6 +141,39 @@ class YouScreenTest {
         tap("you.goal.open")
         tap("you.goal.change")
         assertEquals(listOf(RaceRoute, PlanEditRoute), opened)
+    }
+
+    private fun on(day: LocalDate, symptom: IllnessKind) =
+        CheckInHoldState(checkInHold(CheckInAnswer(symptom, "$day", "$day"), "$day"))
+
+    /** #1275: the days left show for a race that nothing holds, and only then. */
+    @Test
+    fun noCountdownToAHeldRaceOrDuringAStop() {
+        val race = LocalDate.of(2027, 3, 14)
+        val pain = PainToday(DayPain("$race", PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false)), "$race")
+        val quiet = listOf(
+            youGoal(race.minusDays(1), racing, plan = null, hold = on(race.minusDays(1), IllnessKind.SYSTEMIC)),
+            youGoal(race, racing, plan = null, hold = on(race, IllnessKind.SYSTEMIC)),
+            youGoal(race, racing, plan = null, hold = CheckInHoldState(pain = pain)),
+            youGoal(today, racing, plan = null, hold = on(today, IllnessKind.CARDIAC)),
+            youGoal(today, racing, plan = null, hold = CheckInHoldState(unreadable = true))
+        )
+        val counting = listOf(
+            youGoal(race.minusDays(1), racing, plan = null),
+            youGoal(race, racing, plan = null),
+            // The fever is over long before this race.
+            youGoal(today, racing, plan = null, hold = on(today, IllnessKind.SYSTEMIC))
+        )
+        var shown by mutableStateOf(quiet.first())
+        compose.setContent { StrideTheme { YouScreen(SettingsUiState(loading = false), shown, onNavigate = {}, onRetry = {}) } }
+        for ((goals, count) in listOf(quiet to 0, counting to 1)) {
+            goals.forEachIndexed { i, goal ->
+                shown = goal
+                compose.waitForIdle()
+                assertEquals(count, compose.onAllNodesWithText("to go", substring = true).fetchSemanticsNodes().size, "$count: $i")
+                compose.onNodeWithTag("you.goal.open").performScrollTo().assertIsDisplayed()
+            }
+        }
     }
 
     @Test

@@ -162,51 +162,66 @@ private fun Modifier.weekSwipe(week: Int, range: IntRange, onWeek: (Int) -> Unit
 
 private val SwipeDistance = 56.dp
 
+/** What the top card is about. */
+private enum class HeroSubject { OVER, RACE_RUN, HELD_RACE, RACE_DAY, PHASE }
+
+private fun PlanUiState.heroSubject(): HeroSubject = when {
+    today > weeks.last().endDate -> HeroSubject.OVER
+    raceRun -> HeroSubject.RACE_RUN
+    countdown?.held == true -> HeroSubject.HELD_RACE
+    countdown?.daysToGo == 0 -> HeroSubject.RACE_DAY
+    else -> HeroSubject.PHASE
+}
+
 /**
  * How far off the race is and what this part of the plan is for; it opens the race page. A race a check-in holds has the
- * held race's own words instead, and a day that rests gets no advice to run.
+ * held race's own words instead, one that was run gets no more advice for it, and a day that rests gets none to run.
  */
 @Composable
 private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
     val now = state.weeks.firstOrNull { it.weekNumber == state.openWeek } ?: return
-    val phase = state.plan?.weeks?.firstOrNull { it.weekNumber == now.weekNumber }?.phase
-    val countdown = state.countdown
-    val days = countdown?.daysToGo
+    val days = state.countdown?.daysToGo
     val started = state.today >= state.weeks.first().startDate
-    val over = state.today > state.weeks.last().endDate
-    val held = countdown?.held == true
+    val subject = state.heroSubject()
+    val finished = subject == HeroSubject.OVER || subject == HeroSubject.RACE_RUN
     StrideHero(
         modifier = Modifier.testTag("plan.hero"),
-        tone = if (held || (over && state.hold.rests)) HeroTone.Calm else HeroTone.Go,
-        onClick = actions.onOpenRace.takeIf { countdown != null },
-        title = when {
-            over -> stringResource(R.string.plan_hero_over_title)
-            held -> stringResource(if (days == 0) R.string.plan_hero_held_today else R.string.plan_hero_held_title)
-            days == 0 -> stringResource(R.string.plan_hero_race_title)
-            else -> now.phaseName
+        tone = if (subject == HeroSubject.HELD_RACE || (finished && state.hold.rests)) HeroTone.Calm else HeroTone.Go,
+        onClick = actions.onOpenRace.takeIf { state.countdown != null || subject == HeroSubject.RACE_RUN },
+        title = when (subject) {
+            HeroSubject.OVER -> stringResource(R.string.plan_hero_over_title)
+            HeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_title)
+            HeroSubject.HELD_RACE -> stringResource(if (days == 0) R.string.plan_hero_held_today else R.string.plan_hero_held_title)
+            HeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_title)
+            HeroSubject.PHASE -> now.phaseName
         },
-        supporting = when {
-            over -> stringResource(if (state.hold.rests) R.string.plan_hero_over_rest else R.string.plan_hero_over_text)
-            held -> state.heldRaceWords() ?: stringResource(R.string.plan_held_race)
-            days == 0 -> stringResource(R.string.plan_hero_race_text)
-            else -> phase?.purpose()
-        },
+        supporting = heroText(state, subject, now.weekNumber),
         number = {
             HeroLine(
                 tag = when {
-                    over -> stringResource(R.string.plan_hero_over)
+                    finished -> stringResource(R.string.plan_hero_over)
                     started -> now.title
                     else -> stringResource(R.string.plan_hero_starts, Format.day(state.weeks.first().startDate))
                 }
             ) {
                 // A held race day has no number: "Race day" would call the runner to it.
-                if (!over && !(held && days == 0)) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
+                val quiet = finished || (subject == HeroSubject.HELD_RACE && days == 0)
+                if (!quiet) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
             }
         }
     )
 }
 
-/** What the held plan says on its race; null when it says nothing of the hold (the race was already run). */
+@Composable
+private fun heroText(state: PlanUiState, subject: HeroSubject, week: Int): String? = when (subject) {
+    HeroSubject.OVER -> stringResource(if (state.hold.rests) R.string.plan_hero_over_rest else R.string.plan_hero_over_text)
+    HeroSubject.RACE_RUN -> stringResource(R.string.plan_hero_run_text)
+    HeroSubject.HELD_RACE -> state.heldRaceWords() ?: stringResource(R.string.plan_held_race)
+    HeroSubject.RACE_DAY -> stringResource(R.string.plan_hero_race_text)
+    HeroSubject.PHASE -> state.plan?.weeks?.firstOrNull { it.weekNumber == week }?.phase?.purpose()
+}
+
+/** What the held plan says on its race; null when it says nothing of the hold. */
 private fun PlanUiState.heldRaceWords(): String? = held?.days?.get(countdown?.raceDate)?.takeIf { it.now != it.planned }
     ?.now?.firstOrNull { it.type == WorkoutType.RACE }?.rationale?.ifBlank { null }
 

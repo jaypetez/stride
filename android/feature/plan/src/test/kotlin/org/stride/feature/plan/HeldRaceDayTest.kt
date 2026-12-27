@@ -19,6 +19,7 @@ import org.stride.core.data.plan.DayPain
 import org.stride.core.data.plan.PainToday
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -30,13 +31,13 @@ import org.stride.core.testing.ScreenshotDefaults
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h2500dp-hdpi")
 class HeldRaceDayTest {
     /** The top card's words on [today] with [hold]. */
-    private fun hero(today: String, hold: CheckInHoldState = CheckInHoldState()): String {
+    private fun hero(today: String, hold: CheckInHoldState = CheckInHoldState(), progress: PlanProgress? = null): String {
         var text = ""
         runComposeUiTest {
             setContent {
                 StrideTheme {
                     PlanScreen(
-                        screenState(AdaptSamples.plan, today, hold = hold),
+                        screenState(AdaptSamples.plan, today, progress, hold = hold),
                         PlanPacesUiState(today = LocalDate.parse(today)),
                         PlanActions(),
                         PaceActions()
@@ -113,6 +114,40 @@ class HeldRaceDayTest {
             assertNone(text, "easy days", *reasons)
             assertTrue("You reached the end of this plan" in text && "Rest for now" in text, "$why: $text")
         }
+    }
+
+    /** #1275: the race was run, and only then came the fever or the pain: it is not held, and nothing sends the runner out again. */
+    @Test
+    fun aRaceThatWasRunIsNotHeld() {
+        val run = raceRun(AdaptSamples.plan, RACE)
+        for ((why, hold) in holds(RACE) + ("healthy" to CheckInHoldState())) {
+            val state = screenState(AdaptSamples.plan, RACE, run, hold = hold)
+            assertEquals(false, state.countdown?.held, why)
+            assertEquals("1:45:00", state.countdown?.goalTimeText, why)
+            val text = hero(RACE, hold, run)
+            assertNone(text, "racing", "Do not race", "Good luck", "Start easier", "Race day", "easy", "start fresh", *reasons)
+            assertTrue("You ran your race" in text && "Finished" in text, "$why: $text")
+        }
+    }
+
+    /** The progress has a run on the race, but it was not the race: the day before is as without it. */
+    @Test
+    fun aRunOfTheDayBeforeIsNotTheRace() {
+        val matched = raceRun(AdaptSamples.plan, RACE)
+        val none = matched.copy(entries = emptyList())
+        for (why in listOf("fever", "severe", "healthy")) {
+            val hold = holds(BEFORE)[why] ?: CheckInHoldState()
+            val state = screenState(AdaptSamples.plan, BEFORE, matched, hold = hold, ran = none)
+            assertEquals(false, state.raceRun, why)
+            assertEquals(why != "healthy", state.countdown?.held, why)
+        }
+    }
+
+    /** A warm-up is not the race: it is still ahead, and still held. */
+    @Test
+    fun aRaceBarelyStartedIsStillHeld() {
+        val text = hero(RACE, holds(RACE).getValue("fever"), raceRun(AdaptSamples.plan, RACE, share = 0.1))
+        assertTrue("No racing today" in text, text)
     }
 
     @Test

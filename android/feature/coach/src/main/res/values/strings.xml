@@ -256,6 +256,7 @@
     </plurals>
     <string name="chat_say_goal_time">Goal time: %1$s.</string>
     <string name="chat_say_plan_week">Plan week %1$d of %2$d: %3$s.</string>
+    <string name="chat_say_plan_week_only">Plan week %1$d of %2$d.</string>
     <string name="chat_say_readiness">Readiness today: %1$s.</string>
     <string name="chat_say_fitness">Your fitness is %1$s, your fatigue %2$s and your form %3$s.</string>
     <string name="chat_say_weeks">You ran %1$s this week and %2$s last week.</string>

@@ -21,8 +21,8 @@ export const IOS_CORE_MODULES = ['model', 'science', 'shared'];
 export const FILTERS = {
   android: [/^android\//, /^contracts\//, /^\.github\/workflows\/(android|ci)\.yml$/],
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
-  // The iOS app, the shared Kotlin engine it links (ADR 0012, IOS_CORE_MODULES), the Room schemas
-  // and Garmin fixtures its tests read from Android-only modules, the engine's Gradle
+  // The iOS app, the shared Kotlin engine it links (ADR 0012, IOS_CORE_MODULES), the Room schemas,
+  // Garmin fixtures and routes its tests read from Android-only modules, the engine's Gradle
   // build files (IOS-014 builds its XCFramework), the goldens the
   // engine (and, IOS-031, the FIT parser) is held to, the brand tokens its design system is generated from,
   // the Methods page it bundles, and the privacy-report and coverage-floor scripts the workflow runs.
@@ -33,6 +33,7 @@ export const FILTERS = {
     /^android\/core\/[^/]+$/,
     /^android\/core\/database\/schemas\//,
     /^android\/core\/garmin\/src\/test\/resources\//,
+    /^android\/core\/navigation\/src\/main\//,
     /^android\/build-logic\//,
     /^android\/gradle\/(libs\.versions\.toml$|wrapper\/)/,
     /^android\/(gradlew|(build|settings)\.gradle\.kts|gradle\.properties)$/,

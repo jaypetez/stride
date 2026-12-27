@@ -123,6 +123,8 @@ class SessionScreenTest {
             shown = SessionSamples.race(daysBefore, IllnessKind.SYSTEMIC)
             compose.waitForIdle()
             compose.onAllNodesWithText("Do not race while you are recovering.").assertCountEquals(1)
+            // Its name once, not again struck through (#1275).
+            compose.onAllNodesWithText("Race", useUnmergedTree = true).assertCountEquals(1)
             for (words in listOf("Start controlled", "run your pace", "Why this session", "Plan your fuel")) {
                 compose.onAllNodesWithText(words, substring = true).assertCountEquals(0)
             }

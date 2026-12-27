@@ -143,6 +143,9 @@
     <!-- A check-in holds the race: today, or a day still to come. What not to do follows it. -->
     <string name="plan_hero_held_today">No racing today</string>
     <string name="plan_hero_held_title">No racing for now</string>
+    <!-- The race was run; the plan can have days left. No advice to run: a check-in may rest them. -->
+    <string name="plan_hero_run_title">You ran your race</string>
+    <string name="plan_hero_run_text">That was the race this plan was built for.</string>
     <string name="plan_hero_starts">Starts %1$s</string>
     <string name="plan_hero_over">Finished</string>
     <string name="plan_hero_over_title">You reached the end of this plan</string>
