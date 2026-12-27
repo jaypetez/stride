@@ -41,7 +41,9 @@ class DataExportTest {
         wellness = season.wellness,
         dailyLoads = listOf(DailyLoadPoint("2026-11-01", 64.5, 40.0, 50.0, -10.0, acwr = 1.1)),
         raceOverrides = listOf(ExportedRaceOverride(firstRun.activity.id, "confirmed", "2026-11-01T10:00:00Z")),
-        runFeels = listOf(RunFeel(firstRun.activity.id, effort = 7, note = "Heavy legs", updatedAt = "2026-11-01T10:00:00Z"))
+        entered = EnteredRows(
+            runFeels = listOf(RunFeel(firstRun.activity.id, effort = 7, note = "Heavy legs", updatedAt = "2026-11-01T10:00:00Z"))
+        )
     )
 
     @Test

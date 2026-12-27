@@ -147,7 +147,7 @@ final class AppNavigation {
 
     init(state: NavigationState = NavigationState()) {
         selected = state.selected
-        paths = state.paths
+        paths = state.paths.mapValues(\.withScreens)
         progressSection = state.progressSection
     }
 
@@ -161,8 +161,9 @@ final class AppNavigation {
         paths[destination] ?? []
     }
 
+    /// Routes without a screen are left out (``Route/hasScreen``), here and wherever else a path comes in.
     func setPath(_ path: [Route], for destination: TopLevelDestination) {
-        paths[destination] = path
+        paths[destination] = path.withScreens
     }
 
     /// A destination's path, for `NavigationStack(path:)` through a key path binding.
@@ -185,7 +186,7 @@ final class AppNavigation {
     /// its view. The other destinations keep their paths.
     func open(_ target: NavigationTarget) {
         selected = target.destination
-        paths[target.destination] = target.path
+        setPath(target.path, for: target.destination)
         if let section = target.progressSection {
             progressSection = section
         }
@@ -196,11 +197,11 @@ final class AppNavigation {
         open(DeepLink.target(for: url))
     }
 
-    /// Replaces everything with a saved state. A plan-day route saved before a day link opened the plan (#928) is
-    /// dropped: it has no screen, only a placeholder.
+    /// Replaces everything with a saved state, without the routes that have no screen: the plan day an older version
+    /// saved (#928), or a page of a newer version.
     func restore(_ state: NavigationState) {
         selected = state.selected
-        paths = state.paths.mapValues { path in path.filter { !$0.isPlanDay } }
+        paths = state.paths.mapValues(\.withScreens)
         progressSection = state.progressSection
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 /// The on-device database (IOS-024): GRDB on SQLite with the tables of
-/// Android's Room v5 schema, migrated on open.
+/// Android's Room schema (``StoreSchema``), migrated on open.
 ///
 /// It only loads and saves rows. Every number in it (metrics, daily load,
 /// races, best efforts, plan progress, routes) is computed by the shared

@@ -7,6 +7,7 @@ import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
+import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.StoredPlan
@@ -31,6 +32,7 @@ import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
@@ -68,9 +70,27 @@ internal fun screenState(
     progress: PlanProgress? = null,
     adaptation: PlanAdaptationState? = null,
     units: UnitSystem = UnitSystem.METRIC,
-    hold: CheckInHoldState = CheckInHoldState()
-): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today), hold)
-    .copy(adaptation = adaptation)
+    hold: CheckInHoldState = CheckInHoldState(),
+    /** What was really run of [progress]. */
+    ran: PlanProgress? = progress
+): PlanUiState =
+    planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), PlanDone(progress, ran), units, LocalDate.parse(today), hold)
+        .copy(adaptation = adaptation)
+
+/** [plan]'s race on [date], run over [share] of its distance. */
+internal fun raceRun(plan: TrainingPlan, date: String, share: Double = 1.0): PlanProgress {
+    val race = planSessions(plan).first { it.date == date && it.session.type == WorkoutType.RACE }
+    val entry = PlanProgressEntry(
+        key = race.key,
+        date = date,
+        index = race.index,
+        status = if (share >= 1) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
+        activityId = "1",
+        actualDistanceM = checkNotNull(race.session.targetDistanceM) * share,
+        source = PlanProgressSource.MATCHER
+    )
+    return PlanProgress(plan.id, "${date}T12:00:00Z", listOf(entry), emptyList())
+}
 
 /** What [symptom] reported on [answered] holds on [today]. */
 internal fun holdOn(symptom: IllnessKind, answered: String, today: String = answered) =
@@ -201,7 +221,6 @@ internal object SafetySamples {
 
     fun state(units: UnitSystem = UnitSystem.METRIC): PlanUiState = planState(
         SavedPlan.Ready(StoredPlan(built.plan, built.context, safety = built.safety)),
-        progress = null,
         units = units,
         day = LocalDate.parse("2026-12-15")
     )

@@ -21,6 +21,7 @@ import org.stride.core.shared.today.AskedSign
 import org.stride.core.shared.today.GivenAnswer
 import org.stride.core.shared.today.IllnessAnswers
 import org.stride.core.shared.today.SickDays
+import org.stride.core.shared.today.holdingRaces as sharedHoldingRaces
 import org.stride.core.shared.today.over as sharedOver
 import org.stride.core.shared.today.planInHold as sharedPlanInHold
 import org.stride.core.shared.today.withIllnessLeft
@@ -28,17 +29,26 @@ import org.stride.core.shared.today.withIllnessLeft
 /** What the kept check-ins mean today (core:shared, shared with iOS since IOS-114). */
 typealias CheckInHoldState = org.stride.core.shared.today.CheckInHoldState
 
-/** [saved] as the check-ins leave it on [today] (core:shared). [view] is today's adapted view, when known. */
-fun CheckInHoldState.over(saved: TrainingPlan, progress: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan =
-    sharedOver(saved, progress, today, view)
+/*
+ * [PlanDone.ran] has a race that was run over less than its distance, and no check-in ends with a warm-up ([wholeRaces]).
+ * core:shared's rules do not ask for the distance, so these calls do: use them, not the shared ones.
+ */
+
+/** [saved] as the check-ins leave it on [today] (core:shared). [ran] is [PlanDone.ran]; [view] is today's adapted view, when known. */
+fun CheckInHoldState.over(saved: TrainingPlan, ran: PlanProgress?, today: String, view: TrainingPlan? = null): HeldPlan =
+    sharedOver(saved, ran?.wholeRaces(saved), today, view)
+
+/** [saved] as today's rules left it, the receiver, without the targets of a race on a day of a pain stage saved in it (core:shared). */
+internal fun TrainingPlan.holdingRaces(saved: TrainingPlan, ran: PlanProgress?, today: String): TrainingPlan =
+    sharedHoldingRaces(saved, ran?.wholeRaces(saved), today)
 
 /** [saved] as the check-in leaves it on [today], starting from today's adapted plan, the receiver (core:shared). */
 fun TodayAdaptation?.planInHold(
     saved: TrainingPlan,
     state: CheckInHoldState,
     today: String,
-    progress: PlanProgress? = null
-): TrainingPlan = sharedPlanInHold(saved, state, today, progress)
+    ran: PlanProgress? = null
+): TrainingPlan = sharedPlanInHold(saved, state, today, ran?.wholeRaces(saved))
 
 /** The open question about a warning sign the runner wrote; only whoever got it can answer it, with [PlanAdaptation.denySign]. */
 interface SignQuestion
