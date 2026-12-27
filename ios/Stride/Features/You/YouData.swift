@@ -162,30 +162,46 @@ struct YouExportDocument: FileDocument {
     }
 }
 
-/// You → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no sync can write
-/// rows back, cancels background sync and the morning report's notification, removes the Today widget's snapshot,
-/// then deletes the check-in answer, both databases, every Keychain item and every preference. With the preferences
-/// gone the app is back on onboarding. While a sync runs it throws ``YouError/syncRunning`` and changes nothing,
-/// background sync included (#924).
+/// You → Data and privacy → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no
+/// sync can write rows back, deletes both databases first, then cancels background sync and the morning report's
+/// notification, and removes the Today widget's snapshot, the check-in answer, every Keychain item and every
+/// preference. With the preferences gone the app is back on onboarding.
+///
+/// The databases go first, also when they could not be opened at launch (#1284): if they cannot be deleted it throws
+/// ``YouError/notDeleted`` and nothing else is touched, so the app never says the runs are gone while they are not.
+/// While a sync runs it throws ``YouError/syncRunning`` and changes nothing, background sync included (#924).
 enum YouDataEraser {
     static func wipeEverything(services: YouServices) throws {
         guard services.lock.tryAcquire() else { throw YouError.syncRunning }
         defer { services.lock.release() }
+        do {
+            try wipeDatabases(services)
+        } catch {
+            throw YouError.notDeleted
+        }
         services.scheduler.cancelAll()
         // The morning report's notification goes too (IOS-105); its setting goes with the preferences.
         services.notifier.cancel()
         // The Today widget's copy of today's plan goes too (IOS-092).
         services.clearWidget()
         // The kept check-in answer is a file of its own (#1134).
-        try CheckInStore.app.removeAll()
-        try services.holder?.wipe()
+        try services.checkIns.removeAll()
         try services.secrets.removeAll()
-        // Key by key, so views reading a key with @AppStorage (onboarding, units) see it change at once.
+        // Key by key, so views reading a key with @AppStorage (onboarding, units, the theme) see it change at once.
         if let domain = services.defaultsDomain, let stored = services.defaults.persistentDomain(forName: domain) {
             for key in stored.keys {
                 services.defaults.removeObject(forKey: key)
             }
         }
         URLCache.shared.removeAllCachedResponses()
+    }
+
+    /// Without an open database its files are still there: delete them themselves.
+    private static func wipeDatabases(_ services: YouServices) throws {
+        if let holder = services.holder {
+            try holder.wipe()
+        } else {
+            try StoreFiles.removeAll(in: try services.databaseDirectory())
+        }
     }
 }
