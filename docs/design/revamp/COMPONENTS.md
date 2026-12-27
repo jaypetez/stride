@@ -268,4 +268,78 @@ Use the same key on both pages, e.g. `Modifier.strideSharedElement("run/$id/rout
 
 ## Tokens
 
-Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, and `pnpm brand:android` writes them to `Color.kt` and `Tokens.kt` (colours, spacing, radii and motion). `pnpm test:scripts` fails when those files are stale. How the status colours look to colour-blind runners is in [`COLOUR-BLIND.md`](COLOUR-BLIND.md). The older groups are unchanged, so web and iOS are unaffected.
+Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, and `pnpm brand:android` writes them to `Color.kt` and `Tokens.kt` (colours, spacing, radii and motion). `pnpm test:scripts` fails when those files are stale. How the status colours look to colour-blind runners is in [`COLOUR-BLIND.md`](COLOUR-BLIND.md). `pnpm brand:ios` writes them for iOS too (below). The older groups are unchanged, so web and the iOS screens that are not redesigned yet are unaffected.
+
+## iOS
+
+The same parts in SwiftUI, in `ios/Stride/DesignSystem/Floodlit/`. `FloodlitShowcase.swift` has every one in use. The charts are in `ios/Stride/DesignSystem/Charts/`, with `ChartShowcase.swift`. The three rules at the top hold here too. Values and number texts come finished from the engine (ADR 0012); no component formats a number.
+
+Some names differ from Android, because the older iOS component with that name stays until every screen is redesigned:
+
+| Android | iOS |
+|---|---|
+| `StrideTheme.colors`, `.spacing`, `.numerals` | `FloodlitColors`, `FloodlitSpacing`, `FloodlitRadius`, `NumeralScale` |
+| `StrideTheme.motion` | `@Environment(\.strideMotion) var motion`: `spatial`, `spatialFast`, `effects`, `timed(_:)`; each is nil with Reduce Motion on |
+| `rememberStrideHaptics()` | `.strideHaptic(.confirm, trigger: saved)`; `tick`, `confirm`, `reject`, `longPress`, `toggle(isOn:)` |
+| `StrideHero`, `HeroNumber`, `HeroButton`, `LeanTag`, `LeanShape` | the same |
+| page | `FloodlitPage`, with the system's navigation title |
+| `StrideCard`, `StatTile`, `StatRow`, `SectionHeader` | `FloodlitCard`, `FloodlitStatTile`, `StatRow` of `StatItem`s, `SectionHeader` |
+| `RowGroup` and its rows, `NoticeCard`, `StatusPill` | `RowGroup` with `LinkRow`, `SwitchRow` (the system's switch) and `GroupItem`; `NoticeCard`, `StatusPill`. `isSelected` marks the row whose page is open beside the list |
+| `StrideAvatar` | `Avatar(name:size:)` |
+| buttons | `StrideButton(kind: .primary / .tonal / .text)`, or `.buttonStyle(.floodlit(kind))` on a `Menu`, `ShareLink` or `NavigationLink` |
+| `SegmentedSwitch`, choice chips, `ActionTile`, `ChecklistRow` | `FloodlitSwitch`, `ChoiceChips`, `ActionTile`, `ChecklistRow` |
+| skeletons and states | `SkeletonBlock`, `SkeletonCard`, `SkeletonScreen`, `EmptyState`, `ErrorState`, `LoadingState` |
+| `StepBars`, `RangeLane`, `SeasonBars`, `SplitBars` | the same names; `contentDescription` is `summary`, and each bar has a `label` that VoiceOver reads |
+| `LineChart` with `HorizontalBand`, `ThresholdLine`, `ChartMarker`, `AxisLabel` | `LineChart` with `ValueBand`, `ValueLine`, `SampleMark`, `SampleLabel` and `ValueLabel` |
+| `selectedIndex`, `onSelectedIndexChange` | one `ChartScrubber` for every chart that moves together |
+| `StackedBarChart`, `Sparkline`, `SeasonStripChart` | not there yet: a screen that needs one adds it |
+
+```swift
+FloodlitPage(subtitle: "Thursday 24 December, week 9 of 17") {
+    StrideHero(
+        tag: "Today", title: "Long run", supporting: "16 km at 4:58 /km",
+        number: HeroNumber(value: "26", unit: "km")
+    ) {
+        // A small chart or a line of text.
+    } actions: {
+        HeroButton("See the session") { open() }
+        HeroButton("Adjust", isQuiet: true) { adjust() }
+    }
+    RowGroup {
+        NavigationLink(value: route) { LinkRowLabel("Connections", icon: .brand(.watch)) }
+            .buttonStyle(.floodlitPress)
+        SwitchRow("Morning report", isOn: $hasReport)
+    }
+}
+.navigationTitle("Today")
+```
+
+- A hero, card or tile has no tap handler. Make it the label of a `Button` or `NavigationLink` with `.buttonStyle(.floodlitPress)`, and put no other button in it.
+- `SideBySide` puts children next to each other and, at the accessibility text sizes, under each other. `FlowRows` wraps them.
+- The switches, chips and checks play their own haptic. Add `.strideHaptic` only for what a screen does itself.
+- A sentence with a pace in it goes in `UnitText`, so that "4:58 /km" never breaks after the slash. The components already do this for titles, subtitles, captions and notices.
+- Give `HeroNumber`, `StatItem` and `FloodlitStatTile` a `spoken` text for a pace or a time: "5 minutes 19 per kilometre".
+- Tiles in one `SideBySide` are equally high. On a hero `StatRow` is white, whatever the tone, so put the tone's word in `caption`.
+- On iPad and in wide windows a page's column stops at 720 points. Pass `maxWidth: nil` for a page with its own columns.
+
+### Charts on iOS
+
+```swift
+@State private var scrubber = ChartScrubber()
+
+LineChart(
+    series: [LineSeries(name: "Pace", values: run.paces, color: ChartColors.fitness) { run.paceTexts[$0] }],
+    summary: "Pace over 10 km, from 5:05 to 5:55 per kilometre",
+    valueLabels: run.paceTicks, sampleLabels: run.distanceTicks,
+    limits: [ValueLine(name: "Goal", value: 320, color: ChartColors.formBandNeutral, valueText: "5:20 /km")],
+    isInverted: true, scrubber: scrubber
+) { run.distances[$0] }
+```
+
+- The engine gives the axis values and every text. The chart asks for a sample's text only when it shows or reads it.
+- Charts with one `ChartScrubber` must have the same samples. Read `scrubber.index` to move a map marker or a header.
+- Drag sideways or tap to pick; tap the picked moment to let it go. On an iPad's keyboard the left and right arrows move it and Escape lets go. VoiceOver's swipe up and down moves it too. In a long series one step is a hundredth of it.
+- Lines are whole, dashed and dotted in turn, a mark is a triangle, and the key draws each as it is on the plot.
+- `height` is the plot's; the labels come on top of it, so a chart gets higher with the text size. Do not put one in a fixed height.
+- Every chart takes no values, or one. It then says "Nothing to show yet", or shows one dot.
+- `StepBars` and `SeasonBars` also work on a hero.

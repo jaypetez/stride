@@ -465,6 +465,8 @@ Stride/                the app target
   Store/               the GRDB database: schema, records, engine-to-row mappers, files, demo/real holder
   Demo/                demo mode (the shared demo season) and the clock with its launch arguments
   DesignSystem/        Night track theme, components, Tokens.generated.swift
+    Floodlit/          the redesign's tokens and components (IOS-110), for redesigned screens only
+    Charts/            the redesign's charts and their shared scrubber (IOS-111)
   Assets.xcassets/     generated colours, icons, app icon and launch screen
   Resources/Fonts/     generated copies of the brand fonts
   Localizable.xcstrings  the String Catalog: user-facing text, matching Android's copy
@@ -563,6 +565,8 @@ and nobody edits by hand:
 - `Stride/DesignSystem/Tokens.generated.swift`: `BrandColors` and `ChartColors`
   (asset names plus both hex values), the WCAG `ContrastPairs`, `Spacing`,
   `Radius`, `TypeScale`, `FontNames` and the `StrideIcon` names;
+- `Stride/DesignSystem/Floodlit/FloodlitTokens.generated.swift`: the redesign's
+  colours, spacing, radii, number sizes and motion, from the `floodlit` block;
 - `Stride/Assets.xcassets`: a colour set per token with light and dark
   appearances, Phosphor icons as vector template images, the launch screen
   (`LaunchBackground`, `LaunchMark`) and the app icon (one 1024 px image with
@@ -580,6 +584,16 @@ and the `.stridePrimary` / `.strideOutlined` / `.strideText` button styles.
 `StrideTests/DesignSystem/` checks the catalog against the tokens, every WCAG
 pair in both appearances (the same contract as Android's `ContrastTest`), the
 fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
+
+### Floodlit (the redesign)
+
+Redesigned screens use the components in `Stride/DesignSystem/Floodlit/`, the
+charts in `Stride/DesignSystem/Charts/` and
+`FloodlitColors`; the others keep the parts above until their own issue. The API
+and its rules are in [`COMPONENTS.md`](../docs/design/revamp/COMPONENTS.md#ios).
+`FloodlitShowcase.swift` and `ChartShowcase.swift` show each one in use. Their samples are the previews,
+the snapshots (`FloodlitSnapshotTests`) and, in a debug build launched with
+`-StrideFloodlit`, the pages `FloodlitUITests` audits.
 
 ## Info.plist requirements
 
