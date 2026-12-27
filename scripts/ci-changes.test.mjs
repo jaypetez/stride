@@ -57,10 +57,39 @@ test('ios, engine, golden, brand, privacy-report and workflow changes trigger th
   assert.equal(classify(['android/core/science/src/main/kotlin/Vdot.kt']).ios, true);
   assert.equal(classify(['contracts/science-golden/daniels-paces.json']).ios, true);
   assert.equal(classify(['contracts/fit-golden/gps-run-10min.json']).ios, true);
+  // The Methods page the app bundles, and the Gradle files that build the framework.
+  for (const file of [
+    'docs/science/daniels.md',
+    'android/core/navigation/src/main/kotlin/org/stride/core/navigation/StrideRoutes.kt',
+    'android/gradlew',
+    'android/gradle/wrapper/gradle-wrapper.properties',
+    'android/build.gradle.kts',
+    'android/settings.gradle.kts',
+    'android/gradle.properties',
+  ])
+    assert.equal(classify([file]).ios, true, file);
+  assert.equal(classify(['docs/science/README.md']).ios, false);
   assert.equal(classify(['assets/brand/tokens.json']).ios, true);
   assert.equal(classify(['scripts/ios-privacy-report.mjs']).ios, true);
   assert.equal(classify(['scripts/ios-coverage.mjs']).ios, true);
   assert.equal(classify(['.github/workflows/ios.yml']).ios, true);
+});
+
+test('a core module the iPhone app is not built from skips the ios job, but not what its tests read', () => {
+  for (const module of ['data', 'data-testing', 'database', 'garmin', 'ui']) {
+    const files = [`android/core/${module}/src/main/kotlin/A.kt`];
+    assert.equal(classify(files).ios, false, module);
+    assert.equal(classify(files).engine, true, module);
+    assert.equal(classify([...files, 'android/core/model/build.gradle.kts']).ios, true, module);
+  }
+  const schemas = 'android/core/database/schemas/org.stride.core.database.StrideDatabase';
+  assert.equal(classify([`${schemas}/6.json`]).ios, true);
+  assert.equal(
+    classify(['android/core/garmin/src/test/resources/fit/easy-run-30min.fit']).ios,
+    true,
+  );
+  assert.equal(classify(['android/core/garmin/src/test/kotlin/FitGoldenTest.kt']).ios, false);
+  assert.equal(classify(['android/core/shared.gradle.kts']).ios, true);
 });
 
 test('android app-only, web and other workflow changes skip the ios job', () => {
@@ -139,7 +168,7 @@ test('other Dependabot PRs skip the ios job, even on ios paths', () => {
 test('non-Dependabot PRs keep the plain ios path filter', () => {
   assert.equal(classify([catalog], { author: 'someone', catalogDiff: '' }).ios, true);
   assert.equal(classify(['.github/workflows/ios.yml'], { author: 'someone' }).ios, true);
-  assert.equal(classify(['android/gradle/wrapper/gradle-wrapper.properties']).ios, false);
+  assert.equal(classify(['android/gradle/wrapper/gradle-wrapper.properties']).ios, true);
 });
 
 test('the catalog diff ignores file headers, hunk headers and comments', () => {
