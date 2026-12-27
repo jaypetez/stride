@@ -3,6 +3,7 @@ package org.stride.core.shared.today
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -25,6 +26,7 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PAIN_STOP_DAYS
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -47,6 +49,7 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptWellnessRow
+import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.WatchSession
@@ -301,6 +304,42 @@ class DayGoldenTest {
                     assertEquals(TodayAnswerKind.HALTED, day.report().answer.kind, "$steps, ${saved?.id}, $n days on")
                     assertStopped(day, "$steps, ${saved?.id}, $n days on", day(n))
                 }
+            }
+        }
+    }
+
+    /**
+     * "Re-plan now" under a pain answer: the saved plan gets nothing longer or hard on a held day, and the answer goes on
+     * resting and easing the days of the new plan wherever it is drawn, for as long as it counts.
+     */
+    @Test
+    fun aNewPlanEndsNoPainAnswer() {
+        for (severity in listOf(PainSeverity.MILD, PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            val kept = CheckInAnswers.read(kept(listOf(sore(severity))).stored)
+            val stored = AdaptPlan(plan, PlanGuardrailContext())
+            val inputs = PlanAdapt.inputs(plan, rows.sources(plan, DAY, TimeZone.UTC), DAY, "${DAY}T07:00:00Z")
+            val held = kept.heldDays(DAY, plan)
+            val new = assertIs<ManualReplan.Replanned>(PlanAdapt.replanNow(stored, inputs, null, DAY, held), "$severity").next
+            val state = AdaptState(new.context, new.log)
+            val day = DayReader(DAY, new.plan, kept, imperial = false) {
+                DaySession(DayRequest(stateJson, rows, DAY, "${DAY}T07:00:00Z", "UTC"), state, new.plan, kept, imperial = false)
+            }
+            val was = sessions(plan)
+            val heldDates = was.keys.filter { date -> held.any { date in it.from..it.to } }
+            assertTrue(heldDates.isNotEmpty(), "$severity")
+            fun List<WorkoutSuggestion>.length() = sumOf { it.targetDurationSec ?: 0.0 }
+            for (p in listOf(new.plan, day.plan, day.exportedPlan())) {
+                val now = sessions(assertNotNull(p, "$severity"))
+                for (date in heldDates) {
+                    assertTrue(now.getValue(date).none(::isPlannedQuality), "$severity: $date")
+                    assertTrue(now.getValue(date).length() <= was.getValue(date).length(), "$severity: $date")
+                }
+            }
+            if (severity != PainSeverity.SEVERE) continue
+            assertEquals(TodayAnswerKind.REST, day.report().answer.kind)
+            for (p in listOf(day.plan, day.exportedPlan())) {
+                val now = sessions(assertNotNull(p))
+                for (n in 0 until PAIN_STOP_DAYS) assertTrue(now.getValue(day(n)).all { it.type == WorkoutType.REST }, day(n))
             }
         }
     }

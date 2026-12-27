@@ -35,6 +35,8 @@ import Testing
 
     let engine = StrideEngine.shared
     let demoDay = "2026-12-10"
+    /// The last day severe pain on `demoDay` rests.
+    let lastRestDay = "2026-12-16"
     let none = KeptCheckIns(stored: nil)
 
     private func kept(_ steps: [Step]) throws -> KeptCheckIns {
@@ -189,7 +191,9 @@ import Testing
         let fixture = try CheckInAnswersBridgeTests.Fixture()
         func day(_ c: GoldenCase) throws -> EngineDay {
             var rows = fixture.rows
+            // Without these two lists a day is a stop: nil is "not read", empty is "nothing stored".
             rows.recovery = []
+            rows.loads = []
             let today = try #require(c.string("today"))
             return engine.day(
                 DayRequest(
@@ -261,15 +265,28 @@ import Testing
         let severe = PainReport(area: .knee, severity: .severe, changesStride: false)
         let sore = try engine.painAnswered(none, report: severe, today: demoDay, plans: []).kept
         switch try engine.replanNow(fixture.plan, request: request(sore), reason: nil) {
-        case .replanned(let plan, _, _):
-            let ahead = plan.weeks.flatMap(\.days).filter {
-                ($0.date ?? "") > demoDay && ($0.date ?? "") < "2026-12-16"
+        case .replanned(let plan, let stateJson, _):
+            // What is saved keeps the held days no longer than they were and without hard work. The answer itself rests
+            // them on every screen, for as long as it counts (`aNewPlanEndsNoPainAnswer` in core:shared's DayGoldenTest).
+            func held(_ plan: TrainingPlan?) -> [PlanDay] {
+                (plan?.weeks ?? []).flatMap(\.days).filter { demoDay...lastRestDay ~= $0.date ?? "" }
             }
-            #expect(!ahead.isEmpty && ahead.flatMap(\.sessions).allSatisfy { $0.type == "rest" })
-        case .refused, .paused:
-            break
-        case .legacy:
-            Issue.record("a Daniels plan can be re-planned")
+            func minutes(_ day: PlanDay) -> Double { day.sessions.reduce(0) { $0 + ($1.targetDurationSec ?? 0) } }
+            let easy: Set = ["easy", "long", "recovery", "rest"]
+            #expect(held(plan).count == 7 && held(fixture.plan).count == 7)
+            #expect(held(plan).flatMap(\.sessions).allSatisfy { easy.contains($0.type) })
+            for (now, was) in zip(held(plan), held(fixture.plan)) { #expect(minutes(now) <= minutes(was)) }
+
+            var saved = fixture.request(demoDay)
+            saved.stateJson = stateJson
+            let day = engine.day(saved, plan: plan, kept: sore, units: .metric)
+            for shown in [day.plan, day.exportedPlan] {
+                #expect(held(shown).count == 7)
+                #expect(held(shown).flatMap(\.sessions).allSatisfy { $0.type == "rest" })
+            }
+            #expect(day.report.answer.kind == .rest)
+        default:
+            Issue.record("a sore runner can re-plan the days they may still run")
         }
     }
 
