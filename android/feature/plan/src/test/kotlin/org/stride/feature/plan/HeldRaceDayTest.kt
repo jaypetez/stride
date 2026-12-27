@@ -1,0 +1,118 @@
+package org.stride.feature.plan
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.plan.DayPain
+import org.stride.core.data.plan.PainToday
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.testing.ScreenshotDefaults
+
+/** #1271: the Plan tab's top card around a race that a check-in holds, and after the plan. The race is on 24 January. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h2500dp-hdpi")
+class HeldRaceDayTest {
+    /** The top card's words on [today] with [hold]. */
+    private fun hero(today: String, hold: CheckInHoldState = CheckInHoldState()): String {
+        var text = ""
+        runComposeUiTest {
+            setContent {
+                StrideTheme {
+                    PlanScreen(
+                        screenState(AdaptSamples.plan, today, hold = hold),
+                        PlanPacesUiState(today = LocalDate.parse(today)),
+                        PlanActions(),
+                        PaceActions()
+                    )
+                }
+            }
+            val words = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) and hasAnyAncestor(hasTestTag("plan.hero"))
+            text = onAllNodes(words, useUnmergedTree = true).fetchSemanticsNodes()
+                .flatMap { it.config[SemanticsProperties.Text] }.joinToString(" | ") { it.text }
+        }
+        return text
+    }
+
+    /** What each check-in given on [day] leaves: a fever, a head cold, bad pain and mild pain. */
+    private fun holds(day: String): Map<String, CheckInHoldState> = mapOf(
+        "fever" to holdOn(IllnessKind.SYSTEMIC, day),
+        "cold" to holdOn(IllnessKind.ABOVE_NECK, day),
+        "severe" to painOn(PainSeverity.SEVERE, day),
+        "mild" to painOn(PainSeverity.MILD, day)
+    )
+
+    private fun painOn(severity: PainSeverity, day: String) =
+        CheckInHoldState(pain = PainToday(DayPain(day, PainReport(PainArea.KNEE, severity, changesStride = false)), day))
+
+    private fun assertNone(text: String, vararg words: String) =
+        words.forEach { assertTrue(!text.contains(it, ignoreCase = true), "\"$it\" in: $text") }
+
+    private val reasons = arrayOf("fever", "illness", "cold", "sick", "pain", "knee", "hurt")
+
+    @Test
+    fun aHeldRaceDayWishesNobodyLuck() = holds(RACE).forEach { (why, hold) ->
+        val text = hero(RACE, hold)
+        assertNone(text, "Good luck", "Start easier", "The training is done", "Race day", *reasons)
+        assertTrue("No racing today" in text && "Do not race while you are recovering." in text, "$why: $text")
+        assertEquals(why in setOf("severe", "mild"), "Ask a professional before you race." in text, "$why: $text")
+    }
+
+    @Test
+    fun theDayBeforeAHeldRaceNamesNoStart() = holds(BEFORE).forEach { (why, hold) ->
+        val covered = checkNotNull(screenState(AdaptSamples.plan, BEFORE, hold = hold).held).holds(RACE)
+        val text = hero(BEFORE, hold)
+        assertNone(text, *reasons)
+        if (covered) {
+            assertNone(text, "Easing off before your race", "so you start fresh")
+            assertTrue("No racing for now" in text && "Do not race while you are recovering." in text, "$why: $text")
+        } else {
+            assertEquals(hero(BEFORE), text, "$why does not reach the race")
+        }
+    }
+
+    @Test
+    fun aFeverTheDayBeforeReachesTheRace() {
+        assertTrue(checkNotNull(screenState(AdaptSamples.plan, BEFORE, hold = holds(BEFORE).getValue("fever")).held).holds(RACE))
+    }
+
+    @Test
+    fun afterThePlanARestingDayGetsNoAdviceToRun() {
+        for (why in listOf("fever", "severe")) {
+            val text = hero(AFTER, holds(AFTER).getValue(why))
+            assertNone(text, "easy days", *reasons)
+            assertTrue("You reached the end of this plan" in text && "Rest for now" in text, "$why: $text")
+        }
+    }
+
+    @Test
+    fun aHealthyRunnerSeesTheSameAsBefore() {
+        val race = hero(RACE)
+        for (words in listOf("Race day", "Good luck", "The training is done. Start easier than you want to.")) assertTrue(words in race, race)
+        val before = hero(BEFORE)
+        for (words in listOf("day to go", "Easing off before your race", "Trust the work you did.")) assertTrue(words in before, before)
+        val after = hero(AFTER)
+        assertTrue("Take some easy days, then build the next one." in after, after)
+    }
+
+    private companion object {
+        const val BEFORE = "2027-01-23"
+        const val RACE = "2027-01-24"
+        const val AFTER = "2027-01-25"
+    }
+}

@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.shared.session.SessionScreenState
@@ -111,6 +112,28 @@ class SessionScreenTest {
         compose.onAllNodesWithTag(SEND_TO_WATCH_TAG).assertCountEquals(0)
     }
 
+    /** #1271: a held race says so, and nothing says how to start it or what to eat on the way. */
+    @Test
+    fun aHeldRaceDoesNotSayHowToRunIt() {
+        var shown by mutableStateOf(SessionSamples.race(0, IllnessKind.SYSTEMIC))
+        compose.setContent {
+            StrideTheme { SessionScreen(SessionSamples.RACE_DATE, 0, SessionUiState(screen = shown)) }
+        }
+        for (daysBefore in 0..1) {
+            shown = SessionSamples.race(daysBefore, IllnessKind.SYSTEMIC)
+            compose.waitForIdle()
+            compose.onAllNodesWithText("Do not race while you are recovering.").assertCountEquals(1)
+            for (words in listOf("Start controlled", "run your pace", "Why this session", "Plan your fuel")) {
+                compose.onAllNodesWithText(words, substring = true).assertCountEquals(0)
+            }
+        }
+        shown = SessionSamples.race(1, null)
+        compose.waitForIdle()
+        for (words in listOf("Race day. Start controlled and run your pace.", "Plan your fuel")) {
+            compose.onAllNodesWithText(words).assertCountEquals(1)
+        }
+    }
+
     @Test
     fun aDoneSessionLinksItsRun() {
         val runs = mutableListOf<Long>()
@@ -187,6 +210,12 @@ class SessionScreenshotTest {
 
     @Test
     fun held() = snap("held", SessionSamples.held())
+
+    @Test
+    fun heldRace() = snap("held_race", SessionSamples.race(0, IllnessKind.SYSTEMIC))
+
+    @Test
+    fun heldRaceFont200() = snap("held_race", SessionSamples.race(0, IllnessKind.SYSTEMIC), ScreenshotVariant.FONT_200)
 
     @Test
     fun done() = snap("done", SessionSamples.done())
