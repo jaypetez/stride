@@ -118,7 +118,7 @@ struct FloodlitChartTests {
         #expect(moments() == ["none", "none"])
         scrubber.pick(at: 0.3, of: 5)
         #expect(moments() == ["Day 2", "Day 2"])
-        scrubber.step(1, of: 5)
+        scrubber.step(1, of: 5, from: 4)
         #expect(moments() == ["Day 3", "Day 3"])
         #expect(first.words(at: 2) == ["Day 3", FloodlitText.noValue])
         #expect(second.words(at: 2) == ["Day 3", "form 2"])
@@ -127,15 +127,65 @@ struct FloodlitChartTests {
     @Test("Steps start at the latest sample, stop at both ends and cross a long series in a hundred")
     func steps() {
         let scrubber = ChartScrubber()
-        scrubber.step(-1, of: 5)
+        scrubber.step(-1, of: 5, from: 4)
         #expect(scrubber.index == 3)
-        for _ in 0..<9 { scrubber.step(-1, of: 5) }
+        for _ in 0..<9 { scrubber.step(-1, of: 5, from: 4) }
         #expect(scrubber.index == 0)
         for _ in 0..<100 { scrubber.step(1, of: 3_600) }
         #expect(scrubber.index == 3_599)
-        scrubber.step(1, of: 0)
+        scrubber.step(1, of: 0, from: 0)
         #expect(scrubber.index == 3_599, "an empty chart moves nothing")
         #expect(scrubber.picked(of: 5) == nil, "a shorter chart shows no moment it does not have")
+    }
+
+    @Test("Without readings on the last days, the first step goes on from the last reading")
+    func firstStepAfterAGap() {
+        let values = (0..<30).map { $0 < 21 ? Double($0) : nil }
+        let model = Self.chart(values).model
+        #expect(model.latest == 20)
+        for (direction, expected) in [(-1, 19), (1, 21)] {
+            let scrubber = ChartScrubber()
+            scrubber.step(direction, of: 30, from: model.latest)
+            #expect(scrubber.index == expected)
+        }
+    }
+
+    @Test("In a long series steps stop at every mark, and the summary names each with its moment")
+    func marksInALongSeries() {
+        let marks = [50, 1_801].map { SampleMark(index: $0, name: "Hill", color: ChartColors.fatigue) }
+        let chart = LineChart(
+            series: [LineSeries(name: "Pace", values: Array(repeating: 1, count: 3_600), color: ChartColors.form) { _ in "5:20" }],
+            summary: "Pace", valueLabels: [], marks: marks + [SampleMark(index: 3_600, name: "Gone", color: ChartColors.fatigue)]
+        ) { "Second \($0)" }
+        #expect(chart.spokenSummary == "Pace. Hill, Second 50. Hill, Second 1801")
+        let stops = chart.model.marks.map(\.index)
+        #expect(stops == [50, 1_801])
+        for direction in [-1, 1] {
+            let scrubber = ChartScrubber(index: direction > 0 ? 0 : 3_599)
+            var visited: Set<Int> = []
+            for _ in 0..<110 {
+                scrubber.step(direction, of: 3_600, from: chart.model.latest, stops: stops)
+                visited.insert(scrubber.index ?? -1)
+            }
+            #expect(visited.isSuperset(of: stops))
+            #expect(visited.contains(direction > 0 ? 3_599 : 0), "a mark does not hold the scrubber")
+        }
+        #expect(chart.words(at: 50) == ["Second 50", "5:20", "Hill"])
+    }
+
+    @Test("Escape lets go of a picked moment, and is left to the page when there is none")
+    func lettingGo() {
+        let scrubber = ChartScrubber(index: 2)
+        #expect(scrubber.letGo(of: 5))
+        #expect(scrubber.index == nil)
+        #expect(!scrubber.letGo(of: 5))
+    }
+
+    @Test("A value that is not a number is a gap, drawn and spoken")
+    func notANumber() {
+        let chart = Self.chart([2, .nan, 4])
+        #expect(chart.words(at: 1) == ["Day 2", FloodlitText.noValue])
+        #expect(chart.model.lines[0].places[1] == nil)
     }
 
     @Test("A tap on the picked moment lets it go")
@@ -211,14 +261,14 @@ struct FloodlitChartTests {
 
     // MARK: Looks
 
-    @Test("Three lines have three different strokes, and a faint one is whole")
+    @Test("Four lines have four different strokes, and a faint one is whole")
     func strokes() {
         func line(isFaint: Bool = false) -> LineSeries {
             LineSeries(name: "", values: [], color: ChartColors.form, isFaint: isFaint) { _ in "" }
         }
-        let dashes = PlotModel.dashes(for: [line(isFaint: true), line(), line(), line()])
+        let dashes = PlotModel.dashes(for: [line(isFaint: true), line(), line(), line(), line()])
         #expect(dashes[0].isEmpty)
-        #expect(Set(dashes.dropFirst()).count == 3)
+        #expect(Set(dashes.dropFirst()).count == 4)
     }
 
     @Test("A chart keeps its own height when it is offered less, and grows with the text")
