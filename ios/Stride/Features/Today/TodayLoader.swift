@@ -65,6 +65,27 @@ struct TodayLoader: Sendable {
         try day(clock.stopped).day.widget()
     }
 
+    /// Today of the app's open database (demo or real) in the display units. Throws when there is none.
+    static func app() throws -> TodayLoader {
+        guard let holder = AppServices.holder else { throw NoDatabase() }
+        return TodayLoader(
+            store: holder.current, preferences: SyncPreferences(), clock: AppServices.clock,
+            imperial: UnitsSetting().units == .imperial, checkIns: .app)
+    }
+
+    /// The database cannot be opened.
+    struct NoDatabase: Error {}
+
+    /// The widget's snapshot for a day that cannot be read at all: the engine's stop, with no session and no reason.
+    static func stoppedWidget(clock: StrideClock, engine: StrideEngine = .shared) throws -> TodayWidget {
+        let clock = clock.stopped
+        // Without the wellness days and loads the engine stops the day.
+        let request = DayRequest(
+            stateJson: nil, rows: PlanAdaptRows(), today: clock.today, now: clock.nowLocalISO,
+            zone: clock.zone.identifier)
+        return try engine.day(request, plan: nil, kept: KeptCheckIns(checkIn: nil), units: .metric).widget()
+    }
+
     /// The engine's day at the stopped `clock`, with the week's streams added.
     private func day(_ clock: StrideClock) throws -> (day: EngineDay, planUnreadable: Bool) {
         let saved = try store.savedPlan()

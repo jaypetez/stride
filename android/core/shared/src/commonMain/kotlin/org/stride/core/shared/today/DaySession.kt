@@ -101,7 +101,9 @@ data class TodayBeside(
     /** [body] is today's: last night is in. */
     val bodyIsToday: Boolean,
     /** Null without a race ahead, and when a check-in holds it. */
-    val race: TodayRace?
+    val race: TodayRace?,
+    /** The race, of the plan or the profile, is today and a check-in holds it: the page says so in place of a countdown. */
+    val raceHeldToday: Boolean
 ) {
     companion object {
         val NOTHING = TodayBeside(
@@ -111,7 +113,8 @@ data class TodayBeside(
             lastRun = null,
             body = null,
             bodyIsToday = false,
-            race = null
+            race = null,
+            raceHeldToday = false
         )
     }
 }
@@ -131,7 +134,8 @@ internal fun DayPicture.beside(profileGoal: RaceGoal?): TodayBeside {
         lastRun = screen.lastRun,
         body = screen.wellness,
         bodyIsToday = screen.wellness?.date == data.today,
-        race = race?.takeIf { !it.held }?.let { TodayRace(it.raceDate, it.daysToGo) }
+        race = race?.takeIf { !it.held }?.let { TodayRace(it.raceDate, it.daysToGo) },
+        raceHeldToday = race?.let { it.held && it.daysToGo == 0 } == true
     )
 }
 

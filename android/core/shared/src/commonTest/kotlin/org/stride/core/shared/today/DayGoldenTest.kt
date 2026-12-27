@@ -86,18 +86,21 @@ class DayGoldenTest {
     private val plan: TrainingPlan = SyncRecomputeGolden.plan
     private val stateJson = json.encodeToString(AdaptState.serializer(), AdaptState())
 
-    private val rows: AdaptRows = run {
+    private val rows: AdaptRows = seasonRows(until = DAY)
+
+    /** What a sync of the demo season stores, without the runs and loads of [until] and later. */
+    private fun seasonRows(until: String = "9999"): AdaptRows {
         val season = DemoDataGenerator.generate(LocalDate.parse(DAY))
         val tables = SyncRecomputeGolden.compute()
-        val before = season.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC).toString() < DAY }
+        val before = season.activities.map { it.activity }.filter { it.localDate(TimeZone.UTC).toString() < until }
         val ids = before.map { it.id }.toSet()
-        AdaptRows(
+        return AdaptRows(
             activities = before,
             profile = TodayGolden.request().profile,
-            entries = tables.progress.filter { it.date < DAY },
+            entries = tables.progress.filter { it.date < until },
             races = tables.races.filter { it.activityId in ids },
             wellness = season.wellness.mapNotNull { w -> w.restingHr?.let { AdaptWellnessRow(w.date, it) } },
-            dailyLoads = tables.dailyLoads.filter { it.date < DAY }.map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
+            dailyLoads = tables.dailyLoads.filter { it.date < until }.map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
             recovery = season.wellness,
             loads = tables.metrics.filter { it.activityId in ids }.map { AdaptActivityLoad(it.activityId, it.load, it.loadMethod) }
         )
@@ -157,6 +160,30 @@ class DayGoldenTest {
             wellness = rows.wellness.filter { it.date != reading.date } + AdaptWellnessRow(reading.date, assertNotNull(reading.restingHr)),
             selfReports = c.selfReports
         )
+    }
+
+    /** Today after a sync of the whole demo season, today's run too: what an app with these rows in its database shows. */
+    private fun seasonReport(imperial: Boolean): DayReport {
+        val streams = DemoDataGenerator.generate(LocalDate.parse(DAY)).activities
+            .mapNotNull { it.streams?.let(SyncRecomputeGolden::float32) }.associateBy { it.activityId }
+        val request = DayRequest(stateJson, seasonRows(), DAY, SyncRecomputeGolden.NOW, SyncRecomputeGolden.ZONE)
+        val day = DayReader(DAY, plan, CheckInAnswers(), imperial) {
+            DaySession(request, AdaptState(), plan, CheckInAnswers(), imperial)
+        }
+        for (id in day.streamIds) streams[id]?.let(day::addStreams)
+        return day.report()
+    }
+
+    /** The same season through the older session, which today-screen.json holds. */
+    @Test
+    fun theSeasonsLastRunAndReadingsAreTheScreens() {
+        for (imperial in listOf(false, true)) {
+            val shown = seasonReport(imperial)
+            val screen = TodayGolden.session().let { todayScreen(it.data, imperial) }
+            assertEquals(screen.lastRun, assertNotNull(shown.beside.lastRun))
+            assertEquals(screen.wellness, assertNotNull(shown.beside.body))
+            assertNotNull(shown.readiness)
+        }
     }
 
     /** Through the texts, as an app that was closed in between does. */
@@ -224,7 +251,8 @@ class DayGoldenTest {
                             "description",
                             "Today put together from stored rows, a saved plan and the check-ins (IOS-116): the one answer, the " +
                                 "session page, the plan as drawn, and what the widget, the morning report, the calendar, the watch " +
-                                "and the coach get. The rows are the demo season's; every answer and the changed readings are made up."
+                                "and the coach get. The rows are the demo season's; every answer and the changed readings are made up. " +
+                                "`season` is the screen after a sync of the whole season, as an app shows it from its own database."
                         )
                     }
                 )
@@ -234,6 +262,13 @@ class DayGoldenTest {
                         put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
                         put("stateJson", stateJson)
                         put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
+                    }
+                )
+                put(
+                    "season",
+                    buildJsonObject {
+                        put("metric", tree(DayReport.serializer(), seasonReport(imperial = false)).withoutSource())
+                        put("imperial", tree(DayReport.serializer(), seasonReport(imperial = true)).withoutSource())
                     }
                 )
                 put(
@@ -283,12 +318,14 @@ class DayGoldenTest {
         assertEquals(DateKeys.daysBetween(DAY, raceDay), normal.race?.daysToGo)
         assertNotNull(normal.lastRun)
         assertEquals(0, read(cases.getValue("race day")).report().beside.race?.daysToGo)
-        assertNull(read(cases.getValue("race day with a head cold")).report().beside.race)
+        val held = read(cases.getValue("race day with a head cold")).report().beside
+        assertTrue(held.race == null && held.raceHeldToday)
         assertFalse(read(cases.getValue("no plan")).report().beside.hasPlan)
         for ((name, c) in cases) {
             val report = read(c).report()
             if (report.answer.kind == TodayAnswerKind.HALTED) assertEquals(TodayBeside.NOTHING, report.beside, name)
             if (report.raceHeld) assertNull(report.beside.race, name)
+            assertEquals(report.noRacing, report.beside.raceHeldToday, name)
         }
     }
 
@@ -304,7 +341,13 @@ class DayGoldenTest {
         }
         assertEquals(TodayRace(day(9), 9), report(day(9)).beside.race)
         assertNull(report(day(-1)).beside.race, "over")
-        assertNull(report(day(1), listOf(ill(IllnessKind.SYSTEMIC))).beside.race, "a fever holds it")
+        val fever = listOf(ill(IllnessKind.SYSTEMIC))
+        val before = report(day(1), fever).beside
+        assertTrue(before.race == null && !before.raceHeldToday, "a fever holds it")
+        val today = report(DAY, fever).beside
+        assertTrue(today.race == null && today.raceHeldToday, "no racing today")
+        assertFalse(report(DAY).beside.raceHeldToday, "nothing holds it")
+        assertFalse(report(DAY, listOf(ill(IllnessKind.CARDIAC))).beside.raceHeldToday, "a stop says only that")
         assertNull(report(day(9), listOf(ill(IllnessKind.CARDIAC))).beside.race, "a stop")
         val odd = report("soon")
         assertNull(odd.beside.race)

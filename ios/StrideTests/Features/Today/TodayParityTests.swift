@@ -5,8 +5,8 @@ import Testing
 @testable import Stride
 
 /// The same numbers as Android (IOS-120): the demo season in the iOS database after a sync, with sync-recompute.json's
-/// plan saved, read by ``TodayLoader`` as the screen reads it, gives the answer of today-answer.json, which Android's
-/// Today gives too.
+/// plan saved, read by ``TodayLoader`` as the screen reads it, gives the answer of today-answer.json and the last run and
+/// readings of today-screen.json, which Android's Today gives too, and the whole page of today-day.json.
 @Suite("Today parity with Android")
 struct TodayParityTests {
     private static let goldenURL = SyncGolden.url.deletingLastPathComponent().appending(component: "today-answer.json")
@@ -40,6 +40,37 @@ struct TodayParityTests {
             "\($0.date) \($0.mark.rawValue)\($0.isToday ? " today" : "")\($0.isHard ? " hard" : "")"
         }
         #expect(SyncGolden.diff(week, shown).isEmpty, "\(SyncGolden.diff(week, shown).prefix(20))")
+    }
+
+    /// Every part of the page from the rows iOS itself stored: readiness, the last run and the readings too.
+    @Test("The demo season gives the engine's whole page", arguments: [false, true])
+    func wholePage(imperial: Bool) throws {
+        let units = imperial ? "imperial" : "metric"
+        func golden(_ file: String) throws -> [String: Any] {
+            let url = SyncGolden.url.deletingLastPathComponent().appending(component: file)
+            return try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        }
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        var loader = TodayFixture.loader(fixture)
+        loader.imperial = imperial
+        let report = try Self.tree(try loader.load().report)
+
+        let season = try #require(try golden("today-day.json")["season"] as? [String: Any])
+        let expected = try #require(season[units] as? [String: Any])
+        let differences = SyncGolden.diff(expected, report)
+        #expect(differences.isEmpty, "\(differences.prefix(20))")
+
+        // The last run and the readings are the ones Android's Today shows.
+        let cases = try #require(try golden("today-screen.json")["cases"] as? [[String: Any]])
+        let output = try #require(cases.first?["output"] as? [String: Any])
+        let screen = try #require(output[units] as? [String: Any])
+        let beside = try #require(report["beside"] as? [String: Any])
+        for (android, ios) in [("lastRun", "lastRun"), ("wellness", "body")] {
+            let differences = SyncGolden.diff(
+                try #require(screen[android] as? [String: Any]), try #require(beside[ios] as? [String: Any]))
+            #expect(differences.isEmpty, "\(ios): \(differences.prefix(20))")
+        }
     }
 
     @Test("An empty database is the first start: no plan, no run, no reading")

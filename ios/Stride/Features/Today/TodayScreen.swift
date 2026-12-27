@@ -41,6 +41,8 @@ struct TodayActions {
     /// Opens a page from the "Adjust" sheet, which has no stack of its own, and from a tile.
     var onOpen: (Route) -> Void = { _ in }
     var onRetry: () -> Void = {}
+    /// Pull to refresh; it ends when the page is new.
+    var onRefresh: @MainActor () async -> Void = {}
     /// The empty state's "Sync now"; nil without sync (the unit-test host).
     var onSyncNow: (() -> Void)?
     var onOpenPlan: () -> Void = {}
@@ -64,21 +66,22 @@ struct TodayRoute: View {
             state: model.state, sync: sync?.progress ?? .idle, problem: plan.adaptMessage,
             actions: TodayActions(
                 onOpen: { [navigation] route in navigation?.push(route, on: .today) },
-                onRetry: { [model] in Task { await model.retry() } }, onSyncNow: syncNow,
+                onRetry: { [model] in Task { await model.retry() } }, onRefresh: refresh, onSyncNow: syncNow,
                 onOpenPlan: { [navigation] in navigation?.selected = .plan }, onReplaced: replaced,
                 hold: plan.holdActions)
         )
-        .refreshable { [sync, model] in
-            // Pull to refresh syncs, then shows what the sync stored.
-            if let sync {
-                await sync.syncNow()
-            }
-            await model.load()
-        }
         .checkInSheet(plan)
         .onChange(of: plan.checkInRevision) { [model] in Task { await model.load() } }
         .task { await model.load() }
         .reloadsOnDataChange { [model] in await model.load() }
+    }
+
+    /// Syncs, then shows what the sync stored.
+    private func refresh() async {
+        if let sync {
+            await sync.syncNow()
+        }
+        await model.load()
     }
 
     private var syncNow: (() -> Void)? {
@@ -138,6 +141,8 @@ struct TodayScreen: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(TodayID.screen)
             }
+            // On the page and not around the sheet, which would take it over and start a sync when pulled.
+            .refreshable { await actions.onRefresh() }
         }
         .background(FloodlitColors.background.color.ignoresSafeArea())
         .navigationTitle(TodayText.title)
@@ -198,7 +203,7 @@ struct TodayScreen: View {
     /// The countdown. The engine gives none for a race a check-in holds, whose day is not called race day.
     static func race(_ report: DayReport) -> String? {
         if report.answer.kind == .halted { return nil }
-        if report.noRacing { return TodayText.noRacing }
+        if report.beside.raceHeldToday { return TodayText.noRacing }
         return report.beside.race.map { $0.daysToGo == 0 ? TodayText.raceDay : TodayText.daysToRace($0.daysToGo) }
     }
 

@@ -189,8 +189,16 @@ there only when its page is (`Route.hasScreen`). The widget, Siri and the
 morning report read the same day but get only what the engine lets out: "rest"
 or "easy", never why (ADR 0011).
 
-`TodayParityTests` check the demo season against
-`contracts/science-golden/today-answer.json`, `TodayHeroTests` the hero over the
+When the database cannot be read, the widget shows that coaching is paused and
+Siri says to open Stride: the last snapshot may hold a session that a check-in
+has stopped since.
+
+Android's last run card also says how the run went against its session ("As
+planned", "Partly done", "Not matched"). iOS leaves that out for now.
+
+`TodayParityTests` check the page the demo season gives from the iOS database
+against `contracts/science-golden/today-answer.json`, `today-screen.json` and
+`today-day.json`, `TodayHeroTests` the hero over the
 days of `today-day.json`, `TodayCheckInTests` that a stop outlasts the day, a
 restart, a new plan and an undo; `TodaySnapshotTests` every state, and
 `TodayUITests` run the accessibility audit.
@@ -470,7 +478,7 @@ Stride/                the app target
   Widgets/             TodayWidgetPublisher (IOS-092): writes the engine's Today widget snapshot to the app group
                        after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
   Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
-                       screen's words, from the database or today's widget snapshot
+                       screen's words, from the database; when that cannot be read, to open Stride
   Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
                        the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
@@ -506,7 +514,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/
-  Intents/             the Siri answer equals the plan screen's text; the snapshot fallback
+  Intents/             the Siri answer equals the plan screen's text; no session when the database cannot be read
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/

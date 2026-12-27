@@ -251,9 +251,12 @@ public struct TodayBeside: Codable, Sendable, Equatable {
     public let bodyIsToday: Bool
     /// Nil without a race ahead, and when a check-in holds it.
     public let race: TodayRace?
+    /// The race, of the plan or the profile, is today and a check-in holds it: say so in place of a countdown.
+    public let raceHeldToday: Bool
 
     fileprivate static let nothing = TodayBeside(
-        isEmpty: false, hasPlan: false, ranToday: false, lastRun: nil, body: nil, bodyIsToday: false, race: nil)
+        isEmpty: false, hasPlan: false, ranToday: false, lastRun: nil, body: nil, bodyIsToday: false, race: nil,
+        raceHeldToday: false)
 }
 
 /// Today, for the app's own screens only: it says what was answered.

@@ -48,7 +48,7 @@ struct TodayDayTests {
         let report = try loader.load().report
         #expect(report.answer.kind == .rest)
         #expect(report.noRacing && report.raceHeld && report.beside.race == nil)
-        #expect(TodayScreen.race(report) == TodayText.noRacing)
+        #expect(report.beside.raceHeldToday && TodayScreen.race(report) == TodayText.noRacing)
         #expect(!TodayScreen.subtitle(report, isShort: false).contains(TodayText.raceDay))
         let noRace = "Do not race while you are recovering."
         let widget = try loader.widget()
@@ -56,6 +56,24 @@ struct TodayDayTests {
         #expect(widget.note == noRace)
         #expect(widget.answer == "Today is a rest day. \(noRace)")
         #expect(try loader.morningReport().body.hasSuffix("Today: rest day. \(noRace)"))
+    }
+
+    @Test("A race only the profile has is held by a check-in too, in Android's words")
+    func raceOfTheProfile() throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        try fixture.store.deletePlan()
+        var profile = fixture.preferences.profile
+        profile.raceGoal = ProfileRaceGoal(distanceM: 10_000, date: TodayFixture.day)
+        fixture.preferences.profile = profile
+        let checkIns = CheckInStore()
+        let loader = TodayFixture.loader(fixture, checkIns)
+        #expect(TodayScreen.race(try loader.load().report) == TodayText.raceDay)
+
+        try checkIns.answer(.systemic, fixture.store.mode, clock: loader.clock)
+        let report = try loader.load().report
+        #expect(report.beside.race == nil && TodayScreen.race(report) == TodayText.noRacing)
+        #expect(TodayScreen.subtitle(report, isShort: false).hasSuffix(TodayText.noRacing))
     }
 
     @Test("The runner's own race is not the demo runner's")

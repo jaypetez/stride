@@ -10,6 +10,8 @@ import WidgetKit
 struct TodayWidgetPublisher: Sendable {
     /// Today's snapshot from the database (blocking).
     let snapshot: @Sendable () throws -> TodayWidget
+    /// What to show when that fails: the engine's stop, without a session.
+    let stopped: @Sendable () throws -> TodayWidget
     let file: TodaySnapshotFile
     /// Reloads the widget's timelines.
     var reload: @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
@@ -20,19 +22,23 @@ struct TodayWidgetPublisher: Sendable {
         case written
         /// The file already holds this snapshot: nothing to do.
         case unchanged
-        /// The database could not be read or the file could not be written: the widget keeps the last snapshot.
+        /// There is nothing to show or the file could not be written: the old snapshot is gone.
         case failed
     }
 
     /// Builds today's snapshot and writes it when it changed. Blocking: call it off the main thread.
+    ///
+    /// When the database cannot be read the last snapshot does not stay: it may hold a session that a check-in has
+    /// stopped since. The widget then says that coaching is paused, never why.
     @discardableResult
     func publish() -> Outcome {
         let data: Data
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            data = try encoder.encode(try snapshot())
+            data = try encoder.encode((try? snapshot()) ?? stopped())
         } catch {
+            clear()
             return .failed
         }
         if file.data() == data {
@@ -41,6 +47,7 @@ struct TodayWidgetPublisher: Sendable {
         do {
             try file.write(data)
         } catch {
+            clear()
             return .failed
         }
         reload()
@@ -54,21 +61,16 @@ struct TodayWidgetPublisher: Sendable {
     }
 
     /// The app's publisher: the open database (demo or real) in the display units, and the app group's file. Nil in the
-    /// unit-test host (no database) and when the app group is not available.
+    /// unit-test host and when the app group is not available.
     static func app() -> TodayWidgetPublisher? {
-        guard let holder = AppServices.holder, let file = TodaySnapshotFile.appGroupFile() else { return nil }
-        let clock = AppServices.clock
+        guard !AppServices.isTestHost, let file = TodaySnapshotFile.appGroupFile() else { return nil }
         return TodayWidgetPublisher(
-            snapshot: {
-                try TodayLoader(
-                    store: holder.current, preferences: SyncPreferences(), clock: clock,
-                    imperial: UnitsSetting().units == .imperial, checkIns: .app
-                ).widget()
-            },
+            snapshot: { try TodayLoader.app().widget() },
+            stopped: { try TodayLoader.stoppedWidget(clock: AppServices.clock) },
             file: file)
     }
 
-    /// Publishes the app's snapshot off the main thread; does nothing without a database or an app group.
+    /// Publishes the app's snapshot off the main thread; does nothing without an app group.
     static func refresh() async {
         guard let publisher = app() else { return }
         _ = await Task.detached(priority: .utility) { publisher.publish() }.value
@@ -77,6 +79,8 @@ struct TodayWidgetPublisher: Sendable {
     /// Removes the app group's snapshot ("Delete all data"); not in the unit-test host, whose tests use their own files.
     static func clearApp() {
         guard !AppServices.isTestHost, let file = TodaySnapshotFile.appGroupFile() else { return }
-        TodayWidgetPublisher(snapshot: { throw CancellationError() }, file: file).clear()
+        TodayWidgetPublisher(
+            snapshot: { throw CancellationError() }, stopped: { throw CancellationError() }, file: file
+        ).clear()
     }
 }
