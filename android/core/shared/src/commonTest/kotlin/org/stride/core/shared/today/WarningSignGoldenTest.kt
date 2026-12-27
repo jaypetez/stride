@@ -15,6 +15,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.STOP_PATTERNS
+import org.stride.core.science.coach.stopSigns
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
@@ -54,6 +56,31 @@ class WarningSignGoldenTest {
         "severe\u00A0pain in my chest"
     )
 
+    /** Messages with a match the question has no name for: a "no" would lift that too, so nothing is asked. */
+    private val notAsked = listOf(
+        "Severe pain in my shin and I was out of breath walking home",
+        "severe pain in my foot, no chest pain",
+        "severe pain and dizzy",
+        "Severe  pains in my knee",
+        "severe\u00A0pain in my chest",
+        "severe pain"
+    )
+
+    /** At least one text for every pattern that stops training. */
+    private val samples = listOf(
+        "chest pain", "chest tightness", "chest feels tight", "tightness in my chest", "shortness of breath", "I can't breathe",
+        "trouble breathing", "dizziness", "light-headed", "fainted", "passed out", "blacked out", "palpitations",
+        "heart was racing", "irregular heartbeat", "severe pain", "unusually breathless", "breathless at rest",
+        "chest pains", "chest pressure", "painful chest", "chest felt a bit tight", "chest hurts", "pain in the left side of my chest",
+        "severe pains", "faintness", "passing out", "blacking out", "lost consciousness", "went unconscious",
+        "heart kept suddenly racing", "heart really pounding", "heart flutters", "heart missed a beat", "skipped heartbeats",
+        "irregular heartbeats", "heart beat was irregular", "trouble in breathing", "unable to breathe", "out of breath when walking",
+        "breathless out of all proportion", "unusually out of breath", "heart attack", "cardiac arrest", "a-fib", "angina",
+        "arrhythmia", "atrial flutter", "coughing up blood", "blood in my phlegm", "chest discomfort", "chest feels uncomfortable",
+        "uncomfortable chest", "discomfort in my chest", "pain going down my right arm", "tingling in my left arm",
+        "left arm hurts", "I collapsed after the race"
+    )
+
     private enum class Act { FEVER, NOTE, NO, CLOSED, CLEARED, TAKE_BACK }
 
     private val stories = mapOf(
@@ -65,6 +92,8 @@ class WarningSignGoldenTest {
         "another answer in between closes the question" to listOf(Act.NOTE, Act.FEVER, Act.NO),
         "clearance ends the stop" to listOf(Act.NOTE, Act.CLOSED, Act.CLEARED)
     )
+
+    private fun ask(text: String) = assertNotNull(signQuestion(text, SignSource.NOTE), text)
 
     private val report = knee("I fainted on Tuesday")
 
@@ -85,17 +114,26 @@ class WarningSignGoldenTest {
 
     private fun golden(): JsonObject = buildJsonObject {
         put("day", DAY)
-        put("yes", signQuestion("", SignSource.NOTE).yes)
-        put("unanswered", signQuestion("", SignSource.NOTE).unanswered)
+        put("yes", ask("chest pain").yes)
+        put("unanswered", ask("chest pain").unanswered)
         putJsonArray("notes") {
             for (note in notes) {
                 addJsonObject {
                     put("note", note)
                     putJsonArray("signs") { WarningSign.namedIn(note).forEach { add(it.name.lowercase()) } }
-                    put("question", signQuestion(note, SignSource.NOTE).question)
-                    put("no", signQuestion(note, SignSource.NOTE).no)
-                    put("chatQuestion", signQuestion(note, SignSource.MESSAGE).question)
+                    put("question", ask(note).question)
+                    put("no", ask(note).no)
+                    // Null: the chat asks nothing and the stop stays.
+                    put("chatQuestion", signQuestion(note, SignSource.MESSAGE)?.question)
                     put("noteAfterNo", knee(note).withoutSign().note)
+                }
+            }
+        }
+        putJsonArray("messagesNotAskedAbout") {
+            for (text in notAsked) {
+                addJsonObject {
+                    put("message", text)
+                    put("chatQuestion", signQuestion(text, SignSource.MESSAGE)?.question)
                 }
             }
         }
@@ -132,20 +170,20 @@ class WarningSignGoldenTest {
             assertNotNull(now.asked, note)
             assertTrue(WarningSign.namedIn(note).isNotEmpty(), note)
         }
-        assertEquals("Your note mentions a warning sign.", signQuestion("oh", SignSource.NOTE).question.substringBefore(" Do"))
+        assertNull(signQuestion("oh", SignSource.NOTE), "nothing to ask about")
         assertEquals(emptyList(), WarningSign.namedIn("warm orchestra, sore calf"), "parts of other words")
     }
 
     /** Someone who fainted on Tuesday does not faint now, so "now" alone would let it through. */
     @Test
-    fun theQuestionAsksAboutLatelyToo() {
-        val question = signQuestion("I fainted on Tuesday", SignSource.NOTE)
-        assertEquals("Your note mentions fainting. Do you have it now, or have you had it lately?", question.question)
+    fun theQuestionAsksAboutTheLastWeeksToo() {
+        val question = ask("I fainted on Tuesday")
+        assertEquals("Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?", question.question)
         assertEquals("No, I have not had it", question.no)
-        val all = signQuestion("chest pain, dizzy and nearly fainted", SignSource.NOTE)
+        val all = ask("chest pain, dizzy and nearly fainted")
         assertEquals(
             "Your note mentions chest pain or tightness, fainting and dizziness. " +
-                "Do you have any of these now, or have you had any of them lately?",
+                "Do you have any of these now, or have you had any of them in the last few weeks?",
             all.question
         )
         assertEquals("No, I have not had any of them", all.no, "one answer for all")
@@ -165,6 +203,34 @@ class WarningSignGoldenTest {
         val no = play("a no ends the stop and the pain still holds")
         assertEquals(CheckInAnswers().sore(knee(note = null), DAY).stored, no.stored, "as without the note")
         assertEquals(IllnessKind.SYSTEMIC, play("a fever is back after a no").illness.answer?.symptom)
+    }
+
+    /**
+     * A "no" ends a stop only when the question named every match. A new pattern fails here until it has a text above, and
+     * without a name its text must be among the ones not asked about.
+     */
+    @Test
+    fun everyPatternIsNamedOrItsStopStays() {
+        for (pattern in STOP_PATTERNS) assertTrue(samples.any(pattern::containsMatchIn), "no text for ${pattern.pattern}")
+        for (text in samples) {
+            val matches = stopSigns(text)
+            assertTrue(matches.isNotEmpty(), text)
+            val question = signQuestion(text, SignSource.MESSAGE)
+            if (text.startsWith("severe")) {
+                assertNull(question, text)
+            } else {
+                val asked = assertNotNull(question, text).question
+                for (sign in matches.flatMap(WarningSign::namedIn)) assertTrue(sign.words in asked, "$text: $asked")
+                assertNotNull(signQuestion(text, SignSource.NOTE), text)
+            }
+            // With "severe pain" next to it nothing is asked in the chat, and in a note that part stays a stop.
+            assertNull(signQuestion("$text, severe pain", SignSource.MESSAGE), text)
+            assertTrue(CheckInAnswers().sore(knee("$text, severe pain").withoutSign(), DAY).state(DAY).stopped, text)
+        }
+        for (text in notAsked) {
+            assertTrue(stopSigns(text).isNotEmpty(), text)
+            assertNull(signQuestion(text, SignSource.MESSAGE), text)
+        }
     }
 
     /** "Severe pain" stops by itself; the question is only about the other sign. */

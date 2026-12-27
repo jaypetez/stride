@@ -8,9 +8,9 @@
       "signs": [
         "fainting"
       ],
-      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -18,9 +18,9 @@
       "signs": [
         "chest"
       ],
-      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -28,9 +28,9 @@
       "signs": [
         "chest"
       ],
-      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -38,9 +38,9 @@
       "signs": [
         "chest"
       ],
-      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -48,9 +48,9 @@
       "signs": [
         "chest"
       ],
-      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -58,9 +58,9 @@
       "signs": [
         "breath"
       ],
-      "question": "Your note mentions trouble breathing. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions trouble breathing. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions trouble breathing. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions trouble breathing. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -69,9 +69,9 @@
         "breath",
         "dizziness"
       ],
-      "question": "Your note mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "question": "Your note mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them in the last few weeks?",
       "no": "No, I have not had any of them",
-      "chatQuestion": "Your message mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "chatQuestion": "Your message mentions trouble breathing and dizziness. Do you have any of these now, or have you had any of them in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -79,9 +79,9 @@
       "signs": [
         "fainting"
       ],
-      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -89,9 +89,9 @@
       "signs": [
         "fainting"
       ],
-      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -99,9 +99,9 @@
       "signs": [
         "fainting"
       ],
-      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -109,9 +109,9 @@
       "signs": [
         "fainting"
       ],
-      "question": "Your note mentions fainting. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions fainting. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -119,9 +119,9 @@
       "signs": [
         "dizziness"
       ],
-      "question": "Your note mentions dizziness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions dizziness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions dizziness. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions dizziness. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -129,9 +129,9 @@
       "signs": [
         "heart"
       ],
-      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -139,9 +139,9 @@
       "signs": [
         "heart"
       ],
-      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -149,9 +149,9 @@
       "signs": [
         "heart"
       ],
-      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions a heart problem or an uneven heartbeat. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -159,9 +159,9 @@
       "signs": [
         "arm"
       ],
-      "question": "Your note mentions pain or numbness in an arm. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions pain or numbness in an arm. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions pain or numbness in an arm. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions pain or numbness in an arm. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -169,9 +169,9 @@
       "signs": [
         "blood"
       ],
-      "question": "Your note mentions coughing up blood. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions coughing up blood. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions coughing up blood. Do you have it now, or have you had it lately?",
+      "chatQuestion": "Your message mentions coughing up blood. Do you have it now, or have you had it in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -181,9 +181,9 @@
         "fainting",
         "dizziness"
       ],
-      "question": "Your note mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "question": "Your note mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them in the last few weeks?",
       "no": "No, I have not had any of them",
-      "chatQuestion": "Your message mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them lately?",
+      "chatQuestion": "Your message mentions chest pain or tightness, fainting and dizziness. Do you have any of these now, or have you had any of them in the last few weeks?",
       "noteAfterNo": null
     },
     {
@@ -191,9 +191,9 @@
       "signs": [
         "dizziness"
       ],
-      "question": "Your note mentions dizziness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions dizziness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions dizziness. Do you have it now, or have you had it lately?",
+      "chatQuestion": null,
       "noteAfterNo": "severe pain"
     },
     {
@@ -201,10 +201,36 @@
       "signs": [
         "chest"
       ],
-      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "question": "Your note mentions chest pain or tightness. Do you have it now, or have you had it in the last few weeks?",
       "no": "No, I have not had it",
-      "chatQuestion": "Your message mentions chest pain or tightness. Do you have it now, or have you had it lately?",
+      "chatQuestion": null,
       "noteAfterNo": "severe pain"
+    }
+  ],
+  "messagesNotAskedAbout": [
+    {
+      "message": "Severe pain in my shin and I was out of breath walking home",
+      "chatQuestion": null
+    },
+    {
+      "message": "severe pain in my foot, no chest pain",
+      "chatQuestion": null
+    },
+    {
+      "message": "severe pain and dizzy",
+      "chatQuestion": null
+    },
+    {
+      "message": "Severe  pains in my knee",
+      "chatQuestion": null
+    },
+    {
+      "message": "severe pain in my chest",
+      "chatQuestion": null
+    },
+    {
+      "message": "severe pain",
+      "chatQuestion": null
     }
   ],
   "stories": [

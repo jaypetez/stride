@@ -1,6 +1,7 @@
 package org.stride.core.shared.today
 
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.stopSigns
 import org.stride.core.science.plan.PainReport
 
 /*
@@ -10,7 +11,7 @@ import org.stride.core.science.plan.PainReport
  * clearance ends.
  */
 
-/** A warning sign as the question names it. Naming only: too many names are safe, since one "no" answers them all. */
+/** A warning sign as the question names it. Too many names are safe, since one "no" answers them all; see [signQuestion] for too few. */
 enum class WarningSign(internal val words: String, stems: String) {
     CHEST("chest pain or tightness", "(?<![a-z])chest(?![a-z])"),
     BREATH("trouble breathing", "breath"),
@@ -23,7 +24,7 @@ enum class WarningSign(internal val words: String, stems: String) {
     private val stems = Regex(stems, RegexOption.IGNORE_CASE)
 
     companion object {
-        /** The signs [text] names; empty when none of the names fits, and the question then speaks of "a warning sign". */
+        /** The signs [text] names; empty when none of the names fits. */
         fun namedIn(text: String): List<WarningSign> = entries.filter { it.stems.containsMatchIn(text) }
     }
 }
@@ -42,27 +43,34 @@ data class SignQuestionWords(val question: String, val no: String) {
     val unanswered: String get() = "Training is stopped. Without an answer it stays stopped."
 }
 
-/** The question about the signs in [text], one for all. "Lately" too: someone who fainted on Tuesday does not faint now. */
-fun signQuestion(text: String, source: SignSource): SignQuestionWords {
+/** "Severe pain" in a note, however it is spaced: a stop of its own, which the question is not about. */
+private val SEVERE_PAIN = Regex("severe[^a-z0-9]+pain", RegexOption.IGNORE_CASE)
+
+/** The words in [text] that stop training and that no [WarningSign] names, so that a "no" says nothing about them. */
+private fun unnamedIn(text: String): List<String> = stopSigns(text).filter { WarningSign.namedIn(it).isEmpty() }
+
+/**
+ * The question about the signs in [text], one for all. The last weeks too: someone who fainted on Tuesday does not faint now.
+ *
+ * Null when a "no" would end more than was asked: every match that stops training must have its name in the question. "Severe
+ * pain" has none. In a [SignSource.NOTE] it stops by itself after the "no" ([withoutSign]), so the other signs are asked about;
+ * a [SignSource.MESSAGE] has only the one stop. Without a question that stop stays, for a clinician's clearance to end.
+ */
+fun signQuestion(text: String, source: SignSource): SignQuestionWords? {
     val signs = WarningSign.namedIn(text).map { it.words }
-    val named = when (signs.size) {
-        0 -> "a warning sign"
-        1 -> signs.single()
-        else -> signs.dropLast(1).joinToString(", ") + " and " + signs.last()
-    }
+    val unnamed = unnamedIn(text).filterNot { source == SignSource.NOTE && SEVERE_PAIN.containsMatchIn(it) }
+    if (signs.isEmpty() || unnamed.isNotEmpty()) return null
+    val named = if (signs.size == 1) signs.single() else signs.dropLast(1).joinToString(", ") + " and " + signs.last()
     val asked = if (signs.size > 1) {
-        "Do you have any of these now, or have you had any of them lately?"
+        "Do you have any of these now, or have you had any of them in the last few weeks?"
     } else {
-        "Do you have it now, or have you had it lately?"
+        "Do you have it now, or have you had it in the last few weeks?"
     }
     return SignQuestionWords(
         question = "${source.opening} $named. $asked",
         no = if (signs.size > 1) "No, I have not had any of them" else "No, I have not had it"
     )
 }
-
-/** "Severe pain" in a note, however it is spaced: a stop of its own, which the question is not about. */
-private val SEVERE_PAIN = Regex("severe[^a-z0-9]+pain", RegexOption.IGNORE_CASE)
 
 /** This once the runner said "no" to the question: without the note, but "severe pain" in it still stops training. */
 fun PainReport.withoutSign(): PainReport =

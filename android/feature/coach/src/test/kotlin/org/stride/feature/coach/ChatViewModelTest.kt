@@ -250,6 +250,22 @@ class ChatViewModelTest {
         }
     }
 
+    /** The question names no severe pain, so a "no" to it must not end that: nothing is asked and the stop stays. */
+    @Test
+    fun severePainInAMessageIsNotAskedAbout() = runTest(main.testDispatcher) {
+        for (typed in listOf("Severe pain in my foot, no chest pain", "severe pain", "severe pain, and dizzy on the hills")) {
+            val env = ChatEnv(FakeChatLlm(says("Steady."))).turnedOn()
+            val vm = env.vm()
+            ask(vm, typed)
+            assertTrue(vm.uiState.value.halted, typed)
+            assertNull(vm.uiState.value.signQuestion, typed)
+            vm.onEvent(ChatEvent.SignAnswered(had = false))
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.halted, typed)
+            assertFalse(vm.uiState.value.canTakeBack, typed)
+        }
+    }
+
     /** The check-in could not take it: it stands past midnight and a restart, until the check-in has it and it ends there. */
     @Test
     fun aStopTheCheckInMissedIsGivenToItAgain() = runTest(main.testDispatcher) {

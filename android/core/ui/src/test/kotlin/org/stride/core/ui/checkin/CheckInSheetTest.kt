@@ -10,16 +10,20 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -147,7 +151,7 @@ class CheckInSheetTest {
     @Test
     fun aSignInTheNoteIsAskedAboutAlone() {
         val answers = mutableListOf<Boolean>()
-        val question = signQuestion("I fainted on Tuesday", SignSource.NOTE)
+        val question = assertNotNull(signQuestion("I fainted on Tuesday", SignSource.NOTE))
         val body = BodyCheckIn(pain = PainState(asking = question), onSign = { answers += it })
         compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
         val asked = compose.onNodeWithText(question.question).assertIsDisplayed().fetchSemanticsNode()
@@ -158,9 +162,46 @@ class CheckInSheetTest {
         for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", TestTags.CHECK_IN_SUBMIT, TestTags.CHECK_IN_STOP)) {
             assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
         }
+        compose.mainClock.advanceTimeBy(SIGN_NO_WAIT_MS + FRAME_MS)
         compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_NO).performClick()
         compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_YES).performClick()
         assertEquals(listOf(false, true), answers)
+    }
+
+    /** The second tap of a quick double tap on "Check in" is no answer; the button is there and enabled all the while. */
+    @Test
+    fun aQuickSecondTapDoesNotSayNo() {
+        compose.mainClock.autoAdvance = false
+        val answers = mutableListOf<Boolean>()
+        val question = assertNotNull(signQuestion("I fainted on Tuesday", SignSource.NOTE))
+        compose.setContent { StrideTheme { Surface { SignQuestionCard(question, { answers += it }) } } }
+        compose.mainClock.advanceTimeBy(FRAME_MS)
+        val no = compose.onNodeWithTag(TestTags.CHECK_IN_SIGN_NO)
+        no.assertIsEnabled().performClick()
+        compose.mainClock.advanceTimeBy(SIGN_NO_WAIT_MS - 5 * FRAME_MS)
+        no.assertIsEnabled().performClick()
+        assertEquals(emptyList(), answers)
+        compose.mainClock.advanceTimeBy(10 * FRAME_MS)
+        no.performClick()
+        compose.mainClock.advanceTimeBy(FRAME_MS)
+        assertEquals(listOf(false), answers)
+    }
+
+    /** A rotation keeps the typed note, through its [PainNote] alone: the system's saved state has none of it. */
+    @Test
+    fun theNoteIsKeptInMemoryOnly() {
+        val note = PainNote()
+        val restoration = StateRestorationTester(compose)
+        var body by mutableStateOf(BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD, note = note))
+        restoration.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag("checkin.pain.note").performTextInput("sore knee")
+        assertEquals("sore knee", note.text)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("sore knee").assertExists()
+        // After a process death the holder is new.
+        body = BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("sore knee").assertDoesNotExist()
     }
 
     @Test
@@ -216,3 +257,5 @@ class CheckInSheetTest {
         compose.onAllNodesWithTag(TestTags.CHECK_IN_SUBMIT).assertCountEquals(1)
     }
 }
+
+private const val FRAME_MS = 16L

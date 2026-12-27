@@ -233,7 +233,9 @@ class TodayViewModelTest {
 
             vm.checkInPain(report, PainDuration.TODAY)
             awaitUntil { it.pain.asking != null }
+            vm.painNote.text = "sore knee, no chest pain"
             vm.setCheckInOpen(false)
+            assertEquals("", vm.painNote.text, "a closed sheet keeps no words")
             vm.answerSign(had = false)
             assertTrue(fx.settled().hold.stopped, "closed without an answer")
             cancelAndIgnoreRemainingEvents()

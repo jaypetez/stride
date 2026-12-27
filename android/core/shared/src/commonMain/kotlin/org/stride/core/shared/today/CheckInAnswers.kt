@@ -242,7 +242,8 @@ data class CheckInAnswers(
     internal fun sore(report: PainReport, today: String): CheckInAnswers {
         val flagged = if (report.redFlag() == PainRedFlag.CARDIAC) {
             val stop = illness.answered(IllnessKind.CARDIAC, today)
-            copy(illness = stop ?: illness, given = null, asked = stop?.let { AskedSign.of(illness, it) })
+            val asks = signQuestion(report.note.orEmpty(), SignSource.NOTE) != null
+            copy(illness = stop ?: illness, given = null, asked = stop?.takeIf { asks }?.let { AskedSign.of(illness, it) })
         } else {
             copy(asked = null)
         }

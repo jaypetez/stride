@@ -632,12 +632,13 @@ class ChatViewModel @Inject constructor(
         finish(ChatTurn(day = today(), question = question, answer = answer, kind = ReplyKind.SAFETY), space)
     }
 
-    /** Training stops first; the question about it comes with the answer. */
+    /** Training stops first; the question about it comes with the answer, when core:shared has one: else the stop just stays. */
     private suspend fun stopAndAsk(typed: String, space: ChatSpace): List<String> {
         val stop = checkIn.stopForWords()
         if (sameSide(space) && shown == space) {
-            openQuestion = stop.question
-            state.update { it.copy(signQuestion = stop.question?.let { signQuestion(typed, SignSource.MESSAGE) }) }
+            val words = stop.question?.let { signQuestion(typed, SignSource.MESSAGE) }
+            openQuestion = stop.question.takeIf { words != null }
+            state.update { it.copy(signQuestion = words) }
         }
         return stop.reasons
     }

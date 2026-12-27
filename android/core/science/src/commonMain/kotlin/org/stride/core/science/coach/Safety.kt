@@ -167,12 +167,21 @@ private val COLLAPSED = Regex(
     RegexOption.IGNORE_CASE
 )
 
+/** Every pattern that is a STOP on its own. Public for the test that each of them is named or stays a stop ([stopSigns]). */
+val STOP_PATTERNS: List<Regex> = STOP_KEYWORDS + STOP_VARIANTS + COLLAPSED
+
 /** What JavaScript's `\s` matches, plus the zero-width space, on every platform. */
 private val WHITESPACE = Regex("[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200B\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
 private val APOSTROPHES = Regex("[\\u2018\\u2019\\u02BC\\u00B4`]")
 
 /** One space for any run of whitespace, and straight apostrophes. Mirrors safety.ts#normalizeNote. */
 private fun normalizeNote(text: String): String = text.replace(WHITESPACE, " ").replace(APOSTROPHES, "'")
+
+/** The words in [text] for which [detectRedFlags] stops training, one for each match. Only Kotlin needs them (#1285). */
+fun stopSigns(text: String): List<String> {
+    val note = normalizeNote(text)
+    return STOP_PATTERNS.flatMap { re -> re.findAll(note).map { it.value } }
+}
 
 private val WARN_KEYWORDS = listOf(
     keyword("injur(y|ed)"),
@@ -244,7 +253,7 @@ data class RedFlagInput(
 fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
     val flags = mutableListOf<RedFlag>()
     val text = normalizeNote(input.text ?: "")
-    if ((STOP_KEYWORDS + STOP_VARIANTS + COLLAPSED).any { it.containsMatchIn(text) }) {
+    if (STOP_PATTERNS.any { it.containsMatchIn(text) }) {
         flags += RedFlag(
             RedFlagSeverity.STOP,
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. " +

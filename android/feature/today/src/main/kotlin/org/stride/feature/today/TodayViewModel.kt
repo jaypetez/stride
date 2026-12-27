@@ -36,6 +36,7 @@ import org.stride.core.shared.today.signQuestion
 import org.stride.core.shared.today.withoutSign
 import org.stride.core.ui.checkin.CheckInState
 import org.stride.core.ui.checkin.PainDuration
+import org.stride.core.ui.checkin.PainNote
 import org.stride.core.ui.checkin.PainState
 
 /** Today (RVP-021): the shared engine's one answer for the day, the sync, the check-in and the self-report. */
@@ -93,6 +94,9 @@ class TodayViewModel @Inject constructor(
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
 
+    /** The note being typed in the pain check-in, as long as its sheet is open. */
+    val painNote = PainNote()
+
     /** The error state's "Try again": subscribe to the data again. */
     fun retry() = retryable.retry()
 
@@ -101,6 +105,7 @@ class TodayViewModel @Inject constructor(
         painDraft = null
         openQuestion = null
         pain.value = PainState()
+        painNote.text = ""
         painFirst.value = false
         checkIn.value = CheckInState(open = open)
     }
@@ -149,7 +154,7 @@ class TodayViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the check-in was not changed", e)
+                StrideLog.w(TAG, "the check-in was not changed: ${e::class.simpleName}")
                 holdNotChanged.send(Unit)
             }
         }
@@ -166,11 +171,13 @@ class TodayViewModel @Inject constructor(
                 val draft = today.checkInPain(dated) { openQuestion = it }
                 painDraft = draft
                 painReport = dated
-                PainState(advice = draft.checkIn, asking = openQuestion?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) })
+                val words = openQuestion?.let { signQuestion(dated.note.orEmpty(), SignSource.NOTE) }
+                if (words == null) openQuestion = null
+                PainState(advice = draft.checkIn, asking = words)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the pain check-in failed", e)
+                StrideLog.w(TAG, "the pain check-in failed: ${e::class.simpleName}")
                 PainState(failed = true)
             }
         }
@@ -232,7 +239,7 @@ class TodayViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                StrideLog.w(TAG, "the plan was not eased", e)
+                StrideLog.w(TAG, "the plan was not eased: ${e::class.simpleName}")
                 PainState(failed = true)
             }
         }
