@@ -126,6 +126,20 @@ struct FloodlitTokenTests {
         }
     }
 
+    @Test("The figures of a StatRow read on every hero, whatever their tone", arguments: HeroTone.allCases)
+    func statsOnHeroes(hero: HeroTone) throws {
+        let quiet = StatRow.quietInk(isOnHero: true)
+        for corner in [hero.start, hero.end] {
+            for tone in [nil] + StrideTone.allCases.map(Optional.some) {
+                try Self.check(StatRow.ink(tone: tone, isOnHero: true), on: corner, atLeast: 7, high: 7)
+            }
+            try Self.check(quiet, on: corner, atLeast: 4.5, high: 7)
+        }
+        #expect(StatRow.ink(tone: nil, isOnHero: false) == FloodlitColors.text)
+        #expect(StatRow.ink(tone: .critical, isOnHero: false) == StrideTone.critical.textColor)
+        #expect(StatRow.quietInk(isOnHero: false) == FloodlitColors.textMuted)
+    }
+
     @Test("Only the hero that says go is lime, and lime is never what you press on a page")
     func limeMeansGo() {
         let lime = FloodlitColors.achievement.light

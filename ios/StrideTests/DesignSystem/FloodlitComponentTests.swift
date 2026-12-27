@@ -126,6 +126,40 @@ struct FloodlitComponentTests {
         }
     }
 
+    @Test("Tiles side by side are equally high, and a tile on its own is as high as its texts")
+    func tilesShareTheirRowsHeight() {
+        let tiles: [(String, AnyView)] = [
+            ("stat", AnyView(FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km"))),
+            ("action", AnyView(ActionTile("Ask coach", icon: .brand(.lightning)) {})),
+        ]
+        for (name, tile) in tiles {
+            let alone = Self.size(of: tile, width: 160).height
+            #expect(alone < 200, "\(name) alone: \(alone)")
+            let controller = UIHostingController(rootView: tile.environment(\.fillsRowHeight, true).ignoresSafeArea())
+            let inRow = controller.sizeThatFits(in: CGSize(width: 160, height: 400)).height
+            #expect(abs(inRow - 400) < 0.5, "\(name) in a row: \(inRow)")
+        }
+        let pair = SideBySide {
+            FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km")
+            FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km", caption: "Best")
+        }
+        let tallest = Self.size(of: FloodlitStatTile(label: "Pace", value: "5:19", caption: "Best"), width: 160).height
+        #expect(abs(Self.size(of: pair, width: 332).height - tallest) < 0.5)
+    }
+
+    @Test("A pace in a sentence never breaks after its slash")
+    func pacesStayWhole() {
+        #expect(UnitText.unbroken("16 km at 4:58 /km") == "16 km at 4:58\u{00A0}/\u{FEFF}km")
+        #expect(UnitText.unbroken("7:59/mi, then rest") == "7:59/\u{FEFF}mi, then rest")
+        #expect(UnitText.unbroken("Run and/or walk") == "Run and/or walk")
+        // There is room for the line up to the slash, but not for "km": the whole pace goes to the second line.
+        let font = StrideFont.body(TypeScale.small)
+        let slash = Self.size(of: Text(verbatim: "An easy run at 4:58 /").font(font), width: 300)
+        let wrapped = Self.size(of: UnitText("An easy run at 4:58 /km").font(font), width: slash.width + 2)
+        #expect(wrapped.width < slash.width - 10, "\(wrapped) of \(slash)")
+        #expect(wrapped.height > slash.height * 1.5, "\(wrapped) of \(slash)")
+    }
+
     @Test("The samples show every hero tone and button the design has")
     func samplesAreComplete() {
         #expect(HeroTone.allCases.count == 4)

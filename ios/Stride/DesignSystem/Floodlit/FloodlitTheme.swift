@@ -88,6 +88,10 @@ extension EnvironmentValues {
     /// Whether a view sits in a `FloodlitCard` instead of on the page. The card sets it; `FloodlitStatTile` reads it.
     @Entry var isInsideCard = false
 
+    /// Whether tiles grow to the height of the tallest one beside them. `SideBySide` sets it for a row; anywhere else a
+    /// tile is as high as its own texts.
+    @Entry var fillsRowHeight = false
+
     /// Stands in for the system's Reduce Motion setting in tests and previews; nil follows the setting.
     var reduceMotionOverride: Bool? {
         get { self[ReduceMotionOverrideKey.self] }
@@ -163,6 +167,43 @@ extension View {
     func ownHeight() -> some View {
         fixedSize(horizontal: false, vertical: true)
     }
+
+    /// As high as the tallest tile beside it in a `SideBySide`. Goes between a tile's `ownHeight()` and its background.
+    func rowHeight() -> some View {
+        modifier(RowHeight())
+    }
+}
+
+private struct RowHeight: ViewModifier {
+    @Environment(\.fillsRowHeight) private var fillsRowHeight
+
+    func body(content: Content) -> some View {
+        content.frame(maxHeight: fillsRowHeight ? .infinity : nil, alignment: .topLeading)
+    }
+}
+
+/// Text of a sentence that may hold a pace: "4:58 /km" stays on one line. A line may otherwise end after the slash.
+/// VoiceOver reads `text` as it came from the engine.
+struct UnitText: View {
+    private let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(Self.unbroken(text))
+            .accessibilityLabel(text)
+    }
+
+    /// `text` with a no-break space before "/km" and "/mi", and a zero-width one after the slash (U+FEFF: unlike
+    /// U+2060, the brand's body font has it).
+    static func unbroken(_ text: String) -> String {
+        ["/km", "/mi"].reduce(text) { line, unit in
+            line.replacingOccurrences(of: " \(unit)", with: "\u{00A0}\(unit)")
+                .replacingOccurrences(of: unit, with: "/\u{FEFF}\(unit.dropFirst())")
+        }
+    }
 }
 
 /// An icon of a component: one of the brand's own, or a system symbol for what the brand has none for.
@@ -208,7 +249,7 @@ enum FloodlitText {
 }
 
 /// Children next to each other; under each other at the accessibility text sizes, so that nothing is squeezed. For
-/// equal columns give each child `.frame(maxWidth: .infinity, alignment: .leading)`.
+/// equal columns give each child `.frame(maxWidth: .infinity, alignment: .leading)`. Tiles in one row are equally high.
 struct SideBySide<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -233,5 +274,7 @@ struct SideBySide<Content: View>: View {
 
     var body: some View {
         layout { content }
+            .environment(\.fillsRowHeight, !dynamicTypeSize.isAccessibilitySize)
+            .ownHeight()
     }
 }

@@ -163,7 +163,7 @@ private struct RowText: View {
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 .foregroundStyle(color.color)
             if let subtitle {
-                Text(subtitle)
+                UnitText(subtitle)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             }
@@ -224,7 +224,7 @@ struct NoticeCard<Actions: View>: View {
                 Text(title)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                     .accessibilityAddTraits(.isHeader)
-                Text(text)
+                UnitText(text)
                     .font(StrideFont.body(TypeScale.small))
                 if Actions.self != EmptyView.self {
                     // The words of a text button line up with the text above it.

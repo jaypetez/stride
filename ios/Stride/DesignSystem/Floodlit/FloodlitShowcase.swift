@@ -72,7 +72,13 @@ private struct HeroSamples: View {
             StrideHero(
                 tone: .stop, tag: "Stop", title: "Do not run today", supporting: "Chest pain needs a doctor first",
                 actions: { HeroButton("What to do now") {} })
-            StrideHero(tone: .calm, tag: "Rest", title: "Nothing planned today")
+            StrideHero(tone: .calm, tag: "Rest", title: "Nothing planned today") {
+                StatRow([
+                    StatItem(label: "This week", value: "31", unit: "km", spoken: "31 kilometres"),
+                    StatItem(label: "Pace", value: "5:36", unit: "/km", spoken: "5 minutes 36 per kilometre"),
+                    StatItem(label: "Form", value: "+6", caption: "Fresh", tone: .accent),
+                ])
+            }
         default:
             HeroNumber(value: "26", unit: "km")
             HeroNumber(value: "3:28:41", size: .display, spoken: "3 hours 28 minutes 41 seconds")
@@ -90,7 +96,9 @@ private struct CardSamples: View {
                 .font(StrideFont.body(TypeScale.medium))
             SideBySide {
                 FloodlitStatTile(label: "Distance", value: "10.2", unit: "km")
-                FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km")
+                FloodlitStatTile(
+                    label: "Pace", value: "5:19", unit: "/km", spoken: "5 minutes 19 per kilometre",
+                    caption: "Best at 4:58 /km")
             }
         } trailing: {
             StatusPill(text: "Done", tone: .positive)
@@ -105,7 +113,7 @@ private struct CardSamples: View {
         }
         StatRow([
             StatItem(label: "Distance", value: "20.5", unit: "km"),
-            StatItem(label: "Pace", value: "5:36", unit: "/km"),
+            StatItem(label: "Pace", value: "5:36", unit: "/km", spoken: "5 minutes 36 per kilometre"),
             StatItem(label: "Form", value: "+6", caption: "Fresh", tone: .accent),
         ])
     }
