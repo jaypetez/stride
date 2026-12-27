@@ -79,13 +79,13 @@ internal fun PlanSafetyContent(lines: List<SafetyLine>, modifier: Modifier = Mod
 
 @Composable
 private fun SafetyLine.why(): String {
-    val reasons = reasons.map { stringResource(it.textRes()) }
+    val reasons = reasons.map { stringResource(it.textRes(wholeWeek = date == null)) }
     return (if (moved) reasons + stringResource(R.string.plan_safety_moved) else reasons).joinToString(" ")
 }
 
 @StringRes
-private fun SafetyReason.textRes(): Int = when (this) {
-    SafetyReason.BUILD_UP -> R.string.plan_safety_build_up
+private fun SafetyReason.textRes(wholeWeek: Boolean): Int = when (this) {
+    SafetyReason.BUILD_UP -> if (wholeWeek) R.string.plan_safety_build_up else R.string.plan_safety_build_up_run
     SafetyReason.LONG_JUMP -> R.string.plan_safety_long_jump
     SafetyReason.WEEK_SHARE -> R.string.plan_safety_week_share
     SafetyReason.TIME_ON_FEET -> R.string.plan_safety_time_on_feet

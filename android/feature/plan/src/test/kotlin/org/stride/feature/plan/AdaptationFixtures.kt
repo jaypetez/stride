@@ -34,6 +34,8 @@ import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
+import org.stride.core.shared.plan.SafetyLine
+import org.stride.core.shared.plan.SafetyReason
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.checkInHold
@@ -166,7 +168,7 @@ internal object AdaptSamples {
     )
 }
 
-/** A new plan the engine had to change (#1088): two weeks that grew too fast and a long run that was too big a jump. */
+/** A new plan the engine had to change (#1088): the long runs of two weeks that grew too fast, and one that was too big a jump. */
 internal object SafetySamples {
     private val today = LocalDate.parse("2026-12-10")
 
@@ -183,6 +185,19 @@ internal object SafetySamples {
         createdAt = "2026-12-10T12:00:00Z",
         runs = (1L..26L).map { PlanHistoryRun(today.minusDays(it).toString(), 12_000.0, "run") }
     ) as PlanBuildOutcome.Built
+
+    /** A week where every run was cut, and a run that two rules changed. */
+    val wholeWeek = listOf(
+        SafetyLine(1, null, "42.0 km", "35.7 km", listOf(SafetyReason.BUILD_UP), moved = false),
+        SafetyLine(
+            2,
+            "2026-12-27",
+            "Long run, 18.4 km",
+            "Long run, 13.1 km",
+            listOf(SafetyReason.BUILD_UP, SafetyReason.WEEK_SHARE),
+            moved = true
+        )
+    )
 
     fun state(units: UnitSystem = UnitSystem.METRIC): PlanUiState = planState(
         SavedPlan.Ready(StoredPlan(built.plan, built.context, safety = built.safety)),

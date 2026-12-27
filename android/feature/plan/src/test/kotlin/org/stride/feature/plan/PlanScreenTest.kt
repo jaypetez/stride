@@ -10,6 +10,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
@@ -273,18 +276,41 @@ class PlanScreenTest {
         assertEquals(listOf(true), opened)
     }
 
-    /** Each change is one stop for TalkBack: which run or week, before, now and why. */
+    /** The list opens over the season, and closing it says so. */
+    @Test
+    fun theSafetyListOpensAndCloses() {
+        val opened = mutableListOf<Boolean>()
+        season(SafetySamples.state(), onSafety = { opened += it }, safetyOpen = true)
+        compose.onNodeWithTag("plan.safety").assertIsDisplayed()
+        compose.onNodeWithTag("plan.safety.2026-12-20").assertExists()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        assertEquals(listOf(false), opened)
+    }
+
+    /** Each change is one stop for TalkBack: which run, before, now and why. */
     @Test
     fun theSafetyListSaysWhichRunsAndWhy() {
         val state = SafetySamples.state()
         compose.setContent { StrideTheme { PlanSafetyContent(state.safety) } }
-        val week = state.safety.first()
-        compose.onNodeWithTag("plan.safety.week1").assertTextContains("All of week 1", substring = true)
-            .assertTextContains(checkNotNull(week.before), substring = true)
-            .assertTextContains(checkNotNull(week.after), substring = true)
-            .assertTextContains(context.getString(R.string.plan_safety_build_up), substring = true)
+        val run = state.safety.first()
+        compose.onNodeWithTag("plan.safety.2026-12-20").assertTextContains("week 1", substring = true)
+            .assertTextContains(checkNotNull(run.before), substring = true)
+            .assertTextContains(checkNotNull(run.after), substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_build_up_run), substring = true)
         compose.onNodeWithTag("plan.safety.2027-01-03").performScrollTo()
             .assertTextContains(context.getString(R.string.plan_safety_long_jump), substring = true)
+        compose.onAllNodesWithText("All of", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aWholeWeekAndARunWithTwoReasonsSaySo() {
+        compose.setContent { StrideTheme { PlanSafetyContent(SafetySamples.wholeWeek) } }
+        compose.onNodeWithTag("plan.safety.week1").assertTextContains("All of week 1", substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_build_up), substring = true)
+        compose.onNodeWithTag("plan.safety.2026-12-27").performScrollTo()
+            .assertTextContains(context.getString(R.string.plan_safety_build_up_run), substring = true)
+            .assertTextContains(context.getString(R.string.plan_safety_week_share), substring = true)
     }
 
     @Test

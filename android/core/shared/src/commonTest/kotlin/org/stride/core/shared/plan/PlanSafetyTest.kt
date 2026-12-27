@@ -86,17 +86,34 @@ class PlanSafetyTest {
         assertEquals("Long run, 5.8 mi" to "Long run, 5.3 mi", miles.before to miles.after)
     }
 
+    /** Weeks 1 and 2 were too much, but only their long run was cut: the five easy runs stay, so it is not "all of" the week. */
     @Test
-    fun wholeWeeksAndSingleRunsAreListedInOrder() {
+    fun aWeekWhereOnlyTheLongRunWasCutNamesThatRun() {
         val lines = PlanSafety.lines(soon.safety, soon.plan, imperial = false)
-        assertEquals(listOf(1 to null, 2 to null, 3 to "2027-01-03"), lines.map { it.weekNumber to it.date })
+        assertEquals(listOf(1 to "2026-12-20", 2 to "2026-12-27", 3 to "2027-01-03"), lines.map { it.weekNumber to it.date })
         assertEquals(
             listOf(SafetyReason.BUILD_UP, SafetyReason.BUILD_UP, SafetyReason.LONG_JUMP),
             lines.map { it.reasons.single() }
         )
-        val week = lines.first()
-        assertTrue(week.before!!.endsWith(" km") && week.before != week.after, "$week")
-        assertTrue(lines.last().after!!.startsWith("Long run, "), "${lines.last()}")
+        assertEquals("Long run, 13.2 km" to "Long run, 3.6 km", lines.first().before to lines.first().after)
+        assertTrue(lines.none { it.moved }, "$lines")
+    }
+
+    /** A change to another run of the week does not touch what the list says of the long run. */
+    @Test
+    fun anotherRunOfTheWeekChangedSinceKeepsTheEntry() {
+        fun edited(day: Int) = soon.plan.copy(
+            weeks = soon.plan.weeks.map { w ->
+                if (w.weekNumber != 1) return@map w
+                w.copy(
+                    days = w.days.map { d ->
+                        if (d.day == day) d.copy(sessions = d.sessions.map { it.copy(targetDistanceM = 2_000.0) }) else d
+                    }
+                )
+            }
+        )
+        assertEquals(3, PlanSafety.lines(soon.safety, edited(day = 2), imperial = false).size)
+        assertEquals(listOf(2, 3), PlanSafety.lines(soon.safety, edited(day = 7), imperial = false).map { it.weekNumber })
     }
 
     /** What the runner, a check-in or a rebuild changed since is not what the list says any more. */
@@ -117,7 +134,7 @@ class PlanSafetyTest {
         assertEquals(1, PlanSafety.lines(marathon.safety, marathon.plan, imperial = false).size)
     }
 
-    private fun plan(vararg types: WorkoutType) = TrainingPlan(
+    private fun week(vararg runs: Pair<WorkoutType, Double>) = TrainingPlan(
         id = "p",
         createdAt = "2026-12-10T12:00:00Z",
         goal = RaceGoal(distance = RaceDistance.TEN_K),
@@ -127,27 +144,98 @@ class PlanSafetyTest {
                 weekNumber = 1,
                 phase = PlanPhase.BASE,
                 focus = "",
-                days = types.mapIndexed { i, t ->
-                    val minutes = if (t == WorkoutType.REST) 0.0 else 40.0 + i
-                    PlanDay(day = i + 1, sessions = listOf(makeSession(t, minutes, 3.5)))
-                }
+                days = runs.mapIndexed { i, (type, minutes) -> PlanDay(day = i + 1, sessions = listOf(makeSession(type, minutes, 3.5))) }
             )
         )
     )
 
-    private fun repaired(plan: TrainingPlan): List<SafetyLine> {
-        val r = repairPlan(plan)
+    private fun plan(vararg types: WorkoutType) =
+        week(*types.mapIndexed { i, t -> t to if (t == WorkoutType.REST) 0.0 else 40.0 + i }.toTypedArray())
+
+    private fun repaired(plan: TrainingPlan, ctx: PlanGuardrailContext = PlanGuardrailContext()): List<SafetyLine> {
+        val r = repairPlan(plan, ctx)
         return PlanSafety.lines(PlanSafety.changes(plan, r.plan, r.fixed), r.plan, imperial = false)
+    }
+
+    private val rest = WorkoutType.REST to 0.0
+    private val untrained = PlanGuardrailContext(seedCtl = 0.0, seedAtl = 0.0)
+
+    @Test
+    fun aWeekWhereEveryRunWasCutIsOneEntry() {
+        val hard = WorkoutType.THRESHOLD to 90.0
+        val line = repaired(week(hard, rest, hard, rest, WorkoutType.LONG to 100.0, rest, rest), untrained).single()
+        assertEquals(1 to null, line.weekNumber to line.date)
+        assertEquals(listOf(SafetyReason.BUILD_UP), line.reasons)
+        assertTrue(line.before!!.endsWith(" km") && line.before != line.after, "$line")
+    }
+
+    /** Most runs were cut, but not the easy one: "all of" the week would not be true, so each cut run is named. */
+    @Test
+    fun aWeekWhereMostRunsWereCutNamesEachOfThem() {
+        val hard = WorkoutType.THRESHOLD to 90.0
+        val easy = WorkoutType.EASY to 40.0
+        val lines = repaired(week(hard, rest, hard, rest, WorkoutType.LONG to 100.0, easy, rest), untrained)
+        assertEquals(listOf("2026-12-14", "2026-12-16", "2026-12-18"), lines.map { it.date })
+        assertTrue(lines.all { it.reasons == listOf(SafetyReason.BUILD_UP) && !it.moved }, "$lines")
+    }
+
+    /** A race is never cut, so its week is never told as a whole. */
+    @Test
+    fun aWeekWithARaceIsNeverAllOfTheWeek() {
+        val hard = WorkoutType.THRESHOLD to 90.0
+        val lines = repaired(week(hard, rest, hard, rest, rest, rest, WorkoutType.RACE to 100.0), untrained)
+        assertEquals(listOf("2026-12-14", "2026-12-16"), lines.map { it.date })
+    }
+
+    /** The long run was too big a part of its week, and the week still too much: one entry with both reasons. */
+    @Test
+    fun aRunCutByTwoRulesIsOneEntryWithBothReasons() {
+        val easy = WorkoutType.EASY to 90.0
+        val hard = WorkoutType.THRESHOLD to 120.0
+        val lines = repaired(week(easy, rest, hard, rest, rest, rest, WorkoutType.LONG to 300.0), untrained)
+        assertEquals(
+            listOf(
+                "2026-12-16" to listOf(SafetyReason.BUILD_UP),
+                "2026-12-20" to listOf(SafetyReason.BUILD_UP, SafetyReason.WEEK_SHARE)
+            ),
+            lines.map { it.date to it.reasons }
+        )
+    }
+
+    /** Every run was cut, one of them by a second rule too: that run needs its own entry, so the week is not told as well. */
+    @Test
+    fun aRunWithItsOwnEntryNeverCountsInAWholeWeekToo() {
+        val hard = WorkoutType.THRESHOLD to 120.0
+        val lines = repaired(week(hard, rest, rest, rest, rest, rest, WorkoutType.LONG to 300.0), untrained)
+        assertEquals(listOf("2026-12-14", "2026-12-20"), lines.map { it.date })
+        assertEquals(listOf(SafetyReason.BUILD_UP, SafetyReason.WEEK_SHARE), lines.last().reasons)
+    }
+
+    /** Should the engine cut every run of a week a little (#1223), the list says so without a change here. */
+    @Test
+    fun aWeekCutEvenlyIsOneEntry() {
+        val before = plan(WorkoutType.EASY, WorkoutType.EASY, WorkoutType.REST, WorkoutType.LONG)
+        val after = before.copy(
+            weeks = before.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        d.copy(sessions = d.sessions.map { it.copy(targetDistanceM = it.targetDistanceM?.times(0.9)) })
+                    }
+                )
+            }
+        )
+        val fix = GuardrailViolation("ramp", "Repaired: scaled week 1 down to keep the ramp within cap.", "error", 1)
+        assertNull(PlanSafety.changes(before, after, listOf(fix)).single().date)
     }
 
     @Test
     fun aHardDayAfterAnotherAndAMissingRestDay() {
         val e = WorkoutType.EASY
         val t = WorkoutType.THRESHOLD
-        val (rest, easy) = repaired(plan(e, t, t, e, e, e, e))
-        assertEquals("2026-12-14", rest.date)
-        assertNull(rest.after, "a rest day")
-        assertEquals(listOf(SafetyReason.REST_DAY), rest.reasons)
+        val (off, easy) = repaired(plan(e, t, t, e, e, e, e))
+        assertEquals("2026-12-14", off.date)
+        assertNull(off.after, "a rest day")
+        assertEquals(listOf(SafetyReason.REST_DAY), off.reasons)
         assertEquals("2026-12-16", easy.date)
         assertTrue(easy.before!!.startsWith("Threshold run, ") && easy.after!!.startsWith("Easy run, "), "$easy")
         assertEquals(listOf(SafetyReason.SPACING), easy.reasons)

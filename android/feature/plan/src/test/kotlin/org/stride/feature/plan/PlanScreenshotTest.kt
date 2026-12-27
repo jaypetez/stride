@@ -221,6 +221,9 @@ class PlanScreenshotTest {
     fun safetyList() = safety()
 
     @Test
+    fun safetyListWholeWeek() = capture("safety_week") { Sheet { PlanSafetyContent(SafetySamples.wholeWeek) } }
+
+    @Test
     fun safetyListMiles() = safety("safety_miles", UnitSystem.IMPERIAL)
 
     @Test

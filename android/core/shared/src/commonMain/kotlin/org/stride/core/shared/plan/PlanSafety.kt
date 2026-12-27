@@ -3,11 +3,13 @@ package org.stride.core.shared.plan
 import kotlin.math.abs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.stride.core.science.coach.isHardOrLong
 import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.CapRules
 import org.stride.core.science.plan.LoadRules
@@ -17,7 +19,7 @@ import org.stride.core.science.plan.sessionDistanceM
 /** Why a guardrail changed part of a new plan; the screens have the words. */
 @Serializable
 enum class SafetyReason {
-    /** The week was too much more than the athlete is used to. */
+    /** The week, or the week of this run, was too much more than the athlete is used to. */
     @SerialName("build_up")
     BUILD_UP,
 
@@ -97,7 +99,7 @@ object PlanSafety {
     // Repairs are contract text (the guardrail goldens): "Repaired: capped the week 4 day 7 long run to 30% of the week."
     private val DAY = Regex("""\bday (\d)\b""")
 
-    /** What [repairs] made of [before], the plan as it was first built, in [after]: weeks in order, a whole week first. */
+    /** What [repairs] made of [before], the plan as it was first built, in [after]: weeks in order, days in order. */
     fun changes(before: TrainingPlan, after: TrainingPlan, repairs: List<GuardrailViolation>): List<SafetyChange> {
         val old = before.weeks.associateBy { it.weekNumber }
         return after.weeks.sortedBy { it.weekNumber }.flatMap { week ->
@@ -107,40 +109,66 @@ object PlanSafety {
         }
     }
 
+    /**
+     * The changed runs of a week. A week that was too much is told as a whole only when every run in it was cut and no other
+     * rule changed one; else each run that got shorter is told by itself, once, with all its reasons.
+     */
     private fun weekChanges(
         was: PlanWeek,
         now: PlanWeek,
         fixes: List<GuardrailViolation>,
         dateOf: (PlanDay) -> String
     ): List<SafetyChange> {
-        val beforeM = weekDistanceM(was.days)
-        val afterM = weekDistanceM(now.days)
-        val whole = SafetyChange(now.weekNumber, reasons = listOf(SafetyReason.BUILD_UP), beforeM = beforeM, afterM = afterM)
-            .takeIf { fixes.any { f -> f.rule == RAMP } && beforeM - afterM >= MIN_TOLD_M }
         val rules = fixes.filter { it.rule != RAMP }.groupBy({ dayOf(it, was, now) }, { it.rule })
         val old = was.days.associateBy { it.day }
-        val grew = now.days.any { d -> old[d.day]?.let { distanceM(d) - distanceM(it) >= MIN_TOLD_M } == true }
-        val days = now.days.sortedBy { it.day }.mapNotNull { day ->
-            val reasons = rules[day.day].orEmpty().map(::reasonOf).distinct()
-            val from = old[day.day]
-            if (reasons.isEmpty() || from == null) return@mapNotNull null
-            val shorter = distanceM(from) - distanceM(day) >= MIN_TOLD_M
-            val easier = SafetyReason.HARD_PART in reasons && from.sessions != day.sessions
+        val ramped = fixes.any { it.rule == RAMP }
+        // The ramp repair cuts the long and hard runs first, and the easy ones only when that is not enough.
+        val easyCut = ramped && now.days.any { d -> d.day !in rules && !isLongOrHard(d) && old[d.day]?.let { isShorter(it, d) } == true }
+        val grew = now.days.any { d -> old[d.day]?.let { isShorter(d, it) } == true }
+        val runs = now.days.sortedBy { it.day }.mapNotNull { day ->
+            val from = old[day.day] ?: return@mapNotNull null
+            val named = rules[day.day].orEmpty().map(::reasonOf).distinct()
+            val shorter = isShorter(from, day)
+            val rampCut = ramped && shorter && (named.isEmpty() || easyCut || isLongOrHard(day))
+            val easier = SafetyReason.HARD_PART in named && from.sessions != day.sessions
             // A limit can also have held back a run that grew: that is no change for the runner to hear of.
-            if (!shorter && !easier && titleOf(from) == titleOf(day)) return@mapNotNull null
+            val told = rampCut || (named.isNotEmpty() && (shorter || easier || titleOf(from) != titleOf(day)))
+            if (!told) return@mapNotNull null
             SafetyChange(
                 weekNumber = now.weekNumber,
                 date = dateOf(day),
-                reasons = reasons,
+                reasons = if (rampCut) listOf(SafetyReason.BUILD_UP) + named else named,
                 beforeTitle = titleOf(from),
                 afterTitle = titleOf(day),
                 beforeM = distanceM(from),
                 afterM = distanceM(day),
-                moved = grew && shorter
+                moved = grew && shorter && named.isNotEmpty()
             )
         }
-        return listOfNotNull(whole) + days
+        val onlyRamp = ramped && runs.all { it.reasons == listOf(SafetyReason.BUILD_UP) }
+        return if (onlyRamp && everyRunCut(was, now)) listOfNotNull(wholeWeek(was, now)) else runs
     }
+
+    private fun wholeWeek(was: PlanWeek, now: PlanWeek): SafetyChange? {
+        val beforeM = weekDistanceM(was.days)
+        val afterM = weekDistanceM(now.days)
+        return SafetyChange(now.weekNumber, reasons = listOf(SafetyReason.BUILD_UP), beforeM = beforeM, afterM = afterM)
+            .takeIf { beforeM - afterM >= MIN_TOLD_M }
+    }
+
+    /** Whether every session of the week got shorter, also by too little to be told by itself: "all of week 3" must be true. */
+    private fun everyRunCut(was: PlanWeek, now: PlanWeek): Boolean {
+        val left = now.days.associate { it.day to runsOf(it) }
+        return was.days.all { day ->
+            val before = runsOf(day)
+            val after = left[day.day].orEmpty()
+            before.size == after.size && before.zip(after).all { (b, a) -> sessionDistanceM(b) - sessionDistanceM(a) >= SAME_M }
+        }
+    }
+
+    private fun isShorter(from: PlanDay, to: PlanDay): Boolean = distanceM(from) - distanceM(to) >= MIN_TOLD_M
+
+    private fun isLongOrHard(day: PlanDay): Boolean = day.sessions.any { isHardOrLong(it.type) }
 
     /** The day a repair names; the long-run cap names none and shortened the week's longest run. */
     private fun dayOf(fix: GuardrailViolation, was: PlanWeek, now: PlanWeek): Int? {
@@ -167,11 +195,12 @@ object PlanSafety {
         else -> if (rule.startsWith("daniels.")) SafetyReason.HARD_PART else SafetyReason.LIMIT
     }
 
-    private fun distanceM(day: PlanDay): Double =
-        day.sessions.filter { it.type != WorkoutType.REST }.sumOf(::sessionDistanceM)
+    private fun runsOf(day: PlanDay): List<WorkoutSuggestion> = day.sessions.filter { it.type != WorkoutType.REST }
+
+    private fun distanceM(day: PlanDay): Double = runsOf(day).sumOf(::sessionDistanceM)
 
     private fun titleOf(day: PlanDay): String? =
-        day.sessions.filter { it.type != WorkoutType.REST }.joinToString(" and ") { PlanModels.titleOf(it) }.ifEmpty { null }
+        runsOf(day).joinToString(" and ") { PlanModels.titleOf(it) }.ifEmpty { null }
 
     /**
      * The [changes] that [plan] still holds: a day or week that was edited, eased or rebuilt since is no longer what the

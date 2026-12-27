@@ -88,6 +88,7 @@
     <string name="plan_safety_day">%1$s · week %2$d</string>
     <string name="plan_safety_week">All of week %1$d</string>
     <string name="plan_safety_build_up">That week was too much more than you are used to.</string>
+    <string name="plan_safety_build_up_run">That week was too much more than you are used to, so this run was made shorter.</string>
     <string name="plan_safety_long_jump">It was too big a jump from your longest run in the 30 days before it.</string>
     <string name="plan_safety_week_share">It was too big a part of that week\'s running.</string>
     <string name="plan_safety_time_on_feet">It took too long for one run.</string>
