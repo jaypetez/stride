@@ -230,7 +230,8 @@ struct EnteredStoreTests {
         try holder.current.read { db in
             for sample in StoreSamples.entered {
                 let table = type(of: sample).databaseTableName
-                #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") == 0, "\(table) in demo")
+                let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)")
+                #expect(count == 0, "\(table) in demo")
             }
         }
         // What is entered in demo mode goes with it.
