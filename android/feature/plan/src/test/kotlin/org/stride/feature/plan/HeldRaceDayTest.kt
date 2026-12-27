@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
@@ -89,12 +90,14 @@ class HeldRaceDayTest {
     /** The line under the page's title gives a held race no time to chase. */
     @Test
     fun aHeldRaceHasNoGoalTime() {
-        for ((hold, shown) in listOf(holdOn(IllnessKind.SYSTEMIC, RACE) to 0, CheckInHoldState() to 1)) runComposeUiTest {
-            setContent {
-                val state = screenState(AdaptSamples.plan, RACE, hold = hold)
-                StrideTheme { PlanScreen(state, PlanPacesUiState(today = LocalDate.parse(RACE)), PlanActions(), PaceActions()) }
+        for ((hold, shown) in listOf(holdOn(IllnessKind.SYSTEMIC, RACE) to 0, CheckInHoldState() to 1)) {
+            runComposeUiTest {
+                setContent {
+                    val state = screenState(AdaptSamples.plan, RACE, hold = hold)
+                    StrideTheme { PlanScreen(state, PlanPacesUiState(today = LocalDate.parse(RACE)), PlanActions(), PaceActions()) }
+                }
+                assertEquals(shown, onAllNodes(hasText("Goal 1:45:00", substring = true)).fetchSemanticsNodes().size)
             }
-            assertEquals(shown, onAllNodesWithText("Goal 1:45:00", substring = true).fetchSemanticsNodes().size)
         }
     }
 

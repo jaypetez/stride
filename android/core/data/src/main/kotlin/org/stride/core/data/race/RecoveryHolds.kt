@@ -1,12 +1,16 @@
 package org.stride.core.data.race
 
+import kotlin.math.floor
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.painStages
+import org.stride.core.science.coach.DEFAULT_THRESHOLD_MPS
+import org.stride.core.science.coach.makeSession
 import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.RecoveryDay
+import org.stride.core.science.plan.easyInstead
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.RecoveryModel
 import org.stride.core.shared.today.easyMaxMin
@@ -27,6 +31,8 @@ internal fun RecoveryModel.within(hold: CheckInHoldState, saved: TrainingPlan, t
     return copy(block = block.copy(days = days), nextPlanFrom = hardFrom)
 }
 
+private const val SECONDS_PER_MINUTE = 60
+
 /** What the holds leave of [day], a day ahead; the strictest of them counts. */
 private fun CheckInHoldState.minutesOn(day: RecoveryDay, pain: List<PlanHold>): Int {
     val ill = hold?.takeIf { h -> h.until?.let { day.date <= it } == true }
@@ -34,5 +40,9 @@ private fun CheckInHoldState.minutesOn(day: RecoveryDay, pain: List<PlanHold>): 
     val rests = ill?.restUntil?.let { day.date <= it } == true || sore.any { it.kind == PlanHoldKind.REST }
     if (rests) return 0
     val most = minOf(day.maxMinutes, ill?.symptom?.easyMaxMin ?: day.maxMinutes)
-    return (most * (sore.minOfOrNull { it.share ?: 1.0 } ?: 1.0)).toInt()
+    val share = sore.minOfOrNull { it.share ?: 1.0 } ?: 1.0
+    if (share >= 1 || most <= 0) return most
+    // As on Today once that day comes: the engine makes a rest day of a run with too little left of it.
+    val run = makeSession(WorkoutType.EASY, most.toDouble(), DEFAULT_THRESHOLD_MPS, date = day.date)
+    return floor((easyInstead(run, "", fraction = share).targetDurationSec ?: 0.0) / SECONDS_PER_MINUTE).toInt()
 }
