@@ -5,9 +5,9 @@ import Testing
 
 @testable import Stride
 
-/// The on-device database (IOS-024): the schema mirrors Room v6, migrations
-/// run from empty and from every earlier version, the file is protected and
-/// kept out of backup, and demo and real data never mix.
+/// The on-device database (IOS-024): the schema mirrors Room's latest
+/// version, the file is protected and kept out of backup, and demo and real data
+/// never mix. `StoreMigrationTests` upgrades databases with rows in them.
 @Suite("StrideStore")
 struct StrideStoreTests {
     // MARK: - Schema parity with Room
@@ -28,7 +28,7 @@ struct StrideStoreTests {
         }
     }
 
-    @Test("The migrations are v1 to v6, one per Room version, with the iOS-only ones in the order they shipped")
+    @Test("The migrations are one per Room version, with the iOS-only ones in the order they shipped")
     func migrationIdentifiers() throws {
         let store = try StrideStore.inMemory()
         let applied = try store.read { db in try StoreSchema.migrator().completedMigrations(db) }
@@ -69,53 +69,6 @@ struct StrideStoreTests {
     private static func roundTrips<Record: StoreRecord>(_ record: Record, in db: Database) throws -> Bool {
         try record.insert(db)
         return try Record.fetchAll(db) == [record]
-    }
-
-    // MARK: - Migrations from every earlier version
-
-    @Test("Migrating from an earlier version keeps rows and ends at Room v6", arguments: 1..<StoreSchema.roomVersion)
-    func migrateFromEarlierVersion(version: Int) throws {
-        let queue = try DatabaseQueue()
-        let migrator = StoreSchema.migrator()
-        try migrator.migrate(queue, upTo: "v\(version)")
-        try queue.write { db in
-            try db.execute(
-                sql: """
-                    INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams)
-                    VALUES (1, 'Morning run', 'running', 1764576000, '2026-12-01', 1800, 5000, 'garmin', 0)
-                    """)
-            try db.execute(
-                sql: """
-                    INSERT INTO lap (activity_id, lap_index, start_offset_sec, duration_sec, distance_m)
-                    VALUES (1, 0, 0, 1800, 5000)
-                    """)
-            if version >= 3 {
-                try db.execute(
-                    sql: "INSERT INTO race_override (activity_id, verdict, set_at) VALUES (1, 'reject', '2026-12-02')")
-            }
-            if version >= 4 {
-                try db.execute(
-                    sql: "INSERT INTO saved_plan (slot, plan_id, plan_json) VALUES ('current', 'plan-a', '{}')")
-            }
-        }
-
-        try migrator.migrate(queue)
-
-        let room = try RoomSchema.load(version: StoreSchema.roomVersion)
-        try queue.read { db in
-            #expect(try migrator.completedMigrations(db) == StoreSchema.allMigrationIdentifiers)
-            for (table, expected) in room.tables {
-                #expect(try LiveSchema.shape(of: table, in: db) == expected, "table \(table)")
-            }
-            let activity = try #require(try ActivityRecord.fetchOne(db, key: 1))
-            #expect(activity.name == "Morning run")
-            #expect(activity.isRaceFlagged == false)
-            #expect(try LapRecord.fetchCount(db) == 1)
-            #expect(try RaceOverrideRecord.fetchCount(db) == (version >= 3 ? 1 : 0))
-            #expect(try SavedPlanRecord.fetchCount(db) == (version >= 4 ? 1 : 0))
-            // Routes start empty: a run gets one when its FIT file is next imported.
-            #expect(try RouteRecord.fetchCount(db) == 0)
-        }
     }
 
     @Test("Deleting an activity deletes its laps, streams, metrics and route, as Room's foreign keys do")
@@ -224,6 +177,8 @@ struct StrideStoreTests {
 
         var expected = full
         expected.restingHr = 52
+        // A sync never writes Android's Health Connect note.
+        expected.healthConnectFields = nil
         #expect(try store.read { db in try DailyWellnessRecord.fetchAll(db) } == [expected])
     }
 
@@ -283,7 +238,7 @@ struct StrideStoreTests {
 }
 
 /// A scratch directory under the temporary directory, removed by the test.
-private struct TemporaryDirectory {
+struct TemporaryDirectory {
     let url: URL
 
     init() throws {

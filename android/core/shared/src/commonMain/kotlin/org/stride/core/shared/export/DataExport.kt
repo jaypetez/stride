@@ -47,7 +47,7 @@ data class StrideExport(
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
     val raceOverrides: List<ExportedRaceOverride> = emptyList(),
-    /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
+    /** The runner's fuel products, practice log and race checklist. */
     val fuel: ExportedFuel? = null,
     /** The user's "how do you feel" answers, one per day. */
     val selfReports: List<ExportedSelfReport> = emptyList(),
@@ -63,14 +63,14 @@ data class StrideExport(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null,
     /** How runs felt, as the user entered it. */
     val runFeels: List<RunFeel> = emptyList(),
-    /** Strength preferences and log (Android, RVP); left out of the document when strength was never set up. */
+    /** Strength preferences and log (RVP); left out of the document when strength was never set up. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val strength: ExportedStrength? = null,
     /** Target, forecast, course and outcome per race; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList(),
-    /** The coach chat, oldest first, without what touches the runner's health (Android); left out when there is none. */
+    /** The coach chat, oldest first, without what touches the runner's health (Android; iOS keeps none); left out when there is none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val coachChat: List<ExportedCoachTurn> = emptyList(),
-    /** The runner's shoes and the runs done in them (Android); left out when there are none. */
+    /** The runner's shoes and the runs done in them; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val shoes: ExportedShoes? = null
 ) {
     companion object {
@@ -199,7 +199,8 @@ data class DataExportRequest(
     val wellness: List<DailyWellness> = emptyList(),
     val dailyLoads: List<DailyLoadPoint> = emptyList(),
     val raceOverrides: List<ExportedRaceOverride> = emptyList(),
-    val runFeels: List<RunFeel> = emptyList()
+    /** What the runner entered by hand, and the saved plan. */
+    val entered: EnteredRows = EnteredRows()
 )
 
 /** What a written export holds, for a check that it reads back. */
@@ -226,6 +227,7 @@ object DataExport {
     fun build(request: DataExportRequest): StrideExport {
         val metrics = request.metrics.associateBy { it.activityId }
         val laps = request.laps.groupBy { it.activityId }
+        val entered = request.entered
         return StrideExport(
             exportedAt = request.exportedAt,
             demo = request.demo,
@@ -240,7 +242,16 @@ object DataExport {
             wellness = request.wellness,
             dailyLoads = request.dailyLoads,
             raceOverrides = request.raceOverrides,
-            runFeels = request.runFeels
+            fuel = entered.fuel(),
+            selfReports = entered.selfReports,
+            timeTrials = entered.timeTrials,
+            raceConditions = entered.raceConditions.map { it.toExport() },
+            plan = entered.plan(),
+            unreadablePlan = entered.unreadablePlan(),
+            runFeels = entered.runFeels,
+            strength = exportedStrength(entered.strengthPreferences, entered.strengthLog),
+            racePlans = entered.racePlans.map { it.toModel() },
+            shoes = entered.shoes()
         )
     }
 
