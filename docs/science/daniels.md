@@ -428,13 +428,14 @@ runner's wish stays in the plan's goal.
   plan it replaces. Weeks before the first known run count as days without one.
   When nothing knows the days any more, only the
   breaks in the runs, the real weekly distance and the 10% and 40% limits decide.
-- Known limit: the CLI and the API do not store an illness told in a note. When
-  it did not lead to such a break, they forget it once the note is gone.
 - Known limit: missed runs belong to the plan they were missed in. A plan made
   without the option does not keep the wait. So when such a plan was made in
   between, a break of 2 missed runs that was shorter than 5 days is forgotten.
+- The CLI and the API keep an illness told in a note, as the app keeps a
+  check-in: the kind and the days, never the note, on this computer only. The
+  wait counts from the last day it held.
 - The CLI, the API and the MCP server read the replaced plan only when the
-  option is on. If they cannot read it or its progress, the new plan waits 14 days from today.
+  option is on, or while such an illness still holds days. If they cannot read it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too
   soon or over its limits. When the change only made a longer long run shorter
   and the limits still hold, the plan stays and the runner reads why.
@@ -1076,7 +1077,10 @@ planned for it, with missed sessions counted as zero.
   fainting or disproportionate breathlessness halt with a referral and no
   plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
   easy, at most 45 min, until symptom-free for 24 h. A note to `next` eases the
-  suggested run by the same rule, and Claude's reason may not go beyond it. "Sore legs, no fever" is
+  suggested run by the same rule, and Claude's reason may not go beyond it. The
+  CLI and the API keep the answer, so it still holds on a later day without a
+  note, by the app's rules: a stop until the runner confirms that a clinician
+  has cleared them, a fever for its rest and easy days, a head cold for that day. "Sore legs, no fever" is
   no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.

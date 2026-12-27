@@ -28,11 +28,14 @@ import {
   ILLNESS_SYSTEMIC_EASY_MAX_MIN,
   NECK_CHECK_NOTE,
 } from './disruptions';
+import { EASY_FOR_NOW, NO_RUNNING_FOR_NOW, PAUSED_FOR_NOW } from './hold-words';
 import { sessionKey } from './matching';
 import { holdOn } from './plan-keep';
 import { applyHeatToWorkout, makeSession, thresholdFromSession } from './planner';
 import { planDayDate } from './replan';
 import type { IllnessKind } from './safety';
+
+export { EASY_FOR_NOW, NO_RUNNING_FOR_NOW, PAUSED_FOR_NOW } from './hold-words';
 
 /** The check-in to keep: what was reported, when, and since when without a break. */
 export interface CheckInAnswer {
@@ -114,9 +117,6 @@ export function recordCheckIn(
   return { symptom, answeredOn: day, since: continues ? active.since : day };
 }
 
-/** Why a suggestion was eased. It may reach a home screen, so it names no symptom. */
-export const EASY_FOR_NOW = 'Easy running only for now.';
-
 /**
  * The suggested workout under `hold`, by the rules `adaptForIllness` gives the plan: nothing while training is stopped,
  * no run on a rest day, and on an easy day an easy run in place of a harder or longer one. A rest day stays one. Null:
@@ -171,12 +171,31 @@ export function suggestionWhenIll(
   return { ...applyHeatToWorkout(eased, heat), rationale: why };
 }
 
-/** Why a held day has no run. These may reach a home screen too, so they name no symptom. */
-export const PAUSED_FOR_NOW = 'Training is paused.';
-export const NO_RUNNING_FOR_NOW = 'No running for now.';
 /** Said on a race inside a hold, in place of its targets. */
 export const NO_RACE_WHILE_PAUSED = 'Do not race while training is paused.';
 export const NO_RACE_FOR_NOW = 'Do not race while you are recovering.';
+
+/**
+ * {@link suggestionInHold} for the suggested run of a day a kept answer holds (#1279), with the day's heat: `next` has
+ * been through readiness. It names no symptom, and it is never harder or longer than without the hold.
+ */
+export function suggestionOnHeldDay(
+  next: WorkoutSuggestion,
+  hold: CheckInHold,
+  heat?: HeatAdjustment | null,
+): WorkoutSuggestion {
+  const warm = applyHeatToWorkout(next, heat);
+  const held = suggestionInHold(warm, hold);
+  if (held === null) {
+    return makeSession('rest', 0, thresholdFromSession(next), {
+      date: next.date,
+      rationale: hold.phase === 'stopped' ? PAUSED_FOR_NOW : NO_RUNNING_FOR_NOW,
+    });
+  }
+  if (held === warm) return warm;
+  // As in suggestionWhenIll: ease first, then slow the easy pace.
+  return applyHeatToWorkout(suggestionInHold(next, hold) ?? held, heat);
+}
 
 /** The planned minutes a session title ends with, e.g. "Race (22 min)": a target too. */
 const TITLE_MINUTES = / \(\d+ min\)$/;

@@ -15,14 +15,18 @@ import {
   formatRaceTime,
   GoalTimeSec,
   generatePlan,
+  isHeldOn,
+  keptFlags,
   loadCurrentVdot,
   loadLongRunsWait,
   loadPlanGoalAssessment,
+  loadReplacedPlan,
   PLAN_RACE_CHOICES,
   type PlanGoalAssessment,
   type PlanGoalErrorCode,
   pacesProvenance,
   parseRaceTime,
+  planAsHeld,
   planFitWorkouts,
   planToIcs,
   resolvePlanGoal,
@@ -38,13 +42,14 @@ import {
   type RaceGoal as RaceGoalType,
   type Units,
 } from '@stride/schemas';
-import { coachDeps, getProfile, loadApp, refNowIso, todayIso } from '../app';
+import { coachDeps, getProfile, keptFor, loadApp, refNowIso, todayIso } from '../app';
 import {
   dim,
   errorMsg,
   type PrintPlanOptions,
   printDisclaimer,
   printFlags,
+  printKept,
   printPlan,
   success,
   warn,
@@ -237,6 +242,9 @@ export async function planCommand(opts: {
   const asOfDate = refNowIso(app.config, opts.demo);
   const startDate = opts.start ?? asOfDate.slice(0, 10);
 
+  // #1279: the illness this note tells of, or an earlier one: no plan while it stops training.
+  const kept = await keptFor(app, opts);
+
   const context = buildCoachContext({ activities, profile, goal, asOfDate, dailyLoads });
   // PLAN-026: the Daniels builder plans at the resolved current VDOT (races,
   // time trials, profile, training estimate) from the recent runs.
@@ -251,7 +259,7 @@ export async function planCommand(opts: {
   const goalAssessment = opts.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed, halted, extraLongRuns } = await generatePlan({
+  const made = await generatePlan({
     profile,
     goal,
     weeks,
@@ -263,8 +271,13 @@ export async function planCommand(opts: {
     longRunsWait: opts.demo ? undefined : () => loadLongRunsWait(app.store, asOfDate),
     goalAssessment,
     note: opts.note,
+    ...(kept ? { kept, replaces: () => loadReplacedPlan(app.store) } : {}),
     deps: coachDeps(app),
   });
+  const { validation, disclaimer, seed, halted, extraLongRuns } = made;
+  const flags = kept ? [...made.flags, ...keptFlags(kept, opts.note)] : made.flags;
+  // What is printed and exported: the new plan as the kept illness leaves it. The plan itself is saved.
+  const plan = halted ? made.plan : planAsHeld(made.plan, kept, asOfDate);
 
   // PLAN-046: the printed view's units, clock and VDOT provenance plate.
   const units: Units | undefined = opts.miles ? 'imperial' : undefined;
@@ -291,7 +304,7 @@ export async function planCommand(opts: {
   // goal, or a calendar or workout files exported earlier (#1060).
   const saved = !opts.demo && !halted;
   if (saved) {
-    await app.store.saveNewPlan(plan);
+    await app.store.saveNewPlan(made.plan);
     if (!build) await app.store.saveGoal(goal);
   }
 
@@ -317,6 +330,8 @@ export async function planCommand(opts: {
     await mkdir(dir, { recursive: true });
     fitFiles = [];
     for (const w of planFitWorkouts(plan, { week: weekFilter })) {
+      // A race on a held day has no targets, so it is no workout for a watch.
+      if (kept && w.session.type === 'race' && isHeldOn(kept, w.date, asOfDate)) continue;
       const file = path.join(dir, w.fileName);
       await writeFile(file, w.bytes);
       fitFiles.push(file);
@@ -380,6 +395,7 @@ export async function planCommand(opts: {
     );
   }
   printPlan(plan, validation, printOpts);
+  if (kept) printKept(kept, opts.note);
   printDisclaimer(disclaimer);
   if (!app.llm) dim('\n  (Set ANTHROPIC_API_KEY for an LLM-written plan overview.)');
 }

@@ -630,6 +630,31 @@ export function restoreLongRuns(
 }
 
 /**
+ * A new plan with the `held` days of a check-in no harder and no longer than `before`,
+ * the plan it replaces, had them, and without a longer long run that comes too soon
+ * after them (#1279). The twin of `PlanBuilder.kt#easedOn`. `plan` itself when nothing
+ * changes; the caller must not use a plan whose `validation` fails.
+ */
+export function newPlanOnHeldDays(
+  plan: TrainingPlan,
+  before: TrainingPlan | null,
+  opts: RestoreOptions,
+  ctx: PlanGuardrailContext,
+): { plan: TrainingPlan; validation: PlanValidation | null; reasons: string[] } {
+  const asOf = toDateKey(opts.asOf);
+  // Its time off belongs to the old plan; the pain days saved in it stay as easy.
+  const old = before && { ...before, holds: before.holds?.filter((h) => h.cause === 'pain') };
+  const rested = opts.held?.length
+    ? (kit.easeHeldDays(plan, old, opts.held, null, asOf, ctx)?.plan ?? plan)
+    : plan;
+  const back = restoreLongRuns(rested, old ?? rested, null, opts);
+  if (back.plan === plan || JSON.stringify(back.plan) === JSON.stringify(plan)) {
+    return { plan, validation: null, reasons: [] };
+  }
+  return { plan: back.plan, validation: validatePlan(back.plan, ctx), reasons: back.reasons };
+}
+
+/**
  * The longer long runs (#1219) of `weeks` the runner has done, for the builder
  * that rebuilds the weeks from index `from`: their size within the normal
  * limits, and the easier week after the last of them.

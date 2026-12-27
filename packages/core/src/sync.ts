@@ -5,6 +5,7 @@ import {
   type PrDistance,
   SyncState,
 } from '@stride/schemas';
+import { forgetOldCheckIn } from './check-in';
 import { assertStravaConfigured, localWallClockIso, type StrideConfig } from './config';
 import { createLogger } from './log';
 import { refreshPlanProgress } from './plan-progress-view';
@@ -473,6 +474,15 @@ async function runSync(
     profile: currentProfile,
     removedActivityIds: deletedIds,
   });
+
+  // (6d') #1279: a kept illness goes once it is over and nothing waits for it.
+  try {
+    await forgetOldCheckIn(store, todayIso);
+  } catch (err) {
+    log.warn('An old check-in could not be deleted', {
+      error: (err as NodeJS.ErrnoException).code,
+    });
+  }
 
   // (6e) VDOT checkpoint (PLAN-032): with the progress and races now stored,
   // decide whether the plan's training VDOT changes; a raise re-plans from

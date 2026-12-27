@@ -1,10 +1,12 @@
 import {
+  classifyIllness,
   DANIELS_PHASE_NAME,
   describeSteps,
   formatPace,
   formatPlanKm,
   GLYPH_TEXT_COLS,
   glyphText,
+  type KeptCheckIn,
   PACES_DOCS_URL,
   paceLadder,
   planA11ySummary,
@@ -325,7 +327,7 @@ export function printPlan(
  * as a loud, red, blocking banner rather than a routine warning.
  */
 function isStopFlag(flag: string): boolean {
-  return /stop exercising|seek advice from a medical professional|seek medical advice/i.test(flag);
+  return /training is paused|a clinician has cleared you|stop exercising|seek advice from a medical professional|seek medical advice/i.test(flag);
 }
 
 /**
@@ -339,6 +341,22 @@ export function printFlags(flags: string[]): void {
   console.log('');
   for (const f of stops) console.error(pc.bold(pc.red(`⛔ STOP — ${f}`)));
   for (const f of rest) warn(f);
+}
+
+/** What Stride keeps of an illness told in a note (#1279), and how it goes away. Nothing while no answer holds. */
+export function printKept(kept: KeptCheckIn, note?: string): void {
+  if (kept.unsaved || !kept.hold) return;
+  if (kept.unreadable) {
+    dim('\n  Check in again: stride check-in answer none|above_neck|systemic|cardiac');
+  } else if (kept.stopped) {
+    dim('\n  When a clinician has cleared you: stride check-in cleared');
+  } else if (classifyIllness(note) === 'none') {
+    dim('\n  An earlier check-in still holds. See: stride check-in');
+  } else {
+    dim(
+      `\n  Stride keeps this check-in on this computer only, without your words. It ends after ${kept.hold.until}. Delete it: stride check-in delete`,
+    );
+  }
 }
 
 export function printDisclaimer(disclaimer: string): void {

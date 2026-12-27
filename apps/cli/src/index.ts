@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import pc from 'picocolors';
 import pkg from '../package.json' with { type: 'json' };
 import { analyzeCommand } from './commands/analyze';
+import { checkInCommand } from './commands/check-in';
 import { connectCommand } from './commands/connect';
 import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
@@ -136,6 +137,20 @@ wellness
   .action(
     run((opts: { rhr: string; hrv?: string; sleep?: string; date?: string; json?: boolean }) =>
       wellnessAddCommand(opts),
+    ),
+  );
+
+program
+  .command('check-in')
+  .description(
+    'The illness you told Stride in a --note: show what it holds, answer again, delete it, or say that a clinician cleared you',
+  )
+  .argument('[action]', 'answer | delete | cleared (omit to see what holds today)')
+  .argument('[answer]', 'answer: none | above_neck | systemic | cardiac')
+  .option('--confirm <words>', 'cleared: the words the command asks for')
+  .action(
+    run((action: string | undefined, answer: string | undefined, opts: { confirm?: string }) =>
+      checkInCommand(action, answer, opts),
     ),
   );
 

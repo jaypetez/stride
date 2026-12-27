@@ -15,16 +15,22 @@ import {
   demoPlanGoalAssessment,
   demoVdotInputs,
   demoWellness,
+  depsInHold,
   EXTRA_LONG_RUN_MAY_BE_SHORTER,
   formatEffortTime,
   formatRaceTime,
   generatePlan,
+  type KeptCheckIn,
   loadCurrentVdot,
+  loadKeptCheckIn,
   loadLongRunsWait,
+  loadPlanAsHeld,
   loadPlanGoalAssessment,
   loadRaceList,
+  loadReplacedPlan,
   loadVdotInputs,
   localTodayKey,
+  planAsHeld,
   type PlanPreferencesRequest,
   resolveLocalNowIso,
   resolveNowIso,
@@ -69,6 +75,16 @@ interface Ctx {
  */
 function refNowIso(state: McpState, demo: boolean): string {
   return demo ? demoNowIso(state.config.now) : resolveLocalNowIso(state.config);
+}
+
+/**
+ * The illness the runner told the CLI or the API in a note (#1279), as it holds today; null
+ * in demo mode. This server keeps to it and writes nothing. Nor does it say that there is
+ * one, or what was reported: its output goes to an assistant, so it shows only what is left
+ * of training.
+ */
+async function loadKept(state: McpState, demo: boolean): Promise<KeptCheckIn | null> {
+  return demo ? null : loadKeptCheckIn(state.store, refNowIso(state, false));
 }
 
 async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
@@ -139,7 +155,8 @@ export async function buildProvider(
     // Demo uses the bundled history and the deterministic demo Daniels plan;
     // live reads the store (never writes).
     getVdotInputs: () => (demo ? demoVdotInputs(asOf) : loadVdotInputs(state.store, asOf)),
-    getPlan: () => (demo ? demoDanielsPlan(asOf) : state.store.loadPlan()),
+    getPlan: async () =>
+      demo ? demoDanielsPlan(asOf) : ((await loadPlanAsHeld(state.store, asOf))?.plan ?? null),
   };
 }
 
@@ -197,7 +214,13 @@ export async function toolAnalyze(
     dailyLoads,
   });
   const metrics = computeActivityMetrics(activity, profile);
-  const analysis = await analyzeWorkout({ activity, profile, context, note, deps: deps(state) });
+  const analysis = await analyzeWorkout({
+    activity,
+    profile,
+    context,
+    note,
+    deps: depsInHold(deps(state), await loadKept(state, demo)),
+  });
   return {
     text: flagsFirst(analysis.flags, analysis.headline),
     data: { metrics, analysis, disclaimer: analysis.disclaimer },
@@ -215,7 +238,14 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
     dailyLoads,
     wellness,
   });
-  const workout = await suggestNextWorkout({ context, profile, note, deps: deps(state) });
+  const kept = await loadKept(state, demo);
+  const workout = await suggestNextWorkout({
+    context,
+    profile,
+    note,
+    hold: kept?.hold,
+    deps: deps(state),
+  });
   // On a STOP the rationale already is the stop message.
   const flags = workout.flags.filter((f) => f !== workout.rationale);
   return { text: flagsFirst(flags, `${workout.title}: ${workout.rationale}`), data: workout };
@@ -289,7 +319,8 @@ export async function toolPlan(
   const goalAssessment = args.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed, halted, extraLongRuns } = await generatePlan({
+  const kept = await loadKept(state, args.demo);
+  const made = await generatePlan({
     profile,
     goal,
     weeks,
@@ -304,8 +335,11 @@ export async function toolPlan(
     longRunsWait: args.demo ? undefined : () => loadLongRunsWait(state.store, asOfDate),
     goalAssessment,
     note: args.note,
+    ...(kept ? { kept, replaces: () => loadReplacedPlan(state.store) } : {}),
     deps: deps(state),
   });
+  const { validation, disclaimer, flags, seed, halted, extraLongRuns } = made;
+  const plan = halted ? made.plan : planAsHeld(made.plan, kept, asOfDate);
   if (!validation.valid) {
     // Never hand back a plan that still breaks a guardrail after repair.
     return {
