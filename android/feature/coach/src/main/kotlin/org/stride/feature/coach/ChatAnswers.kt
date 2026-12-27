@@ -22,6 +22,7 @@ import org.stride.core.shared.coach.PlanWeekFacts
 import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.TodayFacts
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.ui.Format
 import org.stride.core.ui.progress.metricNameRes
 
@@ -90,6 +91,7 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
             val race = raceName(g.race) ?: "${num(g.distance)} ${f.distanceUnit}"
             g.daysToRace?.let { add(res.getQuantityString(R.plurals.chat_say_race_in, it, race, it)) }
             g.goalTime?.let { add(text(R.string.chat_say_goal_time, it)) }
+            if (f.note == COACH_HELD_RACE) add(NO_RACE_FOR_NOW)
         }
         f.plan?.let { add(text(R.string.chat_say_plan_week, it.week, it.weeksTotal, it.weekFocus)) }
         f.planWeek?.let { addAll(week(it, f.distanceUnit)) }

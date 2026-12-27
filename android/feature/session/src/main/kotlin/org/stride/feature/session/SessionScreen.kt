@@ -227,13 +227,15 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
     item(key = "hero") { SessionHero(model, index, actions) }
     item(key = "actions") { SecondActions(model, actions) }
     if (model.detail.steps.isNotEmpty()) item(key = "steps") { StepsCard(model.detail.steps) }
-    item(key = "why") { WhyCard(model) }
+    // A held race: the hero says not to race, and what a race is for would say how to start it.
+    val heldRace = !model.canSend && !model.session.done
+    if (!heldRace) item(key = "why") { WhyCard(model) }
     // Only for a run still to come: heat after the fact changes nothing.
     val open = model.status == null || model.status == PlanSessionStatus.MISSED
     if (open && !model.isPast && model.session.session.targetPaceSecPerKm != null) {
         item(key = "heat") { HeatCard(model.session.session, imperial) }
     }
-    if (model.needsFuel && open) {
+    if (model.needsFuel && open && !heldRace) {
         item(key = "fuel") {
             ActionTile(
                 title = stringResource(R.string.session_fuel),

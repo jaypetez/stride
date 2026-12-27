@@ -79,7 +79,7 @@ class HeldRaceDayTest {
         val text = hero(BEFORE, hold)
         assertNone(text, *reasons)
         if (covered) {
-            assertNone(text, "Easing off before your race", "so you start fresh")
+            assertNone(text, "Race week", "so you start fresh")
             assertTrue("No racing for now" in text && "Do not race while you are recovering." in text, "$why: $text")
         } else {
             assertEquals(hero(BEFORE), text, "$why does not reach the race")
@@ -105,7 +105,7 @@ class HeldRaceDayTest {
         val race = hero(RACE)
         for (words in listOf("Race day", "Good luck", "The training is done. Start easier than you want to.")) assertTrue(words in race, race)
         val before = hero(BEFORE)
-        for (words in listOf("day to go", "Easing off before your race", "Trust the work you did.")) assertTrue(words in before, before)
+        for (words in listOf("day to go", "Race week", "Trust the work you did.")) assertTrue(words in before, before)
         val after = hero(AFTER)
         assertTrue("Take some easy days, then build the next one." in after, after)
     }

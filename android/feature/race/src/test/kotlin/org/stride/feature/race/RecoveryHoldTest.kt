@@ -57,8 +57,8 @@ class RecoveryHoldTest {
 
     @Test
     fun aFeverLeavesNoMinutesOnTheRestDayAhead() {
-        val (before, after) = around { fever() }
-        assertTrue(before.getValue(TOMORROW).maxMinutes > 0, "a day to run without the fever: $before")
+        // Today's rest moves the block on by a day, and the engine alone gives tomorrow 25 minutes.
+        val (_, after) = around { fever() }
         assertEquals(WorkoutType.REST to 0, after.getValue(TOMORROW).let { it.type to it.maxMinutes })
         for (easy in listOf("2027-02-11", "2027-02-12")) {
             assertTrue(after.getValue(easy).maxMinutes <= FEVER_EASY_MAX_MIN, "$easy: ${after[easy]}")

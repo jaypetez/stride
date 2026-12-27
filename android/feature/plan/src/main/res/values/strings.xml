@@ -120,10 +120,14 @@
     <string name="plan_hero_race_day">Race day</string>
     <string name="plan_hero_race_title">Good luck</string>
     <string name="plan_hero_race_text">The training is done. Start easier than you want to.</string>
+    <!-- A check-in holds the race: today, or a day still to come. What not to do follows it. -->
+    <string name="plan_hero_held_today">No racing today</string>
+    <string name="plan_hero_held_title">No racing for now</string>
     <string name="plan_hero_starts">Starts %1$s</string>
     <string name="plan_hero_over">Finished</string>
     <string name="plan_hero_over_title">You reached the end of this plan</string>
     <string name="plan_hero_over_text">Take some easy days, then build the next one.</string>
+    <string name="plan_hero_over_rest">Rest for now. You can build the next one when you feel ready.</string>
     <string name="plan_week_previous">Previous week</string>
     <string name="plan_week_next">Next week</string>
     <string name="plan_week_dates">%1$s to %2$s</string>
