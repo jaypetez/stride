@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.IOException
 import javax.inject.Inject
@@ -73,6 +74,21 @@ class UndoPlanReceiver : BroadcastReceiver() {
     }
 }
 
+/** What the "Undo" of the "plan changed" notification did, and how the notification says it: no health words on a lock screen. */
+internal enum class UndoneFromNotification(@param:StringRes val title: Int, @param:StringRes val text: Int) {
+    DONE(R.string.plan_undo_done, R.string.plan_undo_done_text),
+
+    /** Not all longer long runs (#1219) came back. */
+    LESS(R.string.plan_undo_done, R.string.plan_undo_less_text),
+
+    /** An earlier tap undid it, and only that answer knows whether all of the plan came back. */
+    ALREADY(R.string.plan_undo_done, R.string.plan_undo_already_text),
+
+    /** The change keeps the longer long runs within limits that still hold. */
+    STAYS(R.string.plan_undo_refused, R.string.plan_undo_stays_text),
+    REFUSED(R.string.plan_undo_refused, R.string.plan_undo_refused_text)
+}
+
 /**
  * Undoes [change] and says whether it is undone, also when an earlier tap did it: the second of two quick taps must not
  * answer that nothing happened. Never in demo mode, whose database may not be open yet when the app just started.
@@ -82,11 +98,17 @@ internal suspend fun undoFromNotification(
     adaptation: PlanAdaptation,
     plans: PlanRepository,
     prefs: UserPreferences
-): Boolean = try {
+): UndoneFromNotification = try {
     val settings = prefs.currentOrNull()
-    settings != null && !settings.demoMode &&
-        (adaptation.undo(change) is UndoResult.Restored || plans.current()?.hasUndone(change) == true)
+    val undone = if (settings == null || settings.demoMode) null else adaptation.undo(change)
+    when {
+        undone == null -> UndoneFromNotification.REFUSED
+        undone is UndoResult.Restored -> if (undone.less == null) UndoneFromNotification.DONE else UndoneFromNotification.LESS
+        undone is UndoResult.Stays -> UndoneFromNotification.STAYS
+        plans.current()?.hasUndone(change) == true -> UndoneFromNotification.ALREADY
+        else -> UndoneFromNotification.REFUSED
+    }
 } catch (e: IOException) {
     StrideLog.w("UndoPlan", "the plan could not be read or saved", e)
-    false
+    UndoneFromNotification.REFUSED
 }

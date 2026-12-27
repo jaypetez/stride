@@ -128,7 +128,9 @@ data class ReplanOptions(
      * The plan as the athlete has it, when the plan was regrouped for another race date: only its days say how much a held
      * day had. Null: the plan itself.
      */
-    val before: TrainingPlan? = null
+    val before: TrainingPlan? = null,
+    /** #1219: the last day an illness, an injury or pain stopped or eased, when the plan does not hold it (YYYY-MM-DD). */
+    val easedUntil: String? = null
 )
 
 /** A training break a re-plan starts from (PLAN-033). Mirrors replan.ts#ReplanGap. */
@@ -176,7 +178,12 @@ data class ReplanResult(
      * True when the rest could not be rebuilt and the saved plan is far too much for what the athlete has been running:
      * its days are eased, at their old paces.
      */
-    val savedPlanEased: Boolean = false
+    val savedPlanEased: Boolean = false,
+    /**
+     * #1219: whether the rebuilt weeks have the longer long runs the runner asked for, and why not. Null without that wish,
+     * and when the race is so close that the last of them is over.
+     */
+    val extraLongRuns: ExtraLongRuns? = null
 )
 
 /** A plan day's date: its own, else the plan start plus its offset. Mirrors replan.ts#planDayDate. */
@@ -294,7 +301,9 @@ private class Attempt(
     /** Errors left on kept days of later weeks (reported as warnings). */
     val historyFindings: Int,
     /** True when the repairs took all the running before the race out of the rebuilt days. */
-    val emptied: Boolean
+    val emptied: Boolean,
+    /** See [ReplanResult.extraLongRuns]. */
+    val extraLongRuns: ExtraLongRuns? = null
 ) {
     /**
      * Prefer a clean result, then a valid one, then one the repairs left without a run. One without the plan's race is never
@@ -360,9 +369,72 @@ private fun savedWeekdays(before: TrainingPlan, plan: TrainingPlan, asOf: String
  * Two attempts, in order, and again with a smaller taper: rebuild from the current week, else rebuild from the next week
  * and keep the current week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
  */
-@Suppress("ThrowsCount", "CyclomaticComplexMethod") // one throw per error code, and mirrors the TS function
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
+    if (!extraLongRunsPaused(plan, opts, asOf)) return replanFrom(plan, progress, opts, asOf)
+    // #1219: the longer long runs go first, also from the days that stay.
+    val normal = dropExtraLongRuns(plan, progress, asOf).plan
+    return replanFrom(normal, progress, opts.copy(before = opts.before?.let { if (it == plan) normal else it }), asOf)
+}
+
+/**
+ * The last day without a longer long run (#1219): [EXTRA_LONG_RUN_WAIT_DAYS] days after the last day that a break, an illness,
+ * an injury or pain stopped or eased. Null when there was none lately. A new plan waits as long after what [plan], the one it
+ * replaces, knows of. Mirrors replan.ts#extraLongRunsNotUntil.
+ */
+fun extraLongRunsNotUntil(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String): String? {
+    // The return from a long break is long, so the whole plan counts.
+    val breaks = breaksOf(plan, progress, opts.runs, asOf, "").mapNotNull { heldAfterGap(it)?.to ?: it.lastDay }
+    val holds = plan.holds.orEmpty().filter { it.cause == PlanHoldCause.PAIN || it.kind != PlanHoldKind.REST }.map { it.to }
+    val last = (breaks + holds + opts.held.map { it.to } + listOfNotNull(opts.easedUntil)).maxOrNull()
+    return listOfNotNull(
+        last?.let { DateKeys.addDays(it, EXTRA_LONG_RUN_WAIT_DAYS) },
+        waitAfterDaysOff(ExtraLongRunsHistory(realRuns(opts.runs, asOf), DateKeys.addDays(asOf, -1))),
+        plan.longRunsNotUntil?.let(DateKeys::toDateKey)
+    ).maxOrNull()
+}
+
+/**
+ * The day of [extraLongRunsNotUntil] to keep in the plan while it is still ahead: for a plan that asks for them, and one that
+ * was refused them while it waited, for the plan after it.
+ */
+private fun waitOf(plan: TrainingPlan, until: String?, asOf: String): String? =
+    until?.takeIf { it >= asOf && (plan.goal.preferences?.extraLongRuns == true || plan.longRunsNotUntil != null) }
+
+/** A plan an undo puts back, and why some longer long runs do not come back with it (empty when all do). */
+data class RestoredPlan(val plan: TrainingPlan, val reasons: List<String> = emptyList())
+
+/**
+ * An undo puts [restored] back in place of [replaced]. That never brings a longer long run (#1219) back too soon or too long:
+ * none stays up to [EXTRA_LONG_RUN_WAIT_DAYS] days after a break, an illness, an injury or pain that either plan, the history
+ * or [opts] knows of, and the others keep their limits. Only shortens; [restored] itself for a plan without the option. Of
+ * [opts] only the day, the runs, `held` and `easedUntil` count. Mirrors replan.ts#restoreLongRuns.
+ */
+fun restoreLongRuns(restored: TrainingPlan, replaced: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): RestoredPlan {
+    val asks = restored.goal.preferences?.extraLongRuns == true
+    if (!asks && restored.weeks.none { it.extraLongRun == true }) return RestoredPlan(restored)
+    val asOf = DateKeys.toDateKey(opts.asOf)
+    // Time off the undo takes back was planned, not run: a break shows in the runs.
+    val pain = replaced.copy(holds = replaced.holds?.filter { it.cause != PlanHoldCause.TIME_OFF })
+    val until = listOf(restored, pain).mapNotNull { extraLongRunsNotUntil(it, progress, opts, asOf) }.maxOrNull()
+    val waits = waitOf(restored, until, asOf)?.let { restored.copy(longRunsNotUntil = it) } ?: restored
+    val (less, why) = if (extraLongRunsPaused(restored, opts, asOf)) {
+        FittedExtra(dropExtraLongRuns(waits, progress, asOf), EXTRA_LONG_RUNS_PAUSED)
+    } else {
+        fitExtraLongRuns(waits, progress, asOf, opts.runs)
+    }
+    if (less.plan == waits) return RestoredPlan(waits)
+    val done = finalize(restored, less.plan, progress, asOf, guardCtx(DisruptionOptions(asOf, opts.runs), asOf))
+    return RestoredPlan(done.plan, listOf(why).filter { less.reasons.isNotEmpty() })
+}
+
+/** Whether the runner is coming back from a break, an illness or pain, so no long run goes past the normal limits (#1219). */
+private fun extraLongRunsPaused(plan: TrainingPlan, opts: ReplanOptions, asOf: String): Boolean =
+    opts.gap?.raise == false || opts.held.isNotEmpty() ||
+        plan.holds.orEmpty().any { it.to >= asOf && (it.cause == PlanHoldCause.PAIN || it.kind != PlanHoldKind.REST) }
+
+@Suppress("ThrowsCount", "CyclomaticComplexMethod") // one throw per error code, and mirrors the TS function
+private fun replanFrom(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String): ReplanResult {
     val weeks = plan.weeks.sortedBy { it.weekNumber }
     val c = max(0, weekIndexOf(plan, asOf))
     if (c >= weeks.size) {
@@ -503,7 +575,8 @@ private class ReplanState(
     /** Every run before [asOf] (the spike walker keeps its 30 days). */
     val realRuns: List<RecentRun>,
     val inputs: DanielsPlanInputs,
-    val load: JoinLoad
+    val load: JoinLoad,
+    val progress: PlanProgress?
 )
 
 private fun replanState(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String, c: Int): ReplanState {
@@ -521,7 +594,7 @@ private fun replanState(plan: TrainingPlan, progress: PlanProgress?, opts: Repla
             trainingVdot = opts.trainingVdot
         )
     )
-    return ReplanState(asOf, c, ran, realRuns, inputs, JoinLoad(plan, asOf, ran, realRuns, opts.gap != null))
+    return ReplanState(asOf, c, ran, realRuns, inputs, JoinLoad(plan, asOf, ran, realRuns, opts.gap != null), progress)
 }
 
 /**
@@ -602,7 +675,8 @@ private fun Attempt.asSaved(weeks: List<PlanWeek>) = Attempt(
     eased = eased,
     fromWeek = fromWeek,
     historyFindings = historyFindings,
-    emptied = false
+    emptied = false,
+    extraLongRuns = extraLongRuns
 )
 
 /** The result of [chosen], with the races, time off and holds of the plan. Throws when it is not safe. */
@@ -652,7 +726,8 @@ private fun checked(
         fromWeek = chosen.fromWeek,
         keptDays = (chosen.keptDays + stayed).sorted(),
         regeneratedDays = regenerated.sorted(),
-        repairs = chosen.repairs
+        repairs = chosen.repairs,
+        extraLongRuns = chosen.extraLongRuns
     )
 }
 
@@ -695,10 +770,12 @@ private fun restNewDaysOff(
 ): TrainingPlan {
     val was = before.goal.preferences?.unavailableDays.orEmpty()
     val off = plan.goal.preferences?.unavailableDays.orEmpty() - was.toSet()
-    val next = restRuns(plan, progress, asOf, "Rest: you no longer run on this day of the week.") { _, date, w ->
+    val rested = restRuns(plan, progress, asOf, "Rest: you no longer run on this day of the week.") { _, date, w ->
         w.weekNumber < fromWeek && date > asOf && DateKeys.isoWeekday(date) in off
     }
-    val fits = next == plan || acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
+    if (rested == plan) return plan
+    val next = easeAfterLongRuns(rested, asOf, ranKeys(rested, progress))
+    val fits = acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
     return if (fits) next else plan
 }
 
@@ -909,18 +986,20 @@ private fun rebuildRemainder(
     inputs: DanielsPlanInputs,
     from: Int,
     goal: RaceGoal,
-    load: JoinLoad
-): TrainingPlan {
+    now: ReplanState
+): Pair<TrainingPlan, ExtraLongRuns?> {
+    val load = now.load
     val remaining = weeks.size - from
     val fromStart = DateKeys.addDays(DateKeys.toDateKey(plan.startDate), from * 7)
     val build = plan.kind == PlanKind.BUILD
     // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes the first weeks of one.
     val buildWeeks = if (build) max(BUILD_MIN_WEEKS, remaining) else remaining
-    if (remaining <= 0) return plan.copy(startDate = fromStart, weeks = emptyList())
+    if (remaining <= 0) return plan.copy(startDate = fromStart, weeks = emptyList()) to null
     // Coming back from missed training, the weeks climb from the join's limit to the plan's own level.
     val weekMaxKm = List(buildWeeks) { i ->
         toFixed(load.limit(maxOf(DateKeys.toDateKey(opts.asOf), DateKeys.addDays(fromStart, i * 7))) / 1000, 1)
     }
+    val kept = weeks.drop(max(0, weekIndexOf(plan, now.asOf))).any { isExtraLongRunWeek(plan, it) }
     val params = AthletePlanParams(
         goal = goal,
         startDate = fromStart,
@@ -930,12 +1009,19 @@ private fun rebuildRemainder(
         entry = replanEntryOptions(weeks.take(from)),
         kind = if (build) PlanKind.BUILD else null,
         athleteContext = opts.athleteContext,
-        weekMaxKm = weekMaxKm.takeIf { km -> km.any { it < inputs.recentWeeklyKm } }
+        weekMaxKm = weekMaxKm.takeIf { km -> km.any { it < inputs.recentWeeklyKm } },
+        underWay = true,
+        extraLongRunsKept = kept.takeIf { it },
+        extraLongRunsEnough = if (kept) runsEnoughNow(opts.runs, now.asOf) else null,
+        extraLongRunsHistory = ExtraLongRunsHistory(realRuns(opts.runs, now.asOf), DateKeys.addDays(now.asOf, -1)),
+        extraLongRunsNotUntil = extraLongRunsNotUntil(plan, now.progress, opts, now.asOf),
+        extraLongRunsPaused = extraLongRunsPaused(plan, opts, now.asOf).takeIf { it },
+        extraLongRunsDone = extraLongRunsDone(plan, weeks, from, now.realRuns)
     )
     return try {
         // Too little running for the builder: build its smallest weeks, which the join then eases.
         val climbing = params.weekMaxKm?.let { runCatching { buildAthletePlan(inputs, params) }.getOrNull() }
-        (climbing ?: buildAthletePlan(inputs, params.copy(weekMaxKm = null))).result.plan
+        (climbing ?: buildAthletePlan(inputs, params.copy(weekMaxKm = null))).result.let { it.plan to it.extraLongRuns }
     } catch (e: IllegalArgumentException) {
         throw ReplanException(ReplanErrorCode.BUILD_FAILED, "The remaining weeks could not be built: ${e.message}")
     } catch (e: IllegalStateException) {
@@ -1244,7 +1330,7 @@ private fun attemptReplan(
     val remaining = total - from
     val fromStart = DateKeys.addDays(start, from * 7)
 
-    val rebuilt = rebuildRemainder(plan, weeks, opts, now.inputs, from, goal, load)
+    val (rebuilt, extraLongRuns) = rebuildRemainder(plan, weeks, opts, now.inputs, from, goal, now)
     if (DateKeys.toDateKey(rebuilt.startDate) != fromStart) {
         throw ReplanException(
             ReplanErrorCode.MISALIGNED,
@@ -1294,7 +1380,12 @@ private fun attemptReplan(
                     old
                 } else {
                     val days = byDate.entries.sortedBy { it.key }.map { it.value }
-                    val week = fresh.copy(weekNumber = old.weekNumber, days = days)
+                    // #1219: a longer long run already done keeps its week's mark.
+                    val longKept = old.days.any { d ->
+                        d.sessions.any { it.type == WorkoutType.LONG } && planDayDate(plan, old, d) in keptDays
+                    }
+                    val mark = if (longKept) old.extraLongRun else fresh.extraLongRun
+                    val week = fresh.copy(weekNumber = old.weekNumber, days = days, extraLongRun = mark)
                     if (anyKept) danielsWeekTotals(week) else week
                 }
             }
@@ -1310,7 +1401,8 @@ private fun attemptReplan(
         replannedFrom = if (asOf < start) start else asOf,
         replanReason = reason?.takeIf { it.isNotEmpty() }?.take(REPLAN_REASON_MAX),
         weeks = joinedWeeks,
-        raceBuiltFor = stillBuiltFor(plan, asOf)
+        raceBuiltFor = stillBuiltFor(plan, asOf),
+        longRunsNotUntil = waitOf(plan, extraLongRunsNotUntil(plan, now.progress, opts, asOf), asOf)
     )
 
     val athlete = opts.athleteContext
@@ -1365,9 +1457,11 @@ private fun attemptReplan(
     /** Copy the regenerated days of [src] (the joined plan or a slice of it) into `joined`. */
     fun takeRegenerated(src: TrainingPlan): TrainingPlan {
         val byDate = HashMap<String, PlanDay>()
+        val marked = HashSet<String>()
         for (wk in src.weeks) {
             for (d in wk.days) {
                 val date = planDayDate(src, wk, d)
+                if (wk.extraLongRun == true) marked += date
                 if (date in regenerated) byDate[date] = d
             }
         }
@@ -1389,7 +1483,11 @@ private fun attemptReplan(
                         }
                     }
                 }
-                if (changed) danielsWeekTotals(wk.copy(days = days)) else wk
+                // A repair can take a longer long run back to the normal limits (#1219): its mark goes with it.
+                val dates = wk.days.map { planDayDate(current, wk, it) }
+                val unmarked = wk.extraLongRun == true && dates.any { it in byDate } && dates.none { it in marked }
+                val next = if (changed) danielsWeekTotals(wk.copy(days = days)) else wk
+                if (unmarked) next.copy(extraLongRun = null) else next
             }
         )
     }
@@ -1434,6 +1532,9 @@ private fun attemptReplan(
         joined = join(joined)
         eased = eased || joined != before
         if (taper) joined = takeRegenerated(easeTaper(slice(joined, from, real = false)))
+        // The week after a longer long run stays the easier one (#1219).
+        val current = joined
+        joined = takeRegenerated(easeWeeksAfterLongRuns(current) { w, d -> planDayDate(current, w, d) in regenerated }.plan)
     }
 
     val repairs = mutableListOf<GuardrailViolation>()
@@ -1517,7 +1618,8 @@ private fun attemptReplan(
         eased = eased,
         fromWeek = from + 1,
         historyFindings = state.whole.count { it.severity == ERROR && (it.weekNumber ?: 0) > c && onHistory(it, 0) },
-        emptied = hadRuns && !runsAhead(joined, asOf)
+        emptied = hadRuns && !runsAhead(joined, asOf),
+        extraLongRuns = extraLongRuns?.takeIf { it.refusal != ExtraLongRunRefusal.RACE_TOO_CLOSE }
     )
 }
 

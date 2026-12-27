@@ -43,6 +43,9 @@
     <string name="plan_changed_undo">Undo</string>
     <string name="plan_undo_done">Change undone</string>
     <string name="plan_undo_done_text">Your plan is back to how it was.</string>
+    <string name="plan_undo_already_text">This change is already undone. Open Stride to see your plan.</string>
+    <string name="plan_undo_less_text">Your plan is back, with shorter long runs. Open Stride to see it.</string>
+    <string name="plan_undo_stays_text">Your long runs keep to their limits for now. Open Stride to see your plan.</string>
     <string name="plan_undo_refused">Nothing was undone</string>
     <string name="plan_undo_refused_text">This change can\'t be undone any more. Open Stride to see your plan.</string>
     <string name="key_expires_channel">Garmin key expires</string>

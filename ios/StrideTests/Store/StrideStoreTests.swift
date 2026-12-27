@@ -225,9 +225,10 @@ struct StrideStoreTests {
         try store.savePlan(id: "plan-a", json: #"{"id":"plan-a","rev":2}"#, state: "second", keepingPrevious: true)
         #expect(try store.previousPlan()?.stateJson == "first, checked")
 
-        let restored = try store.restorePreviousPlan { current, previous in "\(previous ?? "") + \(current ?? "")" }
-        #expect(restored?.stateJson == "first, checked + second")
-        #expect(try store.savedPlan()?.stateJson == "first, checked + second")
+        let restored = try store.restorePreviousPlan(json: #"{"id":"plan-a","rev":3}"#, state: "undone")
+        #expect(restored?.stateJson == "undone")
+        #expect(try store.savedPlan()?.stateJson == "undone")
+        #expect(try store.savedPlan()?.planJson == #"{"id":"plan-a","rev":3}"#)
     }
 
     private static func progress(planId: String) -> PlanProgressRecord {

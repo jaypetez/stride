@@ -72,6 +72,12 @@ sealed interface SessionEffect {
     data class Edited(val title: String) : SessionEffect
     data object Undone : SessionEffect
 
+    /** Undone, but not all longer long runs (#1219) came back; [why] says why. */
+    data class UndoneLess(val why: String) : SessionEffect
+
+    /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
+    data class UndoStays(val why: String) : SessionEffect
+
     /** The plan changed since the preview, so nothing was saved. */
     data object PlanChanged : SessionEffect
     data object Failed : SessionEffect
@@ -205,12 +211,16 @@ class SessionViewModel @AssistedInject constructor(
     }
 
     fun undoEdit() = attempt {
-        if (editing.undo(editedRevision) is UndoResult.Restored) {
-            movedFrom?.let { shownDate.value = it }
-            movedFrom = null
-            effectChannel.send(SessionEffect.Undone)
-        } else {
-            effectChannel.send(SessionEffect.Failed)
+        when (val r = editing.undo(editedRevision)) {
+            is UndoResult.Restored -> {
+                movedFrom?.let { shownDate.value = it }
+                movedFrom = null
+                effectChannel.send(r.less?.let { SessionEffect.UndoneLess(it) } ?: SessionEffect.Undone)
+            }
+
+            is UndoResult.Stays -> effectChannel.send(SessionEffect.UndoStays(r.why))
+
+            else -> effectChannel.send(SessionEffect.Failed)
         }
     }
 

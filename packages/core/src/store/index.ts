@@ -472,13 +472,24 @@ export class LocalStore {
   /**
    * Save a newly made plan. Its ID is only its start and length, so a plan made
    * for another race on the same day can have the old one's: the old plan's
-   * matches and marks are dropped with it (#1167).
+   * matches and marks are dropped with it (#1167). So is a broken progress
+   * file: nothing in it can be used, and it would block every new plan.
    */
   async saveNewPlan(plan: TrainingPlan): Promise<void> {
     await this.enqueueWrite(async () => {
-      const progress = await this.loadPlanProgress();
+      let drop: boolean;
+      try {
+        drop = (await this.loadPlanProgress())?.planId === plan.id;
+      } catch (err) {
+        // The disk refused: the file itself may be fine.
+        if ((err as NodeJS.ErrnoException).code !== undefined) throw err;
+        log.warn('The old plan progress cannot be read; starting a new one', {
+          error: err instanceof Error ? err.name : 'unknown',
+        });
+        drop = true;
+      }
       await this.writeJsonUnqueued('plan.json', plan);
-      if (progress?.planId === plan.id) await rm(this.file('plan-progress.json'), { force: true });
+      if (drop) await rm(this.file('plan-progress.json'), { force: true });
     });
   }
 
@@ -586,6 +597,7 @@ export class LocalStore {
    * (#1028), and drop the undo copy. Returns the restored plan, or null
    * when there is nothing to undo: no copy, or the saved plan is not the
    * re-plan of it (a new plan was made since: another id or revision).
+   * `restorePlan` gives the plan to save for the copy and the current one.
    */
   async undoPlanRevision(
     restoreProgress: (
@@ -593,6 +605,7 @@ export class LocalStore {
       prev: PlanProgress | null,
       current: PlanProgress | null,
     ) => PlanProgress | null,
+    restorePlan: (prev: TrainingPlan, current: TrainingPlan) => TrainingPlan = (prev) => prev,
   ): Promise<TrainingPlan | null> {
     return this.enqueueWrite(async () => {
       const [prev, current, currentProgress] = await Promise.all([
@@ -604,12 +617,13 @@ export class LocalStore {
       if (current.id !== prev.plan.id || current.revision !== (prev.plan.revision ?? 1) + 1) {
         return null;
       }
-      await this.writeJsonUnqueued('plan.json', prev.plan);
-      const progress = restoreProgress(prev.plan, prev.progress, currentProgress);
+      const plan = restorePlan(prev.plan, current);
+      await this.writeJsonUnqueued('plan.json', plan);
+      const progress = restoreProgress(plan, prev.progress, currentProgress);
       if (progress) await this.writeJsonUnqueued('plan-progress.json', progress);
       await rm(this.file('plan.prev.json'), { force: true });
       await rm(this.file('plan-progress.prev.json'), { force: true });
-      return prev.plan;
+      return plan;
     });
   }
 

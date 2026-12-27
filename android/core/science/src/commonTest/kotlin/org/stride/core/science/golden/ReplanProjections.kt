@@ -43,6 +43,7 @@ fun replanPlanView(p: TrainingPlan): JsonObject = buildJsonObject {
                     put("danielsPhase", w.danielsPhase?.let { encode(it) } ?: JsonNull)
                     put("targetDistanceKm", prim(w.targetDistanceKm))
                     put("targetTss", prim(w.targetTss))
+                    if (w.extraLongRun == true) put("extraLongRun", true)
                     put(
                         "sessions",
                         JsonArray(
@@ -93,6 +94,7 @@ private fun replanView(r: ReplanResult): JsonObject = buildJsonObject {
     put("replannedFrom", r.replannedFrom)
     put("fromWeek", r.fromWeek)
     put("savedPlanEased", r.savedPlanEased)
+    r.extraLongRuns?.let { put("extraLongRuns", encode(it)) }
     put("keptDays", encode(r.keptDays))
     put("regeneratedDays", encode(r.regeneratedDays))
     put("repairs", JsonArray(r.repairs.map { JsonPrimitive("${it.rule}@${it.weekNumber ?: "-"}") }))

@@ -181,7 +181,9 @@ data class PlanEditOptions(
     val trainingVdot: Double? = null,
     val athleteContext: AthleteGuardrailContext? = null,
     /** As [ReplanOptions.held], for the changes that rebuild the plan. */
-    val held: List<HeldDays> = emptyList()
+    val held: List<HeldDays> = emptyList(),
+    /** As [ReplanOptions.easedUntil] (#1219). */
+    val easedUntil: String? = null
 ) {
     internal val disruption get() = DisruptionOptions(asOf, runs, athleteContext?.experienceLevel)
 }
@@ -245,6 +247,8 @@ fun limitWords(rule: String): String = when (rule) {
     "rest_minimum" -> "That week would have no rest day."
 
     "long_run_cap", CapRules.LONG_CAP, CapRules.LONG_TIME -> "One run would be too big a share of that week."
+
+    CapRules.LONG_RECOVERY -> "The week after a longer long run would not be easy enough."
 
     LoadRules.SINGLE_RUN_SPIKE -> "One run would be much longer than anything you ran in the last 30 days."
 
@@ -343,9 +347,18 @@ private class PlanEditor(
         edits: Map<String, Edit>,
         summary: String,
         notes: List<String> = emptyList(),
+        /** The first day of a break of 3 days or more. */
+        breakFrom: String? = null,
         extra: (TrainingPlan) -> TrainingPlan = { it }
     ): PlanEditResult {
-        val edited = extra(applyEdits(plan, edits, asOf, ran))
+        val applied = extra(applyEdits(plan, edits, asOf, ran))
+        // #1219: longer long runs go back to the normal limits after a break, or when what was run no longer leads up to them.
+        val less = when {
+            breakFrom != null -> dropExtraLongRuns(applied, progress, breakFrom)
+            opts.runs.isNotEmpty() -> fitExtraLongRuns(applied, progress, asOf, opts.runs).less
+            else -> LessExtra(applied, emptyMap())
+        }
+        val edited = less.plan
         val done = finalize(plan, edited, progress, asOf, ctx)
         // A finding about running already done is no limit this edit could keep.
         val history = done.validation.violations
@@ -354,7 +367,7 @@ private class PlanEditor(
             .toSet()
         val broken = newlyBroken(edited).filter { "${it.rule}|${it.weekNumber ?: ""}" !in history }
         if (!done.validation.valid) return refused(summary, broken.firstOrNull()?.message ?: BREAKS_A_LIMIT, null, broken)
-        val changes = diffChanges(plan, done.plan, asOf, edits.mapValues { it.value.reason }, EASED)
+        val changes = diffChanges(plan, done.plan, asOf, less.reasons + edits.mapValues { it.value.reason }, EASED)
         if (changes.isEmpty()) return refused(summary, NO_CHANGE)
         return PlanEditResult(
             status = if (broken.isNotEmpty()) PlanEditStatus.ADJUSTED else PlanEditStatus.READY,
@@ -508,7 +521,7 @@ private class PlanEditor(
         val notes = w.races.map { "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} comes out." }.toMutableList()
         if (holds.size > 1) notes += "You ease back in until ${plainDate(holds.last().to)}. Missed running is not made up."
         if (count > GAP_RESUME_MAX_DAYS) notes += "When you are back, update your plan so your paces match your fitness."
-        return settle(w.edits, summary, notes, w::store)
+        return settle(w.edits, summary, notes, from.takeIf { holds.size > 1 }, w::store)
     }
 
     // Days and goal: rebuild the future -----------------------------------------------------------------------
@@ -523,7 +536,7 @@ private class PlanEditor(
         notes: List<String> = emptyList(),
         before: TrainingPlan = plan
     ): PlanEditResult {
-        val rebuilt = try {
+        val result = try {
             replan(
                 next,
                 progress,
@@ -536,9 +549,10 @@ private class PlanEditor(
                     trainingVdot = opts.trainingVdot,
                     athleteContext = opts.athleteContext,
                     held = opts.held,
-                    before = before
+                    before = before,
+                    easedUntil = opts.easedUntil
                 )
-            ).plan
+            )
         } catch (e: ReplanException) {
             val broken = uniqueRules(e.violations.map { BrokenRule(it.rule, limitWords(it.rule)) })
             val reason = when (e.code) {
@@ -548,13 +562,15 @@ private class PlanEditor(
             }
             return refused(summary, reason, null, broken)
         }
+        val rebuilt = result.plan
+        val longer = result.extraLongRuns?.reason?.let { "No longer long runs: $it" }
         val lost = next.tuneUps.orEmpty().filter { t -> rebuilt.tuneUps.orEmpty().none { it.date == t.date } }
         return PlanEditResult(
             status = PlanEditStatus.READY,
             summary = summary,
             changes = diffChanges(plan, rebuilt, asOf, emptyMap(), REBUILT),
             weeks = editedWeeks(plan, rebuilt, asOf),
-            notes = notes + lost.map {
+            notes = notes + listOfNotNull(longer) + lost.map {
                 "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} no longer fits and comes out."
             },
             plan = rebuilt

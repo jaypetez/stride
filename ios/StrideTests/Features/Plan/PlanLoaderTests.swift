@@ -119,6 +119,28 @@ struct PlanLoaderTests {
         #expect(try store.savedPlan() == nil)
     }
 
+    @Test("A new plan keeps the day until which the old plan allows no longer long run (#1219)")
+    func aNewPlanWaitsLikeTheOldOne() throws {
+        let store = try PlanFixture.store()
+        let context = PlanFixture.context(store)
+        let marathon = PlanFormRequest(
+            kind: .race, distance: .marathon, raceDate: "2027-04-04",
+            preferences: PlanPreferences(runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true))
+        func make() throws -> String {
+            guard case .created = try PlanLoader.create(marathon, context: context) else {
+                Issue.record("no plan was made")
+                return ""
+            }
+            return try #require(try store.savedPlan()).planJson
+        }
+        // The old plan's log knows the last day an illness held.
+        _ = try make()
+        try store.savePlanState(#"{"adaptation":{"easedUntil":"2026-12-20"}}"#)
+        #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
+        // The new plan knows the day itself, and the next one takes it from there.
+        #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
+    }
+
     @Test("The guardrail seed is the latest stored daily load on or before today")
     func guardrailSeedReadsTheStoredLoad() throws {
         let store = try PlanFixture.store()

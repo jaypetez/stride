@@ -24,6 +24,7 @@ import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanSafety
+import org.stride.core.shared.plan.ReplacedPlan
 import org.stride.core.shared.plan.SafetyChange
 
 // The form rules and the Daniels generation are shared with iOS (core:shared PlanBuilder, IOS-046); this file keeps
@@ -139,10 +140,21 @@ fun generatePlan(
     createdAt: String,
     seed: FitnessSeed? = null,
     runs: List<PlanHistoryRun> = emptyList(),
-    currentVdot: GivenVdot? = null
+    currentVdot: GivenVdot? = null,
+    replaces: ReplacedPlan? = null
 ): PlanResult = when (
-    val outcome =
-        PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs, currentVdot)
+    val outcome = PlanBuilder.buildDaniels(
+        request.toForm(),
+        profile,
+        today.toKotlinLocalDate(),
+        ctx,
+        planId,
+        createdAt,
+        seed,
+        runs,
+        currentVdot,
+        replaces
+    )
 ) {
     is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
     is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon, outcome.safety)

@@ -15,32 +15,47 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.CheckpointFlag
+import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.DayReadiness
 import org.stride.core.science.plan.DisruptionOptions
 import org.stride.core.science.plan.DisruptionResult
 import org.stride.core.science.plan.GapCurrentVdot
 import org.stride.core.science.plan.GapOptions
+import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.HAND
+import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.IllnessOptions
+import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.REPLAN_START
 import org.stride.core.science.plan.ReadinessPlanOptions
+import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptForIllness
 import org.stride.core.science.plan.adaptForInjury
+import org.stride.core.science.plan.adaptForMissedLongRuns
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyReadinessToPlan
+import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.checkpointFor
 import org.stride.core.science.plan.checkpointVdot
+import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.detectGap
 import org.stride.core.science.plan.detectRunningGap
 import org.stride.core.science.plan.disruptionDanielsPlan
@@ -51,9 +66,14 @@ import org.stride.core.science.plan.evaluateCheckpoint
 import org.stride.core.science.plan.gapBand
 import org.stride.core.science.plan.gapReturnDays
 import org.stride.core.science.plan.illnessHeld
+import org.stride.core.science.plan.livedPlan
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.planTrainingVdot
 import org.stride.core.science.plan.readinessFlags
+import org.stride.core.science.plan.replanHistory
+import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.TrainingDay
@@ -184,6 +204,141 @@ class AdaptationGoldenTest {
 
     private fun obj(vararg parts: Map<String, JsonElement>): JsonObject = JsonObject(parts.fold(emptyMap()) { a, b -> a + b })
 
+    /** The longer marathon long runs (#1219) go first after a break, an illness or an injury, and when out of reach. */
+    private fun longerLongRunsCase(c: GoldenCase): JsonElement {
+        val moved: Int? = c.arg("raceMoved")
+        val lived = livedPlan(c.arg("scenario")).let { l ->
+            // A race date the weeks no longer end on cannot be re-planned.
+            val goal = l.plan.goal.let { g -> g.copy(date = g.date?.let { DateKeys.addDays(it, moved ?: 0) }) }
+            if (moved == null) l else l.copy(plan = l.plan.copy(goal = goal))
+        }
+        val note: String? = c.arg("note")
+        val days: Int = c.arg("gapDays")
+        val opts = DisruptionOptions(lived.asOf, lived.runs)
+        val r = when {
+            days > 0 -> {
+                val first = DateKeys.addDays(lived.asOf, -days)
+                val gap = TrainingGap(days, gapBand(days), first, DateKeys.addDays(lived.asOf, -1), false, emptyList())
+                val at = GapCurrentVdot(lived.vdot.vdot!!, VdotSource.RACE)
+                adaptForGap(lived.plan, lived.progress, gap, GapOptions(opts, AthleteProfile(), at)).result
+            }
+
+            note == "head cold" -> adaptForIllness(lived.plan, lived.progress, IllnessOptions(opts, note)).result
+
+            note != null -> adaptForInjury(lived.plan, lived.progress, opts, note)
+
+            else -> adaptForMissedLongRuns(lived.plan, lived.progress, opts)
+        }
+        fun marks(p: TrainingPlan?) = encode(p?.weeks?.filter { it.extraLongRun == true }?.map { it.weekNumber })
+        return obj(mapOf("before" to marks(lived.plan), "after" to marks(r.plan)), summary(r, lived.progress, lived.asOf))
+    }
+
+    private fun illnessHeldCase(c: GoldenCase): JsonElement {
+        val base = DisruptionOptions(c.arg<String>("asOf"))
+        val opts = IllnessOptions(base, c.arg("note"), sickSince = c.arg("sickSince"), symptomFreeSince = c.arg("symptomFreeSince"))
+        return encode(illnessHeld(opts))
+    }
+
+    private fun longRunsOf(plan: TrainingPlan): JsonElement = encode(
+        plan.weeks.filter { it.extraLongRun == true }.map { w ->
+            val longs = w.days.flatMap { it.sessions }.filter { it.type == WorkoutType.LONG }
+            listOf(w.weekNumber.toDouble()) + longs.map { it.targetDistanceM ?: 0.0 }
+        }
+    )
+
+    /** An undo puts the plan back, not its longer long runs that are too soon or too long. */
+    private fun restoreLongRunsCase(c: GoldenCase): JsonElement {
+        val s = livedPlan(c.arg("scenario"))
+        val daysAgo: Int? = c.arg("easedDaysAgo")
+        val paused: Boolean = c.arg("paused")
+        val opts = ReplanOptions(
+            s.asOf,
+            AthleteProfile(),
+            s.runs,
+            easedUntil = daysAgo?.let { DateKeys.addDays(s.asOf, -it) },
+            held = listOf(HeldDays(s.asOf, s.asOf, stop = false)).filter { paused }
+        )
+        val r = restoreLongRuns(s.plan, s.plan, s.progress, opts)
+        return obj(mapOf("reasons" to encode(r.reasons), "notUntil" to encode(r.plan.longRunsNotUntil), "longRuns" to longRunsOf(r.plan)))
+    }
+
+    /** A new plan, with days off before it and the last day without a longer long run the caller knows. */
+    private fun newPlanLongerLongRunsCase(c: GoldenCase): JsonElement {
+        val off: List<Int>? = c.arg("off")
+        val told: Int? = c.arg("told")
+        val weeks: Int = c.arg("weeks")
+        val runs = replanHistory(c.arg("km")).filter { r ->
+            off == null || DateKeys.daysBetween(r.date, REPLAN_START) !in off[0]..off[1]
+        }
+        val inputs = danielsPlanInputs(
+            DanielsPlanInputsParams(AthleteProfile(), runs, DateKeys.addDays(REPLAN_START, -1), GivenVdot(c.arg("vdot"), VdotSource.RACE))
+        )
+        val goal = RaceGoal(
+            distance = RaceDistance.MARATHON,
+            name = "marathon",
+            date = DateKeys.addDays(REPLAN_START, weeks * 7 - 1),
+            preferences = PlanPreferences(runDaysPerWeek = 5, longRunDay = 7, extraLongRuns = true)
+        )
+        val params = AthletePlanParams(
+            goal = goal,
+            startDate = REPLAN_START,
+            weeks = weeks,
+            asOf = REPLAN_START,
+            planId = "g",
+            extraLongRunsNotUntil = told?.let { DateKeys.addDays(REPLAN_START, it) }
+        )
+        val r = buildAthletePlan(inputs, params).result
+        return obj(
+            mapOf("on" to encode(r.extraLongRuns?.on), "notUntil" to encode(r.plan.longRunsNotUntil), "longRuns" to longRunsOf(r.plan))
+        )
+    }
+
+    /** A runner who is never exactly on plan, over 18 weeks, checked every morning. */
+    private fun longerLongRunsSeasonCase(c: GoldenCase): JsonElement {
+        val lived = livedPlan(c.arg("scenario"))
+        val shares: List<Double> = c.arg("shares")
+        val easy: Double? = c.arg("easy")
+        val off: List<Int>? = c.arg("off")
+        var plan = lived.plan
+        val runs = lived.runs.toMutableList()
+        val entries = mutableListOf<PlanProgressEntry>()
+        val changes = mutableListOf<String>()
+        for (d in 0 until plan.weeks.size * 7 - 1) {
+            val asOf = DateKeys.addDays(lived.asOf, d)
+            val r = adaptForMissedLongRuns(plan, PlanProgress("g", asOf, entries.toList()), DisruptionOptions(asOf, runs.toList()))
+            r.plan?.takeIf { r.changed }?.let {
+                plan = it
+                changes += "$asOf: ${r.reasons.joinToString(" ")}"
+            }
+            for (s in planSessions(plan).filter { it.date == asOf && (it.session.targetDistanceM ?: 0.0) > 0 }) {
+                if (off != null && d in off[0]..off[1]) {
+                    entries += PlanProgressEntry(s.key, s.date, s.index, PlanSessionStatus.MISSED, source = PlanProgressSource.MATCHER)
+                    continue
+                }
+                val marked = s.session.type == WorkoutType.LONG && plan.weeks[d / 7].extraLongRun == true
+                val share = shares[entries.size % shares.size]
+                val ran = s.session.targetDistanceM!! * if (marked) share else easy ?: share
+                runs += PlanHistoryRun(asOf, ran, "run")
+                entries += PlanProgressEntry(
+                    s.key,
+                    s.date,
+                    s.index,
+                    PlanSessionStatus.COMPLETED,
+                    activityId = "a-${s.key}",
+                    actualDistanceM = jsRound(ran),
+                    source = PlanProgressSource.MATCHER
+                )
+            }
+        }
+        return obj(
+            mapOf(
+                "changes" to encode(changes.toList()),
+                "longRuns" to longRunsOf(plan),
+                "ranM" to encode(jsRound(runs.maxOf { it.distanceM }))
+            )
+        )
+    }
+
     /** The rides of the case are training, but not running. */
     private fun runningGapCase(c: GoldenCase): JsonElement {
         val asOf: String = c.arg("asOf")
@@ -303,16 +458,7 @@ class AdaptationGoldenTest {
                     )
                     obj(mapOf("reasons" to encode(r.reasons), "changes" to encode(r.changes), "today" to encode(r.today)))
                 },
-                "illnessHeld" runs { c ->
-                    val base = DisruptionOptions(c.arg<String>("asOf"))
-                    val opts = IllnessOptions(
-                        base,
-                        note = c.arg("note"),
-                        sickSince = c.arg("sickSince"),
-                        symptomFreeSince = c.arg("symptomFreeSince")
-                    )
-                    encode(illnessHeld(opts))
-                },
+                "illnessHeld" runs { c -> illnessHeldCase(c) },
                 "adaptForInjury" runs { c ->
                     val asOf: String = c.arg("asOf")
                     val plan = disruptionHandPlan(HAND)
@@ -320,6 +466,10 @@ class AdaptationGoldenTest {
                     val r = adaptForInjury(plan, lived.progress, DisruptionOptions(asOf), c.arg("note"))
                     obj(summary(r, lived.progress, asOf))
                 },
+                "longerLongRuns" runs { c -> longerLongRunsCase(c) },
+                "longerLongRunsSeason" runs { c -> longerLongRunsSeasonCase(c) },
+                "restoreLongRuns" runs { c -> restoreLongRunsCase(c) },
+                "newPlanLongerLongRuns" runs { c -> newPlanLongerLongRunsCase(c) },
                 "applyReadinessToPlan" runs { c ->
                     val asOf: String = c.arg("asOf")
                     val phases = c.arg<List<PlanPhase>>("phases")
