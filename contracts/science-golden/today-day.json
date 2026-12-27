@@ -11108,8 +11108,7 @@
           "load": 78.85543849766674,
           "method": "rtss"
         }
-      ],
-      "selfReports": []
+      ]
     }
   },
   "cases": [
@@ -11401,8 +11400,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -12852,8 +12850,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -14206,8 +14203,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -15091,8 +15087,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -15923,8 +15918,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -16851,8 +16845,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -17483,8 +17476,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -18090,8 +18082,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -18972,8 +18963,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -19842,8 +19832,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -20766,8 +20755,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -21340,8 +21328,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -22243,8 +22230,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -22823,9 +22809,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -23068,9 +23053,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -23342,9 +23326,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -23584,9 +23567,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -23746,9 +23728,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -23920,9 +23901,8 @@
           },
           "askIfDone": false,
           "noRacing": false,
-          "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceHeld": true,
+          "raceRun": false
         },
         "session": {
           "kind": "halted",
@@ -24173,8 +24153,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -24772,8 +24751,7 @@
           "askIfDone": false,
           "noRacing": true,
           "raceHeld": true,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -25275,8 +25253,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -25520,8 +25497,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "none",
@@ -25729,8 +25705,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "session",
@@ -25945,8 +25920,7 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false,
-          "settled": true
+          "raceRun": false
         },
         "session": {
           "kind": "halted",

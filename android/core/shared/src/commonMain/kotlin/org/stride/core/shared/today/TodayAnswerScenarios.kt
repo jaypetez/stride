@@ -25,7 +25,7 @@ import org.stride.core.shared.readiness.SessionChangeKind
  * ([org.stride.engine.EngineGoldenFixtures]): one of every kind of day.
  */
 internal object TodayAnswerScenarios {
-    private val day = "2026-12-24"
+    private const val DAY = "2026-12-24"
     private val easyPace = StepPaceRange(320.0, 360.0)
     private val easy = workout(WorkoutType.EASY, "Easy 8 km", 8_000.0, 2_700.0)
     private val threshold = workout(WorkoutType.TEMPO, "Threshold 3 × 2 km", 11_200.0, 3_480.0).copy(
@@ -56,13 +56,13 @@ internal object TodayAnswerScenarios {
     )
 
     private fun data(plan: TodayPlan?, next: WorkoutSuggestion? = easy, hasPlan: Boolean = plan != null) = TodayData(
-        today = day, isEmpty = false, form = null, band = null, acwr = null, acwrFlag = null, lastRun = null,
+        today = DAY, isEmpty = false, form = null, band = null, acwr = null, acwrFlag = null, lastRun = null,
         thisWeek = TodayVolume(31_000.0, 10_000.0, 200.0, 3), lastWeek = TodayVolume(42_100.0, 13_000.0, 280.0, 4),
         wellness = null, nextWorkout = next, readiness = null, hasPlan = hasPlan, plan = plan
     )
 
     private fun planned(vararg sessions: WorkoutSuggestion, halted: Boolean = false, scheduled: Boolean = true) = TodayPlan(
-        date = day, sessions = sessions.map { it.title }, planned = emptyList(), deferredTitle = null, deferredTo = null,
+        date = DAY, sessions = sessions.map { it.title }, planned = emptyList(), deferredTitle = null, deferredTo = null,
         reasons = if (halted) listOf("Stop and see a clinician.") else emptyList(), halted = halted,
         todaySessions = sessions.toList(), scheduled = scheduled
     )
@@ -71,7 +71,7 @@ internal object TodayAnswerScenarios {
     private fun progress(vararg today: Pair<Int, PlanSessionStatus>) = PlanProgress(
         planId = "p",
         updatedAt = "",
-        entries = listOf(entry("2026-12-22", 0, PlanSessionStatus.COMPLETED)) + today.map { (i, status) -> entry(day, i, status) }
+        entries = listOf(entry("2026-12-22", 0, PlanSessionStatus.COMPLETED)) + today.map { (i, status) -> entry(DAY, i, status) }
     )
 
     private fun entry(date: String, index: Int, status: PlanSessionStatus): PlanProgressEntry {

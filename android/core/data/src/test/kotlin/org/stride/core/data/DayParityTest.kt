@@ -15,6 +15,7 @@ import org.stride.core.data.readiness.toScience
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.database.toModel
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyWellness
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.WorkoutType
@@ -27,7 +28,6 @@ import org.stride.core.shared.plan.AdaptActivityLoad
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptWellnessRow
-import org.stride.core.shared.plan.CheckInSymptom
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.today.CheckInAnswers
@@ -69,7 +69,7 @@ class DayParityTest : PainAppCase() {
         Told({ adaptation.checkIn(symptom) }, { CheckInAnswers().ill(kind, it, at = 0) })
 
     private fun sore(severity: PainSeverity) =
-        Told({ adaptation.checkInPain(pain(severity)) }, { CheckInAnswers().sore(pain(severity), it) })
+        Told({ adaptation.checkInPain(pain(severity)) }, { CheckInAnswers().sore(pain(severity), it, emptyList()).answers })
 
     private suspend fun PainApp.tired() {
         val day = env.clock.today().toString()
