@@ -126,21 +126,38 @@ extension StrideStore {
     }
 
     /// Deletes each run that another record of the same run replaces (old id to new id), with its laps, streams, route
-    /// and metrics. The user's race verdict moves to the new record; one already on it wins (as on Android).
+    /// and metrics. What the runner said about it (race verdict and conditions, how it felt, its shoe) moves to the new
+    /// record; what is already on that one wins. A fuel log is about the day, so it only follows (as on Android).
     static func replaceActivities(_ replaced: [Int64: Int64], in db: Database) throws {
         for (old, new) in replaced {
-            try db.execute(
-                sql: "UPDATE OR IGNORE race_override SET activity_id = ? WHERE activity_id = ?", arguments: [new, old])
-            _ = try RaceOverrideRecord.deleteOne(db, key: old)
+            for table in runAnswerTables {
+                try db.execute(
+                    sql: "UPDATE OR IGNORE \(table) SET activity_id = ? WHERE activity_id = ?", arguments: [new, old])
+            }
+            try db.execute(sql: "UPDATE fuel_log SET activity_id = ? WHERE activity_id = ?", arguments: [new, old])
+            try deleteRunAnswers([old], in: db)
             _ = try ActivityRecord.deleteOne(db, key: old)
         }
     }
 
-    /// Deletes activities with everything stored for them; `race_override` has no foreign key.
+    /// The tables with one row of the runner's answers per activity, which have no foreign key.
+    private static let runAnswerTables = [
+        RaceOverrideRecord.databaseTableName, RaceConditionsRecord.databaseTableName, RunFeelRecord.databaseTableName,
+        RunShoeRecord.databaseTableName,
+    ]
+
+    private static func deleteRunAnswers(_ ids: [Int64], in db: Database) throws {
+        _ = try RaceOverrideRecord.deleteAll(db, keys: ids)
+        _ = try RaceConditionsRecord.deleteAll(db, keys: ids)
+        _ = try RunFeelRecord.deleteAll(db, keys: ids)
+        _ = try RunShoeRecord.deleteAll(db, keys: ids)
+    }
+
+    /// Deletes activities with everything stored for them; a fuel log stays, as on Android.
     func deleteActivities(ids: [Int64]) throws {
         guard !ids.isEmpty else { return }
         try write { db in
-            _ = try RaceOverrideRecord.deleteAll(db, keys: ids)
+            try Self.deleteRunAnswers(ids, in: db)
             _ = try ActivityRecord.deleteAll(db, keys: ids)
         }
     }
@@ -332,6 +349,7 @@ extension DailyWellnessRecord {
         bodyBatteryLow = bodyBatteryLow ?? stored.bodyBatteryLow
         steps = steps ?? stored.steps
         weightKg = weightKg ?? stored.weightKg
+        healthConnectFields = healthConnectFields ?? stored.healthConnectFields
     }
 }
 

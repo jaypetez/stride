@@ -7,10 +7,10 @@ import Foundation
 /// computed: the engine writes the real ones.
 enum StoreSamples {
     static let activity = ActivityRecord(
-        id: 100, name: "Tempo Tuesday", sport: "running", startEpochSec: 1_764_662_400, localDate: "2026-12-02",
+        id: 100, name: "Tempo Tuesday", sport: "RUN", startEpochSec: 1_764_662_400, localDate: "2026-12-02",
         timeZone: "Europe/London", durationSec: 2_400.5, movingTimeSec: 2_350.25, distanceM: 8_000.5,
         elevationGainM: 45.5, avgHr: 152.5, maxHr: 171.5, avgSpeedMps: 3.25, maxSpeedMps: 4.5,
-        avgCadenceSpm: 172.5, calories: 610.5, source: "garmin", hasStreams: true, isRaceFlagged: true)
+        avgCadenceSpm: 172.5, calories: 610.5, source: "GARMIN", hasStreams: true, isRaceFlagged: true)
 
     static let lap = LapRecord(
         activityId: 100, lapIndex: 2, startOffsetSec: 600.5, durationSec: 300.25, distanceM: 1_000.5, avgHr: 160.5,
@@ -27,11 +27,11 @@ enum StoreSamples {
     static let wellness = DailyWellnessRecord(
         date: "2026-12-02", restingHr: 48, hrvLastNightMs: 62.5, hrvWeeklyAvgMs: 60.25, hrvStatus: "BALANCED",
         sleepSec: 27_000, sleepScore: 81, stressAvg: 24, bodyBatteryHigh: 90, bodyBatteryLow: 20, steps: 12_000,
-        weightKg: 68.5, source: "garmin")
+        weightKg: 68.5, source: "GARMIN", healthConnectFields: "restingHr")
 
     static let metrics = ActivityMetricsRecord(
-        activityId: 100, load: 88.5, loadMethod: "hr_trimp", ngpMps: 3.3, intensityFactor: 0.875, trimp: 91.5,
-        hrZoneSeconds: "[0,600,1200,600,0]", efficiencyFactor: 1.25, decouplingPct: 3.5, vdot: 49.5,
+        activityId: 100, load: 88.5, loadMethod: "trimp", ngpMps: 3.3, intensityFactor: 0.875, trimp: 91.5,
+        hrZoneSeconds: "0.0,600.0,1200.0,600.0,0.0", efficiencyFactor: 1.25, decouplingPct: 3.5, vdot: 49.5,
         engineVersion: 3, anchorsHash: "abc123", easySec: 1800.5, moderateSec: 420, hardSec: 180)
 
     static let dailyLoad = DailyLoadRecord(
@@ -44,7 +44,7 @@ enum StoreSamples {
 
     static let raceResult = RaceResultRecord(
         activityId: 100, date: "2026-12-02", startDate: "2026-12-02T08:00:00Z", startEpochSec: 1_764_662_400,
-        name: "Tempo Tuesday", sport: "running", distanceM: 8_000.5, movingTimeSec: 2_350.25,
+        name: "Tempo Tuesday", sport: "RUN", distanceM: 8_000.5, movingTimeSec: 2_350.25,
         elapsedTimeSec: 2_400.5, vdot: 49.5, score: 0.25, isRace: true, reasons: "[\"title\"]",
         detectedAt: "2026-12-02T09:00:00Z")
 
@@ -66,8 +66,9 @@ enum StoreSamples {
         slot: .current, planId: "plan-a", planJson: #"{"id":"plan-a"}"#, stateJson: #"{"context":{}}"#)
 
     /// Every table's sample, parents before children (foreign keys).
-    static let all: [any StoreRecord] = [
-        activity, lap, stream, route, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
-        planProgress, planProgressOverride, savedPlan,
-    ]
+    static let all: [any StoreRecord] =
+        [
+            activity, lap, stream, route, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
+            planProgress, planProgressOverride, savedPlan,
+        ] + entered
 }

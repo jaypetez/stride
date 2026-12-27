@@ -18,8 +18,9 @@ name: iOS
 # Not part of the required `build` gate in ci.yml: macOS jobs have been flaky
 # here, and IOS-072 decides when this one joins it. Every PR runs the cheap
 # `changes` job; the macOS jobs run only when scripts/ci-changes.mjs says
-# the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
-# Gradle version catalog, contracts/science-golden/**, contracts/fit-golden/**,
+# the iOS surface changed (ios/**, the android/core modules the app links, the
+# Room schemas and Garmin fixtures its tests read, the Gradle build files,
+# docs/science/daniels.md, contracts/science-golden/**, contracts/fit-golden/**,
 # assets/brand/**, scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or
 # this file), and `ios` shows as
 # skipped otherwise, so the check name is stable for when it becomes required.

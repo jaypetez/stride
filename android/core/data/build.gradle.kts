@@ -38,4 +38,5 @@ tasks.withType<Test>().configureEach {
     inputs.file(File(goldenDir, "sync-recompute.json")).withPropertyName("syncRecomputeGolden")
     inputs.file(File(goldenDir, "plan-calendar.json")).withPropertyName("planCalendarGolden")
     inputs.file(File(goldenDir, "morning-report.json")).withPropertyName("morningReportGolden")
+    inputs.file(File(goldenDir, "data-export.json")).withPropertyName("dataExportGolden")
 }
