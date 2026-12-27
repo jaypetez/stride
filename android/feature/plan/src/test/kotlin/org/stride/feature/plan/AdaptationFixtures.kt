@@ -83,7 +83,7 @@ internal fun raceRun(plan: TrainingPlan, date: String, share: Double = 1.0): Pla
         status = if (share >= 1) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
         activityId = "1",
         actualDistanceM = checkNotNull(race.session.targetDistanceM) * share,
-        source = PlanProgressSource.AUTO
+        source = PlanProgressSource.MATCHER
     )
     return PlanProgress(plan.id, "${date}T12:00:00Z", listOf(entry), emptyList())
 }
