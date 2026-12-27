@@ -82,7 +82,7 @@ data class DayReport(
     val askIfDone: Boolean,
     /** The race is today and a check-in holds it: nothing may offer it. */
     val noRacing: Boolean,
-    /** A check-in holds the plan's race, still to be run: no countdown, target or splits for it. */
+    /** A check-in holds the plan's race, still to be run, or training is stopped: no countdown, target or splits for it. */
     val raceHeld: Boolean,
     /** The plan's race was run. */
     val raceRun: Boolean
@@ -243,28 +243,31 @@ class DayReader(
         session?.addStreams(streams)
     }
 
-    /** Null as well when only today's session is not known, and no check-in says to rest: there is nothing to wait for. */
+    /**
+     * Null as well when only today's session is not known, and no check-in says to rest: there is nothing to wait for. When the
+     * screen cannot be drawn from it, nothing else is: no surface offers a run on a day the app says it could not work out.
+     */
     private val worked: DayPicture? by lazy {
-        session?.let { s -> runCatching { s.picture }.getOrNull() }?.takeIf { it.answer.kind != TodayAnswerKind.WAITING }
+        session?.let { s -> runCatching { s.picture.also { reportOf(it, unread = false) } }.getOrNull() }
+            ?.takeIf { it.answer.kind != TodayAnswerKind.WAITING }
     }
     private val stopped: DayPicture by lazy { stoppedDay() }
 
     /** [work] on today, and on a stopped day when that fails. */
     private fun <T> of(work: (DayPicture) -> T): T = runCatching { work(worked ?: stopped) }.getOrElse { work(stopped) }
 
-    fun report(): DayReport = of { day ->
-        val unread = day === stopped
-        DayReport(
-            answer = day.answer,
-            week = day.week,
-            readiness = day.readiness.takeIf { !unread },
-            checkIn = CheckInSummary.of(day.hold).let { if (unread) summaryUnread() else it },
-            askIfDone = day.askIfDone,
-            noRacing = day.answer.noRacing,
-            raceHeld = day.plan?.raceDate()?.let(day::raceHeld) == true,
-            raceRun = day.raceRun
-        )
-    }
+    fun report(): DayReport = of { reportOf(it, unread = worked == null) }
+
+    private fun reportOf(day: DayPicture, unread: Boolean) = DayReport(
+        answer = day.answer,
+        week = day.week,
+        readiness = day.readiness.takeIf { !unread },
+        checkIn = if (unread) summaryUnread() else CheckInSummary.of(day.hold),
+        askIfDone = day.askIfDone,
+        noRacing = day.answer.noRacing,
+        raceHeld = day.plan?.raceDate()?.let { (day.hold.stopped && !day.raceRun) || day.raceHeld(it) } == true,
+        raceRun = day.raceRun
+    )
 
     /** The page of session [index] on [date]. */
     fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index)) }
@@ -299,7 +302,7 @@ class DayReader(
     }
 
     /** Readiness for the coach, without the runner's own answers; null under any check-in and when it is not worked out. */
-    fun coachReadiness(): ReadinessFacts? = of { day -> if (day === stopped) null else day.readinessForCoach() }
+    fun coachReadiness(): ReadinessFacts? = of { day -> if (worked == null) null else day.readinessForCoach() }
 
     private fun summaryUnread(): CheckInSummary =
         (runCatching { CheckInSummary.of(kept.state(today)) }.getOrNull() ?: CheckInSummary.STOPPED).withPlanUnreadable()

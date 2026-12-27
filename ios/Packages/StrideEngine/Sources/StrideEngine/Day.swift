@@ -203,7 +203,7 @@ public struct DayReport: Codable, Sendable, Equatable {
     public let askIfDone: Bool
     /// The race is today and a check-in holds it: nothing may offer it.
     public let noRacing: Bool
-    /// A check-in holds the plan's race, still to be run: show no countdown, target or splits for it.
+    /// A check-in holds the plan's race, still to be run, or training is stopped: show no countdown, target or splits for it.
     public let raceHeld: Bool
     /// The plan's race was run.
     public let raceRun: Bool

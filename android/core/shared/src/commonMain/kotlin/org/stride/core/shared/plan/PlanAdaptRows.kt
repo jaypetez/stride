@@ -60,7 +60,7 @@ data class AdaptRows(
     /** The stored load of every activity: the limits on running are seeded from the runs alone. Null uses [dailyLoads]. */
     val loads: List<AdaptActivityLoad>? = null,
     /** The runner's answers about energy, soreness and stress. They stay on the phone (ADR 0011). */
-    val selfReports: List<SelfReport> = emptyList()
+    val selfReports: List<SelfReport>? = null
 )
 
 /** One activity's stored load (`activity_metrics`). [method]: how it was worked out, a [LoadMethod] name in any case. */
@@ -73,7 +73,7 @@ internal fun AdaptRows.recoverySources(today: String): RecoverySources {
     return RecoveryReadiness.sources(
         wellness = recovery.orEmpty().filter { it.date in days }.sortedBy { it.date },
         loads = dailyLoads,
-        selfReports = selfReports.filter { it.date in days }.sortedBy { it.date }
+        selfReports = selfReports.orEmpty().filter { it.date in days }.sortedBy { it.date }
     )
 }
 

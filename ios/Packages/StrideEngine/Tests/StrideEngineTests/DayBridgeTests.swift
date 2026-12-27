@@ -244,7 +244,8 @@ import Testing
     /// The plan's own rules know a pain answer too, and a request without one is as before.
     @Test func thePlanFollowsAPainAnswer() throws {
         let fixture = try Fixture()
-        let night = PainReport(area: .knee, severity: .mild, changesStride: false, since: nil, note: "severe pain at night")
+        let night = PainReport(
+            area: .knee, severity: .mild, changesStride: false, since: nil, note: "severe pain at night")
         let stop = try engine.painAnswered(none, report: night, today: demoDay, plans: []).kept
         func request(_ kept: KeptCheckIns) -> PlanAdaptRequest {
             PlanAdaptRequest(
@@ -261,7 +262,9 @@ import Testing
         let sore = try engine.painAnswered(none, report: severe, today: demoDay, plans: []).kept
         switch try engine.replanNow(fixture.plan, request: request(sore), reason: nil) {
         case .replanned(let plan, _, _):
-            let ahead = plan.weeks.flatMap(\.days).filter { ($0.date ?? "") > demoDay && ($0.date ?? "") < "2026-12-16" }
+            let ahead = plan.weeks.flatMap(\.days).filter {
+                ($0.date ?? "") > demoDay && ($0.date ?? "") < "2026-12-16"
+            }
             #expect(!ahead.isEmpty && ahead.flatMap(\.sessions).allSatisfy { $0.type == "rest" })
         case .refused, .paused:
             break
