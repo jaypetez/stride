@@ -88,6 +88,7 @@ import {
   singleRunLimitM,
   singleRunSpikes,
 } from './guardrail-daniels';
+import { EASY_FOR_NOW, NO_RUNNING_FOR_NOW } from './hold-words';
 import { plannedIntensityLevel, sessionKey, TYPE_LEVEL } from './matching';
 import type { PlanHistoryRun } from './plan-inputs';
 import {
@@ -2416,6 +2417,8 @@ export interface IllnessOptions extends DisruptionOptions {
   sickSince?: string;
   /** First day without symptoms (YYYY-MM-DD); unknown while still ill. */
   symptomFreeSince?: string;
+  /** #1279: a kept answer eases the days, so the reasons say what is left of them and not what was reported. */
+  unnamed?: boolean;
 }
 
 export interface IllnessAdaptation extends DisruptionResult {
@@ -2526,8 +2529,17 @@ export function adaptForIllness(
   const reasons: string[] = [];
   const { restUntil, easyFrom, easyUntil, easyDays } = illnessDays(kind, opts);
   let maxMin = ILLNESS_SYSTEMIC_EASY_MAX_MIN;
-  if (kind === 'above_neck') {
-    maxMin = ILLNESS_ABOVE_NECK_MAX_MIN;
+  if (kind === 'above_neck') maxMin = ILLNESS_ABOVE_NECK_MAX_MIN;
+  if (opts.unnamed) {
+    if (restUntil !== null && asOf <= restUntil) {
+      reasons.push(`${NO_RUNNING_FOR_NOW} Rest until the end of ${restUntil}.`);
+    }
+    if (asOf <= easyUntil) {
+      reasons.push(
+        `Easy runs only until the end of ${easyUntil}, up to ${maxMin} minutes. Hard sessions wait until this ends.`,
+      );
+    }
+  } else if (kind === 'above_neck') {
     reasons.push(
       `Head cold (above the neck, no fever): easy running only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min, and no M, T, I or R work until you have been symptom-free for 24 hours. ${NECK_CHECK_NOTE}`,
     );
@@ -2544,12 +2556,13 @@ export function adaptForIllness(
   for (const [date, { day }] of days) {
     if (!editable(date, day, asOf, ran)) continue;
     if (restUntil !== null && date <= restUntil) {
-      const why = ILLNESS_REST_REASON;
+      const why = opts.unnamed ? NO_RUNNING_FOR_NOW : ILLNESS_REST_REASON;
       edits.set(date, { sessions: day.sessions.map((s) => restInstead(s, why)), reason: why });
       dayReasons.set(date, why);
     } else if (date >= easyFrom && date <= easyUntil) {
-      const why =
-        kind === 'above_neck'
+      const why = opts.unnamed
+        ? EASY_FOR_NOW
+        : kind === 'above_neck'
           ? HEAD_COLD_REASON
           : `Easy days after illness, at most ${ILLNESS_SYSTEMIC_EASY_MAX_MIN} min, before any quality.`;
       edits.set(date, {
@@ -2833,6 +2846,9 @@ export interface TodayAdaptationInput extends Omit<GapOptions, 'held'> {
   /** A kept check-in's spell (`checkInHold`): the illness days count from these dates, not from `asOf`. */
   sickSince?: string;
   symptomFreeSince?: string;
+  /** #1279: the kept check-in's kind when it is not what `note` says, and `unnamed` as in {@link IllnessOptions}. */
+  kind?: IllnessKind;
+  unnamed?: boolean;
   /** Readiness by date for this week up to today. */
   readiness: Readonly<Record<string, DayReadiness>>;
   /**
@@ -2892,7 +2908,10 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
   const planned = todaySessions(input.plan, asOf);
   const gap = detectRunningGap(input.progress, input.dailyLoads, input.runningLoads, asOf);
   // PLAN-032: the checkpoint sets the re-plan VDOT and may call for a deload.
-  const flags = [...(input.flags ?? []), ...illnessFlags(classifyIllness(input.note), asOf)];
+  const flags = [
+    ...(input.flags ?? []),
+    ...illnessFlags(input.kind ?? classifyIllness(input.note), asOf),
+  ];
   const cp = input.resolved
     ? evaluateCheckpoint(input.plan, input.progress, input.resolved, asOf, { flags })
     : null;

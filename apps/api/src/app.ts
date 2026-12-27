@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import {
   activityRoutePolyline,
   analyzeWorkout,
+  answerCheckIn,
   BUILD_MAX_WEEKS,
   BUILD_MIN_WEEKS,
   buildAcwrSeries,
@@ -9,13 +10,22 @@ import {
   buildPmcSeries,
   buildTimeTrial,
   CALENDAR_MAX_WEEKS,
+  CHECK_IN_ANSWERS,
+  CHECK_IN_UNREADABLE,
+  CHECK_IN_UNSAVED,
+  CLEARED_CONFIRM,
+  CLEARED_TEXT,
+  CLEARED_TITLE,
   CustomDistanceM,
   checkInDateError,
+  classifyIllness,
   computeActivityMetrics,
   computeZones,
+  confirmCleared,
   createLogger,
   DEMO_PROFILE,
   DISCLAIMER,
+  deleteCheckIn,
   demoActivity,
   demoActivityRoute,
   demoCurrentVdot,
@@ -37,27 +47,35 @@ import {
   demoShoes,
   demoVdotHistoryView,
   demoWellness,
+  depsInHold,
   detectRedFlags,
   FORM_BANDS,
   findRaceEntry,
   GoalTimeSec,
   generatePlan,
+  HOLD_ENDS_CLEARED,
   heatConditionsError,
   hrZoneBreakdown,
+  isHeldOn,
+  type KeptCheckIn,
+  keptFlags,
   latestAcwr,
   latestPmc,
   loadCurrentVdot,
+  loadKeptCheckIn,
   loadLongRunsWait,
   loadMetricDetail,
   loadMetricHub,
   loadPacePlanView,
   loadPacesView,
+  loadPlanAsHeld,
   loadPlanGoalAssessment,
   loadPlanProgressView,
   loadPlanToday,
   loadPlanView,
   loadRaceList,
   loadRacePredictionsView,
+  loadReplacedPlan,
   loadVdotHistoryView,
   localTodayKey,
   MAX_NOTE_LENGTH,
@@ -66,14 +84,18 @@ import {
   type MetricId,
   markDemoPlanSession,
   markPlanSession,
+  PAUSED_FOR_NOW,
   PLAN_RACE_CHOICES,
   PlanPreferencesRequest,
+  pausedReasons,
+  planAsHeld,
   planFitWorkouts,
   planToIcs,
   planView,
   profileError,
   REPLAN_REASON_MAX,
   rampRatePerWeek,
+  rememberNote,
   replanStoredPlan,
   resolveActivityRoute,
   resolveLocalNowIso,
@@ -326,6 +348,26 @@ const PlanReplanBody = z.object({
   reason: z.string().trim().max(REPLAN_REASON_MAX).optional(),
 });
 
+/**
+ * The illness check-in (#1279): one of the answers of the apps, or a note that is screened
+ * for one. Live calls keep the kind and the day in `check-in.json`, never the note;
+ * `demo: true` keeps nothing.
+ */
+const CheckInBody = z
+  .object({
+    answer: z.enum(CHECK_IN_ANSWERS).optional(),
+    note: z.string().max(MAX_NOTE_LENGTH).optional(),
+    demo: z.boolean().optional(),
+  })
+  .refine((b) => (b.answer === undefined) !== (b.note === undefined), {
+    message: 'Give an answer or a note',
+  });
+/** "A clinician has cleared me": the words of the apps' button, exactly. */
+const ClearedBody = z.object({
+  confirm: z.literal(CLEARED_CONFIRM, { error: `${CLEARED_TITLE} ${CLEARED_TEXT}` }),
+  demo: z.boolean().optional(),
+});
+
 /** Most course-profile points the API accepts (a GPX resampled every 100 m: 1000 km). */
 export const PACE_PLAN_MAX_PROFILE_POINTS = 10_000;
 
@@ -436,6 +478,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       readiness: context.readiness ?? null,
     };
   }
+
+  /** The 409 while a kept answer stops training: nothing leaves the API then. */
+  const paused = (c: Context, kept: KeptCheckIn) =>
+    c.json(
+      { error: (pausedReasons(kept) ?? []).join(' '), requestId: c.get('requestId') as string },
+      409,
+    );
 
   // Routes are CHAINED so the resulting type carries the full route schema —
   // that is what makes the exported `AppType` usable by the web's typed `hc`
@@ -584,6 +633,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/analyze/:id', zValidator('query', AnalyzeQuery, onInvalid), async (c) => {
       const id = c.req.param('id');
       const note = c.req.valid('query').note;
+      // #1279: what an earlier report holds. A GET keeps nothing of its own note.
+      const kept = id === 'demo' ? null : await loadKeptCheckIn(store, localNowIso());
       let activity: Activity | undefined;
       let profile = DEMO_PROFILE;
       let activities: Activity[];
@@ -616,7 +667,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         dailyLoads,
       });
       const metrics = computeActivityMetrics(activity, profile);
-      const analysis = await analyzeWorkout({ activity, profile, context, note, deps });
+      const analysis = await analyzeWorkout({
+        activity,
+        profile,
+        context,
+        note,
+        deps: depsInHold(deps, kept),
+      });
       // RACE-003: time in HR zones + the 80/20 split for the zone chart.
       const hrZones = hrZoneBreakdown(metrics, computeZones(profile).hr);
       // RACE-006 / MAP-030: the route (points + bounds from core) for the route
@@ -630,13 +687,15 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         activity: { id: activity.id, name: activity.name, source: activity.source },
         analysis,
         disclaimer: analysis.disclaimer,
-        flags: analysis.flags,
+        flags: kept ? [...analysis.flags, ...keptFlags(kept, note)] : analysis.flags,
       });
     })
     .get('/next', zValidator('query', NextQuery, onInvalid), async (c) => {
       const { demo: demoQ, note, rhr, temp, dewpoint } = c.req.valid('query');
       const demo = demoQ === 'true';
       const asOfDate = demo ? demoNow() : localNowIso();
+      // #1279: what an earlier report holds. A GET keeps nothing of its own note; demo reads nothing.
+      const kept = demo ? null : await loadKeptCheckIn(store, localNowIso());
       const profile = demo ? DEMO_PROFILE : await loadProfile();
       const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
       const goal = demo ? demoGoal(demoNow()) : ((await store.loadGoal()) ?? undefined);
@@ -658,12 +717,21 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           ? { conditions: { tempC: Number(temp), dewPointC: Number(dewpoint) } }
           : {}),
       });
-      const workout = await suggestNextWorkout({ context, profile, note, deps });
+      const suggested = await suggestNextWorkout({
+        context,
+        profile,
+        note,
+        hold: kept?.hold,
+        deps,
+      });
+      const workout = kept
+        ? { ...suggested, flags: [...suggested.flags, ...keptFlags(kept, note)] }
+        : suggested;
       // PLAN-033: today's planned session after breaks, illness and readiness. Read-only.
       const planOpts = { note, readiness: context.readiness ?? null, wellness };
       const planToday = demo
         ? demoPlanToday(asOfDate, planOpts)
-        : await loadPlanToday(store, asOfDate, planOpts, config);
+        : await loadPlanToday(store, asOfDate, { ...planOpts, ...(kept ? { kept } : {}) }, config);
       return c.json({
         planToday,
         context: {
@@ -709,6 +777,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         );
       }
       const { goal } = resolved;
+      // #1279: a POST that saves a plan is a report too, so an illness in its note is kept.
+      const kept = demo ? null : await rememberNote(store, body.note, localNowIso());
       const weeks = body.weeks ?? 8;
       const asOfDate = demo ? demoNow() : localNowIso();
       const startDate = body.start ?? asOfDate.slice(0, 10);
@@ -733,6 +803,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         longRunsWait: demo ? undefined : () => loadLongRunsWait(store, asOfDate),
         goalAssessment,
         note: body.note,
+        ...(kept ? { kept, replaces: () => loadReplacedPlan(store) } : {}),
         deps,
       });
       // A plan that still breaks a guardrail after repair is never persisted
@@ -756,14 +827,16 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         if (!build) await store.saveGoal(goal);
       }
       // PLAN-043: the new plan's view (additive). Demo plans have no progress.
+      // #1279: the response has the new plan as the kept illness leaves it.
+      const plan = halted ? result.plan : planAsHeld(result.plan, kept, asOfDate);
       const visuals = !saved
         ? planView(result.plan, undefined, asOfDate, profile.units)
         : (await loadPlanView(store, asOfDate, result.plan))?.visuals;
       return c.json({
-        plan: result.plan,
+        plan,
         validation: result.validation,
         disclaimer: result.disclaimer,
-        flags: result.flags,
+        flags: kept ? [...result.flags, ...keptFlags(kept, body.note)] : result.flags,
         ...(result.seed ? { seed: result.seed } : {}),
         // #1219: whether the plan has the longer long runs asked for, and why not.
         ...(result.extraLongRuns ? { extraLongRuns: result.extraLongRuns } : {}),
@@ -792,6 +865,53 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ? upsertWellnessDay(demoWellness(asOf), day)
         : await store.upsertWellness(day);
       return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
+    })
+    // #1279: the kept illness check-in. The responses say what is left of training, until
+    // when, and never what was reported.
+    .get('/check-in', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      const kept = demo ? null : await loadKeptCheckIn(store, localNowIso());
+      return c.json({
+        training: kept?.hold?.phase ?? null,
+        until: kept?.hold?.until ?? null,
+        unreadable: kept?.unreadable ?? false,
+      });
+    })
+    // The one place a page reports: once, when the runner submits. `saved`: an illness was kept.
+    .post('/check-in', zValidator('json', CheckInBody, onInvalid), async (c) => {
+      const { answer, note, demo } = c.req.valid('json');
+      if (demo) return c.json({ saved: false, training: null, warning: null });
+      const now = localNowIso();
+      const kept = await (answer !== undefined
+        ? answerCheckIn(store, answer, now)
+        : rememberNote(store, note, now));
+      const told = answer !== undefined || classifyIllness(note) !== 'none';
+      return c.json({
+        saved: told && !kept.unsaved,
+        training: kept.hold?.phase ?? null,
+        warning: kept.unsaved ? CHECK_IN_UNSAVED : null,
+      });
+    })
+    // Deletes the kept answer. 409 for a stop, which only clearance ends, and for an
+    // answer that cannot be read, which only a new one replaces.
+    .delete('/check-in', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      if (c.req.valid('query').demo === 'true') return c.json({ deleted: false });
+      const result = await deleteCheckIn(store, localNowIso());
+      const requestId = c.get('requestId');
+      if (result === 'needs_clearance') {
+        return c.json({ error: `${PAUSED_FOR_NOW} ${HOLD_ENDS_CLEARED}`, requestId }, 409);
+      }
+      if (result === 'unreadable') return c.json({ error: CHECK_IN_UNREADABLE, requestId }, 409);
+      return c.json({ deleted: result === 'removed' });
+    })
+    // Ends a stop, only with the words of the apps' button.
+    .post('/check-in/cleared', zValidator('json', ClearedBody, onInvalid), async (c) => {
+      if (c.req.valid('json').demo) return c.json({ cleared: false });
+      const result = await confirmCleared(store, localNowIso());
+      if (result === 'unreadable') {
+        return c.json({ error: CHECK_IN_UNREADABLE, requestId: c.get('requestId') }, 409);
+      }
+      return c.json({ cleared: result === 'removed' });
     })
     // PLAN-003: time trials and the resolved current VDOT (with provenance).
     .get('/time-trials', zValidator('query', DemoQuery, onInvalid), async (c) => {
@@ -994,13 +1114,19 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         return c.json({ error: 'Expected /plan/workouts/YYYY-MM-DD.fit', requestId }, 400);
       }
       const date = match[1];
+      const live =
+        c.req.valid('query').demo === 'true' ? null : await loadPlanAsHeld(store, localNowIso());
+      if (live?.kept.stopped) return paused(c, live.kept);
       const plan =
         c.req.valid('query').demo === 'true'
           ? (await demoPlanView(demoNow())).plan
-          : await store.loadPlan();
+          : (live?.plan ?? null);
       if (!plan) return c.json({ error: 'No saved plan', requestId }, 404);
       const [workout] = planFitWorkouts(plan, { date });
-      if (!workout) {
+      // A race on a day a check-in holds has no targets, so it is no workout (#1279).
+      const heldRace =
+        live && workout?.session.type === 'race' && isHeldOn(live.kept, date, localNowIso());
+      if (!workout || heldRace) {
         return c.json({ error: `No session with steps on ${date}`, requestId }, 404);
       }
       // encodeFitWorkout allocates the file exactly, so its buffer is the file.
@@ -1107,7 +1233,9 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           deps: { nowIso: () => now },
         }));
       } else {
-        plan = await store.loadPlan();
+        const live = await loadPlanAsHeld(store, localNowIso());
+        if (live?.kept.stopped) return paused(c, live.kept);
+        plan = live?.plan ?? null;
         now = nowIso();
       }
       if (!plan) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
