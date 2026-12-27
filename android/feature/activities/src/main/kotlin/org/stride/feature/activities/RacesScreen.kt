@@ -67,6 +67,7 @@ import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.ProgressView
 import org.stride.core.science.race.formatEffortTime
+import org.stride.core.shared.races.MAX_REASONS
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
@@ -79,9 +80,6 @@ const val RECORDS_CONFIRM_TAG = "progress.records.confirm"
 const val RECORDS_CONFIRM_YES_TAG = "progress.records.confirm.yes"
 const val RECORDS_CONFIRM_NO_TAG = "progress.records.confirm.no"
 const val RECORDS_REJECTED_TAG = "progress.records.rejected"
-
-/** How many of the scorer's reasons a question shows. */
-private const val MAX_REASONS = 3
 
 /** Callbacks of the Records view. */
 data class RacesActions(

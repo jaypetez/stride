@@ -18,6 +18,8 @@ import org.stride.core.model.PersonalRecordsTable
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.RaceVerdict
 import org.stride.core.model.UnitSystem
+import org.stride.core.shared.races.latestRecord
+import org.stride.core.shared.races.scoredRuns
 
 @Immutable
 data class RacesUiState(
@@ -33,17 +35,19 @@ data class RacesUiState(
 ) {
     val isEmpty: Boolean get() = races.isEmpty() && records.records.isEmpty()
 
+    private val runs = scoredRuns(races, { it.isRace }, { it.decidedByUser })
+
     /** The scorer's near-misses nobody has decided on yet: the questions at the top of the page. */
-    val toConfirm: List<RaceEntry> = races.filter { !it.isRace && !it.decidedByUser }
+    val toConfirm: List<RaceEntry> get() = runs.toConfirm
 
     /** Every race, after the user's verdicts. */
-    val history: List<RaceEntry> = races.filter { it.isRace }
+    val history: List<RaceEntry> get() = runs.history
 
     /** Runs the user said were no race: kept so the answer can be undone. */
-    val rejected: List<RaceEntry> = races.filter { !it.isRace && it.decidedByUser }
+    val rejected: List<RaceEntry> get() = runs.rejected
 
-    /** The record set last, for the top of the page; the shorter distance when one run set several. */
-    val latest: PersonalRecordEntry? = records.records.maxByOrNull { it.best.date }
+    /** The record set last, for the top of the page. */
+    val latest: PersonalRecordEntry? = latestRecord(records.records) { it.best.date }
 }
 
 /** Races & records (RACE-016): the scorer proposes, the user decides; their verdict always wins. */

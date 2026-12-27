@@ -20,6 +20,10 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
 import org.stride.core.shared.runs.RunStart
+import org.stride.core.shared.runs.RunsListRequest
+import org.stride.core.shared.runs.matches
+import org.stride.core.shared.runs.runsFilters
+import org.stride.core.shared.runs.runsList
 import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.runs.RunsView
 import org.stride.core.ui.Format
@@ -71,6 +75,45 @@ class RunsParityTest {
             ZoneId.systemDefault().id
         ).map { it.key to it.activityIds }
         assertEquals(android, shared)
+    }
+
+    /** IOS-131: every filter's months and totals, and every row, as this app's list draws them. */
+    @Test
+    fun theWholeListMatches() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val list = fx.activities.observeActivities().first()
+        val results = fx.holder.db.raceDao().allResults().map { RaceFlag(it.activityId, it.isRace) }
+        val raceIds = fx.races.observeRaceIds().first()
+        val filters = runsFilters(list.map { it.activity }, raceIds)
+        for (units in UnitSystem.entries) {
+            val request = RunsListRequest(
+                list.map { it.activity },
+                results,
+                zone = ZoneId.systemDefault().id,
+                imperial = units == UnitSystem.IMPERIAL
+            )
+            val shared = runsList(request, plan = null)
+            assertEquals(filters.map { it.key }, shared.filters.map { it.key })
+            assertTrue(filters.size > 2, "the demo season has races and other sports")
+            for ((filter, months) in filters.zip(shared.filters.map { it.months })) {
+                val android = groupByMonth(list.filter { filter.matches(it.activity, raceIds) })
+                assertEquals(android.map { m -> m.key to m.activities.map { it.activity.id } }, months.map { it.key to it.activityIds })
+                for ((a, s) in android.map { it.totals }.zip(months)) {
+                    assertEquals(a.count to a.ofRuns, s.count to s.ofRuns)
+                    assertEquals(if (a.distanceM > 0) Format.distanceWithUnit(a.distanceM, units, decimals = 1) else null, s.distance)
+                    assertEquals(Format.durationShort(a.timeSec), s.time)
+                }
+            }
+            val rows = shared.rows.associateBy { it.id }
+            for (a in list.map { it.activity }) {
+                val row = rows.getValue(a.id)
+                assertEquals(Format.distanceWithUnit(a.distanceM, units), "${row.lead} ${row.leadUnit}")
+                assertEquals(Format.duration(a.movingTimeSec ?: a.durationSec), row.time)
+                assertEquals(if (a.sport.isRun) a.avgSpeedMps?.let { Format.paceWithUnit(it, units) } else null, row.pace)
+                assertEquals(a.id in raceIds, row.isRace)
+            }
+        }
     }
 
     @Test
