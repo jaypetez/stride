@@ -66,11 +66,14 @@ public struct DataExportRequest: Encodable, Sendable {
     public var wellness: [DailyWellness]
     public var dailyLoads: [StoredDailyLoad]
     public var raceOverrides: [StoredRaceVerdict]
+    /// What the runner entered by hand, and the saved plan; nil for none.
+    public var entered: ExportRows?
 
     public init(
         exportedAt: String, demo: Bool, profile: RunnerProfile, activities: [RecordedActivity] = [],
         metrics: [StoredActivityMetrics] = [], laps: [Lap] = [], wellness: [DailyWellness] = [],
-        dailyLoads: [StoredDailyLoad] = [], raceOverrides: [StoredRaceVerdict] = []
+        dailyLoads: [StoredDailyLoad] = [], raceOverrides: [StoredRaceVerdict] = [],
+        entered: ExportRows? = nil
     ) {
         self.exportedAt = exportedAt
         self.demo = demo
@@ -81,6 +84,22 @@ public struct DataExportRequest: Encodable, Sendable {
         self.wellness = wellness
         self.dailyLoads = dailyLoads
         self.raceOverrides = raceOverrides
+        self.entered = entered
+    }
+}
+
+/// The rows a runner filled by hand and the saved plan, as the database holds them (core:shared `EnteredRows`): any
+/// value that encodes to that class's names, so the app hands over its own records. The engine reads them and leaves
+/// out what must stay on the phone.
+public struct ExportRows: Encodable, Sendable {
+    private let write: @Sendable (any Encoder) throws -> Void
+
+    public init(_ rows: some Encodable & Sendable) {
+        write = { encoder in try rows.encode(to: encoder) }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try write(encoder)
     }
 }
 

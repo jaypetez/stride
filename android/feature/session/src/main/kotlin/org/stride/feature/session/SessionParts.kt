@@ -115,11 +115,11 @@ internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     }
 }
 
-/** The planned session struck through unless the sentence names it, and the rule that changed it, on the hero. */
+/** The planned session struck through unless the sentence or the hero's own [title] names it, and the rule that changed it. */
 @Composable
-internal fun ChangeLine(change: SessionChange) {
+internal fun ChangeLine(change: SessionChange, title: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        change.planned?.takeIf { it !in change.sentence }?.let {
+        change.planned?.takeIf { it !in change.sentence && it != title }?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),

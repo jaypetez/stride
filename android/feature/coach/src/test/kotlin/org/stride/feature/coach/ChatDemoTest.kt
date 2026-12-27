@@ -24,11 +24,14 @@ import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
@@ -194,6 +197,8 @@ class ChatDemoTest {
             assertTrue(CoachQuestion.RACE_WEEK in suggestQuestions(source.situation()), "$day, healthy")
             assertTrue(goal.all { it in answers.fromFacts(listOf(plan())) }, "$day, healthy")
             assertNull(plan().note)
+            suspend fun week() = assertNotNull(source.run(CoachToolCall.PlanWeek(null)))
+            assertTrue("Race week" in assertNotNull(week().planWeek).weekFocus, "$day, healthy")
 
             for (answer in listOf<suspend () -> Unit>(
                 { adaptation.checkIn(CheckInSymptom.SYSTEMIC) },
@@ -207,8 +212,26 @@ class ChatDemoTest {
                 val text = answers.scripted(CoachQuestion.RACE_WEEK, listOf(facts), adaptation.holdToday().chatHold())
                 assertTrue("Do not race while you are recovering." in text && goal.none { it in text }, text)
                 assertEquals(emptyList(), checkChatReply(text, listOf(facts)).removed)
+                // #1275: no focus that works towards the race, in either place that names the week.
+                val both = answers.fromFacts(listOf(facts, week()))
+                assertTrue("Race week" !in both && "Plan week" in both && ": ." !in both, both)
                 adaptation.deleteAnswers()
             }
+        }
+        // #1275: what is reported after the race does not hold it.
+        val run = planSessions(assertNotNull(fx.plans.plan.first())).first { it.session.type == WorkoutType.RACE }
+        fx.planProgress.mark(run.key, PlanProgressAction.DONE)
+        for (symptom in listOf(CheckInSymptom.SYSTEMIC, CheckInSymptom.ABOVE_NECK)) {
+            val adaptation = fx.adaptation()
+            val source = fx.source(adaptation)
+            adaptation.checkIn(symptom)
+            val facts = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.PLAN_CONTEXT)))
+            assertNotNull(facts.goal?.goalTime)
+            assertNull(facts.note)
+            val said = answers.fromFacts(listOf(facts, assertNotNull(source.run(CoachToolCall.PlanWeek(null)))))
+            assertTrue("Race week" !in said && "Do not race" !in said, said)
+            assertTrue(CoachQuestion.RACE_WEEK !in suggestQuestions(source.situation()))
+            adaptation.deleteAnswers()
         }
     }
 

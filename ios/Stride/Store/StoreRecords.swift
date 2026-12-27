@@ -101,6 +101,8 @@ struct DailyWellnessRecord: StoreRecord {
     var steps: Int?
     var weightKg: Double?
     var source: String
+    /// Android's note of which readings came from Health Connect: always nil on iOS.
+    var healthConnectFields: String?
 }
 
 /// The engine's per-activity metrics (`activity_metrics`; Android `ActivityMetricsEntity`).

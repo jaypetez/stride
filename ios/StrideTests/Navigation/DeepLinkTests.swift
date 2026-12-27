@@ -48,13 +48,6 @@ struct DeepLinkTests {
             try Self.target("stride://settings/profile") == NavigationTarget(destination: .you, path: [.profileEdit]))
     }
 
-    @Test("A plan day link opens the plan, not a placeholder (#928)")
-    func planDay() throws {
-        let target = try Self.target("stride://plan/day/2026-12-14")
-        #expect(target == NavigationTarget(destination: .plan))
-        #expect(!target.path.contains { $0.isPlanDay })
-    }
-
     @Test("Detail links push their screen on the right destination")
     func details() throws {
         #expect(try Self.target("stride://plan/methods").path == [.methods(anchor: nil)])
@@ -111,13 +104,34 @@ struct DeepLinkTests {
             "stride://plan/day/2026-1-14",
             "stride://plan/day/14-12-2026",
             "stride://plan/day/2026-12-14/extra",
+            "stride://plan/day/2026-02-30",
+            "stride://plan/day/2026-12-14/-1",
+            "stride://plan/day/2026-12-14/100",
+            "stride://plan/day/2026-12-14/1/extra",
+            "stride://plan/day/tomorrow",
+            "stride://plan/week/2026-13-01",
+            "stride://plan/week/this",
+            "stride://plan/week/2026-12-14/extra",
+            "stride://plan/edit/extra",
+            "stride://plan/fuel/extra",
+            "stride://plan/strength/a%20b",
+            "stride://plan/strength/%C3%A9",
+            "stride://plan/strength/hips/extra",
+            "stride://plan/race/night",
+            "stride://plan/race/day/extra",
+            "stride://race/night",
             "stride://plan/methods/unknown",
             "stride://plan/methods/vdot/extra",
-            "stride://plan/week",
             "stride://coach/x",
             "stride://coach/metric",
             "stride://coach/metric/unknown",
             "stride://coach/run/7",
+            "stride://coach/session",
+            "stride://coach/session/2026-02-30",
+            "stride://today/readiness/extra",
+            "stride://today/checkin/extra",
+            "stride://you/goal/extra",
+            "stride://you/health/extra",
             "stride://you/secrets",
             "stride://you/profile/extra",
             "stride://you/methods/unknown",
@@ -129,12 +143,28 @@ struct DeepLinkTests {
         #expect(try Self.target(link) == .home)
     }
 
-    @Test("Day keys are checked for shape only")
-    func dayKeys() {
-        #expect(DeepLink.isDayKey("2026-12-14"))
-        #expect(!DeepLink.isDayKey("2026-12-1"))
-        #expect(!DeepLink.isDayKey("2026/12/14"))
-        #expect(!DeepLink.isDayKey("２０２６-12-14"))
+    @Test("A strength session's id is 1 to 64 plain characters")
+    func strengthIds() throws {
+        let longest = String(repeating: "a", count: 64)
+        let url = try #require(URL(string: "stride://plan/strength/\(longest)"))
+        let tooLong = try #require(URL(string: "stride://plan/strength/\(longest)a"))
+        #expect(DeepLink.fullTarget(for: url, today: "2026-12-17")?.path == [.strength(sessionId: longest)])
+        #expect(DeepLink.fullTarget(for: tooLong, today: "2026-12-17") == nil)
+    }
+
+    @Test("A day is a real date, and its week starts on Monday")
+    func days() {
+        #expect(DeepLink.isDay("2026-12-14"))
+        #expect(DeepLink.isDay("2028-02-29"))
+        #expect(!DeepLink.isDay("2026-02-29"))
+        #expect(!DeepLink.isDay("2026-00-10"))
+        #expect(!DeepLink.isDay("2026-12-1"))
+        #expect(!DeepLink.isDay("2026/12/14"))
+        #expect(!DeepLink.isDay("２０２６-12-14"))
+        #expect(DeepLink.monday(of: "2026-12-14") == "2026-12-14")
+        #expect(DeepLink.monday(of: "2026-12-20") == "2026-12-14")
+        #expect(DeepLink.monday(of: "2027-01-01") == "2026-12-28")
+        #expect(DeepLink.monday(of: "2026-02-30") == nil)
     }
 
     @Test("Every engine metric has a Progress link")

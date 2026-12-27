@@ -104,7 +104,7 @@ class SessionViewModel @AssistedInject constructor(
         combine(today.observe(), shownDate, edit) { now, day, e ->
             val date = now.data.today
             // The held days come from the check-in itself, so no hard session shows while today's view is worked out.
-            val held = now.plan?.let { now.hold.over(it, now.progress, date, now.heldPlan) }
+            val held = now.plan?.let { now.hold.over(it, now.ran, date, now.heldPlan) }
             val screen = if (now.hold.stopped) {
                 SessionScreenState.Halted(now.answer.messages)
             } else {

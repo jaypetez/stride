@@ -62,10 +62,10 @@ object CheckInBridge {
         )
     }
 
-    /** The [CheckInHold] the answer in [answerJson] puts on [today], as JSON; null without one, and once a clinician [cleared] a cardiac one. */
+    /** The [CheckInHold] the answer in [answerJson] (`null`: none) puts on [today], as JSON; null without one, or a cardiac one once [cleared]. */
     @Throws(Throwable::class)
     fun holdJson(answerJson: String, today: String, cleared: Boolean): String? = quietly {
-        checkInHold(wireJson.decodeFromString(CheckInAnswer.serializer(), answerJson), today, cleared)
+        checkInHold(wireJson.decodeFromString(CheckInAnswer.serializer().nullable, answerJson), today, cleared)
             ?.let { wireJson.encodeToString(CheckInHold.serializer(), it) }
     }
 
