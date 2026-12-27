@@ -3132,7 +3132,7 @@
         },
         {
           "id": "racePrediction",
-          "explanation": "Estimated 21097.5 m time 7228 s (likely 6960-7507 s). The models agree closely.",
+          "explanation": "Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.",
           "method": "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon) into a median and an 80% range.",
           "chart": {
             "latest": 12,
@@ -3167,7 +3167,7 @@
         },
         {
           "id": "trainingPaces",
-          "explanation": "Threshold pace 309 s/km, easy 403-360 s/km, from VDOT 39.4 set by a race.",
+          "explanation": "Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 39.4 set by a race.",
           "method": "Your training paces come from Daniels' tables at your current VDOT.",
           "chart": {
             "latest": 12,
@@ -10560,7 +10560,7 @@
         },
         {
           "id": "racePrediction",
-          "explanation": "Estimated 21097.5 m time 7228 s (likely 6960-7507 s). The models agree closely.",
+          "explanation": "Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.",
           "method": "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon) into a median and an 80% range.",
           "chart": {
             "latest": 12,
@@ -10595,7 +10595,7 @@
         },
         {
           "id": "trainingPaces",
-          "explanation": "Threshold pace 309 s/km, easy 403-360 s/km, from VDOT 39.4 set by a race.",
+          "explanation": "Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 39.4 set by a race.",
           "method": "Your training paces come from Daniels' tables at your current VDOT.",
           "chart": {
             "latest": 12,
@@ -10626,7 +10626,7 @@
         },
         {
           "id": "weeklyVolume",
-          "explanation": "45.7 km in the last 7 days, against 44.7 km the 7 days before.",
+          "explanation": "28.4 mi in the last 7 days, against 27.8 mi the 7 days before.",
           "method": "Distance in the 7 days ending on each point, so the latest point is never a part week. Load up more than 35% on the 7 days before counts as a jump.",
           "chart": {
             "latest": 12,

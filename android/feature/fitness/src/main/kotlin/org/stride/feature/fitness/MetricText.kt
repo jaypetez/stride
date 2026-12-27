@@ -32,9 +32,10 @@ import org.stride.core.ui.progress.metricNameRes
 /** A metric's display name. The race estimate names its distance (the goal race's, else 10K), a custom one in [units]. */
 @Composable
 internal fun metricName(id: MetricId, predictionDistanceM: Double?, units: UnitSystem): String = when (id) {
-    MetricId.RACE_PREDICTION -> predictionDistanceM
-        ?.let { stringResource(R.string.metric_race_prediction_at, raceLabel(it, units)) }
-        ?: stringResource(metricNameRes(id))
+    MetricId.RACE_PREDICTION ->
+        predictionDistanceM
+            ?.let { stringResource(R.string.metric_race_prediction_at, raceLabel(it, units)) }
+            ?: stringResource(metricNameRes(id))
 
     else -> stringResource(metricNameRes(id))
 }
