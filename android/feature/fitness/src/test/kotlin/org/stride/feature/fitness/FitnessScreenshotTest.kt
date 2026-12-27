@@ -26,6 +26,7 @@ import org.stride.core.data.insights.RunningLoadInsights
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.RunDistance
 import org.stride.core.science.plan.WeeksOnPlan
@@ -65,8 +66,16 @@ class FitnessScreenshotTest {
         val metrics get() = overview.metrics
     }
 
-    /** The demo pipeline's data; [withPlan] saves a race plan two weeks earlier and matches the demo's runs to it. */
-    private fun demo(demo: Boolean = true, elevatedRestingHr: Boolean = false, withPlan: Boolean = false): Demo {
+    /**
+     * The demo pipeline's data; [withPlan] saves a race plan two weeks earlier and matches the demo's runs to it, and
+     * [checkIn] is answered today.
+     */
+    private fun demo(
+        demo: Boolean = true,
+        elevatedRestingHr: Boolean = false,
+        withPlan: Boolean = false,
+        checkIn: CheckInSymptom? = null
+    ): Demo {
         lateinit var out: Demo
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
@@ -79,6 +88,7 @@ class FitnessScreenshotTest {
                 fx.clock.instant = now
                 fx.planProgress.refresh()
             }
+            checkIn?.let { fx.adaptation.checkIn(it) }
             out = Demo(
                 fx.progress.observeOverview().first(),
                 fx.insights.fitness(),
@@ -397,6 +407,21 @@ class FitnessScreenshotTest {
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
     fun weekRtl() = week("week_plan", weekState(demo(withPlan = true).week), ScreenshotVariant.RTL)
+
+    /** #1226: a check-in that rests and eases days of next week, as the Plan tab shows them. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun weekHeld() = week("week_held", weekState(demo(withPlan = true, checkIn = CheckInSymptom.SYSTEMIC).week))
+
+    /** Training is stopped: nothing to come, in one neutral line. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun weekPaused() = week("week_paused", weekState(demo(withPlan = true, checkIn = CheckInSymptom.CARDIAC).week))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h3600dp-xhdpi")
+    fun weekPausedFont200() =
+        week("week_paused", weekState(demo(withPlan = true, checkIn = CheckInSymptom.CARDIAC).week), ScreenshotVariant.FONT_200)
 
     /** Nothing run and nothing planned: a week off is not a failure. */
     @Test

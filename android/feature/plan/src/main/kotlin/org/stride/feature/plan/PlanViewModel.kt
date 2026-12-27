@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -154,10 +153,8 @@ class PlanViewModel @Inject constructor(
         val done = progress.progress.onStart { emit(null) }
         val now = adaptation.state.onStart { emit(null) }
         // The check-in is always known before the plan is drawn: a hard session never shows on a held day, even briefly.
-        val hold = combine(adaptation.hold, now.map { it?.today }.distinctUntilChanged(), ::Pair)
-        val content = combine(plans.saved, done, prefs.settings, clock.dates(), hold) { saved, p, settings, day, (kept, view) ->
-            // Of the same check-in: the two arrive one after the other, and an older view would keep easing a day set free.
-            planState(saved, p, settings.unitSystem, day, kept, view?.takeIf { it.illness == kept.illness }?.plan)
+        val content = combine(plans.saved, done, prefs.settings, clock.dates(), adaptation.held) { saved, p, settings, day, (kept, view) ->
+            planState(saved, p, settings.unitSystem, day, kept, view)
         }.distinctUntilChanged()
         combine(content, now, adaptUi) { state, a, ui ->
             state.copy(

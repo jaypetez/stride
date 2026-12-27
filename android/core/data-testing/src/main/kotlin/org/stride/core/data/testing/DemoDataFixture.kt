@@ -92,18 +92,6 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
     )
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
-    val runReviews = RunReviewRepository(
-        activities,
-        races,
-        RunFeelRepository(holder, clock, dispatcher),
-        plans,
-        planProgress,
-        holder,
-        prefs,
-        clock,
-        dispatcher
-    )
-    val progress = ProgressRepository(insights, runReviews, planProgress, holder, prefs, clock, dispatcher)
     val sync = FakeSyncController()
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)
@@ -113,6 +101,19 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
     /** Shared by every PlanAdaptation of a test, as in the app. */
     val checkIns = InMemoryCheckInStore()
     val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
+    val runReviews = RunReviewRepository(
+        activities,
+        races,
+        RunFeelRepository(holder, clock, dispatcher),
+        plans,
+        planProgress,
+        adaptation,
+        holder,
+        prefs,
+        clock,
+        dispatcher
+    )
+    val progress = ProgressRepository(insights, runReviews, planProgress, holder, prefs, clock, dispatcher)
     private val cockpits = RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher)
     val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, cockpits, adaptation, dispatcher)
 

@@ -44,6 +44,7 @@ class ProgressRepositoryTest {
             RunFeelRepository(holder, clock, d),
             plans,
             progress,
+            adaptation,
             holder,
             prefs,
             clock,

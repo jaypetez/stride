@@ -9,13 +9,21 @@ import org.stride.core.model.RecordDistance
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.ExecutionReport
 import org.stride.core.science.plan.StepStatus
+import org.stride.core.science.plan.planSessions
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.plan.AdaptationKind
 import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.plan.withoutIllnessWords
+import org.stride.core.shared.plan.withoutPainWords
 import org.stride.core.shared.runs.RunsFormat
+import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 
 /** One number of the week; [plannedText] and [fraction] (0..1, done of planned) only when the plan asked for it. */
 @Serializable
@@ -66,7 +74,9 @@ data class WeekReviewModel(
     val planChanges: List<ReviewPlanChange>,
     val nextWeekDistanceText: String?,
     /** At most three, in date order. */
-    val nextSessions: List<ReviewNextRow>
+    val nextSessions: List<ReviewNextRow>,
+    /** Said in place of [nextSessions] when a check-in leaves none of them; null otherwise. It names no reason. */
+    val nextWeekNote: String? = null
 )
 
 /** What the app has stored for the week; [WeekReviews.input] turns it into the engine's input. */
@@ -81,7 +91,10 @@ data class WeekReviewRows(
     val runningLoads: Map<Long, Double> = emptyMap(),
     val wellness: List<DailyWellness> = emptyList(),
     val records: PersonalRecordsTable = PersonalRecordsTable(),
+    /** The saved plan. */
     val plan: TrainingPlan? = null,
+    /** [plan] as the check-ins leave it from [today] on, as the Plan tab shows it; null without a plan. */
+    val held: HeldPlan? = null,
     val progress: PlanProgress? = null,
     val adaptation: AdaptationLog? = null,
     /** Execution reports of the week's matched runs, by session key. */
@@ -91,14 +104,19 @@ data class WeekReviewRows(
 object WeekReviews {
     private const val SECONDS_PER_HOUR = 3600.0
     private const val SECONDS_PER_MINUTE = 60
+    private const val DAYS_PER_WEEK = 7
 
-    fun build(rows: WeekReviewRows, units: UnitSystem): WeekReviewModel = model(weekReview(input(rows)), units)
+    fun build(rows: WeekReviewRows, units: UnitSystem): WeekReviewModel =
+        model(weekReview(input(rows)), units).underCheckIns(rows)
 
-    /** The engine's input from the app's rows. */
+    /**
+     * The engine's input from the app's rows. A check-in only changes days from today on, so a week that is over is reviewed
+     * against the saved plan whatever holds now.
+     */
     fun input(rows: WeekReviewRows): WeekReviewInput = WeekReviewInput(
         weekStart = rows.weekStart,
         asOf = rows.today,
-        plan = rows.plan,
+        plan = rows.held?.plan ?: rows.plan,
         progress = rows.progress,
         activities = rows.activities.map { a ->
             ReviewActivity(
@@ -144,6 +162,42 @@ object WeekReviews {
             // A raise is already listed as its checkpoint.
             .filter { it.kind != AdaptationKind.CHECKPOINT_RAISE || checkpoints.none { c -> c.date == it.date } }
         return checkpoints + changes.mapNotNull { change -> change.reasons.firstOrNull()?.let { ReviewPlanChange(change.date, it) } }
+            .map { it.copy(text = it.text.withoutPainWords().withoutIllnessWords()) }
+    }
+
+    /**
+     * This without what a check-in rules out. While training is stopped nothing still to come is shown, nor what was planned
+     * for a week that is not over; a race on a held day says not to run it.
+     */
+    private fun WeekReviewModel.underCheckIns(rows: WeekReviewRows): WeekReviewModel {
+        val held = rows.held ?: return this
+        val monday = DateKeys.addDays(rows.weekStart, DAYS_PER_WEEK)
+        val nextWeek = monday..DateKeys.addDays(monday, DAYS_PER_WEEK - 1)
+        // A next week that is over too is past, whatever holds now.
+        val asksForNextWeek = nextWeek.endInclusive >= rows.today && planSessions(rows.plan ?: held.plan).any { it.date in nextWeek }
+        if (!held.stopped) {
+            val none = asksForNextWeek && nextSessions.isEmpty() && held.days.keys.any { it in nextWeek }
+            return copy(nextSessions = nextSessions.map { it.under(held) }, nextWeekNote = NO_RUNNING_FOR_NOW.takeIf { none })
+        }
+        val week = if (!inProgress) {
+            this
+        } else {
+            copy(
+                tiles = tiles.map { it.copy(plannedText = null, fraction = null) },
+                keySessions = keySessions.filter { it.stateText != ReviewSessionState.TO_COME.text }
+            )
+        }
+        return if (asksForNextWeek) {
+            week.copy(nextWeekDistanceText = null, nextSessions = emptyList(), nextWeekNote = PAUSED_FOR_NOW)
+        } else {
+            week
+        }
+    }
+
+    private fun ReviewNextRow.under(held: HeldPlan): ReviewNextRow {
+        val day = held.days[date]?.takeIf { it.now != it.planned } ?: return this
+        val race = day.now.firstOrNull { it.type == WorkoutType.RACE && it.title == title } ?: return this
+        return copy(whyText = race.rationale)
     }
 
     /** [review] as text in [units]. */

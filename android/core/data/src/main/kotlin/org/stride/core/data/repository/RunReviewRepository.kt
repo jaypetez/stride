@@ -17,10 +17,13 @@ import kotlinx.datetime.TimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
+import org.stride.core.data.plan.over
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -34,6 +37,7 @@ import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunConditions
 import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.localDate
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.review.REVIEW_NORMAL_DAYS
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.review.WeekReviewRows
@@ -49,12 +53,14 @@ import org.stride.core.shared.runs.RunPlanLinks
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
+@Suppress("LongParameterList") // everything a run and a week are reviewed from
 class RunReviewRepository @Inject constructor(
     private val activities: ActivityRepository,
     private val races: RaceRepository,
     private val feels: RunFeelRepository,
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
+    private val adaptation: PlanAdaptation,
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
@@ -67,6 +73,12 @@ class RunReviewRepository @Inject constructor(
         .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
 
     private val savedRows: Flow<Saved> = combine(plans.stored, progress.progress, weather, ::Saved)
+
+    /** The saved rows with the plan as the check-ins leave it from today on, again at each answer and each new day. */
+    private val heldRows: Flow<Pair<Saved, HeldPlan?>> =
+        combine(savedRows, adaptation.held, clock.dates()) { saved, (hold, view), today ->
+            saved to saved.stored?.plan?.let { hold.over(it, saved.progress, today.toString(), view) }
+        }
 
     private fun zone(): TimeZone = TimeZone.of(clock.zone().id)
 
@@ -98,7 +110,10 @@ class RunReviewRepository @Inject constructor(
     /** The run the planned session [sessionKey] (`<date>.<index>`) was done as; null when none was matched. */
     fun observeRunOf(sessionKey: String): Flow<Long?> = progress.progress.map { RunPlanLinks.runOf(sessionKey, it) }
 
-    /** The review of the week starting on [monday]; a week that is not over is reviewed up to today. */
+    /**
+     * The review of the week starting on [monday]; a week that is not over is reviewed up to today. What is still to come is
+     * what the Plan tab shows: a day a check-in holds never has its saved hard session here.
+     */
     fun observeWeekReview(monday: LocalDate): Flow<WeekReviewModel> {
         val from = monday.minusDays(REVIEW_NORMAL_DAYS.toLong()).toString()
         val to = monday.plusDays(LAST_DAY).toString()
@@ -106,9 +121,9 @@ class RunReviewRepository @Inject constructor(
             activities.observeActivitiesBetween(from, to),
             holder.current.flatMapLatest { it.wellnessDao().observeBetween(from, to) },
             races.observePersonalRecords(),
-            savedRows,
+            heldRows,
             prefs.settings
-        ) { runs, days, records, saved, settings ->
+        ) { runs, days, records, (saved, held), settings ->
             val rows = WeekReviewRows(
                 weekStart = monday.toString(),
                 today = clock.today().toString(),
@@ -119,6 +134,7 @@ class RunReviewRepository @Inject constructor(
                 wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,
+                held = held,
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation
             )
