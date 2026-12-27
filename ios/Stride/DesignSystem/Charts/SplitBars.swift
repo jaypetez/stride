@@ -94,7 +94,7 @@ struct SplitBars: View {
                 ChartAudioGraph.Series(
                     name: FloodlitText.splits,
                     points: splits.enumerated().map { index, split in
-                        ChartAudioGraph.Series.Point(index: index, value: split.value, text: Self.spoken(split))
+                        ChartAudioPoint(index: index, value: split.value, text: Self.spoken(split))
                     })
             ])
     }

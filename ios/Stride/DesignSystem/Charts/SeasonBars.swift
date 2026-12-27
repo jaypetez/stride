@@ -86,7 +86,7 @@ struct SeasonBars: View {
             ChartAudioGraph.Series(
                 name: name,
                 points: weeks.enumerated().map { index, week in
-                    ChartAudioGraph.Series.Point(index: index, value: value(week), text: week.label)
+                    ChartAudioPoint(index: index, value: value(week), text: week.label)
                 })
         }
         return ChartAudioGraph(

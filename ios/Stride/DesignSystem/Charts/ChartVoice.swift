@@ -1,18 +1,18 @@
 import Accessibility
 import SwiftUI
 
+/// One tone of an audio graph: its place along the chart, its value and what is said for it.
+struct ChartAudioPoint: Equatable, Sendable {
+    let index: Int
+    let value: Double
+    let text: String
+}
+
 /// A chart for VoiceOver's audio graph. Every text is the engine's.
 struct ChartAudioGraph: AXChartDescriptorRepresentable, Sendable {
-    /// One series: the places of its points along the chart, their values and what is said for each.
     struct Series: Sendable {
-        struct Point: Equatable, Sendable {
-            let index: Int
-            let value: Double
-            let text: String
-        }
-
         let name: String
-        let points: [Point]
+        let points: [ChartAudioPoint]
         var isContinuous = false
     }
 

@@ -39,7 +39,8 @@ struct ChartKey: View {
         switch item.swatch {
         case .line(let dash, let isFaint):
             HorizontalLines(places: [0.5])
-                .stroke(item.color.color.opacity(isFaint ? 0.5 : 1), style: PlotStroke.line(dash: dash, isFaint: isFaint))
+                .stroke(
+                    item.color.color.opacity(isFaint ? 0.5 : 1), style: PlotStroke.line(dash: dash, isFaint: isFaint))
         case .band:
             RoundedRectangle(cornerRadius: FloodlitRadius.small / 2)
                 .fill(item.color.color.opacity(PlotStroke.bandOpacity * 2))

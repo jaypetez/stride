@@ -19,7 +19,8 @@ struct FloodlitChartTests {
             series: [
                 LineSeries(name: "Form", values: values, color: ChartColors.form, latest: latest) { "form \($0)" }
             ],
-            summary: "Form over 5 days", valueLabels: [ValueLabel(value: 0, text: "0"), ValueLabel(value: 10, text: "10")],
+            summary: "Form over 5 days",
+            valueLabels: [ValueLabel(value: 0, text: "0"), ValueLabel(value: 10, text: "10")],
             scrubber: scrubber
         ) { "Day \($0 + 1)" }
     }
@@ -155,7 +156,8 @@ struct FloodlitChartTests {
     func audioGraphs() {
         let steps = StepBars(
             steps: [
-                StepBar(label: "Warm-up", seconds: 900, intensity: 0.4), StepBar(label: "Hard", seconds: 60, intensity: 1),
+                StepBar(label: "Warm-up", seconds: 900, intensity: 0.4),
+                StepBar(label: "Hard", seconds: 60, intensity: 1),
             ], summary: "Two steps")
         let weeks = SeasonBars(weeks: [SeasonBar(label: "Week 1", planned: 40, done: 20)], summary: "One week")
         let splits = SplitBars(

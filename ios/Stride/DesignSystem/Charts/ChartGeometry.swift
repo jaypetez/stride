@@ -63,7 +63,7 @@ enum MonotoneCurve {
     /// The slope of the curve at each point. The points go from left to right.
     static func slopes(_ points: [CGPoint]) -> [CGFloat] {
         guard points.count > 1 else { return points.map { _ in 0 } }
-        let steps = zip(points, points.dropFirst()).map { from, to in (to.y - from.y) / (to.x - from.x) }
+        let steps = zip(points, points.dropFirst()).map { from, next in (next.y - from.y) / (next.x - from.x) }
         return points.indices.map { index in
             guard index > 0 else { return steps[0] }
             guard index < points.count - 1 else { return steps[index - 1] }
@@ -86,11 +86,11 @@ enum MonotoneCurve {
         path.move(to: first)
         for index in points.indices.dropFirst() {
             let from = points[index - 1]
-            let to = points[index]
-            let third = (to.x - from.x) / 3
+            let end = points[index]
+            let third = (end.x - from.x) / 3
             path.addCurve(
-                to: to, control1: CGPoint(x: from.x + third, y: from.y + tangents[index - 1] * third),
-                control2: CGPoint(x: to.x - third, y: to.y - tangents[index] * third))
+                to: end, control1: CGPoint(x: from.x + third, y: from.y + tangents[index - 1] * third),
+                control2: CGPoint(x: end.x - third, y: end.y - tangents[index] * third))
         }
         return path
     }

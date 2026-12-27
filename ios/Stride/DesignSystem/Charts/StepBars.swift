@@ -56,7 +56,7 @@ struct StepBars: View {
                 ChartAudioGraph.Series(
                     name: FloodlitText.session,
                     points: steps.enumerated().map { index, step in
-                        ChartAudioGraph.Series.Point(
+                        ChartAudioPoint(
                             index: index, value: min(max(step.intensity, 0), 1), text: step.label)
                     })
             ])

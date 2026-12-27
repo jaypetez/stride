@@ -161,7 +161,7 @@ struct LineChart: View {
                     name: line.name,
                     points: ChartAudioGraph.thinned(line.values.count).compactMap { index in
                         guard let value = line.values[index], value.isFinite else { return nil }
-                        return ChartAudioGraph.Series.Point(index: index, value: value, text: line.text(index))
+                        return ChartAudioPoint(index: index, value: value, text: line.text(index))
                     }, isContinuous: true)
             })
     }

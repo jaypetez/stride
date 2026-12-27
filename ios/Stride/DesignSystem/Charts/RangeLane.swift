@@ -79,10 +79,10 @@ struct RangeLane: View {
     @ViewBuilder private var lane: some View {
         if let scale {
             ZStack {
-                LanePiece(from: 0, to: 1, thickness: 6)
+                LanePiece(start: 0, end: 1, thickness: 6)
                     .fill(FloodlitColors.track.color)
                 // Thicker than the lane, so that the band shows without its colour too.
-                LanePiece(from: scale.place(of: scale.low), to: scale.place(of: scale.high), thickness: 12)
+                LanePiece(start: scale.place(of: scale.low), end: scale.place(of: scale.high), thickness: 12)
                     .fill(FloodlitColors.accentContainer.color)
                 if let value = scale.value {
                     LaneDot(place: scale.place(of: value), radius: 9)
@@ -100,7 +100,7 @@ struct RangeLane: View {
         let scale = scale
         let words = words
         let points = scale?.value.map { value in
-            [ChartAudioGraph.Series.Point(index: 0, value: Double(scale?.place(of: value) ?? 0), text: words)]
+            [ChartAudioPoint(index: 0, value: Double(scale?.place(of: value) ?? 0), text: words)]
         }
         return ChartAudioGraph(
             title: label, summary: words, alongTitle: FloodlitText.today, count: 1, along: { _ in FloodlitText.today },
@@ -116,14 +116,14 @@ struct RangeLane: View {
 
 /// A rounded piece of the lane between two places on it.
 private struct LanePiece: Shape {
-    let from: CGFloat
-    let to: CGFloat
+    let start: CGFloat
+    let end: CGFloat
     let thickness: CGFloat
 
     func path(in rect: CGRect) -> Path {
         let piece = CGRect(
-            x: rect.minX + from * rect.width, y: rect.midY - thickness / 2,
-            width: max((to - from) * rect.width, thickness), height: thickness)
+            x: rect.minX + start * rect.width, y: rect.midY - thickness / 2,
+            width: max((end - start) * rect.width, thickness), height: thickness)
         return Path(roundedRect: piece, cornerRadius: thickness / 2, style: .circular)
     }
 }

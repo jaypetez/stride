@@ -453,6 +453,7 @@ Stride/                the app target
   Demo/                demo mode (the shared demo season) and the clock with its launch arguments
   DesignSystem/        Night track theme, components, Tokens.generated.swift
     Floodlit/          the redesign's tokens and components (IOS-110), for redesigned screens only
+    Charts/            the redesign's charts and their shared scrubber (IOS-111)
   Assets.xcassets/     generated colours, icons, app icon and launch screen
   Resources/Fonts/     generated copies of the brand fonts
   Localizable.xcstrings  the String Catalog: user-facing text, matching Android's copy
@@ -572,10 +573,11 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 
 ### Floodlit (the redesign)
 
-Redesigned screens use the components in `Stride/DesignSystem/Floodlit/` and
+Redesigned screens use the components in `Stride/DesignSystem/Floodlit/`, the
+charts in `Stride/DesignSystem/Charts/` and
 `FloodlitColors`; the others keep the parts above until their own issue. The API
 and its rules are in [`COMPONENTS.md`](../docs/design/revamp/COMPONENTS.md#ios).
-`FloodlitShowcase.swift` shows each component in use. Its samples are the previews,
+`FloodlitShowcase.swift` and `ChartShowcase.swift` show each one in use. Their samples are the previews,
 the snapshots (`FloodlitSnapshotTests`) and, in a debug build launched with
 `-StrideFloodlit`, the pages `FloodlitUITests` audits.
 
