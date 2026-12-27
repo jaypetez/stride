@@ -58,6 +58,7 @@ import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
@@ -307,6 +308,19 @@ class PlanAdaptation @Inject constructor(
 
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
+
+    /**
+     * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
+     * it, and today as the readiness and break rules leave it. Read-only.
+     */
+    internal suspend fun shownAs(stored: StoredPlan): HeldPlan = withContext(dispatcher) {
+        mutex.withLock {
+            val hold = holds.now().with(pains.on(stored), pains.days.first(), stored, plans.namesPain.first())
+            val inputs = inputs(stored.plan)
+            val view = bestEffort { view(stored, inputs, spell(given = null)) }
+            hold.over(stored.plan, inputs.progress, clock.today().toString(), view?.plan)
+        }
+    }
 
     private suspend fun holdNow(): CheckInHoldState =
         holds.now().with(pains.now(), pains.days.first(), plans.current(), plans.namesPain.first())

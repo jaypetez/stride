@@ -35,6 +35,7 @@ import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.plan.asShown
 import org.stride.core.shared.plan.noLongerThan
 
 /** An edit shown to the athlete and not saved yet: hand it back to [PlanEditing.apply] on confirmation. */
@@ -109,7 +110,8 @@ class PlanEditing @Inject constructor(
 
     /**
      * Works out [request] on the saved plan; nothing is saved. Null without a plan and while a check-in has stopped
-     * training. A run never goes onto a day the check-in rests or eases: that is refused.
+     * training. A run never goes onto a day the check-in rests or eases: that is refused. The preview shows both plans as
+     * the screens do, with those days rested or eased; what is saved is the plan itself.
      */
     suspend fun preview(request: PlanEditRequest): PlanEditDraft? = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext null
@@ -120,7 +122,9 @@ class PlanEditing @Inject constructor(
         if (request.targets(stored.plan).any(held::holds)) {
             return@withContext PlanEditDraft(r.preview.refusedWhileHeld(), stored, next = null, held = days)
         }
-        PlanEditDraft(r.preview, stored, r.next?.let { stored.revised(it) }, days)
+        val next = r.next?.let { stored.revised(it) } ?: return@withContext PlanEditDraft(r.preview, stored, next = null, held = days)
+        val preview = r.preview.asShown(adaptation.shownAs(stored), adaptation.shownAs(next), today(), imperial())
+        PlanEditDraft(preview, stored, next, days)
     }
 
     /** Saves a previewed edit. A check-in answered since holds other days, so it needs a new preview. */

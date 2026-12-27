@@ -8927,7 +8927,11 @@ function replanFile(): GoldenFile {
           ...(c.reason !== undefined ? { reason: c.reason } : {}),
           ...(c.gap ? { gap: c.gap } : {}),
           ...(c.held
-            ? { held: [{ from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]) }] }
+            ? {
+                held: [
+                  { from: addDays(s.asOf, c.held[0]), to: addDays(s.asOf, c.held[1]), stop: false },
+                ],
+              }
             : {}),
           ...(c.seeded
             ? {
@@ -10251,7 +10255,7 @@ function planEditRacesFile(): GoldenFile {
     race,
     { kind: 'time_off', from: D(24), to: D(27) },
   ]);
-  const ill = [{ from: D(22), to: D(27) }];
+  const ill = [{ from: D(22), to: D(27), stop: false }];
   edit('to a held day', 'daniels', D(22), move(27), [race], ill);
   edit('with held days', 'daniels', D(22), move(48), [race], ill);
   edit('off a held day', 'daniels', D(22), move(48, 26), [{ ...race, date: D(26) }], ill);
@@ -10363,13 +10367,21 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40 }: { weeks?: number; km?: number } = {},
+    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
   ) =>
     run(
       cases,
       name,
       'replay',
-      { distance, km, vdot: 48, asOf, steps, ...(weeks ? { weeks } : {}) },
+      {
+        distance,
+        km,
+        vdot: 48,
+        asOf,
+        steps,
+        ...(weeks ? { weeks } : {}),
+        ...(held ? { held } : {}),
+      },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
         const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
@@ -10392,7 +10404,8 @@ function planEditRacesFile(): GoldenFile {
         const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
         for (const q of i.steps) {
           const next = q
-            ? editPlan(plan, lived.progress, q, opts).plan
+            ? editPlan(plan, lived.progress, q, { ...opts, ...(i.held ? { held: i.held } : {}) })
+                .plan
             : replan(plan, lived.progress, opts).plan;
           if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
           plan = next;
@@ -10417,6 +10430,15 @@ function planEditRacesFile(): GoldenFile {
     [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
     { weeks: 16, km: 60 },
   );
+  const eased = { from: D(68), to: D(74), stop: false };
+  replay('a recovering runner keeps a few short easy runs', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [eased],
+  });
+  replay('a runner with a fever gets no run back', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [{ ...eased, stop: true }],
+  });
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],
@@ -10474,7 +10496,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(82) },
     [],
-    [{ from: D(75), to: D(78) }],
+    [{ from: D(75), to: D(78), stop: false }],
   );
   edit(
     'goal race corrected onto a held day',
@@ -10482,7 +10504,7 @@ function planEditRacesFile(): GoldenFile {
     D(75),
     { kind: 'goal', date: D(80) },
     [],
-    [{ from: D(75), to: D(80) }],
+    [{ from: D(75), to: D(80), stop: false }],
   );
   edit('goal race a day later in race week', 'daniels', D(77), { kind: 'goal', date: D(84) });
   return {
