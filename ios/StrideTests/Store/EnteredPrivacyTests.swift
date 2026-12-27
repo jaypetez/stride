@@ -53,10 +53,7 @@ struct EnteredPrivacyTests {
         let clock = StrideClock.pinned(at: PlanFixture.now, zone: .gmt)
         try DemoMode.load(into: store, today: PlanFixture.today, fallbackZone: .gmt)
         try store.write { db in
-            var activity = StoreSamples.activity
-            activity.sport = "RUN"
-            activity.source = "GARMIN"
-            try activity.insert(db)
+            try StoreSamples.activity.insert(db)
         }
         try MetricsRecomputer(store: store, preferences: preferences, clock: clock).recompute(changed: nil, from: nil)
         var context = PlanFixture.context(store)
