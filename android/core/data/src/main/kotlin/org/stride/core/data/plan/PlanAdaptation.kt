@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -225,6 +226,16 @@ class PlanAdaptation @Inject constructor(
             )
         }
     }
+
+    /**
+     * What [CheckInHoldState.over] takes, for every screen that draws the plan ahead: [hold] with today's adapted plan, null
+     * until that is worked out. Of the same check-in: the two arrive one after the other, and an older view would keep easing
+     * a day set free.
+     */
+    val held: Flow<Pair<CheckInHoldState, TrainingPlan?>> =
+        combine(hold, state.map { it?.today }.onStart { emit(null) }.distinctUntilChanged()) { kept, view ->
+            kept to view?.takeIf { it.illness == kept.illness }?.plan
+        }.distinctUntilChanged()
 
     override suspend fun afterSync() {
         val db = holder.db

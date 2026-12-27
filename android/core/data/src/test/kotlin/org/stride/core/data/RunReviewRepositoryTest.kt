@@ -55,6 +55,7 @@ class RunReviewRepositoryTest {
         feels(d),
         plans,
         progress,
+        adaptation,
         holder,
         prefs,
         clock,

@@ -18,6 +18,8 @@ import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.stopped
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
 import org.stride.core.ui.progress.metricNameRes
 
@@ -163,12 +165,14 @@ internal data class MetricTileText(
     val value: MetricValueText?,
     val status: String?,
     val change: Pair<String, String>?,
-    /** The engine's empty reason, when the metric has no data. */
-    val empty: String?
+    /** Why there is no value: the engine's empty reason, or that training is stopped. */
+    val empty: String?,
+    /** There is a number, but not while training is [stopped]. */
+    val stopped: Boolean = false
 ) {
     /** The one spoken label: name, value with its unit in full, status, change (or the empty reason). */
     fun spoken(noData: String): String = if (empty != null) {
-        listOf(name, noData, empty).joinToString(", ")
+        listOfNotNull(name, noData.takeUnless { stopped }, empty).joinToString(", ")
     } else {
         listOfNotNull(name, value?.spoken, status, change?.second).joinToString(", ")
     }
@@ -180,7 +184,8 @@ internal fun metricTileText(tile: MetricTile, units: UnitSystem, predictionDista
     value = tile.value?.let { metricValueText(tile.id, it, units) },
     status = metricStatusWord(tile.id, tile.statusKey),
     change = metricChangeText(tile.id, tile.change, units),
-    empty = tile.emptyReason?.let { METRIC_EMPTY_TEXT[it] }
+    empty = if (tile.stopped) PAUSED_FOR_NOW else tile.emptyReason?.let { METRIC_EMPTY_TEXT[it] },
+    stopped = tile.stopped
 )
 
 private const val METRES_PER_KM = 1000.0

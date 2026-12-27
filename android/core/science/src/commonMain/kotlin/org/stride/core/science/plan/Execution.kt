@@ -254,7 +254,12 @@ data class ExecutionReport(
 
 /** Mirrors execution.ts#ExecutionOptions. */
 @Serializable
-data class ExecutionOptions(val laps: List<RunLap> = emptyList(), val conditions: RunConditions? = null)
+data class ExecutionOptions(
+    val laps: List<RunLap> = emptyList(),
+    val conditions: RunConditions? = null,
+    /** A check-in rests today or stops training: the summary says what was run, with no advice for the next runs. */
+    val resting: Boolean = false
+)
 
 /** What was run for one step. */
 private class Actual(
@@ -413,7 +418,7 @@ private fun keySummary(counts: KeyStepCounts, pace: Boolean): String {
 
 private fun easySummary(status: StepStatus): String = when (status) {
     StepStatus.ON_TARGET, StepStatus.A_LITTLE_SLOW -> "You ran this as planned, at an easy effort."
-    StepStatus.A_LITTLE_FAST -> "A little faster than easy. Slower is fine on easy days."
+    StepStatus.A_LITTLE_FAST -> "A little faster than easy."
     StepStatus.CUT_SHORT -> CUT_SHORT_SUMMARY
     StepStatus.NOT_FOUND -> "This run could not be lined up with the plan."
     StepStatus.COULD_NOT_COMPARE -> GAP_SUMMARY
@@ -431,7 +436,12 @@ private fun wholeSummary(status: StepStatus): String = when (status) {
 
 private const val CUT_SHORT_SUMMARY = "Shorter than planned. What you ran still counts."
 private const val LENGTH_SUMMARY = "You ran the planned length."
-private const val LONGER_SUMMARY = "Longer than planned. Keep the next easy day easy."
+private const val LONGER_SUMMARY = "Longer than planned."
+
+/** Said after the summary, unless the runner is not to run now. */
+private const val LONGER_ADVICE = "Keep the next easy day easy."
+private const val FAST_EASY_ADVICE = "Slower is fine on easy days."
+
 private const val TOTALS_SUMMARY = "You ran the planned length. The single steps cannot be checked."
 private const val TOTALS_SHORT_SUMMARY = "Shorter than planned. What you ran still counts. The single steps cannot be checked."
 private const val GAP_SUMMARY =
@@ -448,16 +458,27 @@ private fun keyVerdict(counts: KeyStepCounts, oneStep: Boolean, pace: Boolean): 
     }
 }
 
-/** An easy or long run is about its longest step; [share] is how much of the whole plan was run. */
-private fun easyVerdict(steps: List<StepResult>, share: Double): Pair<StepStatus, String> {
+/**
+ * An easy or long run is about its longest step; [share] is how much of the whole plan was run. While [resting] the summary
+ * has no advice.
+ */
+private fun easyVerdict(steps: List<StepResult>, share: Double, resting: Boolean): Pair<StepStatus, String> {
     val main = steps.maxBy { it.plannedDurationSec }
     val status = if (share < EXECUTION_FULL_LENGTH) StepStatus.CUT_SHORT else main.status
     val onTarget = status == StepStatus.ON_TARGET
-    return status to when {
-        onTarget && share > EXECUTION_LONGER -> LONGER_SUMMARY
+    val longer = onTarget && share > EXECUTION_LONGER
+    val summary = when {
+        longer -> LONGER_SUMMARY
         onTarget && main.judgedBy == JudgedBy.LENGTH -> LENGTH_SUMMARY
         else -> easySummary(status)
     }
+    val advice = when {
+        resting -> null
+        longer -> LONGER_ADVICE
+        status == StepStatus.A_LITTLE_FAST -> FAST_EASY_ADVICE
+        else -> null
+    }
+    return status to listOfNotNull(summary, advice).joinToString(" ")
 }
 
 /** What was run for each step, and the running around them. */
@@ -602,7 +623,7 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
     val (status, summary) = when {
         counts.total > 0 -> keyVerdict(counts, oneStep, rules.pace)
 
-        steps.isNotEmpty() -> easyVerdict(steps, share)
+        steps.isNotEmpty() -> easyVerdict(steps, share, options.resting)
 
         // Several steps and only totals: the length is known, how the steps went is not.
         else -> StepStatus.COULD_NOT_COMPARE to if (share < EXECUTION_FULL_LENGTH) TOTALS_SHORT_SUMMARY else TOTALS_SUMMARY

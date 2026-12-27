@@ -10,11 +10,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate as KotlinLocalDate
@@ -26,6 +28,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.readiness.recoverySources
 import org.stride.core.data.readiness.sportLoads
@@ -86,6 +89,7 @@ import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
+import org.stride.core.shared.metrics.whileStopped
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.RECENT_COUNT
@@ -180,8 +184,14 @@ data class FitnessInsights(
     /** RACE-020: run-day and active-week streaks as of today. */
     val streaks: Streaks? = null,
     /** PLAN-065: the VDOT step history with its evidence, the band to race day and the shared axis (core:science). */
-    val vdotHistory: VdotHistory? = null
-)
+    val vdotHistory: VdotHistory? = null,
+    /** A check-in stops training ([whileStopped]). */
+    val stopped: Boolean = false
+) {
+    /** The same without anything to run for: no predicted time, no goal and no pace. What was measured stays. */
+    internal fun whileStopped(): FitnessInsights =
+        copy(predictions = emptyList(), paceZones = emptyList(), vdotHistory = vdotHistory?.whileStopped(), stopped = true)
+}
 
 /**
  * Where the Garmin import stands (MVP-024): whether any runs are stored yet, and whether
@@ -201,6 +211,7 @@ class InsightsRepository @Inject constructor(
     private val clock: StrideClock,
     private val recomputer: ScienceMetricsRecomputer,
     private val plans: PlanRepository,
+    private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /**
@@ -220,7 +231,13 @@ class InsightsRepository @Inject constructor(
         settledRecompute(triggers, SETTLE_MS) { today(db) }
     }.flowOn(dispatcher)
 
-    fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
+    /** The Fitness cards; without training paces and race times while a check-in stops training (#1227). */
+    fun observeFitness(): Flow<FitnessInsights> =
+        combine(storedFitness(), adaptation.hold.map { it.stopped }.distinctUntilChanged()) { all, stopped ->
+            if (stopped) all.whileStopped() else all
+        }.flowOn(dispatcher)
+
+    private fun storedFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
         // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
         // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history
         // and predictions (PLAN-065).
@@ -232,14 +249,19 @@ class InsightsRepository @Inject constructor(
             plans.plan
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { fitness(db) }
-    }.flowOn(dispatcher)
+    }
 
     /**
      * The Progress hub (NAV-020): the metric tiles over the stored rows, recomputed like [observeFitness] (daily
      * loads, wellness incl. HRV and sleep, settings, race verdicts, the plan) and when the local date changes, and
-     * against the demo database when demo mode is on ([DatabaseHolder.current]).
+     * against the demo database when demo mode is on ([DatabaseHolder.current]). While a check-in stops training the
+     * tiles and pages of the training paces and the race estimate say that instead (#1227).
      */
-    fun observeMetrics(): Flow<ProgressMetrics> = holder.current.flatMapLatest { db ->
+    fun observeMetrics(): Flow<ProgressMetrics> =
+        combine(storedMetrics(), adaptation.hold.distinctUntilChangedBy { it.stopped to it.rests }) { all, hold -> all.under(hold) }
+            .flowOn(dispatcher)
+
+    private fun storedMetrics(): Flow<ProgressMetrics> = holder.current.flatMapLatest { db ->
         val rows = combine(
             db.metricsDao().observeLatestDailyLoad(),
             db.wellnessDao().observeLatest(),
@@ -249,12 +271,12 @@ class InsightsRepository @Inject constructor(
         ) { _, _, _, _, _ -> }
         val triggers = combine(rows, clock.dates()) { _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { metrics(db) }
-    }.flowOn(dispatcher)
+    }
 
     /**
      * The metric tiles for [db]'s rows as of today: core:shared's [MetricTilesSession] (as on iOS). The intensity split
      * reads each run's stored split, one small row per run (NAV-005); only runs whose split is not stored yet (rows
-     * from before database v6, until the next recompute) have their streams read, one at a time.
+     * from before database v6, until the next recompute) have their streams read, one at a time. The check-ins are not in it.
      */
     suspend fun metrics(db: StrideDatabase = holder.db): ProgressMetrics = withContext(dispatcher) {
         val loads = db.metricsDao().allDailyLoads().map { it.toModel() }
@@ -370,6 +392,7 @@ class InsightsRepository @Inject constructor(
         }
     }
 
+    /** The Fitness cards from [db]'s rows. The check-ins are not in it: a screen reads [observeFitness]. */
     suspend fun fitness(db: StrideDatabase = holder.db): FitnessInsights {
         val today = clock.today()
         val pmc = db.metricsDao().allDailyLoads().map { it.toModel() }

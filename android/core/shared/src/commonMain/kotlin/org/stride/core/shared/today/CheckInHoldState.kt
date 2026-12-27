@@ -81,6 +81,9 @@ data class CheckInHoldState(
     /** No training at all. */
     val stopped: Boolean get() = unreadable || hold?.phase == CheckInPhase.STOPPED || pain?.stopped == true
 
+    /** No running today, by a check-in: nothing is to say when or how to run next. A plan's own rest day is not one. */
+    val rests: Boolean get() = stopped || hold?.phase == CheckInPhase.REST || painPhase.let { it != null && it != CheckInPhase.EASY }
+
     /** What surfaces that show a workout must keep to; an unreadable answer counts as the worst one. */
     val illness: IllnessKind get() = if (unreadable) IllnessKind.CARDIAC else hold?.symptom ?: IllnessKind.NONE
 }

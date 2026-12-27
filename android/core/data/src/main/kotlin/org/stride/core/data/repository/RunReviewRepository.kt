@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -17,10 +18,13 @@ import kotlinx.datetime.TimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
+import org.stride.core.data.plan.over
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -34,6 +38,7 @@ import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.science.run.RunConditions
 import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.localDate
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.review.REVIEW_NORMAL_DAYS
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.review.WeekReviewRows
@@ -49,12 +54,14 @@ import org.stride.core.shared.runs.RunPlanLinks
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
+@Suppress("LongParameterList") // everything a run and a week are reviewed from
 class RunReviewRepository @Inject constructor(
     private val activities: ActivityRepository,
     private val races: RaceRepository,
     private val feels: RunFeelRepository,
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
+    private val adaptation: PlanAdaptation,
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
@@ -68,6 +75,16 @@ class RunReviewRepository @Inject constructor(
 
     private val savedRows: Flow<Saved> = combine(plans.stored, progress.progress, weather, ::Saved)
 
+    /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
+    private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
+
+    /** From today on, again at each answer and each new day. */
+    private val heldRows: Flow<Held> = combine(savedRows, adaptation.held, clock.dates()) { saved, (hold, view), today ->
+        Held(saved, saved.stored?.plan?.let { hold.over(it, saved.progress, today.toString(), view) }, hold.rests)
+    }
+
+    private val rests: Flow<Boolean> = adaptation.hold.map { it.rests }.distinctUntilChanged()
+
     private fun zone(): TimeZone = TimeZone.of(clock.zone().id)
 
     /** The run page for [activityId]; null when there is no such activity. */
@@ -75,8 +92,9 @@ class RunReviewRepository @Inject constructor(
         activities.observeDetail(activityId),
         savedRows,
         feels.observe(activityId),
-        prefs.settings
-    ) { detail, saved, feel, settings ->
+        prefs.settings,
+        rests
+    ) { detail, saved, feel, settings, rests ->
         detail?.let {
             RunDetails.build(
                 RunDetailRows(
@@ -88,7 +106,8 @@ class RunReviewRepository @Inject constructor(
                     plan = saved.stored?.plan,
                     progress = saved.progress,
                     conditions = saved.weather[activityId],
-                    feel = feel
+                    feel = feel,
+                    resting = rests
                 ),
                 settings.unitSystem
             )
@@ -98,7 +117,10 @@ class RunReviewRepository @Inject constructor(
     /** The run the planned session [sessionKey] (`<date>.<index>`) was done as; null when none was matched. */
     fun observeRunOf(sessionKey: String): Flow<Long?> = progress.progress.map { RunPlanLinks.runOf(sessionKey, it) }
 
-    /** The review of the week starting on [monday]; a week that is not over is reviewed up to today. */
+    /**
+     * The review of the week starting on [monday]; a week that is not over is reviewed up to today. What is still to come is
+     * what the Plan tab shows: a day a check-in holds never has its saved hard session here.
+     */
     fun observeWeekReview(monday: LocalDate): Flow<WeekReviewModel> {
         val from = monday.minusDays(REVIEW_NORMAL_DAYS.toLong()).toString()
         val to = monday.plusDays(LAST_DAY).toString()
@@ -106,9 +128,10 @@ class RunReviewRepository @Inject constructor(
             activities.observeActivitiesBetween(from, to),
             holder.current.flatMapLatest { it.wellnessDao().observeBetween(from, to) },
             races.observePersonalRecords(),
-            savedRows,
+            heldRows,
             prefs.settings
-        ) { runs, days, records, saved, settings ->
+        ) { runs, days, records, held, settings ->
+            val saved = held.saved
             val rows = WeekReviewRows(
                 weekStart = monday.toString(),
                 today = clock.today().toString(),
@@ -119,8 +142,10 @@ class RunReviewRepository @Inject constructor(
                 wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,
+                held = held.plan,
                 progress = saved.progress,
-                adaptation = saved.stored?.adaptation
+                adaptation = saved.stored?.adaptation,
+                resting = held.rests
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->
@@ -146,7 +171,8 @@ class RunReviewRepository @Inject constructor(
         val lastDay = LocalDate.parse(rows.weekStart).plusDays(LAST_DAY).toString()
         return rows.progress?.entries.orEmpty().filter { it.date in rows.weekStart..lastDay }.mapNotNull { entry ->
             val activity = entry.activityId?.toLongOrNull()?.let(byId::get) ?: return@mapNotNull null
-            RunDetails.report(stored(activity, weather).copy(plan = rows.plan, progress = rows.progress))?.let { entry.key to it }
+            val run = stored(activity, weather).copy(plan = rows.plan, progress = rows.progress, resting = rows.resting)
+            RunDetails.report(run)?.let { entry.key to it }
         }.toMap()
     }
 

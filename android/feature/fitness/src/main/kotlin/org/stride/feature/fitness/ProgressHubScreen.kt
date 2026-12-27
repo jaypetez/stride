@@ -145,7 +145,13 @@ fun ProgressHubScreen(
 @Composable
 private fun HubContent(state: ProgressHubUiState, onOpenPage: (String) -> Unit, onOpenWeek: () -> Unit) {
     if (state.showImportingNote) ImportingHistoryNote()
-    FitnessHero(tiles = state.tiles, season = state.season, units = state.units, onOpen = { onOpenPage(it.id.wire) })
+    FitnessHero(
+        tiles = state.tiles,
+        season = state.season,
+        units = state.units,
+        onOpen = { onOpenPage(it.id.wire) },
+        resting = state.resting
+    )
     WeekCard(state.week, onOpenWeek)
     state.groups.forEach { g ->
         GroupHeading(stringResource(groupTitleRes(g.group)))
