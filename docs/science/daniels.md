@@ -901,9 +901,12 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   since the plan's last VDOT change, more than 2% above its training VDOT,
   raises it by at most 3% (50 to 51.5 after a 52 race). Raises come no more
   often than every third week (21 days); a faster race inside that gap waits.
-  Without a race, VDOT goes up by 1 after 4 weeks at one level when 80% of
-  the quality sessions were completed and resting HR was never elevated, and
-  only once until a race proves more. Marathon plans skip that step: their
+  Without a race, VDOT goes up by 1 after 4 weeks at one level (DRF4 ch. 2)
+  when at least 4 quality sessions, and at least 80% of those planned since
+  the last change, were completed and readiness was never low and the runner
+  never ill in that time, and only once until a race proves more. The 4
+  sessions and the 80% are engineering defaults: a plan has few or no quality
+  sessions in its first weeks, and one good session proves little. Marathon plans skip that step: their
   goal-VDOT schedule is the ceiling. No raise is applied during a break of 3
   days or more, or the easy-only days after it (2 after 3-6 days off, else
   the Table 9.2 return); a race or time trial from those days counts once
@@ -1106,8 +1109,9 @@ that its value matches the code.
 | `REPLAN_REPAIR_PASSES` | 8 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
 | `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
-| `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race after 4 weeks of completed quality work (weak: a secondary source) |
-| `CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION` | 80% | checkpoints.ts | Share of quality sessions completed before an unproven raise |
+| `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race (weak: a secondary source); when it comes is under *VDOT checkpoints* above |
+| `CHECKPOINT_UNPROVEN_MIN_Q` | 4 | checkpoints.ts | Quality sessions completed at the level before that raise |
+| `CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION` | 80% | checkpoints.ts | Share of the planned quality sessions completed before that raise |
 | `CHECKPOINT_FLAG_WINDOW_DAYS` | 7 days | checkpoints.ts | A readiness or illness flag this close before a slower race makes it a deload; the deload is proposed for this long after |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |

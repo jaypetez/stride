@@ -1,5 +1,6 @@
 package org.stride.core.science.plan
 
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -40,7 +41,8 @@ import org.stride.core.science.wellness.restingHrTrend
  * - Every third week: no change sooner than CHECKPOINT_MIN_GAP_DAYS after the last one (DRF4 ch. 13); a faster race
  *   inside that gap is deferred, not dropped.
  * - Unproven raise: with no race, +CHECKPOINT_UNPROVEN_STEP after CHECKPOINT_UNPROVEN_MIN_DAYS at the level with
- *   enough quality sessions completed and no readiness flag (DRF4 ch. 2); once until a race proves more; never on a
+ *   CHECKPOINT_UNPROVEN_MIN_Q quality sessions and CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION of those planned completed, and
+ *   no readiness flag (DRF4 ch. 2); once until a race proves more; never on a
  *   marathon plan (DRF4 ch. 16).
  * - Never lower for a slower race: ignored, or a deload with a readiness or illness flag around it.
  *
@@ -64,6 +66,9 @@ const val CHECKPOINT_UNPROVEN_STEP = 1.0
 
 /** Engineering default: the share of quality sessions completed before an unproven raise. */
 const val CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION = 0.8
+
+/** Engineering default: the quality sessions completed at the current level before an unproven raise. */
+const val CHECKPOINT_UNPROVEN_MIN_Q = 4
 
 /** Engineering default: days around a slower race in which a flag explains it (a deload, not a downgrade). */
 const val CHECKPOINT_FLAG_WINDOW_DAYS = 7
@@ -167,6 +172,16 @@ private fun what(c: VdotCandidate) = if (c.source == VdotSource.RACE) "race" els
 
 private fun none(from: Double?, reason: String, sourceRef: String? = null, deferredUntil: String? = null) =
     CheckpointEvaluation(CheckpointAction.NONE, from, sourceRef = sourceRef, reason = reason, deferredUntil = deferredUntil)
+
+/**
+ * How many of the next quality sessions still have to be completed before an unproven raise; 0 when none.
+ * Mirrors checkpoints.ts#missingQuality.
+ */
+private fun missingQuality(completed: Int, planned: Int): Int {
+    val share = CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION
+    val forShare = ceil(toFixed((share * planned - completed) / (1 - share), 6)).toInt()
+    return maxOf(0, CHECKPOINT_UNPROVEN_MIN_Q - completed, forShare)
+}
 
 /**
  * Decide whether the plan's training VDOT changes as of [asOf]. [resolved] is `resolveCurrentVdot` as of [asOf]; its
@@ -278,14 +293,20 @@ fun evaluateCheckpoint(
     val quality = planSessions(plan).filter {
         it.date >= levelSince && it.date < day && it.session.type != WorkoutType.RACE && it.session.type in QUALITY_TYPES
     }
-    if (quality.isEmpty()) return none(from, "No quality sessions since $levelSince to judge a raise by.")
-    val completed = quality.count { it.key in done }
-    val share = completed.toDouble() / quality.size
-    if (share < CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION) {
+    if (quality.isEmpty()) {
         return none(
             from,
-            "$completed of ${quality.size} quality sessions completed since $levelSince; an unproven raise needs " +
-                "${jsRoundLong(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * PERCENT)}%."
+            "No quality sessions since $levelSince to judge a raise by: without a race it needs $CHECKPOINT_UNPROVEN_MIN_Q completed."
+        )
+    }
+    val completed = quality.count { it.key in done }
+    val missing = missingQuality(completed, quality.size)
+    if (missing > 0) {
+        return none(
+            from,
+            "$completed of ${quality.size} quality sessions completed since $levelSince: a raise without a race needs at least " +
+                "$CHECKPOINT_UNPROVEN_MIN_Q, and ${jsRoundLong(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * PERCENT)}% of them, " +
+                "so $missing more to go."
         )
     }
     val to = round1(from + CHECKPOINT_UNPROVEN_STEP)

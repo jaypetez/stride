@@ -96,6 +96,30 @@ class CheckpointsTest {
         assertEquals(CheckpointVdot(50.0, VdotSource.RACE), checkpointVdot(e, res))
     }
 
+    /** One threshold session a week: after 4 weeks at the level a raise without a race still needs 4 of them completed. */
+    @Test
+    fun aRaiseWithoutARaceNeedsFourCompletedQualitySessions() {
+        val full = plan(50.0)
+        fun after(easyWeeks: Int): CheckpointEvaluation {
+            val weeks = full.weeks.mapIndexed { i, w ->
+                val days = w.days.map { d -> d.copy(sessions = d.sessions.map { it.copy(type = WorkoutType.EASY) }) }
+                if (i < easyWeeks) w.copy(days = days) else w
+            }
+            val p = full.copy(weeks = weeks)
+            val entries = planSessions(p).filter { it.date < day(28) }.map {
+                PlanProgressEntry(it.key, it.date, it.index, PlanSessionStatus.COMPLETED, source = PlanProgressSource.MATCHER)
+            }
+            return evaluateCheckpoint(p, PlanProgress(p.id, day(28), entries), resolved(day(28)), day(28))
+        }
+        for (easy in 1..3) {
+            val e = after(easy)
+            assertEquals(CheckpointAction.NONE, e.action, e.reason)
+            assertTrue("${4 - easy} of ${4 - easy} quality" in e.reason && "so $easy more to go." in e.reason, e.reason)
+        }
+        assertEquals(CheckpointAction.NONE, after(4).action)
+        assertEquals(CheckpointAction.RAISE, after(0).action)
+    }
+
     @Test
     fun withCheckpointKeepsTheRecordOldestFirst() {
         val a = PlanCheckpoint(day(30), 51.5, 53.0, PlanCheckpointSource.RACE, reason = "b")

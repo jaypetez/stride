@@ -8296,6 +8296,12 @@ function checkpointsFile(): GoldenFile {
       weeks,
     };
   };
+  /** As {@link cpPlan}, with an easy run in place of the first week's quality session. */
+  const cpEasyStart = (): TrainingPlan => {
+    const p = cpPlan(50);
+    (p.weeks[0]?.days[0]?.sessions[0] as WorkoutSuggestion).type = 'easy';
+    return p;
+  };
   const completed = (p: TrainingPlan, asOf: string, missedQ = 0): PlanProgress => {
     let skipped = 0;
     const entries: PlanProgress['entries'] = [];
@@ -8406,6 +8412,14 @@ function checkpointsFile(): GoldenFile {
     [
       'no unproven raise under 80% quality completion',
       ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28), 1)),
+    ],
+    [
+      'no unproven raise after only 3 quality sessions, all completed',
+      ev(cpEasyStart(), day(28), { profile: profile50 }, completed(cpEasyStart(), day(28))),
+    ],
+    [
+      'the fourth completed quality session raises',
+      ev(cpEasyStart(), day(35), { profile: profile50 }, completed(cpEasyStart(), day(35))),
     ],
     [
       'no unproven raise after a readiness flag',

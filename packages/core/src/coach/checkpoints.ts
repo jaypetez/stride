@@ -14,9 +14,9 @@
  *   deferred, not dropped.
  * - **Unproven raise.** With no race, +{@link CHECKPOINT_UNPROVEN_STEP} after
  *   at least {@link CHECKPOINT_UNPROVEN_MIN_DAYS} at the current level, when
- *   at least {@link CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION} of the quality
- *   sessions in that time were completed and readiness was never flagged
- *   (DRF4 ch. 2). Never more than one unproven step without a race, and never
+ *   at least {@link CHECKPOINT_UNPROVEN_MIN_Q} quality sessions, and at least
+ *   {@link CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION} of those planned in that time,
+ *   were completed and readiness was never flagged (DRF4 ch. 2). Never more than one unproven step without a race, and never
  *   on a marathon plan, whose goal-VDOT schedule (PLAN-024, DRF4 ch. 16) is
  *   the ceiling unless a race proves more.
  * - **Never lower for a slower race.** A slower race is ignored, or, with a
@@ -77,6 +77,12 @@ export const CHECKPOINT_UNPROVEN_STEP = 1;
  * (PLAN-030) in the weeks before an unproven raise.
  */
 export const CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION = 0.8;
+/**
+ * Engineering default: the quality sessions that must be completed at the
+ * current level before an unproven raise. A plan has few or none in its first
+ * weeks, and one good session proves little.
+ */
+export const CHECKPOINT_UNPROVEN_MIN_Q = 4;
 /**
  * Engineering default: days before a slower race in which a readiness or
  * illness flag explains it (a deload, not a downgrade), and the days after it
@@ -161,6 +167,13 @@ export function planTrainingVdot(plan: TrainingPlan, asOf: string): number | nul
 /** True for a marathon (or longer) plan: the PLAN-024 schedule caps unproven raises. */
 function isMarathonPlan(plan: TrainingPlan): boolean {
   return plan.kind !== 'build' && goalDistanceM(plan.goal) >= VDOT_MARATHON_GOAL_MIN_M;
+}
+
+/** How many of the next quality sessions still have to be completed before an unproven raise; 0 when none. */
+function missingQuality(completed: number, planned: number): number {
+  const share = CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION;
+  const forShare = Math.ceil(Number(((share * planned - completed) / (1 - share)).toFixed(6)));
+  return Math.max(0, CHECKPOINT_UNPROVEN_MIN_Q - completed, forShare);
 }
 
 /**
@@ -315,16 +328,16 @@ export function evaluateCheckpoint(
     return {
       action: 'none',
       from,
-      reason: `No quality sessions since ${levelSince} to judge a raise by.`,
+      reason: `No quality sessions since ${levelSince} to judge a raise by: without a race it needs ${CHECKPOINT_UNPROVEN_MIN_Q} completed.`,
     };
   }
   const completed = quality.filter((s) => done.has(s.key)).length;
-  const share = completed / quality.length;
-  if (share < CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION) {
+  const missing = missingQuality(completed, quality.length);
+  if (missing > 0) {
     return {
       action: 'none',
       from,
-      reason: `${completed} of ${quality.length} quality sessions completed since ${levelSince}; an unproven raise needs ${Math.round(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * 100)}%.`,
+      reason: `${completed} of ${quality.length} quality sessions completed since ${levelSince}: a raise without a race needs at least ${CHECKPOINT_UNPROVEN_MIN_Q}, and ${Math.round(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * 100)}% of them, so ${missing} more to go.`,
     };
   }
   const to = round1(from + CHECKPOINT_UNPROVEN_STEP);
