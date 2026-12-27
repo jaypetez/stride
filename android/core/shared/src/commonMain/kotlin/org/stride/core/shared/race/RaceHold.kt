@@ -2,7 +2,10 @@ package org.stride.core.shared.race
 
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.holdOn
+import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.today.CheckInHold
 
 /** The check-ins' holds seen from the goal race. The days are the check-ins' own; nothing is worked out again here. */
@@ -16,6 +19,10 @@ data class RaceHold(
     /** A pain check-in shortens today further: the notice names no minutes. */
     val painToo: Boolean = false
 )
+
+/** The day of the plan's goal race (YYYY-MM-DD); null for a fitness build. */
+fun TrainingPlan.raceDate(): String? =
+    goal.date?.takeIf { it.isNotEmpty() && kind != PlanKind.BUILD }?.let(DateKeys::toDateKey)
 
 object RaceHolds {
     /**

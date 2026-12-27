@@ -190,7 +190,7 @@ object PlanAdaptBridge {
         changes = c.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
     )
 
-    private fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
+    internal fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
         val r = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson)
         val state = decodeState(r.stateJson)
         val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
@@ -199,9 +199,9 @@ object PlanAdaptBridge {
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
     }
 
-    private fun decodeState(json: String?): AdaptState =
+    internal fun decodeState(json: String?): AdaptState =
         json?.takeIf { it.isNotBlank() }?.let { wireJson.decodeFromString(AdaptState.serializer(), it) } ?: AdaptState()
 
-    private fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
+    internal fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
         wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
 }

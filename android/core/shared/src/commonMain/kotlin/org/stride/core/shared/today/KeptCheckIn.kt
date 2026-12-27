@@ -1,6 +1,5 @@
 package org.stride.core.shared.today
 
-import kotlinx.serialization.json.Json
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
@@ -50,7 +49,7 @@ class KeptCheckIn private constructor(
 
     /** The text to keep once the runner reports [symptom] today; null: nothing to keep. */
     fun answered(symptom: CheckInSymptom): String? = recordCheckIn(answer, IllnessKind.valueOf(symptom.name), today)
-        ?.let { JSON.encodeToString(CheckInAnswer.serializer(), it) }
+        ?.let { CheckInTexts.illness(it) }
 
     /** The days a rebuilt or new plan must not add running to. */
     fun heldDays(): List<HeldDays> = PlanAdapt.heldDays(note, hold, today)
@@ -77,17 +76,14 @@ class KeptCheckIn private constructor(
     fun over(view: TodayAdaptation, progress: PlanProgress?): TodayAdaptation =
         view.inHold(hold, progress).let { if (unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
 
-    private fun stop() = hold?.takeIf { it.phase == CheckInPhase.STOPPED }
-        ?: CheckInHold(IllnessKind.CARDIAC, today, today, CheckInPhase.STOPPED, null, null, CheckInEnd.CLINICIAN_CLEARANCE)
+    private fun stop() = hold?.takeIf { it.phase == CheckInPhase.STOPPED } ?: stopWithoutEnd(today)
 
     companion object {
-        private val JSON = Json
-
         /** What the stored [text] means on [today] (YYYY-MM-DD). Null is no answer; anything that does not read is [unreadable]. */
         fun of(text: String?, today: String): KeptCheckIn {
             if (text == null) return KeptCheckIn(null, null, unreadable = false, today)
             return try {
-                val answer = JSON.decodeFromString(CheckInAnswer.serializer(), text)
+                val answer = CheckInTexts.illness(text)
                 KeptCheckIn(answer, checkInHold(answer, today), unreadable = false, today)
             } catch (_: IllegalArgumentException) {
                 // Not our JSON, or not a date in it.
@@ -97,8 +93,8 @@ class KeptCheckIn private constructor(
 
         /** An answer given at [answeredEpochSec] can still be taken back at [nowEpochSec]. A clock moved back ends it too. */
         fun canTakeBack(answeredEpochSec: Long, nowEpochSec: Long): Boolean =
-            nowEpochSec - answeredEpochSec in 0 until CHECK_IN_TAKE_BACK_MINUTES * SECONDS_PER_MINUTE
+            takeBackLeftMs(answeredEpochSec * MS_PER_SECOND, nowEpochSec * MS_PER_SECOND) != null
 
-        private const val SECONDS_PER_MINUTE = 60L
+        private const val MS_PER_SECOND = 1000L
     }
 }

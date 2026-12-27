@@ -1,18 +1,26 @@
 package org.stride.engine
 
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.shared.coach.buildPlanFactsInHold
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.KeptCheckIn
+import org.stride.core.shared.today.checkInHold
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.easyMaxMin
+import org.stride.core.shared.today.planInHold
+import org.stride.core.shared.today.suggestionInHold
 
 /**
  * What the kept check-in means today ([KeptCheckIn]). [symptom] is a `CheckInSymptom` name, [phase] "stopped", "rest" or
@@ -35,6 +43,7 @@ class EngineCheckInState(
  * The kept illness check-in for the iOS app (#1134, #1135), next to [EngineBridge] and under the same rules: it only
  * forwards to core:shared's [KeptCheckIn]. `checkIn` is the text the app stores and never reads; null is no answer.
  */
+@Suppress("TooManyFunctions") // one entry point per engine call, by design
 object CheckInBridge {
     /** What [checkIn] means on [today]. */
     fun state(checkIn: String?, today: String): EngineCheckInState {
@@ -52,6 +61,28 @@ object CheckInBridge {
             canDelete = kept.canDelete
         )
     }
+
+    /** The [CheckInHold] the answer in [answerJson] puts on [today], as JSON; null without one, and once a clinician [cleared] a cardiac one. */
+    @Throws(Throwable::class)
+    fun holdJson(answerJson: String, today: String, cleared: Boolean): String? =
+        checkInHold(wireJson.decodeFromString(CheckInAnswer.serializer(), answerJson), today, cleared)
+            ?.let { wireJson.encodeToString(CheckInHold.serializer(), it) }
+
+    /** The workout in [nextJson] as the hold in [holdJson] (`null`: none) leaves it, as JSON; null: nothing to suggest. */
+    @Throws(Throwable::class)
+    fun suggestionJson(nextJson: String, holdJson: String): String? {
+        val next = wireJson.decodeFromString(WorkoutSuggestion.serializer(), nextJson)
+        val hold = hold(holdJson)
+        return (hold?.symptom ?: IllnessKind.NONE).suggestionInHold(next, hold?.phase)
+            ?.let { wireJson.encodeToString(WorkoutSuggestion.serializer(), it) }
+    }
+
+    /** [plan] as the hold in [holdJson] (`null`: none) leaves it on [today]; the sessions in [ran] stay. */
+    @Throws(Throwable::class)
+    fun heldPlan(plan: TrainingPlan, holdJson: String, today: String, ran: List<String>): TrainingPlan =
+        planInHold(plan, hold(holdJson), today, ran.toSet())
+
+    private fun hold(json: String): CheckInHold? = wireJson.decodeFromString(CheckInHold.serializer().nullable, json)
 
     /** The text to keep once the runner answers [symptom] on [today]; null: nothing to keep. */
     @Throws(Throwable::class)

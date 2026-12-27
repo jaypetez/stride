@@ -22,10 +22,8 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
-import org.stride.core.data.plan.holdingRaces
 import org.stride.core.data.plan.over
 import org.stride.core.data.plan.planInHold
-import org.stride.core.data.plan.raceHold
 import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
@@ -53,7 +51,9 @@ import org.stride.core.shared.today.TodayLastRun
 import org.stride.core.shared.today.afterPain
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
+import org.stride.core.shared.today.holdingRaces
 import org.stride.core.shared.today.planAfterCheckIns
+import org.stride.core.shared.today.raceHold
 import org.stride.core.shared.today.runMayReplaceSession
 import org.stride.core.shared.today.todayAnswer
 import org.stride.core.shared.today.unreadableToday

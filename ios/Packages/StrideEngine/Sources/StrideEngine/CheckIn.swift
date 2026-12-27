@@ -6,7 +6,7 @@ internal import StrideEngineKt
 // it to the plan. Nil is no answer; a text that does not read counts as a stop until the runner answers again.
 
 /// What a hold leaves of a day.
-public enum CheckInPhase: String, Sendable, Equatable {
+public enum CheckInPhase: String, Codable, Sendable, Equatable {
     /// No training at all.
     case stopped
     /// No running.
@@ -67,6 +67,27 @@ extension StrideEngine {
             phase: k.phase.flatMap(CheckInPhase.init(rawValue:)), since: k.since, restUntil: k.restUntil,
             until: k.until, easyMaxMin: Int(k.easyMaxMin), unreadable: k.unreadable,
             needsClearance: k.needsClearance, canDelete: k.canDelete)
+    }
+
+    /// The hold the answer in `answerJSON` puts on `today`, as engine JSON; nil without one, and for a cardiac one once a
+    /// clinician has `cleared` the runner.
+    public func checkInHold(answerJSON: String, today: String, cleared: Bool) throws -> String? {
+        try Bridge.call { try Self.checkIns.holdJson(answerJson: answerJSON, today: today, cleared: cleared) }
+    }
+
+    /// The workout in `nextJSON` as the hold in `holdJSON` ("null": none) leaves it, as engine JSON; nil: nothing to
+    /// suggest.
+    public func suggestionInHold(nextJSON: String, holdJSON: String) throws -> String? {
+        try Bridge.call { try Self.checkIns.suggestionJson(nextJson: nextJSON, holdJson: holdJSON) }
+    }
+
+    /// `plan` as the hold in `holdJSON` ("null": none) leaves it on `today`. The sessions in `ran` (session keys) stay.
+    public func planInHold(_ plan: TrainingPlan, holdJSON: String, today: String, ran: [String]) throws -> TrainingPlan
+    {
+        TrainingPlan(
+            try Bridge.call {
+                try Self.checkIns.heldPlan(plan: plan.ref.value, holdJson: holdJSON, today: today, ran: ran)
+            })
     }
 
     /// The text to keep once the runner answers `symptom` on `today`; nil: nothing to keep. A milder answer never
