@@ -203,7 +203,7 @@ object PlanAdapt {
             resolved = resolved,
             wellness = wellness,
             flags = readinessFlags(wellness, DateKeys.addDays(today, -CHECKPOINT_FLAG_LOOKBACK_DAYS), today),
-            // The one switch between readiness v2 (Android) and v1 (iOS).
+            // Both apps pass readiness v2; without it, v1.
             readiness = sources.readiness ?: readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
             rampLoads = sources.runningLoads ?: sources.dailyLoads,
             running = trainingDays(activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),

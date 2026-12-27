@@ -68,12 +68,21 @@ data class AdaptRows(
 data class AdaptActivityLoad(val activityId: Long, val load: Double, val method: String)
 
 /** What readiness v2 reads as of [today], as Android's query: the last [RecoveryReadiness.LOOKBACK_DAYS] days. */
-internal fun AdaptRows.recoverySources(today: String): RecoverySources {
+internal fun AdaptRows.recoverySources(today: String): RecoverySources =
+    recoverySources(recovery.orEmpty(), dailyLoads, selfReports.orEmpty(), today)
+
+/** As [AdaptRows.recoverySources], from the rows themselves; [loads] sorted by date. */
+internal fun recoverySources(
+    wellness: List<DailyWellness>,
+    loads: List<AdaptLoadRow>,
+    selfReports: List<SelfReport>,
+    today: String
+): RecoverySources {
     val days = DateKeys.addDays(today, -RecoveryReadiness.LOOKBACK_DAYS)..today
     return RecoveryReadiness.sources(
-        wellness = recovery.orEmpty().filter { it.date in days }.sortedBy { it.date },
-        loads = dailyLoads,
-        selfReports = selfReports.orEmpty().filter { it.date in days }.sortedBy { it.date }
+        wellness = wellness.filter { it.date in days }.sortedBy { it.date },
+        loads = loads,
+        selfReports = selfReports.filter { it.date in days }.sortedBy { it.date }
     )
 }
 

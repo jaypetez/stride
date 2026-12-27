@@ -10,13 +10,14 @@ internal import StrideEngineKt
 public struct DayRequest: Codable, Sendable, Equatable {
     /// The state stored with the plan revision; nil without one.
     public var stateJson: String?
-    /// `recovery` and `loads` must be set: readiness is scored from them.
+    /// `recovery` and `loads` must be set: readiness is scored from them. Without them the day is a stop.
     public var rows: PlanAdaptRows
     /// YYYY-MM-DD in the phone's zone.
     public var today: String
     /// The current instant (ISO-8601) in the phone's zone: the engine reads its first ten characters as the day.
+    /// Another day than `today` is a stop.
     public var now: String
-    /// The phone's zone (IANA or offset).
+    /// The phone's zone (IANA or offset); an unknown one is a stop.
     public var zone: String
     /// The run the runner said did not replace today's session.
     public var stillToDoFor: Int64?
@@ -458,7 +459,8 @@ public struct EngineDay: Sendable {
     /// The coach's plan facts JSON; nil without a plan and while training is stopped: ask the coach nothing then.
     public var coachPlanFacts: String? { Self.bridge.coachPlanFacts(day: ref.value) }
 
-    /// The coach's readiness facts JSON, without the runner's own answers; nil under any check-in.
+    /// The coach's readiness facts JSON, without the runner's own answers; nil under any check-in. Send it only
+    /// once the runner has accepted the coach's note about readiness, as Android asks (`coachNoteAccepted`).
     public var coachReadiness: String? { Self.bridge.coachReadiness(day: ref.value) }
 
     /// The error never carries the text: it may name the runner's answer.

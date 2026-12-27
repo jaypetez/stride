@@ -53,7 +53,10 @@ import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.widget.TodayWidget
 import org.stride.core.shared.widget.TodayWidgets
 
-/** The stored rows today is worked out from, for an app that hands them over at once (iOS); [AdaptRows.recovery] and `loads` set. */
+/**
+ * The stored rows today is worked out from, for an app that hands them over at once (iOS). [DaySession] refuses one without
+ * [AdaptRows.recovery] and `loads`, with a [now] of another day than [today] or with a zone it does not know.
+ */
 @Serializable
 data class DayRequest(
     /** The [AdaptState] stored with the plan; null without a plan. */
@@ -126,7 +129,8 @@ data class SessionPage(
 
 /**
  * Today over [request], the saved [plan] and what is [kept] of the check-ins, put together by the rules Android's screens use
- * ([dayPicture]). Add the streams of [streamIds], then read [picture]. What cannot be read throws: [DayReader] turns that into a stop.
+ * ([dayPicture]). Add the streams of [streamIds], then read [picture]. What cannot be read, is half filled or is about two days
+ * throws: [DayReader] turns that into a stop.
  */
 class DaySession(
     private val request: DayRequest,
@@ -136,8 +140,18 @@ class DaySession(
     private val imperial: Boolean
 ) {
     private val today: LocalDate = LocalDate.parse(request.today)
-    private val zone: TimeZone = zoneOrNull(request.zone) ?: TimeZone.UTC
+    private val zone: TimeZone = requireNotNull(zoneOrNull(request.zone)) { "unknown zone" }
     private val nowEpochSec: Long = kotlin.time.Instant.parse(request.now).epochSeconds
+
+    init {
+        require(request.now.startsWith(request.today)) { "now is not today" }
+        requireNotNull(request.rows.recovery) { "no wellness days" }
+        requireNotNull(request.rows.loads) { "no activity loads" }
+    }
+
+    /** The day this is about. */
+    internal val date: String get() = request.today
+
     private val rows = request.rows.copy(
         activities = request.rows.activities.sortedWith(compareBy({ it.startEpochSec }, { it.id }))
     )
@@ -235,7 +249,7 @@ class DayReader(
     private val imperial: Boolean,
     read: () -> DaySession
 ) {
-    private val session: DaySession? = runCatching(read).getOrNull()
+    private val session: DaySession? = runCatching(read).getOrNull()?.takeIf { it.date == today }
 
     val streamIds: List<Long> get() = session?.streamIds.orEmpty()
 

@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
@@ -39,6 +40,7 @@ import org.stride.core.shared.golden.checkKotlinGolden
 import org.stride.core.shared.metrics.SyncRecomputeGolden
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.morning.MorningReport
+import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.plan.AdaptActivityLoad
 import org.stride.core.shared.plan.AdaptLoadRow
 import org.stride.core.shared.plan.AdaptPlan
@@ -50,6 +52,7 @@ import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.widget.TodayWidget
+import org.stride.core.shared.widget.widget
 
 /**
  * Writes and checks contracts/science-golden/today-day.json (IOS-116): today put together from the stored rows, the saved
@@ -388,6 +391,62 @@ class DayGoldenTest {
         }
         assertEquals(TodayAnswerKind.HALTED, none.report().answer.kind)
         assertStopped(none, "a plan that cannot be read")
+    }
+
+    /** A request that is half filled or about two days is a stop, not a guess. */
+    @Test
+    fun aRequestThatDoesNotFitIsAStop() {
+        val whole = DayRequest(stateJson, rows, DAY, NOW, "UTC")
+        fun read(request: DayRequest) = DayReader(DAY, plan, CheckInAnswers(), imperial = false) {
+            DaySession(request, AdaptState(), plan, CheckInAnswers(), imperial = false)
+        }
+        assertEquals(TodayAnswerKind.SESSION, read(whole).report().answer.kind)
+        val wrong = mapOf(
+            "the clock is a day on" to whole.copy(now = "${day(1)}T07:00:00Z"),
+            "the clock does not read" to whole.copy(now = "$DAY, early"),
+            "all of it is a day on" to whole.copy(today = day(1), now = "${day(1)}T07:00:00Z"),
+            "an unknown zone" to whole.copy(zone = "Mars/Olympus"),
+            "no zone" to whole.copy(zone = ""),
+            "no wellness days" to whole.copy(rows = rows.copy(recovery = null)),
+            "no activity loads" to whole.copy(rows = rows.copy(loads = null))
+        )
+        for ((what, request) in wrong) {
+            val day = read(request)
+            assertEquals(TodayAnswerKind.HALTED, day.report().answer.kind, what)
+            assertEquals(listOf(DAY_UNREADABLE), day.report().answer.messages, what)
+            assertStopped(day, what)
+        }
+    }
+
+    /** A bad night with a normal resting HR: iOS's Today, widget and morning report ease the day as the check-in sheet does. */
+    @Test
+    fun todayOnIosEasesWhatTheSheetEases() {
+        val usual = assertNotNull(rows.recovery.orEmpty().last { it.date < DAY && it.restingHr != null }.restingHr)
+        val night = DailyWellness(DAY, restingHr = usual, hrvLastNightMs = 25.0, sleepSec = 14_400)
+        val with = rowsOf(Case(DAY, reading = night))
+        val inputs = PlanAdapt.inputs(plan, with.sources(plan, DAY, TimeZone.UTC), DAY, NOW)
+        val sheet = PlanAdapt.view(AdaptPlan(plan, PlanGuardrailContext()), inputs, null, DAY, NOW).today.orEmpty()
+        assertTrue(sheet.none(::isPlannedQuality), "the sheet eases it")
+        val session = TodaySession(
+            TodayRequest(
+                activities = with.activities,
+                loads = with.loads.orEmpty().map { ActivityLoad(it.activityId, it.load) },
+                profile = with.profile,
+                dailyLoads = with.dailyLoads.map { DailyLoadPoint(it.date, it.load, it.ctl, it.atl, it.tsb) },
+                wellness = with.recovery.orEmpty(),
+                progress = with.entries,
+                planState = stateJson,
+                today = DAY,
+                now = NOW,
+                zone = "UTC"
+            ),
+            plan
+        )
+        val card = assertNotNull(session.data.plan)
+        assertEquals(sheet, card.todaySessions)
+        assertTrue(card.planned.isNotEmpty(), "and says what was planned")
+        assertTrue(card.sessions.all { it in session.widget(imperial = false).answer }, session.widget(imperial = false).answer)
+        assertTrue(card.sessions.all { it in session.morningReport(imperial = false).body }, session.morningReport(imperial = false).body)
     }
 
     /** With readings missing, the score iOS moved to never allows a run the older one did not. */
