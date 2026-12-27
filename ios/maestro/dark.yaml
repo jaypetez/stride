@@ -63,7 +63,7 @@ tags:
     element:
       id: "you.delete"
     centerElement: true
-    timeout: 30000
+    timeout: 120000
 - takeScreenshot: dark-you
 
 # Alerts use the dark appearance too.

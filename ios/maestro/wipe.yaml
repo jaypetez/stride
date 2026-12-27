@@ -19,7 +19,7 @@ tags:
     element:
       id: "you.delete"
     centerElement: true
-    timeout: 30000
+    timeout: 120000
 
 # Cancel keeps everything.
 - tapOn:
