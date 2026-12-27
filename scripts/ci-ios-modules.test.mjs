@@ -41,7 +41,10 @@ function includedModules(files) {
   const modules = [];
   for (const [, args] of settings.matchAll(/\binclude\b(\s*\([^)]*\)?)/g)) {
     const list = args.trim();
-    const items = list.slice(1, -1).split(',').map((item) => item.trim());
+    const items = list
+      .slice(1, -1)
+      .split(',')
+      .map((item) => item.trim());
     if (items.at(-1) === '') items.pop(); // a comma after the last one
     const plain = list.endsWith(')') && items.length > 0;
     if (!plain || !items.every((item) => /^":[\w:-]+"$/.test(item))) {
