@@ -117,4 +117,15 @@ class WeekReviewHoldsTest {
         val rows = ReviewSamples.weekRows(lastWeek).copy(adaptation = AdaptationLog(lastChange = change))
         assertEquals(listOf("Check-in"), WeekReviews.build(rows, UnitSystem.METRIC).planChanges.map { it.text })
     }
+
+    /** Why the plan changed is about the runs to come, so a day without running keeps only that it did. */
+    @Test
+    fun aRestDayDoesNotSayHowThePlanGoesOn() {
+        val why = listOf("The first week back runs at about 80% of the plan.")
+        val raise = AppliedAdaptation("a", AdaptationKind.EASED, "2026-12-01", 2, why)
+        val rows = ReviewSamples.weekRows(lastWeek).copy(adaptation = AdaptationLog(lastChange = raise))
+        assertEquals(why, WeekReviews.build(rows, UnitSystem.METRIC).planChanges.map { it.text })
+        val resting = WeekReviews.build(rows.copy(resting = true), UnitSystem.METRIC).planChanges
+        assertEquals(listOf(ReviewPlanChange("2026-12-01", "Your plan changed.")), resting)
+    }
 }

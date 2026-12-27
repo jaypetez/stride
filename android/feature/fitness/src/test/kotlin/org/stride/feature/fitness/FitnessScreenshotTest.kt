@@ -91,7 +91,7 @@ class FitnessScreenshotTest {
             checkIn?.let { fx.adaptation.checkIn(it) }
             out = Demo(
                 fx.progress.observeOverview().first(),
-                fx.insights.fitness(),
+                fx.insights.observeFitness().first(),
                 fx.progress.observeDurability().first(),
                 fx.progress.observeRunningLoad(flowOf(DEFAULT_METRIC_RANGE)).first(),
                 fx.runReviews.observeWeekReview(mondayOf(fx.clock.today())).first()
@@ -191,6 +191,28 @@ class FitnessScreenshotTest {
     @Test
     @Config(qualifiers = ScreenshotDefaults.EXPANDED)
     fun hubDemoExpanded() = hub("hub_demo_expanded", hubState(demo()))
+
+    /** #1227: a heart symptom stops training. The tiles of the paces and the race estimate say so, the others stay. */
+    private fun stopped() = demo(withPlan = true, checkIn = CheckInSymptom.CARDIAC)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun hubStopped() = hub("hub_stopped", hubState(stopped()))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h4400dp-hdpi")
+    fun hubStoppedFont200() = hub("hub_stopped", hubState(stopped()), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun metricPacesStopped() = detail("paces_stopped", detailState(stopped(), MetricId.TRAINING_PACES))
+
+    @Test
+    fun metricRaceStopped() = detail("race_stopped", detailState(stopped(), MetricId.RACE_PREDICTION))
+
+    /** The steps and what set them stay; the predicted time, the goal and its times do not. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1500dp-xxhdpi")
+    fun metricVdotStopped() = detail("vdot_stopped", detailState(stopped(), MetricId.VDOT))
 
     /** No data: every tile with the engine's empty reason, never a blank chart or a zero. */
     @Test

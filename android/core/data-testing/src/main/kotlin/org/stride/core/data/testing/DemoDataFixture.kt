@@ -91,16 +91,16 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
         dispatcher
     )
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
-    val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
+
+    /** Shared by every PlanAdaptation of a test, as in the app. */
+    val checkIns = InMemoryCheckInStore()
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
+    val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, adaptation, dispatcher)
     val sync = FakeSyncController()
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)
     val shoes = ShoeRepository(holder, clock, dispatcher)
     val raceInputs = RaceInputsRepository(holder, clock, dispatcher)
-
-    /** Shared by every PlanAdaptation of a test, as in the app. */
-    val checkIns = InMemoryCheckInStore()
-    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
     val runReviews = RunReviewRepository(
         activities,
         races,

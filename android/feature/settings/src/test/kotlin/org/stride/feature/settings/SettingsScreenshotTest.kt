@@ -121,6 +121,12 @@ class SettingsScreenshotTest {
         Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { ZoneTable(zones, UnitSystem.METRIC) }
     }
 
+    @Test fun zonesStopped() = snap("profile_zones_stopped", true) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+            ZoneTable(zones, UnitSystem.METRIC, stopped = true)
+        }
+    }
+
     @Test fun zonesNone() = snap("profile_zones_none", false) {
         Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) { ZoneTable(Zones(), UnitSystem.METRIC) }
     }

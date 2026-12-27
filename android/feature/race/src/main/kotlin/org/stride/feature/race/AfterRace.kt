@@ -33,6 +33,7 @@ import org.stride.core.science.plan.RecoveryDay
 import org.stride.core.science.plan.RecoveryStatus
 import org.stride.core.shared.fuel.RecoveryModel
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
 
 /** After the race: the result, the gentle days, and the next goal. */
@@ -65,6 +66,15 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
         when {
             hub.outcome == null || hub.outcome == RaceOutcome.NOT_STARTED -> Unit
 
+            // No day is one to run on, so no days are drawn, offered or announced.
+            hub.halted -> StrideCard(
+                modifier = Modifier.testTag(RaceTags.RECOVERY),
+                title = stringResource(R.string.race_recovery_title)
+            ) {
+                BodyText(PAUSED_FOR_NOW, muted = false)
+                BodyText(stringResource(R.string.race_recovery_professional), muted = false)
+            }
+
             recovery != null -> RecoveryCard(recovery, onStop = { actions.onRecovery(false) })
 
             !wanted -> OfferRecovery(hub.outcome, onStart = { actions.onRecovery(true) })
@@ -73,7 +83,7 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
                 BodyText(stringResource(R.string.race_recovery_tomorrow))
             }
         }
-        if (hub.outcome != null) NextGoal(recovery, actions.onPlan)
+        if (hub.outcome != null && !hub.halted) NextGoal(recovery, actions.onPlan)
         // A wrong tap, or a run that was not the race, can always be put right.
         if (hub.inputs.outcome != null) {
             LinkButton(text = stringResource(R.string.race_outcome_change), onClick = { actions.onOutcome(null) })

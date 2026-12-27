@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -74,11 +75,15 @@ class RunReviewRepository @Inject constructor(
 
     private val savedRows: Flow<Saved> = combine(plans.stored, progress.progress, weather, ::Saved)
 
-    /** The saved rows with the plan as the check-ins leave it from today on, again at each answer and each new day. */
-    private val heldRows: Flow<Pair<Saved, HeldPlan?>> =
-        combine(savedRows, adaptation.held, clock.dates()) { saved, (hold, view), today ->
-            saved to saved.stored?.plan?.let { hold.over(it, saved.progress, today.toString(), view) }
-        }
+    /** The [saved] rows with the [plan] as the check-ins leave it, and whether they rest today, with or without a plan. */
+    private class Held(val saved: Saved, val plan: HeldPlan?, val rests: Boolean)
+
+    /** From today on, again at each answer and each new day. */
+    private val heldRows: Flow<Held> = combine(savedRows, adaptation.held, clock.dates()) { saved, (hold, view), today ->
+        Held(saved, saved.stored?.plan?.let { hold.over(it, saved.progress, today.toString(), view) }, hold.rests)
+    }
+
+    private val rests: Flow<Boolean> = adaptation.hold.map { it.rests }.distinctUntilChanged()
 
     private fun zone(): TimeZone = TimeZone.of(clock.zone().id)
 
@@ -87,8 +92,9 @@ class RunReviewRepository @Inject constructor(
         activities.observeDetail(activityId),
         savedRows,
         feels.observe(activityId),
-        prefs.settings
-    ) { detail, saved, feel, settings ->
+        prefs.settings,
+        rests
+    ) { detail, saved, feel, settings, rests ->
         detail?.let {
             RunDetails.build(
                 RunDetailRows(
@@ -100,7 +106,8 @@ class RunReviewRepository @Inject constructor(
                     plan = saved.stored?.plan,
                     progress = saved.progress,
                     conditions = saved.weather[activityId],
-                    feel = feel
+                    feel = feel,
+                    resting = rests
                 ),
                 settings.unitSystem
             )
@@ -123,7 +130,8 @@ class RunReviewRepository @Inject constructor(
             races.observePersonalRecords(),
             heldRows,
             prefs.settings
-        ) { runs, days, records, (saved, held), settings ->
+        ) { runs, days, records, held, settings ->
+            val saved = held.saved
             val rows = WeekReviewRows(
                 weekStart = monday.toString(),
                 today = clock.today().toString(),
@@ -134,9 +142,10 @@ class RunReviewRepository @Inject constructor(
                 wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,
-                held = held,
+                held = held.plan,
                 progress = saved.progress,
-                adaptation = saved.stored?.adaptation
+                adaptation = saved.stored?.adaptation,
+                resting = held.rests
             )
             Triple(rows, saved.weather, settings.unitSystem)
         }.mapLatest { (rows, weather, units) ->
@@ -162,7 +171,8 @@ class RunReviewRepository @Inject constructor(
         val lastDay = LocalDate.parse(rows.weekStart).plusDays(LAST_DAY).toString()
         return rows.progress?.entries.orEmpty().filter { it.date in rows.weekStart..lastDay }.mapNotNull { entry ->
             val activity = entry.activityId?.toLongOrNull()?.let(byId::get) ?: return@mapNotNull null
-            RunDetails.report(stored(activity, weather).copy(plan = rows.plan, progress = rows.progress))?.let { entry.key to it }
+            val run = stored(activity, weather).copy(plan = rows.plan, progress = rows.progress, resting = rows.resting)
+            RunDetails.report(run)?.let { entry.key to it }
         }.toMap()
     }
 

@@ -42,6 +42,7 @@ import org.stride.core.data.insights.RunningLoadInsights
 import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.plan.WeeksOnPlan
 import org.stride.core.science.run.DurabilityRun
@@ -68,12 +69,13 @@ class ProgressScreensTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun metrics(demo: Boolean = true): ProgressMetrics {
+    private fun metrics(demo: Boolean = true, checkIn: CheckInSymptom? = null): ProgressMetrics {
         lateinit var metrics: ProgressMetrics
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
             if (demo) fx.loadDemo()
-            metrics = fx.insights.metrics()
+            checkIn?.let { fx.adaptation.checkIn(it) }
+            metrics = fx.insights.observeMetrics().first()
         }
         return metrics
     }
@@ -125,6 +127,32 @@ class ProgressScreensTest {
         compose.onNodeWithTag("progress.tile.hrv").assert(hasContentDescription("HRV, no data yet, $reason"))
         compose.onNodeWithTag("progress.tile.form")
             .assert(hasContentDescriptionContaining(METRIC_EMPTY_TEXT.getValue(metrics.tile(MetricId.FORM).emptyReason!!)))
+    }
+
+    /** #1227: a stop is said in place of the pace and the race time; it is not "no data", and nothing says to test. */
+    @Test
+    fun aStopIsSaidInPlaceOfAPaceAndARaceTime() {
+        val metrics = metrics(checkIn = CheckInSymptom.CARDIAC)
+        var page by mutableStateOf<MetricId?>(null)
+        compose.setContent {
+            StrideTheme {
+                page?.let {
+                    MetricDetailScreen(detailState(metrics, it, MetricRange.THREE_MONTHS), {}, {}, {}, {}, {})
+                } ?: ProgressHubScreen(state = hubState(metrics), onOpenPage = {})
+            }
+        }
+        for (id in listOf(MetricId.TRAINING_PACES, MetricId.RACE_PREDICTION)) {
+            compose.onNodeWithTag("progress.tile.${id.wire}").assert(hasContentDescriptionContaining(", Training is paused."))
+                .assert(hasContentDescriptionContaining("no data yet").not())
+        }
+        for (id in listOf(MetricId.TRAINING_PACES, MetricId.RACE_PREDICTION)) {
+            page = id
+            compose.onNodeWithText("Training is paused.").assertExists()
+            compose.onNodeWithTag("metric.${id.wire}.range.3m").assertDoesNotExist()
+        }
+        page = MetricId.FORM
+        compose.onNodeWithTag("metric.form.range.3m").assertIsSelected()
+        compose.onNodeWithText("What it means").assertDoesNotExist()
     }
 
     private fun comparable(runs: Int): DurabilityTrend = durabilityTrend(

@@ -98,13 +98,16 @@ data class WeekReviewRows(
     val progress: PlanProgress? = null,
     val adaptation: AdaptationLog? = null,
     /** Execution reports of the week's matched runs, by session key. */
-    val executions: Map<String, ExecutionReport> = emptyMap()
+    val executions: Map<String, ExecutionReport> = emptyMap(),
+    /** A check-in rests today or stops training: no advice for the next runs, in the week that is over neither. */
+    val resting: Boolean = false
 )
 
 object WeekReviews {
     private const val SECONDS_PER_HOUR = 3600.0
     private const val SECONDS_PER_MINUTE = 60
     private const val DAYS_PER_WEEK = 7
+    private const val PLAN_CHANGED = "Your plan changed."
 
     fun build(rows: WeekReviewRows, units: UnitSystem): WeekReviewModel =
         model(weekReview(input(rows)), units).underCheckIns(rows)
@@ -133,8 +136,12 @@ object WeekReviews {
             ReviewWellness(w.date, w.restingHr?.toDouble(), w.sleepSec?.takeIf { it > 0 }?.let { it / SECONDS_PER_HOUR })
         },
         records = records(rows.records),
-        planChanges = planChanges(rows.plan, rows.adaptation),
-        execution = rows.executions.mapValues { (_, r) -> ReviewExecution(r.status, r.summary) }
+        planChanges = planChanges(rows.plan, rows.adaptation).let { all ->
+            // Why it changed is about the runs to come.
+            if (rows.resting) all.map { it.copy(text = PLAN_CHANGED) }.distinct() else all
+        },
+        execution = rows.executions.mapValues { (_, r) -> ReviewExecution(r.status, r.summary) },
+        resting = rows.resting
     )
 
     /** Every record ever set, each with the time it replaced; the review keeps the week's. */
@@ -177,7 +184,11 @@ object WeekReviews {
         val asksForNextWeek = nextWeek.endInclusive >= rows.today && planSessions(rows.plan ?: held.plan).any { it.date in nextWeek }
         if (!held.stopped) {
             val none = asksForNextWeek && nextSessions.isEmpty() && held.days.keys.any { it in nextWeek }
-            return copy(nextSessions = nextSessions.map { it.under(held) }, nextWeekNote = NO_RUNNING_FOR_NOW.takeIf { none })
+            return copy(
+                keySessions = keySessions.map { it.under(held) },
+                nextSessions = nextSessions.map { it.under(held) },
+                nextWeekNote = NO_RUNNING_FOR_NOW.takeIf { none }
+            )
         }
         val week = if (!inProgress) {
             this
@@ -194,11 +205,15 @@ object WeekReviews {
         }
     }
 
-    private fun ReviewNextRow.under(held: HeldPlan): ReviewNextRow {
-        val day = held.days[date]?.takeIf { it.now != it.planned } ?: return this
-        val race = day.now.firstOrNull { it.type == WorkoutType.RACE && it.title == title } ?: return this
-        return copy(whyText = race.rationale)
-    }
+    private fun ReviewNextRow.under(held: HeldPlan): ReviewNextRow = held.raceText(date, title)?.let { copy(whyText = it) } ?: this
+
+    /** A race still to come this week says so too. One already run is what it was. */
+    private fun ReviewSessionRow.under(held: HeldPlan): ReviewSessionRow =
+        if (stateText != ReviewSessionState.TO_COME.text) this else held.raceText(date, title)?.let { copy(stateText = it) } ?: this
+
+    /** What a race called [title] on [date] says while that day is held; null when it is not, or for any other session. */
+    private fun HeldPlan.raceText(date: String, title: String): String? = days[date]?.takeIf { it.now != it.planned }
+        ?.now?.firstOrNull { it.type == WorkoutType.RACE && it.title == title }?.rationale
 
     /** [review] as text in [units]. */
     fun model(review: WeekReview, units: UnitSystem): WeekReviewModel {

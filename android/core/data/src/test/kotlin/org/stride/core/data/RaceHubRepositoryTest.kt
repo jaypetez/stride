@@ -495,6 +495,9 @@ class RaceHubRepositoryTest {
         assertEquals(RecoveryStatus.ACTIVE, s.passed().recovery?.block?.status)
         s.env.adaptation.checkIn(CheckInSymptom.CARDIAC)
         assertEquals(RecoveryStatus.HALTED, s.passed().recovery?.block?.status)
+        assertTrue(s.passed().halted)
+        assertTrue(s.env.adaptation.confirmClearedByClinician())
+        assertTrue(!s.passed().halted, "the block is back once the runner is cleared")
     }
 
     /** The block's day on the race page is what Today and the morning report offer; both read it after the plan is over. */

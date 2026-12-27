@@ -25,7 +25,7 @@ import org.stride.core.shared.metrics.MetricRange
 class ProgressStopTest : PainAppCase() {
     private val targets = setOf(MetricId.TRAINING_PACES, MetricId.RACE_PREDICTION)
 
-    private fun insights(app: PainApp): InsightsRepository = app.env.insights()
+    private fun insights(app: PainApp): InsightsRepository = app.env.insights(adaptation = app.adaptation)
 
     private suspend fun InsightsRepository.shown(): Pair<ProgressMetrics, FitnessInsights> =
         observeMetrics().first() to observeFitness().first()

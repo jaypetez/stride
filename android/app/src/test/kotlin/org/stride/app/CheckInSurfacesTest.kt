@@ -115,8 +115,8 @@ class CheckInSurfacesTest {
         private val d = fx.dispatcher
         val plans = PlanRepository(fx.plansStore, fx.holder, fx.prefs, fx.clock, fx.recomputer, d)
         private val progress = PlanProgressRepository(plans, fx.holder, fx.clock, fx.recomputer, d)
-        private val insights = InsightsRepository(fx.holder, fx.prefs, fx.clock, fx.recomputer, plans, d)
         val adaptation = PlanAdaptation(plans, progress, fx.holder, fx.clock, fx.recomputer, d, fx.checkIns)
+        private val insights = InsightsRepository(fx.holder, fx.prefs, fx.clock, fx.recomputer, plans, adaptation, d)
         private val racePlans = RacePlanRepository(fx.holder, d)
         private val recoveries =
             RecoveryRepository(fx.holder, fx.prefs, fx.clock, plans, progress, racePlans, fx.races, insights, adaptation, d)
