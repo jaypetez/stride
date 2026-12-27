@@ -109,15 +109,16 @@ class PlanEditGoldenTest {
         val km: Double = c.arg("km")
         val vdot = GivenVdot(c.arg("vdot"), VdotSource.RACE)
         val distance: RaceDistance = c.arg("distance")
+        val weeks = c.arg<Int?>("weeks") ?: 12
         val start = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
         var plan = buildAthletePlan(
             danielsPlanInputs(
                 DanielsPlanInputsParams(AthleteProfile(), start, asOf = DateKeys.addDays(D_START, -1), currentVdot = vdot)
             ),
             AthletePlanParams(
-                goal = RaceGoal(distance, name = c.arg("distance"), date = DateKeys.addDays(D_START, 83)),
+                goal = RaceGoal(distance, name = c.arg("distance"), date = DateKeys.addDays(D_START, weeks * 7 - 1)),
                 startDate = D_START,
-                weeks = 12,
+                weeks = weeks,
                 asOf = D_START,
                 planId = "p"
             )

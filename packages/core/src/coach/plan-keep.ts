@@ -29,6 +29,7 @@ import {
 } from '../science/vdot';
 import {
   type DisruptionOptions,
+  hasHardWork,
   isQualitySession,
   planEditKit as kit,
   type PlanDayEdits,
@@ -243,7 +244,7 @@ export function holdEdits(
           ? kit.restInstead(s, reason)
           : h.kind === 'light'
             ? kit.scaledSession(s, share, reason)
-            : isQualitySession(s) || s.type === 'long' || share < 1
+            : hasHardWork(s) || s.type === 'long' || share < 1
               ? kit.easyInstead(s, reason, Number.POSITIVE_INFINITY, share)
               : s,
       ),

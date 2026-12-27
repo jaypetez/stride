@@ -367,16 +367,6 @@ internal fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
 /** A planned Z2/Z3 session (M/T/I/R work), never the race. Mirrors disruptions.ts#isQualitySession (renamed: Taper.kt has its own). */
 fun isPlannedQuality(s: WorkoutSuggestion): Boolean = isAdaptableRun(s) && plannedIntensityLevel(s) >= 1
 
-private fun minutesOf(s: WorkoutSuggestion): Double {
-    s.targetDurationSec?.let { return it / SECONDS_PER_MINUTE }
-    val d = s.targetDistanceM
-    val p = s.targetPaceSecPerKm
-    if (d.truthy() && p.truthy()) return d!! / METERS_PER_KM * p!! / SECONDS_PER_MINUTE
-    return 0.0
-}
-
-private fun ratio(cap: Double?, value: Double?): Double = if (cap == null || value == null || value <= 0) 1.0 else cap / value
-
 /** A [type] session of about [minutes], paced from [prev], never more than [fraction] of its distance, load or time. */
 private fun boundedSession(
     prev: WorkoutSuggestion,
@@ -813,14 +803,16 @@ private fun noHeavier(before: TrainingPlan, after: TrainingPlan, v: GuardrailVio
 /**
  * What a store must accept to keep [plan] under [ctx]: findings about running already done, and those [before] (the
  * plan it was edited from) already had on the same days, which now carry no more than they did. Null when it breaks a
- * limit in days still ahead, so it must not be saved. Mirrors disruptions.ts#acceptedFindings.
+ * limit in days still ahead, so it must not be saved. After a rebuild of [rebuiltFrom], also a share of the week broken by
+ * a run no longer than it was there. Mirrors disruptions.ts#acceptedFindings.
  */
 fun acceptedFindings(
     plan: TrainingPlan,
     progress: PlanProgress?,
     asOf: String,
     ctx: PlanGuardrailContext,
-    before: TrainingPlan? = null
+    before: TrainingPlan? = null,
+    rebuiltFrom: TrainingPlan? = null
 ): List<AcceptedFinding>? {
     val today = DateKeys.toDateKey(asOf)
     val ran = ranEntries(plan, progress)
@@ -833,6 +825,8 @@ fun acceptedFindings(
         val week = v.weekNumber ?: return false
         val known = before != null && findingKey(v) in had && noHeavier(before, plan, v)
         return when {
+            rebuiltFrom != null && shareOfLess(rebuiltFrom, plan, v, today, ran) -> true
+
             !known && !aboutHistory(plan, v, today, ran) -> false
 
             // A long run already done must not hide one still ahead.
@@ -851,16 +845,19 @@ fun acceptedFindings(
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs only touch editable days and are only
  * taken when they do not add load to the day. Findings only about history, or ones the plan already had, are
- * warnings. Mirrors disruptions.ts#finalize.
+ * warnings, and so is a share of the week broken by a run no longer than it was in [saved], when that is given.
+ * Mirrors disruptions.ts#finalize.
  */
-@Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount", "LoopWithTooManyJumpStatements") // mirrors the TS function step for step
+// It mirrors the TS function step for step.
+@Suppress("LongParameterList", "CyclomaticComplexMethod", "LongMethod", "ReturnCount", "LoopWithTooManyJumpStatements")
 internal fun finalize(
     baseline: TrainingPlan,
     adapted: TrainingPlan,
     progress: PlanProgress?,
     asOf: String,
     ctx: PlanGuardrailContext,
-    known: TrainingPlan = baseline
+    known: TrainingPlan = baseline,
+    saved: TrainingPlan? = null
 ): Finalized {
     val ran = ranEntries(adapted, progress)
     var plan = markLighterWeeks(known, capToBaseline(baseline, adapted, progress, asOf))
@@ -874,7 +871,8 @@ internal fun finalize(
         v.rule == RULE_LONG && v.weekNumber != null && longRunAhead(p, v.weekNumber, asOf, ran)
 
     fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean =
-        findingKey(v) in already || (aboutHistory(p, v, asOf, ran) && !hidesOne(p, v))
+        findingKey(v) in already || (saved != null && shareOfLess(saved, p, v, asOf, ran)) ||
+            (aboutHistory(p, v, asOf, ran) && !hidesOne(p, v))
 
     fun actionable(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR && !onHistory(p, it) }
 
@@ -1319,7 +1317,7 @@ private fun atMostPlanned(
     val maxMin = before.sumOf(::minutesOf).takeIf { it > 0 }
     val maxM = metres(before).takeIf { it > 0 }
     val share = minOf(1.0, ratio(maxMin, runs.sumOf(::minutesOf)), ratio(maxM, metres(runs)))
-    val harder = runs.any(::isPlannedQuality) && before.none(::isPlannedQuality)
+    val harder = listOf(::isPlannedQuality, ::hasHardWork).any { runs.any(it) && before.none(it) }
     return when {
         runs.isEmpty() -> sessions
         before.isEmpty() -> sessions.map { restInstead(it, why) }
@@ -1329,16 +1327,31 @@ private fun atMostPlanned(
 }
 
 /** Why a day of a rebuilt plan is easier. It is saved with the plan, so it does not name the reason for the hold. */
-private const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
+internal const val HELD_DAY = "No more than was planned for this day, and nothing hard for now."
+
+/** [sessions] of a held day within [planned]; [light] when only a light hold covers the day, [whole] when none is held otherwise. */
+private fun withinPlanned(
+    sessions: List<WorkoutSuggestion>,
+    planned: List<WorkoutSuggestion>,
+    most: DayLimit,
+    light: Boolean,
+    whole: Boolean
+): List<WorkoutSuggestion> = if (most == DayLimit.LENGTH) {
+    atMostPlanned(sessions, planned, HELD_DAY)
+} else {
+    noMoreThanPlanned(sessions, planned, keep = most == DayLimit.PLANNED && light, whole = whole)
+}
 
 /**
  * [plan], rebuilt or brought back in place of [before], with the [held] days no longer than [before] had them and without
  * a hard session. A day [before] did not have, or had a race on, only loses its hard session; a race stays. The holds
  * saved in [before] (pain, time off) are held days too: what it has on them is already eased, so it is the most they
  * get. Only a light one keeps a hard session it had. When that would empty a week (the runs of a moved race fall on the
- * old rest days), its held days keep the runs [before] had instead, all easy. Null when nothing changes. Mirrors
- * disruptions.ts#easeHeldDays.
+ * old rest days), its held days keep the runs [before] had instead, all easy. [most] is the limit of each day. With
+ * [refill] (a healthy athlete close to the race) every run lost that way goes to a day the athlete ran on instead, see
+ * [refilled]. [join] eases the first days to the ones already run. Null when nothing changes. Mirrors disruptions.ts#easeHeldDays.
  */
+@Suppress("LongParameterList") // the plan's state, passed explicitly
 fun easeHeldDays(
     plan: TrainingPlan,
     before: TrainingPlan?,
@@ -1346,6 +1359,8 @@ fun easeHeldDays(
     progress: PlanProgress?,
     asOf: String,
     ctx: PlanGuardrailContext,
+    most: DayLimit = DayLimit.LENGTH,
+    refill: Boolean = false,
     join: (TrainingPlan) -> TrainingPlan = { it }
 ): Finalized? {
     val today = DateKeys.toDateKey(asOf)
@@ -1361,17 +1376,24 @@ fun easeHeldDays(
         val race = day.sessions.any { it.type == WorkoutType.RACE }
         if (race || !isIn(all, date) || !editable(date, day, today, ran)) continue
         val planned = old[date]?.day?.sessions?.takeIf { ss -> ss.none { it.type == WorkoutType.RACE } }
-        val kept = planned?.let { atMostPlanned(day.sessions, it, HELD_DAY) } ?: day.sessions
-        val hard = isIn(easy, date) && kept.any(::isPlannedQuality)
+        val kept = planned?.let { withinPlanned(day.sessions, it, most, !isIn(easy, date), easy.isEmpty()) } ?: day.sessions
+        val hard = isIn(easy, date) && kept.any(::hasHardWork)
         val sessions = if (hard) kept.map { easyInstead(it, HELD_DAY) } else kept
         if (sessions !== day.sessions) edits[date] = Edit(sessions, HELD_DAY)
-        if (planned?.any(::isAdaptableRun) == true) {
-            val run = planned.map { if (isPlannedQuality(it)) easyInstead(it, HELD_DAY) else it }
+        // Close to the race an emptied week gets back no run of a held day, and none after a break or at other paces.
+        val free = !isIn(easy, date) && before?.raceBuiltFor != null
+        if ((most == DayLimit.LENGTH || free) && planned?.any(::isAdaptableRun) == true) {
+            val run = planned.map { if (hasHardWork(it)) easyInstead(it, HELD_DAY) else it }
             own[date] = Edit(atMostPlanned(run, planned, HELD_DAY), HELD_DAY)
         }
     }
     if (edits.isEmpty()) return null
-    val done = finalize(plan, join(applyEdits(plan, edits, today, ran)), progress, today, ctx)
+    val limited = applyEdits(plan, edits, today, ran)
+    if (refill && before != null) {
+        val days = OwnDays(plan, limited, before, easy, today, ran)
+        return refilled(plan, days, before, progress, today, ctx, join)
+    }
+    val done = finalize(plan, join(limited), progress, today, ctx)
     return withOwnRuns(plan, done, edits, own, progress, today, ctx, join)
 }
 

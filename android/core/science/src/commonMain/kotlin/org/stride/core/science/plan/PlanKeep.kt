@@ -254,7 +254,7 @@ internal fun holdEdits(
                     PlanHoldKind.LIGHT -> scaledSession(s, share, reason)
 
                     PlanHoldKind.EASY ->
-                        if (isPlannedQuality(s) || s.type == WorkoutType.LONG || share < 1) easyInstead(s, reason, fraction = share) else s
+                        if (hasHardWork(s) || s.type == WorkoutType.LONG || share < 1) easyInstead(s, reason, fraction = share) else s
                 }
             },
             reason

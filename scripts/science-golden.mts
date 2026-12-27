@@ -8575,12 +8575,16 @@ interface ReplanScenario {
   todayDone: boolean;
   reason?: string;
   gap?: ReplanGap;
+  /** Days the race is after the Sunday of the last week. */
+  extra?: number;
   /** Held days, counted from asOf: [first, last]. */
   held?: [number, number];
   /** A knee pain check-in on asOf, whose days are saved in the plan. */
   pain?: PainReport['severity'];
   /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
   raceLater?: number;
+  /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
+  gone?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -8598,7 +8602,7 @@ function replanScenario(c: ReplanScenario) {
     ? RaceGoal.parse({ distance: '10k', name: '10k' })
     : {
         ...(c.goal as RaceGoal),
-        date: addDays(REPLAN_START, c.weeks * 7 - 1 + (c.raceLater ?? 0)),
+        date: addDays(REPLAN_START, c.weeks * 7 - 1 + (c.extra ?? 0) + (c.raceLater ?? 0)),
       };
   const old = {
     runDaysPerWeek: 5,
@@ -8651,6 +8655,16 @@ function replanScenario(c: ReplanScenario) {
     if (!eased) throw new Error(`${c.pain} pain eased nothing`);
     return { plan: eased, progress, runs, asOf, vdot };
   }
+  if (c.gone !== undefined) {
+    const day = addDays(asOf, c.gone);
+    const cut = { type: 'long' as const, targetDistanceM: -5, targetDurationSec: 1, targetTss: 0 };
+    for (const w of plan.weeks) {
+      for (const d of w.days) {
+        if (planDayDate(plan, w, d) !== day) continue;
+        d.sessions = d.sessions.map((s) => ({ ...s, ...cut, steps: undefined }));
+      }
+    }
+  }
   return { plan, progress, runs, asOf, vdot };
 }
 
@@ -8694,6 +8708,7 @@ function replanFile(): GoldenFile {
   const fiveK: RaceGoal = RaceGoal.parse({ distance: '5k', name: '5k' });
   const half: RaceGoal = RaceGoal.parse({ distance: 'half', name: 'half' });
   const marathon: RaceGoal = RaceGoal.parse({ distance: 'marathon', name: 'marathon' });
+  const threeRuns = { runDaysPerWeek: 3, longRunDay: 7, units: 'km' as const };
   const sc = (
     goal: RaceGoal | 'build',
     weeks: number,
@@ -8746,6 +8761,18 @@ function replanFile(): GoldenFile {
       sc(half, 12, 55, 50, 15, 'longer', { seeded: true, held: [-1, 6] }),
     ],
     [
+      '10k, 3 days a week, a week held: no intervals inside a long easy run',
+      sc(
+        RaceGoal.parse({ ...tenK, preferences: { runDaysPerWeek: 3, longRunDay: 7 } }),
+        16,
+        40,
+        52,
+        91,
+        'done',
+        { extra: 4, held: [0, 5] },
+      ),
+    ],
+    [
       'marathon, all done, the days of severe pain saved in the plan',
       sc(marathon, 18, 40, 45, 57, 'done', { pain: 'severe' }),
     ],
@@ -8756,6 +8783,14 @@ function replanFile(): GoldenFile {
     [
       'half, saved with its long run on the race Friday: the rebuilt days are eased',
       sc(half, 10, 55, 45, 34, 'done', { raceLater: 5 }),
+    ],
+    [
+      '5k, race week, saved with a long run of -5 m today: a rest day',
+      sc({ ...fiveK, preferences: threeRuns }, 6, 20, 48, 40, 'done', { extra: 3, gone: 0 }),
+    ],
+    [
+      '5k, race week, saved with a long run of -5 m tomorrow: a rest day',
+      sc({ ...fiveK, preferences: threeRuns }, 6, 20, 48, 40, 'done', { extra: 3, gone: 1 }),
     ],
     [
       '10k on 15 km a week, 23 days out: the taper shrinks with the eased join',
@@ -10172,6 +10207,33 @@ function planEditRacesFile(): GoldenFile {
     kind: 'goal',
     date: D(79),
   });
+  // Too close to the race for a new taper: what is left keeps the athlete's own days.
+  for (const later of [1, 2, 3]) {
+    edit(`goal race ${later} days later in race week`, 'daniels', D(77), {
+      kind: 'goal',
+      date: D(83 + later),
+    });
+  }
+  for (const day of [1, 2, 3, 4]) {
+    edit(`day ${day} off from now on in race week`, 'daniels', D(77), {
+      kind: 'days',
+      unavailableDays: [day],
+    });
+  }
+  for (const runDaysPerWeek of [3, 4]) {
+    edit(`${runDaysPerWeek} running days from race week on`, 'daniels', D(77), {
+      kind: 'days',
+      runDaysPerWeek,
+    });
+  }
+  for (const asOf of [60, 67, 74]) {
+    for (const day of [6, 7]) {
+      edit(`day ${day} off from now on, as of day ${asOf}`, 'daniels', D(asOf), {
+        kind: 'days',
+        unavailableDays: [day],
+      });
+    }
+  }
   const oneDay: PlanEditRequest = { kind: 'goal', date: D(82) };
   const threeDays: PlanEditRequest = { kind: 'goal', date: D(80) };
   edit('goal race corrected a second time', 'daniels', D(73), threeDays, [oneDay]);
@@ -10210,44 +10272,66 @@ function planEditRacesFile(): GoldenFile {
     const s = scene({ kind: 'daniels', ...i });
     return editPlanView(replan(s.plan, s.progress, s.opts).plan);
   });
-  // Two replays on 40 km a week: null is "re-plan now". Each plan has its race, and neither is refused.
+  // Replays, on 12 weeks and 40 km a week when not given: null is "re-plan now". Each plan has its race, and none is refused.
   const replay = (
     name: string,
-    distance: 'half' | 'marathon',
+    distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
+    { weeks, km = 40 }: { weeks?: number; km?: number } = {},
   ) =>
-    run(cases, name, 'replay', { distance, km: 40, vdot: 48, asOf, steps }, (i) => {
-      const currentVdot = { vdot: i.vdot, source: 'race' as const };
-      const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
-      let plan = buildAthletePlan(
-        danielsPlanInputs({
-          profile: profile({}),
-          runs: start,
-          asOf: addDays(D_START, -1),
-          currentVdot,
-        }),
-        {
-          goal: { distance: i.distance, name: i.distance, date: D(83) },
-          startDate: D_START,
-          weeks: 12,
-          asOf: D_START,
-          planId: 'p',
-        },
-      ).result.plan;
-      const lived = disruptionLived(plan, i.km, i.asOf, 0);
-      const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
-      for (const q of i.steps) {
-        const next = q
-          ? editPlan(plan, lived.progress, q, opts).plan
-          : replan(plan, lived.progress, opts).plan;
-        if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
-        plan = next;
-      }
-      return editPlanView(plan);
-    });
+    run(
+      cases,
+      name,
+      'replay',
+      { distance, km, vdot: 48, asOf, steps, ...(weeks ? { weeks } : {}) },
+      (i) => {
+        const currentVdot = { vdot: i.vdot, source: 'race' as const };
+        const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
+        let plan = buildAthletePlan(
+          danielsPlanInputs({
+            profile: profile({}),
+            runs: start,
+            asOf: addDays(D_START, -1),
+            currentVdot,
+          }),
+          {
+            goal: { distance: i.distance, name: i.distance, date: D((i.weeks ?? 12) * 7 - 1) },
+            startDate: D_START,
+            weeks: i.weeks ?? 12,
+            asOf: D_START,
+            planId: 'p',
+          },
+        ).result.plan;
+        const lived = disruptionLived(plan, i.km, i.asOf, 0);
+        const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
+        for (const q of i.steps) {
+          const next = q
+            ? editPlan(plan, lived.progress, q, opts).plan
+            : replan(plan, lived.progress, opts).plan;
+          if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
+          plan = next;
+        }
+        return editPlanView(plan);
+      },
+    );
   replay('a corrected race moved back a day keeps its race', 'half', D(76), [later(80), later(81)]);
   replay('re-plan now of a light corrected plan', 'marathon', D(77), [later(82), null]);
+  replay('re-plan now in race week keeps the threshold session as it was', '10k', D(78), [null]);
+  replay('a new goal time in race week adds nothing', '10k', D(78), [
+    { kind: 'goal', goalTimeSec: 2500 },
+  ]);
+  replay('more running days in race week add nothing', '10k', D(78), [
+    { kind: 'days', runDaysPerWeek: 7 },
+  ]);
+  replay('a race two days later in race week adds nothing hard', '10k', D(78), [later(85)]);
+  replay(
+    'a corrected race moved part of the way back',
+    'half',
+    D(104),
+    [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
+    { weeks: 16, km: 60 },
+  );
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],

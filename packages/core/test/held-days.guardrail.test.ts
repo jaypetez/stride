@@ -11,7 +11,12 @@
  *
  * Twin of HeldDaysTest.kt.
  */
-import type { Readiness, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
+import {
+  PlanPreferences,
+  type Readiness,
+  type TrainingPlan,
+  type WorkoutSuggestion,
+} from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import { checkInHold, planInHold, suggestionInHold } from '../src/coach/check-in-hold';
 import {
@@ -676,6 +681,66 @@ describe('held days stay held', () => {
     }
     expect(wrong).toEqual([]);
     expect(withoutHold).toBeGreaterThan(50);
+  });
+
+  it('no held day keeps hard work inside a long easy run (#1197)', { timeout: 120_000 }, () => {
+    const HARD = ['tempo', 'threshold', 'interval', 'repetition'];
+    // Judged here by type and steps, not by the rule under test.
+    const anyHard = (s: WorkoutSuggestion) => {
+      if (HARD.includes(s.type)) return true;
+      const steps = (s.steps ?? []).flatMap((x) => ('repeat' in x ? x.steps : [x]));
+      // Strides are at most 30 s.
+      return steps.some(
+        (x) =>
+          ['M', 'T', 'I', 'R'].includes(x.intensity) &&
+          (x.distanceM !== undefined || (x.durationSec ?? 0) > 30),
+      );
+    };
+    const rnd = prng(1197);
+    const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)] as T;
+    const wrong: string[] = [];
+    let hidden = 0;
+    for (let n = 0; n < 400; n++) {
+      const weeks = pick([8, 10, 12, 16]);
+      const km = pick([25, 40, 55, 75]);
+      const vdot = pick([38, 45, 52]);
+      const goal = {
+        ...pick(GOALS),
+        preferences: PlanPreferences.parse({
+          runDaysPerWeek: pick([3, 3, 4, 5]),
+          longRunDay: pick([6, 7]),
+        }),
+      };
+      const plan = buildPlan(goal, weeks, km, vdot);
+      if (!plan) continue;
+      const asOf = addDays(START, 8 + Math.floor(rnd() * (weeks * 7 - 12)));
+      const lived = live(plan, km, asOf, 0);
+      const held = [{ from: asOf, to: addDays(asOf, 5) }];
+      const opts = { asOf, runs: lived.runs, profile: PROFILE };
+      const label = `${goal.distance} ${weeks} weeks ${km} km, as of ${asOf}`;
+      const rebuilt = (p: TrainingPlan, days?: HeldDays[]) =>
+        replan(p, lived.progress, {
+          ...opts,
+          currentVdot: { vdot, source: 'race' },
+          ...(days ? { held: days } : {}),
+        }).plan;
+      const onHeld = (p: TrainingPlan) =>
+        [...byDate(p)].filter(([d]) => d >= asOf && d <= (held[0]?.to as string));
+      hidden += onHeld(plan).filter(([, ss]) =>
+        ss.some((s) => anyHard(s) && !isQualitySession(s)),
+      ).length;
+      for (const [d, ss] of onHeld(rebuilt(plan, held)))
+        if (ss.some(anyHard)) wrong.push(`${label}: ${d} is hard`);
+      // The days a pain check-in saved in the plan, before and after a re-plan.
+      const report = { area: 'knee', severity: pick(['mild', 'moderate', 'severe']) };
+      const eased = painCheckIn(plan, lived.progress, report as never, opts as never).plan;
+      for (const p of eased ? [eased, rebuilt(eased)] : [])
+        for (const [d, ss] of byDate(p))
+          if (d >= asOf && holdOn(eased?.holds, d) && ss.some(anyHard))
+            wrong.push(`${label}, ${report.severity} pain: ${d} is hard`);
+    }
+    expect(wrong).toEqual([]);
+    expect(hidden).toBeGreaterThan(20);
   });
 
   it('no rebuild adds to a day that a hold saved in the plan covers', { timeout: 120_000 }, () => {

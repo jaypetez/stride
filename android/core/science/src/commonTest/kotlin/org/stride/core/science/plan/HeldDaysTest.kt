@@ -11,10 +11,14 @@ import org.stride.core.science.coach.applyHeatToWorkout
 import org.stride.core.science.heat.heatAdjustmentPct
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHoldKind
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.model.RepeatStep
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.StepIntensity
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -431,6 +435,59 @@ class HeldDaysTest {
             }
         }
         assertTrue(withoutHold > 0, "without a hold a rebuild does both")
+    }
+
+    /** Judged by type and steps, not by the rule under test. */
+    private fun anyHard(s: WorkoutSuggestion): Boolean {
+        val leaves = s.steps.orEmpty().flatMap { if (it is RepeatStep) it.steps else listOf(it as SimpleStep) }
+        // Strides are at most 30 s.
+        val steps = leaves.any {
+            it.intensity in listOf(StepIntensity.M, StepIntensity.T, StepIntensity.I, StepIntensity.R) &&
+                (it.distanceM != null || (it.durationSec ?: 0.0) > 30)
+        }
+        val types = listOf(WorkoutType.TEMPO, WorkoutType.THRESHOLD, WorkoutType.INTERVAL, WorkoutType.REPETITION)
+        return s.type in types || (isAdaptableRun(s) && steps)
+    }
+
+    /** A long warm-up and cool-down hide intervals from isPlannedQuality; no held day keeps them (#1197). */
+    @Test
+    fun noHeldDayKeepsHardWorkInsideALongEasyRun() {
+        val rnd = Random(1197)
+        val wrong = mutableListOf<String>()
+        var hidden = 0
+        repeat(150) {
+            val weeks = listOf(8, 10, 12, 16).random(rnd)
+            val preferences = PlanPreferences(runDaysPerWeek = listOf(3, 3, 4, 5).random(rnd), longRunDay = listOf(6, 7).random(rnd))
+            val distance = listOf(RaceDistance.FIVE_K, RaceDistance.TEN_K, RaceDistance.HALF, RaceDistance.MARATHON).random(rnd)
+            val scenario = ReplanScenario(
+                goal = ScenarioGoal(RaceGoal(distance = distance, name = "race", preferences = preferences)),
+                weeks = weeks,
+                km = listOf(25.0, 40.0, 55.0, 75.0).random(rnd),
+                vdot = listOf(38.0, 45.0, 52.0).random(rnd),
+                asOfDay = 8 + rnd.nextInt(weeks * 7 - 12),
+                past = ReplanPast.DONE,
+                seeded = false,
+                todayDone = false,
+                extra = rnd.nextInt(7)
+            )
+            val lived = livedPlan(scenario)
+            val held = HeldDays(lived.asOf, DateKeys.addDays(lived.asOf, 5))
+            val opts = scenarioOptions(scenario, lived)
+            fun onHeld(p: TrainingPlan) = byDate(p).filterKeys { it >= held.from && it <= held.to }
+            hidden += onHeld(lived.plan).count { (_, ss) -> ss.any { anyHard(it) && !isPlannedQuality(it) } }
+            val rebuilt = replan(lived.plan, lived.progress, opts.copy(held = listOf(held))).plan
+            wrong += onHeld(rebuilt).filterValues { it.any(::anyHard) }.keys.map { "$scenario: $it" }
+            // The days a pain check-in saved in the plan, before and after a re-plan.
+            val severity = listOf(PainSeverity.MILD, PainSeverity.MODERATE, PainSeverity.SEVERE).random(rnd)
+            val report = PainReport(PainArea.KNEE, severity, changesStride = false)
+            val eased = painCheckIn(lived.plan, lived.progress, report, PlanEditOptions(lived.asOf, AthleteProfile(), lived.runs)).plan
+            for (p in listOfNotNull(eased, eased?.let { replan(it, lived.progress, opts).plan })) {
+                val sore = byDate(p).filter { (d, ss) -> d >= lived.asOf && holdOn(eased?.holds, d) != null && ss.any(::anyHard) }
+                wrong += sore.keys.map { "$scenario $severity: $it" }
+            }
+        }
+        assertEquals(emptyList(), wrong)
+        assertTrue(hidden > 5, "$hidden")
     }
 
     /** The pain days of a saved plan are its own ceiling: nothing has to be passed for a rebuild to keep them. */

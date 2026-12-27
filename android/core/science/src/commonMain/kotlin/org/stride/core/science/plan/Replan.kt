@@ -137,7 +137,12 @@ data class ReplanGap(
     /** Whole days without training. */
     val days: Int,
     /** DRF4 ch. 9, Table 9.1 multiplier on the current VDOT (detrainingFactor), 0-1. */
-    val vdotFactor: Double
+    val vdotFactor: Double,
+    /**
+     * The break is over and this is the re-plan of a VDOT raise weeks later: only the join limit counts it. The runner is
+     * well, so their days close to the race stay as for anyone else.
+     */
+    val raise: Boolean = false
 )
 
 /** The current VDOT after a break's Table 9.1 factor; unchanged without one. Mirrors replan.ts#gapVdot. */
@@ -266,7 +271,7 @@ private fun realHistoryErrors(v: PlanValidation, seeded: Boolean): List<Guardrai
 }
 
 /** The rank of an attempt that has lost the race: below every other. */
-private const val NO_RACE_RANK = 3
+private const val NO_RACE_RANK = 4
 
 /** One way of re-planning: rebuild from week index `from`, keeping history. */
 @Suppress("LongParameterList") // the fields of the TS interface
@@ -287,23 +292,34 @@ private class Attempt(
     /** 1-based number of the first rebuilt week. */
     val fromWeek: Int,
     /** Errors left on kept days of later weeks (reported as warnings). */
-    val historyFindings: Int
+    val historyFindings: Int,
+    /** True when the repairs took all the running before the race out of the rebuilt days. */
+    val emptied: Boolean
 ) {
-    /** Prefer a clean result, then a valid one. One without the plan's race is never taken. */
-    val rank: Int get() = if (errors.isNotEmpty()) {
-        2
-    } else if (historyFindings > 0) {
-        1
-    } else {
-        0
+    /**
+     * Prefer a clean result, then a valid one, then one the repairs left without a run. One without the plan's race is never
+     * taken.
+     */
+    val rank: Int get() = when {
+        errors.isNotEmpty() -> NO_RACE_RANK - 1
+        emptied -> 2
+        historyFindings > 0 -> 1
+        else -> 0
     }
 }
 
 /**
  * One attempt to make: rebuild from week index [from] for [goal], with or without a [taper] cut to follow the join. [fit]:
- * also cut what the repairs leave just over a limit.
+ * also cut what the repairs leave just over a limit. [unchanged]: every day stays, because the plan and the athlete are as
+ * they were.
  */
-private data class Try(val from: Int, val goal: RaceGoal, val taper: Boolean, val fit: Boolean = false)
+private data class Try(
+    val from: Int,
+    val goal: RaceGoal,
+    val taper: Boolean,
+    val fit: Boolean = false,
+    val unchanged: Boolean = false
+)
 
 /** The attempts to rebuild [plan] from the week [c] or the next: as asked, with a smaller taper, for the [saved] goal. */
 private fun rebuilds(plan: TrainingPlan, saved: RaceGoal?, c: Int): List<Try> =
@@ -341,8 +357,8 @@ private fun savedWeekdays(before: TrainingPlan, plan: TrainingPlan, asOf: String
  * athlete's real state, and validate the result. Throws [ReplanException] when the plan is over, does not end on
  * its race date, or cannot be made to validate.
  *
- * Two attempts, in order, and again with a smaller taper: rebuild from the current week, else rebuild from the next week and keep the current
- * week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
+ * Two attempts, in order, and again with a smaller taper: rebuild from the current week, else rebuild from the next week
+ * and keep the current week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
  */
 @Suppress("ThrowsCount", "CyclomaticComplexMethod") // one throw per error code, and mirrors the TS function
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
@@ -353,42 +369,128 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
         throw ReplanException(ReplanErrorCode.PLAN_FINISHED, "The plan is over: there are no weeks left to re-plan.")
     }
     val keeps = keepsDays(plan, opts, asOf)
-    fun rank(a: Attempt) = if (hasRace(a.plan, asOf)) a.rank else NO_RACE_RANK
     val tries = if (keeps) {
-        listOf(weeks.size, c, c + 1).map { Try(it, plan.goal, false) }
+        listOf(Try(weeks.size, plan.goal, false, unchanged = true), Try(c, plan.goal, false), Try(c + 1, plan.goal, false))
     } else {
         rebuilds(plan, savedWeekdays(opts.before ?: plan, plan, asOf), c)
     }
     val now = replanState(plan, progress, opts, asOf, c)
-    val failed = mutableListOf<ReplanException>()
+    val (attempts, failed) = attempt(plan, weeks, opts, now, tries, keeps)
+    val chosen = attempts.minByOrNull { it.rankFrom(asOf) }
+    val kept = if (keeps) attempts.first() else null
+    val staysAsSaved = kept?.eased == false
+    fun asSaved(days: Attempt) = checked(plan, progress, opts, asOf, days.asSaved(weeks))
+    return try {
+        when {
+            chosen?.emptied != true -> null
+            staysAsSaved -> asSaved(kept)
+            else -> ownDays(plan, weeks, progress, opts, now, true)
+        } ?: orLessRest(checked(plan, progress, opts, asOf, chosen ?: throw checkNotNull(failed)), plan, opts, asOf) {
+            ownDays(plan, weeks, progress, opts, now, true)
+        }
+    } catch (e: ReplanException) {
+        ownDays(plan, weeks, progress, opts, now, chosen?.emptied == true)
+            ?: (if (staysAsSaved) null else easeSaved(plan, progress, opts, now, chosen?.plan))
+                ?.let { it.copy(plan = restGoneRuns(it.plan, progress, asOf)) }
+            // The plan as saved: its findings are warnings.
+            ?: asSaved(kept ?: throw e)
+    }
+}
+
+/** Engineering default: a healthy athlete whose race moves gets fewer days in a row without a run, when their own days allow it. */
+private const val REPLAN_LONG_REST_DAYS = 7
+
+/** The most days in a row without a run from [asOf] until the race (or the end) of [plan]. Mirrors replan.ts#longestRest. */
+private fun longestRest(plan: TrainingPlan, asOf: String): Int {
+    val end = DateKeys.toDateKey(plan.goal.date ?: plan.endDate ?: asOf)
+    val days = sessionsByDate(plan)
+    var row = 0
+    var most = 0
+    for (k in 0 until DateKeys.daysBetween(asOf, end)) {
+        val runs = days[DateKeys.addDays(asOf, k)].orEmpty().any {
+            it.type == WorkoutType.RACE || (isAdaptableRun(it) && (it.targetDistanceM ?: 0.0) >= REPLAN_GONE_RUN_M)
+        }
+        row = if (runs) 0 else row + 1
+        most = max(most, row)
+    }
+    return most
+}
+
+/**
+ * [done], or the plan with its [own] days when the limits of the days took the runs of the rebuild and left a healthy athlete
+ * a week without one that they did not have.
+ */
+private fun orLessRest(
+    done: ReplanResult,
+    plan: TrainingPlan,
+    opts: ReplanOptions,
+    asOf: String,
+    own: () -> ReplanResult?
+): ReplanResult {
+    val resting = longestRest(done.plan, asOf)
+    val well = opts.held.isEmpty() && !inPain(plan, asOf)
+    val rested = longestRest(opts.before ?: plan, asOf) >= REPLAN_LONG_REST_DAYS
+    if (!well || rested || resting < REPLAN_LONG_REST_DAYS) return done
+    return own()?.takeIf { longestRest(it.plan, asOf) < resting } ?: done
+}
+
+private fun Attempt.rankFrom(asOf: String) = if (hasRace(plan, asOf)) rank else NO_RACE_RANK
+
+/**
+ * The attempts of [tries] up to the first that is good enough, and the first error of one that could not be made. Those that
+ * also cut what the repairs leave just over a limit come last.
+ */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun attempt(
+    plan: TrainingPlan,
+    weeks: List<PlanWeek>,
+    opts: ReplanOptions,
+    now: ReplanState,
+    tries: List<Try>,
+    keeps: Boolean
+): Pair<List<Attempt>, ReplanException?> {
+    var failed: ReplanException? = null
     val attempts = mutableListOf<Attempt>()
     fun make(fit: Boolean) {
         for ((i, next) in tries.withIndex()) {
             // With nothing to rebuild for, the days of a corrected plan stay, re-checked: a finding about a day already
             // done is no reason to rebuild them.
-            if (attempts.any { rank(it) <= (if (keeps || fit || i > 1) 1 else 0) }) break
+            if (attempts.any { it.rankFrom(now.asOf) <= (if (keeps || fit || i > 1) 1 else 0) }) break
             // A smaller taper only follows days that were eased.
             if (!next.taper || next.goal != plan.goal || attempts.any { it.eased }) {
                 try {
                     attempts += attemptReplan(plan, weeks, opts, now, next.copy(fit = fit))
                 } catch (e: ReplanException) {
-                    failed += e
+                    failed = failed ?: e
                 }
             }
         }
     }
     make(fit = false)
     // Nothing changed and the saved days are within the limit: they are no worse than they were.
-    val kept = if (keeps) attempts.first() else null
-    val staysAsSaved = kept?.eased == false
-    if (!staysAsSaved) make(fit = true)
-    val chosen = attempts.minByOrNull(::rank)
+    if (!keeps || attempts.first().eased) make(fit = true)
+    return attempts to failed
+}
+
+/**
+ * The plan with its own days, when only its race moved ([onlyMoved]); null when they do not pass either. The runs stay on
+ * their dates and none is added, so a share of a week that ends on another day is a warning too.
+ */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun ownDays(
+    plan: TrainingPlan,
+    weeks: List<PlanWeek>,
+    progress: PlanProgress?,
+    opts: ReplanOptions,
+    now: ReplanState,
+    emptied: Boolean
+): ReplanResult? {
+    if (!onlyMoved(plan, opts, now.asOf, emptied)) return null
     return try {
-        checked(plan, progress, opts, asOf, chosen ?: throw failed.first())
-    } catch (e: ReplanException) {
-        val eased = if (staysAsSaved) null else easeSaved(plan, progress, opts, now, chosen?.plan)
-        // The plan as saved: its findings are warnings.
-        eased ?: checked(plan, progress, opts, asOf, (kept ?: throw e).asSaved(weeks))
+        val kept = attemptReplan(plan, weeks, opts, now, Try(weeks.size, plan.goal, false))
+        checked(plan, progress, opts, now.asOf, if (kept.rank < 2) kept else kept.asSaved(kept.join(plan.copy(weeks = weeks)).weeks))
+    } catch (_: ReplanException) {
+        null
     }
 }
 
@@ -445,7 +547,7 @@ private fun easeSaved(
     val eased = join(plan)
     if (eased.weeks == plan.weeks) return null
     val ctx = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
-    val done = easeHeldDays(plan, plan, opts.held, progress, asOf, ctx, ::join) ?: finalize(plan, eased, progress, asOf, ctx)
+    val done = easeHeldDays(plan, plan, opts.held, progress, asOf, ctx, join = ::join) ?: finalize(plan, eased, progress, asOf, ctx)
     val replannedFrom = maxOf(asOf, DateKeys.toDateKey(plan.startDate))
     val reason = opts.reason?.trim()
     return ReplanResult(
@@ -474,7 +576,14 @@ private fun hasRace(plan: TrainingPlan, asOf: String): Boolean {
     }
 }
 
-/** The attempt that keeps every day, without its repairs: the days as they were saved. Mirrors replan.ts#asSaved. */
+/** True when [plan] has a run from [asOf] on, a race not counted. */
+private fun runsAhead(plan: TrainingPlan, asOf: String) = plan.weeks.any { w ->
+    w.days.any { d ->
+        planDayDate(plan, w, d) >= asOf && d.sessions.any { isAdaptableRun(it) && (it.targetDistanceM ?: 0.0) >= REPLAN_GONE_RUN_M }
+    }
+}
+
+/** The attempt that keeps every day, with [weeks], the days as they were saved, in place of its repaired ones. */
 private fun Attempt.asSaved(weeks: List<PlanWeek>) = Attempt(
     plan = plan.copy(weeks = weeks),
     validation = validation.copy(
@@ -492,7 +601,8 @@ private fun Attempt.asSaved(weeks: List<PlanWeek>) = Attempt(
     jump = jump,
     eased = eased,
     fromWeek = fromWeek,
-    historyFindings = historyFindings
+    historyFindings = historyFindings,
+    emptied = false
 )
 
 /** The result of [chosen], with the races, time off and holds of the plan. Throws when it is not safe. */
@@ -516,13 +626,9 @@ private fun checked(
     }
     // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
     val joined = keepOnReplan(plan, chosen.plan, progress, asOf, opts)
-    val kept = if (joined?.validation?.valid == false) {
-        joined
-    } else {
-        val limits = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
-        val (before, held) = onlyEases(opts.before ?: plan, plan, opts.held, asOf)
-        easeHeldDays(joined?.plan ?: chosen.plan, before, held, progress, asOf, limits, chosen.join) ?: joined
-    }
+    val limit = onlyEases(opts.before ?: plan, plan, opts, asOf)
+    val limits = guardCtx(DisruptionOptions(asOf, opts.runs, opts.athleteContext?.experienceLevel), asOf)
+    val kept = withinLimit(opts.before ?: plan, chosen, joined, limit, progress, asOf, limits)
     val errors = kept?.let { k ->
         k.validation.violations.filter { it.severity == ERROR && !k.validation.valid } + chosen.jump(k.plan)
     }.orEmpty()
@@ -533,17 +639,135 @@ private fun checked(
             errors
         )
     }
+    val stayed = kept?.takeIf { limit.most == DayLimit.PLANNED }
+        ?.let { stayedDays(opts.before ?: plan, chosen.plan, it.plan) }.orEmpty()
+    val regenerated = chosen.regenerated - stayed
+    val free = restNewDaysOff(kept?.plan ?: chosen.plan, opts.before ?: plan, progress, asOf, chosen.fromWeek, limits)
     return ReplanResult(
-        plan = kept?.plan ?: chosen.plan,
-        progress = replanProgress(chosen.plan, progress, chosen.regenerated),
+        plan = restGoneRuns(free, progress, asOf),
+        progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
         replannedFrom = chosen.plan.replannedFrom ?: asOf,
         fromWeek = chosen.fromWeek,
-        keptDays = chosen.keptDays.sorted(),
-        regeneratedDays = chosen.regenerated.sorted(),
+        keptDays = (chosen.keptDays + stayed).sorted(),
+        regeneratedDays = regenerated.sorted(),
         repairs = chosen.repairs
     )
+}
+
+/** [plan] with rest in place of the runs ahead that [which] picks, none on a day already run. Mirrors replan.ts#restRuns. */
+private fun restRuns(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    why: String,
+    which: (WorkoutSuggestion, String, PlanWeek) -> Boolean
+): TrainingPlan {
+    val ran = ranKeys(plan, progress)
+    fun rest(s: WorkoutSuggestion, date: String) =
+        makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = date, rationale = why)
+    val weeks = plan.weeks.map { w ->
+        val days = w.days.map { d ->
+            val date = planDayDate(plan, w, d)
+            fun goes(s: WorkoutSuggestion) = isAdaptableRun(s) && which(s, date, w)
+            val kept = d.sessions.none(::goes) || isKeptDay(date, d, asOf, ran)
+            if (kept) d else d.copy(sessions = d.sessions.map { if (goes(it)) rest(it, date) else it })
+        }
+        if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
+    }
+    return plan.copy(weeks = weeks)
+}
+
+/**
+ * [plan] without the runs ahead on a weekday the athlete just took off. When only the weeks from [fromWeek] on could be rebuilt,
+ * this week still has them. Today's own run stays, and so do a race, a weekday that was off before (the athlete put that run
+ * there) and all of them when the week without them breaks a limit. Mirrors replan.ts#restNewDaysOff.
+ */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun restNewDaysOff(
+    plan: TrainingPlan,
+    before: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    fromWeek: Int,
+    ctx: PlanGuardrailContext
+): TrainingPlan {
+    val was = before.goal.preferences?.unavailableDays.orEmpty()
+    val off = plan.goal.preferences?.unavailableDays.orEmpty() - was.toSet()
+    val next = restRuns(plan, progress, asOf, "Rest: you no longer run on this day of the week.") { _, date, w ->
+        w.weekNumber < fromWeek && date > asOf && DateKeys.isoWeekday(date) in off
+    }
+    val fits = next == plan || acceptedFindings(next, progress, asOf, ctx, rebuiltFrom = before) != null
+    return if (fits) next else plan
+}
+
+/** True when [plan] holds days for pain, from [asOf] on, by more than leaving out the hard work. Mirrors replan.ts#inPain. */
+private fun inPain(plan: TrainingPlan, asOf: String): Boolean =
+    plan.holds.orEmpty().any { it.cause == PlanHoldCause.PAIN && it.kind != PlanHoldKind.LIGHT && it.to >= asOf }
+
+/**
+ * Engineering default: a run ahead of less than this is a rest day. A long run that has what is left of its week to itself is
+ * always over its share of it, so the repair cuts it until a few metres are left, or less (#1201).
+ */
+const val REPLAN_GONE_RUN_M = 100.0
+
+/**
+ * [plan] with rest in place of the runs that were cut to nothing. It is the last step, on the plan already chosen and checked:
+ * resting them sooner changes which rebuild passes, and so other days. Mirrors replan.ts#restGoneRuns.
+ */
+private fun restGoneRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String): TrainingPlan =
+    restRuns(plan, progress, asOf, "Rest: this week has too little running left for a long run.") { s, _, _ ->
+        s.targetDistanceM?.let { it < REPLAN_GONE_RUN_M } == true
+    }
+
+/** [joined], the plan [chosen] with its races and holds, eased to [limit] and, when that is not enough, to its strict form. */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun withinLimit(
+    before: TrainingPlan,
+    chosen: Attempt,
+    joined: Finalized?,
+    limit: Limit,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext
+): Finalized? {
+    // A run a healthy athlete loses to the limit of its day goes to another of their days.
+    val refill = limit.well && !inPain(before, asOf)
+    fun easedTo(most: DayLimit, fill: Boolean): Finalized? {
+        val plan = joined?.plan ?: chosen.plan
+        return easeHeldDays(plan, limit.before, limit.held, progress, asOf, ctx, most, fill, chosen.join) ?: joined
+    }
+
+    fun eased(most: DayLimit): Finalized? {
+        val full = easedTo(most, refill)
+        // No run goes back where the first days have no room for it.
+        return if (refill && full != null && chosen.jump(full.plan).isNotEmpty()) easedTo(most, false) else full
+    }
+    val first = if (joined?.validation?.valid == false) joined else eased(limit.most)
+    // A day that had to be cut is no longer the day as it was: it does not keep the old paces next to the new ones.
+    val mixed = limit.most == DayLimit.PLANNED && first != null && mixesPaces(before, chosen.plan, first.plan)
+    val more = limit.close && asksMore(before, first?.plan ?: chosen.plan, asOf)
+    return if (mixed || more) eased(DayLimit.WORK) else first
+}
+
+/** The dates [rebuilt] had another day for, that are in [plan] as they were in [before]. Mirrors replan.ts#stayedDays. */
+private fun stayedDays(before: TrainingPlan, rebuilt: TrainingPlan, plan: TrainingPlan): Set<String> {
+    val was = sessionsByDate(before)
+    val built = sessionsByDate(rebuilt)
+    return sessionsByDate(plan).filter { (date, day) -> day == was[date] && day != built[date] }.keys
+}
+
+/**
+ * True when a day of [plan] that is neither as in [before] nor as [rebuilt] made it has another VDOT than there.
+ * Mirrors replan.ts#mixesPaces.
+ */
+private fun mixesPaces(before: TrainingPlan, rebuilt: TrainingPlan, plan: TrainingPlan): Boolean {
+    val was = sessionsByDate(before)
+    val built = sessionsByDate(rebuilt)
+    return sessionsByDate(plan).any { (date, day) ->
+        day != was[date] && day.withIndex().any { (i, s) -> s.vdot != null && s.vdot != (built[date]?.getOrNull(i)?.vdot ?: s.vdot) }
+    }
 }
 
 /** True when nothing a re-plan of a corrected [plan] builds from has changed. Mirrors keepsDays in replan.ts#replan. */
@@ -568,24 +792,57 @@ private fun stillBuiltFor(plan: TrainingPlan, asOf: String): String? = plan.race
     it.isNotEmpty() && plan.kind != PlanKind.BUILD && raceIsClose(plan.goal, asOf)
 }
 
+/** What a rebuild is held to: [before] and [held] as easeHeldDays reads them. */
+private class Limit(
+    val before: TrainingPlan,
+    val held: List<HeldDays>,
+    val most: DayLimit = DayLimit.LENGTH,
+    /** The race is too close for a new taper. */
+    val close: Boolean = false,
+    /** The athlete is not held and not returning from a break. */
+    val well: Boolean = false
+)
+
 /**
- * A race brought forward with no time for a new taper only ever eases the training, and a re-plan of [before], the plan
- * with that race, keeps to it: no day until the race gets more than it had, and no day after the old race day anything
- * hard. [next] is the plan with its new goal. [before] and [held] themselves when that does not apply.
- * Mirrors replan.ts#onlyEases.
+ * With no time left for a new taper a re-plan only ever eases the training: no day until the race gets more than [before],
+ * the plan the athlete has, had on it, and no day after the race day it had anything hard. [next] is the plan with its new
+ * goal. A plan whose race was brought forward is eased already, so a day that would get longer is run easy, as it is after a
+ * break or for a runner who is held; any other plan keeps that day as it was. [before] itself when the race is far enough
+ * away. Mirrors replan.ts#onlyEases.
  */
-private fun onlyEases(
-    before: TrainingPlan,
-    next: TrainingPlan,
-    held: List<HeldDays>,
-    asOf: String
-): Pair<TrainingPlan, List<HeldDays>> {
-    if (stillBuiltFor(before, asOf) == null || !raceIsClose(next.goal, asOf)) return before to held
-    val race = DateKeys.toDateKey(before.goal.date!!)
+private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOptions, asOf: String): Limit {
+    val held = opts.held
+    // A raise that comes after a break is no return from it.
+    val returning = opts.gap?.raise == false
+    val race = before.goal.date?.takeIf { it.isNotEmpty() && before.kind != PlanKind.BUILD }?.let(DateKeys::toDateKey)
+    if (race == null || !raceIsClose(next.goal, asOf)) return Limit(before, held)
     val date = DateKeys.toDateKey(next.goal.date!!)
-    val most = PlanHold(asOf, DateKeys.addDays(race, -1), PlanHoldKind.LIGHT, cause = PlanHoldCause.TIME_OFF)
+    val light = PlanHold(asOf, DateKeys.addDays(race, -1), PlanHoldKind.LIGHT, cause = PlanHoldCause.TIME_OFF)
     val after = if (date > race) listOf(HeldDays(race, DateKeys.addDays(date, -1))) else emptyList()
-    return before.copy(holds = before.holds.orEmpty() + most) to held + after
+    return Limit(
+        before = before.copy(holds = before.holds.orEmpty() + light),
+        held = held + after,
+        most = when {
+            stillBuiltFor(before, asOf) != null -> DayLimit.LENGTH
+            returning || held.isNotEmpty() -> DayLimit.WORK
+            else -> DayLimit.PLANNED
+        },
+        close = true,
+        well = !returning && held.isEmpty()
+    )
+}
+
+/**
+ * True when [plan] is the athlete's plan with its corrected race on another day, up to the one the plan was built for, and
+ * still too close for a new taper. Its own days can stay then, with rest where it has none, when the rebuilt ones break a
+ * limit. Any later day will do when the rebuilt plan has no run left, or none for a week ([emptied]). Mirrors replan.ts#onlyMoved.
+ */
+private fun onlyMoved(plan: TrainingPlan, opts: ReplanOptions, asOf: String, emptied: Boolean): Boolean {
+    val before = opts.before?.takeIf { it !== plan && opts.gap == null } ?: return false
+    val built = stillBuiltFor(before, asOf)
+    val inTime = emptied || (built != null && DateKeys.toDateKey(plan.goal.date!!) <= built)
+    return inTime && raceIsClose(plan.goal, asOf) &&
+        before.goal.copy(date = null) == plan.goal.copy(date = null)
 }
 
 /** The rebuilt remainder of a season: [buildAthletePlan] over the weeks from [from]. */
@@ -876,6 +1133,8 @@ private class JoinEaser(
  * enough, quality goes easy and shrinks too. Mirrors replan.ts#easeTaper.
  */
 private fun easeTaper(season: TrainingPlan): TrainingPlan {
+    // Nothing was rebuilt after the last week.
+    if (season.weeks.isEmpty()) return season
     val distance = RaceDistanceOrMetres.Metres(resolveRaceDistanceM(season.goal))
     val t = taperSummaryOf(season.weeks, TaperSummaryOptions(distance, season.weeks.size))
     val first = t.weeks.firstOrNull()
@@ -1000,7 +1259,9 @@ private fun attemptReplan(
     )
 
     val athlete = opts.athleteContext
-    val rebuiltDays = regenerated.filterTo(HashSet()) { it >= fromStart }
+    // With every day ahead kept as planned, those are the ones to hold to the limit. Not when nothing changed.
+    val built = regenerated.filterTo(HashSet()) { it >= fromStart }
+    val rebuiltDays: Set<String> = if (built.isNotEmpty() || next.unchanged) built else regenerated
     // (1) The joined plan as stored, against the real runs: validatePlan's rules.
     val joinedCtx = PlanGuardrailContext(recentRuns = realRuns, experienceLevel = athlete?.experienceLevel)
     // (2) The weeks from `from` as stored: the rebuilt season, taper included.
@@ -1111,6 +1372,7 @@ private fun attemptReplan(
     val ends = joinEnds(regenerated, rebuiltDays, asOf)
     fun join(p: TrainingPlan) = JoinEaser(p, rebuiltDays, regenerated, asOf, ran, load).ease()
     fun jump(p: TrainingPlan) = joinJump(p, regenerated, ends, opts.before ?: plan, load)
+    val hadRuns = runsAhead(joined, asOf)
     var eased = false
     fun ease() {
         val before = joined
@@ -1199,7 +1461,8 @@ private fun attemptReplan(
         jump = ::jump,
         eased = eased,
         fromWeek = from + 1,
-        historyFindings = state.whole.count { it.severity == ERROR && (it.weekNumber ?: 0) > c && onHistory(it, 0) }
+        historyFindings = state.whole.count { it.severity == ERROR && (it.weekNumber ?: 0) > c && onHistory(it, 0) },
+        emptied = hadRuns && !runsAhead(joined, asOf)
     )
 }
 

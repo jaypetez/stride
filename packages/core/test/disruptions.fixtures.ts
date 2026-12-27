@@ -6,6 +6,7 @@
 import {
   AthleteProfile,
   type DailyLoad,
+  type PlanDay,
   type PlanPhase,
   type PlanProgress,
   type PlanProgressEntry,
@@ -19,6 +20,7 @@ import {
   danielsWeekTotals,
   makeSession,
   type PlanHistoryRun,
+  planDayDate,
   planSessions,
 } from '../src/coach/index';
 import { addDays } from '../src/science/index';
@@ -87,6 +89,34 @@ export interface Lived {
   progress: PlanProgress;
   runs: PlanHistoryRun[];
   dailyLoads: DailyLoad[];
+}
+
+/**
+ * True when finding `v` of `after` is only that a run ahead is a big share of its
+ * week, and that run is no longer than `before` had it on that day: other days
+ * became rest, no running was added.
+ */
+export function onlyShare(
+  before: TrainingPlan,
+  after: TrainingPlan,
+  asOf: string,
+  v: { rule: string; weekNumber?: number },
+): boolean {
+  if (v.rule !== 'long_run_cap' && v.rule !== 'daniels.long_cap') return false;
+  const longest = (d: PlanDay | undefined) =>
+    Math.max(
+      0,
+      ...(d?.sessions ?? []).map((s) => (s.type === 'race' ? 0 : (s.targetDurationSec ?? 0))),
+    );
+  const saved = new Map(
+    before.weeks.flatMap((w) => w.days.map((d) => [planDayDate(before, w, d), d] as const)),
+  );
+  const week = after.weeks.find((w) => w.weekNumber === v.weekNumber);
+  const ahead = (week?.days ?? [])
+    .filter((d) => week && planDayDate(after, week, d) >= asOf)
+    .sort((a, b) => longest(b) - longest(a))[0];
+  if (!week || !ahead) return false;
+  return longest(ahead) <= longest(saved.get(planDayDate(after, week, ahead))) + 0.01;
 }
 
 /**

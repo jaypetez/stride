@@ -594,7 +594,8 @@ object PlanAdapt {
     /**
      * The new revision after the athlete's own edit. Less running in a week can leave a run already done over its
      * share of it, which no edit can change: the context records those findings ([acceptedFindings]), and the ones
-     * [before] (the plan it was edited from; null after a rebuild) already had. Null when a day ahead breaks a limit.
+     * [before] (the plan it was edited from; null after a rebuild) already had. After a rebuild a run no longer than it was
+     * may be a bigger share of its week. Null when a day ahead breaks a limit.
      */
     internal fun editedRevision(
         stored: AdaptPlan,
@@ -603,7 +604,10 @@ object PlanAdapt {
         today: String,
         before: TrainingPlan?
     ): AdaptPlan? = contexts(stored, inputs, today)
-        .mapNotNull { ctx -> acceptedFindings(plan, inputs.progress, today, ctx, before)?.let { ctx.copy(accepted = it.ifEmpty { null }) } }
+        .mapNotNull { ctx ->
+            acceptedFindings(plan, inputs.progress, today, ctx, before, rebuiltFrom = stored.plan.takeIf { before == null })
+                ?.let { ctx.copy(accepted = it.ifEmpty { null }) }
+        }
         .minByOrNull { it.accepted?.size ?: 0 }
         ?.let { AdaptPlan(plan, it) }
 

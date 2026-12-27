@@ -149,12 +149,13 @@ name: Demo smoke
     visible:
       id: "run.detail"
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "run.load"
+# In the order of the page: the splits come before the load, and the scroll only goes down.
 - scrollUntilVisible:
     element:
       id: "run.splits"
+- scrollUntilVisible:
+    element:
+      id: "run.load"
 - takeScreenshot: activity-detail
 - back
 

@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -308,6 +309,104 @@ class PlanEditPropertyTest {
         assertTrue(eased > 50, "$eased")
     }
 
+    /** Built as the replays of the golden are: VDOT 48. Null when there is no such plan. */
+    private fun planFor(distance: RaceDistance, weeks: Int, km: Double): TrainingPlan? {
+        val history = disruptionLived(disruptionHandPlan(listOf("RQEEERL")), km, D_START, 0).runs
+        val inputs = DanielsPlanInputsParams(AthleteProfile(), history, DateKeys.addDays(D_START, -1), currentVdot = VDOT_48)
+        val goal = RaceGoal(distance, name = "race", date = DateKeys.addDays(D_START, weeks * 7 - 1))
+        val params = AthletePlanParams(goal = goal, startDate = D_START, weeks = weeks, asOf = D_START, planId = "p")
+        return runCatching { buildAthletePlan(danielsPlanInputs(inputs), params).result.plan }.getOrNull()
+    }
+
+    private fun work(d: PlanDay?): List<Double> {
+        val runs = d?.sessions.orEmpty().filter { it.type != WorkoutType.RACE && it.type != WorkoutType.REST }
+        return listOf(
+            runs.sumOf { it.targetDistanceM ?: 0.0 },
+            runs.sumOf { it.targetDurationSec ?: 0.0 },
+            runs.sumOf { it.targetTss ?: 0.0 },
+            runs.count(::isPlannedQuality).toDouble()
+        )
+    }
+
+    /** The plans of an edit or a re-plan on [asOf], which leave the race day where it is. */
+    private fun rebuilt(plan: TrainingPlan, km: Double, metres: Double, asOf: String): Map<String, TrainingPlan?> {
+        val lived = disruptionLived(plan, km, asOf, 0)
+        val opts = PlanEditOptions(asOf, AthleteProfile(), lived.runs, VDOT_48)
+        val replans = listOf(48.0, 49.4, 46.0).associate { v ->
+            val at = ReplanOptions(asOf, AthleteProfile(), lived.runs, currentVdot = GivenVdot(v, VdotSource.RACE))
+            "re-plan at $v" to replan(plan, lived.progress, at).plan
+        }
+        val edits = listOf(
+            PlanEditRequest.Goal(goalTimeSec = metres * 0.3),
+            PlanEditRequest.Days(runDaysPerWeek = 4),
+            PlanEditRequest.Days(runDaysPerWeek = 7)
+        ).associate { "$it" to editPlan(plan, lived.progress, it, opts).plan }
+        return replans + edits
+    }
+
+    /** The days before the race of [next] that were compared with [plan]. */
+    private fun assertNothingAdded(plan: TrainingPlan, next: TrainingPlan, asOf: String, label: String): Int {
+        val old = dayMap(plan)
+        val days = dayMap(next).filterKeys { it >= asOf && it < plan.goal.date!! }
+        for ((date, d) in days) {
+            work(d).zip(work(old[date])).forEach { (now, was) -> assertTrue(now <= was + 1e-6, "$label: $date $now > $was") }
+        }
+        return days.size
+    }
+
+    /** With no time left for a new taper no re-plan makes a day before the race longer or harder, for any goal (#1184). */
+    @Test
+    fun aReplanCloseToTheRaceAddsNothing() {
+        var days = 0
+        val goals = listOf(RaceDistance.FIVE_K to 5000.0, RaceDistance.TEN_K to 10_000.0) +
+            listOf(RaceDistance.HALF to 21_097.5, RaceDistance.MARATHON to 42_195.0)
+        for ((distance, metres) in goals) {
+            for ((weeks, km) in listOf(6 to 25.0, 12 to 40.0, 16 to 60.0)) {
+                val plan = planFor(distance, weeks, km) ?: continue
+                for (left in 1 until newRaceMinDays(metres)) {
+                    val asOf = DateKeys.addDays(plan.goal.date!!, -left)
+                    days += rebuilt(plan, km, metres, asOf).entries.sumOf { (words, next) ->
+                        next?.let { assertNothingAdded(plan, it, asOf, "$distance $weeks weeks $km km, $left left, $words") } ?: 0
+                    }
+                }
+            }
+        }
+        assertTrue(days > 1000, "$days")
+    }
+
+    /** Moves the race of [plan] three days forward and back again a day at a time; how often it moved back. */
+    private fun moveBack(plan: TrainingPlan, km: Double, left: Int, runDays: Int?, words: String): Int {
+        val first = plan.goal.date!!
+        val asOf = DateKeys.addDays(first, -left)
+        val lived = disruptionLived(plan, km, asOf, 0)
+        val opts = PlanEditOptions(asOf, AthleteProfile(), lived.runs, VDOT_48)
+        fun edit(p: TrainingPlan, q: PlanEditRequest) = editPlan(p, lived.progress, q, opts)
+        val start = runDays?.let { edit(plan, PlanEditRequest.Days(runDaysPerWeek = it)).plan } ?: plan
+        var now = edit(start, PlanEditRequest.Goal(date = DateKeys.addDays(first, -3))).plan ?: return 0
+        for (back in listOf(2, 1, 0)) {
+            val label = "$words, $left left, $runDays days, $back before"
+            val r = edit(now, PlanEditRequest.Goal(date = DateKeys.addDays(first, -back)))
+            val next = assertNotNull(r.plan, "$label: ${r.reason}")
+            assertNoMore(now, next, asOf, label)
+            now = next
+        }
+        return 3
+    }
+
+    /** A corrected race can go back to any day up to its first one, and nothing is added on the way (#1188). */
+    @Test
+    fun aCorrectedRaceCanGoBackPartOfTheWay() {
+        var moved = 0
+        for (distance in listOf(RaceDistance.TEN_K, RaceDistance.HALF, RaceDistance.MARATHON)) {
+            for ((weeks, km) in listOf(6 to 20.0, 12 to 40.0, 16 to 60.0)) {
+                val plan = planFor(distance, weeks, km) ?: continue
+                val words = "$distance $weeks weeks $km km"
+                moved += (5..9).sumOf { left -> listOf(null, 3).sumOf { moveBack(plan, km, left, it, words) } }
+            }
+        }
+        assertTrue(moved > 100, "$moved")
+    }
+
     private fun replanned(s: Scene): TrainingPlan {
         val opts = ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
         return replan(s.plan, s.lived.progress, opts).plan
@@ -380,3 +479,5 @@ class PlanEditPropertyTest {
         }
     }
 }
+
+private val VDOT_48 = GivenVdot(48.0, VdotSource.RACE)

@@ -20,6 +20,8 @@ import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.vdot.VdotSource
@@ -109,8 +111,12 @@ data class ReplanScenario(
     val held: List<Int>? = null,
     /** A knee pain check-in on asOf, whose days are saved in the plan. */
     val pain: PainSeverity? = null,
+    /** Days the race is after the Sunday of the last week. */
+    val extra: Int = 0,
     /** The race is this many days after a Sunday, in a plan saved with its long run on the race's weekday (#1162). */
-    val raceLater: Int? = null
+    val raceLater: Int? = null,
+    /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
+    val gone: Int? = null
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -157,7 +163,7 @@ fun scenarioPlan(c: ReplanScenario): TrainingPlan {
             currentVdot = GivenVdot(c.vdot, VdotSource.RACE)
         )
     )
-    val date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1 + (c.raceLater ?: 0))
+    val date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1 + c.extra + (c.raceLater ?: 0))
     val old = c.raceLater?.let { PlanPreferences(longRunDay = DateKeys.isoWeekday(date)) }
     val goal = c.goal.race?.copy(date = date, preferences = old ?: c.goal.race.preferences)
         ?: RaceGoal(distance = RaceDistance.TEN_K, name = "10k")
@@ -206,7 +212,19 @@ fun livedPlan(c: ReplanScenario, plan: TrainingPlan = scenarioPlan(c)): LivedPla
         val report = PainReport(PainArea.KNEE, it, changesStride = false)
         checkNotNull(painCheckIn(plan, progress, report, PlanEditOptions(asOf, AthleteProfile(), runs)).plan) { "$it pain eased nothing" }
     }
-    return LivedPlan(saved ?: plan, progress, runs, asOf, GivenVdot(c.vdot, VdotSource.RACE))
+    val cut = c.gone?.let { withGoneRun(plan, DateKeys.addDays(asOf, it)) }
+    return LivedPlan(cut ?: saved ?: plan, progress, runs, asOf, GivenVdot(c.vdot, VdotSource.RACE))
+}
+
+/** [plan] with a long run of -5 m in place of the runs of [date], as a small plan could hold before #1201. */
+fun withGoneRun(plan: TrainingPlan, date: String): TrainingPlan {
+    fun cut(s: WorkoutSuggestion) =
+        s.copy(type = WorkoutType.LONG, targetDistanceM = -5.0, targetDurationSec = 1.0, targetTss = 0.0, steps = null)
+    return plan.copy(
+        weeks = plan.weeks.map { w ->
+            w.copy(days = w.days.map { d -> if (planDayDate(plan, w, d) == date) d.copy(sessions = d.sessions.map(::cut)) else d })
+        }
+    )
 }
 
 /** The replan options of [c] for [lived]. */

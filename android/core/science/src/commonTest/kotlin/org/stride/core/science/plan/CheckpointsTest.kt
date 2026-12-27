@@ -173,7 +173,7 @@ class CheckpointsTest {
     @Test
     fun theRePlanOfARaiseIsToldOfSevenDaysOffOrMore() {
         assertNull(after(6, 7, ::breakBeforeRaise))
-        assertEquals(ReplanGap(7, 1.0), after(7, 7, ::breakBeforeRaise))
+        assertEquals(ReplanGap(7, 1.0, raise = true), after(7, 7, ::breakBeforeRaise))
         assertEquals(7, after(13, 35, ::breakBeforeRaise)?.days)
         assertNull(after(13, 36, ::breakBeforeRaise))
     }
