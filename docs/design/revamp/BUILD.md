@@ -8,7 +8,7 @@ Direction: **Floodlit** (`research/01-visual-design.md` section 8 is the visual 
 - Garmin's Personal API is pull-only: watch delivery stays the FIT file.
 - Coach chat is off by default for real data, needs the user's own key, and shows the Garmin caveat first. In demo mode it works offline with scripted, clearly labelled answers.
 - Total load (fatigue) and running load (plan limits) are separate numbers. No invented cross-sport conversion.
-- Android first. Do not change web or iOS screens. New brand token keys are added beside old ones; old values stay.
+- Android first. Do not change web or iOS screens in an `RVP` item; iPhone and iPad have their own (`IOS-E12`, `IOS-E13`, `tools/factory/src/backlog/ios-revamp.ts`). New brand token keys are added beside old ones; old values stay.
 
 ## Rules (AGENTS.md is binding; these are the ones that bite)
 - Numbers come from tested engine code: TypeScript in `packages/core` first, then Kotlin (`android/core/science` or `core/shared`), pinned by a **new** golden file in `contracts/science-golden/`. Never the LLM, never a Composable.

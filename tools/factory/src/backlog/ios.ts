@@ -1,5 +1,7 @@
 import type { WorkstreamBacklog } from '../types.ts';
 import { IOS_README } from './ios-readme.ts';
+import { REVAMP_EPICS, REVAMP_ISSUES } from './ios-revamp.ts';
+import { A11Y, PARITY_UI, SNAP } from './ios-rules.ts';
 
 /**
  * iPhone & iPad · native SwiftUI on the shared Kotlin engine (scoped 2026-12-10).
@@ -40,12 +42,6 @@ const NO_MAC =
   'Development is on Windows with no Mac: the PR proves every iOS claim with the `ios` CI run (link the run in the PR), never with a local build';
 const ANDROID_SAFE =
   'Android is unaffected: `pnpm check:android` green and `pnpm science:golden --check` up to date; no golden file changes';
-const SNAP =
-  'Snapshot tests (swift-snapshot-testing) cover the screen on iPhone and iPad, light and dark, and the largest accessibility Dynamic Type size; baselines are recorded on CI (`record-snapshots` workflow input), never by hand';
-const A11Y =
-  'Every control has a VoiceOver label, hit targets are at least 44 pt, text scales with Dynamic Type, and the XCUITest `performAccessibilityAudit()` for the screen passes';
-const PARITY_UI =
-  'Shows the same numbers as Android for the demo season: values come from the shared engine, the SwiftUI view does no maths';
 const COPY =
   'User-facing text lives in the String Catalog (`Localizable.xcstrings`), matches the Android copy where the feature exists there, and follows the house style (plain words, sentence case)';
 const STRAVA_GARMIN_ATTR =
@@ -138,6 +134,8 @@ export const backlog: WorkstreamBacklog = {
       summary:
         "The iOS side of MVP-E7: ask iOS to sync from a chosen morning time, and notify when last night's sleep is in with the shared morning report.",
     },
+    // ── IOS-E12, IOS-E13 The redesign (`ios-revamp.ts`) ────────────────────────────────────
+    ...REVAMP_EPICS,
   ],
   issues: [
     // ── IOS-E1 Decisions & Apple accounts ──────────────────────────────────────────────────
@@ -1421,5 +1419,7 @@ App Review 5.1.3: no health data in iCloud (the database is already excluded fro
       ],
       dependsOn: ['MVP-027'],
     },
+    // ── IOS-E12, IOS-E13 The redesign (`ios-revamp.ts`) ────────────────────────────────────
+    ...REVAMP_ISSUES,
   ],
 };

@@ -88,7 +88,7 @@ GitHub Project: [Stride · Android revamp](https://github.com/users/jaypetez/pro
 
 | Key | Issue | Title | Priority | Size | Depends on |
 |---|---|---|---|---|---|
-| RVP-080 | [#1111](https://github.com/jaypetez/stride/issues/1111) | Bring the revamp to iPhone and iPad | low | L | RVP-021, RVP-030, RVP-032 |
+| RVP-080 | [#1111](https://github.com/jaypetez/stride/issues/1111) | Bring the revamp to iPhone and iPad (the final check; the work is in `IOS-E12` and `IOS-E13`) | medium | M | RVP-021, RVP-030, RVP-032 and the IOS items |
 | RVP-081 | [#1112](https://github.com/jaypetez/stride/issues/1112) | Bring the revamp to the web dashboard | low | L | RVP-021, RVP-032, RVP-050 |
 | RVP-082 | [#1113](https://github.com/jaypetez/stride/issues/1113) | Track shoe mileage on Android | low | M | - |
 | RVP-083 | [#1114](https://github.com/jaypetez/stride/issues/1114) | Support goals other than a race, and a streak that respects rest | low | L | RVP-031 |
