@@ -748,6 +748,21 @@ describe('a re-plan close to the race', () => {
     expect(less).toBeGreaterThan(0);
   });
 
+  it('puts no run lost to the return from a break on another day', () => {
+    const asOf = '2026-05-11';
+    const plan = planOf(HALF, 12, 0, 15, 41, week(6, 7));
+    const lived = without(live(plan, 15, asOf, 0), asOf, 7, 21);
+    const back = replan(plan, lived.progress, {
+      asOf,
+      profile: PROFILE,
+      runs: lived.runs,
+      currentVdot: { vdot: 41.8, source: 'race' },
+      gap: { days: 7, vdotFactor: 1 },
+    }).plan;
+    const days = [...dayMap(back).keys()].filter((d) => d >= asOf && runM(back, d) > 0);
+    expect(days).toEqual(['2026-05-12', '2026-05-13', '2026-05-17']);
+  });
+
   it('answers every re-plan and edit after a break with a plan or a refusal', {
     timeout: 60_000,
   }, () => {

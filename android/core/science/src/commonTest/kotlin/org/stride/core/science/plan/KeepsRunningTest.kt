@@ -280,6 +280,17 @@ class KeepsRunningTest {
     }
 
     @Test
+    fun noRunLostToTheReturnFromABreakGoesToAnotherDay() {
+        val plan = assertNotNull(planFor(RaceDistance.HALF, 12, 15.0, 6, at = 41.0))
+        val c = Case(plan, 15.0, 13)
+        val lived = without(c, 7, 21)
+        val vdot = GivenVdot(41.8, VdotSource.RACE)
+        val opts = ReplanOptions(c.asOf, AthleteProfile(), lived.runs, currentVdot = vdot, gap = ReplanGap(7, 1.0))
+        val days = running(replan(plan, lived.progress, opts).plan, c.asOf).filterValues { it.first > 0 }.keys
+        assertEquals(setOf("2026-05-12", "2026-05-13", "2026-05-17"), days)
+    }
+
+    @Test
     fun shortEasyRunsStayAfterABreakCloseToTheRace() {
         val plan = assertNotNull(planFor(RaceDistance.TEN_K, 8, 20.0, 4, extra = 4, at = 45.0, longRunDay = 6))
         val c = Case(plan, 20.0, 8)
