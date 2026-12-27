@@ -21,6 +21,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
+import org.stride.core.model.RaceGoal
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
@@ -268,6 +269,72 @@ class DayGoldenTest {
             assertEquals(SessionPage.Kind.HALTED, day.session(c.today, 0).kind, name)
             assertStopped(day, name, c.today)
         }
+    }
+
+    /** What Today shows around the answer: nothing on a stop, and no countdown to a race that a check-in holds. */
+    @Test
+    fun whatStandsBesideTheAnswer() {
+        val normal = read(cases.getValue("a normal day")).report().beside
+        assertTrue(normal.hasPlan && normal.bodyIsToday && !normal.isEmpty && !normal.ranToday)
+        assertEquals(raceDay, normal.race?.date)
+        assertEquals(DateKeys.daysBetween(DAY, raceDay), normal.race?.daysToGo)
+        assertNotNull(normal.lastRun)
+        assertEquals(0, read(cases.getValue("race day")).report().beside.race?.daysToGo)
+        assertNull(read(cases.getValue("race day with a head cold")).report().beside.race)
+        assertFalse(read(cases.getValue("no plan")).report().beside.hasPlan)
+        for ((name, c) in cases) {
+            val report = read(c).report()
+            if (report.answer.kind == TodayAnswerKind.HALTED) assertEquals(TodayBeside.NOTHING, report.beside, name)
+            if (report.raceHeld) assertNull(report.beside.race, name)
+        }
+    }
+
+    /** The profile's race counts without a plan, a check-in holds that one too, and one that does not read stops nothing. */
+    @Test
+    fun theProfilesRaceIsCountedAndHeldToo() {
+        fun report(date: String, steps: List<CheckInStep> = emptyList()): DayReport {
+            val goal = rows.copy(profile = rows.profile.copy(raceGoal = RaceGoal(10_000.0, date)))
+            val answers = kept(steps)
+            return DayReader(DAY, null, answers, imperial = false) {
+                DaySession(DayRequest(null, goal, DAY, NOW, "UTC"), AdaptState(), null, answers, imperial = false)
+            }.report()
+        }
+        assertEquals(TodayRace(day(9), 9), report(day(9)).beside.race)
+        assertNull(report(day(-1)).beside.race, "over")
+        assertNull(report(day(1), listOf(ill(IllnessKind.SYSTEMIC))).beside.race, "a fever holds it")
+        assertNull(report(day(9), listOf(ill(IllnessKind.CARDIAC))).beside.race, "a stop")
+        val odd = report("soon")
+        assertNull(odd.beside.race)
+        assertEquals(TodayAnswerKind.SUGGESTED, odd.answer.kind)
+    }
+
+    /** Readings that are not in have no tile, and never a zero; yesterday's are not called today's. */
+    @Test
+    fun missingReadingsAreNotShown() {
+        fun beside(recovery: List<DailyWellness>) = DayReader(DAY, plan, CheckInAnswers(), imperial = false) {
+            DaySession(DayRequest(stateJson, rows.copy(recovery = recovery), DAY, NOW, "UTC"), AdaptState(), plan, CheckInAnswers(), false)
+        }.report().beside
+        val before = rows.recovery.orEmpty().filter { it.date < DAY }
+        assertNull(beside(emptyList()).body)
+        assertFalse(beside(before).bodyIsToday)
+        assertEquals(day(-1), beside(before).body?.date)
+        val noSleep = beside(before + DailyWellness(DAY, restingHr = 48))
+        assertTrue(noSleep.bodyIsToday)
+        assertEquals(listOf("restingHr"), noSleep.body?.tiles?.map { it.kind })
+    }
+
+    /** The first start: no run and no plan. With either, or a stop, it is not. */
+    @Test
+    fun theFirstStartIsEmpty() {
+        fun beside(saved: TrainingPlan?, steps: List<CheckInStep> = emptyList()) = kept(steps).let { answers ->
+            DayReader(DAY, saved, answers, imperial = false) {
+                val none = AdaptRows(recovery = emptyList(), loads = emptyList())
+                DaySession(DayRequest(null, none, DAY, NOW, "UTC"), AdaptState(), saved, answers, imperial = false)
+            }.report().beside
+        }
+        assertTrue(beside(null).isEmpty)
+        assertFalse(beside(plan).isEmpty)
+        assertFalse(beside(null, listOf(ill(IllnessKind.CARDIAC))).isEmpty)
     }
 
     /** No plan ahead, no workout and no advice anywhere. */

@@ -10,6 +10,7 @@ import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
+import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.DayReader
 import org.stride.core.shared.today.DayReport
@@ -39,6 +40,9 @@ object DayBridge {
 
     /** The [DayReport]. For the app's own screens only: it says what was answered. */
     fun reportJson(day: DayReader): String = json(DayReport.serializer(), day.report())
+
+    /** Where the normal part of a readiness lane starts and ends, 0 to 1. */
+    fun readinessBand(): List<Double> = listOf(ReadinessScreenModel.BAND_START, ReadinessScreenModel.BAND_END)
 
     /** The [SessionPage] of session [index] on [date]. */
     fun sessionJson(day: DayReader, date: String, index: Int): String = json(SessionPage.serializer(), day.session(date, index))
