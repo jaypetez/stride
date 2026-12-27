@@ -362,7 +362,12 @@ object PlanAdapt {
         val eased = result.savedPlanEased
         val next = revision(stored, result.plan, inputs, today, stored.plan.takeIf { eased }) ?: return ManualReplan.Refused(null)
         val revision = next.plan.revision ?: 1
-        val reasons = listOfNotNull(opts.reason, if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
+        val reasons = listOfNotNull(
+            opts.reason,
+            if (eased) NOT_REBUILT else cp.reason.takeIf { cp.action == CheckpointAction.RAISE },
+            // #1219: the runner asked for longer long runs, and the rebuilt weeks have none.
+            result.extraLongRuns?.reason
+        )
         val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
         return ManualReplan.Replanned(
             next.copy(

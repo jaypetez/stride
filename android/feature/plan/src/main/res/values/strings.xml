@@ -78,6 +78,7 @@
     <string name="plan_creating">Building…</string>
     <string name="plan_created">Your plan is ready</string>
     <string name="plan_created_changed">Your plan is ready. Some of it was changed to keep you safe.</string>
+    <string name="plan_created_normal_long_runs">Your plan is ready, with normal long runs. Longer ones do not fit now.</string>
     <string name="plan_created_see">See what</string>
     <string name="plan_safety_title">Changed to keep you safe</string>
     <plurals name="plan_safety_count">

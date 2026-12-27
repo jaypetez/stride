@@ -102,8 +102,8 @@ class PlanAdaptationTest {
         db.activityDao().upsert(planRuns(plan, LocalDate.parse(before)).map { it.toEntity(clock.zone()) })
     }
 
-    private suspend fun TestEnv.runOn(date: String, id: Long, distanceM: Double = 5000.0) {
-        val duration = distanceM / 2.8
+    private suspend fun TestEnv.runOn(date: String, id: Long, distanceM: Double = 5000.0, speedMps: Double = 2.8) {
+        val duration = distanceM / speedMps
         val run = Activity(
             id = id,
             name = "Run $date",
@@ -116,7 +116,7 @@ class PlanAdaptationTest {
             elevationGainM = 10.0,
             avgHr = null,
             maxHr = null,
-            avgSpeedMps = 2.8,
+            avgSpeedMps = speedMps,
             maxSpeedMps = 3.2,
             avgCadenceSpm = 170.0,
             calories = 300.0,
@@ -361,6 +361,49 @@ class PlanAdaptationTest {
         assertEquals(first.longRunsNotUntil, env.marathonWithLongerLongRuns().longRunsNotUntil)
         env.askForLongerLongRuns(until = "2027-01-10")
         assertEquals("2027-01-10", env.marathonWithLongerLongRuns().longRunsNotUntil)
+    }
+
+    /** #1219: the form is only there once the old plan is deleted, and the new plan still waits after what that one knew of. */
+    @Test
+    fun aPlanMadeAfterDeletingTheOldOneWaitsToo() = runTest(UnconfinedTestDispatcher()) {
+        for (forGood in listOf(false, true)) {
+            val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.newFolder("$forGood"))
+            env.backFromAFourDayBreak()
+            env.progress.refresh()
+            // Deleted for good, only the day log is left to tell.
+            if (forGood) env.plans.delete() else assertTrue(env.plans.deleteForUndo())
+            val until = assertNotNull(env.marathonWithLongerLongRuns().longRunsNotUntil, "$forGood")
+            assertTrue(until >= "2026-11-25", "$forGood: $until")
+        }
+    }
+
+    /** What the deleted plan was eased for is not in the runs either. */
+    @Test
+    fun aPlanMadeAfterDeletingAnEasedOneWaitsToo() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-13")
+        env.at("2026-11-13")
+        env.askForLongerLongRuns()
+        val stored = assertNotNull(env.plans.current())
+        env.plans.save(stored.copy(adaptation = AdaptationLog(easedUntil = "2026-11-12")))
+        assertTrue(env.plans.deleteForUndo())
+        assertEquals("2026-11-26", env.marathonWithLongerLongRuns().longRunsNotUntil)
+    }
+
+    /** Without the option a new plan is the same whatever the deleted one knew. */
+    @Test
+    fun withoutTheOptionADeletedPlanChangesNothing() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        env.progress.refresh()
+        assertTrue(env.plans.deleteForUndo())
+        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-02-28"))
+        val after = assertIs<PlanResult.Created>(env.adaptation.create(request)).plan
+        env.plans.delete()
+        val again = assertIs<PlanResult.Created>(env.adaptation.create(request)).plan
+        assertNull(after.longRunsNotUntil)
+        assertEquals(after, again)
     }
 
     /** #1219: a deleted plan comes back with the wait its deleted progress tells of. */

@@ -499,6 +499,7 @@ private fun SessionRow(
                         .clearAndSetSemantics { }
                 )
             }
+            s.stopText?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall) }
             change?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
             day.note?.let { Text(text = isolated(it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
