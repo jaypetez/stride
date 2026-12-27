@@ -411,14 +411,21 @@ describe('the longer long runs', () => {
     expect(await loadLongRunsWait(store, at(START))).toBe(until);
   });
 
-  it('after a stop they wait 14 days from the clearance', async () => {
-    await store.savePlan(marathon);
-    await rememberNote(store, STOP, at(START));
-    const cleared = addDays(START, 10);
-    await confirmCleared(store, at(cleared));
-    const saved = (await store.loadPlan()) as TrainingPlan;
-    expect(longer(saved)).toEqual([]);
-    expect(saved.longRunsNotUntil).toBe(addDays(cleared, EXTRA_LONG_RUN_WAIT_DAYS));
+  it('after a stop they wait 14 days from the clearance, and longer after days without a run', async () => {
+    const clearedOn = async (cleared: string) => {
+      await store.savePlan(marathon);
+      await rememberNote(store, STOP, at(START));
+      expect(await confirmCleared(store, at(cleared))).toBe('removed');
+      const saved = (await store.loadPlan()) as TrainingPlan;
+      expect(longer(saved)).toEqual([]);
+      return saved.longRunsNotUntil;
+    };
+    const next = addDays(START, 1);
+    expect(await clearedOn(next)).toBe(addDays(next, EXTRA_LONG_RUN_WAIT_DAYS));
+    // Ten days without a run are a break too, and its easy return comes before the 14 days.
+    const later = addDays(START, 10);
+    const until = await clearedOn(later);
+    expect(until && until > addDays(later, EXTRA_LONG_RUN_WAIT_DAYS)).toBe(true);
   });
 
   it('an undo brings none back while the answer holds or is just over', async () => {

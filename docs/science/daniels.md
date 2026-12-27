@@ -435,7 +435,8 @@ runner's wish stays in the plan's goal.
   check-in: the kind and the days, never the note, on this computer only. The
   wait counts from the last day it held.
 - The CLI, the API and the MCP server read the replaced plan only when the
-  option is on, or while such an illness still holds days. If they cannot read it or its progress, the new plan waits 14 days from today.
+  option is on, or while such an illness still holds days. If they cannot read
+  it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too
   soon or over its limits. When the change only made a longer long run shorter
   and the limits still hold, the plan stays and the runner reads why.
@@ -1080,7 +1081,8 @@ planned for it, with missed sessions counted as zero.
   suggested run by the same rule, and Claude's reason may not go beyond it. The
   CLI and the API keep the answer, so it still holds on a later day without a
   note, by the app's rules: a stop until the runner confirms that a clinician
-  has cleared them, a fever for its rest and easy days, a head cold for that day. "Sore legs, no fever" is
+  has cleared them, a fever for its rest and easy days, a head cold for that
+  day. "Sore legs, no fever" is
   no illness, but any other word that could report one keeps it one. Fever, chest, body aches
   or GI symptoms mean no running until 48 h symptom-free, then easy days equal
   to the sick days (at least 2), each run at most 45 min, before any quality.
