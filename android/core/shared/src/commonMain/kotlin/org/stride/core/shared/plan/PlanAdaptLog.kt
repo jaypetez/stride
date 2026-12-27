@@ -135,6 +135,12 @@ data class AdaptPlan(val plan: TrainingPlan, val context: PlanGuardrailContext, 
 data class AdaptState(val context: PlanGuardrailContext? = null, val adaptation: AdaptationLog? = null)
 
 /**
+ * What to store with this revision when it takes the place of [saved]: the change it replaces goes into the history
+ * ([keeping], as Android's `PlanRepository` does for every plan it writes).
+ */
+fun AdaptPlan.stateOver(saved: AdaptPlan): AdaptState = AdaptState(context, log?.keeping(saved.log))
+
+/**
  * The log after an undo (Android `PlanRepository.undo`): it stays with the restored plan, the undone automatic change
  * is marked dismissed (so the next sync does not apply it again) and there is no last change any more.
  */

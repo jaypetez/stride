@@ -255,6 +255,70 @@ import Testing
         }
     }
 
+    /// What a change replaces stays in the plan's history: a second edit, pain rest, "Re-plan now" and the loop itself.
+    @Test func aReplacedChangeStaysInTheHistory() throws {
+        let fixture = try Fixture()
+        let first = try #require(try preview(move, fixture, kept: none))
+        guard case .save(let edited) = try confirmed(first, saved(fixture), kept: none) else {
+            Issue.record("the first change was not saved")
+            return
+        }
+        #expect(try history(edited.stateJson).isEmpty)
+        let change = try #require(try lastChange(edited.stateJson))
+        var request = fixture.request(today)
+        request.stateJson = edited.stateJson
+
+        let skip = PlanEditRequest.skip(date: "2027-01-19")
+        let second = try #require(
+            try engine.planEditPreview(skip, plan: edited.plan, kept: none, request: request, units: .metric))
+        guard case .save(let twice) = try confirmed(second, edited, kept: none) else {
+            Issue.record("the second change was not saved")
+            return
+        }
+        #expect(try history(twice.stateJson) == [change])
+
+        let sore = PainReport(area: .knee, severity: .moderate, changesStride: false)
+        let kept = try engine.painAnswered(none, report: sore, today: today, plans: []).kept
+        let eased = try engine.painPlan(edited.plan, kept: kept, request: request, report: sore, units: .metric)
+        #expect(eased.plan != nil)
+        #expect(try history(eased.stateJson) == [change])
+
+        guard case .replanned(_, let state, _) = try engine.replanNow(edited.plan, request: request, reason: nil) else {
+            Issue.record("the plan was not re-planned")
+            return
+        }
+        #expect(try history(state) == [change])
+    }
+
+    /// The automatic re-plan after a break keeps the runner's earlier change too.
+    @Test func theLoopKeepsTheReplacedChange() throws {
+        let c = try #require(
+            try Golden.cases("plan-adapt.json").first { $0.name == "re-plan now without a reason" })
+        let plan = try TrainingPlan(json: try c.json("plan"))
+        var request = try c.decode(PlanAdaptRequest.self, "request")
+        let edit = "edit:2026-12-20:2"
+        request.stateJson = """
+            {"adaptation":{"lastChange":{"key":"\(edit)","kind":"manual","date":"2026-12-20","revision":2}}}
+            """
+        let decision = try engine.adaptPlan(plan, request: request)
+        #expect(decision.plan != nil && decision.applied?.key != edit)
+        #expect(try history(decision.stateJson) == [edit])
+    }
+
+    private func log(_ stateJson: String?) throws -> [String: Any] {
+        let state = try #require(try Golden.parse(try #require(stateJson)) as? [String: Any])
+        return state["adaptation"] as? [String: Any] ?? [:]
+    }
+
+    private func lastChange(_ stateJson: String?) throws -> String? {
+        (try log(stateJson)["lastChange"] as? [String: Any])?["key"] as? String
+    }
+
+    /// The keys of the changes before the last one, newest first.
+    private func history(_ stateJson: String?) throws -> [String] {
+        (try log(stateJson)["history"] as? [[String: Any]] ?? []).compactMap { $0["key"] as? String }
+    }
+
     /// Every plan to save passes the training limits, and a refusal says why.
     @Test func everyEditedPlanPassesTheLimitsOrSaysWhyNot() throws {
         let fixture = try Fixture()

@@ -32,6 +32,7 @@ import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.sources
+import org.stride.core.shared.plan.stateOver
 
 /**
  * An edit beside the kept check-ins (IOS-115), as the iOS facade asks for it: with the plan and the rows of
@@ -136,6 +137,21 @@ class CheckInEditsTest {
         val held = assertNotNull(cold.preview(PlanEditRequest.Skip("2027-02-02")))
         assertNotNull(held.next)
         assertEquals(EditSave.PLAN_CHANGED, cold.takenBack(now = 1).toSave(held, savedPlan, DAY))
+    }
+
+    /** The plan the athlete sees after two changes still tells the first (plan history, week review, export). */
+    @Test
+    fun aSecondEditOrPainRestKeepsTheFirstInTheHistory() {
+        val first = assertNotNull(assertNotNull(none.preview(move)).next)
+        val saved = first.stateOver(savedPlan).let { AdaptPlan(first.plan, assertNotNull(it.context), it.adaptation) }
+        val change = assertNotNull(saved.log?.lastChange)
+        val draft = assertNotNull(none.preview(PlanEditRequest.Skip("2027-01-19"), of = saved))
+        assertEquals(EditSave.SAVE, none.toSave(draft, saved, DAY))
+        assertEquals(listOf(change), assertNotNull(draft.next).stateOver(saved).adaptation?.history)
+
+        val report = PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false)
+        val eased = sore.easedToSave(report, DAY, DAY, saved, inputs(DAY, saved), imperial = false, nowIso = now(DAY)).next
+        assertEquals(listOf(change), assertNotNull(eased).stateOver(saved).adaptation?.history)
     }
 
     /** Also what is saved beside a check-in goes into exports, the calendar, the watch and the coach: it names none (ADR 0011). */

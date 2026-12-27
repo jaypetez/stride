@@ -69,8 +69,8 @@ object PlanEditBridge {
     ): EngineEditSave = quietly(NO_EDIT) {
         val saved = plan?.let { PlanAdaptBridge.stored(it, stateJson, zone) }
         val outcome = answers(kept).toSave(edit.draft, saved, today)
-        val next = edit.draft.next?.takeIf { outcome == EditSave.SAVE }
-        EngineEditSave(outcome.name.lowercase(), next?.plan, next?.let { PlanAdaptBridge.encodeState(it.context, it.log) })
+        val next = edit.draft.next?.takeIf { outcome == EditSave.SAVE && saved != null }
+        EngineEditSave(outcome.name.lowercase(), next?.plan, next?.let { PlanAdaptBridge.encodeState(it, checkNotNull(saved)) })
     }
 
     /** The [WeeksOnPlan] of the saved [plan] (null: none) with the kept [log]; null when there is nothing to say. */

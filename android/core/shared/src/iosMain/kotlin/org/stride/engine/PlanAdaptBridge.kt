@@ -16,7 +16,6 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.AdaptationKind
-import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
@@ -24,6 +23,7 @@ import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
+import org.stride.core.shared.plan.stateOver
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.IllnessSpell
@@ -134,7 +134,7 @@ object PlanAdaptBridge {
         val next = d.next
         return EngineAdaptDecision(
             plan = next?.plan,
-            stateJson = encodeState(next?.context ?: stored.context, d.log),
+            stateJson = encodeState((next ?: stored).copy(log = d.log), stored),
             logChanged = d.logChanged,
             applied = d.applied?.let(::change),
             pending = d.pending,
@@ -154,7 +154,7 @@ object PlanAdaptBridge {
             is ManualReplan.Refused -> EngineManualReplan("refused", null, null, null, m.code?.let(EngineBridge::wire))
 
             is ManualReplan.Replanned ->
-                EngineManualReplan("replanned", m.next.plan, encodeState(m.next.context, m.next.log), change(m.change), null)
+                EngineManualReplan("replanned", m.next.plan, encodeState(m.next, stored), change(m.change), null)
         }
     }
 
@@ -221,6 +221,7 @@ object PlanAdaptBridge {
         ?.let { quietly("the plan's state could not be read") { wireJson.decodeFromString(AdaptState.serializer(), it) } }
         ?: AdaptState()
 
-    internal fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
-        wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
+    /** What to store with [next] when it takes the place of [saved]; the history of [saved] stays with it. */
+    internal fun encodeState(next: AdaptPlan, saved: AdaptPlan): String =
+        wireJson.encodeToString(AdaptState.serializer(), next.stateOver(saved))
 }

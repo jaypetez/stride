@@ -3,6 +3,7 @@ package org.stride.engine
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainReport
+import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PreparedPain
 import org.stride.core.shared.today.CheckInAnswers
@@ -107,7 +108,7 @@ object CheckInAnswersBridge {
         imperial: Boolean
     ): EnginePainPlan = quietly {
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
-        painPlan(read(kept).easedToSave(report(reportJson), r.today, r.today, stored, inputs, imperial, r.now))
+        painPlan(read(kept).easedToSave(report(reportJson), r.today, r.today, stored, inputs, imperial, r.now), stored)
     }
 
     /** The same for the kept answer, also days after it was given; null without one that can be read. */
@@ -116,13 +117,13 @@ object CheckInAnswersBridge {
         val answers = read(kept)
         val (r, stored, inputs) = PlanAdaptBridge.read(plan, requestJson)
         answers.pain.on(r.today, stored.plan)?.takeIf { it.waits }?.given
-            ?.let { painPlan(answers.easedToSave(it.report, it.date, r.today, stored, inputs, imperial, r.now)) }
+            ?.let { painPlan(answers.easedToSave(it.report, it.date, r.today, stored, inputs, imperial, r.now), stored) }
     }
 
-    private fun painPlan(p: PreparedPain) = EnginePainPlan(
+    private fun painPlan(p: PreparedPain, saved: AdaptPlan) = EnginePainPlan(
         wireJson.encodeToString(PainCheckIn.serializer(), p.checkIn),
         p.next?.plan,
-        p.next?.let { PlanAdaptBridge.encodeState(it.context, it.log) }
+        p.next?.let { PlanAdaptBridge.encodeState(it, saved) }
     )
 
     private fun report(json: String): PainReport = wireJson.decodeFromString(PainReport.serializer(), json)
