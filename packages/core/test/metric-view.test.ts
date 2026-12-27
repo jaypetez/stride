@@ -7,6 +7,7 @@ import {
   type MetricTile,
   metricDetail,
   metricDetailView,
+  metricExplanation,
   metricHubView,
   metricTiles,
   metricTileView,
@@ -101,6 +102,36 @@ describe('metric tile text (NAV-011)', () => {
     expect(predictionName(10_000)).toBe('10k');
     expect(predictionName(21_097.5)).toBe('Half marathon');
     expect(predictionName(12_000)).toBe('12.0 km');
+    expect(predictionName(12_000, 'imperial')).toBe('7.5 mi');
+  });
+
+  it('writes the explanation in the runner units, never in the engine ones', () => {
+    const paces = { thresholdSecPerKm: 309, easyFastSecPerKm: 360, easySlowSecPerKm: 403, vdot: 38 };
+    expect(metricExplanation('trainingPaces.race', paces, 'metric')).toBe(
+      'Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 set by a race.',
+    );
+    expect(metricExplanation('trainingPaces.race', paces, 'imperial')).toBe(
+      'Threshold pace 8:17/mi, easy 10:49-9:39/mi, from VDOT 38 set by a race.',
+    );
+    const half = { distanceM: 21_097.5, medianSec: 7228, lowSec: 6960, highSec: 7507 };
+    expect(metricExplanation('racePrediction.high', half, 'imperial')).toBe(
+      'Estimated half marathon time 2:00:28 (likely 1:56:00-2:05:07). The models agree closely.',
+    );
+    const odd = { distanceM: 12_000, medianSec: 3000, lowSec: 2900, highSec: 3100 };
+    expect(metricExplanation('racePrediction.high', odd, 'metric')).toMatch(
+      /^Estimated 12\.0 km time 50:00 \(likely 48:20-51:40\)\./,
+    );
+    expect(metricExplanation('racePrediction.high', odd, 'imperial')).toMatch(
+      /^Estimated 7\.5 mi time /,
+    );
+    const volume = { km: 50, previousKm: 32.2 };
+    expect(metricExplanation('weeklyVolume.normal', volume, 'metric')).toBe(
+      '50.0 km in the last 7 days, against 32.2 km the 7 days before.',
+    );
+    expect(metricExplanation('weeklyVolume.normal', volume, 'imperial')).toBe(
+      '31.1 mi in the last 7 days, against 20.0 mi the 7 days before.',
+    );
+    expect(metricExplanation(null, {}, 'metric')).toBeNull();
   });
 });
 

@@ -132,7 +132,7 @@ final class ProgressModel {
         }
         return MetricPage(
             detail: detail, range: range, headline: formatter.tileText(detail.headline),
-            explanation: try snapshot.metrics.explanation(of: detail),
+            explanation: try snapshot.metrics.explanation(of: detail, units: snapshot.units),
             method: try snapshot.metrics.method(of: detail),
             related: detail.related.compactMap { tile($0) }, cards: cards)
     }

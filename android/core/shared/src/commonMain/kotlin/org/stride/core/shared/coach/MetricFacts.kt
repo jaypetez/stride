@@ -35,7 +35,7 @@ data class MetricFacts(
     val change: MetricChangeFacts? = null,
     /** Why the metric has no value (`noReadings`, …); null when it has one. */
     @SerialName("no_data_reason") val noDataReason: String? = null,
-    /** "What it means" on the metric page, the engine's template filled with [explanationValues]. */
+    /** "What it means" on the metric page, distances and paces in the runner's unit. */
     val explanation: String? = null,
     @SerialName("explanation_values") val explanationValues: Map<String, Double> = emptyMap(),
     val series: MetricSeriesFacts? = null
@@ -102,7 +102,7 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
                 MetricChangeFacts(c.days, from, to, jsToFixed(to - from, decimals) + 0.0, c.direction.name.lowercase())
             },
             noDataReason = tile.emptyReason?.wire,
-            explanation = metricExplanation(detail),
+            explanation = metricExplanation(detail, units),
             explanationValues = detail.explanationValues,
             series = detail.from?.let { from ->
                 MetricSeriesFacts(

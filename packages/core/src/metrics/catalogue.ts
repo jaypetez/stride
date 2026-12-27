@@ -432,7 +432,9 @@ export const METRIC_EMPTY_TEXT: Readonly<Record<MetricEmptyReason, string>> = {
 
 /**
  * Explanation templates, keyed `<metricId>.<statusKey>`. `{name}` is replaced
- * with the detail's `explanationValues[name]` ({@link renderMetricText}).
+ * with the detail's `explanationValues[name]` in the runner's units, `{perUnit}`
+ * with `/km` or `/mi` and `{distanceUnit}` with `km` or `mi`
+ * (`metricExplanation` in view.ts).
  */
 export const METRIC_EXPLANATIONS: Readonly<Record<string, string>> = {
   'form.fresh':
@@ -488,22 +490,22 @@ export const METRIC_EXPLANATIONS: Readonly<Record<string, string>> = {
   'vdot.expired':
     'VDOT {vdot}, from evidence {ageDays} days old. Too old to trust; run a race or time trial.',
   'racePrediction.high':
-    'Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models agree closely.',
+    'Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models agree closely.',
   'racePrediction.medium':
-    'Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models partly agree.',
+    'Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models partly agree.',
   'racePrediction.low':
-    'Estimated {distanceM} m time {medianSec} s (likely {lowSec}-{highSec} s). The models disagree; treat it as a rough guide.',
+    'Estimated {distanceM} time {medianSec} (likely {lowSec}-{highSec}). The models disagree; treat it as a rough guide.',
   'trainingPaces.race':
-    'Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a race.',
+    'Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a race.',
   'trainingPaces.time_trial':
-    'Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} set by a time trial.',
+    'Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} set by a time trial.',
   'trainingPaces.profile':
-    'Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from the VDOT {vdot} in your profile.',
+    'Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from the VDOT {vdot} in your profile.',
   'trainingPaces.training':
-    'Threshold pace {thresholdSecPerKm} s/km, easy {easySlowSecPerKm}-{easyFastSecPerKm} s/km, from VDOT {vdot} estimated from training runs.',
+    'Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} estimated from training runs.',
   'weeklyVolume.rampTooFast':
-    '{km} km in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.',
-  'weeklyVolume.normal': '{km} km in the last 7 days, against {previousKm} km the 7 days before.',
+    '{km} {distanceUnit} in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.',
+  'weeklyVolume.normal': '{km} {distanceUnit} in the last 7 days, against {previousKm} {distanceUnit} the 7 days before.',
   'weeklyVolume.rest': 'No running in the last 7 days.',
   'intensity.onTarget':
     '{easyPct}% of your training time in the last 7 days was easy, meeting the {targetPct}% target.',
@@ -519,7 +521,7 @@ export const METRIC_EXPLANATIONS: Readonly<Record<string, string>> = {
 /** Replace each `{name}` in a template with `values[name]` (left as is when missing). */
 export function renderMetricText(
   template: string,
-  values: Readonly<Record<string, number>>,
+  values: Readonly<Record<string, number | string>>,
 ): string {
   return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in values ? String(values[name]) : whole,

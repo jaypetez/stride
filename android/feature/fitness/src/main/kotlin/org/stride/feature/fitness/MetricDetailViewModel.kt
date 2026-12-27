@@ -74,7 +74,7 @@ internal fun metricPageState(
     range = detail.range,
     detail = detail,
     // Some of them say when to race or test: not on a day without running.
-    explanation = metricExplanation(detail).takeUnless { metrics.resting },
+    explanation = metricExplanation(detail, units).takeUnless { metrics.resting },
     // With a plan the streak's page is about the plan, and the calendar card already says it.
     related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,

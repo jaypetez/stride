@@ -9,7 +9,6 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
-import org.stride.core.shared.metrics.METRIC_EXPLANATIONS
 import org.stride.core.shared.metrics.METRIC_METHODS
 import org.stride.core.shared.metrics.MetricDefinition
 import org.stride.core.shared.metrics.MetricDetail
@@ -18,6 +17,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTiles
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
+import org.stride.core.shared.metrics.metricExplanation
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.shared.metrics.renderMetricText
 
@@ -73,12 +73,14 @@ object MetricsBridge {
 
     /**
      * A detail's explanation: the template of [explanationKey] (`"form.neutral"`) filled with [valuesJson] (the
-     * detail's `explanationValues`), numbers printed as the TypeScript prints them; null for an unknown key.
+     * detail's `explanationValues`), distances and paces in miles when [imperial]; null for an unknown key.
      */
     @Throws(Throwable::class)
-    fun explanation(explanationKey: String, valuesJson: String): String? = METRIC_EXPLANATIONS[explanationKey]?.let {
-        renderMetricText(it, wireJson.decodeFromString(MapSerializer(String.serializer(), Double.serializer()), valuesJson))
-    }
+    fun explanation(explanationKey: String, valuesJson: String, imperial: Boolean): String? = metricExplanation(
+        explanationKey,
+        wireJson.decodeFromString(MapSerializer(String.serializer(), Double.serializer()), valuesJson),
+        if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
+    )
 
     /**
      * A detail's "How Stride works it out" sentence (NAV-004): the template of [methodKey] (the metric id, `"sleep"`)

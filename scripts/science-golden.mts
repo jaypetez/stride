@@ -272,6 +272,7 @@ import {
 } from '../packages/core/src/metrics/input.ts';
 import { metricDetail, metricTiles } from '../packages/core/src/metrics/tiles.ts';
 import { metricTrend, weeklyLoadSplit } from '../packages/core/src/metrics/trends.ts';
+import { metricExplanation } from '../packages/core/src/metrics/view.ts';
 import {
   activitySegmentEfforts,
   bestEfforts,
@@ -9759,6 +9760,34 @@ function metricTilesFile(now: string): GoldenFile {
     (i) => i.ids.map((id) => metricDetail(id, '4w', i.input as MetricInput, i.asOf)),
   );
 
+  const race = { medianSec: 7228, lowSec: 6960, highSec: 7507 };
+  const paces = { thresholdSecPerKm: 309, easyFastSecPerKm: 360, easySlowSecPerKm: 403, vdot: 38 };
+  const details: { key: string | null; values: Record<string, number> }[] = [
+    ...METRIC_IDS.map((id) => {
+      const d = metricDetail(id, '4w', demo, now);
+      return { key: d.explanationKey, values: d.explanationValues };
+    }),
+    ...['race', 'time_trial', 'profile', 'training'].map((source) => ({
+      key: `trainingPaces.${source}`,
+      values: paces,
+    })),
+    ...[1609.344, 5000, 10_000, 12_000, 21_097.5, 42_195, 50_000].map((distanceM) => ({
+      key: 'racePrediction.high',
+      values: { distanceM, ...race },
+    })),
+    { key: 'racePrediction.medium', values: { distanceM: 5000, medianSec: 1199.6, lowSec: 59, highSec: 3600 } },
+    { key: 'racePrediction.low', values: { distanceM: 10_000, ...race } },
+    { key: 'weeklyVolume.normal', values: { km: 50, previousKm: 32.2 } },
+    { key: 'weeklyVolume.rampTooFast', values: { km: 64.4, rampPct: 48, capPct: 35 } },
+    { key: 'weeklyVolume.rest', values: { km: 0, capPct: 35 } },
+    { key: null, values: {} },
+  ];
+  for (const units of ['metric', 'imperial'] as const) {
+    run(cases, `the explanations, ${units}`, 'metricExplanation', { units, details }, (i) =>
+      i.details.map((d) => metricExplanation(d.key, d.values, i.units)),
+    );
+  }
+
   return {
     file: 'metric-tiles.json',
     description:
@@ -9767,8 +9796,10 @@ function metricTilesFile(now: string): GoldenFile {
       METRIC_CATALOGUE: 'packages/core/src/metrics/catalogue.ts',
       metricTiles: 'packages/core/src/metrics/tiles.ts',
       metricDetail: 'packages/core/src/metrics/tiles.ts',
+      metricExplanation: 'packages/core/src/metrics/view.ts',
     },
     notes: [
+      'metricExplanation: the template of the key with its values in the runner units. *SecPerKm are m:ss per km or mile, medianSec/lowSec/highSec m:ss or h:mm:ss, distanceM the standard distance label or its length with 1 decimal, km and previousKm 1 decimal; every other value prints as String(n).',
       'asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).',
       'Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.',
       'Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.',
