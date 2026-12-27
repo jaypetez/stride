@@ -648,9 +648,11 @@ class RaceHubRepositoryTest {
                 val restUntil = env.adaptation.holdToday().hold?.restUntil
                 assertTrue(ahead.none { restUntil != null && it.date <= restUntil && it.maxMinutes > 0 }, why)
                 // A day of a fever moves the block on, so only pain lets yesterday's page be compared with today.
-                if (severity != null) promised?.let {
-                    assertEquals(it.toDouble(), shown.maxMinutes.toDouble(), 1.0, "$why, as the day before said")
-                    assertEquals(it == 0, shown.maxMinutes == 0, "$why, rest or a run as the day before said")
+                if (severity != null) {
+                    promised?.let {
+                        assertEquals(it.toDouble(), shown.maxMinutes.toDouble(), 1.0, "$why, as the day before said")
+                        assertEquals(it == 0, shown.maxMinutes == 0, "$why, rest or a run as the day before said")
+                    }
                 }
                 promised = page.block.days.firstOrNull { it.date == after(n + 1) }?.maxMinutes
             }
