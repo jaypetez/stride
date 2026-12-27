@@ -23,9 +23,10 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.holdingRaces
+import org.stride.core.data.plan.holdsRace
 import org.stride.core.data.plan.over
 import org.stride.core.data.plan.planInHold
-import org.stride.core.data.plan.raceHold
+import org.stride.core.data.plan.raceRun
 import org.stride.core.data.race.RecoveryRepository
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
@@ -118,8 +119,11 @@ data class TodaySnapshot(
 
     val imperial: Boolean get() = settings.unitSystem == UnitSystem.IMPERIAL
 
-    /** A check-in holds a race on [raceDate], as the race pages say: no surface sends the runner to it. */
-    fun raceHeld(raceDate: String): Boolean = hold.raceHold(plan, raceDate, data.today)?.coversRace == true
+    /** A check-in holds a race on [raceDate] that is still to be run: no surface sends the runner to it. */
+    fun raceHeld(raceDate: String): Boolean = hold.holdsRace(plan, progress, raceDate, data.today)
+
+    /** The race of [plan] was run. */
+    val raceRun: Boolean get() = plan?.raceRun(progress) == true
 }
 
 /**

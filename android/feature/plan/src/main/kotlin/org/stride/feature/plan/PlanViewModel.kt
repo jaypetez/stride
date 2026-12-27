@@ -33,8 +33,9 @@ import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.holdsRace
 import org.stride.core.data.plan.over
-import org.stride.core.data.plan.raceHold
+import org.stride.core.data.plan.raceRun
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
@@ -80,6 +81,8 @@ data class PlanUiState(
     val safety: List<SafetyLine> = emptyList(),
     /** Days to the plan's race; null for a plan without one, and once the race is over. */
     val countdown: RaceCountdown? = null,
+    /** The plan's race was run, also when a check-in rests the days after it. */
+    val raceRun: Boolean = false,
     /** PLAN-064: what the adaptation loop changed and why, what waits for tomorrow, and whether undo is possible. */
     val adaptation: PlanAdaptationState? = null,
     /** PLAN-064: a manual re-plan or an undo is running. */
@@ -305,8 +308,9 @@ internal fun planState(
         season = seasonSize(plan, done),
         safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
-            hold.raceHold(stored, race, today)?.coversRace == true
-        }
+            hold.holdsRace(stored, done, race, today)
+        },
+        raceRun = stored.raceRun(done)
     )
 }
 
