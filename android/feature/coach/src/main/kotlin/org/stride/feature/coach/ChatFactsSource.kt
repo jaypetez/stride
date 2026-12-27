@@ -163,17 +163,7 @@ class RepositoryChatFactsSource @Inject constructor(
             )
         }
 
-        CoachTool.PLAN_CONTEXT -> withPlan(base) { plan ->
-            val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
-            // Today's sessions come from get_today: the saved plan's may have been changed since.
-            val held = raceHeld(plan)
-            base.copy(
-                // No time to chase in a race a check-in holds; the day it was for stays.
-                goal = goalFacts(plan, today, units)?.let { if (held) it.copy(goalTime = null) else it },
-                note = COACH_HELD_RACE.takeIf { held },
-                plan = facts?.copy(today = emptyList(), paces = facts.paces?.allowedBy(hold()))
-            )
-        }
+        CoachTool.PLAN_CONTEXT -> withPlan(base) { plan -> planContext(base, plan, today, units) }
 
         CoachTool.RACES -> base.copy(races = raceFacts(races.observeRaces().first(), units))
 
@@ -189,6 +179,18 @@ class RepositoryChatFactsSource @Inject constructor(
 
         // Tools with input have their own call types.
         CoachTool.RECENT_ACTIVITIES, CoachTool.PLAN_WEEK, CoachTool.DAY, CoachTool.METRIC, CoachTool.PROPOSE_PLAN_CHANGE -> null
+    }
+
+    private suspend fun planContext(base: ChatFacts, plan: TrainingPlan, today: String, units: UnitSystem): ChatFacts {
+        val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
+        val held = raceHeld(plan)
+        return base.copy(
+            // No time to chase in a race a check-in holds; the day it was for stays.
+            goal = goalFacts(plan, today, units)?.let { if (held) it.copy(goalTime = null) else it },
+            note = COACH_HELD_RACE.takeIf { held },
+            // Today's sessions come from get_today: the saved plan's may have been changed since.
+            plan = facts?.copy(today = emptyList(), paces = facts.paces?.allowedBy(hold()))
+        )
     }
 
     /** At the same current VDOT as Fitness, the pace ladder and the plan (as [RepositoryCoachFactsSource.plan]). */
