@@ -95,6 +95,37 @@ struct FloodlitComponentTests {
         #expect(small.height > NumeralScale.hero.size * 0.7)
     }
 
+    /// As high as the height its content gives up when it is offered only half of what it needs.
+    private struct LostHeight: Layout {
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            guard let content = subviews.first else { return .zero }
+            let natural = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+            let half = ProposedViewSize(width: proposal.width, height: natural.height / 2)
+            return CGSize(width: natural.width, height: natural.height - content.sizeThatFits(half).height)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+
+    @Test("A component keeps its height when it is offered less, so no text shrinks or is cut")
+    func componentsKeepTheirHeight() {
+        let components: [(String, AnyView)] = [
+            ("hero", AnyView(StrideHero(tag: "Today", title: "Long run", number: HeroNumber(value: "26")))),
+            ("tag", AnyView(LeanTag(text: "Today"))),
+            ("card", AnyView(FloodlitCard(title: "Last run") { StatRow([StatItem(label: "Form", value: "+6")]) })),
+            ("tile", AnyView(FloodlitStatTile(label: "Form", value: "+6"))),
+            ("button", AnyView(StrideButton("A label that takes more than one line here") {})),
+            ("notice", AnyView(NoticeCard(title: "Paused", text: "Answer again later.", icon: .system("link")))),
+            ("empty", AnyView(EmptyState(title: "No runs yet", message: "Connect Garmin to see your training."))),
+        ]
+        for (name, component) in components {
+            let lost = Self.size(of: LostHeight { component }, width: 240).height
+            #expect(lost < 0.5, "\(name) gives up \(lost) points")
+        }
+    }
+
     @Test("The samples show every hero tone and button the design has")
     func samplesAreComplete() {
         #expect(HeroTone.allCases.count == 4)

@@ -21,6 +21,7 @@ struct FloodlitSwitch<Value: Hashable>: View {
             }
         }
         .padding(FloodlitSpacing.xSmall)
+        .ownHeight()
         .background(FloodlitColors.control.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.large))
         .strideHaptic(.tick, trigger: picks)
         .accessibilityElement(children: .contain)
@@ -113,7 +114,7 @@ struct ChoiceChips<Value: Hashable>: View {
             .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
             .background(
                 (isSelected ? FloodlitColors.accentContainer : FloodlitColors.control).color,
-                in: RoundedRectangle(cornerRadius: FloodlitRadius.xLarge)
+                in: RoundedRectangle(cornerRadius: FloodlitRadius.xLarge, style: .circular)
             )
             .contentShape(Rectangle())
             .hoverEffect(.highlight)
@@ -161,6 +162,7 @@ struct ActionTile: View {
             }
             .padding(FloodlitSpacing.large)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .ownHeight()
             .background(FloodlitColors.control.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.large))
         }
         .buttonStyle(.floodlitPress)
@@ -224,6 +226,7 @@ struct ChecklistRow: View {
         }
         .padding(.vertical, FloodlitSpacing.small)
         .frame(maxWidth: .infinity, minHeight: Spacing.step10, alignment: .leading)
+        .ownHeight()
     }
 }
 

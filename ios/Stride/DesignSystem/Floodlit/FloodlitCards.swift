@@ -56,9 +56,9 @@ struct FloodlitCard<Content: View, Trailing: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
             if title != nil || subtitle != nil || Trailing.self != EmptyView.self {
-                HStack(spacing: FloodlitSpacing.medium) {
+                SideBySide(alignment: .center) {
                     heading
-                    Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     trailing
                 }
             }
@@ -67,6 +67,7 @@ struct FloodlitCard<Content: View, Trailing: View>: View {
         .foregroundStyle(FloodlitColors.text.color)
         .padding(Spacing.step6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
         .background(FloodlitColors.surface.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.xLarge))
         .environment(\.isInsideCard, true)
     }
@@ -98,15 +99,16 @@ struct SectionHeader<Action: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: FloodlitSpacing.medium) {
+        SideBySide(alignment: .center) {
             Text(title)
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 .foregroundStyle(FloodlitColors.text.color)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             action
         }
         .padding(.top, FloodlitSpacing.small)
+        .ownHeight()
     }
 }
 
@@ -150,6 +152,7 @@ struct FloodlitStatTile: View {
         }
         .padding(FloodlitSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
         .background(
             Self.fill(isInsideCard: isInsideCard, colorScheme: colorScheme).color,
             in: RoundedRectangle(cornerRadius: FloodlitRadius.large)
@@ -194,6 +197,7 @@ struct StatRow: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        .ownHeight()
     }
 }
 

@@ -68,6 +68,7 @@ struct StrideHero<Content: View, Actions: View, Trailing: View>: View {
         .foregroundStyle(FloodlitColors.onHero.color)
         .padding(Spacing.step6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
         .background(
             LinearGradient(
                 colors: [tone.start.color, tone.end.color], startPoint: .topLeading, endPoint: .bottomTrailing),
@@ -90,7 +91,6 @@ struct StrideHero<Content: View, Actions: View, Trailing: View>: View {
                     .foregroundStyle(FloodlitColors.onHeroMuted.color)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -106,6 +106,7 @@ struct LeanTag: View {
             .font(StrideFont.display(TypeScale.medium))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            .ownHeight()
             .foregroundStyle(ink.color)
             .modifier(LeanEffect())
             .padding(.horizontal, FloodlitSpacing.medium)

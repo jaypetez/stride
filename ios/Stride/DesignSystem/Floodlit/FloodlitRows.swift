@@ -12,6 +12,7 @@ struct RowGroup<Content: View>: View {
     var body: some View {
         VStack(spacing: FloodlitSpacing.xxSmall) { content }
             .frame(maxWidth: .infinity)
+            .ownHeight()
             .clipShape(RoundedRectangle(cornerRadius: FloodlitRadius.xLarge))
             .environment(\.isInsideCard, true)
     }
@@ -176,11 +177,13 @@ struct StatusPill: View {
     let text: String
     var tone: StrideTone = .neutral
 
+    @ScaledMetric(relativeTo: .caption) private var dot: CGFloat = 8
+
     var body: some View {
         HStack(spacing: FloodlitSpacing.xSmall) {
             Circle()
                 .fill(tone.textColor.color)
-                .frame(width: 8, height: 8)
+                .frame(width: dot, height: dot)
                 .accessibilityHidden(true)
             Text(text)
                 .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
@@ -188,7 +191,7 @@ struct StatusPill: View {
         }
         .padding(.horizontal, FloodlitSpacing.medium)
         .padding(.vertical, FloodlitSpacing.xSmall)
-        .background(tone.textColor.color.opacity(0.16), in: Capsule())
+        .background(tone.textColor.color.opacity(0.16), in: Capsule(style: .circular))
         .accessibilityElement(children: .combine)
     }
 }
@@ -234,6 +237,7 @@ struct NoticeCard<Actions: View>: View {
         .foregroundStyle(FloodlitColors.text.color)
         .padding(FloodlitSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
         .background {
             RoundedRectangle(cornerRadius: FloodlitRadius.xLarge)
                 .fill(FloodlitColors.surface.color)

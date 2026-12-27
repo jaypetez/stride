@@ -157,6 +157,14 @@ extension View {
     }
 }
 
+extension View {
+    /// As high as the content needs, however little room there is: inside a fixed height SwiftUI would otherwise shrink
+    /// or cut a component's texts before anything else.
+    func ownHeight() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// An icon of a component: one of the brand's own, or a system symbol for what the brand has none for.
 enum StrideGlyph: Hashable, Sendable {
     case brand(StrideIcon)

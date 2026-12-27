@@ -30,8 +30,9 @@ struct FloodlitButtonStyle: ButtonStyle {
             .padding(.horizontal, kind == .text ? FloodlitSpacing.medium : Spacing.step6)
             .padding(.vertical, FloodlitSpacing.medium)
             .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
-            .background(fill, in: Capsule())
-            .contentShape(Capsule())
+            .ownHeight()
+            .background(fill, in: Capsule(style: .circular))
+            .contentShape(Capsule(style: .circular))
             .opacity(configuration.isPressed ? FloodlitPress.opacity : 1)
             // A pointer over the button lifts it, as everywhere on iPad (IOS-060).
             .hoverEffect(.highlight)

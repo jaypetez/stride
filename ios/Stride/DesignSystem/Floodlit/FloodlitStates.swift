@@ -128,10 +128,12 @@ struct LoadingState: View {
                 Text(label)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(FloodlitSpacing.xxLarge)
         .frame(maxWidth: .infinity)
+        .ownHeight()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label ?? FloodlitText.loading)
         .accessibilityAddTraits(.isStaticText)
@@ -164,6 +166,7 @@ private struct MessageState<Picture: View>: View {
         .padding(.horizontal, FloodlitSpacing.xLarge)
         .padding(.vertical, FloodlitSpacing.xxLarge)
         .frame(maxWidth: .infinity)
+        .ownHeight()
     }
 }
 
@@ -178,12 +181,12 @@ private struct TrackGraphic: View {
 
     var body: some View {
         ZStack {
-            Capsule()
+            Capsule(style: .circular)
                 .strokeBorder(FloodlitColors.track.color, lineWidth: 3)
-            Capsule()
+            Capsule(style: .circular)
                 .strokeBorder(FloodlitColors.track.color, lineWidth: 3)
                 .padding(11 * scale)
-            Capsule()
+            Capsule(style: .circular)
                 .strokeBorder(
                     LinearGradient(
                         colors: [ChartColors.fitness.color, ChartColors.form.color], startPoint: .topLeading,
