@@ -906,8 +906,11 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   the last change, were completed and readiness was never low and the runner
   never ill in that time, and only once until a race proves more. The 4
   sessions and the 80% are engineering defaults: a plan has few or no quality
-  sessions in its first weeks, and one good session proves little. Marathon plans skip that step: their
-  goal-VDOT schedule is the ceiling. No raise is applied during a break of 3
+  sessions in its first weeks, and one good session proves little. In the
+  last 14 days before the race that step no longer comes (an engineering
+  default): it builds no more fitness by then, and makes the race pace faster
+  without proof. Marathon plans skip it too: their goal-VDOT schedule is the
+  ceiling. No raise is applied during a break of 3
   days or more, or the easy-only days after it (2 after 3-6 days off, else
   the Table 9.2 return); a race or time trial from those days counts once
   they are over. After 7 days off or more in the last 42, the re-plan of a
@@ -1112,6 +1115,7 @@ that its value matches the code.
 | `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race (weak: a secondary source); when it comes is under *VDOT checkpoints* above |
 | `CHECKPOINT_UNPROVEN_MIN_Q` | 4 | checkpoints.ts | Quality sessions completed at the level before that raise |
 | `CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION` | 80% | checkpoints.ts | Share of the planned quality sessions completed before that raise |
+| `CHECKPOINT_UNPROVEN_RACE_DAYS` | 14 days | checkpoints.ts | No raise without a race this many days before the race or fewer |
 | `CHECKPOINT_FLAG_WINDOW_DAYS` | 7 days | checkpoints.ts | A readiness or illness flag this close before a slower race makes it a deload; the deload is proposed for this long after |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |

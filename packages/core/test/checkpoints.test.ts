@@ -352,6 +352,33 @@ describe('evaluateCheckpoint: the unproven +1', () => {
     expect(first(4).action).toBe('raise');
   });
 
+  it('not in the last 14 days before the race, unless a race proves it', () => {
+    const plan = makePlan();
+    const raceDay = plan.goal.date as string;
+    const at = (left: number, races: VdotRaceInput[] = [], p = plan) => {
+      const asOf = addDays(raceDay, -left);
+      return evaluateCheckpoint(p, progressOf(plan, asOf).progress, resolved(asOf, races), asOf);
+    };
+    expect(at(15)).toMatchObject({ action: 'raise', source: 'unproven' });
+    for (const left of [14, 7, 1]) {
+      expect(at(left).action, `${left} days left`).toBe('none');
+      expect(at(left).reason).toContain(`Your race on ${raceDay} is 14 days away or less`);
+    }
+    const proof = [race('r1', addDays(raceDay, -15), 52)];
+    expect(at(14, proof)).toMatchObject({ action: 'raise', source: 'race' });
+    // A plan to build fitness has no race.
+    expect(at(14, [], { ...plan, kind: 'build' })).toMatchObject({ action: 'raise' });
+  });
+
+  it('says since when the sessions count, not at which level', () => {
+    const plan = makePlan();
+    const { progress } = progressOf(plan, LATER);
+    const { reason } = evaluateCheckpoint(plan, progress, resolved(LATER), LATER);
+    expect(reason).toContain(`quality sessions completed since ${START} with no warning signs`);
+    expect(reason).toContain('steps up to VDOT 51');
+    expect(reason).not.toContain('50');
+  });
+
   it('not when readiness was flagged', () => {
     const plan = makePlan();
     const asOf = addDays(START, 28);

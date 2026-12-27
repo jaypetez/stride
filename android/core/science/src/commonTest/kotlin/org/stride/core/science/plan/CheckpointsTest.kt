@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
@@ -99,7 +100,7 @@ class CheckpointsTest {
     /** One threshold session a week: after 4 weeks at the level a raise without a race still needs 4 of them completed. */
     @Test
     fun aRaiseWithoutARaceNeedsFourCompletedQualitySessions() {
-        val full = plan(50.0)
+        val full = plan(50.0).let { it.copy(goal = it.goal.copy(date = day(55))) }
         fun after(easyWeeks: Int): CheckpointEvaluation {
             val weeks = full.weeks.mapIndexed { i, w ->
                 val days = w.days.map { d -> d.copy(sessions = d.sessions.map { it.copy(type = WorkoutType.EASY) }) }
@@ -118,6 +119,23 @@ class CheckpointsTest {
         }
         assertEquals(CheckpointAction.NONE, after(4).action)
         assertEquals(CheckpointAction.RAISE, after(0).action)
+    }
+
+    @Test
+    fun noRaiseWithoutARaceInTheLast14DaysBeforeTheRace() {
+        fun at(left: Int, vararg races: Pair<String, Double>, kind: PlanKind? = null): CheckpointEvaluation {
+            val p = plan(50.0).let { it.copy(kind = kind, goal = it.goal.copy(date = day(28 + left))) }
+            val entries = planSessions(p).filter { it.date < day(28) }.map {
+                PlanProgressEntry(it.key, it.date, it.index, PlanSessionStatus.COMPLETED, source = PlanProgressSource.MATCHER)
+            }
+            return evaluateCheckpoint(p, PlanProgress(p.id, day(28), entries), resolved(day(28), *races), day(28))
+        }
+        assertEquals(CheckpointAction.RAISE, at(15).action)
+        assertEquals("4 of 4 quality sessions completed since $start", at(15).reason.substringBefore(" with"))
+        assertEquals(CheckpointAction.NONE, at(14).action)
+        assertTrue("Your race on ${day(42)} is 14 days away or less" in at(14).reason, at(14).reason)
+        assertEquals(PlanCheckpointSource.RACE, at(14, day(27) to 52.0).source)
+        assertEquals(CheckpointAction.RAISE, at(14, kind = PlanKind.BUILD).action)
     }
 
     @Test

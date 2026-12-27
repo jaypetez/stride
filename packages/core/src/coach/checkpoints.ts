@@ -16,8 +16,8 @@
  *   at least {@link CHECKPOINT_UNPROVEN_MIN_DAYS} at the current level, when
  *   at least {@link CHECKPOINT_UNPROVEN_MIN_Q} quality sessions, and at least
  *   {@link CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION} of those planned in that time,
- *   were completed and readiness was never flagged (DRF4 ch. 2). Never more than one unproven step without a race, and never
- *   on a marathon plan, whose goal-VDOT schedule (PLAN-024, DRF4 ch. 16) is
+ *   were completed and readiness was never flagged (DRF4 ch. 2). Never more than one unproven step without a race, never in
+ *   the last {@link CHECKPOINT_UNPROVEN_RACE_DAYS} days before the race, and never on a marathon plan, whose goal-VDOT schedule (PLAN-024, DRF4 ch. 16) is
  *   the ceiling unless a race proves more.
  * - **Never lower for a slower race.** A slower race is ignored, or, with a
  *   readiness or illness flag around it, answered with a deload week. VDOT only
@@ -83,6 +83,12 @@ export const CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION = 0.8;
  * weeks, and one good session proves little.
  */
 export const CHECKPOINT_UNPROVEN_MIN_Q = 4;
+/**
+ * Engineering default: no unproven raise this many days before the race or
+ * fewer. It builds no more fitness by then, and makes the race pace faster
+ * without proof.
+ */
+export const CHECKPOINT_UNPROVEN_RACE_DAYS = 14;
 /**
  * Engineering default: days before a slower race in which a readiness or
  * illness flag explains it (a deload, not a downgrade), and the days after it
@@ -283,6 +289,14 @@ export function evaluateCheckpoint(
         'A marathon plan follows its goal-VDOT schedule; only a race can raise it further (DRF4 ch. 16).',
     };
   }
+  const raceDay = plan.kind === 'build' ? undefined : (plan.goal.date ?? plan.endDate);
+  if (raceDay && daysBetween(day, toDateKey(raceDay)) <= CHECKPOINT_UNPROVEN_RACE_DAYS) {
+    return {
+      action: 'none',
+      from,
+      reason: `Your race on ${toDateKey(raceDay)} is ${CHECKPOINT_UNPROVEN_RACE_DAYS} days away or less: VDOT stays at ${from} unless a race or time trial proves more.`,
+    };
+  }
   const levelSince = last ? toDateKey(last.date) : toDateKey(plan.startDate);
   const atLevel = daysBetween(levelSince, day);
   if (atLevel < CHECKPOINT_UNPROVEN_MIN_DAYS) {
@@ -346,7 +360,7 @@ export function evaluateCheckpoint(
     from,
     to,
     source: 'unproven',
-    reason: `${completed} of ${quality.length} quality sessions completed over ${Math.floor(atLevel / 7)} weeks at VDOT ${from} with no warning signs: the plan steps up to ${to} (DRF4 ch. 2).`,
+    reason: `${completed} of ${quality.length} quality sessions completed since ${levelSince} with no warning signs: the plan steps up to VDOT ${to} (DRF4 ch. 2).`,
   };
 }
 
