@@ -224,7 +224,9 @@ Iterate with pushes and
 **When it runs.** Every PR to `main` starts the cheap `changes` job;
 [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs) decides whether the
 macOS jobs run. They do for changes to `ios/**`, the shared engine
-(`android/core/**`), `contracts/science-golden/**`, `contracts/fit-golden/**`
+(`android/core/{model,science,shared}/**`, the Room schemas and Garmin
+fixtures the tests read, and the Gradle build files), the bundled
+`docs/science/daniels.md`, `contracts/science-golden/**`, `contracts/fit-golden/**`
 (the FIT parser's parity contract, IOS-031), `assets/brand/**` (the
 design system is generated from the tokens), `scripts/ios-privacy-report.mjs`,
 `scripts/ios-coverage.mjs` or the workflow itself, and `ios` shows

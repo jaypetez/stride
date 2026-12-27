@@ -23,9 +23,9 @@ export const FILTERS = {
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
   // The iOS app, the shared Kotlin engine it links (ADR 0012, IOS_CORE_MODULES), the Room schemas
   // and Garmin fixtures its tests read from Android-only modules, the engine's Gradle
-  // build logic and version catalog (IOS-014 builds its XCFramework), the goldens the
+  // build files (IOS-014 builds its XCFramework), the goldens the
   // engine (and, IOS-031, the FIT parser) is held to, the brand tokens its design system is generated from,
-  // and the privacy-report and coverage-floor scripts the workflow runs.
+  // the Methods page it bundles, and the privacy-report and coverage-floor scripts the workflow runs.
   ios: [
     /^ios\//,
     new RegExp(`^android/core/(${IOS_CORE_MODULES.join('|')})/`),
@@ -34,10 +34,12 @@ export const FILTERS = {
     /^android\/core\/database\/schemas\//,
     /^android\/core\/garmin\/src\/test\/resources\//,
     /^android\/build-logic\//,
-    /^android\/gradle\/libs\.versions\.toml$/,
+    /^android\/gradle\/(libs\.versions\.toml$|wrapper\/)/,
+    /^android\/(gradlew|(build|settings)\.gradle\.kts|gradle\.properties)$/,
     /^contracts\/science-golden\//,
     /^contracts\/fit-golden\//,
     /^assets\/brand\//,
+    /^docs\/science\/daniels\.md$/,
     /^scripts\/ios-privacy-report\.mjs$/,
     /^scripts\/ios-coverage\.mjs$/,
     /^\.github\/workflows\/ios\.yml$/,
