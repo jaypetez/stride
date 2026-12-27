@@ -44,12 +44,23 @@ final class ChartScrubber {
         }
     }
 
-    /// One step back (-1) or on (1), from the latest sample when nothing is picked. In a long series a step is one
-    /// hundredth of it, so that VoiceOver and the arrow keys can cross the chart.
-    func step(_ direction: Int, of count: Int) {
+    /// One step back (-1) or on (1); when nothing is picked, from `latest`, the sample VoiceOver reads then. In a long
+    /// series a step is one hundredth of it, so that VoiceOver and the arrow keys can cross the chart, but it never
+    /// passes one of `stops`, the chart's marks.
+    func step(_ direction: Int, of count: Int, from latest: Int, stops: [Int] = []) {
         guard count > 0 else { return }
+        let start = picked(of: count) ?? min(max(latest, 0), count - 1)
         let size = (count + 99) / 100
-        index = min(max((picked(of: count) ?? count - 1) + direction * size, 0), count - 1)
+        let end = min(max(start + direction * size, 0), count - 1)
+        let passed = stops.filter { direction > 0 ? $0 > start && $0 < end : $0 < start && $0 > end }
+        index = (direction > 0 ? passed.min() : passed.max()) ?? end
+    }
+
+    /// Lets go of the picked sample. False if a chart with `count` samples has none picked.
+    func letGo(of count: Int) -> Bool {
+        guard picked(of: count) != nil else { return false }
+        index = nil
+        return true
     }
 }
 
@@ -57,6 +68,10 @@ final class ChartScrubber {
 struct ScrubSurface: View {
     let scrubber: ChartScrubber
     let count: Int
+    /// The sample a step starts from before anything is picked.
+    let latest: Int
+    /// The samples a step does not pass.
+    let stops: [Int]
 
     /// Tapping this near to the picked sample lets it go, in points.
     private static let reach: CGFloat = 12
@@ -116,11 +131,13 @@ struct ScrubSurface: View {
     }
 
     private func handle(_ key: KeyEquivalent) -> KeyPress.Result {
+        // With nothing to let go of, Escape is for the sheet or the page around the chart.
+        if key == .escape && !scrubber.letGo(of: count) {
+            return .ignored
+        }
         isFocusedByTouch = false
-        switch key {
-        case .leftArrow: scrubber.step(-1, of: count)
-        case .rightArrow: scrubber.step(1, of: count)
-        default: scrubber.index = nil
+        if key != .escape {
+            scrubber.step(key == .leftArrow ? -1 : 1, of: count, from: latest, stops: stops)
         }
         return .handled
     }

@@ -338,8 +338,8 @@ LineChart(
 
 - The engine gives the axis values and every text. The chart asks for a sample's text only when it shows or reads it.
 - Charts with one `ChartScrubber` must have the same samples. Read `scrubber.index` to move a map marker or a header.
-- Drag sideways or tap to pick; tap the picked moment to let it go. On an iPad's keyboard the left and right arrows move it and Escape lets go. VoiceOver's swipe up and down moves it too. In a long series one step is a hundredth of it.
-- Lines are whole, dashed and dotted in turn, a mark is a triangle, and the key draws each as it is on the plot.
+- Drag sideways or tap to pick; tap the picked moment to let it go. On an iPad's keyboard the left and right arrows move it and Escape lets go. VoiceOver's swipe up and down moves it too. In a long series one step is a hundredth of it, but a step stops at a mark. Before anything is picked a step starts at the latest value.
+- Lines are whole, dashed, dotted, and dash and dot, in turn, so give a chart at most four (the faint ones do not count); a mark is a triangle, and the key draws each as it is on the plot.
 - `height` is the plot's; the labels come on top of it, so a chart gets higher with the text size. Do not put one in a fixed height.
 - Every chart takes no values, or one. It then says "Nothing to show yet", or shows one dot.
 - `StepBars` and `SeasonBars` also work on a hero.
