@@ -1,3 +1,4 @@
+import Foundation
 import StrideEngine
 import Testing
 
@@ -21,8 +22,8 @@ import Testing
                     let previous = c.input["previous"] is NSNull ? nil : try c.json("previous")
                     let name = try #require(c.string("symptom"))
                     let symptom = try #require(CheckInSymptom(rawValue: name.uppercased()))
-                    return try parsed(
-                        engine.checkInAnswered(previous, symptom: symptom, today: try #require(c.string("today"))))
+                    let today = try #require(c.string("today"))
+                    return try parsed(engine.checkInAnswered(previous, symptom: symptom, today: today))
                 },
                 "suggestionInHold": { c in
                     try parsed(engine.suggestionInHold(nextJSON: c.json("next"), holdJSON: c.json("hold")))

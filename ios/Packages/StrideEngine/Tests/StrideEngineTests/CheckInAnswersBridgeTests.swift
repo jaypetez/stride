@@ -41,7 +41,8 @@ import Testing
     let engine = StrideEngine.shared
 
     private func symptom(_ step: Step) throws -> CheckInSymptom {
-        try #require(CheckInSymptom(rawValue: try #require(step.symptom).uppercased()))
+        let name = try #require(step.symptom)
+        return try #require(CheckInSymptom(rawValue: name.uppercased()))
     }
 
     /// What is kept after `step`. The last illness answer is always given at 0.
@@ -66,8 +67,8 @@ import Testing
             return try engine.oldCheckInDaysForgotten(kept, today: step.today)
         default:
             // A damaged file, as the app finds it: the engine writes back what it makes of it.
-            return try engine.oldCheckInDaysForgotten(
-                KeptCheckIns(stored: try #require(step.stored)), today: step.today)
+            let stored: String = try #require(step.stored)
+            return try engine.oldCheckInDaysForgotten(KeptCheckIns(stored: stored), today: step.today)
         }
     }
 
@@ -147,7 +148,8 @@ import Testing
             try engine.keptPainPlan(fixture.plan, kept: kept, request: fixture.request(today), units: .metric))
         #expect(again.advice == eased.advice && again.plan?.json == eased.plan?.json)
         let plan = try #require(eased.plan)
-        let saved = KeptPlan(plan: plan, stateJson: try #require(eased.stateJson))
+        let state: String = try #require(eased.stateJson)
+        let saved = KeptPlan(plan: plan, stateJson: state)
         var request = fixture.request(today)
         request.stateJson = saved.stateJson
         #expect(engine.checkInDay(kept, plan: plan, request: request, units: .metric).summary.pain?.inPlan == true)
