@@ -15,6 +15,7 @@ import {
   RACE_WEEK_LAST_Q_DAYS_OUT,
   type RaceImportance,
   raceWeek,
+  raceWeekAround,
   SHORT_RACE_LONG_RUN_CAP_MIN,
   TAPER_MAX_DAYS,
   TAPER_MEAN_CUT_MAX,
@@ -336,6 +337,21 @@ describe('raceWeek: Daniels days-out tables', () => {
         expect(rw.days.at(-1)).toMatchObject({ daysOut: 0, kind: 'race' });
       }
     }
+  });
+});
+
+describe('raceWeekAround: days the athlete cannot run (#1163)', () => {
+  const q = (days: number[]) =>
+    raceWeekAround(raceWeek('half', 'goal'), days).days.find((d) => d.kind === 'Q')?.daysOut;
+
+  it('a half never has its quality session the day after the race-week long run', () => {
+    // Plan day d is 7 - d days out. The long run is 6 days out, the Q 4.
+    expect(q([1])).toBe(4);
+    expect(q([3])).toBe(3);
+    expect(q([3, 4])).toBeUndefined();
+    expect(q([3, 4, 5])).toBeUndefined();
+    // Without the long run the day after it is free for the Q.
+    expect(q([1, 3, 4])).toBe(5);
   });
 });
 

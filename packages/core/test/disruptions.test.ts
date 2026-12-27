@@ -10,6 +10,7 @@ import {
   adaptForIllness,
   adaptPlanForToday,
   applyReadinessToPlan,
+  breakBeforeRaise,
   DISRUPTION_MIN_SESSION_MIN,
   detectGap,
   effectiveWeekLoads,
@@ -25,6 +26,7 @@ import {
   planDayDate,
   plannedWeekLoads,
   READINESS_EASY_MAX_MIN,
+  raiseWaitsForReturn,
 } from '../src/coach/index';
 import {
   addDays,
@@ -104,6 +106,52 @@ describe('detectGap', () => {
 
   it('today is never part of a break, and no data means no break', () => {
     expect(detectGap(null, [], '2026-03-10')).toMatchObject({ days: 0, band: 'none' });
+  });
+});
+
+describe('raiseWaitsForReturn', () => {
+  /** Every second day of the break held a session; the athlete ran the day before it and since. */
+  const after = (off: number, day: number) => {
+    const from = '2026-03-10';
+    const back = addDays(from, off);
+    const asOf = addDays(back, day);
+    const ran = [addDays(from, -1)];
+    for (let d = back; d <= asOf; d = addDays(d, 1)) ran.push(d);
+    const entries = [];
+    for (let k = 0; k < off; k += 2) {
+      const date = addDays(from, k);
+      entries.push({
+        key: `${date}.0`,
+        date,
+        index: 0,
+        status: 'missed' as const,
+        source: 'matcher' as const,
+      });
+    }
+    const progress = { planId: 'p', updatedAt: asOf, entries, overrides: [] };
+    const runs = ran.map((date) => ({ date, durationSec: 1800 }));
+    return {
+      waits: raiseWaitsForReturn(progress, runs, asOf),
+      told: breakBeforeRaise(progress, runs, asOf),
+    };
+  };
+  const waits = (off: number, day: number) => after(off, day).waits;
+
+  it('waits to the last easy-only day, also after a break longer than the look back', () => {
+    for (const off of [3, 6, 7, 13, 14, 27, 28, 56, 70]) {
+      expect(waits(off, 0), `${off} days, first day back`).toBe(true);
+      const easy = off < 7 ? 2 : gapReturnDays(off);
+      expect(waits(off, easy - 1), `${off} days, last day`).toBe(true);
+      expect(waits(off, easy), `${off} days, the day after`).toBe(false);
+    }
+    expect(waits(2, 0)).toBe(false);
+  });
+
+  it("tells the raise's re-plan about 7 days off or more in the last 42", () => {
+    expect(after(6, 7).told).toBeUndefined();
+    expect(after(7, 7).told).toEqual({ days: 7, vdotFactor: 1 });
+    expect(after(13, 35).told?.days).toBe(7);
+    expect(after(13, 36).told).toBeUndefined();
   });
 });
 

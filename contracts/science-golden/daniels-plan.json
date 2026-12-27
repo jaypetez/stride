@@ -722,6 +722,139 @@
       }
     },
     {
+      "fn": "buildDanielsPlan",
+      "input": {
+        "params": {
+          "asOf": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2027-02-27", "distance": "10k"},
+          "planId": "golden",
+          "preferences": {
+            "longRunDay": 7,
+            "runDaysPerWeek": 5,
+            "unavailableDays": [1, 3],
+            "units": "mi"
+          },
+          "recentWeeklyKm": 50,
+          "startDate": "2027-01-04",
+          "vdot": 50,
+          "weeks": 6
+        }
+      },
+      "name": "10k on a Saturday, 6 weeks, no Mondays or Wednesdays, in miles (#1162, #1163, #1166)",
+      "output": {
+        "endDate": "2027-02-27",
+        "methodology": "daniels",
+        "repairs": [],
+        "startDate": "2027-01-17",
+        "summary": "A 6-week Daniels 10k plan: phases I → IV, then a progressive taper to race day.",
+        "warnings": ["load.deload_cadence@4", "load.z1_share@6"],
+        "weeks": [
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "long", null, 13747, 4591, 62, null],
+              [2, "rest"],
+              [3, "easy", null, 9064, 3027, 39, null],
+              [4, "rest"],
+              [5, "easy", null, 9064, 3027, 39, null],
+              [6, "easy", null, 9064, 3027, 39, null],
+              [7, "easy", null, 9064, 3027, 39, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 218,
+            "weekNumber": 1
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "long", null, 14995, 5008, 68, null],
+              [2, "rest"],
+              [3, "easy", null, 8752, 2923, 38, null],
+              [4, "rest"],
+              [5, "easy", null, 8752, 2923, 38, null],
+              [6, "easy", null, 8752, 2923, 38, null],
+              [7, "easy", null, 8752, 2923, 38, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 220,
+            "weekNumber": 2
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "long", null, 14995, 5008, 68, null],
+              [2, "rest"],
+              [3, "easy", null, 8752, 2923, 38, null],
+              [4, "rest"],
+              [5, "easy", null, 8752, 2923, 38, null],
+              [6, "easy", null, 8752, 2923, 38, null],
+              [7, "easy", null, 8752, 2923, 38, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 220,
+            "weekNumber": 3
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "long", null, 16169, 5400, 73, null],
+              [2, "rest"],
+              [3, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [4, "rest"],
+              [5, "repetition", "R-B1", 9882, 2850, 41, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
+              [6, "easy", null, 11121, 3714, 48, null],
+              [7, "easy", null, 11121, 3714, 48, null]
+            ],
+            "focus": "Phase IV, final quality: Q1 threshold (T), Q2 repetitions (R), plus the long run.",
+            "phase": "peak",
+            "targetDistanceKm": 57.7,
+            "targetTss": 255,
+            "weekNumber": 4
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "long", null, 11612, 3878, 53, null],
+              [2, "rest"],
+              [3, "threshold", "T-A1", 8580, 2434, 41, "10 min E + 4 × 20 s R w/40 s jg + 16:34 min T + 10 min E"],
+              [4, "rest"],
+              [5, "interval", "I-B1", 8187, 2340, 40, "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"],
+              [6, "easy", null, 7767, 2594, 33, null],
+              [7, "easy", null, 7767, 2594, 33, null]
+            ],
+            "focus": "Taper week 1 of 2: volume 18% below normal, same paces, quality work cut 40%.",
+            "phase": "taper",
+            "targetDistanceKm": 43.9,
+            "targetTss": 200,
+            "weekNumber": 5
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "easy", null, 5000, 1670, 21, null],
+              [2, "rest"],
+              [3, "threshold", null, 8808, 2581, 56, "2 mi E + 2 × 1 mi T w/2 min jg + 1 mi E"],
+              [4, "rest"],
+              [5, "easy", null, 3000, 1002, 13, null],
+              [6, "easy", null, 1907, 637, 8, null],
+              [7, "race", null, 10000, 2480, 69, null]
+            ],
+            "focus": "Race week: last quality 4 days out, then 3 easy days; volume 65% below normal (race excluded).",
+            "phase": "taper",
+            "targetDistanceKm": 28.7,
+            "targetTss": 167,
+            "weekNumber": 6
+          }
+        ]
+      }
+    },
+    {
       "fn": "weekEmphasis",
       "input": {"build": false, "cls": "10k", "phase": "I", "phaseWeek": 1, "rotationWeek": 0},
       "name": "10k phase I week 1",
@@ -979,7 +1112,7 @@
     }
   ],
   "meta": {
-    "caseCount": 33,
+    "caseCount": 34,
     "description": "Daniels season builder for 5k, 10k and half marathon (PLAN-023) and the marathon 2Q programme (PLAN-024): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).",
     "formatVersion": 1,
     "functions": {

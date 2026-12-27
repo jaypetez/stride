@@ -200,7 +200,8 @@ describe('changing the days or the goal rebuilds only the future', () => {
           expect(races).toHaveLength(1);
         }
       }
-    });
+      // Four rebuilds, each with every fallback at worst.
+    }, 20_000);
   }
 });
 

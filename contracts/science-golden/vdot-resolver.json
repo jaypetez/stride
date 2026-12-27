@@ -1161,6 +1161,106 @@
     {
       "fn": "resolveCurrentVdot",
       "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "profile": {"updatedAt": "2026-07-14", "vdot": 55},
+          "trainingVdot": 45.2
+        }
+      },
+      "name": "profile dated after the reference day: not used (#1154)",
+      "output": {
+        "adjustments": [],
+        "ageDays": null,
+        "candidates": [
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 45.2,
+            "raw": 45.2,
+            "reason": "Chosen: training.",
+            "rejection": null,
+            "source": "training",
+            "sourceRef": "training",
+            "timeSec": null,
+            "used": true
+          },
+          {
+            "ageDays": -5,
+            "date": "2026-07-14",
+            "distanceM": null,
+            "normalized": 55,
+            "raw": 55,
+            "reason": "Dated 2026-07-14, after the reference day.",
+            "rejection": "future",
+            "source": "profile",
+            "sourceRef": "profile",
+            "timeSec": null,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 45.2,
+        "reasons": ["Estimated from training runs (whole-run average pace), so it underestimates: race or run a time trial for a better value."],
+        "source": "training",
+        "sourceRef": "training",
+        "underestimate": true,
+        "vdot": 45.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "profile": {"updatedAt": "2026-07-10", "vdot": 47},
+          "trainingVdot": 45.2
+        }
+      },
+      "name": "profile stamped a day ahead (UTC): used",
+      "output": {
+        "adjustments": [],
+        "ageDays": -1,
+        "candidates": [
+          {
+            "ageDays": -1,
+            "date": "2026-07-10",
+            "distanceM": null,
+            "normalized": 47,
+            "raw": 47,
+            "reason": "Chosen: profile.",
+            "rejection": null,
+            "source": "profile",
+            "sourceRef": "profile",
+            "timeSec": null,
+            "used": true
+          },
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 45.2,
+            "raw": 45.2,
+            "reason": "A more trusted source (profile) was used.",
+            "rejection": "superseded",
+            "source": "training",
+            "sourceRef": "training",
+            "timeSec": null,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 47,
+        "reasons": [],
+        "source": "profile",
+        "sourceRef": "profile",
+        "underestimate": false,
+        "vdot": 47
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
         "input": {"asOf": "2026-07-09"}
       },
       "name": "nothing to go on",
@@ -1179,7 +1279,7 @@
     }
   ],
   "meta": {
-    "caseCount": 25,
+    "caseCount": 27,
     "description": "One authoritative current VDOT with provenance (PLAN-003): races and time trials in a 112-day window, normalised for conditions, highest wins (marathon goals prefer >= 10 km); then the profile, then the most recent expired source, then the training estimate; the Table 9.1 break factor for the longest gap since the source.",
     "formatVersion": 1,
     "functions": {

@@ -38,6 +38,7 @@
     <string name="plan_changed">Your plan changed</string>
     <string name="plan_changed_raise">Your training paces went up to match your fitness.</string>
     <string name="plan_changed_gap">The days ahead were worked out again after your break from running.</string>
+    <string name="plan_changed_eased">The next weeks were made easier for now. Your paces stay the same.</string>
     <string name="plan_changed_text">Open Stride to see what is different.</string>
     <string name="plan_changed_undo">Undo</string>
     <string name="plan_undo_done">Change undone</string>

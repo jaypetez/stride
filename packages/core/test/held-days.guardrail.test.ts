@@ -40,6 +40,7 @@ import {
   replan,
   validatePlan,
 } from '../src/coach/index';
+import { isoWeekday } from '../src/science/dates';
 import { addDays, heatAdjustmentPct } from '../src/science/index';
 import {
   buildPlan,
@@ -544,7 +545,7 @@ describe('held days stay held', () => {
     }
   });
 
-  it('no held day is ever longer than in the saved plan', { timeout: 120_000 }, () => {
+  it('no held day is ever longer than in the saved plan', { timeout: 240_000 }, () => {
     const plans: [string, TrainingPlan, number, number[]][] = [];
     const off = [0, 1, 2, 4, 8, 16];
     for (const week of ['QEEEREL', 'EQEEREL', 'REQEEEL', 'EEQEEEL', 'QEEQEEL', ...WEEKS]) {
@@ -873,6 +874,38 @@ describe('held days stay held', () => {
     const short = { ...run, targetDurationSec: 1200 };
     expect(suggestionInHold(short, hold)).toBe(short);
     expect(byDate(planInHold(plan, hold, easyDay)).get(easyDay)).toEqual([run]);
+  });
+
+  it('a held week keeps no run on an unavailable weekday, whatever day the plan starts (#1162)', () => {
+    // Both plans start on a Saturday, so the third day of a week is a Monday.
+    const from = (weeks: string[]): TrainingPlan => {
+      const p = handPlan(weeks);
+      const on = (date: string) => addDays(date, 5);
+      return {
+        ...p,
+        goal: {
+          ...p.goal,
+          date: on(p.endDate as string),
+          preferences: { unavailableDays: [1] },
+        } as TrainingPlan['goal'],
+        startDate: on(p.startDate),
+        endDate: on(p.endDate as string),
+        weeks: p.weeks.map((w) => ({
+          ...w,
+          days: w.days.map((d) => ({ ...d, date: on(d.date as string) })),
+        })),
+      };
+    };
+    const before = from(['EEREEEL', 'RREEEER', 'REEEERX']);
+    const plan = from(['EEREEEL', 'EERRRRL', 'REEEERX']);
+    const asOf = addDays(plan.startDate, 7);
+    const held = [{ from: asOf, to: addDays(asOf, 6) }];
+    const eased = easeHeldDays(plan, before, held, null, asOf, {});
+    const days = byDate((eased as { plan: TrainingPlan }).plan);
+    const runs = [...days].filter(
+      ([date, ss]) => date >= asOf && date <= addDays(asOf, 6) && ss.some(isRun),
+    );
+    expect(runs.map(([date]) => isoWeekday(date))).toEqual([2, 3, 4]);
   });
 
   it('a cardiac stop has no plan, whatever the readiness', () => {

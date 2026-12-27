@@ -24,12 +24,14 @@ function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
   if (saved) success(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); saved.`);
   else info(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); demo, not saved.`);
   info(
-    `  Kept ${r.keptDays.length} day(s) from this week on as history; rebuilt ${r.regeneratedDays.length} day(s) from week ${r.fromWeek} at VDOT ${r.vdot} (${r.vdotSource}) and ${r.recentWeeklyKm} km/week (measured ${r.measuredWeeklyKm}).`,
+    r.savedPlanEased
+      ? '  The plan could not be rebuilt, so its next weeks are held to what you have been running.'
+      : `  Kept ${r.keptDays.length} day(s) from this week on as history; rebuilt ${r.regeneratedDays.length} day(s) from week ${r.fromWeek} at VDOT ${r.vdot} (${r.vdotSource}) and ${r.recentWeeklyKm} km/week (measured ${r.measuredWeeklyKm}).`,
   );
   if (r.reason) dim(`  Reason: ${r.reason}`);
   const cp = r.checkpoint;
   info(
-    cp.action === 'raise'
+    cp.action === 'raise' && !r.savedPlanEased
       ? `  VDOT checkpoint: raised ${cp.from} -> ${cp.to}.`
       : `  VDOT checkpoint: ${cp.reason}`,
   );

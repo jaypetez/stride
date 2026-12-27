@@ -144,6 +144,24 @@ const val HALF_RACE_WEEK_LONG_FRACTION = 2.0 / 3
 const val RACE_WEEK_Q_MAX_SHARE = 0.5
 const val RACE_WEEK_Q_MIN_EASY_FRACTION = 0.25
 const val RACE_WEEK_MIN_RUNS = 3
+
+/**
+ * Engineering default: race week shrinks around days off, but not below this cut. The marathon can go below it: there
+ * Daniels' printed minutes win, and its one free rest day, 2 days out, takes only a short run (ch. 16: 0-20 min).
+ */
+const val RACE_WEEK_MAX_CUT = 0.68
+
+/** Even then, no easy run the day before the race grows past this (DRF4 ch. 16: 20-30 min). */
+const val RACE_EVE_RUN_MAX_MIN = 30.0
+
+/** An easy run the day before the race where the full race week has none (DRF4 ch. 16: 20-30 min, midpoint). */
+const val RACE_EVE_RUN_MIN = 25.0
+
+/** Steps of 10% by which that floor may lift the size of the easy runs. */
+private const val RACE_WEEK_LIFT_STEPS = 40
+
+/** Rounds of [shrinkFactors], which converge by a fifth or more each. */
+private const val SHRINK_PASSES = 60
 const val RACE_WEEK_Q_WARMUP_MI = 2.0
 const val RACE_WEEK_Q_COOLDOWN_MI = 1.0
 const val TAPER_CLASS_MAX_5K_M = 7500.0
@@ -249,7 +267,9 @@ data class RaceWeek(
     val days: List<RaceWeekDay>,
     val lastQDaysOut: Int,
     val easyDaysBeforeRace: Int,
-    val eMinutesAreMaxima: Boolean
+    val eMinutesAreMaxima: Boolean,
+    /** E runs kept on days the athlete cannot run, see [raceWeekAround]. */
+    val runsOnDaysOff: Int? = null
 )
 
 private fun mileT(reps: Int, src: String) = RaceWeekWorkout(
@@ -330,6 +350,79 @@ fun raceWeek(distance: RaceDistanceOrMetres, importance: RaceImportance = RaceIm
     days.add(RaceWeekDay(0, RaceWeekDayKind.RACE, source = "goal race"))
     val lastQDaysOut = days.filter { it.kind == RaceWeekDayKind.Q }.minOf { it.daysOut }
     return RaceWeek(cls, importance, days, lastQDaysOut, lastQDaysOut - 1, cls == TaperDistance.MARATHON)
+}
+
+/** Daniels' window for the last Q before a race, in days out (DRF4 ch. 13: 3-5). Mirrors taper.ts#RACE_WEEK_Q_DAYS_OUT. */
+val RACE_WEEK_Q_DAYS_OUT = 3..5
+
+/** The source of a race week's rest day the athlete cannot run on. */
+private const val DAY_OFF = "unavailable day"
+
+/** The race week's rest days as short E runs until it has [minRuns]; free days first. Returns the runs on days off. */
+private fun fillRaceWeek(days: MutableList<RaceWeekDay>, off: Set<Int>, minutes: Double, minRuns: Int): Int {
+    var runsOnDaysOff = 0
+    for (onDayOff in listOf(false, true)) {
+        for (i in days.indices) {
+            val d = days[i]
+            val runs = days.count { it.daysOut <= 6 && it.kind != RaceWeekDayKind.REST && it.kind != RaceWeekDayKind.RACE }
+            if (runs >= minRuns) return runsOnDaysOff
+            if (d.kind != RaceWeekDayKind.REST || d.daysOut > 6 || (d.daysOut in off) != onDayOff) continue
+            days[i] = RaceWeekDay(d.daysOut, RaceWeekDayKind.E, minutes = minutes, source = ENG)
+            if (onDayOff) runsOnDaysOff++
+        }
+    }
+    return runsOnDaysOff
+}
+
+/**
+ * The race week around the days the athlete cannot run (#1163): those days are off, a Q on one of them moves to the
+ * nearest free day 3-5 days out (never the day after the race-week long run) or is dropped, and the week keeps
+ * [RACE_WEEK_MIN_RUNS] runs. Mirrors taper.ts#raceWeekAround.
+ */
+fun raceWeekAround(rw: RaceWeek, unavailablePlanDays: List<Int>, minRuns: Int = RACE_WEEK_MIN_RUNS): RaceWeek {
+    val off = unavailablePlanDays.map { 7 - it }.filter { it > 0 }.toSet()
+    if (off.isEmpty()) return rw
+    val q = rw.days.find { it.kind == RaceWeekDayKind.Q }
+    val long = rw.days.find { it.kind == RaceWeekDayKind.L && it.daysOut !in off }
+    val qDaysOut = if (q != null && q.daysOut in off) {
+        rw.days.map { it.daysOut }
+            .filter { it in RACE_WEEK_Q_DAYS_OUT && it !in off && it + 1 != long?.daysOut }
+            .minWithOrNull(compareBy<Int> { abs(it - q.daysOut) }.thenByDescending { it })
+    } else {
+        q?.daysOut
+    }
+    val days = rw.days.map { d ->
+        when {
+            q != null && d.daysOut == qDaysOut -> q.copy(daysOut = d.daysOut)
+            d.daysOut in off || d.kind == RaceWeekDayKind.Q -> RaceWeekDay(d.daysOut, RaceWeekDayKind.REST, source = DAY_OFF)
+            else -> d
+        }
+    }.toMutableList()
+    val minutes = rw.days.filter { it.kind == RaceWeekDayKind.E }.minOf { it.minutes ?: 0.0 }
+    val runsOnDaysOff = fillRaceWeek(days, off, minutes, minRuns)
+    val lastQDaysOut = qDaysOut ?: rw.lastQDaysOut
+    return rw.copy(
+        days = days,
+        lastQDaysOut = lastQDaysOut,
+        easyDaysBeforeRace = lastQDaysOut - 1,
+        runsOnDaysOff = runsOnDaysOff.takeIf { it > 0 }
+    )
+}
+
+private fun raceWeekQText(rw: RaceWeek): String = if (rw.days.any { it.kind == RaceWeekDayKind.Q }) {
+    "last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days"
+} else {
+    "no quality session fits your available days"
+}
+
+private fun raceWeekDaysOffText(rw: RaceWeek): String = when (val runs = rw.runsOnDaysOff) {
+    null -> ""
+
+    1 -> " Your available days hold too few runs, so an easy run is on a day you marked unavailable; skip it if you cannot run."
+
+    else ->
+        " Your available days hold too few runs, so $runs easy runs are on days you marked unavailable; skip them if you " +
+            "cannot run."
 }
 
 private fun isRunSession(s: WorkoutSuggestion) = s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING
@@ -426,8 +519,24 @@ private fun scaleFlexible(s: WorkoutSuggestion, f: Double): WorkoutSuggestion {
 
 private class Flex(val distM: Double, val durSec: Double, val maxFactor: Double, val minFactor: Double)
 
+/** Locks every run over [TAPER_LONG_SHARE_MAX] of the week's minutes at that share; true when it locked one. */
+private fun lockShares(flex: List<Flex>, factors: DoubleArray, fixedSec: Double, locked: Array<Double?>): Boolean {
+    val totalSec = fixedSec + flex.indices.sumOf { flex[it].durSec * factors[it] }
+    var changed = false
+    for ((i, x) in flex.withIndex()) {
+        if (x.durSec <= 0) continue
+        val mine = x.durSec * factors[i]
+        val capSec = TAPER_LONG_SHARE_MAX / (1 - TAPER_LONG_SHARE_MAX) * (totalSec - mine)
+        if (mine > capSec + 1e-6) {
+            locked[i] = capSec / x.durSec
+            changed = true
+        }
+    }
+    return changed
+}
+
 @Suppress("LoopWithTooManyJumpStatements") // mirrors solveFactors
-private fun solveFactors(budgetM: Double, flex: List<Flex>, fixedSec: Double): DoubleArray {
+private fun solveFactors(budgetM: Double, flex: List<Flex>, fixedSec: Double, shared: Boolean = true): DoubleArray {
     val n = flex.size
     val locked = arrayOfNulls<Double>(n)
     var factors = DoubleArray(n)
@@ -453,19 +562,20 @@ private fun solveFactors(budgetM: Double, flex: List<Flex>, fixedSec: Double): D
         }
         if (changed) continue
         factors = DoubleArray(n) { locked[it] ?: s }
-        val totalSec = fixedSec + flex.indices.sumOf { flex[it].durSec * factors[it] }
-        for (i in 0 until n) {
-            val x = flex[i]
-            if (x.durSec <= 0) continue
-            val mine = x.durSec * factors[i]
-            val others = totalSec - mine
-            val capSec = TAPER_LONG_SHARE_MAX / (1 - TAPER_LONG_SHARE_MAX) * others
-            if (mine > capSec + 1e-6) {
-                locked[i] = capSec / x.durSec
-                changed = true
-            }
+        if (!shared || !lockShares(flex, factors, fixedSec, locked)) break
+    }
+    return factors
+}
+
+/** [solveFactors] for runs that may not grow: what one run cannot take is left out of the week. Mirrors taper.ts#shrinkFactors. */
+private fun shrinkFactors(budgetM: Double, flex: List<Flex>, fixedSec: Double): DoubleArray {
+    var factors = solveFactors(budgetM, flex, fixedSec, shared = false)
+    repeat(SHRINK_PASSES) {
+        val totalSec = flex.foldIndexed(fixedSec) { i, a, x -> a + x.durSec * factors[i] }
+        factors = DoubleArray(flex.size) { i ->
+            val sec = flex[i].durSec
+            if (sec > 0) min(factors[i], TAPER_LONG_SHARE_MAX * totalSec / sec) else factors[i]
         }
-        if (!changed) break
     }
     return factors
 }
@@ -767,7 +877,9 @@ data class ApplyTaperOptions(
     val importance: RaceImportance? = null,
     val vdot: Double? = null,
     val goalTimeSec: Double? = null,
-    val raceName: String? = null
+    val raceName: String? = null,
+    /** Plan days (1 ... 7) the athlete cannot run; race day (7) is always the race. */
+    val unavailableDays: List<Int>? = null
 )
 
 /** Mirrors taper.ts#TaperResult. */
@@ -803,7 +915,9 @@ private class RaceWeekCtx(
     val threshold: Double,
     val normalRuns: Int,
     val normalLong: WorkoutSuggestion?,
-    val race: WorkoutSuggestion
+    val race: WorkoutSuggestion,
+    /** Longest easy run (s) by days out; the Q then shrinks with the week. */
+    val easyMaxSec: ((Int) -> Double)? = null
 )
 
 @Suppress("CyclomaticComplexMethod", "LongMethod", "LoopWithTooManyJumpStatements") // mirrors buildRaceWeek
@@ -826,9 +940,10 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
     var fixedSec = 0.0
     val qEntry = entries.find { it.kind == RaceWeekDayKind.Q && it.daysOut !in dropped }
     val workout = qEntry?.workout
+    var reps = workout?.reps ?: 0
+    var qEasy = 1.0
     if (qEntry != null && workout != null) {
         val date = dateOf(week, 7 - qEntry.daysOut)
-        var reps = workout.reps
         var q = raceWeekQ(workout, reps, ctx.vdot, date, qEntry.source)
         val cap = RACE_WEEK_Q_MAX_SHARE * targetM
         while (reps > 1 && dist(q) > cap) {
@@ -837,8 +952,8 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
         }
         val easyM = workout.warmupM + workout.cooldownM
         if (dist(q) > cap && easyM > 0) {
-            val f = max(RACE_WEEK_Q_MIN_EASY_FRACTION, (cap - (dist(q) - easyM)) / easyM)
-            q = raceWeekQ(workout, reps, ctx.vdot, date, qEntry.source, f)
+            qEasy = max(RACE_WEEK_Q_MIN_EASY_FRACTION, (cap - (dist(q) - easyM)) / easyM)
+            q = raceWeekQ(workout, reps, ctx.vdot, date, qEntry.source, qEasy)
         }
         sessions[qEntry.daysOut] = q
         fixedM += dist(q)
@@ -865,6 +980,7 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
                 vdot = ctx.vdot
             )
             if (rw.eMinutesAreMaxima) maxFactor = 1.0
+            if (ctx.easyMaxSec != null && dur(s) > 0) maxFactor = min(maxFactor, ctx.easyMaxSec.invoke(e.daysOut) / dur(s))
         } else if (e.kind == RaceWeekDayKind.L && long != null && dur(long) > 0) {
             val minutes = dur(long) / 60 * (e.longFraction ?: 1.0)
             s = carryPaceAnchors(
@@ -886,8 +1002,28 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
         flexSessions.add(s)
         flex.add(Flex(dist(s), dur(s), maxFactor, minFactor ?: minFactorOf(s)))
     }
-    val factors = solveFactors(targetM - fixedM, flex, fixedSec)
-    balanceAroundFixed(factors, flex, fixedSec, fixedSec)
+    fun solve() = if (ctx.easyMaxSec != null) {
+        shrinkFactors(targetM - fixedM, flex, fixedSec)
+    } else {
+        solveFactors(targetM - fixedM, flex, fixedSec)
+    }
+    var factors = solve()
+    if (ctx.easyMaxSec != null && qEntry != null && workout != null) {
+        // The runs cannot grow around the Q, so the Q shrinks to its share of them.
+        fun total(f: (Flex) -> Double) = flex.foldIndexed(0.0) { i, a, x -> a + f(x) * factors[i] }
+        fun fits() = fixedM <= RACE_WEEK_Q_MAX_SHARE * (fixedM + total { it.distM }) &&
+            fixedSec <= TAPER_FIXED_SHARE_MAX * (fixedSec + total { it.durSec })
+        while (!fits() && (reps > 1 || qEasy > RACE_WEEK_Q_MIN_EASY_FRACTION)) {
+            if (reps > 1) reps-- else qEasy = max(RACE_WEEK_Q_MIN_EASY_FRACTION, qEasy - 0.05)
+            val q = raceWeekQ(workout, reps, ctx.vdot, dateOf(week, 7 - qEntry.daysOut), qEntry.source, qEasy)
+            sessions[qEntry.daysOut] = q
+            fixedM = dist(q)
+            fixedSec = dur(q)
+            factors = solve()
+        }
+    } else {
+        balanceAroundFixed(factors, flex, fixedSec, fixedSec)
+    }
     flexDays.forEachIndexed { i, daysOut -> sessions[daysOut] = scaleFlexible(flexSessions[i], factors[i]) }
 
     val days = (1..7).map { day ->
@@ -902,6 +1038,55 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
         PlanDay(day, date, listOf(s))
     }
     return taperWithTotals(week.copy(days = days))
+}
+
+/**
+ * The race week [rw], changed around the days the athlete cannot run: no easy run is longer than on its day in the
+ * [full] race week, so the week shrinks; only below [minKm] do free rest days take a run and then all runs grow.
+ * Mirrors taper.ts#buildShrunkRaceWeek.
+ */
+@Suppress("LongParameterList") // mirrors the TS function
+private fun buildShrunkRaceWeek(
+    week: PlanWeek,
+    full: RaceWeek,
+    rw: RaceWeek,
+    targetKm: Double,
+    minKm: Double,
+    ctx: RaceWeekCtx
+): PlanWeek {
+    val secs = buildRaceWeek(week, full, targetKm, ctx).days
+        .flatMap { d -> d.sessions.filter { it.type == WorkoutType.EASY }.map { 7 - d.day to dur(it) } }
+        .toMap()
+    val least = secs.values.minOrNull() ?: Double.POSITIVE_INFINITY
+    val minutes = full.days.filter { it.kind == RaceWeekDayKind.E }.minOf { it.minutes ?: 0.0 }
+    val filled = rw.copy(
+        days = rw.days.map {
+            val free = it.kind == RaceWeekDayKind.REST && it.source != DAY_OFF
+            if (free) RaceWeekDay(it.daysOut, RaceWeekDayKind.E, minutes = minutes, source = ENG) else it
+        }
+    )
+    val restLeft = filled.days.any { it.daysOut <= 6 && it.kind == RaceWeekDayKind.REST }
+
+    // Step 0 is the week as it is, step 1 adds the runs, the others lift them all.
+    fun build(step: Int): PlanWeek {
+        val lift = max(0, step - 1)
+        val cap = { daysOut: Int ->
+            if (daysOut == 1) {
+                val sec = secs[1] ?: min(least, RACE_EVE_RUN_MIN * 60)
+                max(sec, min(RACE_EVE_RUN_MAX_MIN * 60, sec * (1 + lift / 20.0)))
+            } else {
+                (secs[daysOut] ?: least) * (1 + lift / 10.0)
+            }
+        }
+        val days = if (step > 0 && restLeft) filled else rw
+        return capToDaniels(
+            buildRaceWeek(week, days, targetKm, RaceWeekCtx(ctx.vdot, ctx.threshold, ctx.normalRuns, ctx.normalLong, ctx.race, cap))
+        )
+    }
+    var out = build(0)
+    var step = 1
+    while (step <= RACE_WEEK_LIFT_STEPS && weekVolumeKm(out) < minKm) out = build(step++)
+    return out
 }
 
 /**
@@ -952,7 +1137,8 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
     val normalRuns = refRuns.maxOf(::weekRuns)
     val longRef = normalLong(if (refs.isNotEmpty()) refs else sorted.subList(0, start + 1))
 
-    val rw = raceWeek(named(cls.race), importance)
+    val fullRw = raceWeek(named(cls.race), importance)
+    var rw = raceWeekAround(fullRw, o.unavailableDays ?: emptyList())
     val race = goalRaceSession(
         GoalRaceOptions(
             distanceM = distanceM,
@@ -972,12 +1158,28 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
         val targetKm = min(referenceKm * (1 - c.weekCut), prevKm * (1 - TAPER_MIN_STEP_CUT))
         var built: PlanWeek
         if (k == n - 1) {
-            built = capToDaniels(buildRaceWeek(week, rw, targetKm, RaceWeekCtx(vdot, threshold, normalRuns, longRef, race)))
+            val ctx = RaceWeekCtx(vdot, threshold, normalRuns, longRef, race)
+            // The least that keeps the whole taper's mean cut inside the guardrail.
+            val cutBefore = out.drop(start).fold(0.0) { a, w -> a + (referenceKm - weekVolumeKm(w)) }
+            val leastKm = referenceKm * (1 - RACE_WEEK_MAX_CUT * used.sumOf { it.taperDays } / 7) + cutBefore
+            val minKm = min(targetKm, max(leastKm, referenceKm * (1 - RACE_WEEK_MAX_CUT)))
+            val changed = rw.days.map { it.kind } != fullRw.days.map { it.kind }
+            built = if (changed) {
+                buildShrunkRaceWeek(week, fullRw, rw, targetKm, minKm, ctx)
+            } else {
+                capToDaniels(buildRaceWeek(week, rw, targetKm, ctx))
+            }
+            if (changed && weekVolumeKm(built) < min(targetKm, leastKm)) {
+                // Three runs, a short one the day before the race among them, cannot hold it: one more.
+                val runs = RACE_WEEK_MIN_RUNS + 1
+                rw = raceWeekAround(fullRw, o.unavailableDays ?: emptyList(), runs)
+                val more = RaceWeekCtx(vdot, threshold, max(normalRuns, runs), longRef, race)
+                built = buildShrunkRaceWeek(week, fullRw, rw, targetKm, minKm, more)
+            }
             val pct = jsString(jsRound((1 - weekVolumeKm(built) / referenceKm) * 100))
             built = built.copy(
                 phase = PlanPhase.TAPER,
-                focus = "Race week: last quality ${rw.lastQDaysOut} days out, then ${rw.easyDaysBeforeRace} easy days; " +
-                    "volume $pct% below normal (race excluded)."
+                focus = "Race week: ${raceWeekQText(rw)}; volume $pct% below normal (race excluded).${raceWeekDaysOffText(rw)}"
             )
         } else {
             val cap = minus7?.minutes

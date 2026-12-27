@@ -169,6 +169,12 @@ class RaceInputsRepositoryTest {
         assertEquals(12_600.0, day.goalSec)
         assertTrue(day.targetSec > day.goalSec)
         assertNotNull(day.form)
+
+        // #1172: the race page predicts from a newer, faster time trial, as the Progress tab does.
+        s.inputs.addTimeTrial(TimeTrialEntry(s.env.clock.today().toString(), 5000.0, 1020.0))
+        val faster = assertNotNull(assertNotNull(s.cockpit.cockpit()).prediction)
+        assertTrue(faster.medianSec < cockpit.prediction!!.medianSec)
+        assertTrue("time trial" in faster.basisText, faster.basisText)
     }
 
     @Test

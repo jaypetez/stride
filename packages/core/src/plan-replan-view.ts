@@ -22,8 +22,10 @@ import {
   evaluateCheckpoint,
   readinessFlags,
   withCheckpoint,
+  withoutRaise,
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
+import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
@@ -32,6 +34,7 @@ import { detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
+import { RUNNING_LOAD_SPORTS, runningDays } from './science/load-series';
 import type { VdotResolution } from './science/vdot-resolver';
 import type { LocalStore } from './store/index';
 import { demoCurrentVdot, loadCurrentVdot } from './time-trials';
@@ -46,6 +49,8 @@ export interface ReplanView {
     revision: number;
     replannedFrom: string;
     fromWeek: number;
+    /** True when the rest could not be rebuilt, so the saved plan was only eased (no VDOT raise either). */
+    savedPlanEased?: boolean;
     reason?: string;
     keptDays: string[];
     regeneratedDays: string[];
@@ -57,7 +62,8 @@ export interface ReplanView {
     repairs: GuardrailViolation[];
     /**
      * PLAN-032: the VDOT checkpoint evaluated with the re-plan. A `raise` was
-     * applied (and recorded in `plan.checkpoints`); otherwise the rest was
+     * applied (and recorded in `plan.checkpoints`) unless `savedPlanEased`;
+     * otherwise the rest was
      * rebuilt at the plan's own training VDOT.
      */
     checkpoint: CheckpointEvaluation;
@@ -88,14 +94,28 @@ interface ReplanState {
 /** Days of wellness history read for readiness flags: the unproven window plus slack. */
 const CHECKPOINT_FLAG_LOOKBACK_DAYS = 56;
 
-/** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan. */
+/** The days with a run: the durable loads, and the stored runs they may not hold yet. */
+function daysRun({ dailyLoads, activities }: ReplanState) {
+  const runs = activities.filter((a) => RUNNING_LOAD_SPORTS.has(a.sportType));
+  return [
+    ...runningDays(dailyLoads ?? [], activities),
+    ...runs.map((a) => ({ date: a.startDateLocal ?? a.startDate, durationSec: a.movingTime })),
+  ];
+}
+
+/**
+ * Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). A raise waits for the pain days saved in the plan, and
+ * for the return from a break.
+ */
 function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
   const day = toDateKey(nowIso);
   const plan = state.madeAt ? { ...state.plan, createdAt: state.madeAt } : state.plan;
   const evaluated = evaluateCheckpoint(plan, state.progress, state.currentVdot, day, {
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
-  return evaluated.action === 'raise' && painHoldAhead(state.plan, day)
+  const waits =
+    painHoldAhead(state.plan, day) || raiseWaitsForReturn(state.progress, daysRun(state), day);
+  return evaluated.action === 'raise' && waits
     ? { action: 'none', from: evaluated.from, reason: 'The VDOT raise waits for now.' }
     : evaluated;
 }
@@ -130,12 +150,14 @@ function runReplan(
       profile: state.profile,
       runs: planHistoryRuns(state.activities),
       currentVdot: checkpointVdot(state.plan, checkpoint, state.currentVdot),
+      ...(cp ? { gap: breakBeforeRaise(state.progress, daysRun(state), nowIso) } : {}),
       athleteContext: {
         ...(seed ? { seedCtl: seed.ctl, seedAtl: seed.atl } : {}),
         experienceLevel: state.profile.experienceLevel,
       },
     });
-    const plan = cp ? withCheckpoint(r.plan, cp) : r.plan;
+    let plan = r.plan;
+    if (cp) plan = r.savedPlanEased ? withoutRaise(plan, reason) : withCheckpoint(plan, cp);
     return {
       progress: r.progress,
       view: {
@@ -146,7 +168,8 @@ function runReplan(
           revision: r.plan.revision ?? 1,
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
-          ...(r.plan.replanReason ? { reason: r.plan.replanReason } : {}),
+          ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
+          ...(plan.replanReason ? { reason: plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           vdot: r.inputs.vdot,
@@ -271,7 +294,12 @@ export interface PlanCheckpointRun {
   checkpoint: CheckpointEvaluation;
   /** True when a raise was applied and the re-planned plan saved. */
   applied: boolean;
-  /** The saved plan's revision after an applied raise. */
+  /**
+   * True when the plan was only made easier for now, at its old paces, and
+   * saved like that: the raise is still to come.
+   */
+  eased?: true;
+  /** The saved plan's revision after an applied raise or an easing. */
   revision?: number;
   /** Why an evaluated raise could not be applied (the re-plan was refused). */
   error?: string;
@@ -300,7 +328,10 @@ export async function checkpointStoredPlan(
     { plan: out.view.plan, progress: out.progress },
     { plan: state.plan, progress: state.stored },
   );
-  return { checkpoint, applied: true, revision: out.view.replan.revision };
+  const { revision, savedPlanEased } = out.view.replan;
+  return savedPlanEased
+    ? { checkpoint, applied: false, eased: true, revision }
+    : { checkpoint, applied: true, revision };
 }
 
 /**

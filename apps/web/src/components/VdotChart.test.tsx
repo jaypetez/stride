@@ -86,6 +86,16 @@ describe('VdotChart', () => {
     expect(within(band).getAllByRole('row').at(-1)).toHaveTextContent('2026-09-06');
   });
 
+  it('says a profile VDOT set inside the window was set, not carried in', () => {
+    const { steps } = vdotHistory({
+      asOf: AS_OF,
+      races: [],
+      profile: { vdot: 48, updatedAt: '2026-06-01' },
+    });
+    const evidence = steps.flatMap((s) => s.evidence);
+    expect(evidence.map(describeEvidence)).toEqual(['Set in the profile']);
+  });
+
   it('without a goal: no band, no goal line, no time axis', () => {
     const { container } = render(<VdotChart history={history(false)} />);
     expect(container.querySelector('.band-area')).toBeNull();

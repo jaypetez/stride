@@ -83,6 +83,9 @@ export interface VdotHistoryInput extends ResolveVdotInput {
 
 export type VdotEvidenceKind = 'start' | 'race' | 'time_trial' | 'checkpoint' | 'break';
 
+/** The note of a `start` that is a profile value dated inside the window, not one carried into it. */
+export const PROFILE_SET_NOTE = 'Set in the profile.';
+
 /** One piece of evidence behind a step. */
 export interface VdotEvidence {
   kind: VdotEvidenceKind;
@@ -268,7 +271,8 @@ function evidenceFor(e: Event, res: VdotResolution): VdotEvidence {
   const cand = res.candidates.find((c) => c.sourceRef === e.ref && c.source === e.kind);
   return {
     ...base,
-    vdot: cand ? cand.normalized : null,
+    // Untrusted evidence has no VDOT to draw: 0 is not a value (#1156).
+    vdot: cand && cand.normalized > 0 ? cand.normalized : null,
     used: cand?.used ?? false,
     distanceM: e.distanceM,
     timeSec: e.timeSec,
@@ -408,10 +412,30 @@ export function vdotHistory(input: VdotHistoryInput): VdotHistory {
     });
   }
 
-  const dates = [...new Set(events.map((e) => e.date))];
-  for (const date of dates) {
+  // The day the profile VDOT was set (a UTC stamp can be a day ahead of `asOf`) is a
+  // step of its own when nothing better decides that day (#1154).
+  const setOn = input.profile?.updatedAt ? toDateKey(input.profile.updatedAt) : null;
+  const profileDate = setOn !== null && setOn > asOf && setOn <= addDays(asOf, 1) ? asOf : setOn;
+  const dates = events.map((e) => e.date);
+  if (profileDate !== null && inWindow(profileDate)) dates.push(profileDate);
+  for (const date of [...new Set(dates)].sort()) {
     const todays = events.filter((e) => e.date === date);
     const res = resolveAt(resolverInput, date, cps);
+    if (todays.length === 0) {
+      if (res.source !== 'profile' || res.vdot === null || checkpointAsOf(cps, date)) continue;
+      const vdot = res.vdot;
+      steps.push({
+        date,
+        vdot,
+        source: 'profile',
+        sourceRef: 'profile',
+        goalTimeSec: goalTime(vdot, goalIn?.distanceM),
+        evidence: [
+          { kind: 'start', ref: 'profile', date, vdot, used: true, note: PROFILE_SET_NOTE },
+        ],
+      });
+      continue;
+    }
     const cp = todays.find((e) => e.kind === 'checkpoint')?.checkpoint;
     const evidence = todays.map((e) => evidenceFor(e, res));
     if (cp) {

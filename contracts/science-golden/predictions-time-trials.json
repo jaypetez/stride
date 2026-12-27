@@ -1,0 +1,1752 @@
+{
+  "cases": [
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "timeTrials": [
+            {"date": "2026-07-05", "distanceM": 5000, "id": "a", "timeSec": 1200}
+          ]
+        }
+      },
+      "name": "no race: the time trial, before the anchor",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1200
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1200
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1242, "lowSec": 1160, "medianSec": 1200},
+            "riegelTimeSec": 1200,
+            "spreadSec": 0,
+            "vdotTimeSec": 1200
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2488
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2502
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2581, "lowSec": 2412, "medianSec": 2495},
+            "riegelTimeSec": 2502,
+            "spreadSec": 14,
+            "vdotTimeSec": 2488
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5510
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5520
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5899, "lowSec": 5156, "medianSec": 5515},
+            "riegelTimeSec": 5520,
+            "spreadSec": 10,
+            "vdotTimeSec": 5510
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11477
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 12011
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13318, "lowSec": 10832, "medianSec": 12011},
+            "riegelTimeSec": 12011,
+            "spreadSec": 534,
+            "vdotTimeSec": 11477
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "ageDays": 4,
+          "date": "2026-07-05",
+          "description": "Time trial on 2026-07-05: 5 km in 20:00",
+          "distanceM": 5000,
+          "kind": "time_trial",
+          "timeSec": 1200,
+          "vdot": 49.8
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-13",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1200,
+              "name": "Race",
+              "vdot": 49.8
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-07-05", "distanceM": 5000, "id": "a", "timeSec": 1180}
+          ]
+        }
+      },
+      "name": "newer and faster than the race: the time trial",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1180
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1180
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1221, "lowSec": 1141, "medianSec": 1180},
+            "riegelTimeSec": 1180,
+            "spreadSec": 0,
+            "vdotTimeSec": 1180
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2446
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2460
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2538, "lowSec": 2371, "medianSec": 2453},
+            "riegelTimeSec": 2460,
+            "spreadSec": 14,
+            "vdotTimeSec": 2446
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5417
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5428
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5800, "lowSec": 5070, "medianSec": 5422},
+            "riegelTimeSec": 5428,
+            "spreadSec": 11,
+            "vdotTimeSec": 5417
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11289
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 11811
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13096, "lowSec": 10652, "medianSec": 11811},
+            "riegelTimeSec": 11811,
+            "spreadSec": 522,
+            "vdotTimeSec": 11289
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "ageDays": 4,
+          "date": "2026-07-05",
+          "description": "Time trial on 2026-07-05: 5 km in 19:40",
+          "distanceM": 5000,
+          "kind": "time_trial",
+          "timeSec": 1180,
+          "vdot": 50.8
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-13",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1200,
+              "name": "Race",
+              "vdot": 49.8
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-07-05", "distanceM": 5000, "id": "a", "timeSec": 1230}
+          ]
+        }
+      },
+      "name": "newer but slower: the race",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1200
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1200
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1247, "lowSec": 1155, "medianSec": 1200},
+            "riegelTimeSec": 1200,
+            "spreadSec": 0,
+            "vdotTimeSec": 1200
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2488
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2502
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2592, "lowSec": 2402, "medianSec": 2495},
+            "riegelTimeSec": 2502,
+            "spreadSec": 14,
+            "vdotTimeSec": 2488
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5510
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5520
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5922, "lowSec": 5136, "medianSec": 5515},
+            "riegelTimeSec": 5520,
+            "spreadSec": 10,
+            "vdotTimeSec": 5510
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11477
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 12011
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13380, "lowSec": 10782, "medianSec": 12011},
+            "riegelTimeSec": 12011,
+            "spreadSec": 534,
+            "vdotTimeSec": 11477
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "activityId": "5k",
+          "ageDays": 26,
+          "date": "2026-06-13",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-06-13: 5 km in 20:00",
+          "distanceM": 5000,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 1200,
+          "vdot": 49.8
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-13",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1200,
+              "name": "Race",
+              "vdot": 49.8
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-06-01", "distanceM": 5000, "id": "a", "timeSec": 1100}
+          ]
+        }
+      },
+      "name": "faster but older: the race",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1200
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1200
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1247, "lowSec": 1155, "medianSec": 1200},
+            "riegelTimeSec": 1200,
+            "spreadSec": 0,
+            "vdotTimeSec": 1200
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2488
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2502
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2592, "lowSec": 2402, "medianSec": 2495},
+            "riegelTimeSec": 2502,
+            "spreadSec": 14,
+            "vdotTimeSec": 2488
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5510
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5520
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5922, "lowSec": 5136, "medianSec": 5515},
+            "riegelTimeSec": 5520,
+            "spreadSec": 10,
+            "vdotTimeSec": 5510
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 49.8 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11477
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 12011
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13380, "lowSec": 10782, "medianSec": 12011},
+            "riegelTimeSec": 12011,
+            "spreadSec": 534,
+            "vdotTimeSec": 11477
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "activityId": "5k",
+          "ageDays": 26,
+          "date": "2026-06-13",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-06-13: 5 km in 20:00",
+          "distanceM": 5000,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 1200,
+          "vdot": 49.8
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-13",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1200,
+              "name": "Race",
+              "vdot": 49.8
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-06-13", "distanceM": 5000, "id": "a", "timeSec": 1180}
+          ]
+        }
+      },
+      "name": "same day as the race and faster: the time trial",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1180
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 1180
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1226, "lowSec": 1136, "medianSec": 1180},
+            "riegelTimeSec": 1180,
+            "spreadSec": 0,
+            "vdotTimeSec": 1180
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2446
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0343,
+                "role": "fused",
+                "timeSec": 2460
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2548, "lowSec": 2361, "medianSec": 2453},
+            "riegelTimeSec": 2460,
+            "spreadSec": 14,
+            "vdotTimeSec": 2446
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent",
+                "id": "vdot",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5417
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 5428
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5823, "lowSec": 5049, "medianSec": 5422},
+            "riegelTimeSec": 5428,
+            "spreadSec": 11,
+            "vdotTimeSec": 5417
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.8 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11289
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0643,
+                "role": "fused",
+                "timeSec": 11811
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13157, "lowSec": 10603, "medianSec": 11811},
+            "riegelTimeSec": 11811,
+            "spreadSec": 522,
+            "vdotTimeSec": 11289
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "ageDays": 26,
+          "date": "2026-06-13",
+          "description": "Time trial on 2026-06-13: 5 km in 19:40",
+          "distanceM": 5000,
+          "kind": "time_trial",
+          "timeSec": 1180,
+          "vdot": 50.8
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "timeTrials": [
+            {"date": "2026-05-10", "distanceM": 5000, "id": "old", "timeSec": 1100},
+            {"date": "2026-07-04", "distanceM": 5000, "id": "b", "timeSec": 1210},
+            {"date": "2026-07-04", "distanceM": 3000, "id": "a", "timeSec": 690.4}
+          ]
+        }
+      },
+      "name": "the newest of several, the faster one on a tie, a time in tenths",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.78,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.2 equivalent",
+                "id": "vdot",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 1191
+              },
+              {
+                "detail": "Riegel from 3 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 1186
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1230, "lowSec": 1149, "medianSec": 1188},
+            "riegelTimeSec": 1186,
+            "spreadSec": -5,
+            "vdotTimeSec": 1191
+          },
+          {
+            "confidence": 0.67,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.2 equivalent",
+                "id": "vdot",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 2470
+              },
+              {
+                "detail": "Riegel from 3 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 2472
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2643, "lowSec": 2310, "medianSec": 2471},
+            "riegelTimeSec": 2472,
+            "spreadSec": 2,
+            "vdotTimeSec": 2470
+          },
+          {
+            "confidence": 0.58,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.2 equivalent",
+                "id": "vdot",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 5470
+              },
+              {
+                "detail": "Riegel from 3 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 5455
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5843, "lowSec": 5106, "medianSec": 5462},
+            "riegelTimeSec": 5455,
+            "spreadSec": -15,
+            "vdotTimeSec": 5470
+          },
+          {
+            "confidence": 0.51,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50.2 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11396
+              },
+              {
+                "detail": "Riegel from 3 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 11991
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13298, "lowSec": 10813, "medianSec": 11991},
+            "riegelTimeSec": 11991,
+            "spreadSec": 595,
+            "vdotTimeSec": 11396
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "ageDays": 5,
+          "date": "2026-07-04",
+          "description": "Time trial on 2026-07-04: 3 km in 11:30",
+          "distanceM": 3000,
+          "kind": "time_trial",
+          "timeSec": 690,
+          "vdot": 50.2
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "timeTrials": [
+            {"date": "2026-03-10", "distanceM": 5000, "id": "old", "timeSec": 1200},
+            {"date": "2026-07-10", "distanceM": 5000, "id": "future", "timeSec": 1200},
+            {"date": "2026-07-04", "distanceM": 1000, "id": "short", "timeSec": 200},
+            {"date": "2026-07-04", "distanceM": 50000, "id": "long", "timeSec": 18000},
+            {"date": "2026-07-04", "distanceM": 5000, "id": "fast", "timeSec": 600},
+            {"date": "2026-07-04", "distanceM": 5000, "id": "zero", "timeSec": 0}
+          ]
+        }
+      },
+      "name": "too old, in the future, too short, too long or implausible: the anchor",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1308
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1301
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1349, "lowSec": 1262, "medianSec": 1304},
+            "riegelTimeSec": 1301,
+            "spreadSec": -7,
+            "vdotTimeSec": 1308
+          },
+          {
+            "confidence": 0.38,
+            "confidenceLevel": "low",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2805, "lowSec": 2624, "medianSec": 2713},
+            "riegelTimeSec": 2713,
+            "spreadSec": 0,
+            "vdotTimeSec": 2713
+          },
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 6013
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 5986
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6412, "lowSec": 5613, "medianSec": 5999},
+            "riegelTimeSec": 5986,
+            "spreadSec": -27,
+            "vdotTimeSec": 6013
+          },
+          {
+            "confidence": 0.26,
+            "confidenceLevel": "low",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 12493
+              },
+              {
+                "detail": "Riegel from 10 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 12845
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 14230, "lowSec": 11595, "medianSec": 12845},
+            "riegelTimeSec": 12845,
+            "spreadSec": 352,
+            "vdotTimeSec": 12493
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "description": "Profile anchor VDOT 45 (10k equivalent 45:13); no recent race",
+          "distanceM": 10000,
+          "kind": "anchor",
+          "timeSec": 2713,
+          "vdot": 45
+        },
+        "volume": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-07-09",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-08",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-07",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-06",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-05",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-04",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-03",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-02",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-01",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-30",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-29",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-28",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-27",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-26",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-25",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-24",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-23",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-22",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-21",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-20",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-19",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-18",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-17",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-16",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-15",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-14",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-13",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-12",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-11",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-10",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-09",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-08",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-07",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-06",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-05",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-04",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-03",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-02",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-01",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-31",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-30",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-29",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-28",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-27",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-26",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-25",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-24",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-23",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-22",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-21",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-20",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-19",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-18",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-17",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-16",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-15",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "half",
+              "date": "2026-05-30",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-07-05", "distanceM": 5000, "id": "a", "timeSec": 1150}
+          ]
+        }
+      },
+      "name": "a time trial, a half and 8 weeks of volume: Vickers 2 pairs them",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 52.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1150
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 1150
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1190, "lowSec": 1112, "medianSec": 1150},
+            "riegelTimeSec": 1150,
+            "spreadSec": 0,
+            "vdotTimeSec": 1150
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 52.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2384
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0307,
+                "role": "fused",
+                "timeSec": 2398
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2474, "lowSec": 2311, "medianSec": 2391},
+            "riegelTimeSec": 2398,
+            "spreadSec": 14,
+            "vdotTimeSec": 2384
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 52.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5278
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 5290
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5652, "lowSec": 4940, "medianSec": 5284},
+            "riegelTimeSec": 5290,
+            "spreadSec": 12,
+            "vdotTimeSec": 5278
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 52.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11006
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0607,
+                "role": "fused",
+                "timeSec": 11510
+              },
+              {
+                "detail": "Vickers model 1: 5 km in 19:10 at 45.5 km/week",
+                "id": "vickers1",
+                "relSd": 0.0657,
+                "role": "fused",
+                "timeSec": 12220
+              },
+              {
+                "detail": "Vickers model 2: 5 km and 21.1 km at 45.5 km/week",
+                "id": "vickers2",
+                "relSd": 0.0716,
+                "role": "fused",
+                "timeSec": 12737
+              },
+              {
+                "detail": "Tanda: 45.5 km/week at 5:20/km over 8 weeks",
+                "id": "tanda",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 12789
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13423, "lowSec": 11658, "medianSec": 12510},
+            "riegelTimeSec": 11510,
+            "spreadSec": 504,
+            "vdotTimeSec": 11006
+          }
+        ],
+        "riegelExponent": null,
+        "source": {
+          "ageDays": 4,
+          "date": "2026-07-05",
+          "description": "Time trial on 2026-07-05: 5 km in 19:10",
+          "distanceM": 5000,
+          "kind": "time_trial",
+          "timeSec": 1150,
+          "vdot": 52.3
+        },
+        "volume": {"paceSecPerKm": 320, "weeklyKm": 45.5}
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 8,
+    "description": "Race predictions with logged time trials among the evidence (#1153, #1172): predictRaces with ctx.timeTrials.",
+    "formatVersion": 1,
+    "functions": {"predictRaces": "packages/core/src/science/predictions.ts"},
+    "generator": "scripts/science-golden.mts",
+    "notes": ["The newest time trial in the race window and limits (the faster on a tie, then the lower id) is the source when there is no usable race, or when it is faster than the race and not older. Source factor 0.9."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

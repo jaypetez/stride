@@ -16,13 +16,13 @@ import {
   recentRunSpike,
   validatePlan,
 } from '../src/coach/index';
-import { runningDays } from '../src/plan-disruption-view';
 import {
   addDays,
   buildLoadSeries,
   buildPmcSeries,
   loadOverview,
   resolveCurrentVdot,
+  runningDays,
 } from '../src/science/index';
 import { buildPlan, GOALS, live, PROFILE, prng, START } from './disruptions.fixtures';
 

@@ -526,8 +526,10 @@ export function recalibrateAnchorsFromRaces(
   // Finished breaks only: measure gaps up to the last training day.
   const breakAsOf = lastTrainingDayKey(dailyLoads, asOfKey);
   const afterBreak = (vdot: number, date: string | null): Chosen => {
+    // An anchor set since the last training day has no break after it.
+    const until = breakAsOf ?? asOfKey;
     const res = resolveCurrentVdot({
-      asOf: breakAsOf ?? asOfKey,
+      asOf: date !== null && date > until ? date : until,
       profile: { vdot, updatedAt: date },
       dailyLoads: breakAsOf === null ? [] : dailyLoads,
     });

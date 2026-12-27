@@ -40,6 +40,7 @@ enum PlanAdaptText {
         switch kind {
         case .checkpointRaise: text("VDOT raised · revision \(revision), \(day)")
         case .gap: text("Adapted after a break · revision \(revision), \(day)")
+        case .eased: text("Made easier for now · revision \(revision), \(day)")
         case .manual: text("You re-planned · revision \(revision), \(day)")
         }
     }

@@ -84,3 +84,32 @@ fun detectRunningGap(
         else -> any
     }
 }
+
+/**
+ * True while the easy-only days after a break of 3 days or more ([heldAfterGap]) are not over, or the break itself is
+ * not. After 3-6 days off those are 2 days, not the whole lighter week: a runner who misses the same days every week
+ * would never get a raise, not even from a race. A VDOT raise rebuilds the rest of the plan, so it waits until the
+ * easier days are done. Nothing is dropped, a raise is worked out again at the next sync. The whole plan is looked at,
+ * not only [GAP_LOOKBACK_DAYS] days: the return from a very long break is longer than that. [runningLoads] are the days
+ * with a run, [saved] the breaks the plan was already eased for (a run that synced late may have hidden one since).
+ * Mirrors disruptions.ts#raiseWaitsForReturn.
+ */
+fun raiseWaitsForReturn(
+    progress: PlanProgress?,
+    runningLoads: List<TrainingDay>,
+    asOf: String,
+    saved: List<TrainingGap> = emptyList()
+): Boolean {
+    val today = DateKeys.toDateKey(asOf)
+    return (relevantGaps(progress, runningLoads, today, since = "") + saved).mapNotNull(::heldAfterGap).any { it.to >= today }
+}
+
+/**
+ * A break of 7 days or more in the last [REPLAN_JOIN_LOOKBACK_DAYS] days, for the re-plan of a raise: the rebuilt days then
+ * start from what was run lately, never from the floor of a new plan, as the re-plan for the break itself did. The VDOT of
+ * the raise is taken as it is. Mirrors disruptions.ts#breakBeforeRaise.
+ */
+fun breakBeforeRaise(progress: PlanProgress?, runningLoads: List<TrainingDay>, asOf: String): ReplanGap? {
+    val since = DateKeys.addDays(DateKeys.toDateKey(asOf), -REPLAN_JOIN_LOOKBACK_DAYS)
+    return gapsSince(progress, runningLoads, asOf, since).firstOrNull { it.days > GAP_RESUME_MAX_DAYS }?.let { ReplanGap(it.days, 1.0) }
+}

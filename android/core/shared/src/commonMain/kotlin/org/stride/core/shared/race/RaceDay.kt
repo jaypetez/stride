@@ -193,15 +193,32 @@ object RaceDays {
         if (r.plan == null || r.form == null) return null
         val p = raceDayReadiness(r.plan, listOf(r.form))
         val tsb = p.projectedTsb ?: return null
+        val today = p.daysToRace == 0
         val (status, word, note) = when (p.verdict) {
             RaceDayVerdict.IN_WINDOW ->
-                Triple(RaceDayFormStatus.READY, "Fresh and ready", "Follow the plan and you should be rested on race morning.")
+                Triple(
+                    RaceDayFormStatus.READY,
+                    "Fresh and ready",
+                    if (today) "You are rested for today." else "Follow the plan and you should be rested on race morning."
+                )
 
             RaceDayVerdict.TOO_FATIGUED ->
-                Triple(RaceDayFormStatus.TIRED, "Still tired", "You may be a little tired on race day. Keep the last days short and easy.")
+                Triple(
+                    RaceDayFormStatus.TIRED,
+                    "Still tired",
+                    if (today) {
+                        "You may be a little tired today."
+                    } else {
+                        "You may be a little tired on race day. Keep the last days short and easy."
+                    }
+                )
 
             RaceDayVerdict.TOO_FRESH ->
-                Triple(RaceDayFormStatus.VERY_RESTED, "Very rested", "You will be well rested. Keep to the short runs in your plan.")
+                Triple(
+                    RaceDayFormStatus.VERY_RESTED,
+                    "Very rested",
+                    if (today) "You are well rested for today." else "You will be well rested. Keep to the short runs in your plan."
+                )
 
             RaceDayVerdict.UNKNOWN -> return null
         }

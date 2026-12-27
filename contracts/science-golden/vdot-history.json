@@ -842,6 +842,240 @@
     {
       "fn": "vdotHistory",
       "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "profile": {"updatedAt": "2026-07-05", "vdot": 49.2},
+          "races": [
+            {
+              "activityId": "r1",
+              "date": "2026-05-20",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1440,
+              "vdot": 40.2
+            },
+            {
+              "activityId": "r2",
+              "date": "2026-07-05",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1215,
+              "vdot": 49.1
+            }
+          ]
+        }
+      },
+      "name": "profile set after the first race: never before its day (#1154)",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 52,
+          "min": 38,
+          "ticks": [
+            {"goalTimeSec": null, "vdot": 38},
+            {"goalTimeSec": null, "vdot": 40},
+            {"goalTimeSec": null, "vdot": 42},
+            {"goalTimeSec": null, "vdot": 44},
+            {"goalTimeSec": null, "vdot": 46},
+            {"goalTimeSec": null, "vdot": 48},
+            {"goalTimeSec": null, "vdot": 50},
+            {"goalTimeSec": null, "vdot": 52}
+          ]
+        },
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": 49.1,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-05-20",
+            "evidence": [
+              {
+                "date": "2026-05-20",
+                "distanceM": 5000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r1",
+                "timeSec": 1440,
+                "used": true,
+                "vdot": 40.2
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r1",
+            "vdot": 40.2
+          },
+          {
+            "date": "2026-07-05",
+            "evidence": [
+              {
+                "date": "2026-07-05",
+                "distanceM": 5000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r2",
+                "timeSec": 1215,
+                "used": true,
+                "vdot": 49.1
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r2",
+            "vdot": 49.1
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "goal": {"date": "2026-09-06", "distanceM": 10000, "goalTimeSec": 2520, "name": "10k"},
+          "profile": {"updatedAt": "2026-06-29", "vdot": 47}
+        }
+      },
+      "name": "only a profile, set in the window: a step on its day",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 51,
+          "min": 46,
+          "ticks": [
+            {"goalTimeSec": 2663, "vdot": 46},
+            {"goalTimeSec": 2614, "vdot": 47},
+            {"goalTimeSec": 2568, "vdot": 48},
+            {"goalTimeSec": 2523, "vdot": 49},
+            {"goalTimeSec": 2480, "vdot": 50},
+            {"goalTimeSec": 2438, "vdot": 51}
+          ]
+        },
+        "band": null,
+        "bandReason": "No race prediction at the goal distance.",
+        "current": 47,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": {"date": "2026-09-06", "distanceM": 10000, "goalTimeSec": 2520, "name": "10k", "vdot": 49.1},
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-06-29",
+            "evidence": [
+              {
+                "date": "2026-06-29",
+                "kind": "start",
+                "note": "Set in the profile.",
+                "ref": "profile",
+                "used": true,
+                "vdot": 47
+              }
+            ],
+            "goalTimeSec": 2614,
+            "source": "profile",
+            "sourceRef": "profile",
+            "vdot": 47
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-06-09",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.1
+            },
+            {
+              "activityId": "treadmill",
+              "date": "2026-06-27",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 0
+            }
+          ]
+        }
+      },
+      "name": "an untrusted race has no VDOT (#1156)",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 51,
+          "min": 48,
+          "ticks": [
+            {"goalTimeSec": null, "vdot": 48},
+            {"goalTimeSec": null, "vdot": 49},
+            {"goalTimeSec": null, "vdot": 50},
+            {"goalTimeSec": null, "vdot": 51}
+          ]
+        },
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": 49.1,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-06-09",
+            "evidence": [
+              {
+                "date": "2026-06-09",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r",
+                "timeSec": 2520,
+                "used": true,
+                "vdot": 49.1
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 49.1
+          },
+          {
+            "date": "2026-06-27",
+            "evidence": [
+              {
+                "date": "2026-06-27",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "No VDOT: the pace cannot be trusted (treadmill or manual).",
+                "ref": "treadmill",
+                "timeSec": 2400,
+                "used": false,
+                "vdot": null
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 49.1
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
         "input": {"asOf": "2026-07-09"}
       },
       "name": "nothing to go on",
@@ -862,7 +1096,7 @@
     }
   ],
   "meta": {
-    "caseCount": 13,
+    "caseCount": 16,
     "description": "VDOT progression (PLAN-045): a step series that changes only on evidence (race, time trial, checkpoint, break), each step = resolveCurrentVdot as of its day, plus an 80% prediction band to race day that widens with ageSd and a shared VDOT / goal-time axis.",
     "formatVersion": 1,
     "functions": {

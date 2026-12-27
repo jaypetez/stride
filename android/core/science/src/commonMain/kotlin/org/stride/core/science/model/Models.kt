@@ -126,7 +126,7 @@ data class PlanPreferences(
     val longRunDay: Int = 7,
     /** Preferred days for quality (Q) sessions. */
     val qualityDays: List<Int>? = null,
-    /** Days the athlete cannot run; always rest. */
+    /** Days the athlete cannot run; rest, except that race week keeps three runs (its focus says so). */
     val unavailableDays: List<Int>? = null,
     /** Display units for the plan: "km" or "mi". */
     val units: String = "km"

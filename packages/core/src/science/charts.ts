@@ -5,6 +5,7 @@
  */
 import type { ActivityMetrics, DailyLoad, HrZone } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from './dates';
+import { runDistanceM } from './pmc';
 
 export type FormBandKey = 'fresh' | 'neutral' | 'optimal' | 'overreaching';
 
@@ -60,10 +61,10 @@ export interface WeeklyVolumeOptions {
 }
 
 /**
- * Distance, time and load per calendar week, oldest first, with empty weeks
- * filled with zeros so a bar chart shows rest weeks as gaps. The window starts
- * no earlier than the week of the first load, and loads after `throughDate`
- * are ignored.
+ * Running distance (#1182), and the time and load of every sport, per calendar
+ * week, oldest first, with empty weeks filled with zeros so a bar chart shows
+ * rest weeks as gaps. The window starts no earlier than the week of the first
+ * load, and loads after `throughDate` are ignored.
  */
 export function weeklyVolume(
   dailyLoads: DailyLoad[],
@@ -91,7 +92,7 @@ export function weeklyVolume(
     const idx = Math.floor(daysBetween(firstWeek, d.date) / 7);
     const t = totals[idx];
     if (!t) continue;
-    t.distanceM += d.distanceM;
+    t.distanceM += runDistanceM(d);
     t.durationSec += d.durationSec;
     t.tss += d.tss;
   }

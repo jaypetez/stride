@@ -4716,13 +4716,13 @@
           ]
         },
         "pmc": [
-          {"atl": 40, "ctl": 40, "date": "2026-07-15", "tsb": 0},
-          {"atl": 40, "ctl": 40, "date": "2026-07-16", "tsb": 0}
+          {"atl": 40, "ctl": 40, "date": "2026-07-16", "tsb": 0},
+          {"atl": 40, "ctl": 40, "date": "2026-07-17", "tsb": 0}
         ]
       },
       "name": "race passed -> unknown",
       "output": {
-        "asOfDate": "2026-07-16",
+        "asOfDate": "2026-07-17",
         "daysToRace": null,
         "inWindow": false,
         "message": "The race day has already passed.",
@@ -4731,6 +4731,247 @@
         "projectedTsb": null,
         "raceDate": "2026-07-16",
         "verdict": "unknown",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 42, "ctl": 50, "date": "2026-07-15", "tsb": 5},
+          {"atl": 49, "ctl": 51, "date": "2026-07-16", "tsb": 8}
+        ]
+      },
+      "name": "race today -> today's TSB, yesterday's CTL and ATL (#1155)",
+      "output": {
+        "asOfDate": "2026-07-16",
+        "daysToRace": 0,
+        "inWindow": true,
+        "message": "Your form today, 8, is inside the +5 to +25 taper window.",
+        "projectedAtl": 42,
+        "projectedCtl": 50,
+        "projectedTsb": 8,
+        "raceDate": "2026-07-16",
+        "verdict": "in-window",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 60, "ctl": 40, "date": "2026-07-16", "tsb": -18}
+        ]
+      },
+      "name": "race today and tired: no advice about the taper",
+      "output": {
+        "asOfDate": "2026-07-16",
+        "daysToRace": 0,
+        "inWindow": false,
+        "message": "Your form today, -18, is below +5: you may still be a little tired.",
+        "projectedAtl": 60,
+        "projectedCtl": 40,
+        "projectedTsb": -18,
+        "raceDate": "2026-07-16",
+        "verdict": "too-fatigued",
         "window": {"max": 25, "min": 5}
       }
     },
@@ -4980,7 +5221,7 @@
     }
   ],
   "meta": {
-    "caseCount": 34,
+    "caseCount": 36,
     "description": "Race-day pacing: per-km and per-mile target splits (even / negative, hill-adjusted, heat-adjusted), course profiles from GPX, and the race-day taper TSB check (RACE-015).",
     "formatVersion": 1,
     "functions": {

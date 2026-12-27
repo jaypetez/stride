@@ -198,6 +198,8 @@ private fun AppliedAdaptation.headlineRes(): Int = when (kind) {
 
     AdaptationKind.GAP -> R.string.plan_adapt_gap
 
+    AdaptationKind.EASED -> R.string.plan_adapt_eased
+
     // The reasons name an edit; a rebuild may have none.
     AdaptationKind.MANUAL -> if (key.startsWith("edit:")) R.string.plan_adapt_manual else R.string.plan_adapt_rebuilt
 }

@@ -24,7 +24,7 @@ import {
 } from '@stride/schemas';
 import { createLogger } from '../log';
 import { buildPersonalRecords, raceEfforts } from '../science/best-efforts';
-import { type ActivityDayLoad, strongerLoadMethod } from '../science/pmc';
+import { type ActivityDayLoad, otherDistance, strongerLoadMethod } from '../science/pmc';
 import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
@@ -762,6 +762,7 @@ function withPrunedLoads(
     sum.tss += part.tss;
     sum.durationSec += part.durationSec;
     sum.distanceM += part.distanceM;
+    Object.assign(sum, otherDistance(sum.otherDistanceM, part.otherDistanceM));
     sum.method = strongerLoadMethod(sum.method, part.method);
   }
   if (keep) sum.prunedLoads = Object.fromEntries(parts);

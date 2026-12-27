@@ -559,9 +559,11 @@ fun recalibrateAnchorsFromRaces(
     // Finished breaks only: measure gaps up to the last training day.
     val breakAsOf = lastTrainingDayKey(dailyLoads, asOfKey)
     fun afterBreak(vdot: Double, date: String?): Chosen {
+        // An anchor set since the last training day has no break after it.
+        val until = breakAsOf ?: asOfKey
         val res = resolveCurrentVdot(
             ResolveVdotInput(
-                asOf = breakAsOf ?: asOfKey,
+                asOf = if (date != null && date > until) date else until,
                 profile = VdotProfileInput(vdot, date),
                 dailyLoads = if (breakAsOf == null) emptyList() else dailyLoads
             )

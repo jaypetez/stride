@@ -171,7 +171,8 @@ data class AthletePlanParams(
     val entry: DanielsAllocationOptions? = null,
     val importance: RaceImportance? = null,
     val recentRace: MaximalEffort? = null,
-    val athleteContext: AthleteGuardrailContext? = null
+    val athleteContext: AthleteGuardrailContext? = null,
+    val weekMaxKm: List<Double>? = null
 )
 
 /** A built plan and the spike baseline it took. */
@@ -197,7 +198,8 @@ fun buildAthletePlan(inputs: DanielsPlanInputs, params: AthletePlanParams): Athl
         entry = params.entry,
         importance = params.importance,
         recentRace = params.recentRace,
-        athleteContext = params.athleteContext
+        athleteContext = params.athleteContext,
+        weekMaxKm = params.weekMaxKm
     )
     val longest = max(0.0, inputs.recentRuns.maxOfOrNull { it.distanceM } ?: 0.0)
     val steps = buildList {

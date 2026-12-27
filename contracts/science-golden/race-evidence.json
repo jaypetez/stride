@@ -132,6 +132,23 @@
         "basisText": "An estimate from your current fitness. 8 times out of 10 you should finish in this range.",
         "evidenceText": "This is a rough guess: there is no recent race or time trial to go by, your fitness number has no date and you run little each week for a marathon."
       }
+    },
+    {
+      "name": "marathon from a 5K time trial, newer and faster than the race",
+      "fn": "racePrediction",
+      "input": {
+        "distanceM": 42195.0,
+        "raceDaysAgo": 70,
+        "raceM": 21097.5,
+        "weeklyKm": 60.0,
+        "timeTrial": "5000 m in 1290 s on 2027-01-17"
+      },
+      "output": {
+        "confidence": "low",
+        "rangeText": "3:19:52 to 3:50:36",
+        "basisText": "An estimate from your 5 km time trial on 17 January. 8 times out of 10 you should finish in this range.",
+        "evidenceText": "This is a rough guess: the time trial it is based on is 8 weeks old and that time trial was much shorter than this one."
+      }
     }
   ]
 }

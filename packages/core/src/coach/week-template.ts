@@ -4,8 +4,10 @@
  * week, given the athlete's availability ({@link PlanPreferences}).
  *
  * The template decides **slots**, not workouts: later planners fill them from
- * the workout library. Days are numbered like a plan week, 1 = Monday ...
- * 7 = Sunday, and the template repeats week after week, so every spacing rule
+ * the workout library. The preferences name weekdays, 1 = Monday ... 7 =
+ * Sunday; the template's days are plan days, 1 ... 7 from the plan's first
+ * weekday (`firstWeekday`, #1162: a plan for a Saturday race starts on Sundays),
+ * and the template repeats week after week, so every spacing rule
  * is checked cyclically (day 7 is followed by next week's day 1).
  *
  * Sources: J. Daniels, *Daniels' Running Formula*, 4th ed. (DRF4) ch. 10 and
@@ -38,7 +40,7 @@ export const MARATHON_MAX_QUALITY = 2;
 
 /** One day of a week template. */
 export interface WeekTemplateDay {
-  /** 1 = Monday ... 7 = Sunday. */
+  /** 1 ... 7 from the plan's first weekday (`firstWeekday`; Monday by default). */
   day: number;
   slot: WeekSlotKind;
   /** E and E+strides days: the shortest worthwhile run ({@link E_DAY_MIN_MINUTES}). */
@@ -71,7 +73,7 @@ export interface WeekTemplateWarning {
 }
 
 export interface WeekTemplate {
-  /** Seven days, Monday first. */
+  /** Seven days, the plan's first weekday first. */
   days: WeekTemplateDay[];
   /** Days with a run (L, Q or E). */
   runDays: number;
@@ -89,6 +91,18 @@ export interface WeekTemplate {
 export interface WeekTemplateOptions {
   /** 1-based week within the Daniels phase; strides start in phase I week 4. Default 1. */
   phaseWeek?: number;
+  /** The weekday (1 = Monday ... 7 = Sunday) the plan's weeks start on. Default 1. */
+  firstWeekday?: number;
+}
+
+/** The plan day (1 ... 7) a weekday falls on when plan weeks start on `firstWeekday`. */
+export function planDayOfWeekday(weekday: number, firstWeekday: number): number {
+  return ((weekday - firstWeekday + 7) % 7) + 1;
+}
+
+/** The weekday (1 = Monday ... 7 = Sunday) of a plan day when plan weeks start on `firstWeekday`. */
+export function weekdayOfPlanDay(day: number, firstWeekday: number): number {
+  return ((day + firstWeekday - 2) % 7) + 1;
 }
 
 /**
@@ -108,7 +122,7 @@ export function stridesDue(phase: DanielsPhase, phaseWeek = 1): boolean {
 
 const isQ = (k: WeekSlotKind) => k === 'Q1' || k === 'Q2' || k === 'Q3';
 const isRun = (k: WeekSlotKind) => k !== 'rest';
-/** The day after `d`, wrapping Sunday onto next week's Monday. */
+/** The day after `d`, wrapping day 7 onto next week's day 1. */
 const nextDay = (d: number) => (d % 7) + 1;
 
 /**
@@ -212,8 +226,12 @@ export function weekTemplate(
   opts: WeekTemplateOptions = {},
 ): WeekTemplate {
   const prefs = PlanPreferences.parse(prefsInput);
-  const unavailable = new Set(prefs.unavailableDays ?? []);
-  const preferredQ = new Set(prefs.qualityDays ?? []);
+  const first = opts.firstWeekday ?? 1;
+  const toPlanDay = (weekday: number) => planDayOfWeekday(weekday, first);
+  const toWeekday = (day: number) => weekdayOfPlanDay(day, first);
+  const longRunDay = toPlanDay(prefs.longRunDay);
+  const unavailable = new Set((prefs.unavailableDays ?? []).map(toPlanDay));
+  const preferredQ = new Set((prefs.qualityDays ?? []).map(toPlanDay));
   let unavailMask = 0;
   for (const d of unavailable) unavailMask |= bit(d);
   let preferredQMask = 0;
@@ -233,7 +251,7 @@ export function weekTemplate(
       q,
       !due || eDays >= STRIDES_DAYS_PER_WEEK ? 1 : 0,
       runs,
-      longDay === prefs.longRunDay ? 1 : 0,
+      longDay === longRunDay ? 1 : 0,
       popcount(qMask & preferredQMask),
       minCyclicGap(hard),
       minCyclicGap(daysOf(runMask)),
@@ -293,10 +311,10 @@ export function weekTemplate(
       message: `${runDays} run days instead of ${prefs.runDaysPerWeek}: ${why}.`,
     });
   }
-  if (chosen.longDay && chosen.longDay !== prefs.longRunDay) {
+  if (chosen.longDay && chosen.longDay !== longRunDay) {
     warnings.push({
       relaxed: 'rest',
-      message: `Long run moved from day ${prefs.longRunDay} to day ${chosen.longDay}.`,
+      message: `Long run moved from day ${prefs.longRunDay} to day ${toWeekday(chosen.longDay)}.`,
     });
   }
   if (preferredQ.size > 0) {
@@ -305,7 +323,7 @@ export function weekTemplate(
     if (popcount(chosen.qMask & preferredQMask) < wanted) {
       warnings.push({
         relaxed: 'rest',
-        message: `Quality moved off the preferred days: ${off.map((d) => `${d.slot} on day ${d.day}`).join(', ')}.`,
+        message: `Quality moved off the preferred days: ${off.map((d) => `${d.slot} on day ${toWeekday(d.day)}`).join(', ')}.`,
       });
     }
   }

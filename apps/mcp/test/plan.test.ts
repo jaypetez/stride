@@ -121,7 +121,9 @@ describe('generate_plan: the Daniels builder and availability (PLAN-026)', () =>
     expect(r.isError).toBeFalsy();
     const plan = (r.data as any).plan;
     expect(plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
-    expect(plan.weeks[0].days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+    // 6 is Saturday, whatever weekday the plan starts on (#1162).
+    const saturday = plan.weeks[0].days.find((d: any) => new Date(d.date).getUTCDay() === 6);
+    expect(saturday?.sessions[0]?.type).toBe('long');
     expect(await s.store.loadGoal()).toBeNull();
   });
 

@@ -100,7 +100,8 @@ private fun StepIntensity.label(): String = when (this) {
 private fun trim(n: Double): String = jsString(toFixed(n, 2))
 
 private fun formatDistance(m: Double, units: Units): String = if (units == Units.IMPERIAL) {
-    if (m >= METERS_PER_MILE) "${trim(m / METERS_PER_MILE)} mi" else "${jsString(jsRound(m))} m"
+    // Stored distances are whole metres: a mile is 1609 m (#1166).
+    if (jsRound(m) >= jsRound(METERS_PER_MILE)) "${trim(m / METERS_PER_MILE)} mi" else "${jsString(jsRound(m))} m"
 } else {
     if (m >= 1000) "${trim(m / 1000)} km" else "${jsString(jsRound(m))} m"
 }

@@ -4,11 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DailyLoad, WellnessDay } from '@stride/schemas';
-import { WellnessDay as WellnessSchema } from '@stride/schemas';
+import { Activity, AthleteProfile, WellnessDay as WellnessSchema } from '@stride/schemas';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_WEEKLY_RAMP } from '../src/coach/guardrail';
 import { DEMO_NOW_ISO, DEMO_PROFILE, demoWellness } from '../src/fixtures';
 import {
+  buildMetricInput,
   demoMetricInput,
   HRV_SD_FLOOR_MS,
   intensityDays,
@@ -46,6 +47,8 @@ import {
   EASY_TARGET_PCT,
   FORM_BANDS,
   restingHrTrend,
+  toDailyLoads,
+  weeklyVolume,
 } from '../src/science/index';
 import { LocalStore } from '../src/store/index';
 
@@ -321,6 +324,46 @@ describe('status keys reuse the engine thresholds', () => {
     // A week of riding is no rest week: it has load.
     const rides = tile({ ...EMPTY, dailyLoads, runDays: [] }, 'weeklyVolume');
     expect(rides).toMatchObject({ value: 0, statusKey: 'normal' });
+  });
+
+  it('the gathered input counts runs, not rides, walks or hikes (#1182)', () => {
+    const on = (back: number, sportType: Activity['sportType'], km: number) =>
+      Activity.parse({
+        id: `${sportType}-${back}`,
+        source: 'strava',
+        sportType,
+        name: 'x',
+        startDate: `${addDays(AS_OF, -back)}T07:00:00Z`,
+        distance: km * 1000,
+        movingTime: km * 300,
+        elapsedTime: km * 300,
+      });
+    const activities = [
+      on(5, 'run', 10),
+      on(5, 'walk', 3),
+      on(3, 'trail_run', 12),
+      on(2, 'other', 100),
+      on(1, 'treadmill_run', 8),
+      on(0, 'hike', 15),
+    ];
+    const profile = AthleteProfile.parse({});
+    const dailyLoads = toDailyLoads(activities, profile);
+    const input = buildMetricInput({
+      profile,
+      activities: [], // the 7-day cache is empty: the days still know what was run
+      dailyLoads,
+      wellness: [],
+      vdotHistory: null,
+      vdotResolution: null,
+      predictions: null,
+      goal: null,
+    });
+    expect(input.runDays?.map((d) => d.distanceM)).toEqual([10_000, 12_000, 8000]);
+    expect(tile(input, 'weeklyVolume').value).toBe(30);
+    // The web's weekly bars too; their load stays every sport's.
+    const weeks = weeklyVolume(dailyLoads);
+    expect(weeks.reduce((s, w) => s + w.distanceKm, 0)).toBe(30);
+    expect(weeks.reduce((s, w) => s + w.durationSec, 0)).toBe(148 * 300);
   });
 
   it('fitness compares the CTL ramp with the experience cap', () => {

@@ -67,7 +67,7 @@ import type {
 import { PlanPreferences } from '@stride/schemas';
 import { danielsPaces } from '../science/daniels';
 import { easyDaysAfterRace } from '../science/daniels-adjust';
-import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { addDays, daysBetween, isoWeekday, toDateKey } from '../science/dates';
 import {
   FUSION_LOW_VOLUME_KM,
   MARATHON_PACE_VOLUME_KM,
@@ -134,6 +134,7 @@ import {
 } from './taper';
 import {
   E_DAY_MIN_MINUTES,
+  planDayOfWeekday,
   STRIDES,
   type WeekTemplate,
   type WeekTemplateDay,
@@ -232,6 +233,12 @@ export interface DanielsPlanParams {
   planId: string;
   /** `race` (default) or `build` (no race, no taper; MVP-026). */
   kind?: PlanKind;
+  /**
+   * The most km of each week from the first on, for a runner coming back after
+   * missed training: the weeks climb to the plan's own level instead of starting
+   * at it. A week past the end of the list has no such limit.
+   */
+  weekMaxKm?: readonly number[];
   /** The peak weekly km; default {@link DANIELS_DEFAULT_PEAK_FACTOR} x current. */
   peakKm?: number;
   /** Where the season starts (DRF4 ch. 10 skip rules, see `danielsEntryOptions`). */
@@ -545,6 +552,31 @@ function isStrideBlock(step: WorkoutStep): boolean {
   );
 }
 
+/**
+ * The plan with every metric session text in `units`: the taper and the
+ * guardrail repairs write theirs in metric (#1166).
+ */
+function inUnits(plan: TrainingPlan, units: Units): TrainingPlan {
+  if (units === 'metric') return plan;
+  const convert = (s: WorkoutSuggestion): WorkoutSuggestion => {
+    if (!s.steps?.length) return s;
+    const metric = describeSteps(s.steps);
+    const own = describeSteps(s.steps, units);
+    return {
+      ...s,
+      ...(s.title?.endsWith(metric) ? { title: s.title.slice(0, -metric.length) + own } : {}),
+      ...(s.description === metric ? { description: own } : {}),
+    };
+  };
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) => ({
+      ...w,
+      days: w.days.map((d) => ({ ...d, sessions: d.sessions.map(convert) })),
+    })),
+  };
+}
+
 function restep(s: WorkoutSuggestion, steps: WorkoutStep[], units: Units): WorkoutSuggestion {
   return { ...withSteps(s, steps), description: describeSteps(steps, units) };
 }
@@ -673,11 +705,13 @@ interface WeekContext {
   marathonLongMaxM?: number;
 }
 
+/** Day 7 sees days -23..6: runs from this many days before a week on are in every day's window. */
+const WEEK_LIMIT_DAYS = 23;
+
 /** The longest the week's runs may be: the spike limit over runs every day of the week can see. */
 function weekLimitM(history: readonly HistoryRun[], weekStartAbs: number): number {
-  // Day 7 sees days -23..6; runs from weekStart - 23 on are in every day's window.
   const prior = history
-    .filter((r) => r.abs < weekStartAbs && r.abs >= weekStartAbs - 23)
+    .filter((r) => r.abs < weekStartAbs && r.abs >= weekStartAbs - WEEK_LIMIT_DAYS)
     .map((r) => r.distanceM);
   const base = prior.length > 0 ? Math.max(...prior) : 0;
   return singleRunLimitM(base) - BUILDER_MARGIN_M;
@@ -1322,6 +1356,8 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const tplDistance = cls === 'marathon' ? 'marathon' : goal.distance;
 
   // Templates and fills for every week first (a long run looks at the next day).
+  // The preferences name weekdays; a race plan's weeks end on race day (#1162).
+  const firstWeekday = isoWeekday(startDate);
   const templates = new Map<string, WeekTemplate>();
   const phaseWeeks: number[] = [];
   const counts: Record<DanielsPhase, number> = { I: 0, II: 0, III: 0, IV: 0 };
@@ -1335,7 +1371,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     const key = `${phase}:${phase === 'I' ? Math.min(phaseWeek, 4) : 4}`;
     let t = templates.get(key);
     if (!t) {
-      t = weekTemplate(prefs, phase, tplDistance, { phaseWeek });
+      t = weekTemplate(prefs, phase, tplDistance, { phaseWeek, firstWeekday });
       templates.set(key, t);
     }
     // Half: the week before race week holds a long run, not an M session,
@@ -1367,7 +1403,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const recent = params.recentRuns ?? [];
   const inWindow = recent.filter((r) => {
     const d = daysBetween(startDate, toDateKey(r.date));
-    return d < 0 && d >= -30 && r.distanceM > 0;
+    return d < 0 && d >= -WEEK_LIMIT_DAYS && r.distanceM > 0;
   });
   const longest =
     params.longestRecentRunM ??
@@ -1458,6 +1494,9 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             });
       km = twoQ(i) ? Math.min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) : level;
     }
+    // A runner coming back: a week held under its level does not lower the level itself.
+    const fullKm = km;
+    km = Math.min(km, params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY);
     const plannedKm = km;
     const mPace = weekMPace(i);
     const longMax = weekLongMaxM(i);
@@ -1519,9 +1558,10 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     }
     prevTss = week.targetTss;
     // A week the ramp pass shrank is the level the next step builds on.
-    levelHistory.push(km < plannedKm ? km : level);
-    kmHistory.push(km);
-    if (phase === 'I') phaseIKm.push(km);
+    const shrunk = km < plannedKm && !params.weekMaxKm;
+    levelHistory.push(shrunk ? km : level);
+    kmHistory.push(shrunk ? km : fullKm);
+    if (phase === 'I') phaseIKm.push(shrunk ? km : fullKm);
     for (const d of week.days) {
       for (const s of d.sessions) {
         if (s.type !== 'rest' && dist(s) > 0) {
@@ -1543,6 +1583,9 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         vdot: weekAnchors(weeks - 1).vdot,
         ...(goal.goalTimeSec !== undefined ? { goalTimeSec: goal.goalTimeSec } : {}),
         ...(goal.name !== undefined ? { raceName: goal.name } : {}),
+        unavailableDays: (prefs.unavailableDays ?? []).map((d) =>
+          planDayOfWeekday(d, firstWeekday),
+        ),
       }).weeks;
 
   const phaseList = (['I', 'II', 'III', 'IV'] as const).filter((p) => phases.includes(p));
@@ -1583,6 +1626,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       .map((v) => `${v.rule}: ${v.message}`);
     throw new Error(`buildDanielsPlan: the plan does not validate:\n${errors.join('\n')}`);
   }
+  plan = inUnits(plan, units);
   if (!marathon) return { plan, guardrailContext, repairs, validation };
   const info = marathonInfo(plan, {
     currentVdot: anchors.vdot,

@@ -34,6 +34,11 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((keyToMs(b) - keyToMs(a)) / MS_PER_DAY);
 }
 
+/** The weekday of a date key or ISO datetime: 1 = Monday ... 7 = Sunday. */
+export function isoWeekday(key: string): number {
+  return ((new Date(keyToMs(key)).getUTCDay() + 6) % 7) + 1;
+}
+
 /** Inclusive list of date keys from start to end. */
 export function eachDay(start: string, end: string): string[] {
   const out: string[] = [];

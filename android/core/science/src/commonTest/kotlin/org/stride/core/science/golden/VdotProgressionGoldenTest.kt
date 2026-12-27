@@ -3,6 +3,7 @@ package org.stride.core.science.golden
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -16,6 +17,7 @@ import org.stride.core.science.vdot.PredictionRace
 import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotHistoryInput
+import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.science.vdot.assessGoal
 import org.stride.core.science.vdot.goalDistanceM
 import org.stride.core.science.vdot.predictRaces
@@ -35,6 +37,28 @@ class VdotProgressionGoldenTest {
     /** Race results in the golden carry every RaceResult field; predictions read only the PredictionRace ones. */
     private val lenient = Json { ignoreUnknownKeys = true }
 
+    private fun predictCase(c: GoldenCase): JsonElement {
+        val ctx = c.input.getValue("ctx").jsonObject
+        fun given(key: String) = ctx[key]?.takeIf { it !is JsonNull }
+        return encode(
+            predictRaces(
+                PredictionContext(
+                    profile = goldenJson.decodeFromJsonElement(AthleteProfile.serializer(), ctx.getValue("profile")),
+                    raceResults = given("raceResults")?.let { lenient.decodeFromJsonElement<List<PredictionRace>>(it) }.orEmpty(),
+                    asOfDate = (ctx.getValue("asOfDate") as JsonPrimitive).content,
+                    dailyLoads = given("dailyLoads")?.let { goldenJson.decodeFromJsonElement<List<DailyLoad>>(it) },
+                    timeTrials = given("timeTrials")?.let { goldenJson.decodeFromJsonElement<List<VdotTimeTrial>>(it) }.orEmpty()
+                )
+            )
+        )
+    }
+
+    /** #1172: a time trial among the evidence. Its own file: iOS replays predictions.json and records no time trials yet. */
+    @Test
+    fun timeTrialPredictionsGolden() {
+        runGoldenFile("predictions-time-trials.json", mapOf("predictRaces" runs ::predictCase))
+    }
+
     @Test
     fun predictionsGolden() {
         runGoldenFile(
@@ -43,21 +67,7 @@ class VdotProgressionGoldenTest {
                 "riegelTimeSec" runs { c ->
                     JsonPrimitive(riegelTimeSec(c.arg("t1Sec"), c.arg("d1M"), c.arg("d2M"), c.arg<Double?>("exponent") ?: 1.06))
                 },
-                "predictRaces" runs { c ->
-                    val ctx = c.input.getValue("ctx").jsonObject
-                    val races = ctx["raceResults"]?.takeIf { it !is JsonNull }
-                    val loads = ctx["dailyLoads"]?.takeIf { it !is JsonNull }
-                    encode(
-                        predictRaces(
-                            PredictionContext(
-                                profile = goldenJson.decodeFromJsonElement(AthleteProfile.serializer(), ctx.getValue("profile")),
-                                raceResults = races?.let { lenient.decodeFromJsonElement<List<PredictionRace>>(it) }.orEmpty(),
-                                asOfDate = (ctx.getValue("asOfDate") as JsonPrimitive).content,
-                                dailyLoads = loads?.let { goldenJson.decodeFromJsonElement<List<DailyLoad>>(it) }
-                            )
-                        )
-                    )
-                },
+                "predictRaces" runs ::predictCase,
                 "assessGoal" runs { c -> encode(assessGoal(c.arg<RaceGoal?>("goal"), c.arg<RacePredictions>("predictions"))) },
                 "goalDistanceM" runs { c -> JsonPrimitive(goalDistanceM(c.arg<RaceGoal>("goal"))) }
             )

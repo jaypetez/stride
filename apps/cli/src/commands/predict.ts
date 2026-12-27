@@ -5,6 +5,7 @@ import {
   type GoalAssessment,
   loadRacePredictionsView,
   loadVdotHistoryView,
+  PROFILE_SET_NOTE,
   type RacePredictionsView,
   type VdotEvidence,
   type VdotHistory,
@@ -42,7 +43,7 @@ function evidenceLabel(e: VdotEvidence): string {
       : '';
   switch (e.kind) {
     case 'start':
-      return `carried in (${e.ref})`;
+      return e.note === PROFILE_SET_NOTE ? 'set in the profile' : `carried in (${e.ref})`;
     case 'break':
       return `break ${e.gapDays} days (x ${e.factor})`;
     case 'checkpoint':

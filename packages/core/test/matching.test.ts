@@ -308,6 +308,32 @@ describe('matchPlan: the table', () => {
   });
 });
 
+describe('matchPlan: a race (#1164)', () => {
+  const race = (km: number, sec: number) => ({
+    ...makeSession('race', sec / 60, TS),
+    targetDistanceM: km * 1000,
+    targetDurationSec: sec,
+  });
+  const status = (p: TrainingPlan, a: Activity) =>
+    matchPlan(p, [a], [], '2026-07-20T00:00:00Z', { profile: PROFILE }).entries.find((e) =>
+      e.key.startsWith('2026-07-12'),
+    )?.status;
+  const marathon = plan({ 7: [race(42.195, 16_200)] });
+
+  it('is completed when run to the end, however easy it was', () => {
+    expect(status(marathon, run('a', '2026-07-12', 42.3, { secPerKm: 384 }))).toBe('completed');
+  });
+
+  it('is partial when the runner stops at 30 km, even after most of the planned time', () => {
+    expect(status(marathon, run('a', '2026-07-12', 30, { secPerKm: 450 }))).toBe('partial');
+  });
+
+  it('is not completed by an easy run the day before', () => {
+    const p = plan({ 7: [race(5, 1500)] });
+    expect(status(p, run('a', '2026-07-11', 4))).toBe('partial');
+  });
+});
+
 describe('matchPlan: actuals, time and durability', () => {
   const p = plan({ 2: [easy8()], 6: [easy8()] });
 

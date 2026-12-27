@@ -161,7 +161,10 @@ function trim(n: number): string {
 
 function formatDistance(m: number, units: Units): string {
   if (units === 'imperial') {
-    return m >= METERS_PER_MILE ? `${trim(m / METERS_PER_MILE)} mi` : `${Math.round(m)} m`;
+    // Stored distances are whole metres: a mile is 1609 m (#1166).
+    return Math.round(m) >= Math.round(METERS_PER_MILE)
+      ? `${trim(m / METERS_PER_MILE)} mi`
+      : `${Math.round(m)} m`;
   }
   return m >= 1000 ? `${trim(m / 1000)} km` : `${Math.round(m)} m`;
 }

@@ -8,7 +8,6 @@ import org.stride.core.science.model.RedFlagSeverity
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.BrokenRule
-import org.stride.core.science.plan.CheckpointAction
 import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.EditedWeek
 import org.stride.core.science.plan.GivenVdot
@@ -31,6 +30,7 @@ import org.stride.core.science.plan.painCheckIn
 import org.stride.core.science.plan.painLevel
 import org.stride.core.science.plan.plainDate
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.withoutRaise
 import org.stride.core.science.util.DateKeys
 
 /** One day an edit changes, before and after in plain words ("Threshold run, 52m · 9.6 km"). */
@@ -218,12 +218,7 @@ object PlanEditor {
     private fun options(stored: AdaptPlan, inputs: AdaptInputs, today: String): PlanEditOptions {
         val current = if (stored.plan.methodology == PlanMethodology.DANIELS) {
             val cp = evaluateCheckpoint(stored.plan, inputs.progress, inputs.resolved, today, inputs.flags)
-            val held = if (cp.action == CheckpointAction.RAISE) {
-                cp.copy(action = CheckpointAction.NONE, to = null, source = null, sourceRef = null)
-            } else {
-                cp
-            }
-            checkpointVdot(held, inputs.resolved).let { GivenVdot(it.vdot, it.source) }
+            checkpointVdot(cp.withoutRaise(), inputs.resolved).let { GivenVdot(it.vdot, it.source) }
         } else {
             null
         }

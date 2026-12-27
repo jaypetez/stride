@@ -7780,6 +7780,12 @@
         "changes": [
           {
             "after": "Rest",
+            "before": "Easy run (41 min), 7.3 km",
+            "date": "2026-05-15",
+            "reason": "Rebuilt for your change."
+          },
+          {
+            "after": "Rest",
             "before": "Rest",
             "date": "2026-05-16",
             "reason": "Rebuilt for your change."
@@ -7803,13 +7809,13 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (22 min), 3.9 km",
+            "after": "Easy run (15 min), 2.7 km",
             "before": "Easy run (34 min), 6.1 km",
             "date": "2026-05-20",
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (15 min), 2.6 km",
+            "after": "Easy run (10 min), 1.8 km",
             "before": "Race (40 min), 10.0 km",
             "date": "2026-05-21",
             "reason": "Rebuilt for your change."
@@ -7832,7 +7838,7 @@
           "replannedFrom": "2026-05-15",
           "revision": 3,
           "startDate": "2026-02-21",
-          "summary": "A 1-week Daniels 10k plan: phases IV, then a progressive taper to race day.",
+          "summary": "A 2-week Daniels 10k plan: phases IV, then a progressive taper to race day.",
           "weeks": [
             {
               "danielsPhase": "I",
@@ -8020,10 +8026,10 @@
                 [4, "threshold", "T-A1", 8580, 2434, 41],
                 [5, "easy", null, 11106, 3709, 48],
                 [6, "interval", "I-C4", 9995, 2826, 46],
-                [7, "easy", null, 7336, 2450, 31]
+                [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 53.2,
-              "targetTss": 239,
+              "targetDistanceKm": 45.9,
+              "targetTss": 208,
               "weekNumber": 12
             },
             {
@@ -8034,12 +8040,12 @@
                 [2, "rest", null, null, 0, 0],
                 [3, "easy", null, 3102, 1036, 13],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 3934, 1314, 17],
-                [6, "easy", null, 2623, 876, 11],
+                [5, "easy", null, 2683, 896, 12],
+                [6, "easy", null, 1796, 600, 8],
                 [7, "race", null, 10000, 2400, 67]
               ],
-              "targetDistanceKm": 19.7,
-              "targetTss": 108,
+              "targetDistanceKm": 17.6,
+              "targetTss": 100,
               "weekNumber": 13
             }
           ]
@@ -8058,8 +8064,8 @@
           {"afterKm": 65, "beforeKm": 61.2, "weekNumber": 9},
           {"afterKm": 65, "beforeKm": 63.6, "weekNumber": 10},
           {"afterKm": 64.9, "beforeKm": 60.6, "weekNumber": 11},
-          {"afterKm": 53.2, "beforeKm": 35.7, "weekNumber": 12},
-          {"afterKm": 19.7, "beforeKm": null, "weekNumber": 13}
+          {"afterKm": 45.9, "beforeKm": 35.7, "weekNumber": 12},
+          {"afterKm": 17.6, "beforeKm": null, "weekNumber": 13}
         ]
       }
     },
@@ -8132,30 +8138,30 @@
         "changes": [
           {
             "after": "Rest",
-            "before": "2 × (6 × 200 m R w/200 m jg) w/400 m jg (taper: 17% less work), 9.1 km",
+            "before": "20 min steady T (taper: 17% less work), 8.6 km",
             "date": "2026-05-19",
             "reason": "Eased, so the week keeps its training limits."
           },
           {
-            "after": "Easy run (33 min), 5.9 km",
+            "after": "Easy run (36 min), 6.5 km",
             "before": "Easy run (51 min), 9.2 km",
             "date": "2026-05-20",
             "reason": "Eased, so the week keeps its training limits."
           },
           {
-            "after": "Long run (46 min), 8.2 km",
-            "before": "Long run (71 min), 12.7 km",
-            "date": "2026-05-22",
+            "after": "Repetition / strides (18 min), 4.7 km",
+            "before": "2 × (6 × 200 m R w/200 m jg) w/400 m jg (taper: 17% less work), 9.1 km",
+            "date": "2026-05-21",
             "reason": "Eased, so the week keeps its training limits."
           },
           {
-            "after": "Easy run (16 min), 2.8 km",
+            "after": "Easy run (17 min), 3.1 km",
             "before": "Easy run (25 min), 4.5 km",
             "date": "2026-05-23",
             "reason": "Easy before your race."
           },
           {
-            "after": "Easy run (34 min), 6.1 km",
+            "after": "Easy run (38 min), 6.8 km",
             "before": "Race-week Q: 3 × 1 mile T w/2 min, 10.8 km",
             "date": "2026-05-25",
             "reason": "Easy before your race."
@@ -8376,16 +8382,16 @@
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 5896, 1969, 25],
-                [2, "rest", null, null, 0, 0],
-                [3, "long", null, 8237, 2751, 37],
-                [4, "easy", null, 2839, 948, 12],
+                [1, "easy", null, 6545, 2186, 28],
+                [2, "repetition", null, 4698, 1090, 27],
+                [3, "rest", null, null, 0, 0],
+                [4, "easy", null, 3132, 1046, 13],
                 [5, "rest", null, null, 0, 0],
-                [6, "easy", null, 6099, 2037, 26],
+                [6, "easy", null, 6779, 2264, 29],
                 [7, "race", null, 10000, 2400, 67]
               ],
-              "targetDistanceKm": 33.1,
-              "targetTss": 167,
+              "targetDistanceKm": 31.2,
+              "targetTss": 164,
               "weekNumber": 13
             }
           ]
@@ -8394,8 +8400,8 @@
         "status": "ready",
         "summary": "Change your goal: race on Tue 26 May",
         "weeks": [
-          {"afterKm": 50.6, "beforeKm": 59.7, "weekNumber": 12},
-          {"afterKm": 33.1, "beforeKm": 47.2, "weekNumber": 13}
+          {"afterKm": 50.6, "beforeKm": 59.2, "weekNumber": 12},
+          {"afterKm": 31.2, "beforeKm": 43.6, "weekNumber": 13}
         ]
       }
     },
@@ -8417,7 +8423,8 @@
           {"day": 6, "rule": "daniels.i_cap", "weekNumber": 6},
           {"day": 4, "rule": "daniels.long_cap", "weekNumber": 7},
           {"day": 6, "rule": "daniels.i_cap", "weekNumber": 8},
-          {"day": 1, "rule": "daniels.i_cap", "weekNumber": 12}
+          {"day": 1, "rule": "daniels.i_cap", "weekNumber": 12},
+          {"day": 4, "rule": "daniels.long_cap", "weekNumber": 12}
         ],
         "broken": [],
         "changes": [
@@ -8428,7 +8435,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Easy run (28 min), 5.0 km",
+            "after": "Rest",
             "before": "Easy run (28 min), 5.1 km",
             "date": "2026-05-20",
             "reason": "Rebuilt for your change."
@@ -8675,10 +8682,10 @@
                 [4, "long", null, 13010, 4345, 59],
                 [5, "easy", null, 5419, 1810, 23],
                 [6, "rest", null, null, 0, 0],
-                [7, "easy", null, 5045, 1685, 22]
+                [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 44.6,
-              "targetTss": 198,
+              "targetDistanceKm": 39.5,
+              "targetTss": 176,
               "weekNumber": 12
             },
             {
@@ -8712,7 +8719,7 @@
           {"afterKm": 70.9, "beforeKm": 65, "weekNumber": 9},
           {"afterKm": 63.1, "beforeKm": 64.9, "weekNumber": 10},
           {"afterKm": 60.5, "beforeKm": 57, "weekNumber": 11},
-          {"afterKm": 44.6, "beforeKm": 35.9, "weekNumber": 12},
+          {"afterKm": 39.5, "beforeKm": 35.9, "weekNumber": 12},
           {"afterKm": 28.8, "beforeKm": null, "weekNumber": 13}
         ]
       }
@@ -8958,16 +8965,16 @@
             "danielsPhase": "IV",
             "phase": "taper",
             "sessions": [
-              [1, "easy", null, 5896, 1969, 25],
-              [2, "rest", null, null, 0, 0],
-              [3, "long", null, 8237, 2751, 37],
-              [4, "easy", null, 2839, 948, 12],
+              [1, "easy", null, 6545, 2186, 28],
+              [2, "repetition", null, 4698, 1090, 27],
+              [3, "rest", null, null, 0, 0],
+              [4, "easy", null, 3132, 1046, 13],
               [5, "rest", null, null, 0, 0],
-              [6, "easy", null, 6099, 2037, 26],
+              [6, "easy", null, 6779, 2264, 29],
               [7, "race", null, 10000, 2400, 67]
             ],
-            "targetDistanceKm": 33.1,
-            "targetTss": 167,
+            "targetDistanceKm": 31.2,
+            "targetTss": 164,
             "weekNumber": 13
           }
         ]
@@ -15307,7 +15314,7 @@
         "broken": [],
         "changes": [
           {
-            "after": "Long run (71 min), 12.7 km",
+            "after": "Rest",
             "before": "Easy run (30 min), 5.4 km",
             "date": "2026-05-18",
             "reason": "Rebuilt for your change."
@@ -15553,10 +15560,10 @@
                 [4, "easy", null, 11106, 3709, 48],
                 [5, "rest", null, null, 0, 0],
                 [6, "long", null, 13010, 4345, 59],
-                [7, "long", null, 12719, 4248, 58]
+                [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 66.5,
-              "targetTss": 300,
+              "targetDistanceKm": 53.8,
+              "targetTss": 242,
               "weekNumber": 12
             },
             {
@@ -15586,7 +15593,7 @@
           {"afterKm": 58, "beforeKm": 65, "weekNumber": 7},
           {"afterKm": 65, "beforeKm": 64.9, "weekNumber": 9},
           {"afterKm": 64.9, "beforeKm": 53.8, "weekNumber": 11},
-          {"afterKm": 66.5, "beforeKm": 36, "weekNumber": 12},
+          {"afterKm": 53.8, "beforeKm": 36, "weekNumber": 12},
           {"afterKm": 33.9, "beforeKm": null, "weekNumber": 13}
         ]
       }

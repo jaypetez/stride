@@ -36,6 +36,7 @@ import { loadConfig } from '../src/config';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
 import { demoPlanGoalAssessment } from '../src/plan-goal';
 import { danielsPaces } from '../src/science/daniels';
+import { addDays, isoWeekday } from '../src/science/dates';
 import { formatPace } from '../src/science/util';
 import { demoCurrentVdot } from '../src/time-trials';
 
@@ -270,6 +271,9 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
     currentVdot: demoCurrentVdot(NOW),
   };
   const offline = () => generatePlan({ ...base, deps: { nowIso: () => NOW } });
+  /** The weekday of a slot: this plan starts on a Thursday, and the model answers in weekdays. */
+  const weekdayOf = (o: { weekNumber: number; day: number }) =>
+    isoWeekday(addDays(base.startDate, (o.weekNumber - 1) * 7 + o.day - 1));
 
   /** Every number of every session, plus the week totals. */
   const allNumbers = (p: TrainingPlan) =>
@@ -347,7 +351,7 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
         weekNumber: w.weekNumber,
         phase: 'peak' as const,
         days: w.days.map((d) => ({
-          dayOfWeek: d.day,
+          dayOfWeek: isoWeekday(d.date as string),
           // A quality type on every day, and an id that is never offered.
           workoutType: 'interval' as const,
           emphasis: 'run 99 km at 2:00/km',
@@ -375,7 +379,7 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
           phase: 'build',
           days: [
             {
-              dayOfWeek: offer.day,
+              dayOfWeek: weekdayOf(offer),
               workoutType: 'repetition',
               emphasis: 'speed',
               rationale: 'LLM-CHOICE',
@@ -413,6 +417,29 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
     expect(others(plan)).toBe(others(builder));
   });
 
+  it('names real weekdays when the race is not on a Sunday (#1162)', async () => {
+    // A Saturday race: the plan's weeks run Sunday to Saturday, so its day 1 is a Sunday.
+    const saturday = { ...base, goal: { ...goal, date: '2026-09-05' } };
+    const proposal: LlmPlanProposalT = {
+      weeks: Array.from({ length: 8 }, (_, i) => ({
+        weekNumber: i + 1,
+        phase: 'build' as const,
+        days: [{ dayOfWeek: 7, workoutType: 'long' as const, emphasis: 'l', rationale: 'LLM-SUN' }],
+      })),
+    };
+    const { llm, prompts } = recordingFake(proposal);
+    const { plan } = await generatePlan({ ...saturday, deps: { llm, nowIso: () => NOW } });
+    const text = prompts.find((p) => p.path === 'plan-proposal')?.prompt ?? '';
+    expect(text).toContain('Race Sat:');
+    expect(text).toContain('Long Sun:');
+    expect(text).not.toMatch(/Race Sun:|Long Mon:/);
+    const longs = plan.weeks.flatMap((w) =>
+      w.days.flatMap((d) => d.sessions.filter((s) => s.type === 'long')),
+    );
+    expect(longs.length).toBeGreaterThan(0);
+    expect(longs.every((s) => s.rationale === 'LLM-SUN')).toBe(true);
+  });
+
   it('honours every offered choice only while the plan still validates (guardrail)', async () => {
     const { plan: builder } = await offline();
     const offers = danielsSlotOffers(builder);
@@ -425,7 +452,7 @@ describe('Daniels narration and slot choice (PLAN-027)', () => {
               phase: 'build',
               days: [
                 {
-                  dayOfWeek: offer.day,
+                  dayOfWeek: weekdayOf(offer),
                   workoutType: 'interval',
                   emphasis: 'e',
                   rationale: 'R',
@@ -679,7 +706,7 @@ describe("numbers in Claude's text (#1144)", () => {
         days: w.days
           .filter((d) => d.sessions[0]?.type === 'long')
           .map((d) => ({
-            dayOfWeek: d.day,
+            dayOfWeek: isoWeekday(d.date as string),
             workoutType: 'long' as const,
             emphasis: 'e',
             rationale: rationale(w, d.sessions[0]),

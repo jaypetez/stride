@@ -275,6 +275,8 @@ public struct ReplanResult: Sendable {
     public let keptDays: [String]
     public let regeneratedDays: [String]
     public let repairs: [GuardrailViolation]
+    /// No rebuild was safe, so the saved plan was only made easier.
+    public let savedPlanEased: Bool
 }
 
 /// The phase-allocation options a re-plan enters with (`season.ts#DanielsAllocationOptions`).
@@ -460,7 +462,7 @@ extension StrideEngine {
             plan: TrainingPlan(k.plan), progress: k.progress.map(PlanProgress.init),
             validation: PlanValidation(k.validation), inputs: PlanInputs(k.inputs), replannedFrom: k.replannedFrom,
             fromWeek: Int(k.fromWeek), keptDays: k.keptDays, regeneratedDays: k.regeneratedDays,
-            repairs: k.repairs.map(GuardrailViolation.init))
+            repairs: k.repairs.map(GuardrailViolation.init), savedPlanEased: k.savedPlanEased)
     }
 
     /// The Monday of the week a re-plan as of `asOf` starts from (`replanWeekStart`).

@@ -7800,17 +7800,13 @@
                   "date": "2026-12-20",
                   "sessions": [
                     {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run (63 min)",
-                      "description": "63 min at a conversational, aerobic pace.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2026-12-20",
-                      "targetDistanceM": 9895.0,
-                      "targetDurationSec": 3802.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 49.0,
-                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -7863,13 +7859,17 @@
                   "date": "2026-12-23",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (63 min)",
+                      "description": "63 min at a conversational, aerobic pace.",
                       "date": "2026-12-23",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 9895.0,
+                      "targetDurationSec": 3802.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 49.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -7897,17 +7897,13 @@
                   "date": "2026-12-25",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (81 min)",
-                      "description": "81 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2026-12-25",
-                      "targetDistanceM": 12716.0,
-                      "targetDurationSec": 4886.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 66.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -7918,13 +7914,17 @@
                   "date": "2026-12-26",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (81 min)",
+                      "description": "81 min steady long run to build aerobic durability.",
                       "date": "2026-12-26",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 12716.0,
+                      "targetDurationSec": 4886.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -7945,17 +7945,13 @@
                   "date": "2026-12-27",
                   "sessions": [
                     {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run (63 min)",
-                      "description": "63 min at a conversational, aerobic pace.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2026-12-27",
-                      "targetDistanceM": 9895.0,
-                      "targetDurationSec": 3802.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 49.0,
-                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8008,13 +8004,17 @@
                   "date": "2026-12-30",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (63 min)",
+                      "description": "63 min at a conversational, aerobic pace.",
                       "date": "2026-12-30",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 9895.0,
+                      "targetDurationSec": 3802.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 49.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8042,17 +8042,13 @@
                   "date": "2027-01-01",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (81 min)",
-                      "description": "81 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-01",
-                      "targetDistanceM": 12716.0,
-                      "targetDurationSec": 4886.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 66.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8063,13 +8059,17 @@
                   "date": "2027-01-02",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (81 min)",
+                      "description": "81 min steady long run to build aerobic durability.",
                       "date": "2027-01-02",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 12716.0,
+                      "targetDurationSec": 4886.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8090,17 +8090,13 @@
                   "date": "2027-01-03",
                   "sessions": [
                     {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run (63 min)",
-                      "description": "63 min at a conversational, aerobic pace.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-03",
-                      "targetDistanceM": 9895.0,
-                      "targetDurationSec": 3802.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 49.0,
-                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8153,13 +8149,17 @@
                   "date": "2027-01-06",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (63 min)",
+                      "description": "63 min at a conversational, aerobic pace.",
                       "date": "2027-01-06",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 9895.0,
+                      "targetDurationSec": 3802.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 49.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8187,17 +8187,13 @@
                   "date": "2027-01-08",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (81 min)",
-                      "description": "81 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-08",
-                      "targetDistanceM": 12716.0,
-                      "targetDurationSec": 4886.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 66.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8208,13 +8204,17 @@
                   "date": "2027-01-09",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (81 min)",
+                      "description": "81 min steady long run to build aerobic durability.",
                       "date": "2027-01-09",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 12716.0,
+                      "targetDurationSec": 4886.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 66.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8235,17 +8235,13 @@
                   "date": "2027-01-10",
                   "sessions": [
                     {
-                      "type": "easy",
-                      "label": "E",
-                      "title": "Easy run (74 min)",
-                      "description": "74 min at a conversational, aerobic pace.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-10",
-                      "targetDistanceM": 11605.0,
-                      "targetDurationSec": 4459.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 57.0,
-                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8258,30 +8254,9 @@
                     {
                       "type": "easy",
                       "label": "E",
-                      "title": "Easy run + strides (74 min)",
-                      "description": "74 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-11",
-                      "targetDistanceM": 11605.0,
-                      "targetDurationSec": 4459.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 57.0,
-                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
-                  "day": 3,
-                  "date": "2027-01-12",
-                  "sessions": [
-                    {
-                      "type": "easy",
-                      "label": "E",
                       "title": "Easy run (74 min)",
                       "description": "74 min at a conversational, aerobic pace.",
-                      "date": "2027-01-12",
+                      "date": "2027-01-11",
                       "targetDistanceM": 11605.0,
                       "targetDurationSec": 4459.0,
                       "targetPaceSecPerKm": 384.0,
@@ -8294,17 +8269,42 @@
                   ]
                 },
                 {
+                  "day": 3,
+                  "date": "2027-01-12",
+                  "sessions": [
+                    {
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run + strides (74 min)",
+                      "description": "74 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
+                      "date": "2027-01-12",
+                      "targetDistanceM": 11605.0,
+                      "targetDurationSec": 4459.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 57.0,
+                      "rationale": "Strides keep leg speed and form sharp without adding fatigue (DRF4 ch. 10).",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
                   "day": 4,
                   "date": "2027-01-13",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "easy",
+                      "label": "E",
+                      "title": "Easy run (74 min)",
+                      "description": "74 min at a conversational, aerobic pace.",
                       "date": "2027-01-13",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 11605.0,
+                      "targetDurationSec": 4459.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 57.0,
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8332,17 +8332,13 @@
                   "date": "2027-01-15",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (90 min)",
-                      "description": "90 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-15",
-                      "targetDistanceM": 13984.0,
-                      "targetDurationSec": 5373.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 73.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8353,13 +8349,17 @@
                   "date": "2027-01-16",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (90 min)",
+                      "description": "90 min steady long run to build aerobic durability.",
                       "date": "2027-01-16",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 13984.0,
+                      "targetDurationSec": 5373.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 73.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8380,11 +8380,28 @@
                   "date": "2027-01-17",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-01-17",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-01-18",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 27:47 min E",
-                      "date": "2027-01-17",
+                      "date": "2027-01-18",
                       "targetDistanceM": 11087.0,
                       "targetDurationSec": 3707.0,
                       "targetPaceSecPerKm": 294.0,
@@ -8450,15 +8467,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-01-18",
+                  "day": 3,
+                  "date": "2027-01-19",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (82 min)",
                       "description": "82 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-18",
+                      "date": "2027-01-19",
                       "targetDistanceM": 12873.0,
                       "targetDurationSec": 4946.0,
                       "targetPaceSecPerKm": 384.0,
@@ -8471,15 +8488,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-01-19",
+                  "day": 4,
+                  "date": "2027-01-20",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "8 × 200 m R w/200 m jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 200 m R w/200 m jg + 27:47 min E",
-                      "date": "2027-01-19",
+                      "date": "2027-01-20",
                       "targetDistanceM": 10205.0,
                       "targetDurationSec": 3491.0,
                       "targetPaceSecPerKm": 250.0,
@@ -8559,23 +8576,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-01-20",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-20",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-01-21",
                   "sessions": [
@@ -8597,17 +8597,13 @@
                   "date": "2027-01-22",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (94 min)",
-                      "description": "94 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-01-22",
-                      "targetDistanceM": 14635.0,
-                      "targetDurationSec": 5623.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 77.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8618,13 +8614,17 @@
                   "date": "2027-01-23",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (94 min)",
+                      "description": "94 min steady long run to build aerobic durability.",
                       "date": "2027-01-23",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 14635.0,
+                      "targetDurationSec": 5623.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 77.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -8645,11 +8645,28 @@
                   "date": "2027-01-24",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-01-24",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-01-25",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 22:41 min E",
-                      "date": "2027-01-24",
+                      "date": "2027-01-25",
                       "targetDistanceM": 10244.0,
                       "targetDurationSec": 3401.0,
                       "targetPaceSecPerKm": 294.0,
@@ -8715,15 +8732,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-01-25",
+                  "day": 3,
+                  "date": "2027-01-26",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (94 min)",
                       "description": "94 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-01-25",
+                      "date": "2027-01-26",
                       "targetDistanceM": 14635.0,
                       "targetDurationSec": 5623.0,
                       "targetPaceSecPerKm": 384.0,
@@ -8736,15 +8753,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-01-26",
+                  "day": 4,
+                  "date": "2027-01-27",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "7-8 × 2 min H w/1 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 22:41 min E",
-                      "date": "2027-01-26",
+                      "date": "2027-01-27",
                       "targetDistanceM": 9202.0,
                       "targetDurationSec": 3101.0,
                       "targetPaceSecPerKm": 271.0,
@@ -8825,23 +8842,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-01-27",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-27",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-01-28",
                   "sessions": [
@@ -8863,11 +8863,28 @@
                   "date": "2027-01-29",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-01-29",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-01-30",
+                  "sessions": [
+                    {
                       "type": "tempo",
                       "label": "M",
                       "title": "15 min E + 50 min M + 10 min E",
                       "description": "15 min E + 50 min M + 16:06 min E",
-                      "date": "2027-01-29",
+                      "date": "2027-01-30",
                       "targetDistanceM": 14634.0,
                       "targetDurationSec": 4866.0,
                       "targetPaceSecPerKm": 316.0,
@@ -8908,23 +8925,6 @@
                       "source": "DRF4 Table 4.1 A1"
                     }
                   ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-01-30",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-01-30",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
                 }
               ],
               "danielsPhase": "II"
@@ -8941,11 +8941,28 @@
                   "date": "2027-01-31",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-01-31",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-01",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 37:05 min E",
-                      "date": "2027-01-31",
+                      "date": "2027-02-01",
                       "targetDistanceM": 12624.0,
                       "targetDurationSec": 4265.0,
                       "targetPaceSecPerKm": 294.0,
@@ -9011,15 +9028,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-02-01",
+                  "day": 3,
+                  "date": "2027-02-02",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (89 min)",
                       "description": "89 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-01",
+                      "date": "2027-02-02",
                       "targetDistanceM": 13841.0,
                       "targetDurationSec": 5318.0,
                       "targetPaceSecPerKm": 384.0,
@@ -9032,15 +9049,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-02-02",
+                  "day": 4,
+                  "date": "2027-02-03",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "6 × 400 m R w/400 m jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 400 m R w/400 m jg + 37:05 min E",
-                      "date": "2027-02-02",
+                      "date": "2027-02-03",
                       "targetDistanceM": 12542.0,
                       "targetDurationSec": 4290.0,
                       "targetPaceSecPerKm": 250.0,
@@ -9120,23 +9137,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-02-03",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-03",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-02-04",
                   "sessions": [
@@ -9158,17 +9158,13 @@
                   "date": "2027-02-05",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (103 min)",
-                      "description": "103 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-02-05",
-                      "targetDistanceM": 16095.0,
-                      "targetDurationSec": 6184.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 84.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -9179,13 +9175,17 @@
                   "date": "2027-02-06",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (103 min)",
+                      "description": "103 min steady long run to build aerobic durability.",
                       "date": "2027-02-06",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 16095.0,
+                      "targetDurationSec": 6184.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 84.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -9206,11 +9206,28 @@
                   "date": "2027-02-07",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-07",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-08",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 27:32 min E",
-                      "date": "2027-02-07",
+                      "date": "2027-02-08",
                       "targetDistanceM": 11046.0,
                       "targetDurationSec": 3692.0,
                       "targetPaceSecPerKm": 294.0,
@@ -9276,15 +9293,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-02-08",
+                  "day": 3,
+                  "date": "2027-02-09",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (106 min)",
                       "description": "106 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-08",
+                      "date": "2027-02-09",
                       "targetDistanceM": 16527.0,
                       "targetDurationSec": 6350.0,
                       "targetPaceSecPerKm": 384.0,
@@ -9297,15 +9314,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-02-09",
+                  "day": 4,
+                  "date": "2027-02-10",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5 × 3 min H w/2 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 3 min I w/2 min jg + 27:32 min E",
-                      "date": "2027-02-09",
+                      "date": "2027-02-10",
                       "targetDistanceM": 10944.0,
                       "targetDurationSec": 3692.0,
                       "targetPaceSecPerKm": 271.0,
@@ -9386,23 +9403,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-02-10",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-10",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-02-11",
                   "sessions": [
@@ -9424,11 +9424,28 @@
                   "date": "2027-02-12",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-12",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-02-13",
+                  "sessions": [
+                    {
                       "type": "tempo",
                       "label": "M",
                       "title": "35 min E + 50 min M + 10 min E",
                       "description": "33:02 min E + 50 min M + 9:26 min E",
-                      "date": "2027-02-12",
+                      "date": "2027-02-13",
                       "targetDistanceM": 16513.0,
                       "targetDurationSec": 5548.0,
                       "targetPaceSecPerKm": 316.0,
@@ -9469,23 +9486,6 @@
                       "source": "DRF4 Table 4.1 A2"
                     }
                   ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-02-13",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-13",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
                 }
               ],
               "danielsPhase": "III"
@@ -9502,11 +9502,28 @@
                   "date": "2027-02-14",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-14",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-15",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 30:02 min E",
-                      "date": "2027-02-14",
+                      "date": "2027-02-15",
                       "targetDistanceM": 11459.0,
                       "targetDurationSec": 3842.0,
                       "targetPaceSecPerKm": 294.0,
@@ -9572,15 +9589,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-02-15",
+                  "day": 3,
+                  "date": "2027-02-16",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (93 min)",
                       "description": "93 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-15",
+                      "date": "2027-02-16",
                       "targetDistanceM": 14541.0,
                       "targetDurationSec": 5587.0,
                       "targetPaceSecPerKm": 384.0,
@@ -9593,15 +9610,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-02-16",
+                  "day": 4,
+                  "date": "2027-02-17",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "2 × (6 × 200 m R w/200 m jg) w/400 m jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 30:02 min E",
-                      "date": "2027-02-16",
+                      "date": "2027-02-17",
                       "targetDistanceM": 12577.0,
                       "targetDurationSec": 4263.0,
                       "targetPaceSecPerKm": 250.0,
@@ -9713,23 +9730,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-02-17",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-17",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-02-18",
                   "sessions": [
@@ -9751,17 +9751,13 @@
                   "date": "2027-02-19",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (106 min)",
-                      "description": "106 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-02-19",
-                      "targetDistanceM": 16527.0,
-                      "targetDurationSec": 6350.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 86.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -9772,13 +9768,17 @@
                   "date": "2027-02-20",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (106 min)",
+                      "description": "106 min steady long run to build aerobic durability.",
                       "date": "2027-02-20",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 16527.0,
+                      "targetDurationSec": 6350.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 86.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -9799,11 +9799,28 @@
                   "date": "2027-02-21",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-21",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-02-22",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 27:02 min E",
-                      "date": "2027-02-21",
+                      "date": "2027-02-22",
                       "targetDistanceM": 10963.0,
                       "targetDurationSec": 3662.0,
                       "targetPaceSecPerKm": 294.0,
@@ -9869,15 +9886,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-02-22",
+                  "day": 3,
+                  "date": "2027-02-23",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (106 min)",
                       "description": "106 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-02-22",
+                      "date": "2027-02-23",
                       "targetDistanceM": 16527.0,
                       "targetDurationSec": 6350.0,
                       "targetPaceSecPerKm": 384.0,
@@ -9890,15 +9907,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-02-23",
+                  "day": 4,
+                  "date": "2027-02-24",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "4 × 4 min H w/3 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 4 min I w/3 min jg + 27:02 min E",
-                      "date": "2027-02-23",
+                      "date": "2027-02-24",
                       "targetDistanceM": 11027.0,
                       "targetDurationSec": 3722.0,
                       "targetPaceSecPerKm": 271.0,
@@ -9979,23 +9996,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-02-24",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-24",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-02-25",
                   "sessions": [
@@ -10017,11 +10017,28 @@
                   "date": "2027-02-26",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-26",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-02-27",
+                  "sessions": [
+                    {
                       "type": "tempo",
                       "label": "M",
                       "title": "60 min E + 50 min M + 10 min E",
                       "description": "36:25 min E + 50 min M + 6:04 min E",
-                      "date": "2027-02-26",
+                      "date": "2027-02-27",
                       "targetDistanceM": 16516.0,
                       "targetDurationSec": 5549.0,
                       "targetPaceSecPerKm": 316.0,
@@ -10062,23 +10079,6 @@
                       "source": "DRF4 Table 4.1 A3"
                     }
                   ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-02-27",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-02-27",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
                 }
               ],
               "danielsPhase": "III"
@@ -10095,11 +10095,28 @@
                   "date": "2027-02-28",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-02-28",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-03-01",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 35:13 min E",
-                      "date": "2027-02-28",
+                      "date": "2027-03-01",
                       "targetDistanceM": 12316.0,
                       "targetDurationSec": 4153.0,
                       "targetPaceSecPerKm": 294.0,
@@ -10165,15 +10182,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-03-01",
+                  "day": 3,
+                  "date": "2027-03-02",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (90 min)",
                       "description": "90 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-03-01",
+                      "date": "2027-03-02",
                       "targetDistanceM": 14026.0,
                       "targetDurationSec": 5389.0,
                       "targetPaceSecPerKm": 384.0,
@@ -10186,15 +10203,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-03-02",
+                  "day": 4,
+                  "date": "2027-03-03",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "6 × 400 m R w/400 m jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 400 m R w/400 m jg + 35:13 min E",
-                      "date": "2027-03-02",
+                      "date": "2027-03-03",
                       "targetDistanceM": 12234.0,
                       "targetDurationSec": 4178.0,
                       "targetPaceSecPerKm": 250.0,
@@ -10274,23 +10291,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-03-03",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-03",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-03-04",
                   "sessions": [
@@ -10312,17 +10312,13 @@
                   "date": "2027-03-05",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (106 min)",
-                      "description": "106 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-03-05",
-                      "targetDistanceM": 16527.0,
-                      "targetDurationSec": 6350.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 86.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -10333,13 +10329,17 @@
                   "date": "2027-03-06",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (106 min)",
+                      "description": "106 min steady long run to build aerobic durability.",
                       "date": "2027-03-06",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 16527.0,
+                      "targetDurationSec": 6350.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 86.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -10360,11 +10360,28 @@
                   "date": "2027-03-07",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-07",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-03-08",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 26:34 min E",
-                      "date": "2027-03-07",
+                      "date": "2027-03-08",
                       "targetDistanceM": 10886.0,
                       "targetDurationSec": 3634.0,
                       "targetPaceSecPerKm": 294.0,
@@ -10430,15 +10447,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-03-08",
+                  "day": 3,
+                  "date": "2027-03-09",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (106 min)",
                       "description": "106 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-03-08",
+                      "date": "2027-03-09",
                       "targetDistanceM": 16524.0,
                       "targetDurationSec": 6349.0,
                       "targetPaceSecPerKm": 384.0,
@@ -10451,15 +10468,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-03-09",
+                  "day": 4,
+                  "date": "2027-03-10",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "5-6 × 800 m I w/2 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 800 m I w/2 min jg + 26:34 min E",
-                      "date": "2027-03-09",
+                      "date": "2027-03-10",
                       "targetDistanceM": 11328.0,
                       "targetDurationSec": 3782.0,
                       "targetPaceSecPerKm": 271.0,
@@ -10539,23 +10556,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-03-10",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-10",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-03-11",
                   "sessions": [
@@ -10577,11 +10577,28 @@
                   "date": "2027-03-12",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-12",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-03-13",
+                  "sessions": [
+                    {
                       "type": "tempo",
                       "label": "M",
                       "title": "15 min E + 50 min M + 10 min E",
                       "description": "15 min E + 50 min M + 26:34 min E",
-                      "date": "2027-03-12",
+                      "date": "2027-03-13",
                       "targetDistanceM": 16364.0,
                       "targetDurationSec": 5494.0,
                       "targetPaceSecPerKm": 316.0,
@@ -10622,23 +10639,6 @@
                       "source": "DRF4 Table 4.1 A1"
                     }
                   ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-03-13",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-13",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
                 }
               ],
               "danielsPhase": "III"
@@ -10655,11 +10655,28 @@
                   "date": "2027-03-14",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-14",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-03-15",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 30:02 min E",
-                      "date": "2027-03-14",
+                      "date": "2027-03-15",
                       "targetDistanceM": 11459.0,
                       "targetDurationSec": 3842.0,
                       "targetPaceSecPerKm": 294.0,
@@ -10725,15 +10742,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-03-15",
+                  "day": 3,
+                  "date": "2027-03-16",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (93 min)",
                       "description": "93 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-03-15",
+                      "date": "2027-03-16",
                       "targetDistanceM": 14541.0,
                       "targetDurationSec": 5587.0,
                       "targetPaceSecPerKm": 384.0,
@@ -10746,15 +10763,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-03-16",
+                  "day": 4,
+                  "date": "2027-03-17",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "2 × (6 × 200 m R w/200 m jg) w/400 m jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 30:02 min E",
-                      "date": "2027-03-16",
+                      "date": "2027-03-17",
                       "targetDistanceM": 12577.0,
                       "targetDurationSec": 4263.0,
                       "targetPaceSecPerKm": 250.0,
@@ -10866,23 +10883,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-03-17",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-17",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-03-18",
                   "sessions": [
@@ -10904,17 +10904,13 @@
                   "date": "2027-03-19",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (106 min)",
-                      "description": "106 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-03-19",
-                      "targetDistanceM": 16527.0,
-                      "targetDurationSec": 6350.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 86.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -10925,13 +10921,17 @@
                   "date": "2027-03-20",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (106 min)",
+                      "description": "106 min steady long run to build aerobic durability.",
                       "date": "2027-03-20",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 16527.0,
+                      "targetDurationSec": 6350.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 86.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -10952,11 +10952,28 @@
                   "date": "2027-03-21",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-21",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-03-22",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 21:16 min E",
-                      "date": "2027-03-21",
+                      "date": "2027-03-22",
                       "targetDistanceM": 10010.0,
                       "targetDurationSec": 3316.0,
                       "targetPaceSecPerKm": 294.0,
@@ -11022,15 +11039,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-03-22",
+                  "day": 3,
+                  "date": "2027-03-23",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run + strides (106 min)",
                       "description": "106 min at a conversational pace, then 6-8 × 15-20 s strides w/45-60 s jog.",
-                      "date": "2027-03-22",
+                      "date": "2027-03-23",
                       "targetDistanceM": 16527.0,
                       "targetDurationSec": 6350.0,
                       "targetPaceSecPerKm": 384.0,
@@ -11043,15 +11060,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-03-23",
+                  "day": 4,
+                  "date": "2027-03-24",
                   "sessions": [
                     {
                       "type": "interval",
                       "label": "I",
                       "title": "4-5 × 1000 m I w/3 min jg",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 1 km I w/3 min jg + 21:16 min E",
-                      "date": "2027-03-23",
+                      "date": "2027-03-24",
                       "targetDistanceM": 11912.0,
                       "targetDurationSec": 3920.0,
                       "targetPaceSecPerKm": 271.0,
@@ -11131,23 +11148,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-03-24",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-24",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-03-25",
                   "sessions": [
@@ -11169,11 +11169,28 @@
                   "date": "2027-03-26",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-26",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "date": "2027-03-27",
+                  "sessions": [
+                    {
                       "type": "tempo",
                       "label": "M",
                       "title": "35 min E + 50 min M + 10 min E",
                       "description": "33:02 min E + 50 min M + 9:26 min E",
-                      "date": "2027-03-26",
+                      "date": "2027-03-27",
                       "targetDistanceM": 16513.0,
                       "targetDurationSec": 5548.0,
                       "targetPaceSecPerKm": 316.0,
@@ -11214,23 +11231,6 @@
                       "source": "DRF4 Table 4.1 A2"
                     }
                   ]
-                },
-                {
-                  "day": 7,
-                  "date": "2027-03-27",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-27",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
                 }
               ],
               "danielsPhase": "IV"
@@ -11247,11 +11247,28 @@
                   "date": "2027-03-28",
                   "sessions": [
                     {
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "date": "2027-03-28",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "vdot": 41.9,
+                      "thresholdSpeedMps": 3.39727782170996
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "date": "2027-03-29",
+                  "sessions": [
+                    {
                       "type": "threshold",
                       "label": "T",
                       "title": "20 min steady T (taper: 40% less work)",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 12 min T + 35:13 min E",
-                      "date": "2027-03-28",
+                      "date": "2027-03-29",
                       "targetDistanceM": 10683.0,
                       "targetDurationSec": 3673.0,
                       "targetPaceSecPerKm": 294.0,
@@ -11317,15 +11334,15 @@
                   ]
                 },
                 {
-                  "day": 2,
-                  "date": "2027-03-29",
+                  "day": 3,
+                  "date": "2027-03-30",
                   "sessions": [
                     {
                       "type": "easy",
                       "label": "E",
                       "title": "Easy run (34 min)",
                       "description": "34 min at a conversational, aerobic pace.",
-                      "date": "2027-03-29",
+                      "date": "2027-03-30",
                       "targetDistanceM": 5372.0,
                       "targetDurationSec": 2064.0,
                       "targetPaceSecPerKm": 384.0,
@@ -11338,15 +11355,15 @@
                   ]
                 },
                 {
-                  "day": 3,
-                  "date": "2027-03-30",
+                  "day": 4,
+                  "date": "2027-03-31",
                   "sessions": [
                     {
                       "type": "repetition",
                       "label": "R",
                       "title": "6 × 400 m R w/400 m jg (taper: 40% less work)",
                       "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 400 m R w/400 m jg + 35:13 min E",
-                      "date": "2027-03-30",
+                      "date": "2027-03-31",
                       "targetDistanceM": 10634.0,
                       "targetDurationSec": 3688.0,
                       "targetPaceSecPerKm": 250.0,
@@ -11426,23 +11443,6 @@
                   ]
                 },
                 {
-                  "day": 4,
-                  "date": "2027-03-31",
-                  "sessions": [
-                    {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
-                      "date": "2027-03-31",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
-                      "vdot": 41.9,
-                      "thresholdSpeedMps": 3.39727782170996
-                    }
-                  ]
-                },
-                {
                   "day": 5,
                   "date": "2027-04-01",
                   "sessions": [
@@ -11464,17 +11464,13 @@
                   "date": "2027-04-02",
                   "sessions": [
                     {
-                      "type": "long",
-                      "label": "E",
-                      "title": "Long run (41 min)",
-                      "description": "41 min steady long run to build aerobic durability.",
+                      "type": "rest",
+                      "title": "Rest day",
+                      "description": "Full rest. Recovery is when adaptation happens.",
                       "date": "2027-04-02",
-                      "targetDistanceM": 6330.0,
-                      "targetDurationSec": 2432.0,
-                      "targetPaceSecPerKm": 384.0,
-                      "targetHrZone": 2,
-                      "targetTss": 33.0,
-                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
+                      "targetDurationSec": 0.0,
+                      "targetTss": 0.0,
+                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -11485,13 +11481,17 @@
                   "date": "2027-04-03",
                   "sessions": [
                     {
-                      "type": "rest",
-                      "title": "Rest day",
-                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "type": "long",
+                      "label": "E",
+                      "title": "Long run (41 min)",
+                      "description": "41 min steady long run to build aerobic durability.",
                       "date": "2027-04-03",
-                      "targetDurationSec": 0.0,
-                      "targetTss": 0.0,
-                      "rationale": "Rest lets fitness consolidate and keeps the week safe.",
+                      "targetDistanceM": 6330.0,
+                      "targetDurationSec": 2432.0,
+                      "targetPaceSecPerKm": 384.0,
+                      "targetHrZone": 2,
+                      "targetTss": 33.0,
+                      "rationale": "The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).",
                       "vdot": 41.9,
                       "thresholdSpeedMps": 3.39727782170996
                     }
@@ -32295,16 +32295,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Easy run (63 min)",
-                    "detailsText": "1h 3m · 6.1 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2026-12-20.0"
                   }
@@ -32361,9 +32354,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Easy run (63 min)",
+                    "detailsText": "1h 3m · 6.1 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2026-12-23.0"
                   }
@@ -32391,16 +32391,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (81 min)",
-                    "detailsText": "1h 21m · 7.9 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2026-12-25.0"
                   }
@@ -32413,9 +32406,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (81 min)",
+                    "detailsText": "1h 21m · 7.9 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2026-12-26.0"
                   }
@@ -32438,16 +32438,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Easy run (63 min)",
-                    "detailsText": "1h 3m · 6.1 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2026-12-27.0"
                   }
@@ -32504,9 +32497,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Easy run (63 min)",
+                    "detailsText": "1h 3m · 6.1 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2026-12-30.0"
                   }
@@ -32534,16 +32534,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (81 min)",
-                    "detailsText": "1h 21m · 7.9 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-01.0"
                   }
@@ -32556,9 +32549,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (81 min)",
+                    "detailsText": "1h 21m · 7.9 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-02.0"
                   }
@@ -32581,16 +32581,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Easy run (63 min)",
-                    "detailsText": "1h 3m · 6.1 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-03.0"
                   }
@@ -32647,9 +32640,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Easy run (63 min)",
+                    "detailsText": "1h 3m · 6.1 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-06.0"
                   }
@@ -32677,16 +32677,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (81 min)",
-                    "detailsText": "1h 21m · 7.9 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-08.0"
                   }
@@ -32699,9 +32692,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (81 min)",
+                    "detailsText": "1h 21m · 7.9 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-09.0"
                   }
@@ -32724,16 +32724,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Easy run (74 min)",
-                    "detailsText": "1h 14m · 7.2 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-10.0"
                   }
@@ -32747,7 +32740,7 @@
                   {
                     "index": 0,
                     "rest": false,
-                    "title": "Easy run + strides (74 min)",
+                    "title": "Easy run (74 min)",
                     "detailsText": "1h 14m · 7.2 mi",
                     "paces": [
                       {
@@ -32769,7 +32762,7 @@
                   {
                     "index": 0,
                     "rest": false,
-                    "title": "Easy run (74 min)",
+                    "title": "Easy run + strides (74 min)",
                     "detailsText": "1h 14m · 7.2 mi",
                     "paces": [
                       {
@@ -32790,9 +32783,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Easy run (74 min)",
+                    "detailsText": "1h 14m · 7.2 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-13.0"
                   }
@@ -32820,16 +32820,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (90 min)",
-                    "detailsText": "1h 30m · 8.7 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-15.0"
                   }
@@ -32842,9 +32835,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (90 min)",
+                    "detailsText": "1h 30m · 8.7 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-16.0"
                   }
@@ -32863,6 +32863,21 @@
               {
                 "day": 1,
                 "date": "2027-01-17",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-01-17.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-01-18",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33005,13 +33020,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-01-17.0"
+                    "progressKey": "2027-01-18.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-01-18",
+                "day": 3,
+                "date": "2027-01-19",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33027,14 +33042,14 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-01-18.0"
+                    "progressKey": "2027-01-19.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-01-19",
-                "isToday": false,
+                "day": 4,
+                "date": "2027-01-20",
+                "isToday": true,
                 "sessions": [
                   {
                     "index": 0,
@@ -33313,21 +33328,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-01-19.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-01-20",
-                "isToday": true,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-01-20.0"
                   }
                 ]
@@ -33354,16 +33354,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (94 min)",
-                    "detailsText": "1h 34m · 9.1 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-01-22.0"
                   }
@@ -33376,9 +33369,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (94 min)",
+                    "detailsText": "1h 34m · 9.1 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-01-23.0"
                   }
@@ -33397,6 +33397,21 @@
               {
                 "day": 1,
                 "date": "2027-01-24",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-01-24.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-01-25",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33539,13 +33554,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-01-24.0"
+                    "progressKey": "2027-01-25.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-01-25",
+                "day": 3,
+                "date": "2027-01-26",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33561,13 +33576,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-01-25.0"
+                    "progressKey": "2027-01-26.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-01-26",
+                "day": 4,
+                "date": "2027-01-27",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33795,21 +33810,6 @@
                     "quality": "I",
                     "qualityZoneIndex": 3,
                     "status": "pending",
-                    "progressKey": "2027-01-26.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-01-27",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-01-27.0"
                   }
                 ]
@@ -33832,6 +33832,21 @@
               {
                 "day": 6,
                 "date": "2027-01-29",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-01-29.0"
+                  }
+                ]
+              },
+              {
+                "day": 7,
+                "date": "2027-01-30",
                 "isToday": false,
                 "sessions": [
                   {
@@ -33893,21 +33908,6 @@
                     "quality": "M",
                     "qualityZoneIndex": 1,
                     "status": "pending",
-                    "progressKey": "2027-01-29.0"
-                  }
-                ]
-              },
-              {
-                "day": 7,
-                "date": "2027-01-30",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-01-30.0"
                   }
                 ]
@@ -33925,6 +33925,21 @@
               {
                 "day": 1,
                 "date": "2027-01-31",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-01-31.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-02-01",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34067,13 +34082,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-01-31.0"
+                    "progressKey": "2027-02-01.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-02-01",
+                "day": 3,
+                "date": "2027-02-02",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34089,13 +34104,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-02-01.0"
+                    "progressKey": "2027-02-02.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-02-02",
+                "day": 4,
+                "date": "2027-02-03",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34318,21 +34333,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-02-02.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-02-03",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-03.0"
                   }
                 ]
@@ -34359,16 +34359,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (103 min)",
-                    "detailsText": "1h 43m · 10.0 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-02-05.0"
                   }
@@ -34381,9 +34374,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (103 min)",
+                    "detailsText": "1h 43m · 10.0 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-02-06.0"
                   }
@@ -34402,6 +34402,21 @@
               {
                 "day": 1,
                 "date": "2027-02-07",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-07.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-02-08",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34544,13 +34559,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-02-07.0"
+                    "progressKey": "2027-02-08.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-02-08",
+                "day": 3,
+                "date": "2027-02-09",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34566,13 +34581,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-02-08.0"
+                    "progressKey": "2027-02-09.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-02-09",
+                "day": 4,
+                "date": "2027-02-10",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34781,21 +34796,6 @@
                     "quality": "I",
                     "qualityZoneIndex": 3,
                     "status": "pending",
-                    "progressKey": "2027-02-09.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-02-10",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-10.0"
                   }
                 ]
@@ -34818,6 +34818,21 @@
               {
                 "day": 6,
                 "date": "2027-02-12",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-12.0"
+                  }
+                ]
+              },
+              {
+                "day": 7,
+                "date": "2027-02-13",
                 "isToday": false,
                 "sessions": [
                   {
@@ -34879,21 +34894,6 @@
                     "quality": "M",
                     "qualityZoneIndex": 1,
                     "status": "pending",
-                    "progressKey": "2027-02-12.0"
-                  }
-                ]
-              },
-              {
-                "day": 7,
-                "date": "2027-02-13",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-13.0"
                   }
                 ]
@@ -34911,6 +34911,21 @@
               {
                 "day": 1,
                 "date": "2027-02-14",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-14.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-02-15",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35053,13 +35068,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-02-14.0"
+                    "progressKey": "2027-02-15.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-02-15",
+                "day": 3,
+                "date": "2027-02-16",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35075,13 +35090,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-02-15.0"
+                    "progressKey": "2027-02-16.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-02-16",
+                "day": 4,
+                "date": "2027-02-17",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35437,21 +35452,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-02-16.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-02-17",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-17.0"
                   }
                 ]
@@ -35478,16 +35478,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (106 min)",
-                    "detailsText": "1h 46m · 10.3 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-02-19.0"
                   }
@@ -35500,9 +35493,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (106 min)",
+                    "detailsText": "1h 46m · 10.3 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-02-20.0"
                   }
@@ -35521,6 +35521,21 @@
               {
                 "day": 1,
                 "date": "2027-02-21",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-21.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-02-22",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35663,13 +35678,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-02-21.0"
+                    "progressKey": "2027-02-22.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-02-22",
+                "day": 3,
+                "date": "2027-02-23",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35685,13 +35700,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-02-22.0"
+                    "progressKey": "2027-02-23.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-02-23",
+                "day": 4,
+                "date": "2027-02-24",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35881,21 +35896,6 @@
                     "quality": "I",
                     "qualityZoneIndex": 3,
                     "status": "pending",
-                    "progressKey": "2027-02-23.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-02-24",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-24.0"
                   }
                 ]
@@ -35918,6 +35918,21 @@
               {
                 "day": 6,
                 "date": "2027-02-26",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-26.0"
+                  }
+                ]
+              },
+              {
+                "day": 7,
+                "date": "2027-02-27",
                 "isToday": false,
                 "sessions": [
                   {
@@ -35979,21 +35994,6 @@
                     "quality": "M",
                     "qualityZoneIndex": 1,
                     "status": "pending",
-                    "progressKey": "2027-02-26.0"
-                  }
-                ]
-              },
-              {
-                "day": 7,
-                "date": "2027-02-27",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-02-27.0"
                   }
                 ]
@@ -36011,6 +36011,21 @@
               {
                 "day": 1,
                 "date": "2027-02-28",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-02-28.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-03-01",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36153,13 +36168,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-02-28.0"
+                    "progressKey": "2027-03-01.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-03-01",
+                "day": 3,
+                "date": "2027-03-02",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36175,13 +36190,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-03-01.0"
+                    "progressKey": "2027-03-02.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-03-02",
+                "day": 4,
+                "date": "2027-03-03",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36404,21 +36419,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-03-02.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-03-03",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-03.0"
                   }
                 ]
@@ -36445,16 +36445,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (106 min)",
-                    "detailsText": "1h 46m · 10.3 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-03-05.0"
                   }
@@ -36467,9 +36460,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (106 min)",
+                    "detailsText": "1h 46m · 10.3 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-03-06.0"
                   }
@@ -36488,6 +36488,21 @@
               {
                 "day": 1,
                 "date": "2027-03-07",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-07.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-03-08",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36630,13 +36645,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-03-07.0"
+                    "progressKey": "2027-03-08.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-03-08",
+                "day": 3,
+                "date": "2027-03-09",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36652,13 +36667,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-03-08.0"
+                    "progressKey": "2027-03-09.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-03-09",
+                "day": 4,
+                "date": "2027-03-10",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36867,21 +36882,6 @@
                     "quality": "I",
                     "qualityZoneIndex": 3,
                     "status": "pending",
-                    "progressKey": "2027-03-09.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-03-10",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-10.0"
                   }
                 ]
@@ -36904,6 +36904,21 @@
               {
                 "day": 6,
                 "date": "2027-03-12",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-12.0"
+                  }
+                ]
+              },
+              {
+                "day": 7,
+                "date": "2027-03-13",
                 "isToday": false,
                 "sessions": [
                   {
@@ -36965,21 +36980,6 @@
                     "quality": "M",
                     "qualityZoneIndex": 1,
                     "status": "pending",
-                    "progressKey": "2027-03-12.0"
-                  }
-                ]
-              },
-              {
-                "day": 7,
-                "date": "2027-03-13",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-13.0"
                   }
                 ]
@@ -36997,6 +36997,21 @@
               {
                 "day": 1,
                 "date": "2027-03-14",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-14.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-03-15",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37139,13 +37154,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-03-14.0"
+                    "progressKey": "2027-03-15.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-03-15",
+                "day": 3,
+                "date": "2027-03-16",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37161,13 +37176,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-03-15.0"
+                    "progressKey": "2027-03-16.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-03-16",
+                "day": 4,
+                "date": "2027-03-17",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37523,21 +37538,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-03-16.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-03-17",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-17.0"
                   }
                 ]
@@ -37564,16 +37564,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (106 min)",
-                    "detailsText": "1h 46m · 10.3 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-03-19.0"
                   }
@@ -37586,9 +37579,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (106 min)",
+                    "detailsText": "1h 46m · 10.3 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-03-20.0"
                   }
@@ -37607,6 +37607,21 @@
               {
                 "day": 1,
                 "date": "2027-03-21",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-21.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-03-22",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37749,13 +37764,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-03-21.0"
+                    "progressKey": "2027-03-22.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-03-22",
+                "day": 3,
+                "date": "2027-03-23",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37771,13 +37786,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-03-22.0"
+                    "progressKey": "2027-03-23.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-03-23",
+                "day": 4,
+                "date": "2027-03-24",
                 "isToday": false,
                 "sessions": [
                   {
@@ -37986,21 +38001,6 @@
                     "quality": "I",
                     "qualityZoneIndex": 3,
                     "status": "pending",
-                    "progressKey": "2027-03-23.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-03-24",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-24.0"
                   }
                 ]
@@ -38023,6 +38023,21 @@
               {
                 "day": 6,
                 "date": "2027-03-26",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-26.0"
+                  }
+                ]
+              },
+              {
+                "day": 7,
+                "date": "2027-03-27",
                 "isToday": false,
                 "sessions": [
                   {
@@ -38084,21 +38099,6 @@
                     "quality": "M",
                     "qualityZoneIndex": 1,
                     "status": "pending",
-                    "progressKey": "2027-03-26.0"
-                  }
-                ]
-              },
-              {
-                "day": 7,
-                "date": "2027-03-27",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-27.0"
                   }
                 ]
@@ -38116,6 +38116,21 @@
               {
                 "day": 1,
                 "date": "2027-03-28",
+                "isToday": false,
+                "sessions": [
+                  {
+                    "index": 0,
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
+                    "status": "pending",
+                    "progressKey": "2027-03-28.0"
+                  }
+                ]
+              },
+              {
+                "day": 2,
+                "date": "2027-03-29",
                 "isToday": false,
                 "sessions": [
                   {
@@ -38258,13 +38273,13 @@
                     "quality": "T",
                     "qualityZoneIndex": 2,
                     "status": "pending",
-                    "progressKey": "2027-03-28.0"
+                    "progressKey": "2027-03-29.0"
                   }
                 ]
               },
               {
-                "day": 2,
-                "date": "2027-03-29",
+                "day": 3,
+                "date": "2027-03-30",
                 "isToday": false,
                 "sessions": [
                   {
@@ -38280,13 +38295,13 @@
                       }
                     ],
                     "status": "pending",
-                    "progressKey": "2027-03-29.0"
+                    "progressKey": "2027-03-30.0"
                   }
                 ]
               },
               {
-                "day": 3,
-                "date": "2027-03-30",
+                "day": 4,
+                "date": "2027-03-31",
                 "isToday": false,
                 "sessions": [
                   {
@@ -38471,21 +38486,6 @@
                     "quality": "R",
                     "qualityZoneIndex": 4,
                     "status": "pending",
-                    "progressKey": "2027-03-30.0"
-                  }
-                ]
-              },
-              {
-                "day": 4,
-                "date": "2027-03-31",
-                "isToday": false,
-                "sessions": [
-                  {
-                    "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
-                    "status": "pending",
                     "progressKey": "2027-03-31.0"
                   }
                 ]
@@ -38512,16 +38512,9 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": false,
-                    "title": "Long run (41 min)",
-                    "detailsText": "41m · 3.9 mi",
-                    "paces": [
-                      {
-                        "letter": "E",
-                        "zoneIndex": 0,
-                        "label": "10:18"
-                      }
-                    ],
+                    "rest": true,
+                    "title": "Rest day",
+                    "paces": [],
                     "status": "pending",
                     "progressKey": "2027-04-02.0"
                   }
@@ -38534,9 +38527,16 @@
                 "sessions": [
                   {
                     "index": 0,
-                    "rest": true,
-                    "title": "Rest day",
-                    "paces": [],
+                    "rest": false,
+                    "title": "Long run (41 min)",
+                    "detailsText": "41m · 3.9 mi",
+                    "paces": [
+                      {
+                        "letter": "E",
+                        "zoneIndex": 0,
+                        "label": "10:18"
+                      }
+                    ],
                     "status": "pending",
                     "progressKey": "2027-04-03.0"
                   }
@@ -38599,7 +38599,7 @@
                     "rest": false,
                     "title": "Race-week Q: 3 × 1 mile T w/2 min",
                     "detailsText": "59m · 6.6 mi",
-                    "stepsText": "2 mi E + 3 × 1609 m T w/2 min jg + 1609 m E",
+                    "stepsText": "2 mi E + 3 × 1 mi T w/2 min jg + 1 mi E",
                     "paces": [
                       {
                         "letter": "E",
