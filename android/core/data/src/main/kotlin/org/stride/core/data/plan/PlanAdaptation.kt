@@ -43,14 +43,11 @@ import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.plan.CheckpointEvaluation
-import org.stride.core.science.plan.GapBand
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
-import org.stride.core.science.plan.WeeksOnPlanInput
-import org.stride.core.science.plan.comebackDates
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
@@ -60,7 +57,7 @@ import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
-import org.stride.core.shared.plan.comebackBreaks
+import org.stride.core.shared.plan.heldDates
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.plan.withoutBreak
@@ -72,7 +69,6 @@ import org.stride.core.shared.today.adaptedToday
 import org.stride.core.shared.today.andPain
 import org.stride.core.shared.today.heldDays
 import org.stride.core.shared.today.redFlag
-import org.stride.core.shared.today.signals
 import org.stride.core.shared.today.spell
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */
@@ -243,21 +239,11 @@ class PlanAdaptation @Inject constructor(
         plans.noteDays(db) { it.copy(syncedOn = clock.today().toString()) }
     }
 
-    /**
-     * Notes what [view] of [stored], worked out from [db], and the check-ins ask of today, and the days the check-ins held
-     * before it. Easing for a break excuses by its own rule only (docs/science/daniels.md#weeks-on-plan): the easy days once
-     * the runner is back, in a week with a session done. Those saved in the plan are read from its log, the others noted here.
-     */
+    /** Notes what [view] of [stored], worked out from [db], and the check-ins ask of today, and the days they held before it. */
     private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: IllnessSpell, view: TodayAdaptation) {
-        val unbroken = stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap))
-        val asked = if (view.gap.band == GapBand.NONE) view else view(unbroken, inputs, spell)
-        val hold = holdNow()
-        val since = DateKeys.addDays(view.date, -CHECK_IN_DAYS)
-        val hurt = hold.pain?.given?.stages.orEmpty().flatMap { DateKeys.eachDay(maxOf(it.from, since), minOf(it.to, view.date)) }
-        val unsaved = stored.adaptation.comebackBreaks(view.gap)
-        val back = comebackDates(WeeksOnPlanInput(stored.plan, inputs.progress, asOf = view.date, breaks = unsaved))
-            .filter { it <= view.date }
-        val held = hold.signals(since, view.date).map { it.date } + hurt + back + listOfNotNull(view.date.takeIf { hold.stopped })
+        val saved = stored.toAdapt()
+        val asked = saved.withoutBreak(view.gap)?.let { view(stored.copy(adaptation = it.log), inputs, spell) } ?: view
+        val held = holdNow().heldDates(saved, inputs.progress, view)
         plans.noteDays(db, of = stored.plan) { it.noting(asked, held) }
     }
 
@@ -400,7 +386,7 @@ class PlanAdaptation @Inject constructor(
     suspend fun takeBackCheckIn(): Boolean = changeHold {
         val today = clock.today().toString()
         // Noted again right after when something else still holds or eases it.
-        holds.takeBack().also { back -> if (back) plans.noteDays { it.copy(excused = it.excused - today) } }
+        holds.takeBack().also { back -> if (back) plans.noteDays { it.takenBack(today) } }
     }
 
     /** The runner confirmed, in its own dialog, that a clinician has cleared them: ends a cardiac hold. */

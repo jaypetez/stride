@@ -22,4 +22,15 @@ enum EngineFixtures {
         let f = try EngineGoldenFixtures.shared.todayAnswer(name: name, imperial: imperial)
         return (f.answerJson, f.weekJson)
     }
+
+    /// The engine's output for a case of plan-edit.json, plan-edit-races.json or weeks-on-plan.json that the app has no
+    /// call for, with every plan whole. The app's own edits ask the check-ins first.
+    static func planEditOutput(_ fn: String, _ inputJson: String) throws -> String {
+        try PlanEditGoldenFixtures.shared.output(fn: fn, inputJson: inputJson)
+    }
+
+    /// The training limits the plan breaks with the guardrail context stored next to it.
+    static func brokenLimits(plan: String, stateJson: String?) throws -> [String] {
+        try PlanEditGoldenFixtures.shared.brokenLimits(plan: plan, stateJson: stateJson)
+    }
 }

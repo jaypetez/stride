@@ -205,7 +205,7 @@ data class PlanCopy(val plan: TrainingPlan, val stateJson: String?) {
 class CheckInChange(val answers: CheckInAnswers, val plans: List<PlanCopy>)
 
 /** Today's adapted plan for [plan] under this hold; null without [nowIso], and when it cannot be worked out. */
-private fun CheckInHoldState.viewOf(plan: AdaptPlan, inputs: AdaptInputs, today: String, nowIso: String?): TrainingPlan? = nowIso?.let {
+internal fun CheckInHoldState.viewOf(plan: AdaptPlan, inputs: AdaptInputs, today: String, nowIso: String?): TrainingPlan? = nowIso?.let {
     runCatching { adaptedToday(plan, inputs, spell(), inputs.ran, today, it) { painPhase }.plan }.getOrNull()
 }
 

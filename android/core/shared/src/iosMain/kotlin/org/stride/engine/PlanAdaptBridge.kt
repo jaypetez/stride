@@ -204,11 +204,16 @@ object PlanAdaptBridge {
     internal fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
         // It holds the kept check-in, which a decoding error would quote.
         val r = quietly { wireJson.decodeFromString(AdaptRequest.serializer(), requestJson) }
-        val state = decodeState(r.stateJson)
+        val stored = stored(plan, r.stateJson, r.zone)
         val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
-        val stored = AdaptPlan(plan.datedIn(zone), state.context ?: PlanGuardrailContext(), state.adaptation)
         val sources = r.rows.sources(plan, r.today, zone)
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
+    }
+
+    /** The saved [plan] with its [stateJson], dated in the phone's [zone]. */
+    internal fun stored(plan: TrainingPlan, stateJson: String?, zone: String): AdaptPlan {
+        val state = decodeState(stateJson)
+        return AdaptPlan(plan.datedIn(zoneOrNull(zone) ?: TimeZone.UTC), state.context ?: PlanGuardrailContext(), state.adaptation)
     }
 
     /** Its log can name a pain check-in, which a decoding error would quote. */
