@@ -211,9 +211,12 @@ test('every Floodlit token reaches the generated Swift and asset catalog (IOS-11
     );
   }
   const numbers = (block) =>
-    [...swift.split(`enum ${block} {`)[1].split('\n}')[0].matchAll(/CGFloat = (\d+)/g)].map((m) =>
-      Number(m[1]),
-    );
+    [
+      ...swift
+        .split(`enum ${block} {`)[1]
+        .split('\n}')[0]
+        .matchAll(/CGFloat = (\d+)/g),
+    ].map((m) => Number(m[1]));
   assert.deepEqual(numbers('FloodlitSpacing'), Object.values(spacing));
   assert.deepEqual(numbers('FloodlitRadius'), Object.values(radius));
   for (const { size, lineHeight } of Object.values(typography)) {
