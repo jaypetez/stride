@@ -14,8 +14,11 @@ import { A11Y, PARITY_UI, SNAP } from './ios-rules.ts';
  * To let agents work side by side, each screen gets its own bridge file, facade file, bridge test
  * and String Catalog. IOS-112 adds every route at once and IOS-113 every table at once.
  *
- * Not blocked by each other, but in the same folder, so do not run them at the same time:
- * IOS-129 with 133 (Fitness), 144 with 147 (Today), 126 with 153 (Session), 145 with 148 (run page).
+ * Two items that change the same files are put one after the other with `dependsOn`. What may still
+ * meet is one line: a screen's case in `DestinationScreen.swift` and the link on its parent page.
+ *
+ * Health answers and stops have one wording each, `HEALTH` and `STOP`. Every item that touches them
+ * takes those lines, so no screen words the rule more weakly than the code (ADR 0011).
  */
 const LOOK =
   'Follows the rules in `docs/design/revamp/COMPONENTS.md`: at most one hero, cyan only on what can be pressed, lime only for done or today, every status also a word';
@@ -25,6 +28,14 @@ const BRIDGE =
   'Values and number texts come from the shared functions named above through a bridge file and a facade file of their own; `pnpm guard:ios` passes';
 const COPY =
   'User-facing text lives in a String Catalog of its own for the feature, matches the Android copy where the feature exists there, and follows the house style (plain words, sentence case)';
+/** ADR 0011, and what Android's code does. */
+const HEALTH =
+  'Health answers stay on the phone (ADR 0011): pain and illness answers, their dates, a strength session that hurt and the reason a day is held are never in the data export, a backup, a widget, a Siri answer, a notification, a shared picture or file, a calendar event, a watch workout, a request to Anthropic or any other service, or a log. Such a place may say "rest" or "easy", never why (test for each one this item touches)';
+const STOP =
+  'A stop is never shorter than the shared rule: after a warning sign there is no training advice until the runner answers again, after a cardiac sign until they confirm that a clinician has cleared them, and an answer that cannot be read counts as a stop. The next day, a restart, a new plan or an undo changes nothing (test)';
+/** Energy, soreness and stress (`self_report`): ADR 0011 does not name them, so this is what Android does. */
+const SELF_REPORT =
+  'Energy, soreness and stress answers are treated as on Android: they are in the data export the runner makes, and never in a request to Anthropic or in a log (test)';
 const ANDROID_SAME =
   'Android is unaffected: `pnpm check:android` is green, `pnpm science:golden --check` is up to date and no existing golden changes';
 const replay = (...files: string[]) =>
@@ -157,19 +168,31 @@ export const REVAMP_ISSUES: Issue[] = [
     size: 'L',
     context: `**Why.** \`StoreSchema.swift\` stops at Room version 6; Android is at 14. iOS has no place for self reports, how a run felt, time trials, race plans and checklists, race conditions, fuel, strength or shoes.
 
-**Build.** Add migrations 7 to 14 against \`android/core/database/schemas/org.stride.core.database.StrideDatabase/*.json\`, the record types and plain read and write calls, and cover every new table in the data export and "Delete all data". One PR, so that screens never race for a migration number. No screen changes.`,
+**Build.** Add migrations 7 to 14 against \`android/core/database/schemas/org.stride.core.database.StrideDatabase/*.json\`, the record types and plain read and write calls, and cover them in the data export and "Delete all data". Android and iOS build the export with one shared \`DataExport\`; its iOS request carries only part of what Android exports, so extend that, and move the rule that drops "it hurt" from a strength session (\`StrengthMappers.kt\`) into it. Pain and illness answers have no table and get none: they stay in the \`CheckInStore\` file. One PR, so that screens never race for a migration number. No screen changes.`,
     acceptance: [
       'Each version matches the Room schema file of the same number (the existing schema test, extended)',
       'A version 6 database with runs, wellness and a plan opens after the update with nothing lost (test)',
-      'Export contains every new table, and "Delete all data" empties each one (test that lists the tables from the schema, so a new table cannot be forgotten)',
+      'The export holds what the export on Android holds, built by the shared `DataExport`: also the plan with its progress and changes through `withoutHealthWords`, and a strength session that hurt without its feel. The plan keeps its eased days and the dates of its holds, says "Check-in" for the reason and names no cause (test with one input on both platforms)',
+      'A test lists the tables from the schema: each one is either in the export or named there with the reason it is not, so a new table is a decision and never exported by default',
+      '"Delete all data" empties every table (test over the same list)',
+      HEALTH,
+      SELF_REPORT,
       'Starting or leaving the demo never writes to or deletes the real rows of the new tables (test)',
-      'The files keep their iOS Data Protection class',
+      'The files keep their iOS Data Protection class and stay out of iCloud and device backups (test)',
+      ANDROID_SAME,
     ],
-    testPlan: ['`ios/StrideTests/Store` tests', IOS_RUN],
+    testPlan: ['`ios/StrideTests/Store` and `YouTests`', '`pnpm check:android`', IOS_RUN],
     files: [
       'ios/Stride/Store/**',
       'ios/Stride/Features/You/YouData.swift',
       'ios/StrideTests/Store/**',
+      'ios/project.yml',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/You.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/YouBridgeTests.swift',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/EngineBridge.kt',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/export/**',
+      'android/core/data/src/main/kotlin/org/stride/core/data/export/**',
+      'android/core/data/src/main/kotlin/org/stride/core/data/strength/StrengthMappers.kt',
     ],
     dependsOn: ['IOS-024'],
   }),
@@ -180,23 +203,31 @@ export const REVAMP_ISSUES: Issue[] = [
     phase: 'MVP',
     priority: 'high',
     size: 'L',
-    context: `**Why.** What happens after a runner reports pain, illness or low energy is a safety rule. Part of it is shared (\`today/CheckInHold.kt\`, \`PainHold.kt\`, \`SickDays.kt\`, \`plan/HeldPlan.kt\`), but how the answers are kept, combined and taken back lives in Android's \`core/data/plan/PainHolds.kt\` and \`CheckInHolds.kt\`. Written again in Swift, the two could drift apart.
+    context: `**Why.** What happens after a runner reports pain or illness is a safety rule. Part of it is shared (\`today/CheckInHold.kt\`, \`PainHold.kt\`, \`SickDays.kt\`, \`plan/HeldPlan.kt\`), but how the answers are kept, combined and taken back lives in Android's \`core/data/plan/PainHolds.kt\` and \`CheckInHolds.kt\`. Written again in Swift, the two could drift apart.
 
-**Build.** Move the pure rules to \`core:shared\` and leave only database reads and writes in Android. Add a golden for them, a bridge file and a facade file for iOS. iOS keeps its current illness check-in until IOS-121.`,
+**Build.** Move the pure rules to \`core:shared\` and leave only reading and writing the check-in file in Android. Add a golden for them, a bridge file and a facade file for iOS. iOS keeps its current illness check-in until IOS-121.`,
     acceptance: [
       MOVE,
-      'A new golden covers pain, illness and low energy: reported, answered later, taken back, over, and two at once',
+      'A new golden covers pain and illness: reported, answered later, taken back, deleted, over, unreadable, two at once, a warning sign and a cardiac sign in a note',
       replay('check-in-hold'),
       'The new golden is replayed by the JVM tests and by `StrideEngineTests`',
+      'It also replays the pain cases of `plan-models.json` (`PlanEditor.pain`)',
+      STOP,
+      HEALTH,
+      'The runner’s own note is never kept, only whether it asked for a stop; days that hurt or were ill are kept as dates for at most 56 days (test)',
       'A check-in never makes a day harder or longer (test over the golden cases)',
       ANDROID_SAME,
     ],
     testPlan: MOVE_PLAN,
     files: [
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/today/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/plan/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/CheckInBridge.kt',
+      'contracts/science-golden/**',
       'android/core/data/src/main/kotlin/org/stride/core/data/plan/PainHolds.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/plan/CheckInHolds.kt',
-      'ios/Packages/StrideEngine/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/CheckIn.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/CheckInBridgeTests.swift',
     ],
     dependsOn: ['IOS-014'],
   }),
@@ -212,19 +243,24 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** Move those rules to \`core:shared\` and bridge them together with \`PlanEditor.edit\` and \`weeksOnPlan\`.`,
     acceptance: [
       MOVE,
-      replay('plan-edit', 'plan-edit-races', 'plan-models', 'weeks-on-plan'),
-      'An edit on a held day and a preview made before the plan changed are both refused through the facade (test)',
+      replay('plan-edit', 'plan-edit-races', 'weeks-on-plan'),
+      'It also replays the edit cases of `plan-models.json`; the week and session cases are in IOS-116, the pain cases in IOS-114',
+      'While training is stopped there is no edit at all; an edit that puts a run or a longer race on a held day is refused; and a preview made before the plan or the check-in changed is not saved (test through the facade)',
+      STOP,
+      HEALTH,
       'Every edited plan the facade returns has passed the guardrails, or says why it was refused (test)',
       ANDROID_SAME,
     ],
     testPlan: MOVE_PLAN,
     files: [
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/plan/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/PlanEditBridge.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/plan/PlanEditing.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/plan/PlanDayLog.kt',
-      'ios/Packages/StrideEngine/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/PlanEdit.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/PlanEditBridgeTests.swift',
     ],
-    dependsOn: ['IOS-114'],
+    dependsOn: ['IOS-116'],
   }),
   item({
     key: 'IOS-116',
@@ -238,7 +274,12 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** Move the part that combines the rows to \`core:shared\`, and bridge these models for iOS. Pass readiness v2 (\`RecoveryReadiness\`) and the running-only load to the iOS plan adaptation too, which uses the older score today.`,
     acceptance: [
       MOVE,
-      replay('today-answer', 'plan-models', 'readiness-v2'),
+      replay('today-answer', 'readiness-v2'),
+      'It also replays the week and session cases of `plan-models.json`',
+      STOP,
+      HEALTH,
+      'A self report or good readiness never lifts what a check-in holds (test)',
+      'The facts the coach of IOS-051 sends leave out the self report and what readiness says because of it, as `readinessFacts` does (test)',
       'For the demo season the iOS facade and Android give the same answer for today on a normal, an eased, a rest, a held and a stopped day (test)',
       'Plan adaptation on iOS gives the same decisions as Android for the same readiness and load rows (test)',
       'Readiness v2 never allows more than the older score did where data is missing (test)',
@@ -246,10 +287,16 @@ export const REVAMP_ISSUES: Issue[] = [
     ],
     testPlan: MOVE_PLAN,
     files: [
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/today/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/readiness/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/session/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/plan/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/TodayBridge.kt',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/PlanAdaptBridge.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/today/TodayRepository.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/readiness/**',
-      'ios/Packages/StrideEngine/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/Today.swift',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/PlanAdapt.swift',
       'ios/Stride/Features/Plan/Adapt/**',
     ],
     dependsOn: ['IOS-114'],
@@ -267,32 +314,42 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'There is one place that says what to do today; no second card can disagree with it (test)',
       'Rest, eased, moved, done, race, held and stopped days, no plan, no runs and first sync each have their own state (snapshots)',
-      'On a stopped day no session, pace or distance is shown as advice (test)',
+      'While training is stopped no session, pace or distance is shown (test)',
+      STOP,
       'Nothing on the old screen is lost; the PR lists where each part went',
       'The Maestro flow `demo-smoke` passes',
     ],
     testPlan: ['`ios/StrideUITests/TodayUITests.swift`'],
-    files: ['ios/Stride/Features/Today/**', 'ios/maestro/**'],
+    files: ['ios/Stride/Features/Today/**', 'ios/maestro/demo-smoke.yaml'],
     dependsOn: ['IOS-110', 'IOS-111', 'IOS-112', 'IOS-113', 'IOS-116'],
   }),
   daily({
     key: 'IOS-121',
-    title: 'Add the pain and low-energy check-in beside illness',
+    title: 'Add the pain check-in and the energy report beside illness',
     priority: 'high',
     size: 'M',
-    context: `**Why.** On iPhone a runner can only report illness. Android also asks about pain and energy, holds the hard sessions, and shows a card with the answer so it can be changed.
+    context: `**Why.** On iPhone a runner can only report illness. Android also asks about pain, rests or eases the days after it, takes a short report of energy, soreness and stress, and shows a card with the answer so it can be changed.
 
-**Build.** One check-in sheet with three clear choices, the follow-up questions, the card that shows a kept answer, and the emergency advice, on the rules from IOS-114 and the tables from IOS-113. Android: \`app/CheckInViewModel.kt\`, \`docs/design/revamp/TESTTAGS.md\` (Check-in sheet).`,
+**Build.** One check-in sheet with three clear choices, the follow-up questions, the card that shows a kept answer, and the emergency advice, on the rules from IOS-114. Pain joins illness in the \`CheckInStore\` file (\`check-in.json\`: protected, out of backups, the demo's answer only in memory); there is no table for either. The energy choice writes the self report of the day (\`self_report\`, IOS-113), which only counts in readiness and holds nothing. Android: \`app/CheckInViewModel.kt\`, \`docs/design/revamp/TESTTAGS.md\` (Check-in sheet).`,
     acceptance: [
-      'Pain, illness and low energy can be reported, changed, ended and taken back, and survive a restart (test)',
-      'Warning signs show the emergency advice first and stop coaching for the day (test)',
+      'Pain and illness can be reported, answered again and deleted, and survive a restart; an illness answer given by mistake can be taken back for as long as on Android; a cardiac answer cannot be deleted (test)',
+      'A warning sign shows the emergency advice first, also when it is typed in the pain note (test)',
+      STOP,
+      'A milder answer never shortens a stricter hold, and a file that cannot be read pauses training and asks again (test)',
       'Today, Plan, the widget, Siri and the coach all follow the same check-in (test)',
-      'The answers stay on the device and are in the export and in "Delete all data" (test)',
+      HEALTH,
+      '"Delete all data" removes the answers and the dates kept beside them; deleting only the answers also makes what the plan says of them neutral, and the screen says first what comes back (test)',
+      SELF_REPORT,
       'The wording gives no diagnosis',
     ],
     testPlan: ['`ios/StrideUITests/CheckInUITests.swift`'],
-    files: ['ios/Stride/Features/CheckIn/**', 'ios/Stride/Features/Today/TodayCheckIn.swift'],
-    dependsOn: ['IOS-114', 'IOS-120'],
+    files: [
+      'ios/Stride/Features/CheckIn/**',
+      'ios/Stride/Features/Today/**',
+      'ios/Stride/Features/Plan/Adapt/**',
+      'ios/StrideTests/Features/Today/CheckInStoreTests.swift',
+    ],
+    dependsOn: ['IOS-113', 'IOS-114', 'IOS-120'],
   }),
   daily({
     key: 'IOS-122',
@@ -304,9 +361,11 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The session page on \`SessionScreens.build\` (IOS-116): the hero with distance and time, the step bar, each step with its pace range, the reason for the session, what changed and why, the run it was matched to, mark done or skipped, and Send to Apple Watch (IOS-091). Android: \`feature/session/SessionScreen.kt\`, \`SessionParts.kt\`. Moving a session comes in IOS-126.`,
     acceptance: [
       'Easy, long, interval, tempo, race, rest and done sessions each have a snapshot',
-      'A held or stopped day shows no target pace (test)',
+      'A held day shows what the check-in leaves of it: rest, the easier run, or a race without targets. While training is stopped the page shows the stop and no session (test)',
+      STOP,
       'Units follow the runner’s setting',
-      'Send to Apple Watch sends the same steps the page shows (test)',
+      'Send to Apple Watch sends the same steps the page shows, and nothing for a held race or while training is stopped (test)',
+      HEALTH,
     ],
     testPlan: ['`SessionUITests` (new)'],
     files: ['ios/Stride/Features/Session/**'],
@@ -323,12 +382,15 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Each signal shows today, the normal range and a word; missing signals say what is missing and are never guessed (test)',
       'A self report changes readiness the same way as on Android (test)',
-      'Both reports can be changed and removed, and are in the export and in "Delete all data" (test)',
+      SELF_REPORT,
+      'How a run felt and its note are in the export as on Android, and the note is never in a request to Anthropic (test)',
+      'Both reports can be changed and removed, and go with "Delete all data" (test)',
+      'On a held day the page says so first, whatever the signals say, and a self report never lifts the hold (test)',
       'The page says what the signals can and cannot tell, and makes no medical claim',
     ],
     testPlan: ['`ReadinessUITests` (new)'],
-    files: ['ios/Stride/Features/Readiness/**'],
-    dependsOn: ['IOS-120'],
+    files: ['ios/Stride/Features/Readiness/**', 'ios/Stride/Features/Today/**'],
+    dependsOn: ['IOS-121'],
   }),
   daily({
     key: 'IOS-124',
@@ -340,14 +402,17 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The page frame with the three views, the countdown, and This week on \`PlanModels.week\`: day rows that open the session page, week by week with buttons as well as a swipe. Calendar export, re-plan, undo and delete go into one menu, and a deleted plan can be brought back. Season and Paces keep today's cards until IOS-125 and IOS-127. iPad keeps its split view. Android: \`feature/plan/PlanScreen.kt\`, \`PlanWeekPage.kt\`.`,
     acceptance: [
       'Opens on the week holding today; before the start and after the race on the nearest week (test)',
+      'Held days are shown as the check-in leaves them, and while training is stopped the week shows the stop and no sessions (test)',
+      STOP,
+      HEALTH,
       'Weeks change without a swipe too, also with VoiceOver and the keyboard',
       'Deleting a plan asks first and can be undone until a new one is built (test)',
       'Nothing on the old screen is lost; the PR lists where each part went',
       'The Maestro flows `plan` and `plan-adapt` pass',
     ],
     testPlan: ['`ios/StrideUITests/PlanUITests.swift`', '`ios-e2e.yml` with the `e2e` label'],
-    files: ['ios/Stride/Features/Plan/**', 'ios/maestro/**'],
-    dependsOn: ['IOS-122'],
+    files: ['ios/Stride/Features/Plan/**', 'ios/maestro/plan.yaml', 'ios/maestro/plan-adapt.yaml'],
+    dependsOn: ['IOS-121', 'IOS-122'],
   }),
   daily({
     key: 'IOS-125',
@@ -360,9 +425,11 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Tapping a week opens it in This week',
       'The list names each change and its reason in plain words, or says that nothing had to change (snapshots)',
+      'The weeks shown are the plan as the check-in leaves it (test)',
+      STOP,
       'The safety list comes from the same shared function as on Android and has a golden or bridge test',
     ],
-    testPlan: ['`ios/StrideUITests/PlanUITests.swift`'],
+    testPlan: ['`ios/StrideUITests/PlanSeasonUITests.swift` (new)'],
     files: ['ios/Stride/Features/Plan/Season/**'],
     dependsOn: ['IOS-124', 'RVP-030'],
   }),
@@ -377,11 +444,13 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Nothing is saved before the preview is confirmed (test)',
       'An edit the guardrails refuse says why and changes nothing (test)',
+      'No run can be put on a held day, and while training is stopped nothing can be edited; the app says why (test)',
+      STOP,
       'Past days and finished runs stay as they were (test)',
       'A saved edit can be undone, unless the plan changed again since; then the app says so (test)',
       'Dragging is never the only way to move a session',
     ],
-    testPlan: ['`ios/StrideUITests/PlanUITests.swift`'],
+    testPlan: ['`ios/StrideUITests/PlanEditUITests.swift` (new)'],
     files: ['ios/Stride/Features/Plan/Edit/**', 'ios/Stride/Features/Session/**'],
     dependsOn: ['IOS-115', 'IOS-124'],
   }),
@@ -399,7 +468,7 @@ export const REVAMP_ISSUES: Issue[] = [
       'A time trial changes the fitness number the same way as on Android, and removing it changes it back (test)',
       'Impossible times and distances are refused with a reason (test)',
     ],
-    testPlan: ['`ios/StrideUITests/PlanUITests.swift`'],
+    testPlan: ['`ios/StrideUITests/PlanPacesUITests.swift` (new)'],
     files: ['ios/Stride/Features/Plan/Paces/**'],
     dependsOn: ['IOS-124'],
   }),
@@ -414,6 +483,7 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Building, the goal-time judgement and every refusal behave as before (the existing tests pass)',
       'Replacing a plan asks first and can be undone (test)',
+      STOP,
       'The form can be filled in with VoiceOver and with a keyboard on iPad',
     ],
     testPlan: ['`ios/StrideUITests/PlanUITests.swift`'],
@@ -427,15 +497,17 @@ export const REVAMP_ISSUES: Issue[] = [
     size: 'S',
     context: `**Why.** iOS counts days in a row with a run, which rewards never resting. Android counts weeks on plan, where a planned rest day counts as kept.
 
-**Build.** Keep the plan day log on iOS (rules from IOS-115) and show weeks on plan on Progress in place of the day streak as the main one. Android: \`feature/fitness/WeeksOnPlanText.kt\`.`,
+**Build.** Keep the plan day log on iOS (rules from IOS-115) in a file of its own beside \`check-in.json\` and show weeks on plan on Progress in place of the day streak as the main one. Android: \`feature/fitness/WeeksOnPlanText.kt\`.`,
     acceptance: [
       'Rest, an eased session, illness, pain and a stopped day never break the streak (test)',
+      HEALTH,
+      'The log holds the dates that were eased and never why, for at most 56 days; it is out of backups and of the export, and goes with "Delete all data". Deleting the check-in answers first removes the dates of every week that is over, and fails as a whole if they cannot be removed (test)',
       'Nothing rewards doing more than the plan (test)',
       'Without a plan the screen says so instead of showing zero',
     ],
     testPlan: ['`ios/StrideTests/Features/Fitness` unit tests'],
-    files: ['ios/Stride/Features/Fitness/**', 'ios/Stride/Sync/**'],
-    dependsOn: ['IOS-115', 'IOS-132'],
+    files: ['ios/Stride/Features/Fitness/**', 'ios/Stride/Store/**', 'ios/Stride/Sync/**'],
+    dependsOn: ['IOS-115', 'IOS-121', 'IOS-133'],
   }),
   daily({
     key: 'IOS-130',
@@ -448,13 +520,14 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       replay('run-detail-screen', 'execution'),
       'Runs without a route, heart rate, laps or a planned session each have a snapshot',
+      'The coach of IOS-051, opened from the page, is not sent the note about how the run felt (test)',
       'Linking a run to a session, or removing the link, works the same as on Android (test)',
       'Garmin attribution stays, and "View on Strava" shows on Strava runs once INTEG-016 has landed',
       'A two-hour run with full data opens and scrubs without blocking the main thread: the points are prepared off it (test)',
     ],
     testPlan: ['`ios/StrideUITests/RunsUITests.swift`'],
-    files: ['ios/Stride/Features/Runs/RunDetail*.swift', 'ios/Stride/Features/Runs/Detail/**'],
-    dependsOn: ['IOS-123'],
+    files: ['ios/Stride/Features/Runs/**'],
+    dependsOn: ['IOS-123', 'IOS-131'],
   }),
   daily({
     key: 'IOS-131',
@@ -463,7 +536,7 @@ export const REVAMP_ISSUES: Issue[] = [
     size: 'M',
     context: `**Why.** The iOS list has no filter and does not say which runs were planned sessions. The committed snapshots of Records (\`ios/StrideTests/Features/Races/__Snapshots__\`) show text drawn over other text. Find out whether the app does that too or only the test.
 
-**Build.** The list with month totals, the filters, and the plan mark on each run; and Races and Records in the new look. Android: \`feature/activities/ActivitiesScreen.kt\`, \`RacesScreen.kt\`.`,
+**Build.** The list with month totals, the filters, and the plan mark on each run; and Races and Records in the new look. Split \`RunsModels.swift\` into the list's and the run page's models here, before IOS-130. Android: \`feature/activities/ActivitiesScreen.kt\`, \`RacesScreen.kt\`.`,
     acceptance: [
       'The cause of the overlapping Records text is named in the PR and fixed, and no baseline shows overlapping text',
       'The filters are the ones Android offers, only those with runs are shown, and the choice survives leaving the list (test)',
@@ -471,11 +544,7 @@ export const REVAMP_ISSUES: Issue[] = [
       'On iPad the list stays beside the open run',
     ],
     testPlan: ['`ios/StrideUITests/RunsUITests.swift` and `RacesUITests.swift`'],
-    files: [
-      'ios/Stride/Features/Runs/RunsScreen.swift',
-      'ios/Stride/Features/Runs/RunsModels.swift',
-      'ios/Stride/Features/Races/**',
-    ],
+    files: ['ios/Stride/Features/Runs/**', 'ios/Stride/Features/Races/**'],
     dependsOn: ['IOS-110', 'IOS-112'],
   }),
   daily({
@@ -495,7 +564,7 @@ export const REVAMP_ISSUES: Issue[] = [
     testPlan: ['`pnpm check:android`', '`ios/StrideUITests/FitnessUITests.swift`'],
     files: [
       'ios/Stride/Features/Fitness/**',
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/metrics/**',
       'android/core/data/src/main/kotlin/org/stride/core/data/insights/ProgressRepository.kt',
     ],
     dependsOn: ['IOS-111', 'IOS-112'],
@@ -510,12 +579,19 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** Three pages opened from Progress: the week review on \`WeekReviews.build\` with a share picture, running load on \`weeklyLoadSplit\` and \`runningLoadRows\`, and durability. Android: \`feature/fitness/WeekReviewScreen.kt\`, \`WeekShareCard.kt\`, \`RunningLoadScreen.kt\`, \`DurabilityScreen.kt\`.`,
     acceptance: [
       replay('week-review-screen', 'durability'),
-      'The share picture has no health data, route or place, and sharing uses the system share sheet (test)',
-      'A week with illness, pain or a stop is described without blame, and the reason is not in the share picture (test)',
+      'The share picture holds what the one on Android holds (distance, time, runs, sessions kept and records): no heart rate, sleep, load, plan change, route or place. It is shared with the system share sheet and its file is removed afterwards (test)',
+      'A week with illness, pain or a stop is described without blame (test)',
+      HEALTH,
+      'Next week is shown as the Plan page shows it: held days as the check-in leaves them, and no sessions while training is stopped (test)',
+      STOP,
       'Too little data for durability says how much is needed',
     ],
     testPlan: ['`ios/StrideUITests/FitnessUITests.swift`'],
-    files: ['ios/Stride/Features/WeekReview/**', 'ios/Stride/Features/Load/**'],
+    files: [
+      'ios/Stride/Features/WeekReview/**',
+      'ios/Stride/Features/Load/**',
+      'ios/Stride/Features/Fitness/**',
+    ],
     dependsOn: ['IOS-132'],
   }),
   daily({
@@ -530,10 +606,13 @@ export const REVAMP_ISSUES: Issue[] = [
       'Every setting of the old screen is still there; the PR lists where each went',
       'The theme choice applies at once and after a restart, also to sheets and the launch (test)',
       'Export, "Delete all data" and coach consent behave as before (the existing tests pass)',
+      HEALTH,
+      SELF_REPORT,
+      'The data page says that pain and illness answers are kept on the phone only and are not in the export',
       'The Maestro flow `wipe` passes',
     ],
     testPlan: ['`ios/StrideUITests/YouUITests.swift`', '`ios-e2e.yml` with the `e2e` label'],
-    files: ['ios/Stride/Features/You/**', 'ios/maestro/**'],
+    files: ['ios/Stride/Features/You/**', 'ios/maestro/wipe.yaml'],
     dependsOn: ['IOS-110', 'IOS-112', 'IOS-113'],
   }),
   daily({
@@ -573,7 +652,13 @@ export const REVAMP_ISSUES: Issue[] = [
       'No unused Swift view, token use or text of the old look is left',
     ],
     testPlan: ['`AccessibilityAuditTests` and `WideLayoutSnapshotTests`', IOS_RUN],
-    files: ['ios/Stride/App/**', 'ios/Stride/DesignSystem/**', 'ios/StrideUITests/**'],
+    files: [
+      'ios/Stride/App/NavigationShell.swift',
+      'ios/Stride/App/WideLayout.swift',
+      'ios/Stride/App/StrideCommands.swift',
+      'ios/Stride/DesignSystem/**',
+      'ios/StrideUITests/AccessibilityAuditTests.swift',
+    ],
     dependsOn: [
       'IOS-121',
       'IOS-125',
@@ -597,22 +682,27 @@ export const REVAMP_ISSUES: Issue[] = [
     phase: 'Next',
     priority: 'high',
     size: 'L',
-    context: `**Why.** The race models are shared (\`RaceCockpits\`, \`RaceDays\`, \`RaceSplits\`, \`RaceHolds\`, \`RecoveryScreens\`), but which state the race is in, and what a check-in blocks, is decided in Android's \`RaceHubRepository\`, \`RecoveryRepository\` and \`RaceCockpitRepository\`.
+    context: `**Why.** The race models are shared (\`RaceCockpits\`, \`RaceDays\`, \`RaceSplits\`, \`RaceHolds\`, \`RecoveryScreens\`), but which state the race is in, and what a check-in blocks, is decided in Android's \`RaceHubRepository\`, \`FuelHubRepository\`, \`RecoveryRepository\` and \`RaceCockpitRepository\`.
 
-**Build.** Move those decisions to \`core:shared\` and bridge them with the race models. iOS gets one facade file per part (race page, pacing, race week, recovery), so the screens after this do not share files.`,
+**Build.** Move those decisions to \`core:shared\` and bridge them with the race models. iOS gets one facade file per part (race page, pacing, race week, fuel, recovery), so the screens after this do not share files.`,
     acceptance: [
       MOVE,
       replay('race-cockpit', 'race-day', 'race-evidence', 'race-week', 'pacing', 'recovery'),
-      'A pain or illness hold, or a stop, on race day gives no pacing or target through the facade (test)',
+      'A hold that reaches race day (illness, a head cold or a pain stage, the last day included) gives no pacing, fuel amount or target through the facade; while training is stopped the race pages give only the stop (test)',
+      STOP,
+      HEALTH,
       'The days around midnight and a race in another time zone give the same state as on Android (test)',
       ANDROID_SAME,
     ],
     testPlan: MOVE_PLAN,
     files: [
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/race/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/fuel/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/RaceHubBridge.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/race/**',
       'android/core/data/src/main/kotlin/org/stride/core/data/repository/RaceCockpitRepository.kt',
-      'ios/Packages/StrideEngine/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/RaceHub.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/RaceHubBridgeTests.swift',
     ],
     dependsOn: ['IOS-114'],
   }),
@@ -627,6 +717,8 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'The range is as easy to see as the middle estimate, and is read out by VoiceOver',
       'No race, too little data, race over and a held race each have a snapshot',
+      'When a hold reaches race day the page shows no goal, prediction or target (test)',
+      STOP,
       'A goal far outside the range says so plainly (test)',
     ],
     testPlan: ['`RaceUITests` (new)'],
@@ -645,9 +737,12 @@ export const REVAMP_ISSUES: Issue[] = [
       'The splits add up to the target time as shown (test)',
       'A broken, huge or unrelated GPX file is refused with a reason and does not crash (test)',
       'The course stays on the device and is in the export and in "Delete all data" (test)',
+      'When a hold reaches race day or training is stopped there are no splits and no pace band to share (test)',
+      STOP,
+      HEALTH,
       'The pace band is readable when printed in black and white (snapshot)',
     ],
-    testPlan: ['`RaceUITests`'],
+    testPlan: ['`RacePacingUITests` (new)'],
     files: ['ios/Stride/Features/Race/Pacing/**'],
     dependsOn: ['IOS-141'],
   }),
@@ -662,10 +757,11 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Checklist items can be added, changed, moved, ticked and removed, and survive a restart (test)',
       'The race-day view works offline and reads at arm’s length: black with very large numbers in both themes (snapshots)',
-      'A pain or illness hold replaces the race plan with the health advice (test)',
+      'A hold that reaches race day replaces the race plan and the race-day view with the health advice; a fever hold that ends before it is said on top of the page (test)',
+      STOP,
       'The warning signs to stop for are reachable in one tap on race day',
     ],
-    testPlan: ['`RaceUITests`'],
+    testPlan: ['`RaceWeekUITests` (new)'],
     files: ['ios/Stride/Features/Race/RaceWeek/**'],
     dependsOn: ['IOS-141'],
   }),
@@ -678,13 +774,16 @@ export const REVAMP_ISSUES: Issue[] = [
 
 **Build.** The after-race state of the race page, Today and Plan on \`RecoveryScreens\`: the result against the plan, day-by-day recovery, the check-ins that slow it down, and when a new plan can start. Android: \`feature/race/AfterRace.kt\`.`,
     acceptance: [
-      'Pain, illness or low energy only ever make the return slower (test)',
+      'Pain, illness and low readiness only ever make the return slower, and the day never offers more than Today does (test)',
+      STOP,
+      HEALTH,
+      'Deleting the check-in answers says first that the easier days are counted again (test)',
       'No hard session is offered while recovery holds (test)',
       'A race that was not run, or has no matching run yet, has its own state (snapshots)',
     ],
-    testPlan: ['`RaceUITests`'],
+    testPlan: ['`RaceRecoveryUITests` (new)'],
     files: ['ios/Stride/Features/Race/After/**', 'ios/Stride/Features/Today/**'],
-    dependsOn: ['IOS-121', 'IOS-141'],
+    dependsOn: ['IOS-123', 'IOS-141'],
   }),
   extra({
     key: 'IOS-145',
@@ -698,6 +797,8 @@ export const REVAMP_ISSUES: Issue[] = [
       replay('fuelling'),
       'Products and logs can be added, changed and removed, and are in the export and in "Delete all data" (test)',
       'The advice stays within the shared engine’s limits (test)',
+      'When a hold reaches race day there are no amounts, practice waits until a fever hold ends, and while training is stopped the page shows only the stop (test)',
+      STOP,
       'The page gives ranges, not orders, and makes no health claim',
     ],
     testPlan: ['`FuelUITests` (new)'],
@@ -717,16 +818,20 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       MOVE,
       replay('strength'),
-      'No strength is planned next to a hard run where Android would not plan it, nor during a pain hold (test)',
+      'No strength is planned next to a hard run where Android would not plan it, while the runner is ill or training is stopped, on race days as on Android, or within the pain days of the shared rule (`STRENGTH_PAIN_CLEAR_DAYS`) after a pain check-in or a session that hurt (test)',
+      STOP,
+      HEALTH,
       ANDROID_SAME,
     ],
     testPlan: MOVE_PLAN,
     files: [
-      'android/core/shared/**',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/strength/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/StrengthBridge.kt',
       'android/core/data/src/main/kotlin/org/stride/core/data/strength/**',
-      'ios/Packages/StrideEngine/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/Strength.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/StrengthBridgeTests.swift',
     ],
-    dependsOn: ['IOS-114'],
+    dependsOn: ['IOS-113', 'IOS-114'],
   }),
   extra({
     key: 'IOS-147',
@@ -740,11 +845,14 @@ export const REVAMP_ISSUES: Issue[] = [
       'The timer is right after the app was in the background or the phone was locked (test)',
       'Leaving a session half way asks whether to keep it (test)',
       'Each step can be followed with VoiceOver and with haptics, without looking',
+      '"Something hurts" is one tap away in every step, ends the session, pauses strength as the shared rule says, and can be corrected in the log (test)',
+      HEALTH,
+      STOP,
       'With strength turned off, no screen mentions it (test)',
     ],
     testPlan: ['`StrengthUITests` (new)'],
     files: ['ios/Stride/Features/Strength/**', 'ios/Stride/Features/Today/**'],
-    dependsOn: ['IOS-120', 'IOS-134', 'IOS-146'],
+    dependsOn: ['IOS-134', 'IOS-144', 'IOS-146'],
   }),
   extra({
     key: 'IOS-148',
@@ -759,9 +867,9 @@ export const REVAMP_ISSUES: Issue[] = [
       'Changing the shoe of a run, or deleting a pair, corrects the totals (test)',
       'The copy makes no injury claim',
     ],
-    testPlan: ['`ios/StrideUITests/YouUITests.swift`'],
+    testPlan: ['`ios/StrideUITests/ShoesUITests.swift` (new)'],
     files: ['ios/Stride/Features/Shoes/**', 'ios/Stride/Features/Runs/Detail/**'],
-    dependsOn: ['IOS-130', 'IOS-134'],
+    dependsOn: ['IOS-134', 'IOS-145'],
   }),
   item({
     key: 'IOS-149',
@@ -770,19 +878,31 @@ export const REVAMP_ISSUES: Issue[] = [
     phase: 'Next',
     priority: 'medium',
     size: 'L',
-    context: `**Why.** The chat's prompt, tools and checks are shared (\`ChatPrompt.kt\`, \`ChatTools.kt\`, \`ChatCheck.kt\`, \`ChatSafety.kt\`, \`HoldCheck.kt\`), but the loop that uses them, the facts it gets and the ready-made answers are in Android's \`feature/coach\` (\`ChatEngine.kt\`, \`ChatFactsSource.kt\`, \`ChatAnswers.kt\`). A second loop in Swift would be a second set of safety rules.
+    context: `**Why.** The chat's prompt, tools and checks are shared (\`ChatPrompt.kt\`, \`ChatTools.kt\`, \`ChatCheck.kt\`, \`ChatSafety.kt\`, \`HoldCheck.kt\`), but the loop that uses them, the facts it gets and the ready-made answers are in Android's \`feature/coach\` (\`ChatEngine.kt\`, \`ChatFactsSource.kt\`, \`ChatHold.kt\`, \`ChatAnswers.kt\`), and so is the filter for the export (\`ChatExport.kt\`). A second loop in Swift would be a second set of safety rules.
 
-**Build.** Move the loop to \`core:shared\` behind a small interface for the network call, so each platform keeps its own client and key storage. Bridge it with a scripted client for tests and the demo.`,
+**Build.** Move the loop, the rules of a hold and the export filter to \`core:shared\` behind a small interface for the network call, so each platform keeps its own client and key storage. Bridge it with a scripted client for tests and the demo.`,
     acceptance: [
       MOVE,
       replay('coach-hold-check', 'coach-number-check', 'coach-plan-today'),
       'A shared test with a scripted client covers a plain answer, a tool call, a refused number, a red flag, a plan proposal, a lost connection and a cancel',
-      'Red flags are answered without calling the model (test)',
-      'No message, key or health value is written to a log (test)',
+      'A question about a warning sign, illness or pain, and a medical, rehab or diet question, is answered with the fixed words and sent to nobody (test)',
+      STOP,
+      'A warning sign typed in the chat goes to the check-in and closes the chat until the check-in is cleared, also when the check-in could not be saved (test)',
+      HEALTH,
+      SELF_REPORT,
+      'Under a hold a request says only how long the runner may run today or that they should rest, with the paces that leaves and no readiness; an answer that does not surely keep to it is not shown, and no session may be moved onto, from or within the held days (test)',
+      'The shared export filter leaves out every turn that could name pain or illness: safety and referral answers, questions the screen would answer now, and everything asked during a hold (test)',
+      'No message or key is written to a log (test)',
       ANDROID_SAME,
     ],
     testPlan: MOVE_PLAN,
-    files: ['android/core/shared/**', 'android/feature/coach/**', 'ios/Packages/StrideEngine/**'],
+    files: [
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/coach/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/ChatBridge.kt',
+      'android/feature/coach/**',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/Chat.swift',
+      'ios/Packages/StrideEngine/Tests/StrideEngineTests/ChatBridgeTests.swift',
+    ],
     dependsOn: ['IOS-116'],
   }),
   extra({
@@ -794,15 +914,19 @@ export const REVAMP_ISSUES: Issue[] = [
 
 **Build.** The chat on IOS-149 with the consent, key and client iOS already has (IOS-051): suggested questions, answers as they arrive, sources, kept chats, cost, plan proposals that open the preview of IOS-126, and the scripted demo. Android: \`feature/coach/ChatScreen.kt\`, \`ChatSettings.kt\`, \`ChatStore.kt\`.`,
     acceptance: [
-      'Nothing is sent without the consent of IOS-051, and the consent text names what chat sends (test)',
+      'The chat has its own consent beside the one of IOS-051, off until given; it names what is sent and what never is, and is asked again when that list grows (test)',
       'A proposal never changes the plan before the runner confirms the preview (test)',
-      'Chats can be deleted one by one, and are in the export and in "Delete all data" (test)',
+      'Chats can be deleted one by one and go with "Delete all data"; they are kept in a protected file out of iCloud and device backups (test)',
+      'The export holds the chat through the filter of IOS-149: no turn that could name pain or illness, or that was asked during a hold (test)',
+      HEALTH,
+      SELF_REPORT,
+      STOP,
       'The demo works offline and never calls the network (test)',
       'New text is announced to VoiceOver in whole sentences, and the keyboard never covers the field',
     ],
     testPlan: ['`ios/StrideUITests/CoachUITests.swift`'],
-    files: ['ios/Stride/Features/Coach/**'],
-    dependsOn: ['IOS-110', 'IOS-112', 'IOS-113', 'IOS-126', 'IOS-149'],
+    files: ['ios/Stride/Features/Coach/**', 'ios/Stride/Features/You/YouData.swift'],
+    dependsOn: ['IOS-126', 'IOS-134', 'IOS-149'],
   }),
   extra({
     key: 'IOS-151',
@@ -814,7 +938,8 @@ export const REVAMP_ISSUES: Issue[] = [
 **Build.** The three notifications after a background sync, a switch for each on the notifications page, and quick actions on the app icon. The rules for what is news are in Android's \`core/data/sync/SyncAnnouncer.kt\`; move the pure part to \`core:shared\`. iOS decides when a background sync runs, so the page must not promise a time.`,
     acceptance: [
       'Each is off until notifications are allowed, and can be turned off alone (test)',
-      'The lock-screen text never says why a day is held and names no session on such a day (test)',
+      'The lock-screen text names no session on a held day, and a plan change is not told while training is stopped (test)',
+      HEALTH,
       'Undo from the notification brings the plan back, or says why it cannot (test)',
       'Nothing is posted while the app is open, in the demo, or twice for the same event (test)',
       'Android’s notifications do not change (`SyncAnnouncerTest`)',
@@ -822,12 +947,13 @@ export const REVAMP_ISSUES: Issue[] = [
     testPlan: ['`pnpm check:android`', '`ios/StrideTests/Sync` unit tests with a fake clock'],
     files: [
       'ios/Stride/Sync/**',
+      'ios/project.yml',
       'ios/Stride/App/NotificationRouting.swift',
-      'ios/Stride/Features/You/**',
-      'android/core/shared/**',
+      'ios/Stride/Features/You/YouNotifications.swift',
+      'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/sync/**',
       'android/core/data/src/main/kotlin/org/stride/core/data/sync/SyncAnnouncer.kt',
     ],
-    dependsOn: ['IOS-105', 'IOS-134'],
+    dependsOn: ['IOS-105', 'IOS-121', 'IOS-129', 'IOS-134'],
   }),
   extra({
     key: 'IOS-152',
@@ -840,12 +966,15 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       'Today, the widget and Siri never disagree, also after midnight and after a check-in (test)',
       'On a held or stopped day neither widget cheers the runner on or shows a goal time (test)',
+      HEALTH,
+      'The snapshot shared with the widget holds no health answer either (test)',
+      STOP,
       'Tinted and clear Home Screens, StandBy and the Lock Screen stay readable (snapshots)',
       'Each widget opens the right page',
     ],
     testPlan: ['`TodayWidgetBridgeTests` and the widget snapshot tests'],
     files: ['ios/StrideWidgets/**', 'ios/Stride/Intents/**'],
-    dependsOn: ['IOS-092', 'IOS-120', 'IOS-141'],
+    dependsOn: ['IOS-092', 'IOS-121', 'IOS-141'],
   }),
   extra({
     key: 'IOS-153',
@@ -858,11 +987,16 @@ export const REVAMP_ISSUES: Issue[] = [
     acceptance: [
       replay('fit-workout'),
       'The file is the same, byte for byte, as the one Android makes for that session (test)',
-      'Rest days and sessions without steps do not offer it (test)',
+      'Rest days, sessions without steps, a held race and every day while training is stopped do not offer it; an eased day gives the eased session (test)',
+      HEALTH,
       'The temporary file is removed after sharing (test)',
     ],
     testPlan: ['`SessionUITests`'],
-    files: ['ios/Stride/Features/Session/**', 'ios/Packages/StrideEngine/**'],
-    dependsOn: ['IOS-122'],
+    files: [
+      'ios/Stride/Features/Session/**',
+      'android/core/shared/src/iosMain/kotlin/org/stride/engine/FitWorkoutBridge.kt',
+      'ios/Packages/StrideEngine/Sources/StrideEngine/FitWorkouts.swift',
+    ],
+    dependsOn: ['IOS-126'],
   }),
 ];
