@@ -63,6 +63,23 @@ test('ios, engine, golden, brand, privacy-report and workflow changes trigger th
   assert.equal(classify(['.github/workflows/ios.yml']).ios, true);
 });
 
+test('a core module the iPhone app is not built from skips the ios job, but not what its tests read', () => {
+  for (const module of ['data', 'data-testing', 'database', 'garmin', 'ui']) {
+    const files = [`android/core/${module}/src/main/kotlin/A.kt`];
+    assert.equal(classify(files).ios, false, module);
+    assert.equal(classify(files).engine, true, module);
+    assert.equal(classify([...files, 'android/core/model/build.gradle.kts']).ios, true, module);
+  }
+  const schemas = 'android/core/database/schemas/org.stride.core.database.StrideDatabase';
+  assert.equal(classify([`${schemas}/6.json`]).ios, true);
+  assert.equal(
+    classify(['android/core/garmin/src/test/resources/fit/easy-run-30min.fit']).ios,
+    true,
+  );
+  assert.equal(classify(['android/core/garmin/src/test/kotlin/FitGoldenTest.kt']).ios, false);
+  assert.equal(classify(['android/core/shared.gradle.kts']).ios, true);
+});
+
 test('android app-only, web and other workflow changes skip the ios job', () => {
   assert.equal(classify(['android/app/src/main/kotlin/MainActivity.kt']).ios, false);
   assert.equal(classify(['android/feature/plan/build.gradle.kts']).ios, false);

@@ -13,16 +13,26 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
+// The modules under android/core/ that the iOS framework links (the module that builds it and its
+// project dependencies). scripts/ci-ios-modules.test.mjs derives them from the Gradle files and
+// fails when this list is not the same, so a new dependency cannot be forgotten.
+export const IOS_CORE_MODULES = ['model', 'science', 'shared'];
+
 export const FILTERS = {
   android: [/^android\//, /^contracts\//, /^\.github\/workflows\/(android|ci)\.yml$/],
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
-  // The iOS app, the shared Kotlin engine it links (ADR 0012) and its Gradle
+  // The iOS app, the shared Kotlin engine it links (ADR 0012, IOS_CORE_MODULES), the Room schemas
+  // and Garmin fixtures its tests read from Android-only modules, the engine's Gradle
   // build logic and version catalog (IOS-014 builds its XCFramework), the goldens the
   // engine (and, IOS-031, the FIT parser) is held to, the brand tokens its design system is generated from,
   // and the privacy-report and coverage-floor scripts the workflow runs.
   ios: [
     /^ios\//,
-    /^android\/core\//,
+    new RegExp(`^android/core/(${IOS_CORE_MODULES.join('|')})/`),
+    // A file next to the modules belongs to none of them: it can matter to all.
+    /^android\/core\/[^/]+$/,
+    /^android\/core\/database\/schemas\//,
+    /^android\/core\/garmin\/src\/test\/resources\//,
     /^android\/build-logic\//,
     /^android\/gradle\/libs\.versions\.toml$/,
     /^contracts\/science-golden\//,
