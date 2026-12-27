@@ -53,7 +53,7 @@ class HeldPreviewTest {
     private suspend fun TestEnv.shown(): HeldPlan {
         val today = clock.today().toString()
         val saved = assertNotNull(plans.current()).plan
-        return adaptation.hold.first().over(saved, progress.progress.first(), today, adaptation.todayView()?.plan)
+        return adaptation.hold.first().over(saved, progress.done.first().ran, today, adaptation.todayView()?.plan)
     }
 
     private fun TrainingPlan.words(): Map<String, String> = weeks.flatMap { w ->
