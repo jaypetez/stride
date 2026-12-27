@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -18,8 +20,10 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.toEntity
+import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.science.run.DurabilityDirection
@@ -229,6 +233,26 @@ class ProgressHubViewModelTest {
             assertTrue(assertNotNull(month.load).weeks.all { it.running <= it.total })
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** #1227: a jump in distance is still told on a rest day, without "keep the next days easy". */
+    @Test
+    fun aRestDayKeepsTheFactsOfTheLoadAndTheHero() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val dao = fx.holder.db.activityDao()
+        val last = dao.allChronological().last { it.toModel().sport == SportType.RUN }
+        dao.upsert(listOf(last.copy(distanceM = 40_000.0)))
+        suspend fun jump() = assertNotNull(fx.progress.observeRunningLoad(flowOf(MetricRange.FOUR_WEEKS)).first().spike)
+        val before = jump()
+        assertTrue(before.sentence.endsWith("in a large study, so keep the next days easy."), before.sentence)
+        assertFalse(hubState(fx.progress.observeOverview().first()).resting)
+
+        fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val now = jump()
+        assertTrue(now.sentence.endsWith("in a large study."), now.sentence)
+        assertEquals(before.copy(sentence = ""), now.copy(sentence = ""))
+        assertTrue(hubState(fx.progress.observeOverview().first()).resting)
     }
 
     @Test

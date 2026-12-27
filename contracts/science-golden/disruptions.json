@@ -2726,7 +2726,7 @@
       "fn": "illnessHeld",
       "input": {"asOf": "2026-03-10", "note": "runny nose"},
       "name": "head cold, still ill",
-      "output": {"from": "2026-03-10", "to": "2026-03-11"}
+      "output": {"from": "2026-03-10", "stop": false, "to": "2026-03-11"}
     },
     {
       "fn": "illnessHeld",
@@ -2738,13 +2738,13 @@
       "fn": "illnessHeld",
       "input": {"asOf": "2026-03-10", "note": "fever", "sickSince": "2026-03-06"},
       "name": "fever, still ill",
-      "output": {"from": "2026-03-06", "to": "2026-03-15"}
+      "output": {"from": "2026-03-06", "stop": true, "to": "2026-03-15"}
     },
     {
       "fn": "illnessHeld",
       "input": {"asOf": "2026-03-10", "note": "fever", "symptomFreeSince": "2026-03-07"},
       "name": "fever, last easy day",
-      "output": {"from": "2026-03-07", "to": "2026-03-10"}
+      "output": {"from": "2026-03-07", "stop": false, "to": "2026-03-10"}
     },
     {
       "fn": "illnessHeld",

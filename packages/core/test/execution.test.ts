@@ -216,6 +216,23 @@ describe('execution report: laps, totals and single steps', () => {
     expect(report(LONG, runOf([{ sec: 9600, pace: 340 }])).summary).toContain('Longer');
   });
 
+  it('leaves the advice for the next runs out while a check-in rests today', () => {
+    const longer = runOf([{ sec: 9600, pace: 340 }]);
+    const fast = runOf([{ sec: 7200, pace: 300 }]);
+    const rows = [
+      [longer, 'Longer than planned.', ' Keep the next easy day easy.'],
+      [fast, 'A little faster than easy.', ' Slower is fine on easy days.'],
+    ] as const;
+    for (const [activity, fact, advice] of rows) {
+      const plain = executionReport(LONG, activity);
+      expect(plain?.summary).toBe(fact + advice);
+      expect(executionReport(LONG, activity, { resting: true })).toEqual({
+        ...plain,
+        summary: fact,
+      });
+    }
+  });
+
   it('counts the whole easy range when an easy session names one pace', () => {
     const easy = (vdot?: number) =>
       session(undefined, {

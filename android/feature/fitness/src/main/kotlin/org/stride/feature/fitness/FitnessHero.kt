@@ -1,5 +1,6 @@
 package org.stride.feature.fitness
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,18 +51,22 @@ import org.stride.core.ui.Format
 /** The three numbers of the hero, in the order the sentence uses them. */
 internal val HERO_METRICS = listOf(MetricId.FITNESS, MetricId.FATIGUE, MetricId.FORM)
 
-/** What form's status means for the runner, as a headline and one sentence. */
-private fun formMeaning(statusKey: String?): Pair<Int, Int>? = when (statusKey) {
-    "fresh" -> R.string.hero_form_fresh to R.string.hero_form_fresh_means
-    "neutral" -> R.string.hero_form_neutral to R.string.hero_form_neutral_means
-    "optimal" -> R.string.hero_form_building to R.string.hero_form_building_means
-    "overreaching" -> R.string.hero_form_tired to R.string.hero_form_tired_means
+/** A headline and one sentence; [resting] is the sentence without advice. */
+private class FormMeaning(@StringRes val title: Int, @StringRes val means: Int, @StringRes val resting: Int)
+
+/** What form's status means for the runner. */
+private fun formMeaning(statusKey: String?): FormMeaning? = when (statusKey) {
+    "fresh" -> FormMeaning(R.string.hero_form_fresh, R.string.hero_form_fresh_means, R.string.hero_form_fresh_resting)
+    "neutral" -> FormMeaning(R.string.hero_form_neutral, R.string.hero_form_neutral_means, R.string.hero_form_neutral_resting)
+    "optimal" -> FormMeaning(R.string.hero_form_building, R.string.hero_form_building_means, R.string.hero_form_building_resting)
+    "overreaching" -> FormMeaning(R.string.hero_form_tired, R.string.hero_form_tired_means, R.string.hero_form_tired_resting)
     else -> null
 }
 
 /**
  * The hub's hero: what fitness, fatigue and form say today in one sentence, their last three months in one chart, and
- * the three numbers, each opening its page. Scrubbing the chart moves the numbers, not the sentence, to that day.
+ * the three numbers, each opening its page. Scrubbing the chart moves the numbers, not the sentence, to that day. While
+ * a check-in rests today ([resting]) the sentence gives no advice.
  */
 @Composable
 internal fun FitnessHero(
@@ -70,7 +75,8 @@ internal fun FitnessHero(
     units: UnitSystem,
     onOpen: (MetricTile) -> Unit,
     modifier: Modifier = Modifier,
-    initialPick: Int? = null
+    initialPick: Int? = null,
+    resting: Boolean = false
 ) {
     val form = tiles[MetricId.FORM] ?: return
     var picked by remember(season) { mutableStateOf(initialPick) }
@@ -85,8 +91,8 @@ internal fun FitnessHero(
             else -> HeroTone.Go
         },
         tag = if (meaning != null) stringResource(R.string.hero_today) else null,
-        title = stringResource(meaning?.first ?: R.string.hero_empty),
-        supporting = meaning?.let { stringResource(it.second) } ?: reason,
+        title = stringResource(meaning?.title ?: R.string.hero_empty),
+        supporting = meaning?.let { stringResource(if (resting) it.resting else it.means) } ?: reason,
         visual = if (season.size < 2) {
             null
         } else {

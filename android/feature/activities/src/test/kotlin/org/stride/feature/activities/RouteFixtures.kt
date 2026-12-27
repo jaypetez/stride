@@ -38,7 +38,7 @@ internal const val DEMO_ROUTE_POLYLINE =
 internal fun DemoDataFixture.feels() = RunFeelRepository(holder, clock, dispatcher)
 
 internal fun DemoDataFixture.reviews() =
-    RunReviewRepository(activities, races, feels(), plans, planProgress, holder, prefs, clock, dispatcher)
+    RunReviewRepository(activities, races, feels(), plans, planProgress, adaptation, holder, prefs, clock, dispatcher)
 
 internal fun DemoDataFixture.detailViewModel(
     id: Long,

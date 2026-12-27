@@ -70,7 +70,9 @@ data class ProgressHubUiState(
     /** Null until the long runs have been read; the hub does not wait for them. */
     val durability: DurabilityTrend? = null,
     /** This week's review, for its card; null until it is ready. */
-    val week: WeekReviewModel? = null
+    val week: WeekReviewModel? = null,
+    /** A check-in rests today or stops training: the hero gives no advice. */
+    val resting: Boolean = false
 ) {
     /** Show the "still importing your history" banner above the groups. */
     val showImportingNote: Boolean get() = importingHistory && !isCalculating && !isLoading && !loadFailed
@@ -90,7 +92,8 @@ internal fun hubState(overview: ProgressOverview, units: UnitSystem = UnitSystem
     calendar = overview.calendar,
     weeksOnPlan = overview.weeksOnPlan,
     load = overview.load,
-    loadWeeks = overview.loadWeeks
+    loadWeeks = overview.loadWeeks,
+    resting = overview.metrics.resting
 )
 
 /** The Monday of the week holding [date]. */

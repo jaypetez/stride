@@ -236,6 +236,7 @@ fun scenarioOptions(c: ReplanScenario, lived: LivedPlan): ReplanOptions = Replan
     currentVdot = lived.vdot,
     athleteContext = if (c.seeded) AthleteGuardrailContext(c.km * 0.9, c.km, ExperienceLevel.INTERMEDIATE) else null,
     gap = c.gap,
-    held = c.held?.let { (first, last) -> listOf(HeldDays(DateKeys.addDays(lived.asOf, first), DateKeys.addDays(lived.asOf, last))) }
-        .orEmpty()
+    held = c.held?.let { (first, last) ->
+        listOf(HeldDays(DateKeys.addDays(lived.asOf, first), DateKeys.addDays(lived.asOf, last), stop = false))
+    }.orEmpty()
 )

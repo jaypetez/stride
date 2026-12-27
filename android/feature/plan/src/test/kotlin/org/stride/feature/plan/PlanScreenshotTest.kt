@@ -163,6 +163,39 @@ class PlanScreenshotTest {
     @Test
     fun raceDay() = plan("race_day", screenState(AdaptSamples.plan, "2027-01-24"))
 
+    /** #1271: a fever on race day, and the day before it. */
+    private val raceHeld = screenState(AdaptSamples.plan, "2027-01-24", hold = holdOn(IllnessKind.SYSTEMIC, "2027-01-24"))
+
+    @Test
+    fun raceDayHeld() = plan("race_day_held", raceHeld)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun raceDayHeldFont200() = plan("race_day_held", raceHeld, variant = ScreenshotVariant.FONT_200)
+
+    /** #1275: the fever came after the race. */
+    private val raceRunHeld = screenState(
+        AdaptSamples.plan,
+        "2027-01-24",
+        raceRun(AdaptSamples.plan, "2027-01-24"),
+        hold = holdOn(IllnessKind.SYSTEMIC, "2027-01-24")
+    )
+
+    @Test
+    fun raceRunThenHeld() = plan("race_run_held", raceRunHeld)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun raceRunThenHeldFont200() = plan("race_run_held", raceRunHeld, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun raceTomorrowHeld() =
+        plan("race_tomorrow_held", screenState(AdaptSamples.plan, "2027-01-23", hold = holdOn(IllnessKind.SYSTEMIC, "2027-01-23")))
+
+    @Test
+    fun finishedResting() =
+        plan("finished_resting", screenState(AdaptSamples.plan, "2027-02-01", hold = holdOn(IllnessKind.SYSTEMIC, "2027-02-01")))
+
     @Test
     fun finished() = plan("finished", screenState(AdaptSamples.plan, "2027-02-01"))
 
@@ -205,6 +238,33 @@ class PlanScreenshotTest {
     @Test
     @Config(qualifiers = TALL)
     fun seasonFont200() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.FONT_200)
+
+    /** A plan that was changed to keep it safe: the season opens the list. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun seasonSafety() = plan("season_safety", SafetySamples.state(), PlanSegment.SEASON)
+
+    private fun safety(
+        name: String = "safety",
+        units: UnitSystem = UnitSystem.METRIC,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT
+    ) = capture(name, variant) { Sheet { PlanSafetyContent(SafetySamples.state(units).safety) } }
+
+    @Test
+    fun safetyList() = safety()
+
+    @Test
+    fun safetyListWholeWeek() = capture("safety_week") { Sheet { PlanSafetyContent(SafetySamples.wholeWeek) } }
+
+    @Test
+    fun safetyListMiles() = safety("safety_miles", UnitSystem.IMPERIAL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun safetyListFont200() = safety(variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun safetyListRtl() = safety(variant = ScreenshotVariant.RTL)
 
     /** Weeks after the changes: they are in the season's history, and the week has no notice. */
     private val settled = screenState(AdaptSamples.plan, "2026-12-25", adaptation = AdaptSamples.settled)

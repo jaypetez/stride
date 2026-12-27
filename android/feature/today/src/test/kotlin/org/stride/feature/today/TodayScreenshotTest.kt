@@ -139,6 +139,19 @@ class TodayScreenshotTest {
         today("race", day.copy(content = checkNotNull(day.content).let { it.copy(answer = answer, race = it.race?.copy(daysToGo = 0)) }))
     }
 
+    /** #1271: a fever on race day: the line under the title does not call it race day either. */
+    private fun raceHeld() = state {
+        openPlanDay { s -> s.any { it.type == WorkoutType.RACE } }
+        today.checkIn(CheckInSymptom.SYSTEMIC)
+    }
+
+    @Test
+    fun heldRace() = today("race_held", raceHeld())
+
+    @Test
+    @Config(qualifiers = TALLER)
+    fun heldRaceFont200() = today("race_held", raceHeld(), ScreenshotVariant.FONT_200)
+
     /** A day the plan leaves to the suggestion. */
     private fun openDay(change: (TodayData) -> TodayData) =
         session().answerWith { data -> change(data).let { it.copy(plan = it.plan?.copy(scheduled = false)) } }

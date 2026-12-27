@@ -104,7 +104,8 @@ class RepositoryChatFactsSource @Inject constructor(
                     ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // What the rules changed today, and why, is not in the week.
                 val now = if (week.days.any { it.date == today }) dayFacts(plan, today, units) else null
-                base.copy(planWeek = week, today = now?.takeIf { it.halted || it.plannedBefore != null })
+                val focus = if (raceSettled(plan)) "" else week.weekFocus
+                base.copy(planWeek = week.copy(weekFocus = focus), today = now?.takeIf { it.halted || it.plannedBefore != null })
             }
 
             is CoachToolCall.Day -> {
@@ -163,11 +164,7 @@ class RepositoryChatFactsSource @Inject constructor(
             )
         }
 
-        CoachTool.PLAN_CONTEXT -> withPlan(base) { plan ->
-            val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
-            // Today's sessions come from get_today: the saved plan's may have been changed since.
-            base.copy(goal = goalFacts(plan, today, units), plan = facts?.copy(today = emptyList(), paces = facts.paces?.allowedBy(hold())))
-        }
+        CoachTool.PLAN_CONTEXT -> withPlan(base) { plan -> planContext(base, plan, today, units) }
 
         CoachTool.RACES -> base.copy(races = raceFacts(races.observeRaces().first(), units))
 
@@ -183,6 +180,22 @@ class RepositoryChatFactsSource @Inject constructor(
 
         // Tools with input have their own call types.
         CoachTool.RECENT_ACTIVITIES, CoachTool.PLAN_WEEK, CoachTool.DAY, CoachTool.METRIC, CoachTool.PROPOSE_PLAN_CHANGE -> null
+    }
+
+    private suspend fun planContext(base: ChatFacts, plan: TrainingPlan, today: String, units: UnitSystem): ChatFacts {
+        val facts = buildPlanFacts(plan.withoutRunnerText(), today, units).plan
+        val held = raceHeld(plan)
+        return base.copy(
+            // No time to chase in a race a check-in holds; the day it was for stays.
+            goal = goalFacts(plan, today, units)?.let { if (held) it.copy(goalTime = null) else it },
+            note = COACH_HELD_RACE.takeIf { held },
+            // Today's sessions come from get_today: the saved plan's may have been changed since.
+            plan = facts?.copy(
+                weekFocus = if (raceSettled(plan)) "" else facts.weekFocus,
+                today = emptyList(),
+                paces = facts.paces?.allowedBy(hold())
+            )
+        )
     }
 
     /** At the same current VDOT as Fitness, the pace ladder and the plan (as [RepositoryCoachFactsSource.plan]). */
@@ -208,7 +221,8 @@ class RepositoryChatFactsSource @Inject constructor(
             hasPlan = plan != null,
             ranToday = ranToday,
             longRunSoon = ahead.take(2).drop(if (ranToday) 1 else 0).any { LONG in it.second },
-            daysToRace = plan?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
+            // Asked about a race a check-in holds, the coach could only talk the runner towards it; one that was run is over.
+            daysToRace = plan?.takeUnless { raceSettled(it) }?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
             lowReadiness = readiness.screen(insights.today(), this.today.current().shownView).verdict == ReadinessVerdict.EASE,
             held = hold() != ChatHold.NONE
         )
@@ -234,6 +248,13 @@ class RepositoryChatFactsSource @Inject constructor(
     override suspend fun limit(hold: ChatHold): TrainingLimit? = hold.limit(if (hold == ChatHold.EASY) today.current() else null)
 
     private suspend fun hold(): ChatHold = today.current().chatHold()
+
+    /** No race of [plan] is left to work towards: a check-in holds it, or it was run. The weeks' focus always names it. */
+    private suspend fun raceSettled(plan: TrainingPlan): Boolean = today.current().raceRun || raceHeld(plan)
+
+    /** A check-in holds the race of [plan], still to be run. */
+    private suspend fun raceHeld(plan: TrainingPlan): Boolean =
+        goalFacts(plan, clock.today().toString(), UnitSystem.METRIC)?.date?.let { today.current().raceHeld(it) } == true
 
     /** Today as the Today screen shows it, the last check-in included. What was reported is left out. */
     private suspend fun todayAsShown(): TodayAdaptation? = today.current().shownView?.withoutHealthAnswer()

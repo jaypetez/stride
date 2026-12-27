@@ -14,9 +14,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.RacePlanEntity
-import org.stride.core.science.pacing.ElevationPoint
-import org.stride.core.shared.race.ExpectedConditions
-import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.export.StoredRacePlan
 import org.stride.core.shared.race.RacePlanInputs
 
 /** What the runner enters about a race: pacing choices, start time, forecast, course and how it went. */
@@ -46,24 +44,21 @@ internal suspend fun StrideDatabase.forgetRaceDistance(raceDate: String) {
     racePlanDao().upsert(row.copy(targetSec = null, courseName = null, course = null, splitsReady = false))
 }
 
-internal fun RacePlanEntity.toInputs(): RacePlanInputs {
-    val temp = tempC
-    val dew = dewPointC
-    return RacePlanInputs(
-        raceDate = raceDate,
-        targetSec = targetSec,
-        negativeSplit = negativeSplit,
-        mileSplits = mileSplits,
-        startTime = startTime,
-        conditions = if (temp != null && dew != null) ExpectedConditions(temp, dew) else null,
-        courseName = courseName,
-        course = course?.let(::decodeCourse),
-        splitsReady = splitsReady,
-        startedAt = startedAt,
-        outcome = RaceOutcome.entries.firstOrNull { it.wire == outcome },
-        recoveryWanted = recoveryWanted
-    )
-}
+internal fun RacePlanEntity.toInputs(): RacePlanInputs = StoredRacePlan(
+    raceDate = raceDate,
+    targetSec = targetSec,
+    negativeSplit = negativeSplit,
+    mileSplits = mileSplits,
+    startTime = startTime,
+    tempC = tempC,
+    dewPointC = dewPointC,
+    courseName = courseName,
+    course = course,
+    splitsReady = splitsReady,
+    startedAt = startedAt,
+    outcome = outcome,
+    recoveryWanted = recoveryWanted
+).toModel()
 
 private fun RacePlanInputs.toEntity() = RacePlanEntity(
     raceDate = raceDate,
@@ -80,12 +75,3 @@ private fun RacePlanInputs.toEntity() = RacePlanEntity(
     outcome = outcome?.wire,
     recoveryWanted = recoveryWanted
 )
-
-/** Null when the text is not a course (never written by [toEntity]): pacing then uses a flat one. */
-private fun decodeCourse(text: String): List<ElevationPoint>? = text.split(' ')
-    .map { pair ->
-        val at = pair.substringBefore(',').toDoubleOrNull() ?: return null
-        val elevation = pair.substringAfter(',', "").toDoubleOrNull() ?: return null
-        ElevationPoint(at, elevation)
-    }
-    .takeIf { it.size >= 2 }

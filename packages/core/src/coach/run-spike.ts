@@ -55,15 +55,22 @@ const WORDS: Record<RunSpikeStatus, string> = {
   no_data: 'Not enough data yet',
 };
 
+/** What to do after a spike, at the end of its sentence. */
+const SPIKE_ADVICE = ', so keep the next days easy';
+
 function distanceText(m: number, units: Units): string {
   return units === 'imperial' ? `${(m / 1609.344).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
 }
 
-/** Compares `run` with the runs of the 30 days before its day. Informational: it never changes a plan. */
+/**
+ * Compares `run` with the runs of the 30 days before its day. Informational: it never changes a plan. While a check-in
+ * rests today (`resting`) the sentence says nothing about the days to come.
+ */
 export function runSpike(
   run: RunDistance,
   history: readonly RunDistance[],
   units: Units = 'metric',
+  resting = false,
 ): RunSpike {
   const date = toDateKey(run.date);
   const from = addDays(date, -SINGLE_RUN_SPIKE_WINDOW_DAYS);
@@ -99,6 +106,7 @@ export function runSpike(
           : 'longer';
   const percentLonger = Math.round((ratio - 1) * 100);
   const what = `This run of ${distanceText(run.distanceM, units)}`;
+  const advice = resting ? '' : SPIKE_ADVICE;
   const than = `your longest of the 30 days before (${distanceText(longest.distanceM, units)})`;
   return {
     ...base,
@@ -111,7 +119,7 @@ export function runSpike(
     sentence:
       status === 'usual'
         ? `${what} is ${ratio > 1 ? 'about as long as' : 'no longer than'} ${than}.`
-        : `${what} is ${percentLonger}% longer than ${than}. Runs like this were followed by more injuries in a large study, so keep the next days easy.`,
+        : `${what} is ${percentLonger}% longer than ${than}. Runs like this were followed by more injuries in a large study${advice}.`,
   };
 }
 
@@ -121,6 +129,7 @@ export function recentRunSpike(
   asOf: string,
   units: Units = 'metric',
   days = 7,
+  resting = false,
 ): RunSpike | null {
   const end = toDateKey(asOf);
   const from = addDays(end, -(days - 1));
@@ -128,7 +137,7 @@ export function recentRunSpike(
   for (const r of runs) {
     const d = toDateKey(r.date);
     if (d < from || d > end) continue;
-    const s = runSpike(r, runs, units);
+    const s = runSpike(r, runs, units, resting);
     if (s.status === 'usual' || s.status === 'no_data') continue;
     if (worst === null || (s.percentLonger as number) > (worst.percentLonger as number)) worst = s;
   }

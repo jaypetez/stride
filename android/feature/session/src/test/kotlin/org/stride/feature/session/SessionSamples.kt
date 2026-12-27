@@ -99,6 +99,19 @@ internal object SessionSamples {
         return SessionScreens.build(DATE, 0, today, rest, held.plan, null, false, plan, held) as SessionScreenState.Session
     }
 
+    const val RACE_DATE = "2027-01-24"
+
+    /** The race seen [daysBefore] it, with [symptom] reported that day; null for a healthy runner. */
+    fun race(daysBefore: Int, symptom: IllnessKind?): SessionScreenState.Session {
+        val today = DateKeys.addDays(RACE_DATE, -daysBefore)
+        val hold = symptom?.let { checkInHold(CheckInAnswer(it, today, today), today) }
+        val held = heldPlan(plan, null, hold, stopped = false, today = today)
+        val index = checkNotNull(plan.weeks.last().days.last().sessions.indexOfFirst { it.type == WorkoutType.RACE }.takeIf { it >= 0 })
+        // The answer of the day before: a healthy race day's own comes from Today.
+        val rest = TodayAnswer(TodayAnswerKind.REST, today)
+        return SessionScreens.build(RACE_DATE, index, today, rest, held.plan, null, false, plan, held) as SessionScreenState.Session
+    }
+
     private val easy: WorkoutSuggestion = plan.weeks.flatMap { it.days }.flatMap { it.sessions }.first { it.type == WorkoutType.EASY }
 
     /** The quality day with an easy run in the evening. */

@@ -39,6 +39,7 @@ import org.stride.core.designsystem.theme.StatValueTextStyle
 import org.stride.core.science.vdot.VdotEvidence
 import org.stride.core.science.vdot.VdotEvidenceKind
 import org.stride.core.science.vdot.VdotHistory
+import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 
@@ -122,6 +123,7 @@ private fun evidenceText(e: VdotEvidence): String {
  * VDOT progression and race estimates (PLAN-065, the Android twin of the web's PLAN-045 card): the predicted goal time
  * as a Barlow Condensed hero numeral with its 80% range, the resolver's current VDOT, the step chart with its evidence,
  * estimate band and goal line, the fused predictions (median and 80% range) per distance, and a table alternative.
+ * While training is [stopped] it says so in place of every time to run for; the VDOT and its steps stay.
  */
 @Composable
 internal fun VdotCard(
@@ -129,14 +131,16 @@ internal fun VdotCard(
     currentVdot: Double?,
     predictions: List<RacePrediction>,
     modifier: Modifier = Modifier,
-    tableOpen: Boolean = false
+    tableOpen: Boolean = false,
+    stopped: Boolean = false
 ) {
     StrideCard(
         modifier = modifier,
-        title = stringResource(R.string.fitness_vdot_title),
+        title = stringResource(if (stopped) R.string.fitness_vdot_title_stopped else R.string.fitness_vdot_title),
         subtitle = currentVdot?.let { stringResource(R.string.fitness_vdot_current, Format.number(it, 1)) }
     ) {
-        if (history != null) VdotProgression(history, tableOpen)
+        if (stopped) Text(text = PAUSED_FOR_NOW, style = MaterialTheme.typography.bodyMedium)
+        if (history != null) VdotProgression(history, tableOpen, stopped)
         if (predictions.isNotEmpty()) Predictions(predictions)
     }
 }
@@ -171,7 +175,7 @@ private fun VdotHero(history: VdotHistory) {
 }
 
 @Composable
-private fun VdotProgression(history: VdotHistory, tableOpen: Boolean) {
+private fun VdotProgression(history: VdotHistory, tableOpen: Boolean, stopped: Boolean) {
     VdotHero(history)
     val data = remember(history) { progressionChartData(history) }
     if (data == null) {
@@ -198,7 +202,10 @@ private fun VdotProgression(history: VdotHistory, tableOpen: Boolean) {
         }
     )
     Text(
-        text = stringResource(R.string.fitness_vdot_key),
+        text = listOfNotNull(
+            stringResource(R.string.fitness_vdot_key),
+            stringResource(R.string.fitness_vdot_key_times).takeUnless { stopped }
+        ).joinToString(" "),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

@@ -140,6 +140,7 @@ fun ProfileEditFlow(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val zones by zonesViewModel.zones.collectAsStateWithLifecycle()
+    val stopped by zonesViewModel.stopped.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     LaunchedEffect(viewModel, navigator) { viewModel.saved.collect { navigator.goBack() } }
     ProfileEditScreen(
@@ -147,7 +148,8 @@ fun ProfileEditFlow(
         onChange = viewModel::onChange,
         onSave = viewModel::save,
         onBack = { navigator.goBack() },
-        zones = zones,
+        zones = zones.takeIf { stopped != null },
+        stopped = stopped == true,
         onRetry = viewModel::load,
         modifier = modifier
     )
@@ -201,6 +203,7 @@ fun ProfileEditScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     zones: Zones? = null,
+    stopped: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
     ProfilePage(stringResource(R.string.settings_profile_title), state, onBack, onRetry, modifier) {
@@ -212,7 +215,7 @@ fun ProfileEditScreen(
         )
         SaveButton(state, onSave)
         Note(stringResource(R.string.settings_profile_save_note))
-        zones?.let { ZoneTable(it, state.form.units) }
+        zones?.let { ZoneTable(it, state.form.units, stopped = stopped) }
     }
 }
 

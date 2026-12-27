@@ -97,6 +97,30 @@ describe('week review', () => {
   });
 });
 
+describe('week review while a check-in rests today or stops training', () => {
+  const ADVICE = /carries on|good answer|just starting/;
+  const says = (r: ReturnType<typeof weekReview>) =>
+    [r.headline, ...r.lines, r.sleep?.text].join(' ');
+
+  it('keeps the facts and gives no advice', () => {
+    const over = input({
+      progress: reviewProgress({ ...FULL, '2026-07-02': 'missed' }),
+      wellness: reviewWellness(50, 7.5, 50, 6.6),
+    });
+    expect(says(weekReview(over))).toMatch(ADVICE);
+    const resting = weekReview({ ...over, resting: true });
+    expect(says(resting)).not.toMatch(ADVICE);
+    expect(resting.lines).toContain('1 session did not happen.');
+    expect(resting.sleep?.text).toBe('You slept less than is normal for you.');
+  });
+
+  it('does not say that the week is about to begin', () => {
+    const monday = input({ plan: null, progress: null, activities: [], asOf: '2026-06-29' });
+    expect(weekReview(monday).headline).toBe('Your week is just starting.');
+    expect(weekReview({ ...monday, resting: true }).headline).toBe('No runs so far this week.');
+  });
+});
+
 describe('week review before the runs are matched', () => {
   it('claims nothing about the plan', () => {
     const r = weekReview(input({ progress: null }));

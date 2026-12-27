@@ -82,7 +82,9 @@ data class WeekReviewInput(
     val records: List<ReviewRecord> = emptyList(),
     val planChanges: List<ReviewPlanChange> = emptyList(),
     /** Execution of matched runs, by session key. */
-    val execution: Map<String, ReviewExecution> = emptyMap()
+    val execution: Map<String, ReviewExecution> = emptyMap(),
+    /** A check-in rests today or stops training: the review keeps its facts and gives no advice for the next runs. */
+    val resting: Boolean = false
 )
 
 /** How a planned session stands in the review. */
@@ -245,10 +247,12 @@ private fun weight(session: WorkoutSuggestion): Double {
     return sec / 60 * 0.2
 }
 
-private fun sleepText(word: ReviewVitalWord): String = when (word) {
+private const val SHORT_NIGHT_ADVICE = "An easy day is a good answer to a short night."
+
+private fun sleepText(word: ReviewVitalWord, resting: Boolean): String = when (word) {
     ReviewVitalWord.HIGHER -> "You slept more than is normal for you."
     ReviewVitalWord.NORMAL -> "Your sleep was about normal for you."
-    ReviewVitalWord.LOWER -> "You slept less than is normal for you. An easy day is a good answer to a short night."
+    ReviewVitalWord.LOWER -> "You slept less than is normal for you.".let { if (resting) it else "$it $SHORT_NIGHT_ADVICE" }
 }
 
 private fun restingHrText(word: ReviewVitalWord): String = when (word) {
@@ -358,21 +362,23 @@ private fun nextWeek(all: List<PlannedSession>, week: Week): ReviewNextWeek? {
     )
 }
 
-private fun headline(week: Week, runs: Int, kept: ReviewKept, unmatched: Boolean): String = when {
+private fun headline(week: Week, runs: Int, kept: ReviewKept, unmatched: Boolean, resting: Boolean): String = when {
     unmatched -> "This week is not lined up with your plan yet."
     kept.of == 0 && runs > 0 -> "${count(runs, "run", "runs")} ${if (week.inProgress) "so far this week" else "this week"}."
-    kept.of == 0 -> if (week.inProgress) "Your week is just starting." else "A week without running. Rest counts too."
+    kept.of == 0 && !week.inProgress -> "A week without running. Rest counts too."
+    kept.of == 0 -> if (resting) "No runs so far this week." else "Your week is just starting."
     kept.done == kept.of -> if (week.inProgress) "Everything planned so far is done." else "You did the whole week as planned."
     kept.done == 0 -> "No runs from the plan ${if (week.inProgress) "so far this week" else "this week"}."
     else -> "You did ${kept.done} of the ${count(kept.of, "run", "runs")} the plan asked for${if (week.inProgress) " so far" else ""}."
 }
 
-private fun sessionLines(sessions: ReviewSessions): List<String> = buildList {
+private fun sessionLines(sessions: ReviewSessions, resting: Boolean): List<String> = buildList {
     val rest = sessions.restDaysTaken
     if (rest > 0) add("${count(rest, "rest day", "rest days")} taken as planned. Rest is when your body gets stronger.")
     val left = sessions.notDone + sessions.skipped
     if (left > 0) {
-        add("${count(left, "session", "sessions")} did not happen. The plan carries on from here; there is nothing to make up.")
+        val fact = "${count(left, "session", "sessions")} did not happen."
+        add(if (resting) fact else "$fact The plan carries on from here; there is nothing to make up.")
     }
 }
 
@@ -392,12 +398,14 @@ fun weekReview(input: WeekReviewInput): WeekReview {
     val keptDone = sessions.done + sessions.partlyDone
     val kept = ReviewKept(keptDone, keptDone + sessions.notDone + sessions.skipped)
 
-    val sleep = vital(input.wellness.mapNotNull { w -> w.sleepHours?.let { w.date to it } }, week, REVIEW_SLEEP_HOURS, ::sleepText)
+    val sleep = vital(input.wellness.mapNotNull { w -> w.sleepHours?.let { w.date to it } }, week, REVIEW_SLEEP_HOURS) {
+        sleepText(it, input.resting)
+    }
     val restingHr =
         vital(input.wellness.mapNotNull { w -> w.restingHr?.let { w.date to it } }, week, REVIEW_RESTING_HR_BPM, ::restingHrText)
     val records = input.records.filter { it.date in week.soFar }.sortedBy { it.date }
     val planChanges = input.planChanges.filter { it.date in week.soFar }.sortedBy { it.date }
-    val lines = sessionLines(sessions) + listOfNotNull(
+    val lines = sessionLines(sessions, input.resting) + listOfNotNull(
         sleep?.text,
         restingHr?.text,
         if (records.isEmpty()) null else "${count(records.size, "new record", "new records")} this week.",
@@ -432,7 +440,7 @@ fun weekReview(input: WeekReviewInput): WeekReview {
         records = records,
         planChanges = planChanges,
         nextWeek = nextWeek(all, week),
-        headline = headline(week, runs.size, kept, unmatched),
+        headline = headline(week, runs.size, kept, unmatched, input.resting),
         lines = lines
     )
 }

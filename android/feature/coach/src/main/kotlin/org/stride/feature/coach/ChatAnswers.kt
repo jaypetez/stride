@@ -22,6 +22,7 @@ import org.stride.core.shared.coach.PlanWeekFacts
 import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.TodayFacts
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.ui.Format
 import org.stride.core.ui.progress.metricNameRes
 
@@ -90,8 +91,9 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
             val race = raceName(g.race) ?: "${num(g.distance)} ${f.distanceUnit}"
             g.daysToRace?.let { add(res.getQuantityString(R.plurals.chat_say_race_in, it, race, it)) }
             g.goalTime?.let { add(text(R.string.chat_say_goal_time, it)) }
+            if (f.note == COACH_HELD_RACE) add(NO_RACE_FOR_NOW)
         }
-        f.plan?.let { add(text(R.string.chat_say_plan_week, it.week, it.weeksTotal, it.weekFocus)) }
+        f.plan?.let { add(planWeek(it.week, it.weeksTotal, it.weekFocus)) }
         f.planWeek?.let { addAll(week(it, f.distanceUnit)) }
     }
 
@@ -144,8 +146,12 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
         return text(R.string.chat_say_day, name, what)
     }
 
+    /** [focus] is empty when there is no race to work towards. */
+    private fun planWeek(week: Int, of: Int, focus: String): String =
+        if (focus.isEmpty()) text(R.string.chat_say_plan_week_only, week, of) else text(R.string.chat_say_plan_week, week, of, focus)
+
     private fun week(w: PlanWeekFacts, unit: String): List<String> =
-        listOf(text(R.string.chat_say_plan_week, w.week, w.weeksTotal, w.weekFocus)) +
+        listOf(planWeek(w.week, w.weeksTotal, w.weekFocus)) +
             w.days.filter { it.sessions.isNotEmpty() }.map { day(it, unit) }
 
     private fun longRun(f: ChatFacts): List<String> {

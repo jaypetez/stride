@@ -358,10 +358,15 @@ describe('held days stay held', () => {
     });
     expect(heldAfterGap(gap(0, 'none'))).toBeNull();
     expect(heldAfterGap(gap(2, 'carry_on'))).toBeNull();
-    expect(heldAfterGap(gap(4, 'resume'))).toEqual({ from: '2026-03-11', to: '2026-03-12' });
+    expect(heldAfterGap(gap(4, 'resume'))).toEqual({
+      from: '2026-03-11',
+      to: '2026-03-12',
+      stop: false,
+    });
     expect(heldAfterGap(gap(9, 'return_short'))).toEqual({
       from: '2026-03-11',
       to: addDays('2026-03-10', gapReturnDays(9)),
+      stop: false,
     });
   });
 
@@ -406,7 +411,7 @@ describe('held days stay held', () => {
 
   it('a deferred session goes past the hold when it fits, else it is dropped', () => {
     const plan = handPlan(['RQEEEEL', 'RQEEEEL', 'REEEERX']);
-    const on = (held: { from: string; to: string }[]) => {
+    const on = (held: HeldDays[]) => {
       const r = applyReadinessToPlan(plan, live(plan, 40, '2026-03-10', 0).progress, {
         asOf: '2026-03-10',
         readiness: { '2026-03-10': LOW },
@@ -416,8 +421,8 @@ describe('held days stay held', () => {
       return [...days].filter(([d, s]) => d.startsWith('2026-03-1') && hard(s)).map(([d]) => d);
     };
     expect(on([])).toEqual(['2026-03-11']);
-    expect(on([{ from: '2026-03-11', to: '2026-03-11' }])).toEqual(['2026-03-12']);
-    expect(on([{ from: '2026-03-11', to: '2026-03-12' }])).toEqual([]);
+    expect(on([{ from: '2026-03-11', to: '2026-03-11', stop: false }])).toEqual(['2026-03-12']);
+    expect(on([{ from: '2026-03-11', to: '2026-03-12', stop: false }])).toEqual([]);
   });
 
   it('a long run after a fever is a short easy run on the easy days, whatever the weekday', () => {
@@ -533,7 +538,7 @@ describe('held days stay held', () => {
       const lived = live(plan, 40, asOf, 8);
       const gap = detectGap(lived.progress, lived.dailyLoads, asOf);
       expect(gap.band).toBe('return_short');
-      const on = (held: { from: string; to: string }[]) => {
+      const on = (held: HeldDays[]) => {
         const r = adaptForGap(plan, lived.progress, gap, {
           asOf,
           runs: lived.runs,
@@ -546,7 +551,9 @@ describe('held days stay held', () => {
       };
       expect(runMinutes(byDate(plan).get(date))).toBe(planned);
       expect(on([])).toBeGreaterThan(planned);
-      expect(on([{ from: answeredOn, to: addDays(answeredOn, 3) }])).toBeLessThanOrEqual(planned);
+      expect(
+        on([{ from: answeredOn, to: addDays(answeredOn, 3), stop: false }]),
+      ).toBeLessThanOrEqual(planned);
     }
   });
 
@@ -654,7 +661,7 @@ describe('held days stay held', () => {
           [0, 13],
           [-2, 6],
         ] as const) {
-          const held = { from: addDays(asOf, first), to: addDays(asOf, last) };
+          const held = { from: addDays(asOf, first), to: addDays(asOf, last), stop: false };
           const worse = (days: HeldDays[]) => {
             const r = replan(plan, lived.progress, {
               asOf,
@@ -715,7 +722,7 @@ describe('held days stay held', () => {
       if (!plan) continue;
       const asOf = addDays(START, 8 + Math.floor(rnd() * (weeks * 7 - 12)));
       const lived = live(plan, km, asOf, 0);
-      const held = [{ from: asOf, to: addDays(asOf, 5) }];
+      const held = [{ from: asOf, to: addDays(asOf, 5), stop: false }];
       const opts = { asOf, runs: lived.runs, profile: PROFILE };
       const label = `${goal.distance} ${weeks} weeks ${km} km, as of ${asOf}`;
       const rebuilt = (p: TrainingPlan, days?: HeldDays[]) =>
@@ -823,7 +830,7 @@ describe('held days stay held', () => {
       const last = addDays(asOf, left < 14 ? 13 : 2);
       const moved = editPlan(plan, progress, request, {
         ...opts,
-        held: [{ from: asOf, to: last }],
+        held: [{ from: asOf, to: last, stop: false }],
       });
       const now = moved.plan as TrainingPlan;
       expect(
@@ -890,12 +897,12 @@ describe('held days stay held', () => {
     const last = addDays(asOf, 9);
     for (const longRunDay of [2, 3, 6]) {
       const request = { kind: 'days', longRunDay } as const;
-      const km = (held: { from: string; to: string }[]) =>
+      const km = (held: HeldDays[]) =>
         plannedWeekLoads(
           editPlan(plan, progress, request, { ...opts, held }).plan as TrainingPlan,
         ).map((l) => l.km);
       const free = km([]);
-      const eased = km([{ from: asOf, to: last }]);
+      const eased = km([{ from: asOf, to: last, stop: false }]);
       const after = free.map((_, i) => i).filter((i) => addDays(START, i * 7) > last);
       expect(after.length).toBeGreaterThan(2);
       for (const i of after)
@@ -908,7 +915,7 @@ describe('held days stay held', () => {
     const plan = handPlan(['QEEEREE', 'QEEEREE', 'QEEEREE', 'QEEEREE', 'QEEEREE', 'REEEERX']);
     const asOf = addDays(START, 15);
     const { progress } = live(plan, 40, asOf, 0);
-    const held = [{ from: asOf, to: addDays(asOf, 13) }];
+    const held = [{ from: asOf, to: addDays(asOf, 13), stop: false }];
     const rested: TrainingPlan = {
       ...plan,
       weeks: plan.weeks.map((w) => ({
@@ -964,7 +971,7 @@ describe('held days stay held', () => {
     const before = from(['EEREEEL', 'RREEEER', 'REEEERX']);
     const plan = from(['EEREEEL', 'EERRRRL', 'REEEERX']);
     const asOf = addDays(plan.startDate, 7);
-    const held = [{ from: asOf, to: addDays(asOf, 6) }];
+    const held = [{ from: asOf, to: addDays(asOf, 6), stop: false }];
     const eased = easeHeldDays(plan, before, held, null, asOf, {});
     const days = byDate((eased as { plan: TrainingPlan }).plan);
     const runs = [...days].filter(

@@ -66,6 +66,9 @@ import org.stride.core.ui.plainWords
 internal const val WEEK_TAG = "week.screen"
 internal const val WEEK_PREVIOUS_TAG = "week.previous"
 internal const val WEEK_NEXT_TAG = "week.next"
+
+/** What is said about next week while a check-in leaves no session of it. */
+internal const val WEEK_NEXT_NOTE_TAG = "week.next.note"
 internal const val WEEK_SHARE_TAG = "week.share"
 
 /** Test tag of a session row of the review, by the session's key. */
@@ -146,7 +149,7 @@ fun WeekReviewScreen(
                 if (review.vitals.isNotEmpty()) Vitals(review.vitals)
                 if (review.records.isNotEmpty()) Records(review)
                 if (review.planChanges.isNotEmpty()) PlanChanges(review)
-                if (review.nextSessions.isNotEmpty()) NextWeek(review, onOpenSession)
+                if (review.nextSessions.isNotEmpty() || review.nextWeekNote != null) NextWeek(review, onOpenSession)
             }
         }
     }
@@ -351,6 +354,9 @@ private fun NextWeek(review: WeekReviewModel, onOpenSession: (String) -> Unit) {
         title = stringResource(R.string.week_next_title),
         subtitle = review.nextWeekDistanceText?.let { stringResource(R.string.week_next_distance, it) }
     ) {
+        review.nextWeekNote?.let {
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(WEEK_NEXT_NOTE_TAG))
+        }
         review.nextSessions.forEach { NextRow(it, onOpenSession) }
     }
 }

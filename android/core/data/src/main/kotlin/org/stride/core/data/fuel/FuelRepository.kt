@@ -23,11 +23,11 @@ import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.science.fuel.FUEL_MAX_G_PER_HOUR
 import org.stride.core.science.fuel.FuelProduct
-import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.RACE_WEEK_DAYS
 import org.stride.core.science.plan.RaceChecklistEdit
 import org.stride.core.shared.export.ExportedFuel
 import org.stride.core.shared.export.ExportedRaceChecklist
+import org.stride.core.shared.export.StoredFuelLog
 import org.stride.core.shared.fuel.FuelLogEntry
 
 /**
@@ -154,16 +154,15 @@ private fun FuelLogEntry.toEntity() = FuelLogEntity(
     sweatLossMlPerHour = sweatLossMlPerHour
 )
 
-private fun FuelLogEntity.toModel() = FuelLogEntry(
+private fun FuelLogEntity.toModel(): FuelLogEntry = StoredFuelLog(
     id = id,
     date = date,
     durationMin = durationMin,
     plannedG = plannedG,
     takenG = takenG,
-    // An unknown value never counts as tolerated.
-    comfort = StomachComfort.entries.firstOrNull { it.wire == comfort } ?: StomachComfort.MILD,
+    comfort = comfort,
     note = note,
     activityId = activityId,
     sessionKey = sessionKey,
     sweatLossMlPerHour = sweatLossMlPerHour
-)
+).toModel()

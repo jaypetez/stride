@@ -93,7 +93,9 @@ data class PlanActions(
     val hold: CheckInHoldActions = CheckInHoldActions({}, {}, {}, {}),
     /** What the kept pain answer's card offers. */
     val pain: PainHoldActions = PainHoldActions(),
-    val onDeleteAnswers: () -> Unit = {}
+    val onDeleteAnswers: () -> Unit = {},
+    /** Open or close the list of what was changed to keep the plan safe. */
+    val onSafety: (Boolean) -> Unit = {}
 )
 
 /** The plan's three pages. */
@@ -112,7 +114,8 @@ internal fun PlanScreen(
     paceActions: PaceActions,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    initialSegment: PlanSegment = PlanSegment.WEEK
+    initialSegment: PlanSegment = PlanSegment.WEEK,
+    safetyOpen: Boolean = false
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var segment by rememberSaveable { mutableStateOf(initialSegment) }
@@ -126,7 +129,7 @@ internal fun PlanScreen(
             topBar = {
                 StrideLargeTopAppBar(
                     title = state.plan?.let { planName(it) } ?: stringResource(R.string.plan_title),
-                    subtitle = state.plan?.takeIf { !state.paused }?.let { planLine(it) },
+                    subtitle = state.plan?.takeIf { !state.paused }?.let { planLine(it, raceHeld = state.countdown?.held == true) },
                     scrollBehavior = bar,
                     actions = { if (state.plan != null) PlanBarActions(actions, state.paused, onDelete = { confirmDelete = true }) }
                 )
@@ -167,7 +170,8 @@ internal fun PlanScreen(
                                 pickedWeek = it
                                 segment = PlanSegment.WEEK
                             },
-                            onWhy = actions.onWhy
+                            onWhy = actions.onWhy,
+                            onSafety = { actions.onSafety(true) }
                         )
 
                         PlanSegment.PACES -> PlanPacesPage(state = paces, actions = paceActions, onWhy = actions.onWhy)
@@ -183,6 +187,9 @@ internal fun PlanScreen(
                 },
                 saved = state.hold.deletable?.let { SavedAnswers(it, actions.onDeleteAnswers) }
             )
+            if (safetyOpen && !state.paused && state.safety.isNotEmpty()) {
+                PlanSafetySheet(state.safety, onDismiss = { actions.onSafety(false) })
+            }
             if (confirmDelete) {
                 DeleteDialog(
                     onDismiss = { confirmDelete = false },
@@ -257,9 +264,10 @@ internal fun raceName(plan: TrainingPlan): String {
 
 /** "Sat 15 Mar · goal 45:00", or how long a fitness plan runs. */
 @Composable
-private fun planLine(plan: TrainingPlan): String? {
+private fun planLine(plan: TrainingPlan, raceHeld: Boolean): String? {
     if (plan.kind == PlanKind.BUILD) return plan.endDate?.let { stringResource(R.string.plan_until, Format.day(it)) }
-    val goalTime = plan.goal.goalTimeSec?.let { stringResource(R.string.plan_goal, Format.duration(it)) }
+    // A race a check-in holds has no time to chase.
+    val goalTime = plan.goal.goalTimeSec?.takeIf { !raceHeld }?.let { stringResource(R.string.plan_goal, Format.duration(it)) }
     return listOfNotNull(plan.goal.date?.let { Format.day(it) }, goalTime).joinToString(" · ").ifEmpty { null }
 }
 

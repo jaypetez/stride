@@ -42,7 +42,7 @@ data class MetricDetailUiState(
     val range: MetricRange = DEFAULT_METRIC_RANGE,
     /** The engine's page: headline, the range's series, explanation values, Methods anchor, related ids. */
     val detail: MetricDetail? = null,
-    /** "What it means": the engine's template filled with its numbers; null when the metric has none (empty). */
+    /** "What it means": the engine's template filled with its numbers; null without one, and while a check-in rests today. */
     val explanation: String? = null,
     /** The related metrics' hub tiles. */
     val related: List<MetricTile> = emptyList(),
@@ -73,7 +73,8 @@ internal fun metricPageState(
     metric = detail.id,
     range = detail.range,
     detail = detail,
-    explanation = metricExplanation(detail),
+    // Some of them say when to race or test: not on a day without running.
+    explanation = metricExplanation(detail).takeUnless { metrics.resting },
     // With a plan the streak's page is about the plan, and the calendar card already says it.
     related = detail.related.filterNot { it == MetricId.STREAK && weeksOnPlan != null }.map(metrics::tile),
     predictionDistanceM = metrics.predictionDistanceM,

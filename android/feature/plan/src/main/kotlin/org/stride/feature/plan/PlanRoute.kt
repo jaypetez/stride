@@ -10,7 +10,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,8 +54,9 @@ fun PlanRoute(
         // Launched apart, so a long snackbar never holds up the next effect.
         viewModel.effects.collect { launch { snackbar.show(it, context, viewModel) } }
     }
+    var safetyOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(builder, context) {
-        builder.effects.collect { launch { snackbar.show(it, context) } }
+        builder.effects.collect { launch { snackbar.show(it, context, onSafety = { safetyOpen = true }) } }
     }
     LaunchedEffect(paces, context) {
         paces.effects.collect { launch { snackbar.show(it, context, paces, onRebuild = viewModel::replanNow) } }
@@ -94,11 +98,13 @@ fun PlanRoute(
                     onCheckIn = { viewModel.setCheckInOpen(true) }
                 ),
                 pain = PainHoldActions(onApply = viewModel::applyPain, onDelete = viewModel::deletePain),
-                onDeleteAnswers = viewModel::deleteAnswers
+                onDeleteAnswers = viewModel::deleteAnswers,
+                onSafety = { safetyOpen = it }
             ),
             paceActions = paces.actions(),
             modifier = modifier,
-            snackbarHostState = snackbar
+            snackbarHostState = snackbar,
+            safetyOpen = safetyOpen
         )
     }
 }
@@ -169,11 +175,13 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
     }
 }
 
-private suspend fun SnackbarHostState.show(effect: PlanBuilderEffect, context: Context) {
+internal suspend fun SnackbarHostState.show(effect: PlanBuilderEffect, context: Context, onSafety: () -> Unit) {
     when (effect) {
-        is PlanBuilderEffect.Created -> showSnackbar(
-            context.getString(if (effect.eased > 0) R.string.plan_created_eased else R.string.plan_created)
-        )
+        is PlanBuilderEffect.Created -> if (effect.changed) {
+            offer(context.getString(R.string.plan_created_changed), context.getString(R.string.plan_created_see), onSafety)
+        } else {
+            showSnackbar(context.getString(R.string.plan_created))
+        }
 
         is PlanBuilderEffect.UnreadableCopySaved -> showSnackbar(
             context.getString(if (effect.ok) R.string.plan_unreadable_saved else R.string.plan_unreadable_save_failed)

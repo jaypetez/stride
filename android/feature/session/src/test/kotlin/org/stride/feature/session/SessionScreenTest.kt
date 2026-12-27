@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.shared.session.SessionScreenState
@@ -111,6 +112,30 @@ class SessionScreenTest {
         compose.onAllNodesWithTag(SEND_TO_WATCH_TAG).assertCountEquals(0)
     }
 
+    /** #1271: a held race says so, and nothing says how to start it or what to eat on the way. */
+    @Test
+    fun aHeldRaceDoesNotSayHowToRunIt() {
+        var shown by mutableStateOf(SessionSamples.race(0, IllnessKind.SYSTEMIC))
+        compose.setContent {
+            StrideTheme { SessionScreen(SessionSamples.RACE_DATE, 0, SessionUiState(screen = shown)) }
+        }
+        for (daysBefore in 0..1) {
+            shown = SessionSamples.race(daysBefore, IllnessKind.SYSTEMIC)
+            compose.waitForIdle()
+            compose.onAllNodesWithText("Do not race while you are recovering.").assertCountEquals(1)
+            // Its name once, not again struck through (#1275).
+            compose.onAllNodesWithText("Race", useUnmergedTree = true).assertCountEquals(1)
+            for (words in listOf("Start controlled", "run your pace", "Why this session", "Plan your fuel")) {
+                compose.onAllNodesWithText(words, substring = true).assertCountEquals(0)
+            }
+        }
+        shown = SessionSamples.race(1, null)
+        compose.waitForIdle()
+        for (words in listOf("Race day. Start controlled and run your pace.", "Plan your fuel")) {
+            compose.onAllNodesWithText(words).assertCountEquals(1)
+        }
+    }
+
     @Test
     fun aDoneSessionLinksItsRun() {
         val runs = mutableListOf<Long>()
@@ -157,14 +182,19 @@ class SessionScreenTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h1900dp-xxhdpi")
 class SessionScreenshotTest {
-    private fun snap(name: String, state: SessionUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+    private fun snap(
+        name: String,
+        state: SessionUiState,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT,
+        date: String = SessionSamples.DATE
+    ) {
         for (dark in listOf(false, true)) {
             captureScreenshot(
                 variantPath("src/test/screenshots/session_$name", variant, if (dark) "dark" else "light"),
                 variant = variant,
                 accessibilityChecks = !dark
             ) {
-                StrideTheme(darkTheme = dark) { SessionScreen(date = SessionSamples.DATE, index = 0, state = state) }
+                StrideTheme(darkTheme = dark) { SessionScreen(date = date, index = 0, state = state) }
             }
         }
     }
@@ -187,6 +217,15 @@ class SessionScreenshotTest {
 
     @Test
     fun held() = snap("held", SessionSamples.held())
+
+    private fun heldRace(variant: ScreenshotVariant) =
+        snap("held_race", SessionUiState(screen = SessionSamples.race(0, IllnessKind.SYSTEMIC)), variant, SessionSamples.RACE_DATE)
+
+    @Test
+    fun heldRace() = heldRace(ScreenshotVariant.DEFAULT)
+
+    @Test
+    fun heldRaceFont200() = heldRace(ScreenshotVariant.FONT_200)
 
     @Test
     fun done() = snap("done", SessionSamples.done())
