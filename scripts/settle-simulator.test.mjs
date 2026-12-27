@@ -20,7 +20,8 @@ function run(lists, { mode = '--listed-only', waitSec = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'settle-simulator-'));
   try {
     lists.forEach((list, i) => {
-      const text = typeof list === 'string' ? list : JSON.stringify({ devices: Object.fromEntries(list) });
+      const text =
+        typeof list === 'string' ? list : JSON.stringify({ devices: Object.fromEntries(list) });
       writeFileSync(join(dir, `list-${i + 1}.json`), text);
     });
     writeFileSync(
@@ -55,12 +56,18 @@ fi
 
 const options = { skip: process.platform === 'win32' && 'needs bash' };
 
-test('it takes the simulator on the newest runtime and boots nothing with --listed-only', options, () => {
-  const r = run([[runtime('26-1', [NAME, 'NEW']), runtime('26-0', [NAME, 'OLD'], ['iPhone 17 Pro', 'PHONE'])]]);
-  assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, 'NEW\n');
-  assert.deepEqual(r.calls, ['simctl list devices available -j']);
-});
+test(
+  'it takes the simulator on the newest runtime and boots nothing with --listed-only',
+  options,
+  () => {
+    const r = run([
+      [runtime('26-1', [NAME, 'NEW']), runtime('26-0', [NAME, 'OLD'], ['iPhone 17 Pro', 'PHONE'])],
+    ]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'NEW\n');
+    assert.deepEqual(r.calls, ['simctl list devices available -j']);
+  },
+);
 
 test('it waits while nothing is listed or simctl gives no answer yet', options, () => {
   const none = [runtime('26-1')];
@@ -76,9 +83,15 @@ test('it gives up with the name and the simulators there are, and boots nothing'
     const r = run([[runtime('26-1', ['iPhone 17 Pro', 'PHONE'])]], { mode });
     assert.equal(r.status, 1);
     assert.equal(r.stdout, '');
-    assert.match(r.stderr, /::error::No available simulator named "iPad Pro 13-inch \(M5\)" after 1 s/);
+    assert.match(
+      r.stderr,
+      /::error::No available simulator named "iPad Pro 13-inch \(M5\)" after 1 s/,
+    );
     assert.match(r.stderr, /-- the simulators of this Mac --/);
-    assert.ok(r.calls.every((c) => c.startsWith('simctl list')), r.calls.join('; '));
+    assert.ok(
+      r.calls.every((c) => c.startsWith('simctl list')),
+      r.calls.join('; '),
+    );
   }
 });
 
