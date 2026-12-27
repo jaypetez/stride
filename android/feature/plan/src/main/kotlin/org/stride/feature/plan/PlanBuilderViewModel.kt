@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -148,22 +149,28 @@ class PlanBuilderViewModel @Inject constructor(
     private val effectChannel = Channel<PlanBuilderEffect>(Channel.BUFFERED)
     val effects: Flow<PlanBuilderEffect> = effectChannel.receiveAsFlow()
 
-    /** What the switch last showed: "Build my plan" never adds longer long runs while it is off. */
-    private val shownSwitch = MutableStateFlow<LongRunSwitch?>(null)
+    /** The form the switch was last asked for, and the answer. */
+    private class Asked(val form: PlanForm, val switch: LongRunSwitch?)
+
+    /** What the switch last showed: "Build my plan" never adds longer long runs while it is off for the form as it is. */
+    private val shownSwitch = MutableStateFlow<Asked?>(null)
 
     /**
-     * Whether the longer long runs fit the plan on the form (#1219), asked again a moment after it changed and whenever the
-     * form is opened: the day log may have a break or an answer it did not have before.
+     * Whether the longer long runs fit the plan on the form (#1219), asked again a moment after it changed, whenever
+     * the form is opened, and when the runs, the day log or a check-in change while it is open.
      */
     private fun longRuns(): Flow<LongRunSwitch?> =
-        combine(form, prefs.settings, clock.dates()) { f, settings, day ->
-            Triple(f.copy(extraLongRuns = false), settings.unitSystem == UnitSystem.IMPERIAL, day)
+        combine(form, prefs.settings, clock.dates(), adaptation.longRunFacts) { f, settings, day, facts ->
+            Triple(f.withoutWish(), settings.unitSystem == UnitSystem.IMPERIAL, day to facts)
         }.distinctUntilChanged().transformLatest { (f, imperial) ->
             if (!f.isMarathon) return@transformLatest emit(null)
             delay(SWITCH_DELAY_MS)
             // Best effort: without the switch the form still makes a plan with normal long runs.
-            emit(runCatching { adaptation.longRunSwitch(raceRequest(f, imperial), imperial) }.getOrNull())
-        }.onStart { emit(null) }.onEach { shownSwitch.value = it }
+            emit(Asked(f, runCatching { adaptation.longRunSwitch(raceRequest(f, imperial), imperial) }.getOrNull()))
+        }.onStart { emit(null) }.onEach { shownSwitch.value = it }.map { it?.switch }
+
+    /** This form as the switch asks about it: it knows whether they fit before the runner asks for them. */
+    private fun PlanForm.withoutWish() = copy(extraLongRuns = false)
 
     init {
         // The seed line on the form is best effort: without it the form says it starts from a gentle default.
@@ -261,8 +268,9 @@ class PlanBuilderViewModel @Inject constructor(
         if (outcome.value.creating) return
         viewModelScope.launch {
             val f = form.value
+            // A refusal of an earlier form says nothing of this one: then the plan itself decides.
+            val refused = shownSwitch.value?.let { it.form == f.withoutWish() && it.switch?.available == false } == true
             val imperial = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
-            val refused = shownSwitch.value?.available == false
             val request = request(if (refused) f.copy(extraLongRuns = false) else f, imperial) ?: return@launch
             // The store, not the screen's state, which may be a moment behind.
             if (!replaceUnreadable && plans.saved.first() is SavedPlan.Unreadable) {

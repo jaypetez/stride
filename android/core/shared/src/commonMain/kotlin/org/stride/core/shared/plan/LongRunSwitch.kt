@@ -1,7 +1,9 @@
 package org.stride.core.shared.plan
 
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT
 import org.stride.core.science.plan.EXTRA_LONG_RUN_MAX_M
 import org.stride.core.science.plan.EXTRA_LONG_RUN_MAX_SEC
@@ -9,10 +11,12 @@ import org.stride.core.science.plan.EXTRA_LONG_RUN_MAY_BE_SHORTER
 import org.stride.core.science.plan.EXTRA_LONG_RUN_MIN_M
 import org.stride.core.science.plan.EXTRA_LONG_RUN_MIN_RUN_DAYS
 import org.stride.core.science.plan.EXTRA_LONG_RUN_MIN_WEEKLY_KM
+import org.stride.core.science.plan.EXTRA_LONG_RUN_RACE_TOO_CLOSE
 import org.stride.core.science.plan.EXTRA_LONG_RUN_WAIT_DAYS
 import org.stride.core.science.plan.EXTRA_LONG_RUN_WEEKS_OUT
 import org.stride.core.science.plan.ExtraLongRunRefusal
 import org.stride.core.science.plan.ExtraLongRuns
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 
 /**
@@ -27,6 +31,7 @@ data class LongRunSwitch(val available: Boolean, val on: Boolean, val title: Str
 
         /** The refusal after days off. Others may see the plan form, so it does not say that the runner was ill or in pain. */
         const val WAITS = "Not now. Longer long runs wait until you have run normally for ${EXTRA_LONG_RUN_WAIT_DAYS / 7} weeks."
+        private const val DAYS_PER_WEEK = 7
         private const val METERS_PER_KM = 1000.0
         private const val METERS_PER_MILE = 1609.344
 
@@ -37,7 +42,7 @@ data class LongRunSwitch(val available: Boolean, val on: Boolean, val title: Str
          */
         fun of(request: PlanFormRequest, imperial: Boolean, build: (PlanFormRequest) -> PlanBuildOutcome): LongRunSwitch? {
             val built = build(request.copy(preferences = wish(request.preferences, imperial))) as? PlanBuildOutcome.Built
-            return of(built?.extraLongRuns, request.preferences, imperial, waits = built?.plan?.longRunsNotUntil != null)
+            return of(built?.extraLongRuns, request.preferences, imperial, built?.plan)
         }
 
         /** [preferences] with the switch on: what the plan to ask is built with. */
@@ -45,19 +50,41 @@ data class LongRunSwitch(val available: Boolean, val on: Boolean, val title: Str
             (preferences ?: PlanPreferences()).copy(extraLongRuns = true, units = if (imperial) "mi" else "km")
 
         /**
-         * The switch for the runner's own [preferences], after a plan built with [wish] found out [found]. With [waits] that plan
-         * keeps a day before which no longer long run may come: when they cannot be reached in time, that is why.
+         * The switch for the runner's own [preferences], after a plan built with [wish] found out [found]. When that
+         * [plan] keeps a day before which no longer long run may come ([TrainingPlan.longRunsNotUntil]) and this takes some of
+         * them away, the detail says to wait; when the race is too close by then, it says that: waiting would not help.
          */
-        fun of(found: ExtraLongRuns?, preferences: PlanPreferences?, imperial: Boolean, waits: Boolean = false): LongRunSwitch? {
+        fun of(found: ExtraLongRuns?, preferences: PlanPreferences?, imperial: Boolean, plan: TrainingPlan? = null): LongRunSwitch? {
             if (found == null || found.refusal == ExtraLongRunRefusal.NOT_MARATHON) return null
-            val daysOff = found.refusal == ExtraLongRunRefusal.PAUSED || (waits && found.refusal == ExtraLongRunRefusal.CANNOT_REACH)
+            val waits = found.refusal == ExtraLongRunRefusal.PAUSED ||
+                (found.refusal == ExtraLongRunRefusal.CANNOT_REACH && plan?.waitTakesOne() == true)
+            val detail = when {
+                waits && plan?.raceTooCloseAfterTheWait() == true -> EXTRA_LONG_RUN_RACE_TOO_CLOSE
+                waits -> WAITS
+                else -> found.reason ?: cost(imperial)
+            }
             return LongRunSwitch(
                 available = found.on,
                 on = found.on && preferences?.extraLongRuns == true,
                 title = TITLE,
-                detail = if (daysOff) WAITS else found.reason ?: cost(imperial),
+                detail = detail,
                 needs = needs(imperial)
             )
+        }
+
+        /** The wait of this plan reaches into a week that could have had one of the longer long runs, or one before them. */
+        private fun TrainingPlan.waitTakesOne(): Boolean {
+            val until = longRunsNotUntil ?: return false
+            return (EXTRA_LONG_RUN_WEEKS_OUT + EXTRA_LONG_RUN_BUILDUP_WEEKS_OUT).filter { it <= weeks.size }
+                .any { out -> DateKeys.addDays(startDate, (weeks.size - out) * DAYS_PER_WEEK) <= until }
+        }
+
+        /** A plan that starts once the wait is over has no week left for the last longer long run. */
+        private fun TrainingPlan.raceTooCloseAfterTheWait(): Boolean {
+            val until = longRunsNotUntil ?: return false
+            val race = goal.date ?: return false
+            val start = PlanBuilder.planStartDate(LocalDate.parse(DateKeys.toDateKey(until))).toString()
+            return (DateKeys.daysBetween(start, race) + 1).floorDiv(DAYS_PER_WEEK) < EXTRA_LONG_RUN_WEEKS_OUT.min()
         }
 
         private fun needs(imperial: Boolean): String {

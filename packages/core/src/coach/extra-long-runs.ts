@@ -159,7 +159,11 @@ function distanceText(m: number, imperial: boolean, exact = false): string {
   return `${Number(n.toFixed(exact || imperial ? 1 : 0))} ${imperial ? 'miles' : 'km'}`;
 }
 
-/** Said with every marked long run, in the app, the exports and the CLI. */
+/**
+ * Said with every marked long run, in the app, the calendar and the CLI. A watch
+ * cannot show it: such a run has no steps, so there is no Garmin workout file of
+ * it, and the Apple Watch ends it by its planned time, 3 hours at most.
+ */
 export const EXTRA_LONG_RUN_STOP = 'Stop after 3 hours, even if you have not reached the distance.';
 
 /** Why the longer long runs go after a break, an illness or pain. */

@@ -422,7 +422,7 @@ class PlanRepository @Inject constructor(
         val known = old ?: gone?.stored
         // Read before the save clears the old plan's progress.
         val progress = gone?.progress ?: old?.let { savedProgress(db, it.plan.id) }
-        val broke = if (wish) lastBreak(db, known, progress, today.toString()) else null
+        val broke = if (wish) lastBreak(db, old, progress, today.toString()) else null
         val lastEased = (held.map { it.to } + listOfNotNull(easedUntil, known?.adaptation?.easedUntil, broke)).maxOrNull()
         val made = generatePlan(
             request = request,
@@ -447,10 +447,13 @@ class PlanRepository @Inject constructor(
         return made.easedOn(held, old?.plan, gone?.stored?.plan, today.toString(), lastEased)
     }
 
-    /** The last day of the last break the day log and the plan [known] tell of together ([lastLongRunBreak]). */
-    private suspend fun lastBreak(db: StrideDatabase, known: StoredPlan?, progress: PlanProgress?, today: String): String? {
+    /**
+     * The last day of the last break the day log and the [saved] plan tell of together ([lastLongRunBreak]). A deleted plan is
+     * not asked: the log has its days up to then, and it asked for nothing after.
+     */
+    private suspend fun lastBreak(db: StrideDatabase, saved: StoredPlan?, progress: PlanProgress?, today: String): String? {
         val log = dayLog.first()
-        val days = mergePlanDays(log.days, planDayRecords(log.input(known, progress, today, emptySet())))
+        val days = mergePlanDays(log.days, planDayRecords(log.input(saved, progress, today, emptySet())))
         return lastLongRunBreak(days, db.runDates(days.minOfOrNull { it.date }, today), today)
     }
 

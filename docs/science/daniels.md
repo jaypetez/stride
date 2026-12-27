@@ -405,7 +405,9 @@ Neither does a single run more than 1.5 times every other run of the 30 days
 around it: that is most often a ride saved as a run or a GPS error.
 
 Every marked long run says: stop after 3 hours, even if you have not reached the
-distance.
+distance. The app, the calendar and the CLI show this. A watch does not: the run
+has no steps, so there is no Garmin workout file of it, and the Apple Watch
+workout ends by the planned time, which is never more than 3 hours.
 
 **In a plan under way.** Every rebuild (a re-plan, a new race date or run day, a
 pace raise) marks the weeks again, and only if 28 km (26.6 km when the plan has

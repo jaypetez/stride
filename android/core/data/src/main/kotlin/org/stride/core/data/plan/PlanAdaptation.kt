@@ -5,6 +5,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,9 +16,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -493,13 +496,28 @@ class PlanAdaptation @Inject constructor(
     }
 
     /**
+     * A new number each time something changes that [longRunSwitch] reads of the runner: their runs, the day log, a check-in or
+     * the plan a new one replaces.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val longRunFacts: Flow<Int> = holder.current.flatMapLatest { db ->
+        combine(
+            db.activityDao().observeAll(),
+            db.metricsDao().observeAllActivityMetrics(),
+            plans.dayLog,
+            plans.stored,
+            hold
+        ) { runs, metrics, log, plan, answers -> listOf(runs, metrics, log, plan, answers) }
+    }.distinctUntilChanged().withIndex().map { it.index }.flowOn(dispatcher)
+
+    /**
      * The switch for longer long runs (#1219) on the form that asks for [request], from the plan [create] would make now with
      * them; null when the race is no marathon or no plan can be made.
      */
     suspend fun longRunSwitch(request: PlanRequest, imperial: Boolean): LongRunSwitch? = withContext(dispatcher) {
         val wish = request.copy(preferences = LongRunSwitch.wish(request.preferences, imperial))
         val made = mutex.withLock { plans.preview(wish, heldNow(), lastHeldDay()) } as? PlanResult.Created
-        LongRunSwitch.of(made?.extraLongRuns, request.preferences, imperial, waits = made?.plan?.longRunsNotUntil != null)
+        LongRunSwitch.of(made?.extraLongRuns, request.preferences, imperial, made?.plan)
     }
 
     /**
