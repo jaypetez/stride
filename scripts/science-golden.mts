@@ -3438,6 +3438,13 @@ function loadSeriesFile(): GoldenFile {
       recentRunSpike(i.runs, i.asOf, i.units as Units),
     );
   }
+  run(
+    cases,
+    'a check-in rests today: no advice for the next days',
+    'recentRunSpike',
+    { runs: week, asOf: '2026-06-25', units: 'metric', resting: true },
+    (i) => recentRunSpike(i.runs, i.asOf, i.units as Units, 7, i.resting),
+  );
 
   return {
     file: 'load-series.json',

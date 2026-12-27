@@ -39,7 +39,8 @@ class ReadinessV2GoldenTest {
                     encode(runSpike(c.arg<RunDistance>("run"), c.arg<List<RunDistance>>("history"), c.arg<Units>("units")))
                 },
                 "recentRunSpike" runs { c ->
-                    encode(recentRunSpike(c.arg<List<RunDistance>>("runs"), c.arg("asOf"), c.arg<Units>("units")))
+                    val resting = c.arg<Boolean?>("resting") == true
+                    encode(recentRunSpike(c.arg<List<RunDistance>>("runs"), c.arg("asOf"), c.arg<Units>("units"), resting = resting))
                 }
             )
         )

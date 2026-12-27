@@ -155,6 +155,29 @@ class ProgressScreensTest {
         compose.onNodeWithText("What it means").assertDoesNotExist()
     }
 
+    /** #1227: while a check-in rests today the hero says what the numbers are, not what to do with them. */
+    @Test
+    fun theHeroGivesNoAdviceWhileACheckInRestsToday() {
+        val tiles = metrics().tiles.tiles.associateBy { it.id }
+        val form = tiles.getValue(MetricId.FORM)
+        var status by mutableStateOf("fresh")
+        compose.setContent {
+            StrideTheme {
+                val shown = tiles + (MetricId.FORM to form.copy(statusKey = status))
+                FitnessHero(shown, emptyList(), UnitSystem.METRIC, {}, resting = true)
+            }
+        }
+        for ((key, sentence) in listOf(
+            "fresh" to "Your fitness is above your fatigue.",
+            "neutral" to "You started today neither rested nor worn down.",
+            "optimal" to "Fatigue is above your fitness.",
+            "overreaching" to "Fatigue is far above your fitness."
+        )) {
+            status = key
+            compose.onNodeWithText(sentence).assertExists()
+        }
+    }
+
     private fun comparable(runs: Int): DurabilityTrend = durabilityTrend(
         (1..runs).map { DurabilityRun("$it", "2026-10-0$it", RunDurability(comparable = true, efficiencyLossPct = 4.0)) },
         "2026-07-13",
