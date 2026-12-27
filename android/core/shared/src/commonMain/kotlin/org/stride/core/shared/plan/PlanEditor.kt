@@ -304,7 +304,8 @@ object PlanEditor {
         }
     }
 
-    private fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.weeks.flatMap { w ->
+    /** Each day of [plan] in words, by date. */
+    internal fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.weeks.flatMap { w ->
         w.days.map { d ->
             val runs = d.sessions.filter { it.type != WorkoutType.REST }
             planDayDate(plan, w, d) to runs.joinToString(" and ") { s ->

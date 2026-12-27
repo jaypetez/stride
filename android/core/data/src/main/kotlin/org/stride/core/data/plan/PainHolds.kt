@@ -257,6 +257,9 @@ internal class PainHolds(
         return if (kept == KeptPain.None) null else stateOf(kept, plans.current())
     }
 
+    /** The kept answer as it would stand with [stored] as the saved plan. */
+    suspend fun on(stored: StoredPlan): PainToday? = stateOf(store.keptPain(holder.isDemo).first(), stored)
+
     private fun given(report: PainReport) =
         DayPain(clock.today().toString(), report.copy(note = null), halted = report.redFlag() == PainRedFlag.OTHER)
 

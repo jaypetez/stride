@@ -234,7 +234,7 @@ private fun words(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?):
 
 private const val SECONDS_PER_MINUTE = 60
 
-private fun TrainingPlan.byDate(): Map<String, List<WorkoutSuggestion>> =
+internal fun TrainingPlan.byDate(): Map<String, List<WorkoutSuggestion>> =
     weeks.flatMap { w -> w.days.map { planDayDate(this, w, it) to it.sessions } }.toMap()
 
 private fun TrainingPlan.withDays(held: Map<String, HeldDay>): TrainingPlan = copy(
