@@ -211,6 +211,19 @@ private struct RowSamples: View {
             LinkRow("Not available", icon: .brand(.sneaker)) {}
                 .disabled(true)
         }
+        // A list beside its open page.
+        RowGroup {
+            GroupItem {
+                HStack(spacing: FloodlitSpacing.large) {
+                    Avatar(name: "Sam Rivers", size: 64)
+                    Text("Sam Rivers")
+                        .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
+                }
+                .accessibilityElement(children: .combine)
+            }
+            LinkRow("Appearance", subtitle: "Follows the phone", icon: .system("moon"), isSelected: true) {}
+            LinkRow("Notifications", subtitle: "Morning report", icon: .system("bell")) {}
+        }
     }
 }
 

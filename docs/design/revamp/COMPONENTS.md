@@ -284,7 +284,8 @@ Some names differ from Android, because the older iOS component with that name s
 | `StrideHero`, `HeroNumber`, `HeroButton`, `LeanTag`, `LeanShape` | the same |
 | page | `FloodlitPage`, with the system's navigation title |
 | `StrideCard`, `StatTile`, `StatRow`, `SectionHeader` | `FloodlitCard`, `FloodlitStatTile`, `StatRow` of `StatItem`s, `SectionHeader` |
-| `RowGroup` and its rows, `NoticeCard`, `StatusPill` | `RowGroup` with `LinkRow`, `SwitchRow` (the system's switch) and `GroupItem`; `NoticeCard`, `StatusPill` |
+| `RowGroup` and its rows, `NoticeCard`, `StatusPill` | `RowGroup` with `LinkRow`, `SwitchRow` (the system's switch) and `GroupItem`; `NoticeCard`, `StatusPill`. `isSelected` marks the row whose page is open beside the list |
+| `StrideAvatar` | `Avatar(name:size:)` |
 | buttons | `StrideButton(kind: .primary / .tonal / .text)`, or `.buttonStyle(.floodlit(kind))` on a `Menu`, `ShareLink` or `NavigationLink` |
 | `SegmentedSwitch`, choice chips, `ActionTile`, `ChecklistRow` | `FloodlitSwitch`, `ChoiceChips`, `ActionTile`, `ChecklistRow` |
 | skeletons and states | `SkeletonBlock`, `SkeletonCard`, `SkeletonScreen`, `EmptyState`, `ErrorState`, `LoadingState` |

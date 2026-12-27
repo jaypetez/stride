@@ -65,7 +65,7 @@ final class FloodlitUITests: XCTestCase {
     @MainActor
     func testVoiceOverFindsNamesValuesAndStates() throws {
         let app = launch()
-        try visit(upTo: "choices", in: app) { sample in
+        try visit(upTo: "rows", in: app) { sample in
             switch sample {
             case "hero":
                 XCTAssertTrue(app.staticTexts["26 km"].exists, "the number and its unit are one text")
@@ -78,6 +78,10 @@ final class FloodlitUITests: XCTestCase {
                 XCTAssertFalse(app.buttons["Not possible now"].isEnabled)
             case "controls":
                 checkControls(in: app)
+            case "rows":
+                XCTAssertTrue(app.buttons["Appearance, Follows the phone"].isSelected)
+                XCTAssertFalse(app.buttons["Notifications, Morning report"].isSelected)
+                XCTAssertTrue(app.staticTexts["Sam Rivers"].exists, "the avatar's initials are not read")
             case "choices":
                 XCTAssertTrue(app.buttons["floodlit.effort.okay"].isSelected)
                 app.buttons["floodlit.effort.hard"].tap()

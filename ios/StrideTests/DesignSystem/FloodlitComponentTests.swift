@@ -165,6 +165,14 @@ struct FloodlitComponentTests {
         #expect(wrapped.height > slash.height * 1.5, "\(wrapped) of \(slash)")
     }
 
+    @Test("An avatar shows two initials, or a question mark without a name")
+    func initials() {
+        #expect(Avatar.initials(of: "Sam Rivers") == "SR")
+        #expect(Avatar.initials(of: "  éva  van der Berg ") == "ÉV")
+        #expect(Avatar.initials(of: "sam") == "S")
+        #expect(Avatar.initials(of: " ") == "?")
+    }
+
     @Test("The samples show every hero tone and button the design has")
     func samplesAreComplete() {
         #expect(HeroTone.allCases.count == 4)
