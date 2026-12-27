@@ -14,6 +14,7 @@ import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepIntensity
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -531,9 +532,9 @@ private const val TRIM_PASSES = 10
  * Trims a structured session to Daniels' caps in a week of [weeklyM] metres (this session included): bout lengths and
  * recoveries first, then each intensity's volume, by fewer reps and then shorter reps; paces never change. The week
  * shrinks with the session, so the caps are re-derived until it fits. Returns the session unchanged and no rules when
- * nothing is over a cap. Mirrors guardrail-daniels.ts#trimSessionToCaps.
+ * nothing is over a cap; a trimmed one is described in [units]. Mirrors guardrail-daniels.ts#trimSessionToCaps.
  */
-fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double): TrimResult {
+fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double, units: Units = Units.METRIC): TrimResult {
     val original = session.steps
     if (original.isNullOrEmpty() || !isRun(session)) return TrimResult(session, emptyList())
     val otherM = max(0.0, weeklyM - sessionDistanceM(session))
@@ -556,7 +557,7 @@ fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double): TrimResult {
     if (fixed.isEmpty()) return TrimResult(session, emptyList())
     return TrimResult(
         withSteps(session, steps).copy(
-            description = describeSteps(steps),
+            description = describeSteps(steps, units),
             rationale = "${session.rationale} Trimmed to Daniels' per-session caps (DRF4 ch. 4)."
         ),
         fixed.sorted()
@@ -638,7 +639,7 @@ private const val TRIM_WEEK_PASSES = 5
 private const val EXCESS_ROUNDS = 3
 
 /** The fixes of one repair, with the repaired weeks updated in place. */
-private class CapRepair(val weeks: MutableList<PlanWeek>) {
+private class CapRepair(val weeks: MutableList<PlanWeek>, val units: Units) {
     val fixed = mutableListOf<GuardrailViolation>()
 
     fun fix(rule: String, weekNumber: Int, message: String) {
@@ -668,7 +669,7 @@ private fun CapRepair.trimSessions(wi: Int) {
     repeat(TRIM_WEEK_PASSES) {
         var changed = false
         for (slot in slotsOf(wi)) {
-            val t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]))
+            val t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units)
             if (t.fixed.isEmpty()) continue
             replaceSession(weeks, slot, t.session)
             changed = true
@@ -763,7 +764,7 @@ private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, exces
 fun repairDanielsCaps(plan: TrainingPlan): RepairResult {
     if (validateDanielsCaps(plan).none { it.severity == ERROR }) return RepairResult(plan, emptyList())
     val daniels = plan.methodology == PlanMethodology.DANIELS
-    val repair = CapRepair(sortedWeeks(plan).toMutableList())
+    val repair = CapRepair(sortedWeeks(plan).toMutableList(), planDisplayUnits(plan))
     for (wi in repair.weeks.indices) {
         repair.tooManyI(wi)
         repair.trimSessions(wi)

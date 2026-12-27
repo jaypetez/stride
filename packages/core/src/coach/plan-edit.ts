@@ -29,6 +29,7 @@ import type {
   RaceGoal,
   TrainingPlan,
   TuneUpRace,
+  Units,
   WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -54,7 +55,7 @@ import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep'
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
 import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
-import { describeSteps, sessionTotals, stepAmount, withSteps } from './steps';
+import { describeSteps, planDisplayUnits, sessionTotals, stepAmount, withSteps } from './steps';
 import { goalRaceSession } from './taper';
 
 /** Engineering default: a shortened hard session keeps at least this much warm-up. */
@@ -426,9 +427,13 @@ const stepsSec = (steps: readonly WorkoutStep[]) => sessionTotals(steps).duratio
  * shrink first (to {@link SHORTEN_MIN_COOLDOWN_MIN} and
  * {@link SHORTEN_MIN_WARMUP_MIN}), then repeats drop from the last block on.
  * A hard session that still does not fit becomes an easy run. An easy or long
- * run is simply shorter.
+ * run is simply shorter. What is left is described in `units`.
  */
-export function shortenSession(s: WorkoutSuggestion, maxSec: number): WorkoutSuggestion {
+export function shortenSession(
+  s: WorkoutSuggestion,
+  maxSec: number,
+  units: Units = 'metric',
+): WorkoutSuggestion {
   const sec = s.targetDurationSec ?? 0;
   if (!kit.isRun(s) || sec <= maxSec) return s;
   const why = `Shortened to ${Math.round(maxSec / 60)} min.`;
@@ -468,7 +473,7 @@ export function shortenSession(s: WorkoutSuggestion, maxSec: number): WorkoutSug
       return {
         ...withSteps(s, steps),
         title: `${s.title} (short version)`,
-        description: describeSteps(steps),
+        description: describeSteps(steps, units),
         rationale: `${why} The key part stays. ${s.rationale}`,
         ...(s.targetTss !== undefined ? { targetTss: Math.min(s.targetTss, tss) } : {}),
       };
@@ -497,7 +502,7 @@ function shorten(c: Ctx, date: string, minutes: number): PlanEditResult {
     const next =
       left < DISRUPTION_MIN_SESSION_MIN * 60
         ? kit.restInstead(s, 'No time left today.')
-        : shortenSession(s, left);
+        : shortenSession(s, left, planDisplayUnits(c.plan));
     left -= next.targetDurationSec ?? 0;
     return next;
   });

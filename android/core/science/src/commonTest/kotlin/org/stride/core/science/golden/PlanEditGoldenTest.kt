@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHold
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -96,6 +97,15 @@ class PlanEditGoldenTest {
         )
     }
 
+    /** The words of a day shortened in a plan in miles (#1209). */
+    private val shortenInMiles: (GoldenCase) -> JsonElement = { c ->
+        val s = scene(c)
+        val date: String = c.arg("date")
+        val plan = s.plan.copy(goal = s.plan.goal.copy(preferences = PlanPreferences(units = "mi")))
+        val next = assertNotNull(editPlan(plan, s.progress, PlanEditRequest.Shorten(date, c.arg("minutes")), s.opts).plan)
+        encode(next.weeks.flatMap { it.days }.first { it.date == date }.sessions.map { listOf(it.title, it.description) })
+    }
+
     private val replanNow: (GoldenCase) -> JsonElement = { c ->
         val asOf: String = c.arg("asOf")
         val s = scene(disruptionDanielsPlan(), asOf, c.arg("first"))
@@ -156,6 +166,7 @@ class PlanEditGoldenTest {
             "plan-edit.json",
             mapOf(
                 "editPlan" to edit,
+                "shortenInMiles" to shortenInMiles,
                 "painCheckIn" runs { c ->
                     val s = scene(c)
                     // A report given and saved the day before.

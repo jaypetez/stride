@@ -472,6 +472,7 @@ import {
   type PlanDay,
   type PlanHold,
   type PlanPhase,
+  PlanPreferences,
   type PlanPreferencesInput,
   type PlanProgress,
   type PlanProgressEntry,
@@ -7127,6 +7128,27 @@ function danielsCapCases(
       h.runKm(7, 16),
     ]),
   ]);
+  const kmWeek = h.dgPlan('miles-week', [
+    h.dgWeek(1, [
+      h.off(1),
+      [
+        2,
+        sess('threshold', [
+          leaf('E', { m: 3000 }, 330, 'warmup'),
+          rep(4, leaf('T', { m: 2000 }, 240), jog({ sec: 60 })),
+          leaf('E', { m: 2000 }, 330, 'cooldown'),
+        ]),
+      ],
+      h.runKm(3, 8, 'easy'),
+      h.runKm(4, 8, 'easy'),
+      h.runKm(5, 8, 'easy'),
+      h.runKm(7, 12),
+    ]),
+  ]);
+  const milesWeek = {
+    ...kmWeek,
+    goal: { ...kmWeek.goal, preferences: PlanPreferences.parse({ units: 'mi' }) },
+  };
   const planCases: Array<[string, TrainingPlan, number]> = [
     ['long run 18 km in a 60 km week passes', longWeek('long-60', 60, 18), 18],
     ['long run 18.01 km in a 60 km week fails', longWeek('long-60-over', 60, 18.01), 18.01],
@@ -7139,6 +7161,7 @@ function danielsCapCases(
     ['slow runner: 25 km at 6:30/km is over 150 min', slow, 25],
     ['three I sessions in a week', threeI, 12],
     ['library week (I-B5 + T-B3 at VDOT 45, ~50 km)', libraryWeek, 16],
+    ['a T session over its cap in a plan in miles', milesWeek, 16],
   ];
   for (const [name, plan, km] of planCases) {
     const ctx = { recentRuns: [{ date: '2026-07-10', distanceM: km * 1000 }] };
@@ -10008,6 +10031,31 @@ function planEditFile(): GoldenFile {
     });
   }
   edit('shorten the long run', 'daniels', D(22), { kind: 'shorten', date: D(27), minutes: 45 });
+  /** The words of the day `minutes` shortens in a plan in miles. */
+  const inMiles = ({
+    date,
+    minutes,
+    ...i
+  }: {
+    kind: Kind;
+    asOf: string;
+    first: PlanEditRequest[];
+    date: string;
+    minutes: number;
+  }) => {
+    const s = scene(i);
+    const goal = { ...s.plan.goal, preferences: PlanPreferences.parse({ units: 'mi' }) };
+    const request: PlanEditRequest = { kind: 'shorten', date, minutes };
+    const { plan } = editPlan({ ...s.plan, goal }, s.progress, request, s.opts);
+    const day = plan?.weeks.flatMap((w) => w.days).find((d) => d.date === date);
+    return day?.sessions.map((x) => [x.title, x.description]);
+  };
+  // The first day ahead with a step of 1 km or more: in miles, or `1000 m` where a plan in km has `1 km`.
+  const long = Array.from({ length: 28 }, (_, k) => D(43 + k))
+    .map((date) => ({ kind: 'daniels' as Kind, asOf: D(43), first: [], date, minutes: 45 }))
+    .find((i) => inMiles(i)?.some(([, text]) => / mi\b|\d{4} m\b/.test(text ?? '')));
+  if (!long) throw new Error('golden setup: no day to shorten has a step of 1 km');
+  run(cases, 'shorten a hard day of a plan in miles', 'shortenInMiles', long, inMiles);
   edit('skip a run', 'daniels', D(22), { kind: 'skip', date: D(23) });
   edit('skip a rest day', 'hand', D(7), { kind: 'skip', date: D(7) });
   edit('one day off', 'daniels', D(22), { kind: 'time_off', from: D(24), to: D(24) });
@@ -10164,6 +10212,8 @@ function planEditFile(): GoldenFile {
       'Editing a plan by hand (move, swap, shorten, skip, days off, running days, goal, tune-up races) and the pain check-in. Each case builds its plan (hand: RQEQERL x 3 + REEEERX; daniels: the 12-week 10k of disruptions.json), lives it to asOf, saves the `first` edits, then previews the request; `earlier` is a pain report saved the day before.',
     functions: {
       editPlan: 'packages/core/src/coach/plan-edit.ts',
+      shortenInMiles:
+        'packages/core/src/coach/plan-edit.ts (title and description of the shortened day)',
       painCheckIn: 'packages/core/src/coach/pain.ts',
       holdOn: 'packages/core/src/coach/plan-keep.ts',
     },
