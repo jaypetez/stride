@@ -39,7 +39,6 @@ import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.insights.ProgressMetrics
 import org.stride.core.data.insights.ProgressOverview
 import org.stride.core.data.insights.RunningLoadInsights
-import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
@@ -54,6 +53,7 @@ import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricSeriesPoint
+import org.stride.core.shared.metrics.SeasonPoint
 import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.testing.ScreenshotDefaults

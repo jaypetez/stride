@@ -31,4 +31,22 @@ class FitnessGoldenTest {
         assertEquals(listOf("5k", "10k", "half", "marathon"), vdot.predictions.map { it.race })
         checkKotlinGolden(FitnessGolden.FILE, FitnessGolden.document(session))
     }
+
+    /** While a check-in stops training: no pace, no race time and no goal; the VDOT, its steps and the rest stay. */
+    @Test
+    fun aStopLeavesWhatWasMeasured() {
+        val session = FitnessGolden.session()
+        val plain = session.screen(FitnessRange.THREE_MONTHS.name, imperial = false)
+        val stopped = session.screen(FitnessRange.THREE_MONTHS.name, imperial = false, stopped = true)
+        val card = assertNotNull(stopped.vdot)
+        assertTrue(card.predictions.isEmpty())
+        assertEquals(plain.vdot?.currentVdotText, card.currentVdotText)
+        val history = assertNotNull(card.progression)
+        assertEquals(plain.vdot?.progression?.steps, history.steps)
+        assertTrue(history.prediction == null && history.goal == null && history.band.isEmpty())
+        assertTrue(history.chart?.yTicks.orEmpty().all { it.endLabel == null })
+        assertTrue(stopped.zones?.pace.orEmpty().isEmpty())
+        assertEquals(plain.zones?.hr, stopped.zones?.hr)
+        assertEquals(plain.copy(vdot = null, zones = null), stopped.copy(vdot = null, zones = null))
+    }
 }

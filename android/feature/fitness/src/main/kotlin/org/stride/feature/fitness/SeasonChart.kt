@@ -28,10 +28,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.designsystem.chart.chartValues
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
+import org.stride.core.shared.metrics.SeasonPoint
 
 /** Maps days and values to pixels; day 0 is on the right in right-to-left layouts. */
 private class SeasonScale(

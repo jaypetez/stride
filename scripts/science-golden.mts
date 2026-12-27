@@ -496,7 +496,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, PlanModelsGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, ProgressScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, PlanModelsGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
  * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
@@ -518,6 +518,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-calendar.json',
   'plan-models.json',
   'profile-rules.json',
+  'progress-screen.json',
   'race-cockpit.json',
   'race-day.json',
   'race-evidence.json',

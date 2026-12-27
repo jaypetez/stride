@@ -6,8 +6,6 @@ package org.stride.core.data.insights
  */
 
 /** ACWR sweet spot and spike threshold (GOAL.md §7); shared with iOS in core:shared (IOS-044). */
-const val ACWR_SWEET_SPOT_MIN = org.stride.core.shared.fitness.ACWR_SWEET_SPOT_MIN
-const val ACWR_SWEET_SPOT_MAX = org.stride.core.shared.fitness.ACWR_SWEET_SPOT_MAX
 const val ACWR_SPIKE = org.stride.core.shared.fitness.ACWR_SPIKE
 
 /** Seiler's polarized target: about 80 % of running time easy (core:shared). */

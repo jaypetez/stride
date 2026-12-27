@@ -18,11 +18,8 @@ import org.stride.core.data.insights.DEFAULT_METRIC_RANGE
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.MetricRangeStore
-import org.stride.core.data.insights.MetricSpark
 import org.stride.core.data.insights.ProgressMetrics
 import org.stride.core.data.insights.ProgressRepository
-import org.stride.core.data.insights.normalRange
-import org.stride.core.data.insights.trend
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.plan.WeeksOnPlan
@@ -30,8 +27,11 @@ import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricSeriesPoint
+import org.stride.core.shared.metrics.MetricSpark
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.metricExplanation
+import org.stride.core.shared.metrics.normalRange
+import org.stride.core.shared.metrics.trend
 
 @Immutable
 data class MetricDetailUiState(
