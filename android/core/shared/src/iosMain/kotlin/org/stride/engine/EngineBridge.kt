@@ -42,6 +42,7 @@ import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.DanielsAllocationOptions
 import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.ExtraLongRunRefusal
 import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.PlanVdotSource
 import org.stride.core.science.plan.ReplanErrorCode
@@ -591,6 +592,7 @@ object EngineBridge {
         is EvidenceStrength -> name(EvidenceStrength.serializer(), value)
         is LoadMethod -> name(LoadMethod.serializer(), value)
         is ReplanErrorCode -> name(ReplanErrorCode.serializer(), value)
+        is ExtraLongRunRefusal -> name(ExtraLongRunRefusal.serializer(), value)
         is Enum<*> -> value.name
         else -> throw IllegalArgumentException("wire: not an engine enum: $value")
     }
