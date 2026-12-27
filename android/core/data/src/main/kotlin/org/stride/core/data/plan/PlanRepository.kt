@@ -72,6 +72,7 @@ import org.stride.core.shared.plan.UndoDecision
 import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.keeping
+import org.stride.core.shared.plan.lastLongRunBreak
 import org.stride.core.shared.plan.rebuilt
 import org.stride.core.shared.plan.withPainForgotten
 import org.stride.core.shared.plan.withoutEarlyLongRuns
@@ -386,6 +387,26 @@ class PlanRepository @Inject constructor(
         held: List<HeldDays> = emptyList(),
         easedUntil: String? = null
     ): PlanResult = withContext(dispatcher) {
+        val result = make(request, held, easedUntil)
+        if (result is PlanResult.Created) {
+            save(StoredPlan(result.plan, result.context, marathon = result.marathon, safety = result.safety.ifEmpty { null }))
+            val raceDate = request.raceDate
+            // A demo plan never sets the real profile's race goal (#911).
+            if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
+                val saved = prefs.current().profile
+                prefs.updateProfile(
+                    saved.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(result.plan.goal), raceDate.toString(), request.goalTimeSec))
+                )
+            }
+        }
+        result
+    }
+
+    /** What [create] would make of the same now. Nothing is saved. */
+    internal suspend fun preview(request: PlanRequest, held: List<HeldDays>, easedUntil: String?): PlanResult =
+        withContext(dispatcher) { make(request, held, easedUntil) }
+
+    private suspend fun make(request: PlanRequest, held: List<HeldDays>, easedUntil: String?): PlanResult {
         val ctx = guardrailContext()
         val now = clock.now()
         val activities = activities()
@@ -394,7 +415,15 @@ class PlanRepository @Inject constructor(
         val db = holder.db
         val user = db.vdotUserInputs()
         val old = current()
-        val lastEased = (held.map { it.to } + listOfNotNull(easedUntil, old?.adaptation?.easedUntil)).maxOrNull()
+        val wish = request.preferences?.extraLongRuns == true
+        // #1219: the runner deletes their plan before they make a new one, so longer long runs also wait for what that one
+        // knows of, and for the days left out in the plans before it.
+        val gone = if (wish && old == null) deleted.first() else null
+        val known = old ?: gone?.stored
+        // Read before the save clears the old plan's progress.
+        val progress = gone?.progress ?: old?.let { savedProgress(db, it.plan.id) }
+        val broke = if (wish) lastBreak(db, known, progress, today.toString()) else null
+        val lastEased = (held.map { it.to } + listOfNotNull(easedUntil, known?.adaptation?.easedUntil, broke)).maxOrNull()
         val made = generatePlan(
             request = request,
             profile = profile,
@@ -411,22 +440,18 @@ class PlanRepository @Inject constructor(
                 val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
                 planVdotFrom(resolveCurrentVdot(vdotSources(activities, profile, races, null, null, today.toString(), user = user).inputs))
             },
-            // Read before the save below clears the old plan's progress.
-            replaces = ReplacedPlan(old?.plan, old?.let { savedProgress(db, it.plan.id) }, lastEased)
+            replaces = ReplacedPlan(known?.plan, progress, lastEased)
         )
-        val result = if (made is PlanResult.Created) made.easedOn(held, old?.plan, today.toString(), lastEased) else made
-        if (result is PlanResult.Created) {
-            save(StoredPlan(result.plan, result.context, marathon = result.marathon, safety = result.safety.ifEmpty { null }))
-            val raceDate = request.raceDate
-            // A demo plan never sets the real profile's race goal (#911).
-            if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
-                val saved = prefs.current().profile
-                prefs.updateProfile(
-                    saved.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(result.plan.goal), raceDate.toString(), request.goalTimeSec))
-                )
-            }
-        }
-        result
+        if (made !is PlanResult.Created) return made
+        // A deleted plan eases no day of the new one: only its longer long runs wait.
+        return made.easedOn(held, old?.plan, gone?.stored?.plan, today.toString(), lastEased)
+    }
+
+    /** The last day of the last break the day log and the plan [known] tell of together ([lastLongRunBreak]). */
+    private suspend fun lastBreak(db: StrideDatabase, known: StoredPlan?, progress: PlanProgress?, today: String): String? {
+        val log = dayLog.first()
+        val days = mergePlanDays(log.days, planDayRecords(log.input(known, progress, today, emptySet())))
+        return lastLongRunBreak(days, db.runDates(days.minOfOrNull { it.date }, today), today)
     }
 
     private suspend fun savedProgress(db: StrideDatabase, planId: String): PlanProgress {
@@ -434,18 +459,25 @@ class PlanRepository @Inject constructor(
         return PlanProgress(planId, "", dao.entries(planId).map { it.toModel() }, dao.overrides(planId).map { it.toModel() })
     }
 
-    private fun PlanResult.Created.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String, easedUntil: String?): PlanResult {
+    private fun PlanResult.Created.easedOn(
+        held: List<HeldDays>,
+        before: TrainingPlan?,
+        deleted: TrainingPlan?,
+        today: String,
+        easedUntil: String?
+    ): PlanResult {
         // The pain days saved in the plan it replaces stay as easy; its time off belongs to that plan.
         val old = before?.let { it.copy(holds = it.painStages()) }
         val rested = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: plan
-        val eased = rested.withoutEarlyLongRuns(old, held, today, easedUntil).first
+        val (eased, off) = rested.withoutEarlyLongRuns(old ?: deleted, held, today, easedUntil)
         if (eased == plan) return this
         val check = validatePlan(eased, context)
         if (!check.valid) return PlanResult.Rejected(check.violations)
         return copy(
             plan = eased,
             marathon = marathon?.let { remeasureMarathonInfo(it, eased) },
-            safety = PlanSafety.stillIn(safety, eased)
+            safety = PlanSafety.stillIn(safety, eased),
+            extraLongRuns = off ?: extraLongRuns
         )
     }
 

@@ -433,6 +433,10 @@ runner's wish stays in the plan's goal.
 - Known limit: missed runs belong to the plan they were missed in. A plan made
   without the option does not keep the wait. So when such a plan was made in
   between, a break of 2 missed runs that was shorter than 5 days is forgotten.
+- The Android app knows more. Its day log keeps the missed runs of earlier plans
+  for 8 weeks, and it also reads the plan the runner just deleted. Known limit:
+  an illness or pain answer that was deleted before the option was on leaves no
+  date. If it cost at most 1 planned run, the new plan does not wait for it.
 - The CLI, the API and the MCP server read the replaced plan only when the
   option is on. If they cannot read it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too

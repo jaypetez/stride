@@ -76,6 +76,7 @@ import org.stride.core.science.plan.neverAddsLoad
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.planTrainingVdot
 import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.shared.plan.LongRunSwitch
 
 /**
  * PLAN-063: the plan adaptation loop on Android, over the real repositories (in-memory Room, temp-file DataStores)
@@ -102,8 +103,8 @@ class PlanAdaptationTest {
         db.activityDao().upsert(planRuns(plan, LocalDate.parse(before)).map { it.toEntity(clock.zone()) })
     }
 
-    private suspend fun TestEnv.runOn(date: String, id: Long, distanceM: Double = 5000.0) {
-        val duration = distanceM / 2.8
+    private suspend fun TestEnv.runOn(date: String, id: Long, distanceM: Double = 5000.0, speedMps: Double = 2.8) {
+        val duration = distanceM / speedMps
         val run = Activity(
             id = id,
             name = "Run $date",
@@ -116,7 +117,7 @@ class PlanAdaptationTest {
             elevationGainM = 10.0,
             avgHr = null,
             maxHr = null,
-            avgSpeedMps = 2.8,
+            avgSpeedMps = speedMps,
             maxSpeedMps = 3.2,
             avgCadenceSpm = 170.0,
             calories = 300.0,
@@ -361,6 +362,105 @@ class PlanAdaptationTest {
         assertEquals(first.longRunsNotUntil, env.marathonWithLongerLongRuns().longRunsNotUntil)
         env.askForLongerLongRuns(until = "2027-01-10")
         assertEquals("2027-01-10", env.marathonWithLongerLongRuns().longRunsNotUntil)
+    }
+
+    /** #1219: the form is only there once the old plan is deleted, and the new plan still waits after what that one knew of. */
+    @Test
+    fun aPlanMadeAfterDeletingTheOldOneWaitsToo() = runTest(UnconfinedTestDispatcher()) {
+        for (forGood in listOf(false, true)) {
+            val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.newFolder("$forGood"))
+            env.backFromAFourDayBreak()
+            env.progress.refresh()
+            // Deleted for good, only the day log is left to tell.
+            if (forGood) env.plans.delete() else assertTrue(env.plans.deleteForUndo())
+            val until = assertNotNull(env.marathonWithLongerLongRuns().longRunsNotUntil, "$forGood")
+            assertTrue(until >= "2026-11-25", "$forGood: $until")
+        }
+    }
+
+    /** What the deleted plan was eased for is not in the runs either. */
+    @Test
+    fun aPlanMadeAfterDeletingAnEasedOneWaitsToo() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-13")
+        env.at("2026-11-13")
+        env.askForLongerLongRuns()
+        val stored = assertNotNull(env.plans.current())
+        env.plans.save(stored.copy(adaptation = AdaptationLog(easedUntil = "2026-11-12")))
+        assertTrue(env.plans.deleteForUndo())
+        assertEquals("2026-11-26", env.marathonWithLongerLongRuns().longRunsNotUntil)
+    }
+
+    /** Without the option a new plan is the same whatever the deleted one knew. */
+    @Test
+    fun withoutTheOptionADeletedPlanChangesNothing() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        env.progress.refresh()
+        assertTrue(env.plans.deleteForUndo())
+        val request = PlanRequest(RaceDistance.MARATHON, LocalDate.parse("2027-02-28"))
+        val after = assertIs<PlanResult.Created>(env.adaptation.create(request)).plan
+        env.plans.delete()
+        val again = assertIs<PlanResult.Created>(env.adaptation.create(request)).plan
+        assertNull(after.longRunsNotUntil)
+        assertEquals(after, again)
+    }
+
+    /** Four weeks of 70 km up to Sunday 2026-11-01, the long run 21 km. */
+    private suspend fun TestEnv.readyForLongerLongRuns() {
+        clock.instant = PLAN_CREATED_AT
+        val sunday = LocalDate.parse("2026-11-01")
+        for (week in 0L..3L) {
+            for ((back, km) in listOf(5L to 17.5, 3L to 17.5, 2L to 14.0, 0L to 21.0)) {
+                val day = sunday.minusDays(week * 7 + back)
+                runOn(day.toString(), day.toEpochDay(), km * 1000, speedMps = 3.6)
+            }
+        }
+    }
+
+    private fun marathon(asks: Boolean? = null) = PlanRequest(
+        RaceDistance.MARATHON,
+        LocalDate.parse("2027-03-07"),
+        preferences = PlanPreferences(extraLongRuns = asks)
+    )
+
+    /** #1219: the switch knows what the plan would be, and saves nothing to find out. */
+    @Test
+    fun theSwitchSaysWhatThePlanWouldBe() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        assertFalse(assertNotNull(env.adaptation.longRunSwitch(marathon(), imperial = false)).available, "no runs yet")
+        env.readyForLongerLongRuns()
+        val off = assertNotNull(env.adaptation.longRunSwitch(marathon(), imperial = false))
+        assertTrue(off.available, off.detail)
+        assertFalse(off.on, "off until the runner asks")
+        assertTrue(assertNotNull(env.adaptation.longRunSwitch(marathon(asks = true), imperial = false)).on)
+        assertNull(env.plans.current())
+        assertNull(env.adaptation.longRunSwitch(marathon().copy(distance = RaceDistance.HALF), imperial = false))
+
+        val made = assertIs<PlanResult.Created>(env.adaptation.create(marathon(asks = true)))
+        assertEquals(true, made.extraLongRuns?.on)
+        assertTrue(made.plan.weeks.any { it.extraLongRun == true })
+    }
+
+    /** #1219: a check-in from before the first plan holds the longer long runs back, and the switch does not say why. */
+    @Test
+    fun theSwitchStaysOffAfterACheckIn() = runTest(UnconfinedTestDispatcher()) {
+        val answers: List<suspend (TestEnv) -> Unit> = listOf(
+            { it.adaptation.checkIn(CheckInSymptom.SYSTEMIC) },
+            { it.adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false)) }
+        )
+        answers.forEachIndexed { i, answer ->
+            val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.newFolder("$i"))
+            env.readyForLongerLongRuns()
+            answer(env)
+            val off = assertNotNull(env.adaptation.longRunSwitch(marathon(asks = true), imperial = false))
+            assertFalse(off.available, "$i")
+            assertEquals(LongRunSwitch.WAITS, off.detail)
+            val made = assertIs<PlanResult.Created>(env.adaptation.create(marathon(asks = true)))
+            assertEquals(false, made.extraLongRuns?.on)
+            assertTrue(made.plan.weeks.none { it.extraLongRun == true })
+        }
     }
 
     /** #1219: a deleted plan comes back with the wait its deleted progress tells of. */

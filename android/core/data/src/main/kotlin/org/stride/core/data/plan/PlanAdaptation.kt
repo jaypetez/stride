@@ -61,6 +61,7 @@ import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.HeldPlan
+import org.stride.core.shared.plan.LongRunSwitch
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanEditor
@@ -489,6 +490,16 @@ class PlanAdaptation @Inject constructor(
      */
     suspend fun create(request: PlanRequest): PlanResult = withContext(dispatcher) {
         mutex.withLock { plans.create(request, heldNow(), lastHeldDay()) }
+    }
+
+    /**
+     * The switch for longer long runs (#1219) on the form that asks for [request], from the plan [create] would make now with
+     * them; null when the race is no marathon or no plan can be made.
+     */
+    suspend fun longRunSwitch(request: PlanRequest, imperial: Boolean): LongRunSwitch? = withContext(dispatcher) {
+        val wish = request.copy(preferences = LongRunSwitch.wish(request.preferences, imperial))
+        val made = mutex.withLock { plans.preview(wish, heldNow(), lastHeldDay()) } as? PlanResult.Created
+        LongRunSwitch.of(made?.extraLongRuns, request.preferences, imperial, waits = made?.plan?.longRunsNotUntil != null)
     }
 
     /**

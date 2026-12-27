@@ -107,14 +107,14 @@ class PlanBuilderViewModelTest {
     }
 
     /** One easy run on [date], as synced. */
-    private fun run(date: LocalDate, distanceM: Double) = Activity(
+    private fun run(date: LocalDate, distanceM: Double, secPerM: Double = 0.36) = Activity(
         id = date.toEpochDay(),
         name = "Run $date",
         sport = SportType.RUN,
         startEpochSec = date.atTime(7, 0).toEpochSecond(ZoneOffset.UTC),
         timeZone = "UTC",
-        durationSec = distanceM * 0.36,
-        movingTimeSec = distanceM * 0.36,
+        durationSec = distanceM * secPerM,
+        movingTimeSec = distanceM * secPerM,
         distanceM = distanceM,
         elevationGainM = 10.0,
         avgHr = null,
@@ -279,6 +279,46 @@ class PlanBuilderViewModelTest {
         assertEquals("1:45:00", formatGoalTime(6_300.0))
         assertEquals(RaceDistance.HALF, raceDistanceFor(21_097.0))
         assertNull(raceDistanceFor(15_000.0))
+    }
+
+    /** #1219: only a marathon has the switch; it is off, and another race turns it off again. */
+    @Test
+    fun theSwitchForLongerLongRuns() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val sunday = fx.clock.today()
+        val runs = (0L..3L).flatMap { week ->
+            listOf(5L to 17_500.0, 3L to 17_500.0, 2L to 14_000.0, 0L to 21_000.0)
+                .map { (back, metres) -> run(sunday.minusDays(week * 7 + back), metres, secPerM = 0.28) }
+        }
+        fx.holder.db.activityDao().upsert(runs.map { it.toEntity(fx.clock.zone()) })
+        val vm = main.closing(fx.builderViewModel())
+        vm.uiState.test {
+            assertNull(awaitItem().longRuns)
+            vm.setDistance(RaceDistance.MARATHON)
+            vm.setRaceDate(LocalDate.parse("2027-03-07"))
+            val off = assertNotNull(awaitWhere { it.longRuns != null }.longRuns)
+            assertTrue(off.available, off.detail)
+            assertFalse(off.on)
+            vm.setExtraLongRuns(true)
+            assertTrue(assertNotNull(awaitWhere { it.form.extraLongRuns }.longRuns).on)
+            // Two run days fewer than they need: the switch goes off and says so, and the plan has none.
+            vm.setRunDays(3)
+            val refused = assertNotNull(awaitWhere { it.longRuns?.available == false }.longRuns)
+            assertFalse(refused.on)
+            assertTrue("run days" in refused.detail, refused.detail)
+            vm.create()
+            assertTrue(assertIs<PlanBuilderEffect.Created>(vm.effects.first()).withoutLongRuns)
+            assertTrue(assertNotNull(fx.plans.current()).plan.weeks.none { it.extraLongRun == true })
+            fx.plans.delete()
+            vm.setRunDays(5)
+            awaitWhere { it.longRuns?.on == true }
+            vm.create()
+            assertFalse(assertIs<PlanBuilderEffect.Created>(vm.effects.first()).withoutLongRuns)
+            assertTrue(assertNotNull(fx.plans.current()).plan.weeks.any { it.extraLongRun == true })
+            vm.setDistance(RaceDistance.HALF)
+            assertNull(awaitWhere { it.form.distance == RaceDistance.HALF && !it.form.extraLongRuns }.longRuns)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     /** A race of any distance: typed in the display unit, saved in metres on the plan and on the profile's goal. */
