@@ -45,7 +45,12 @@ object RunsListGolden {
 
         fun list(verdicts: List<RaceVerdictRow>, imperial: Boolean, withPlan: Boolean = true) = runsList(
             RunsListRequest(
-                activities, results.map { RaceFlag(it.activityId, it.isRace) }, verdicts, progress, SyncRecomputeGolden.ZONE, imperial
+                activities,
+                results.map { RaceFlag(it.activityId, it.isRace) },
+                verdicts,
+                progress,
+                SyncRecomputeGolden.ZONE,
+                imperial
             ),
             SyncRecomputeGolden.plan.takeIf { withPlan }
         )

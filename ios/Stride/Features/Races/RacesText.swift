@@ -1,126 +1,115 @@
 import Foundation
 import StrideEngine
 
-/// Races & records' wording around the engine's numbers, the same as Android's `RacesScreen` strings
-/// (`feature/activities/src/main/res/values/strings.xml`). Every value is engine text; nothing here is maths.
+/// The Records page's words around the engine's numbers, from the `Races` String Catalog: the copy of Android's
+/// `RacesScreen` (`feature/activities/src/main/res/values/strings.xml`). Nothing here is maths.
 enum RacesText {
-    static let title = "Races & records"
-    static let recordsTitle = "Personal records"
-    static let recordsEmpty = "Personal records appear once a run with GPS covers 400 m or more."
-    static let racesTitle = "Races"
-    static let racesEmpty = "No races found yet. Runs your watch marks as races appear here."
-    static let emptyTitle = "No races or records yet"
-    static let emptyMessage =
-        "Runs your watch marks as races, and runs that look like one, appear here with your personal records."
-    static let newRecord = "New PR"
-    static let hidePossible = "Hide possible races"
-
-    /// "Show 1 possible race", "Show 3 possible races".
-    static func showPossible(_ count: Int) -> String {
-        count == 1 ? "Show 1 possible race" : "Show \(count) possible races"
+    private static func text(_ value: String.LocalizationValue) -> String {
+        String(localized: value, table: "Races")
     }
 
-    /// The button of a card.
-    static func label(_ action: RacesRaceModel.Action) -> String {
-        switch action {
-        case .confirm: "It was a race"
-        case .reject: "Not a race"
-        case .undo: "Undo my choice"
-        }
+    // MARK: - Screen
+
+    static var loading: String { text("Loading your records") }
+    static var loadErrorTitle: String { text("Couldn't load this screen") }
+    static var loadErrorMessage: String {
+        text("Stride couldn't read your data. It is still on this device; try again.")
     }
+    static var emptyTitle: String { text("No races or records yet") }
+    static var emptyMessage: String {
+        text(
+            "Runs your watch marks as races, and runs that look like one, appear here with your personal records.")
+    }
+    static var saveErrorTitle: String { text("Couldn't save your answer") }
+    static var saveErrorMessage: String { text("Please try again.") }
+    static var okay: String { text("OK") }
+    static var opensRun: String { text("Opens the run") }
+
+    static var confirmTitle: String { text("Was this a race?") }
+    static func toCheck(_ count: Int) -> String { text("\(count) runs to check") }
+    static var recordsTitle: String { text("Personal records") }
+    static var recordsEmpty: String { text("Personal records appear once a run with GPS covers 400 m or more.") }
+    static var racesTitle: String { text("Races") }
+    static var racesEmpty: String { text("No races found yet. Runs your watch marks as races appear here.") }
+    static func showRejected(_ count: Int) -> String { text("Show \(count) runs you marked as not a race") }
+    static var hideRejected: String { text("Hide runs that were not a race") }
+
+    static var newRecord: String { text("New PR") }
+    static var latestRecord: String { text("Latest record") }
+
+    static var isRace: String { text("It was a race") }
+    static var notRace: String { text("Not a race") }
+    static var undo: String { text("Undo my choice") }
+
+    /// What VoiceOver reads for a button about `name`: there are many of them on the page.
+    static func about(_ name: String, _ action: String) -> String { "\(action), \(name)" }
 
     /// The source line under the screen (Garmin brand guidelines), as the activity detail words it.
     static func attribution(demo: Bool) -> String {
         RunsText.attribution(source: demo ? "DEMO" : "GARMIN")
     }
 
+    // MARK: - Records
+
     /// A PR distance's name for an engine key ("5k" -> "5 km").
     static func distance(_ key: String) -> String {
         switch key {
-        case "400m": "400 m"
-        case "1k": "1 km"
-        case "1mi": "1 mile"
-        case "5k": "5 km"
-        case "10k": "10 km"
-        case "half": "Half marathon"
-        case "marathon": "Marathon"
+        case "400m": text("400 m")
+        case "1k": text("1 km")
+        case "1mi": text("1 mile")
+        case "5k": text("5 km")
+        case "10k": text("10 km")
+        case "half": text("Half marathon")
+        case "marathon": text("Marathon")
         default: key
         }
     }
 
     /// "Still to run: 400 m, Marathon", or nil when every distance has a record.
     static func missing(_ keys: [String]) -> String? {
-        keys.isEmpty ? nil : "Still to run: " + keys.map(distance).joined(separator: ", ")
+        keys.isEmpty ? nil : text("Still to run: \(keys.map(distance).joined(separator: ", "))")
     }
 
-    /// One personal record and its progression.
-    static func record(_ record: PersonalRecord, locale: Locale, engine: StrideEngine) -> RacesRecordRowModel {
-        let best = record.best
-        let how = best.isRace ? "race time" : "fastest stretch"
-        let earlier = record.history.dropLast().reversed().map { effort in
-            "\(engine.effortTime(effort.timeSec)) · \(shortDate(effort.date, locale: locale))"
-        }
-        return RacesRecordRowModel(
-            id: record.distance,
-            distance: distance(record.distance),
-            time: engine.effortTime(best.timeSec),
-            source: "\(best.activityName) · \(shortDate(best.date, locale: locale)) · \(how)",
-            improvement: record.gainSec.map { "\(engine.effortTime($0)) faster than your previous best" },
-            isNew: record.isNew,
-            activityId: best.activityId,
-            history: Array(earlier))
+    static func record(_ record: RecordsBest, locale: Locale) -> RacesRecordModel {
+        let how = record.ofRace ? text("race time") : text("fastest stretch")
+        let date = shortDate(record.date, locale: locale)
+        return RacesRecordModel(
+            id: record.distance, distance: distance(record.distance), time: record.time, date: date, how: how,
+            source: [record.activityName, date, how].joined(separator: " · "),
+            improvement: record.gain.map { text("\($0) faster than your previous best") }, isNew: record.isNew,
+            activityId: record.activityId)
     }
 
-    /// One scored run: its numbers, the verdict line, the scorer's reasons and the button.
-    static func race(_ race: ScoredRace, units: Units, locale: Locale, engine: StrideEngine) -> RacesRaceModel {
-        var metrics = [engine.distanceWithUnit(race.distanceM, units: units), engine.effortTime(race.raceTimeSec)]
-        if race.vdot > 0 {
-            metrics.append("VDOT \(engine.number(race.vdot, decimals: 1))")
+    // MARK: - Races
+
+    static func run(_ run: RecordsRun, locale: Locale) -> RacesRunModel {
+        var stats = [
+            StatItem(label: text("Distance"), value: run.distance, unit: run.distanceUnit),
+            StatItem(label: text("Time"), value: run.time),
+        ]
+        if let vdot = run.vdot {
+            stats.append(StatItem(label: text("VDOT (fitness)"), value: vdot))
         }
-        return RacesRaceModel(
-            id: race.activityId, name: race.name, day: day(race.date, locale: locale), metrics: metrics,
-            isRace: race.isRace, verdict: verdict(race, engine: engine), tone: tone(race),
-            reasons: Array(race.reasons.prefix(RacesLoader.maxReasons)), action: action(race),
-            isPossible: !race.isRace && !race.decidedByUser)
+        return RacesRunModel(
+            id: run.activityId, name: run.name, day: day(run.date, locale: locale), stats: stats,
+            reasons: run.reasons, verdict: verdict(run), isDecided: run.verdict != nil)
     }
 
-    /// "Detected as a race · 82% confidence", "Possibly a race · 35% confidence", or the user's own verdict.
-    static func verdict(_ race: ScoredRace, engine: StrideEngine) -> String {
-        switch race.verdict {
-        case RacesVerdict.confirmed.rawValue:
-            return "You marked this as a race"
-        case RacesVerdict.rejected.rawValue:
-            return "You marked this as not a race"
-        default:
-            let confidence = engine.percent(race.score)
-            if race.isRace {
-                return "Detected as a race · \(confidence) confidence"
-            }
-            return "Possibly a race · \(confidence) confidence"
+    /// "Detected as a race · 82% confidence", or the user's own verdict.
+    private static func verdict(_ run: RecordsRun) -> String {
+        switch run.verdict.flatMap(RacesVerdict.init(rawValue:)) {
+        case .confirmed: text("You marked this as a race")
+        case .rejected: text("You marked this as not a race")
+        case nil: text("Detected as a race · \(run.confidence) confidence")
         }
-    }
-
-    private static func tone(_ race: ScoredRace) -> RacesRaceModel.Tone {
-        if race.decidedByUser {
-            return .user
-        }
-        return race.isRace ? .detected : .possible
-    }
-
-    /// Undo a choice; otherwise reject a race or confirm a near-miss.
-    private static func action(_ race: ScoredRace) -> RacesRaceModel.Action {
-        if race.decidedByUser {
-            return .undo
-        }
-        return race.isRace ? .reject : .confirm
     }
 
     // MARK: - Dates (presentation: the phone's locale)
 
-    /// "Sun 1 Nov" (en-GB) or "Sun, Nov 1" (en-US) for a `YYYY-MM-DD` day.
+    /// "Sun 1 Nov 2026" (en-GB) or "Sun, Nov 1, 2026" (en-US) for a `YYYY-MM-DD` day.
     static func day(_ key: String, locale: Locale) -> String {
         guard let date = date(key) else { return key }
-        return style(locale).weekday(.abbreviated).day().month(.abbreviated).format(date)
+        return style(locale).weekday(.abbreviated).day().month(.abbreviated).year().format(date)
     }
 
     /// "1 Nov" (en-GB) or "Nov 1" (en-US) for a `YYYY-MM-DD` day.

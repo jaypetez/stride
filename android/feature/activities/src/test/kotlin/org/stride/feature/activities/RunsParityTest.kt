@@ -20,12 +20,12 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
 import org.stride.core.shared.runs.RunStart
+import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.runs.RunsListRequest
+import org.stride.core.shared.runs.RunsView
 import org.stride.core.shared.runs.matches
 import org.stride.core.shared.runs.runsFilters
 import org.stride.core.shared.runs.runsList
-import org.stride.core.shared.runs.RunsFormat
-import org.stride.core.shared.runs.RunsView
 import org.stride.core.ui.Format
 
 /**

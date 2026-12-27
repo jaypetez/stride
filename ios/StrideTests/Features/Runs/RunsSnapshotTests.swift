@@ -6,7 +6,8 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of Runs (IOS-042): the month-grouped list, the activity detail and the offline route (the map card's
+/// Snapshots of Runs (IOS-042, IOS-131): the list with its filters, month totals and marks,
+/// the activity detail and the offline route (the map card's
 /// fallback, MAP-021), on iPhone and iPad, light and dark, and at the largest accessibility Dynamic Type size. The
 /// data is the shared demo season on a pinned day, with one run's metrics and race verdict stored as the recompute
 /// would.
@@ -45,18 +46,18 @@ struct RunsSnapshotTests {
         }
     }
 
-    private struct Models {
-        let list: RunsListModel
-        let detail: RunDetailModel
-    }
-
-    private static func data() throws -> Models {
+    private static func detail() throws -> RunDetailModel {
         let store = try RunsFixture.store()
         let run = try RunsFixture.routedRun(in: store)
         try RunsFixture.addDerivedRows(for: run.id, in: store)
-        let context = RunsFixture.context(store)
-        let detail = try #require(try RunsLoader.detail(activityId: run.id, context: context))
-        return Models(list: try RunsLoader.list(context: context), detail: detail)
+        return try #require(try RunsLoader.detail(activityId: run.id, context: RunsFixture.context(store)))
+    }
+
+    /// The season with a plan whose sessions a sync matched, and the newest routed run a race.
+    private static func list(_ name: String) throws -> RunsListModel {
+        let store = try PlanFixture.adaptStore("runs-snapshot-\(name)").0
+        try RunsFixture.addDerivedRows(for: try RunsFixture.routedRun(in: store).id, in: store)
+        return try RunsLoader.list(context: RunsFixture.context(store))
     }
 
     private static func traits(
@@ -76,11 +77,12 @@ struct RunsSnapshotTests {
     }
 
     private static func assertList(
-        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function
+        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large,
+        filter: String = RunsFilterModel.everything, testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
-        let list = try data().list
-        let view = NavigationStack { RunsListView(load: .loaded(list)) }
+        let list = try list(testName)
+        let view = NavigationStack { RunsListView(load: .loaded(list), filter: .constant(filter)) }
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
@@ -98,7 +100,7 @@ struct RunsSnapshotTests {
     ) throws {
         guard runsHere(device) else { return }
         let width = device.config.size?.width ?? 0
-        let model = try data().detail
+        let model = try detail()
         let view = RunDetailContent(model: model)
             .frame(width: width)
             .background(BrandColors.background.color)
@@ -120,7 +122,7 @@ struct RunsSnapshotTests {
         on device: Device, style: UIUserInterfaceStyle, testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
-        let route = try #require(try data().detail.route)
+        let route = try #require(try detail().route)
         let view = RouteCard(route: route)
             .environment(\.routeMapTiles, false)
             .padding(Spacing.step5)
@@ -198,6 +200,11 @@ struct RunsSnapshotTests {
     @Test("List, iPhone, largest accessibility text size")
     func listIPhoneAccessibility5() throws {
         try Self.assertList(on: .iPhone, style: .light, size: .accessibility5)
+    }
+
+    @Test("The races only, iPhone, light")
+    func racesIPhoneLight() throws {
+        try Self.assertList(on: .iPhone, style: .light, filter: "races")
     }
 
     @Test("List, iPad, light")
@@ -306,11 +313,11 @@ struct RunsSnapshotTests {
         let layout = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
         let traits = Self.traits(.iPhone, style: .light, size: .large)
         assertSnapshot(
-            of: NavigationStack { RunsListView(load: .loaded(RunsListModel(months: []))) },
+            of: NavigationStack { RunsListView(load: .loaded(RunsListModel()), filter: .constant("all")) },
             as: .image(precision: 0.99, perceptualPrecision: 0.98, layout: layout, traits: traits),
             named: "empty")
         assertSnapshot(
-            of: NavigationStack { RunsListView(load: .failed) },
+            of: NavigationStack { RunsListView(load: .failed, filter: .constant("all")) },
             as: .image(precision: 0.99, perceptualPrecision: 0.98, layout: layout, traits: traits),
             named: "failed")
         assertSnapshot(
