@@ -8296,6 +8296,12 @@ function checkpointsFile(): GoldenFile {
       weeks,
     };
   };
+  /** As {@link cpPlan}, with an easy run in place of the first week's quality session. */
+  const cpEasyStart = (): TrainingPlan => {
+    const p = cpPlan(50);
+    (p.weeks[0]?.days[0]?.sessions[0] as WorkoutSuggestion).type = 'easy';
+    return p;
+  };
   const completed = (p: TrainingPlan, asOf: string, missedQ = 0): PlanProgress => {
     let skipped = 0;
     const entries: PlanProgress['entries'] = [];
@@ -8327,6 +8333,12 @@ function checkpointsFile(): GoldenFile {
   });
   const profile50 = { vdot: 50, updatedAt: '2026-05-31' };
   const day = (n: number) => addDays(start, n);
+  /** `p` with its race `n` days after the start. */
+  const raceOn = (p: TrainingPlan, n: number): TrainingPlan => ({
+    ...p,
+    goal: { ...p.goal, date: day(n) },
+    endDate: day(n),
+  });
   const raised: NonNullable<TrainingPlan['checkpoints']> = [
     { date: day(14), from: 50, to: 51.5, source: 'race', sourceRef: 'r1', reason: 'raise' },
   ];
@@ -8397,30 +8409,68 @@ function checkpointsFile(): GoldenFile {
     ],
     [
       'unproven +1 after 4 weeks of completed quality',
-      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28))),
+      ev(raceOn(cpPlan(50), 55), day(28), { profile: profile50 }, completed(cpPlan(50), day(28))),
     ],
     [
       'no unproven raise before 4 weeks',
-      ev(cpPlan(50), day(27), { profile: profile50 }, completed(cpPlan(50), day(27))),
+      ev(raceOn(cpPlan(50), 55), day(27), { profile: profile50 }, completed(cpPlan(50), day(27))),
     ],
     [
       'no unproven raise under 80% quality completion',
-      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28), 1)),
+      ev(
+        raceOn(cpPlan(50), 55),
+        day(28),
+        { profile: profile50 },
+        completed(cpPlan(50), day(28), 1),
+      ),
+    ],
+    [
+      'no unproven raise after only 3 quality sessions, all completed',
+      ev(
+        raceOn(cpEasyStart(), 55),
+        day(28),
+        { profile: profile50 },
+        completed(cpEasyStart(), day(28)),
+      ),
+    ],
+    [
+      'the fourth completed quality session raises',
+      ev(
+        raceOn(cpEasyStart(), 55),
+        day(35),
+        { profile: profile50 },
+        completed(cpEasyStart(), day(35)),
+      ),
     ],
     [
       'no unproven raise after a readiness flag',
-      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28)), [
+      ev(raceOn(cpPlan(50), 55), day(28), { profile: profile50 }, completed(cpPlan(50), day(28)), [
         { date: day(20), kind: 'readiness' },
       ]),
     ],
     [
       'never a second unproven raise without a race',
       ev(
-        cpPlan(51, undefined, unproven),
+        raceOn(cpPlan(51, undefined, unproven), 55),
         day(29),
         { profile: profile50 },
         completed(cpPlan(51), day(29)),
       ),
+    ],
+    [
+      'the last day of an unproven raise, 15 days before the race',
+      ev(raceOn(cpPlan(50), 43), day(28), { profile: profile50 }, completed(cpPlan(50), day(28))),
+    ],
+    [
+      'no unproven raise 14 days before the race',
+      ev(raceOn(cpPlan(50), 42), day(28), { profile: profile50 }, completed(cpPlan(50), day(28))),
+    ],
+    [
+      'a race proves a raise 14 days before the race',
+      ev(raceOn(cpPlan(50), 28), day(14), {
+        races: [raceIn('r1', day(13), 52)],
+        profile: profile50,
+      }),
     ],
     [
       'a marathon plan gets no unproven raise',
@@ -8497,7 +8547,7 @@ function checkpointsFile(): GoldenFile {
     notes: [
       'evaluateCheckpoint inputs carry the resolveCurrentVdot input (`resolver`), not its output; the case resolves it first.',
       'Evidence: race and time-trial candidates dated after the last checkpoint (else the plan createdAt day) and on or before asOf, whose rejection is null, lower_vdot, time_trial_below_race or superseded; compared by `normalized` against planTrainingVdot.',
-      'Constants: CHECKPOINT_RAISE_THRESHOLD 0.02, CHECKPOINT_MAX_RAISE 0.03, CHECKPOINT_MIN_GAP_DAYS 21, CHECKPOINT_UNPROVEN_MIN_DAYS 28, CHECKPOINT_UNPROVEN_STEP 1, CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION 0.8, CHECKPOINT_FLAG_WINDOW_DAYS 7. VDOT values round to 0.1.',
+      'Constants: CHECKPOINT_RAISE_THRESHOLD 0.02, CHECKPOINT_MAX_RAISE 0.03, CHECKPOINT_MIN_GAP_DAYS 21, CHECKPOINT_UNPROVEN_MIN_DAYS 28, CHECKPOINT_UNPROVEN_STEP 1, CHECKPOINT_UNPROVEN_MIN_Q 4, CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION 0.8, CHECKPOINT_UNPROVEN_RACE_DAYS 14, CHECKPOINT_FLAG_WINDOW_DAYS 7. VDOT values round to 0.1.',
     ],
     cases,
   };

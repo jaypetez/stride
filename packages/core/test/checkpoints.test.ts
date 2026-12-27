@@ -273,12 +273,17 @@ describe('evaluateCheckpoint: slower races never lower', () => {
 });
 
 describe('evaluateCheckpoint: the unproven +1', () => {
-  it('raises by 1 after 4 weeks with all quality sessions completed', () => {
+  /** A day by which {@link makePlan} has had 4 quality sessions: after 4 weeks it had 2. */
+  const LATER = addDays(START, 42);
+
+  it('raises by 1 once 4 quality sessions are completed', () => {
     const plan = makePlan();
-    const asOf = addDays(START, 28);
-    const { progress } = progressOf(plan, asOf);
-    const e = evaluateCheckpoint(plan, progress, resolved(asOf), asOf);
-    expect(e).toMatchObject({ action: 'raise', from: 50, to: 51, source: 'unproven' });
+    const at = (asOf: string) =>
+      evaluateCheckpoint(plan, progressOf(plan, asOf).progress, resolved(asOf), asOf);
+    expect(at(LATER)).toMatchObject({ action: 'raise', from: 50, to: 51, source: 'unproven' });
+    const early = at(addDays(START, 28));
+    expect(early.action).toBe('none');
+    expect(early.reason).toContain('so 2 more to go.');
   });
 
   it('not before 4 weeks', () => {
@@ -290,7 +295,7 @@ describe('evaluateCheckpoint: the unproven +1', () => {
 
   it('not with under 80% of the quality sessions completed', () => {
     const plan = makePlan();
-    const asOf = addDays(START, 28);
+    const asOf = LATER;
     const q = planSessions(plan).filter(
       (s) => s.date < asOf && s.session.type !== 'race' && QUALITY_TYPES.has(s.session.type),
     );
@@ -304,6 +309,74 @@ describe('evaluateCheckpoint: the unproven +1', () => {
     const easy = planSessions(plan).find((s) => s.date < asOf && s.session.type === 'easy');
     const { progress: p2 } = progressOf(plan, asOf, (key) => key === easy?.key);
     expect(evaluateCheckpoint(plan, p2, resolved(asOf), asOf).action).toBe('raise');
+  });
+
+  it('not before 4 quality sessions were completed, and says how many are missing', () => {
+    const plan = makePlan();
+    const asOf = LATER;
+    const { progress } = progressOf(plan, asOf);
+    const quality = planSessions(plan).filter(
+      (s) => s.date < asOf && s.session.type !== 'race' && QUALITY_TYPES.has(s.session.type),
+    );
+    /** The plan with only `n` of its quality sessions so far, the last `missed` of them not run. */
+    const first = (n: number, missed = 0) => {
+      const easy = new Set(quality.slice(n).map((s) => s.key));
+      const lost = new Set(quality.slice(n - missed, n).map((s) => s.key));
+      const weeks = plan.weeks.map((w) => ({
+        ...w,
+        days: w.days.map((d) => ({
+          ...d,
+          sessions: d.sessions.map((s, i) =>
+            easy.has(`${planDayDate(plan, w, d)}.${i}`) ? { ...s, type: 'easy' as const } : s,
+          ),
+        })),
+      }));
+      const entries = progress.entries.map((e) =>
+        lost.has(e.key) ? { ...e, status: 'missed' as const } : e,
+      );
+      const p = { ...progress, entries };
+      return evaluateCheckpoint({ ...plan, weeks }, p, resolved(asOf), asOf);
+    };
+    expect(quality.length).toBeGreaterThanOrEqual(4);
+    expect(first(0)).toMatchObject({ action: 'none' });
+    for (const n of [1, 2, 3]) {
+      const e = first(n);
+      expect(e.action, `${n} of ${n}`).toBe('none');
+      expect(e.reason).toContain(`${n} of ${n} quality sessions completed`);
+      expect(e.reason).toContain(`so ${4 - n} more to go.`);
+    }
+    // 3 of 4 is 75%: one more completed is 4 of 5.
+    expect(first(4, 1).reason).toContain('so 1 more to go.');
+    // 2 of 4 needs six more: 8 of 10.
+    expect(first(4, 2).reason).toContain('so 6 more to go.');
+    expect(first(4).action).toBe('raise');
+  });
+
+  it('not in the last 14 days before the race, unless a race proves it', () => {
+    const plan = makePlan();
+    const raceDay = plan.goal.date as string;
+    const at = (left: number, races: VdotRaceInput[] = [], p = plan) => {
+      const asOf = addDays(raceDay, -left);
+      return evaluateCheckpoint(p, progressOf(plan, asOf).progress, resolved(asOf, races), asOf);
+    };
+    expect(at(15)).toMatchObject({ action: 'raise', source: 'unproven' });
+    for (const left of [14, 7, 1]) {
+      expect(at(left).action, `${left} days left`).toBe('none');
+      expect(at(left).reason).toContain(`Your race on ${raceDay} is 14 days away or less`);
+    }
+    const proof = [race('r1', addDays(raceDay, -15), 52)];
+    expect(at(14, proof)).toMatchObject({ action: 'raise', source: 'race' });
+    // A plan to build fitness has no race.
+    expect(at(14, [], { ...plan, kind: 'build' })).toMatchObject({ action: 'raise' });
+  });
+
+  it('says since when the sessions count, not at which level', () => {
+    const plan = makePlan();
+    const { progress } = progressOf(plan, LATER);
+    const { reason } = evaluateCheckpoint(plan, progress, resolved(LATER), LATER);
+    expect(reason).toContain(`quality sessions completed since ${START} with no warning signs`);
+    expect(reason).toContain('steps up to VDOT 51');
+    expect(reason).not.toContain('50');
   });
 
   it('not when readiness was flagged', () => {
