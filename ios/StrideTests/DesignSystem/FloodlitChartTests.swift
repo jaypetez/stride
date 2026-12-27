@@ -10,9 +10,9 @@ import UIKit
 @MainActor
 @Suite("Floodlit charts")
 struct FloodlitChartTests {
-    private static let days: [Double?] = [2, 5, nil, 9, 4]
+    static let days: [Double?] = [2, 5, nil, 9, 4]
 
-    private static func chart(
+    static func chart(
         _ values: [Double?] = days, scrubber: ChartScrubber? = nil, latest: String? = nil
     ) -> LineChart {
         LineChart(
@@ -103,53 +103,6 @@ struct FloodlitChartTests {
         #expect(RangeLaneScale(value: 5, low: 5, high: 5).place(of: 5) == 0.5)
     }
 
-    // MARK: Scrubbing
-
-    @Test("Two charts with one scrubber show the same moment, however it is moved")
-    func sharedScrubber() {
-        let scrubber = ChartScrubber()
-        let first = Self.chart(scrubber: scrubber)
-        let second = Self.chart([1, 2, 3, 4, 5], scrubber: scrubber)
-        func moments() -> [String] {
-            [first, second].map { chart in
-                chart.scrubber?.picked(of: 5).map { chart.words(at: $0)[0] } ?? "none"
-            }
-        }
-        #expect(moments() == ["none", "none"])
-        scrubber.pick(at: 0.3, of: 5)
-        #expect(moments() == ["Day 2", "Day 2"])
-        scrubber.step(1, of: 5)
-        #expect(moments() == ["Day 3", "Day 3"])
-        #expect(first.words(at: 2) == ["Day 3", FloodlitText.noValue])
-        #expect(second.words(at: 2) == ["Day 3", "form 2"])
-    }
-
-    @Test("Steps start at the latest sample, stop at both ends and cross a long series in a hundred")
-    func steps() {
-        let scrubber = ChartScrubber()
-        scrubber.step(-1, of: 5)
-        #expect(scrubber.index == 3)
-        for _ in 0..<9 { scrubber.step(-1, of: 5) }
-        #expect(scrubber.index == 0)
-        for _ in 0..<100 { scrubber.step(1, of: 3_600) }
-        #expect(scrubber.index == 3_599)
-        scrubber.step(1, of: 0)
-        #expect(scrubber.index == 3_599, "an empty chart moves nothing")
-        #expect(scrubber.picked(of: 5) == nil, "a shorter chart shows no moment it does not have")
-    }
-
-    @Test("A tap on the picked moment lets it go")
-    func taps() {
-        let scrubber = ChartScrubber()
-        scrubber.tap(at: 0.5, of: 5, reach: 0.04)
-        #expect(scrubber.index == 2)
-        scrubber.tap(at: 0.52, of: 5, reach: 0.04)
-        #expect(scrubber.index == nil)
-        scrubber.tap(at: 1, of: 5, reach: 0.04)
-        scrubber.tap(at: 0, of: 5, reach: 0.04)
-        #expect(scrubber.index == 0)
-    }
-
     // MARK: VoiceOver
 
     @Test("Every chart has an audio graph with a point per value and the engine's words")
@@ -211,14 +164,14 @@ struct FloodlitChartTests {
 
     // MARK: Looks
 
-    @Test("Three lines have three different strokes, and a faint one is whole")
+    @Test("Four lines have four different strokes, and a faint one is whole")
     func strokes() {
         func line(isFaint: Bool = false) -> LineSeries {
             LineSeries(name: "", values: [], color: ChartColors.form, isFaint: isFaint) { _ in "" }
         }
-        let dashes = PlotModel.dashes(for: [line(isFaint: true), line(), line(), line()])
+        let dashes = PlotModel.dashes(for: [line(isFaint: true), line(), line(), line(), line()])
         #expect(dashes[0].isEmpty)
-        #expect(Set(dashes.dropFirst()).count == 3)
+        #expect(Set(dashes.dropFirst()).count == 4)
     }
 
     @Test("A chart keeps its own height when it is offered less, and grows with the text")
