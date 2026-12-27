@@ -40,8 +40,14 @@ function includedModules(files) {
   }
   const modules = [];
   for (const [, args] of settings.matchAll(/\binclude\b(\s*\([^)]*\)?)/g)) {
-    if (!/^\s*\(\s*(?:":[\w:-]+"\s*,?\s*)+\)$/.test(args)) cannotTell(where, `include${args}`);
-    modules.push(...strings(args));
+    const list = args.trim();
+    const items = list.slice(1, -1).split(',').map((item) => item.trim());
+    if (items.at(-1) === '') items.pop(); // a comma after the last one
+    const plain = list.endsWith(')') && items.length > 0;
+    if (!plain || !items.every((item) => /^":[\w:-]+"$/.test(item))) {
+      cannotTell(where, `include${args}`);
+    }
+    modules.push(...items.map((item) => item.slice(1, -1)));
   }
   const words = settings.match(/\binclude\b/g)?.length ?? 0;
   const calls = settings.match(/\binclude\s*\(/g)?.length ?? 0;
