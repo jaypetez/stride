@@ -268,4 +268,48 @@ Use the same key on both pages, e.g. `Modifier.strideSharedElement("run/$id/rout
 
 ## Tokens
 
-Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, and `pnpm brand:android` writes them to `Color.kt` and `Tokens.kt` (colours, spacing, radii and motion). `pnpm test:scripts` fails when those files are stale. How the status colours look to colour-blind runners is in [`COLOUR-BLIND.md`](COLOUR-BLIND.md). The older groups are unchanged, so web and iOS are unaffected.
+Floodlit values are in `assets/brand/tokens.json` under the separate `floodlit` key, and `pnpm brand:android` writes them to `Color.kt` and `Tokens.kt` (colours, spacing, radii and motion). `pnpm test:scripts` fails when those files are stale. How the status colours look to colour-blind runners is in [`COLOUR-BLIND.md`](COLOUR-BLIND.md). `pnpm brand:ios` writes them for iOS too (below). The older groups are unchanged, so web and the iOS screens that are not redesigned yet are unaffected.
+
+## iOS
+
+The same parts in SwiftUI, in `ios/Stride/DesignSystem/Floodlit/`. `FloodlitShowcase.swift` has every one in use. The charts are not there yet. The three rules at the top hold here too. Values and number texts come finished from the engine (ADR 0012); no component formats a number.
+
+Some names differ from Android, because the older iOS component with that name stays until every screen is redesigned:
+
+| Android | iOS |
+|---|---|
+| `StrideTheme.colors`, `.spacing`, `.numerals` | `FloodlitColors`, `FloodlitSpacing`, `FloodlitRadius`, `NumeralScale` |
+| `StrideTheme.motion` | `@Environment(\.strideMotion) var motion`: `spatial`, `spatialFast`, `effects`, `timed(_:)`; each is nil with Reduce Motion on |
+| `rememberStrideHaptics()` | `.strideHaptic(.confirm, trigger: saved)`; `tick`, `confirm`, `reject`, `longPress`, `toggle(isOn:)` |
+| `StrideHero`, `HeroNumber`, `HeroButton`, `LeanTag`, `LeanShape` | the same |
+| page | `FloodlitPage`, with the system's navigation title |
+| `StrideCard`, `StatTile`, `StatRow`, `SectionHeader` | `FloodlitCard`, `FloodlitStatTile`, `StatRow` of `StatItem`s, `SectionHeader` |
+| `RowGroup` and its rows, `NoticeCard`, `StatusPill` | `RowGroup` with `LinkRow`, `SwitchRow` (the system's switch) and `GroupItem`; `NoticeCard`, `StatusPill` |
+| buttons | `StrideButton(kind: .primary / .tonal / .text)`, or `.buttonStyle(.floodlit(kind))` on a `Menu`, `ShareLink` or `NavigationLink` |
+| `SegmentedSwitch`, choice chips, `ActionTile`, `ChecklistRow` | `FloodlitSwitch`, `ChoiceChips`, `ActionTile`, `ChecklistRow` |
+| skeletons and states | `SkeletonBlock`, `SkeletonCard`, `SkeletonScreen`, `EmptyState`, `ErrorState`, `LoadingState` |
+
+```swift
+FloodlitPage(subtitle: "Thursday 24 December, week 9 of 17") {
+    StrideHero(
+        tag: "Today", title: "Long run", supporting: "16 km at 4:58 /km",
+        number: HeroNumber(value: "26", unit: "km")
+    ) {
+        // A small chart or a line of text.
+    } actions: {
+        HeroButton("See the session") { open() }
+        HeroButton("Adjust", isQuiet: true) { adjust() }
+    }
+    RowGroup {
+        NavigationLink(value: route) { LinkRowLabel("Connections", icon: .brand(.watch)) }
+            .buttonStyle(.floodlitPress)
+        SwitchRow("Morning report", isOn: $hasReport)
+    }
+}
+.navigationTitle("Today")
+```
+
+- A hero, card or tile has no tap handler. Make it the label of a `Button` or `NavigationLink` with `.buttonStyle(.floodlitPress)`, and put no other button in it.
+- `SideBySide` puts children next to each other and, at the accessibility text sizes, under each other. `FlowRows` wraps them.
+- The switches, chips and checks play their own haptic. Add `.strideHaptic` only for what a screen does itself.
+- On iPad and in wide windows a page's column stops at 720 points. Pass `maxWidth: nil` for a page with its own columns.
