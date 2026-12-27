@@ -25,6 +25,9 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
@@ -32,6 +35,7 @@ import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.checkChatReply
 import org.stride.core.shared.coach.screenChatText
+import org.stride.core.shared.coach.suggestQuestions
 import org.stride.core.shared.metrics.MetricId
 
 /** The chat over the real repositories and the demo season (RVP): every tool, and every scripted answer. */
@@ -170,6 +174,41 @@ class ChatDemoTest {
             val paces = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.TRAINING_PACES)))
             assertEquals(if (hold == ChatHold.EASY) 1 else null, paces.paces?.paces?.size)
             assertNull(source.run(CoachToolCall.Simple(CoachTool.PACE_ZONES))?.paceZones)
+        }
+    }
+
+    /** #1271: around a race a check-in holds, no goal time and no race week question; the facts say not to race. */
+    @Test
+    fun aHeldRaceIsNotCoachedTowards() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val race = LocalDate.parse("2027-02-28")
+        assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.HALF, race, goalTimeSec = 6_300.0)))
+        val answers = ChatAnswers(fx.context)
+        val goal = listOf("Goal time")
+        for (day in listOf(race.minusDays(1), race)) {
+            fx.clock.instant = Instant.parse("${day}T07:00:00Z")
+            val adaptation = fx.adaptation()
+            val source = fx.source(adaptation)
+            suspend fun plan() = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.PLAN_CONTEXT)))
+            assertTrue(CoachQuestion.RACE_WEEK in suggestQuestions(source.situation()), "$day, healthy")
+            assertTrue(goal.all { it in answers.fromFacts(listOf(plan())) }, "$day, healthy")
+            assertNull(plan().note)
+
+            for (answer in listOf<suspend () -> Unit>(
+                { adaptation.checkIn(CheckInSymptom.SYSTEMIC) },
+                { adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, since = "$day")) }
+            )) {
+                answer()
+                val asked = suggestQuestions(source.situation())
+                assertTrue(CoachQuestion.RACE_WEEK !in asked && CoachQuestion.RACE_GOAL !in asked, "$day: $asked")
+                val facts = plan()
+                assertNull(facts.goal?.goalTime)
+                val text = answers.scripted(CoachQuestion.RACE_WEEK, listOf(facts), adaptation.holdToday().chatHold())
+                assertTrue("Do not race while you are recovering." in text && goal.none { it in text }, text)
+                assertEquals(emptyList(), checkChatReply(text, listOf(facts)).removed)
+                adaptation.deleteAnswers()
+            }
         }
     }
 

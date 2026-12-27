@@ -50,6 +50,7 @@ import org.stride.core.shared.plan.PlanWeekModel
 import org.stride.core.shared.plan.SafetyLine
 import org.stride.core.shared.plan.SeasonSize
 import org.stride.core.shared.plan.seasonSize
+import org.stride.core.shared.today.raceHold
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.UiText
@@ -303,7 +304,9 @@ internal fun planState(
         visuals = planVisuals(plan, today, units, done?.stripEntries()),
         season = seasonSize(plan, done),
         safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
-        countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false)
+        countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
+            hold.raceHold(stored, race, today)?.coversRace == true
+        }
     )
 }
 

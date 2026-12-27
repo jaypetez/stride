@@ -70,6 +70,7 @@ import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.isolated
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.science.model.PlanMethodology
@@ -161,7 +162,10 @@ private fun Modifier.weekSwipe(week: Int, range: IntRange, onWeek: (Int) -> Unit
 
 private val SwipeDistance = 56.dp
 
-/** How far off the race is and what this part of the plan is for; it opens the race page. */
+/**
+ * How far off the race is and what this part of the plan is for; it opens the race page. A race a check-in holds has the
+ * held race's own words instead, and a day that rests gets no advice to run.
+ */
 @Composable
 private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
     val now = state.weeks.firstOrNull { it.weekNumber == state.openWeek } ?: return
@@ -170,16 +174,20 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
     val days = countdown?.daysToGo
     val started = state.today >= state.weeks.first().startDate
     val over = state.today > state.weeks.last().endDate
+    val held = countdown?.held == true
     StrideHero(
         modifier = Modifier.testTag("plan.hero"),
+        tone = if (held || (over && state.hold.rests)) HeroTone.Calm else HeroTone.Go,
         onClick = actions.onOpenRace.takeIf { countdown != null },
         title = when {
             over -> stringResource(R.string.plan_hero_over_title)
+            held -> stringResource(if (days == 0) R.string.plan_hero_held_today else R.string.plan_hero_held_title)
             days == 0 -> stringResource(R.string.plan_hero_race_title)
             else -> now.phaseName
         },
         supporting = when {
-            over -> stringResource(R.string.plan_hero_over_text)
+            over -> stringResource(if (state.hold.rests) R.string.plan_hero_over_rest else R.string.plan_hero_over_text)
+            held -> state.heldRaceWords() ?: stringResource(R.string.plan_held_race)
             days == 0 -> stringResource(R.string.plan_hero_race_text)
             else -> phase?.purpose()
         },
@@ -191,11 +199,16 @@ private fun CountdownHero(state: PlanUiState, actions: PlanActions) {
                     else -> stringResource(R.string.plan_hero_starts, Format.day(state.weeks.first().startDate))
                 }
             ) {
-                if (!over) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
+                // A held race day has no number: "Race day" would call the runner to it.
+                if (!over && !(held && days == 0)) CountdownNumber(days, weeksLeft = now.weekCount - now.weekNumber + 1)
             }
         }
     )
 }
+
+/** What the held plan says on its race; null when it says nothing of the hold (the race was already run). */
+private fun PlanUiState.heldRaceWords(): String? = held?.days?.get(countdown?.raceDate)?.takeIf { it.now != it.planned }
+    ?.now?.firstOrNull { it.type == WorkoutType.RACE }?.rationale?.ifBlank { null }
 
 /** The days to the race, or the weeks left of a plan without one. */
 @Composable

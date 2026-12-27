@@ -163,6 +163,24 @@ class PlanScreenshotTest {
     @Test
     fun raceDay() = plan("race_day", screenState(AdaptSamples.plan, "2027-01-24"))
 
+    /** #1271: a fever on race day, and the day before it. */
+    private val raceHeld = screenState(AdaptSamples.plan, "2027-01-24", hold = holdOn(IllnessKind.SYSTEMIC, "2027-01-24"))
+
+    @Test
+    fun raceDayHeld() = plan("race_day_held", raceHeld)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun raceDayHeldFont200() = plan("race_day_held", raceHeld, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun raceTomorrowHeld() =
+        plan("race_tomorrow_held", screenState(AdaptSamples.plan, "2027-01-23", hold = holdOn(IllnessKind.SYSTEMIC, "2027-01-23")))
+
+    @Test
+    fun finishedResting() =
+        plan("finished_resting", screenState(AdaptSamples.plan, "2027-02-01", hold = holdOn(IllnessKind.SYSTEMIC, "2027-02-01")))
+
     @Test
     fun finished() = plan("finished", screenState(AdaptSamples.plan, "2027-02-01"))
 

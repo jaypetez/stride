@@ -16,6 +16,7 @@
         <item quantity="other">%1$d days to race</item>
     </plurals>
     <string name="today_race_today">Race day</string>
+    <string name="today_race_held">No racing today</string>
 
     <!-- The hero: today\'s one answer -->
     <string name="today_tag">Today</string>

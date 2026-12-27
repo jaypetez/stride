@@ -77,6 +77,11 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
 
             recovery != null -> RecoveryCard(recovery, onStop = { actions.onRecovery(false) })
 
+            // A check-in rests today, and may rest tomorrow too: no easy day is offered or promised yet.
+            hub.rests -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
+                BodyText(stringResource(R.string.race_recovery_rest))
+            }
+
             !wanted -> OfferRecovery(hub.outcome, onStart = { actions.onRecovery(true) })
 
             else -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
