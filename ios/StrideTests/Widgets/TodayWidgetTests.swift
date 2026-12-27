@@ -98,6 +98,25 @@ struct TodayWidgetTests {
         #expect(file.read() == nil)
     }
 
+    @Test("A snapshot of the first version is never shown, and goes with the next one")
+    func oldSnapshot() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let old = file.url.deletingLastPathComponent().appendingPathComponent(TodaySnapshotFile.oldFileName)
+        func exists() -> Bool { FileManager.default.fileExists(atPath: old.path(percentEncoded: false)) }
+        let widget = try JSONEncoder().encode(try TodayWidgetFixture.demoWidget())
+        #expect(TodaySnapshotFile.fileName != TodaySnapshotFile.oldFileName)
+
+        try widget.write(to: old)
+        #expect(file.read() == nil)
+        try file.write(widget)
+        #expect(file.read() != nil && !exists())
+
+        try widget.write(to: old)
+        file.remove()
+        #expect(file.read() == nil && !exists())
+    }
+
     @Test("Deleting all data in You removes the widget's snapshot")
     func deleteAllDataClearsTheWidget() throws {
         let harness = try YouHarness()

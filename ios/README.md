@@ -169,17 +169,31 @@ reproduces.
 
 ## Today
 
-`Stride/Features/Today` is Android's `TodayScreen` (IOS-041): form (TSB) and
-its band, readiness from resting HR, the next workout, today's planned session
-after the adaptation rules (moved or eased, with the reasons) with the
-"How do you feel?" check-in entry, the last run, the week against last week
-and wellness, under the sync status card, with pull-to-refresh. `TodayLoader`
-reads the rows and hands them to the engine's `TodaySession` (core:shared,
-which Android's numbers are held to as well); the view lays out its text.
+`Stride/Features/Today` is Android's `TodayScreen` (IOS-120). `TodayLoader`
+reads the rows, the saved plan and the kept check-in and hands them to the
+engine's `EngineDay` (core:shared `DaySession`), the one answer every surface
+of the app shares. The screen shows:
+
+- one hero (`TodayHeroContent`): today's session with its steps, a changed,
+  moved or skipped one with the reason, a rest day, a race, a stop, or the
+  question whether today's run replaced the session. No other card says what
+  to do;
+- the check-in that still counts, readiness, "Something off?" and the coach,
+  the week with a mark for each day, the last run and last night's readings.
+  What is not in yet says so and is never a zero.
+
+While training is stopped only the stop and its check-in are on the page. A
+saved plan that cannot be read is a stop too, never a suggestion in its place.
+On a wide iPad window the hero and the week sit beside the rest. A button is
+there only when its page is (`Route.hasScreen`). The widget, Siri and the
+morning report read the same day but get only what the engine lets out: "rest"
+or "easy", never why (ADR 0011).
+
 `TodayParityTests` check the demo season against
-`contracts/science-golden/today-screen.json`, which Android's Room path
-(core:data `TodayParityTest`) shows too; `TodaySnapshotTests` and
-`TodayUITests` (accessibility audit) cover the screen.
+`contracts/science-golden/today-answer.json`, `TodayHeroTests` the hero over the
+days of `today-day.json`, `TodayCheckInTests` that a stop outlasts the day, a
+restart, a new plan and an undo; `TodaySnapshotTests` every state, and
+`TodayUITests` run the accessibility audit.
 
 ## You (settings)
 
@@ -460,7 +474,7 @@ Stride/                the app target
                        its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
                        intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
                        (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
-  Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
+  Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -486,7 +500,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
                        ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
-  Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
+  Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
                        its snapshots per family in __Snapshots__/
   Intents/             the Siri answer equals the plan screen's text; the snapshot fallback

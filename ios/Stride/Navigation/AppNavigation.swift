@@ -166,6 +166,11 @@ final class AppNavigation {
         paths[destination] = path.withScreens
     }
 
+    /// Opens `route` on top of a destination's path, from what is not a link.
+    func push(_ route: Route, on destination: TopLevelDestination) {
+        setPath(path(for: destination) + [route], for: destination)
+    }
+
     /// A destination's path, for `NavigationStack(path:)` through a key path binding.
     subscript(path destination: TopLevelDestination) -> [Route] {
         get { path(for: destination) }

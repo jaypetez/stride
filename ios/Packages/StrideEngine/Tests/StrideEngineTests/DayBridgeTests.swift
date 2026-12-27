@@ -241,6 +241,20 @@ import Testing
         }
     }
 
+    /// What stands beside the answer: nothing to train by or count down to while training is stopped.
+    @Test func aStopHasNothingBesideIt() throws {
+        let fixture = try Fixture()
+        let request = fixture.request(demoDay)
+        let shown = engine.day(request, plan: fixture.plan, kept: none, units: .metric).report.beside
+        #expect(shown.hasPlan && !shown.isEmpty && shown.lastRun != nil && shown.race?.daysToGo == 52)
+        let heart = try engine.illnessAnswered(none, symptom: .cardiac, today: demoDay, at: 0)
+        let stopped = engine.day(request, plan: fixture.plan, kept: heart, units: .metric).report.beside
+        #expect(!stopped.hasPlan && stopped.lastRun == nil && stopped.body == nil && stopped.race == nil)
+        // Part of the lane is the normal band, with room on both sides.
+        let band = ReadinessScreenModel.normalBand
+        #expect(band.lowerBound > 0 && band.upperBound < 1)
+    }
+
     /// The plan's own rules know a pain answer too, and a request without one is as before.
     @Test func thePlanFollowsAPainAnswer() throws {
         let fixture = try Fixture()

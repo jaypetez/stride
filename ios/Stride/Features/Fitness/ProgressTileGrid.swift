@@ -3,7 +3,7 @@ import SwiftUI
 /// Lays metric tiles out in rows (docs/design/progress.md §2, Columns): the column count follows the width the grid
 /// itself is given (after the sidebar, or beside a metric page on iPad), 2 below 600 pt, 3 up to 839 and 4 from 840;
 /// one at the accessibility text sizes. Tiles in a row stretch to the tallest. Not lazy: every tile stays drawn and
-/// in the accessibility tree at every text size (as `TodayTileGrid`).
+/// in the accessibility tree at every text size.
 struct ProgressTileGrid: Layout {
     /// One column at the accessibility text sizes.
     var oneColumn: Bool

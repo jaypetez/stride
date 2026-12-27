@@ -3,7 +3,7 @@ import StrideEngine
 import WidgetKit
 
 /// Keeps the Today widget's snapshot current (IOS-092): builds the engine's `TodayWidget` from the database through
-/// the same Today session the Today screen builds, writes it to the app group as JSON and asks WidgetKit to reload.
+/// the same day the Today screen shows, writes it to the app group as JSON and asks WidgetKit to reload.
 /// The app calls it after each sync (in the foreground and in the background refresh), after the plan screen loads
 /// (a new plan, a re-plan, an undo or a mark), when it comes back to the foreground and when the day changes. The
 /// widget only reads the file; it never opens the database.

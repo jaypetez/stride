@@ -15,6 +15,8 @@ struct CheckInHoldActions {
 struct CheckInHoldCard: View {
     let state: CheckInState
     let actions: CheckInHoldActions
+    /// False beside a hero that says when to call for help already.
+    var showsEmergency = true
     @State private var asking = false
 
     var body: some View {
@@ -51,7 +53,7 @@ struct CheckInHoldCard: View {
     }
 
     @ViewBuilder private var hold: some View {
-        if state.stopped {
+        if state.stopped, showsEmergency {
             PlanBodyText(PlanAdaptText.emergency, weight: .bold)
         }
         // Read as one: what, why, since when, until when.

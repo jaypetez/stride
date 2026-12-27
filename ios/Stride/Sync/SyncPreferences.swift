@@ -21,6 +21,7 @@ final class SyncPreferences: @unchecked Sendable {
         static let keySaved = "garminKeySaved"
         static let profile = "runnerProfile"
         static let streamsPending = "streamsPendingRecompute"
+        static let stillToDoFor = "stillToDoFor"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -71,6 +72,12 @@ final class SyncPreferences: @unchecked Sendable {
             let ids = newValue.sorted().map(NSNumber.init(value:))
             defaults.set(ids.isEmpty ? nil : ids, forKey: Key.streamsPending)
         }
+    }
+
+    /// The run the runner said did not replace that day's session, so Today does not ask again (Android `stillToDoFor`).
+    var stillToDoFor: Int64? {
+        get { (defaults.object(forKey: Key.stillToDoFor) as? NSNumber)?.int64Value }
+        set { defaults.set(newValue.map(NSNumber.init(value:)), forKey: Key.stillToDoFor) }
     }
 
     /// True once a profile has been saved (onboarding or You → Edit profile).

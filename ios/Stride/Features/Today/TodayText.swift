@@ -1,7 +1,7 @@
 import Foundation
 import StrideEngine
 
-/// Today's words (IOS-041), from the `Today` String Catalog (`Today.xcstrings`): the copy of Android's
+/// Today's words (IOS-120), from the `Today` String Catalog (`Today.xcstrings`): the copy of Android's
 /// `feature/today` strings, in plain words and sentence case. Every number in them is engine text; dates are printed
 /// for the phone's locale by ``TodayDates``.
 enum TodayText {
@@ -21,107 +21,144 @@ enum TodayText {
         text("Stride couldn't read your data. It is still on this device; try again.")
     }
     static var tryAgain: String { text("Try again") }
+    static func syncing(_ phase: String) -> String { text("Syncing · \(phase)…") }
+    static func syncing(_ phase: String, step: Int, of total: Int) -> String {
+        text("Syncing · \(phase) · \(step)/\(total)")
+    }
+    static var checkConnection: String { text("Check the Garmin connection") }
 
-    // MARK: Form
+    static func week(_ number: Int, of count: Int) -> String { text("Week \(number) of \(count)") }
+    static func daysToRace(_ days: Int) -> String { text("\(days) days to race") }
+    static var raceDay: String { text("Race day") }
+    static var noRacing: String { text("No racing today") }
 
-    static var form: String { text("Form") }
-    static func formSubtitle(_ day: String) -> String { text("TSB · \(day)") }
-    static var formNotEnough: String { text("Not enough history to compute form yet.") }
-    static func formDescription(_ value: String) -> String { text("Form \(value)") }
-    static func formDescription(_ value: String, band: String) -> String { text("Form \(value), \(band)") }
-    static var fitnessLabel: String { text("Fitness") }
-    static var fitnessUnit: String { text("CTL") }
-    static var fitnessCaption: String { text("42-day load") }
-    static var fatigueLabel: String { text("Fatigue") }
-    static var fatigueUnit: String { text("ATL") }
-    static var fatigueCaption: String { text("7-day load") }
+    // MARK: Hero
 
-    /// A form band's name ("FRESH"...) as a label.
-    static func band(_ band: String) -> String? {
-        switch band {
-        case "FRESH": text("Fresh")
-        case "NEUTRAL": text("Neutral")
-        case "PRODUCTIVE": text("Productive")
-        case "OVERREACHING": text("Overreaching")
-        default: nil
-        }
+    static var tagChanged: String { text("Changed") }
+    static var tagDone: String { text("Done") }
+    static var tagSkipped: String { text("Skipped") }
+    static var tagNext: String { text("Next run") }
+    static var tagSuggested: String { text("Suggested") }
+    static var tagStop: String { text("Stop") }
+    static func done(_ title: String) -> String { text("\(title), done") }
+    static var skippedMessage: String { text("You skipped this one. Your plan carries on, no catching up.") }
+    static func about(_ time: String) -> String { text("About \(time)") }
+    static func about(_ time: String, at pace: String) -> String { text("About \(time) at \(pace)") }
+    static func about(_ time: String, with work: String, at pace: String) -> String {
+        text("About \(time), with \(work) at \(pace)")
+    }
+    static func at(_ pace: String) -> String { text("At \(pace)") }
+    static func also(_ session: String) -> String { text("Also today: \(session)") }
+    static func planned(_ session: String) -> String { text("Planned: \(session)") }
+    static func why(_ rationale: String) -> String { text("Why: \(rationale)") }
+    static var openSession: String { text("See the session") }
+    static var openRun: String { text("See the run") }
+    static var openPlan: String { text("See the plan") }
+    static var waitingTitle: String { text("Working out today's session") }
+    static var waitingMessage: String { text("One moment. Your plan is safe.") }
+    static var rest: String { text("Rest") }
+    static var restTitle: String { text("No running today") }
+    static var restMessage: String {
+        text("Rest is when training turns into fitness. Sleep, eat, and enjoy it.")
+    }
+    static var noneTitle: String { text("Nothing to suggest yet") }
+    static var noneMessage: String {
+        text("Record or import a few runs and Stride suggests the next one here.")
     }
 
-    /// What a form band means.
-    /// ``bandDescription(_:)``, which may call it a good day for a race: nothing on a day a check-in holds.
-    static func bandAdvice(_ band: String?, held: Bool) -> String? {
-        held ? nil : band.flatMap(bandDescription)
+    // MARK: Did a run replace the session?
+
+    static var replacedTitle: String { text("Did this replace today's session?") }
+    static func replaced(_ distance: String, planned: String) -> String {
+        text("You ran \(distance) today. Planned: \(planned).")
     }
-    static func bandDescription(_ band: String) -> String? {
-        switch band {
-        case "FRESH": text("Well rested — a good day for a key session or a race.")
-        case "NEUTRAL": text("Balanced load and recovery.")
-        case "PRODUCTIVE": text("Absorbing training — fitness is building.")
-        case "OVERREACHING": text("Fatigue is high — prioritise recovery.")
-        default: nil
-        }
+    static func replaced(planned: String) -> String { text("You ran today. Planned: \(planned).") }
+    static var replacedYes: String { text("Yes, mark it done") }
+    static var replacedNo: String { text("No, still to do") }
+
+    // MARK: Stops
+
+    static var notWorkedOutTitle: String { text("No training shown today") }
+    static var planUnreadableTitle: String { text("Your plan can't be read") }
+    static var planUnreadableMessage: String {
+        text("It is kept safe on this phone. Stride shows no training until it can read the plan again.")
     }
+
+    // MARK: Adjust
+
+    static var adjust: String { text("Adjust") }
+    static var adjustTitle: String { text("Adjust today") }
+    static var adjustSession: String { text("Open the session") }
+    static var adjustSessionHint: String { text("Mark it done, skip it or send it to your watch") }
+    static var adjustCheckIn: String { text("Something feels off") }
+    static var adjustPlan: String { text("Change the plan") }
+    static var adjustPlanHint: String { text("Days, goal and race") }
+    static var adjustOpenPlan: String { text("Open the plan") }
+    static var adjustOpenPlanHint: String { text("Mark it done or skip it, re-plan, or send it to your watch") }
+    static var close: String { text("Close") }
 
     // MARK: Readiness
 
-    static var readiness: String { text("Readiness") }
-    static var readinessSubtitle: String { text("Resting HR, form and workload") }
-    static var readinessOutOf: String { text("/100") }
-    static var readinessLowNote: String { text("Low readiness: today's suggestion avoids hard and long sessions.") }
-    static func readinessDescription(_ score: Int, level: String) -> String {
-        text("Readiness \(score) points out of 100, \(level)")
+    static func readiness(_ verdict: ReadinessScreenModel.Verdict) -> String {
+        switch verdict {
+        case .ready: text("Ready to go")
+        case .watch: text("Take care today")
+        case .ease: text("Go easy today")
+        case .unknown: text("Getting to know you")
+        }
     }
+    static var readinessWaiting: String { text("Waiting for today's reading") }
+    static func learning(_ progress: String) -> String { text("Learning, \(progress)") }
+    static func status(_ word: String, normal: String) -> String { text("\(word), normal \(normal)") }
+    static var noReading: String { text("No reading") }
+    static var openReadiness: String { text("See what this means") }
 
-    /// A readiness level's name ("HIGH"...) as a label.
-    static func readinessLevel(_ level: String) -> String {
-        switch level {
-        case "HIGH": text("High")
-        case "MODERATE": text("Moderate")
-        case "LOW": text("Low")
-        default: text("Not enough data")
+    static func signal(_ signal: ReadinessSignalModel.Signal) -> String {
+        switch signal {
+        case .restingHr: restingHr
+        case .hrv: text("HRV, 7 days")
+        case .sleep: sleep
+        case .load: text("Recent load")
+        case .selfReport: text("How you feel")
         }
     }
 
-    static func bullet(_ reason: String) -> String { text("• \(reason)") }
+    // MARK: Help
 
-    // MARK: Next workout and last run
-
-    static var nextWorkout: String { text("Next workout") }
-    static var time: String { text("Time") }
-    static var distance: String { text("Distance") }
-    static var pace: String { text("Pace") }
-    static var heartRate: String { text("HR") }
-    static func zone(_ zone: String) -> String { text("Zone \(zone)") }
-    static func why(_ rationale: String) -> String { text("Why: \(rationale)") }
-    static var lastRun: String { text("Last run") }
-    static var load: String { text("Load") }
-    static var openRunHint: String { text("Opens the run") }
-
-    /// A next-workout target's label.
-    static func target(_ kind: String) -> String {
-        switch kind {
-        case "time": time
-        case "distance": distance
-        case "pace": pace
-        default: heartRate
-        }
-    }
+    static var checkIn: String { text("Something off?") }
+    /// Until the check-in asks about pain and energy too (IOS-121).
+    static var checkInHint: String { text("Tell Stride if you are ill") }
+    static var askCoach: String { text("Ask the coach") }
+    static var askCoachHint: String { text("About your training") }
 
     // MARK: Week
 
     static var thisWeek: String { text("This week") }
-    static var lastWeek: String { text("Last week") }
-    static var change: String { text("Change") }
-    static var weekSubtitle: String { text("Compared with last week") }
-    static func distanceIn(_ unit: String) -> String { text("Distance (\(unit))") }
-    static var runs: String { text("Runs") }
-    static func weekRow(_ label: String, current: String, previous: String, change: String) -> String {
-        text("\(label): this week \(current), last week \(previous), change \(change)")
+    static func lastWeek(_ distance: String) -> String { text("Last week: \(distance)") }
+    static func progress(_ done: String, of planned: String) -> String { text("\(done) of \(planned)") }
+    static func mark(_ day: String, _ word: String) -> String { text("\(day): \(word)") }
+    static func mark(_ day: TodayWeekDay) -> String {
+        switch day.mark {
+        case .done: text("done")
+        case .partial: text("partly done")
+        case .missed: text("missed")
+        case .skipped: text("skipped")
+        case .planned: day.isHard ? text("hard session planned") : text("planned")
+        case .rest: text("rest")
+        }
     }
 
-    // MARK: Wellness
+    // MARK: Last run
 
-    static func wellness(_ day: String) -> String { text("Wellness · \(day)") }
+    static var lastRun: String { text("Last run") }
+    static var time: String { text("Time") }
+    static var distance: String { text("Distance") }
+    static var pace: String { text("Pace") }
+    static var openRunHint: String { text("Opens the run") }
+
+    // MARK: Body
+
+    static func body(_ day: String) -> String { text("Your body · \(day)") }
     static var restingHr: String { text("Resting HR") }
     static var bpm: String { text("bpm") }
     static var hrv: String { text("HRV") }
@@ -132,26 +169,7 @@ enum TodayText {
     static func bodyBatteryLow(_ low: String) -> String { text("Low \(low)") }
     static var stress: String { text("Stress") }
     static var average: String { text("avg") }
-
-    // MARK: Plan
-
-    static var planTitle: String { text("Today's plan") }
-    static func planSession(_ sessions: String) -> String { text("Today: \(sessions)") }
-    static func planAlreadyRun(_ sessions: String) -> String { text("Already run today: \(sessions)") }
-    /// What the card says about today, most important first: that a race a check-in holds is not to be run, then the
-    /// sessions. The engine says which ones were already run, so they never read as something still to do.
-    static func planLines(_ plan: TodayPlanSummary) -> [String] {
-        let titles = plan.sessions.joined(separator: ", ")
-        let sessions = plan.alreadyRun ? planAlreadyRun(titles) : planSession(titles)
-        guard let noRace = plan.noRace else { return [plan.sessions.isEmpty ? planSession(planRest) : sessions] }
-        return plan.sessions.isEmpty ? [noRace] : [noRace, sessions]
-    }
-    static var planRest: String { text("rest") }
-    static func planPlanned(_ sessions: String) -> String { text("Planned: \(sessions)") }
-    static func planMoved(_ title: String, day: String, why: String) -> String {
-        text("\(title) moved to \(day): \(why)")
-    }
-    static func planEased(_ title: String, why: String) -> String { text("\(title) is an easy run today: \(why)") }
-    static var planLowReadiness: String { text("readiness is low") }
-    static var checkIn: String { text("How do you feel?") }
+    static var notIn: String { text("Not in yet") }
+    static func notIn(last: String, day: String) -> String { text("Not in yet. Last: \(last), \(day)") }
+    static var openTrendHint: String { text("Opens the trend") }
 }
