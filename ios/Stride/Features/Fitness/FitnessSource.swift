@@ -96,6 +96,14 @@ struct FitnessSource: Sendable {
         checkIn(try store()?.mode ?? .real)
     }
 
+    /// What a load that starts now reads under.
+    func revision() -> LoadRevision {
+        let store = try? store()
+        return LoadRevision(
+            store: store, writes: store?.writes ?? 0, day: clock.today, zone: clock.zone.identifier, profile: profile(),
+            checkIn: checkIn(store?.mode ?? .real))
+    }
+
     /// Reads the rows and builds the engine's sessions. Blocking: call it off the main thread.
     func snapshot() throws -> ProgressSnapshot {
         let profile = profile()
@@ -119,6 +127,8 @@ struct FitnessSource: Sendable {
         let fitnessIds = Set(fitness.zoneRunIds)
         let metricIds = Set(metrics.streamIds)
         for activityId in fitnessIds.union(metricIds).sorted() {
+            // The slow part: a load that a newer one replaced stops here.
+            try Task.checkCancellation()
             guard let streams = try rows.store?.streams(of: activityId) else { continue }
             if metricIds.contains(activityId) {
                 metrics.addStreams(streams)

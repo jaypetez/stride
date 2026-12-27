@@ -40,6 +40,7 @@ final class CheckInStore: Sendable {
         /// ``real`` is newer than the file.
         var unsaved = false
         var last: Given?
+        var writes = 0
     }
 
     /// The answer just given and what it replaced.
@@ -67,6 +68,11 @@ final class CheckInStore: Sendable {
     /// The kept text for the engine; nil without an answer.
     func text(_ mode: StoreMode) -> String? {
         kept.withLock { read(mode, $0) }
+    }
+
+    /// Goes up with every write, before ``changes`` announces it.
+    var writes: Int {
+        kept.withLock { $0.writes }
     }
 
     /// What the kept answer means on the clock's today.
@@ -134,6 +140,7 @@ final class CheckInStore: Sendable {
 
     /// Also after a write that failed: a stop that could not be saved holds all the same.
     private func announce() {
+        kept.withLock { $0.writes += 1 }
         Task { @MainActor [changes] in changes.add() }
     }
 

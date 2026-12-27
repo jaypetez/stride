@@ -66,6 +66,10 @@ final class ProgressModel {
     @ObservationIgnored private var pages: [String: MetricPageState] = [:]
     /// Counts the loads, so that a slow one never replaces what a later one read.
     @ObservationIgnored private var started = 0
+    @ObservationIgnored private var running: RunningLoad?
+    @ObservationIgnored private var reading: Task<Result<ProgressSnapshot, any Error>, Never>?
+    /// How often the rows were read.
+    @ObservationIgnored private(set) var reads = 0
     private let source: FitnessSource
 
     init(source: FitnessSource) {
@@ -106,23 +110,44 @@ final class ProgressModel {
 
     /// Loads (or reloads) the rows off the main thread. After a new answer to "How do you feel?" nothing of before it
     /// stays on the screen while it loads: it could be a pace.
+    ///
+    /// The hub and a pushed page both ask for a load after the same event: while one runs and nothing has changed since
+    /// it began, the second waits for it. Otherwise the new load replaces the running one.
     func load() async {
-        let source = source
+        let revision = source.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
         started += 1
         let mine = started
+        reading?.cancel()
         if hasNewAnswer {
             forget()
         }
-        while true {
-            let result = await Task.detached(priority: .userInitiated) {
+        let task = Task { await read(mine) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
+    private func read(_ mine: Int) async {
+        let source = source
+        while mine == started {
+            reads += 1
+            let reading = Task.detached(priority: .userInitiated) {
                 Result { try source.snapshot() }
-            }.value
+            }
+            self.reading = reading
+            let result = await reading.value
             guard mine == started else { return }
             // Answered while this load ran: it was read under the answer before.
             if case .success(let loaded) = result, isOutdated(loaded) {
                 forget()
+                running?.revision = source.revision()
                 continue
             }
+            running = nil
+            self.reading = nil
             apply(result)
             return
         }
@@ -154,6 +179,8 @@ final class ProgressModel {
     /// Loads on the calling thread: previews and snapshot tests.
     func loadNow() {
         started += 1
+        reading?.cancel()
+        running = nil
         apply(Result { try source.snapshot() })
     }
 

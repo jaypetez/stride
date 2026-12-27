@@ -100,20 +100,82 @@ struct ProgressHoldTests {
         let isAnswered = Mutex(false)
         let source = try FitnessFixture.syncedSource(checkIn: { mode in
             let before = store.text(mode)
-            // The runner answers right after the load has read the answer.
-            let answers = isAnswered.withLock { answered in
-                defer { answered = true }
-                return !answered
+            // The runner answers right after the load, off the main thread, has read the answer.
+            let isFirst = isAnswered.withLock { answered in
+                defer { answered = !Thread.isMainThread || answered }
+                return !answered && !Thread.isMainThread
             }
-            if answers {
+            if isFirst {
                 try? store.answer(.cardiac, mode, clock: FitnessFixture.clock)
             }
             return before
         })
         let model = ProgressModel(source: source)
         await model.load()
-        #expect(model.phase == .ready && model.isStopped)
+        #expect(model.phase == .ready && model.isStopped && model.reads == 2)
         #expect(model.tile(.trainingPaces)?.value == nil && model.tile(.racePrediction)?.value == nil)
+    }
+
+    @Test("The hub and a pushed page ask for a load at the same answer, and one load runs")
+    func oneAnswerGivesOneLoad() async throws {
+        let store = CheckInStore()
+        let model = ProgressModel(source: try FitnessFixture.syncedSource(checkIn: { store.text($0) }))
+        await model.load()
+        #expect(model.reads == 1)
+
+        try store.answer(.cardiac, .real, clock: FitnessFixture.clock)
+        async let hub: Void = model.load()
+        async let page: Void = model.load()
+        _ = await (hub, page)
+        #expect(model.reads == 2 && model.phase == .ready && model.isStopped)
+
+        // With no load running, a pull to refresh always reads.
+        await model.load()
+        #expect(model.reads == 3)
+    }
+
+    @Test("An answer or new rows during a load give a second one", arguments: [true, false])
+    func aChangeDuringALoadLoadsAgain(isAnswer: Bool) async throws {
+        let answers = CheckInStore()
+        let rows = try StrideStore.inMemory(.real)
+        // The first read waits after it has taken the answer, so the change comes while it runs.
+        let isReading = Mutex(false)
+        let release = DispatchSemaphore(value: 0)
+        let source = FitnessFixture.source(
+            rows,
+            checkIn: { mode in
+                let kept = answers.text(mode)
+                guard !Thread.isMainThread else { return kept }
+                let isFirst = isReading.withLock { reading in
+                    defer { reading = true }
+                    return !reading
+                }
+                if isFirst { release.wait() }
+                return kept
+            })
+        let model = ProgressModel(source: source)
+        let first = Task { await model.load() }
+        while !isReading.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+
+        if isAnswer {
+            try answers.answer(.cardiac, .real, clock: FitnessFixture.clock)
+        } else {
+            // As a sync does.
+            try rows.write { db in
+                try DailyLoadRecord(
+                    date: "2026-12-09", load: 40, ctl: 30, atl: 35, tsb: -2, acuteLoad: nil, chronicLoad: nil,
+                    acwr: nil
+                ).save(db)
+            }
+        }
+        async let hub: Void = model.load()
+        async let page: Void = model.load()
+        _ = await (hub, page)
+        release.signal()
+        await first.value
+        #expect(model.reads == 2 && model.phase == .ready)
+        #expect(model.isStopped == isAnswer)
+        #expect((model.tile(.form)?.value != nil) == !isAnswer)
     }
 
     @Test("An answer in one window reaches the page on screen in another")
