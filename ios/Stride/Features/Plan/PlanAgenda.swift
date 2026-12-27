@@ -159,7 +159,7 @@ struct PlanSessionLane: View {
                 PlanBodyText(steps)
             }
             if !session.paces.isEmpty {
-                PlanFlow(spacing: Spacing.step3) {
+                FlowRows(spacing: Spacing.step3) {
                     ForEach(session.paces, id: \.letter) { pace in
                         HStack(spacing: Spacing.step2) {
                             ZoneBadge(letter: pace.letter, zoneIndex: pace.zoneIndex)
@@ -182,19 +182,5 @@ struct TodayMarker: View {
             .padding(.vertical, Spacing.step1)
             .background(BrandColors.accent.color, in: LeanShape())
             .accessibilityLabel(PlanText.today)
-    }
-}
-
-/// A parallelogram leaning 12 degrees (the Night track lean), as Android's `TodayMarker` draws it.
-struct LeanShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let lean = rect.height * 0.21
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + lean, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - lean, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }
