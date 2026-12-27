@@ -63,13 +63,17 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
+import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanSafety
 import org.stride.core.shared.plan.SafetyChange
+import org.stride.core.shared.plan.UndoDecision
 import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.keeping
 import org.stride.core.shared.plan.rebuilt
 import org.stride.core.shared.plan.withPainForgotten
+import org.stride.core.shared.plan.withoutEarlyLongRuns
 import org.stride.core.shared.plan.withoutIllnessWords
 import org.stride.core.shared.plan.withoutPain
 import org.stride.core.shared.plan.withoutPainWords
@@ -153,8 +157,14 @@ fun StoredPlan.hasUndone(change: PlanChangeRef): Boolean = plan.id == change.pla
 
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
-    /** The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). */
-    data class Restored(val plan: TrainingPlan, val undone: AppliedAdaptation?) : UndoResult
+    /**
+     * The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). [less] says why
+     * some longer long runs (#1219) did not come back with it; null when all did.
+     */
+    data class Restored(val plan: TrainingPlan, val undone: AppliedAdaptation?, val less: String? = null) : UndoResult
+
+    /** Nothing was undone: the change keeps the longer long runs within their limits, which still hold; [why] says it plainly. */
+    data class Stays(val why: String) : UndoResult
 
     /** No plan, or nothing to undo. */
     data object NothingToUndo : UndoResult
@@ -367,9 +377,14 @@ class PlanRepository @Inject constructor(
      * Generates, validates and (when it passes) saves a Daniels plan (PLAN-049) built from recent training; a race
      * plan also records the race goal on the profile (a build plan leaves it alone). The plan is stored with the
      * guardrail context it passed (the CTL ramp plus its single-run spike baseline). No day of [held] gets more running than
-     * in the plan it replaces, or anything hard.
+     * in the plan it replaces, or anything hard. No longer long run comes too soon after them, or after [easedUntil], the
+     * last held day known elsewhere.
      */
-    suspend fun create(request: PlanRequest, held: List<HeldDays> = emptyList()): PlanResult = withContext(dispatcher) {
+    suspend fun create(
+        request: PlanRequest,
+        held: List<HeldDays> = emptyList(),
+        easedUntil: String? = null
+    ): PlanResult = withContext(dispatcher) {
         val ctx = guardrailContext()
         val now = clock.now()
         val activities = activities()
@@ -394,7 +409,7 @@ class PlanRepository @Inject constructor(
                 planVdotFrom(resolveCurrentVdot(vdotSources(activities, profile, races, null, null, today.toString(), user = user).inputs))
             }
         )
-        val result = if (made is PlanResult.Created) made.easedOn(held, current()?.plan, today.toString()) else made
+        val result = if (made is PlanResult.Created) made.easedOn(held, current()?.plan, today.toString(), easedUntil) else made
         if (result is PlanResult.Created) {
             save(StoredPlan(result.plan, result.context, marathon = result.marathon, safety = result.safety.ifEmpty { null }))
             val raceDate = request.raceDate
@@ -409,10 +424,12 @@ class PlanRepository @Inject constructor(
         result
     }
 
-    private fun PlanResult.Created.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String): PlanResult {
+    private fun PlanResult.Created.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String, easedUntil: String?): PlanResult {
         // The pain days saved in the plan it replaces stay as easy; its time off belongs to that plan.
         val old = before?.let { it.copy(holds = it.painStages()) }
-        val eased = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: return this
+        val rested = easeHeldDays(plan, old, held, progress = null, asOf = today, ctx = context)?.plan ?: plan
+        val eased = rested.withoutEarlyLongRuns(old, held, today, easedUntil).first
+        if (eased == plan) return this
         val check = validatePlan(eased, context)
         if (!check.valid) return PlanResult.Rejected(check.violations)
         return copy(
@@ -454,17 +471,22 @@ class PlanRepository @Inject constructor(
      *
      * The one thing not restored exactly: when the undone change had [rebuilt] the plan, no day of [held] gets more running
      * than it has now, or anything hard. [progress] says which days are already run: a finding about them that the eased
-     * week leaves is kept in its context, as for an edit.
+     * week leaves is kept in its context, as for an edit. And no longer long run comes back over its limits: [limits] gives
+     * what may be restored of the current and the previous plan ([PlanAdapt.undo]).
      */
     suspend fun undo(
         revision: Int? = null,
         held: List<HeldDays> = emptyList(),
         progress: PlanProgress? = null,
-        only: PlanChangeRef? = null
+        only: PlanChangeRef? = null,
+        limits: suspend (
+            StoredPlan,
+            AdaptPlan
+        ) -> UndoDecision = { now, prev -> UndoDecision(prev.copy(log = now.adaptation?.afterUndo())) }
     ): UndoResult = withContext(dispatcher) {
         writes.withLock {
             // Checked under the lock: no other change can come in between.
-            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, held, progress)
+            if (only != null && current()?.changeRef != only) UndoResult.TooLate else restorePrevious(revision, held, progress, limits)
         }
     }
 
@@ -475,7 +497,12 @@ class PlanRepository @Inject constructor(
         return PreviousPlan(eased, context.copy(accepted = accepted))
     }
 
-    private suspend fun restorePrevious(revision: Int?, held: List<HeldDays>, progress: PlanProgress?): UndoResult {
+    private suspend fun restorePrevious(
+        revision: Int?,
+        held: List<HeldDays>,
+        progress: PlanProgress?,
+        limits: suspend (StoredPlan, AdaptPlan) -> UndoDecision
+    ): UndoResult {
         val now = current()
         val undone = now?.adaptation?.lastChange
         val prev = now?.previous?.let { if (undone?.rebuilt == true) it.easedOn(held, now.plan, progress) else it }
@@ -489,20 +516,25 @@ class PlanRepository @Inject constructor(
             !validatePlan(prev.plan, prev.context).valid -> UndoResult.NothingToUndo
 
             else -> {
-                write(
-                    StoredPlan(
-                        prev.plan,
-                        prev.context,
-                        previous = null,
-                        adaptation = now.adaptation?.afterUndo(),
-                        marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) },
-                        safety = now.safety
-                    )
-                )
-                recordGoal(now.plan, prev.plan)
-                UndoResult.Restored(prev.plan, undone)
+                val back = limits(now, AdaptPlan(prev.plan, prev.context))
+                back.next?.let { restore(now, it, back.reasons) } ?: UndoResult.Stays(back.reasons.joinToString(" "))
             }
         }
+    }
+
+    private suspend fun restore(now: StoredPlan, back: AdaptPlan, reasons: List<String>): UndoResult {
+        write(
+            StoredPlan(
+                back.plan,
+                back.context,
+                previous = null,
+                adaptation = back.log,
+                marathon = now.marathon?.let { remeasureMarathonInfo(it, back.plan) },
+                safety = now.safety
+            )
+        )
+        recordGoal(now.plan, back.plan)
+        return UndoResult.Restored(back.plan, now.adaptation?.lastChange, reasons.firstOrNull())
     }
 
     /**
@@ -678,13 +710,14 @@ class PlanRepository @Inject constructor(
         true
     }
 
-    /** Brings back the plan [deleteForUndo] deleted, exactly as it was; null when there is none or a plan was made since. */
-    suspend fun restoreDeleted(): TrainingPlan? = writes.withLock {
+    /** Brings back the plan [deleteForUndo] deleted, as it was, within [limits]; null when there is none or a plan was made since. */
+    suspend fun restoreDeleted(limits: suspend (StoredPlan) -> StoredPlan = { it }): TrainingPlan? = writes.withLock {
         val copy = deleted.first()
         if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
-        val plan = copy.stored.plan
+        val stored = limits(copy.stored)
+        val plan = stored.plan
         excuseDaysWithout(plan)
-        write(copy.stored)
+        write(stored)
         holder.db.planProgressDao().replace(
             plan.id,
             copy.progress.entries.map { it.toEntity(plan.id) },

@@ -20,7 +20,6 @@ import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.AppliedAdaptation
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
-import org.stride.core.shared.plan.afterUndo
 import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
@@ -91,6 +90,9 @@ class EngineManualReplan(
     val change: EnginePlanChange?,
     val code: String?
 )
+
+/** What an undo decided: store [plan] with [stateJson], or keep the saved plan when it is null; [reasons] says why. */
+class EngineUndo(val plan: TrainingPlan?, val stateJson: String?, val reasons: List<String>)
 
 /**
  * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
@@ -164,14 +166,17 @@ object PlanAdaptBridge {
     }
 
     /**
-     * The state to store with the previous revision when it is restored by an undo: its own guardrail context, and the
-     * current log with the undone change dismissed (it is never applied again).
+     * An undo of the last change of [plan] ([PlanAdapt.undo]): what to store in place of it, from the [previous] revision
+     * and its own state. The current log stays, with the undone change dismissed (it is never applied again).
      */
     @Throws(Throwable::class)
-    fun undoState(currentStateJson: String?, previousStateJson: String?): String {
-        val current = decodeState(currentStateJson)
-        val previous = decodeState(previousStateJson)
-        return wireJson.encodeToString(AdaptState.serializer(), AdaptState(previous.context, current.adaptation?.afterUndo()))
+    fun undo(plan: TrainingPlan, requestJson: String, previous: TrainingPlan, previousStateJson: String?): EngineUndo {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val context = decodeState(previousStateJson).context
+        val back = PlanAdapt.undo(stored, AdaptPlan(previous, context ?: PlanGuardrailContext()), inputs, r.today, r.kept.heldDays())
+        // A revision saved without a context gets none, unless the undo had to change it.
+        val state = back.next?.let { next -> AdaptState(next.context.takeIf { context != null || back.reasons.isNotEmpty() }, next.log) }
+        return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
     }
 
     /** The banner's facts from a stored state. */

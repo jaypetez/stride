@@ -161,6 +161,24 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(goal?.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
   });
 
+  it('--extra-long-runs: the reason when the training is not enough, and saved with the goal', async () => {
+    const opts = { json: true, race: 'marathon', weeks: '18' };
+    await planCommand(opts);
+    const normal = lastJson().plan;
+    await planCommand({ ...opts, extraLongRuns: true });
+    const asked = lastJson();
+    expect(asked.extraLongRuns).toMatchObject({ on: false, refusal: 'weekly_km' });
+    expect(asked.plan.weeks).toEqual(normal.weeks);
+    expect(asked.plan.goal.preferences?.extraLongRuns).toBeUndefined();
+    const store = new LocalStore(dir);
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBe(true);
+    await planCommand({ race: 'marathon', weeks: '18' });
+    expect(output()).toContain('No longer long runs: Longer long runs need at least 55 km a week.');
+    await planCommand({ ...opts, extraLongRuns: false });
+    expect(lastJson().extraLongRuns).toBeUndefined();
+    expect((await store.loadGoal())?.preferences?.extraLongRuns).toBeUndefined();
+  });
+
   it.each([
     [{ runDays: '9' }, /--run-days/],
     [{ runDays: '2.5' }, /--run-days/],

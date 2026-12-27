@@ -226,6 +226,11 @@ program
     '--long-run-day <day>',
     'long-run day: mon..sun or 1-7 (1 = Monday; saved with a race goal)',
   )
+  .option(
+    '--extra-long-runs',
+    'marathon: allow up to 3 long runs of 28-32 km when your training is ready for them; they cost more recovery (saved with the goal)',
+  )
+  .option('--no-extra-long-runs', 'marathon: back to the normal long runs')
   .option('--weeks <n>', 'plan length in weeks (default 8; 4-16 with --build)')
   .option('--start <date>', 'plan start date (YYYY-MM-DD)')
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
@@ -260,6 +265,7 @@ program
           goalTime?: string;
           runDays?: string;
           longRunDay?: string;
+          extraLongRuns?: boolean;
           weeks?: string;
           start?: string;
           date?: string;

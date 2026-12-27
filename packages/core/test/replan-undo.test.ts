@@ -49,7 +49,7 @@ describe('undoStoredReplan', () => {
   it('keeps sessions marked done or skipped since the re-plan', async () => {
     await mark('2026-07-12', 'skipped');
     await mark('2026-07-14', 'done');
-    expect(await undoStoredReplan(store)).toEqual(original);
+    expect((await undoStoredReplan(store, LATER))?.plan).toEqual(original);
 
     await refreshPlanProgress(store, { nowIso: LATER });
     expect(await entryOn('2026-07-12')).toMatchObject({ status: 'skipped', source: 'user' });
@@ -75,7 +75,7 @@ describe('undoStoredReplan', () => {
     const before = (await store.loadPlanProgress())?.entries.filter((e) => e.date < '2026-07-09');
 
     await store.saveActivities([]); // expired
-    await undoStoredReplan(store);
+    await undoStoredReplan(store, LATER);
     await refreshPlanProgress(store, { nowIso: LATER });
     expect(await entryOn('2026-07-10')).toEqual(matched);
     // The history from before the re-plan is kept too.
@@ -86,7 +86,7 @@ describe('undoStoredReplan', () => {
 
   it('restores marks the re-plan itself dropped, unless they were changed since', async () => {
     // Undo first, mark future days on the original plan, then re-plan over them.
-    await undoStoredReplan(store);
+    await undoStoredReplan(store, LATER);
     await mark('2026-07-12', 'skipped');
     await mark('2026-07-14', 'skipped');
     const again = await replanStoredPlan(store, NOW);
@@ -94,11 +94,35 @@ describe('undoStoredReplan', () => {
     expect((await store.loadPlanProgress())?.overrides).toEqual([]);
     await mark('2026-07-14', 'done');
 
-    await undoStoredReplan(store);
+    await undoStoredReplan(store, LATER);
     const overrides = (await store.loadPlanProgress())?.overrides ?? [];
     expect(overrides.map((o) => [o.key.slice(0, 10), o.action])).toEqual([
       ['2026-07-12', 'skipped'],
       ['2026-07-14', 'done'],
     ]);
+  });
+});
+
+/** #1219: the wait of the plan an undo replaces stays, and the runner's own plan is not touched otherwise. */
+describe('undoStoredReplan with longer long runs asked for', () => {
+  it('keeps the day until which none may come', async () => {
+    const current = (await store.loadPlan()) as TrainingPlan;
+    const prev = (await store.loadPrevPlan())?.plan as TrainingPlan;
+    const until = '2026-08-20';
+    const asks = (p: TrainingPlan): TrainingPlan => ({
+      ...p,
+      goal: {
+        ...p.goal,
+        preferences: { ...p.goal.preferences, extraLongRuns: true } as typeof p.goal.preferences,
+      },
+    });
+    const next = { ...asks(current), longRunsNotUntil: until };
+    await store.savePlanRevision(
+      { plan: next, progress: null },
+      { plan: asks(prev), progress: null },
+    );
+    const back = await undoStoredReplan(store, LATER);
+    expect(back?.plan.longRunsNotUntil).toBe(until);
+    expect(await store.loadPlan()).toEqual(back?.plan);
   });
 });

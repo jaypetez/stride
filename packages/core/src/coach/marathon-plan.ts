@@ -123,12 +123,16 @@ export interface Marathon2QWeek {
 /**
  * The 2Q week `weeksToRace` weeks out (1 = race week). Week 18 is the first
  * week of the template; the rotations keep their 3-week cycle for any week.
+ *
+ * With `extraLongRuns` (#1219) the M run week and the lighter T-L-T week swap
+ * places, so the week after each long run week is the lighter one.
  */
-export function marathon2QWeek(weeksToRace: number): Marathon2QWeek {
+export function marathon2QWeek(weeksToRace: number, extraLongRuns = false): Marathon2QWeek {
   if (!Number.isInteger(weeksToRace) || weeksToRace < 1) {
     throw new RangeError(`weeksToRace must be a positive integer, got ${weeksToRace}`);
   }
-  const k = (((MARATHON_2Q_WEEKS - weeksToRace) % 3) + 3) % 3;
+  const turn = (((MARATHON_2Q_WEEKS - weeksToRace) % 3) + 3) % 3;
+  const k = extraLongRuns && turn < 2 ? 1 - turn : turn;
   const q1 = MARATHON_Q1_ROTATION[k] as MarathonQ1;
   return {
     weeksToRace,

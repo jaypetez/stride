@@ -104,10 +104,16 @@ fun SessionFlow(
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            if (effect == SessionEffect.Failed || effect == SessionEffect.PlanChanged) haptics.reject() else haptics.confirm()
+            val refused = effect == SessionEffect.Failed || effect == SessionEffect.PlanChanged || effect is SessionEffect.UndoStays
+            if (refused) haptics.reject() else haptics.confirm()
             val edited = effect is SessionEffect.Edited
             val answer = snackbar.showSnackbar(
-                message = if (effect is SessionEffect.Edited) effect.title else resources.getString(effect.message),
+                message = when (effect) {
+                    is SessionEffect.Edited -> effect.title
+                    is SessionEffect.UndoneLess -> resources.getString(effect.message, effect.why)
+                    is SessionEffect.UndoStays -> resources.getString(effect.message, effect.why)
+                    else -> resources.getString(effect.message)
+                },
                 actionLabel = if (edited) resources.getString(R.string.session_undo) else null,
                 duration = if (edited) SnackbarDuration.Long else SnackbarDuration.Short
             )
@@ -148,6 +154,8 @@ private val SessionEffect.message: Int
         SessionEffect.Cleared -> R.string.session_marked_cleared
         is SessionEffect.Edited -> R.string.session_edited
         SessionEffect.Undone -> R.string.session_undone
+        is SessionEffect.UndoneLess -> R.string.session_undone_less
+        is SessionEffect.UndoStays -> R.string.session_undo_stays
         SessionEffect.PlanChanged -> R.string.session_plan_changed
         SessionEffect.Failed -> R.string.session_mark_failed
     }

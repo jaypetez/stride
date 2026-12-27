@@ -56,6 +56,8 @@ export interface PlanHistoryRun {
   date: string;
   distanceM: number;
   sportType: string;
+  /** The source marked it as a race. */
+  race?: boolean;
 }
 
 /** Activities as {@link PlanHistoryRun}s (local day, metres). */
@@ -64,6 +66,7 @@ export function planHistoryRuns(activities: readonly Activity[]): PlanHistoryRun
     date: toDateKey(a.startDateLocal ?? a.startDate),
     distanceM: a.distance,
     sportType: a.sportType,
+    ...(a.isRaceFlagged ? { race: true } : {}),
   }));
 }
 
@@ -115,7 +118,10 @@ export function danielsPlanInputs(params: {
     const day = toDateKey(r.date);
     if (day > asOf) continue;
     if (day >= volumeStart) totalM += r.distanceM;
-    if (day >= spikeStart) recentRuns.push({ date: day, distanceM: Math.round(r.distanceM) });
+    if (day >= spikeStart) {
+      const race = r.race ? { race: true } : {};
+      recentRuns.push({ date: day, distanceM: Math.round(r.distanceM), ...race });
+    }
   }
   recentRuns.sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
   const measuredWeeklyKm = round1(totalM / 1000 / (SEED_WINDOW_DAYS / 7));
@@ -152,6 +158,10 @@ export function buildAthletePlan(
     ...params,
     vdot: inputs.vdot,
     recentWeeklyKm: inputs.recentWeeklyKm,
+    extraLongRunsHistory: params.extraLongRunsHistory ?? {
+      runs: inputs.recentRuns,
+      to: [toDateKey(params.asOf), addDays(params.startDate, -1)].sort()[0] as string,
+    },
   };
   const longest = Math.max(0, ...inputs.recentRuns.map((r) => r.distanceM));
   const steps: Array<[PlanSpikeBaseline, Partial<DanielsPlanParams>]> = [

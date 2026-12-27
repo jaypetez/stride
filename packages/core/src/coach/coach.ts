@@ -617,5 +617,6 @@ export async function generatePlan(params: {
     disclaimer: DISCLAIMER,
     flags: flags.map((f) => f.message),
     ...(seed ? { seed } : {}),
+    ...(daniels?.extraLongRuns ? { extraLongRuns: daniels.extraLongRuns } : {}),
   };
 }

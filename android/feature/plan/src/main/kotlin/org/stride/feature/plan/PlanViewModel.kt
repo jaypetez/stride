@@ -115,6 +115,12 @@ sealed interface PlanEffect {
     /** PLAN-064: the previous version is back. */
     data object Undone : PlanEffect
 
+    /** The previous version is back, but not all of its longer long runs (#1219); [why] says why. */
+    data class UndoneLess(val why: String) : PlanEffect
+
+    /** Nothing was undone: the change keeps the runner within limits that still hold; [why] says which. */
+    data class UndoStays(val why: String) : PlanEffect
+
     /** Nothing was undone: the plan changed again since, or the change is too old. */
     data object UndoRefused : PlanEffect
 
@@ -224,7 +230,13 @@ class PlanViewModel @Inject constructor(
             adaptUi.update { it.copy(replanning = true) }
             val r = runCatching { adaptation.undo(revision) }.getOrNull()
             adaptUi.update { it.copy(replanning = false) }
-            effectChannel.send(if (r is UndoResult.Restored) PlanEffect.Undone else PlanEffect.UndoRefused)
+            effectChannel.send(
+                when (r) {
+                    is UndoResult.Restored -> r.less?.let { PlanEffect.UndoneLess(it) } ?: PlanEffect.Undone
+                    is UndoResult.Stays -> PlanEffect.UndoStays(r.why)
+                    else -> PlanEffect.UndoRefused
+                }
+            )
         }
     }
 

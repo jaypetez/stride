@@ -70,14 +70,21 @@ data class DanielsPlanInputs(
 
 /** A run as the inputs read it. Mirrors plan-inputs.ts#PlanHistoryRun; sportType is the schema's wire value. */
 @Serializable
-data class PlanHistoryRun(val date: String, val distanceM: Double, val sportType: String)
+data class PlanHistoryRun(
+    val date: String,
+    val distanceM: Double,
+    val sportType: String,
+    /** The source marked it as a race. */
+    val race: Boolean? = null
+)
 
 /** Activities as [PlanHistoryRun]s (local day, metres). Mirrors plan-inputs.ts#planHistoryRuns. */
 fun planHistoryRuns(activities: List<Activity>): List<PlanHistoryRun> = activities.map { a ->
     PlanHistoryRun(
         date = DateKeys.toDateKey(a.startDateLocal ?: a.startDate),
         distanceM = a.distance,
-        sportType = a.sportType.name.lowercase()
+        sportType = a.sportType.name.lowercase(),
+        race = a.isRaceFlagged?.takeIf { it }
     )
 }
 
@@ -133,7 +140,7 @@ fun danielsPlanInputs(params: DanielsPlanInputsParams): DanielsPlanInputs {
         val day = DateKeys.toDateKey(r.date)
         if (day > asOf) continue
         if (day >= volumeStart) totalM += r.distanceM
-        if (day >= spikeStart) recentRuns.add(RecentRun(day, jsRound(r.distanceM)))
+        if (day >= spikeStart) recentRuns.add(RecentRun(day, jsRound(r.distanceM), r.race))
     }
     val measuredWeeklyKm = toFixed(totalM / 1000 / (SEED_WINDOW_DAYS / 7.0), 1)
     return DanielsPlanInputs(
@@ -172,7 +179,21 @@ data class AthletePlanParams(
     val importance: RaceImportance? = null,
     val recentRace: MaximalEffort? = null,
     val athleteContext: AthleteGuardrailContext? = null,
-    val weekMaxKm: List<Double>? = null
+    val weekMaxKm: List<Double>? = null,
+    /** #1219: the rest of a plan under way ([DanielsPlanParams.underWay]). */
+    val underWay: Boolean? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsHistory]; by default the runs of the inputs. */
+    val extraLongRunsHistory: ExtraLongRunsHistory? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsEnough]. */
+    val extraLongRunsEnough: Boolean? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsNotUntil]. */
+    val extraLongRunsNotUntil: String? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsKept]. */
+    val extraLongRunsKept: Boolean? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsPaused]. */
+    val extraLongRunsPaused: Boolean? = null,
+    /** #1219: see [DanielsPlanParams.extraLongRunsDone]. */
+    val extraLongRunsDone: ExtraLongRunsDone? = null
 )
 
 /** A built plan and the spike baseline it took. */
@@ -199,7 +220,17 @@ fun buildAthletePlan(inputs: DanielsPlanInputs, params: AthletePlanParams): Athl
         importance = params.importance,
         recentRace = params.recentRace,
         athleteContext = params.athleteContext,
-        weekMaxKm = params.weekMaxKm
+        weekMaxKm = params.weekMaxKm,
+        underWay = params.underWay,
+        extraLongRunsHistory = params.extraLongRunsHistory ?: ExtraLongRunsHistory(
+            inputs.recentRuns,
+            minOf(DateKeys.toDateKey(params.asOf), DateKeys.addDays(params.startDate, -1))
+        ),
+        extraLongRunsEnough = params.extraLongRunsEnough,
+        extraLongRunsNotUntil = params.extraLongRunsNotUntil,
+        extraLongRunsKept = params.extraLongRunsKept,
+        extraLongRunsPaused = params.extraLongRunsPaused,
+        extraLongRunsDone = params.extraLongRunsDone
     )
     val longest = max(0.0, inputs.recentRuns.maxOfOrNull { it.distanceM } ?: 0.0)
     val steps = buildList {

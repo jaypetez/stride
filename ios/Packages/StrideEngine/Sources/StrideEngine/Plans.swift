@@ -54,12 +54,14 @@ public struct PlanWeek: Encodable, Sendable {
     public let focus: String
     public let targetTss: Double?
     public let targetDistanceKm: Double?
+    /// This week's long run may go past the normal limits (#1219); nil in every other week.
+    public let extraLongRun: Bool?
     public let days: [PlanDay]
 
     let ref: KotlinRef<StrideEngineKt.SciencePlanWeek>
 
     private enum CodingKeys: String, CodingKey {
-        case weekNumber, phase, danielsPhase, focus, targetTss, targetDistanceKm, days
+        case weekNumber, phase, danielsPhase, focus, targetTss, targetDistanceKm, extraLongRun, days
     }
 
     /// PlanWeeks from an engine JSON array.
@@ -335,6 +337,7 @@ extension PlanWeek {
         focus = k.focus
         targetTss = k.targetTss.double
         targetDistanceKm = k.targetDistanceKm.double
+        extraLongRun = k.extraLongRun.bool
         days = k.days.map(PlanDay.init)
     }
 }
@@ -348,7 +351,8 @@ extension RaceGoal {
                 PlanPreferences(
                     runDaysPerWeek: Int(p.runDaysPerWeek), longRunDay: Int(p.longRunDay),
                     qualityDays: p.qualityDays?.map { Int($0.int32Value) },
-                    unavailableDays: p.unavailableDays?.map { Int($0.int32Value) }, units: p.units)
+                    unavailableDays: p.unavailableDays?.map { Int($0.int32Value) }, units: p.units,
+                    extraLongRuns: p.extraLongRuns.bool)
             })
     }
 }

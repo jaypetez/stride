@@ -127,6 +127,17 @@ describe('generate_plan: the Daniels builder and availability (PLAN-026)', () =>
     expect(await s.store.loadGoal()).toBeNull();
   });
 
+  it('says why there are no longer long runs (#1219)', async () => {
+    const r = await toolPlan(await state(), {
+      demo: true,
+      race: 'marathon',
+      weeks: 18,
+      preferences: { extraLongRuns: true },
+    });
+    expect(r.text).toContain('No longer long runs: ');
+    expect((r.data as any).extraLongRuns).toMatchObject({ on: false });
+  });
+
   it('accepts preferences over MCP and rejects bad ones', async () => {
     const server = buildServer(await state());
     const client = new Client({ name: 'test', version: '1.0.0' });

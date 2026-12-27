@@ -44,6 +44,7 @@ import {
   adaptForGap,
   adaptForIllness,
   adaptForInjury,
+  adaptForMissedLongRuns,
   adaptPlanForToday,
   applyReadinessToPlan,
   detectGap,
@@ -55,6 +56,11 @@ import {
   illnessHeld,
 } from '../packages/core/src/coach/disruptions.ts';
 import { type ExecutionOptions, executionReport } from '../packages/core/src/coach/execution.ts';
+import {
+  type ExtraLongRunCheck,
+  extraLongRunReason,
+  extraLongRunRefusal,
+} from '../packages/core/src/coach/extra-long-runs.ts';
 import { fitWorkoutMessages, sessionToFitWorkout } from '../packages/core/src/coach/fit-workout.ts';
 import { planFuelRuns, planRaceMinutes } from '../packages/core/src/coach/fuel-plan.ts';
 import {
@@ -151,6 +157,7 @@ import {
   replanEntryOptions,
   replanProgress,
   replanWeekStart,
+  restoreLongRuns,
 } from '../packages/core/src/coach/replan.ts';
 import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
 import {
@@ -6870,6 +6877,62 @@ function danielsGuardrailFile(): GoldenFile {
     );
     run(cases, name, 'validatePlan', { plan, ctx }, (i) => validatePlan(i.plan, i.ctx));
   }
+  // #1219: a week marked for a longer marathon long run, on each limit and past it.
+  const markedPlan = (
+    km: number,
+    weekKm: number,
+    goal: RaceGoal,
+    marked = true,
+    minutes?: number,
+  ) => {
+    const long = runKm(7, km);
+    if (minutes) long[1] = { ...long[1], targetDurationSec: minutes * 60 };
+    const e = (weekKm - km) / 4;
+    const easyKm = (d: number) => runKm(d, e, 'easy');
+    return {
+      ...dgPlan(`marked-${km}-${weekKm}`, [
+        dgWeek(
+          1,
+          [off(1), easyKm(2), easyKm(3), off(4), easyKm(5), easyKm(6), long],
+          'build',
+          marked ? { extraLongRun: true } : {},
+        ),
+      ]),
+      goal,
+    };
+  };
+  const marathonGoal = RaceGoal.parse({ distance: 'marathon' });
+  const markedCases: Array<[string, TrainingPlan]> = [
+    ['marked: 28 km, 40% of 70 km, 180 min passes', markedPlan(28, 70, marathonGoal, true, 180)],
+    ['marked: 181 min fails', markedPlan(28, 70, marathonGoal, true, 181)],
+    ['marked: 28.4 km is over 40% of 70 km', markedPlan(28.4, 70, marathonGoal, true, 175)],
+    ['marked: 33 km is over the limit for any week', markedPlan(33, 90, marathonGoal, true, 170)],
+    ['not marked: the normal limits', markedPlan(28, 70, marathonGoal, false, 180)],
+    [
+      'marked, but not a marathon: the normal limits',
+      markedPlan(28, 70, RaceGoal.parse({ distance: 'half' }), true, 180),
+    ],
+  ];
+  // The week after a marked 70 km week: at most 90% of it, and 0.5% for rounding.
+  const thenWeek = (easy: number, phase: PlanPhase = 'build') => {
+    const p = markedPlan(28, 70, marathonGoal, true, 180);
+    const d = (day: number) => runKm(day, easy / 4, 'easy');
+    const next = dgWeek(2, [off(1), d(2), d(3), off(4), d(5), d(6), runKm(7, 15)], phase);
+    return { ...p, id: `then-${easy}-${phase}`, weeks: [...p.weeks, next] };
+  };
+  markedCases.push(
+    ['after a longer long run: 90.4% of the week passes', thenWeek(48.3)],
+    ['after a longer long run: 90.6% gets shorter easy runs', thenWeek(48.4)],
+    ['after a longer long run: a full week gets shorter easy runs', thenWeek(56)],
+    ['after a longer long run: a taper week is recovery already', thenWeek(48.4, 'taper')],
+  );
+  for (const [name, plan] of markedCases) {
+    run(cases, name, 'validateDanielsCaps', { plan }, (i) => validateDanielsCaps(i.plan));
+    run(cases, name, 'repairPlan', { plan, ctx: { recentRuns: history(30) } }, (i) => {
+      const out = repairPlan(i.plan, i.ctx);
+      return { ...out, validation: validatePlan(out.plan, i.ctx) };
+    });
+  }
   run(cases, 'Z1 time of a mixed week', 'weekZoneTimeSec', { week: z1Plan.weeks[0] }, (i) =>
     weekZoneTimeSec(i.week),
   );
@@ -7575,8 +7638,11 @@ function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
           },
         }
       : {}),
+    // #1219: only when the runner asked for longer long runs.
+    ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
     weeks: r.plan.weeks.map((w) => ({
       weekNumber: w.weekNumber,
+      ...(w.extraLongRun ? { extraLongRun: true } : {}),
       phase: w.phase,
       danielsPhase: w.danielsPhase,
       focus: w.focus,
@@ -7681,6 +7747,42 @@ function danielsPlanFile(now: string): GoldenFile {
       },
     ],
   ];
+  // #1219: the option for longer marathon long runs, on and refused.
+  const extra = (
+    km: number,
+    vdot: number,
+    longestKm: number,
+    over: Partial<DanielsPlanParams> = {},
+  ): DanielsPlanParams => ({
+    ...base,
+    goal: { distance: 'marathon', date: '2027-05-09' },
+    vdot,
+    recentWeeklyKm: km,
+    longestRecentRunM: longestKm * 1000,
+    weeks: 18,
+    entry: { skipPhaseI: true },
+    preferences: { runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true },
+    ...over,
+  });
+  plans.push(
+    ['longer long runs (#1219): on, 60 km a week', extra(60, 50, 18)],
+    ['longer long runs: on, 75 km a week', extra(75, 50, 22.5)],
+    [
+      'longer long runs: on, 75 km a week, a new plan that starts with base weeks',
+      extra(75, 50, 22.5, { entry: {} }),
+    ],
+    [
+      'longer long runs: on in a return after missed training, not in its first weeks',
+      extra(75, 50, 22.5, { weekMaxKm: [50, 55, 60] }),
+    ],
+    ['longer long runs: refused, 28 km takes more than 3 hours', extra(75, 37.4, 22.5)],
+    [
+      'longer long runs: refused, too few km a week, in miles',
+      extra(50, 50, 18, {
+        preferences: { runDaysPerWeek: 5, longRunDay: 7, units: 'mi', extraLongRuns: true },
+      }),
+    ],
+  );
   for (const [name, params] of plans) {
     run(cases, name, 'buildDanielsPlan', { params }, (i) =>
       danielsPlanView(buildDanielsPlan(i.params as DanielsPlanParams)),
@@ -7750,6 +7852,50 @@ function danielsPlanFile(now: string): GoldenFile {
       marathon2QWeek(i.weeksToRace),
     );
   }
+  for (const w of [18, 17, 16]) {
+    run(
+      cases,
+      `${w} weeks to race, longer long runs`,
+      'marathon2QWeek',
+      { weeksToRace: w, extraLongRuns: true },
+      (i) => marathon2QWeek(i.weeksToRace, i.extraLongRuns),
+    );
+  }
+  // #1219: each limit of the option, on it and just past it.
+  const ready: ExtraLongRunCheck = {
+    marathon: true,
+    weeks: 18,
+    runDays: 4,
+    recentWeeklyKm: 55,
+    peakKm: 71.5,
+    minRunSec: 10_800,
+    longestRecentM: 18_000,
+    underWay: false,
+    imperial: false,
+  };
+  const checks: Array<[string, Partial<ExtraLongRunCheck>]> = [
+    ['on every limit', {}],
+    ['not a marathon', { marathon: false }],
+    ['3 weeks to go', { weeks: 3 }],
+    ['3 run days', { runDays: 3 }],
+    ['54.9 km a week', { recentWeeklyKm: 54.9 }],
+    ['54.9 km a week, in miles', { recentWeeklyKm: 54.9, imperial: true }],
+    ['1 second over 180 minutes', { minRunSec: 10_801 }],
+    ['28 km is just over 40%', { peakKm: 69.9 }],
+    ['28 km is 40%', { peakKm: 70 }],
+    ['longest run 17.9 km', { longestRecentM: 17_900 }],
+    ['14 weeks, longest run 19.9 km', { weeks: 14, longestRecentM: 19_900 }],
+    ['12 weeks, no run', { weeks: 12, longestRecentM: 0 }],
+    ['12 weeks, 22 km', { weeks: 12, longestRecentM: 22_000 }],
+    ['a plan under way, 9 weeks, 23.9 km', { weeks: 9, longestRecentM: 23_900, underWay: true }],
+    ['a plan under way, no run', { weeks: 9, longestRecentM: 0, underWay: true }],
+  ];
+  for (const [name, over] of checks) {
+    run(cases, name, 'extraLongRunRefusal', { check: { ...ready, ...over } }, (i) => {
+      const refusal = extraLongRunRefusal(i.check);
+      return refusal ? { refusal, reason: extraLongRunReason(refusal, i.check) } : null;
+    });
+  }
   for (const [w, current, goal] of [
     [18, 50, 50],
     [12, 50, 50],
@@ -7798,6 +7944,7 @@ function danielsPlanFile(now: string): GoldenFile {
       weekEmphasis: 'packages/core/src/coach/daniels-plan.ts',
       structuredSessionTss: 'packages/core/src/coach/daniels-plan.ts',
       marathon2QWeek: 'packages/core/src/coach/marathon-plan.ts',
+      extraLongRunRefusal: 'packages/core/src/coach/extra-long-runs.ts',
       marathonTrainingVdot: 'packages/core/src/coach/marathon-plan.ts',
       marathonBaseWeeks: 'packages/core/src/coach/marathon-plan.ts',
       marathonLong30kWeeks: 'packages/core/src/coach/marathon-plan.ts',
@@ -8164,6 +8311,191 @@ function disruptionsFile(): GoldenFile {
     });
   }
 
+  // #1219: the longer marathon long runs go first after a break, an illness or an injury, and when they are out of reach.
+  const longer: ReplanScenario = {
+    goal: LONGER_GOAL,
+    weeks: 18,
+    km: 75,
+    vdot: 50,
+    asOfDay: 58,
+    past: 'done',
+    seeded: false,
+    todayDone: false,
+  };
+  for (const [name, past, note, gapDays, raceMoved = 0] of [
+    ['all done: no change', 'done', undefined, 0],
+    ['every long run missed: the normal limits', 'sundays-missed', undefined, 0],
+    ['head cold', 'done', 'head cold', 0],
+    ['injured', 'done', 'pulled my calf', 0],
+    ['4 days off, no run missed', 'done', undefined, 4],
+    ['5 days off', 'done', undefined, 5],
+    ['8 days off, no re-plan possible', 'done', undefined, 8, 10],
+  ] as const) {
+    run(
+      cases,
+      `longer long runs, ${name}`,
+      'longerLongRuns',
+      { scenario: { ...longer, past }, note, gapDays, ...(raceMoved ? { raceMoved } : {}) },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        // A race date the weeks no longer end on cannot be re-planned.
+        const { goal } = s.plan;
+        if (i.raceMoved) goal.date = addDays(goal.date as string, i.raceMoved);
+        const opts = { asOf: s.asOf, runs: s.runs, note: i.note };
+        const gap = {
+          days: i.gapDays,
+          band: gapBand(i.gapDays),
+          firstDay: addDays(s.asOf, -i.gapDays),
+          lastDay: addDays(s.asOf, -1),
+          ongoing: false,
+          missedKeys: [],
+        };
+        const r =
+          i.gapDays > 0
+            ? adaptForGap(s.plan, s.progress, gap, {
+                ...opts,
+                profile: profile({}),
+                currentVdot: s.vdot,
+              })
+            : i.note === 'head cold'
+              ? adaptForIllness(s.plan, s.progress, opts)
+              : i.note
+                ? adaptForInjury(s.plan, s.progress, opts)
+                : adaptForMissedLongRuns(s.plan, s.progress, opts);
+        const marks = (p: TrainingPlan | null) =>
+          p?.weeks.filter((w) => w.extraLongRun).map((w) => w.weekNumber);
+        return {
+          before: marks(s.plan),
+          after: marks(r.plan),
+          ...disruptionSummary(r, r.plan, s.progress, s.asOf),
+        };
+      },
+    );
+  }
+
+  const longRunsOf = (plan: TrainingPlan) =>
+    plan.weeks
+      .filter((w) => w.extraLongRun)
+      .map((w) => [
+        w.weekNumber,
+        ...w.days.flatMap((x) =>
+          x.sessions.filter((y) => y.type === 'long').map((y) => y.targetDistanceM ?? 0),
+        ),
+      ]);
+  // A runner who is never exactly on plan, checked every morning: the share of each run, in turn.
+  const noisy = (seed: number) => {
+    let x = seed;
+    return Array.from({ length: 90 }, () => {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      return Math.round((0.97 + (0.06 * x) / 2147483648) * 1000) / 1000;
+    });
+  };
+  // `easy` is the share of every run that is not a longer long run; `off` holds days without running.
+  type Season = [string, number, number[], { easy?: number; off?: [number, number] }?];
+  const seasons: Season[] = [60, 75].flatMap((km) => [
+    ...[1.02, 0.999, 0.995, 0.99, 0.95, 0.85].map((f): Season => [`always ${f} of plan`, km, [f]]),
+    ...[1, 2, 3].map((n): Season => [`within 3%, runner ${n}`, km, noisy(n)]),
+  ]);
+  seasons.push(
+    ['every long run, 30% of the easy runs', 75, [1], { easy: 0.3 }],
+    ['every long run, 60% of the easy runs', 90, [1], { easy: 0.6 }],
+    ['8 days off, nothing saved', 75, [1], { off: [47, 54] }],
+    ['1 run missed', 75, [1], { off: [47, 47] }],
+    ['4 days off', 75, [1], { off: [43, 46] }],
+  );
+  // An undo puts the plan back, not its longer long runs that are too soon or too long.
+  for (const [name, past, asOfDay, easedDaysAgo, paused] of [
+    ['nothing known: the plan as it was', 'done', 58, undefined, false],
+    ['3 days after an easy day', 'done', 58, 3, false],
+    ['20 days after an easy day', 'done', 58, 20, false],
+    ['the kept answer still eases today', 'done', 58, undefined, true],
+    ['the last long runs were cut short', 'partial', 61, undefined, false],
+  ] as const) {
+    run(
+      cases,
+      `longer long runs, undo: ${name}`,
+      'restoreLongRuns',
+      { scenario: { ...longer, past, asOfDay }, easedDaysAgo, paused },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        const r = restoreLongRuns(s.plan, s.plan, s.progress, {
+          asOf: s.asOf,
+          runs: s.runs,
+          ...(i.easedDaysAgo ? { easedUntil: addDays(s.asOf, -i.easedDaysAgo) } : {}),
+          held: i.paused ? [{ from: s.asOf, to: s.asOf, stop: false }] : [],
+        });
+        return {
+          reasons: r.reasons,
+          notUntil: r.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(r.plan),
+        };
+      },
+    );
+  }
+  for (const [name, km, shares, more = {}] of seasons) {
+    const scenario = { ...longer, km, asOfDay: 0 };
+    run(
+      cases,
+      `longer long runs over 18 weeks, ${km} km, ${name}`,
+      'longerLongRunsSeason',
+      { scenario, shares, ...more },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        let plan = s.plan;
+        const runs = [...s.runs];
+        const entries: PlanProgressEntry[] = [];
+        const changes: string[] = [];
+        for (let d = 0; d < i.scenario.weeks * 7 - 1; d++) {
+          const asOf = addDays(s.asOf, d);
+          const progress: PlanProgress = {
+            planId: 'g',
+            updatedAt: asOf,
+            entries: [...entries],
+            overrides: [],
+          };
+          const r = adaptForMissedLongRuns(plan, progress, { asOf, runs });
+          if (r.changed && r.plan) {
+            plan = r.plan;
+            changes.push(`${asOf}: ${r.reasons.join(' ')}`);
+          }
+          for (const p of planSessions(plan)) {
+            const planned = p.session.targetDistanceM ?? 0;
+            if (p.date !== asOf || planned <= 0) continue;
+            if (i.off && d >= i.off[0] && d <= i.off[1]) {
+              entries.push({
+                key: p.key,
+                date: p.date,
+                index: p.index,
+                status: 'missed',
+                source: 'matcher',
+              });
+              continue;
+            }
+            const marked = p.session.type === 'long' && plan.weeks[Math.floor(d / 7)]?.extraLongRun;
+            const f = marked
+              ? (i.shares[entries.length % i.shares.length] as number)
+              : (i.easy ?? (i.shares[entries.length % i.shares.length] as number));
+            runs.push({ date: asOf, distanceM: planned * f, sportType: 'run' });
+            entries.push({
+              key: p.key,
+              date: p.date,
+              index: p.index,
+              status: 'completed',
+              source: 'matcher',
+              activityId: `a-${p.key}`,
+              actualDistanceM: Math.round(planned * f),
+            });
+          }
+        }
+        return {
+          changes,
+          longRuns: longRunsOf(plan),
+          ranM: Math.round(Math.max(...runs.map((r) => r.distanceM))),
+        };
+      },
+    );
+  }
+
   const RQ = ['REQEERL', 'REQEERL', 'REQEERL', 'REEEERX'];
   const low = { level: 'low', score: 40 } as const;
   for (const [name, asOf, missed, lowDays, phases] of [
@@ -8212,6 +8544,9 @@ function disruptionsFile(): GoldenFile {
       gapVdotAfterRides: SRC,
       adaptForIllness: SRC,
       adaptForInjury: SRC,
+      longerLongRuns: SRC,
+      longerLongRunsSeason: SRC,
+      restoreLongRuns: 'packages/core/src/coach/replan.ts',
       adaptPlanForToday: SRC,
       illnessHeld: SRC,
       applyReadinessToPlan: SRC,
@@ -8613,6 +8948,13 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
   return out;
 }
 
+/** A marathon whose runner asked for longer long runs (#1219). */
+const LONGER_GOAL: RaceGoal = RaceGoal.parse({
+  distance: 'marathon',
+  name: 'marathon',
+  preferences: { runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true },
+});
+
 type ReplanPast =
   | 'done'
   | 'third-missed'
@@ -8623,6 +8965,7 @@ type ReplanPast =
   | 'longer'
   | 'partial'
   | 'nothing'
+  | 'sundays-missed'
   | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
@@ -8651,6 +8994,8 @@ function replanOutcome(
       return { f: 0.6 };
     case 'nothing':
       return { f: 0 };
+    case 'sundays-missed':
+      return { f: isoWeekday(date) === 7 ? 0 : 1 };
     case 'marked':
       return n % 2 === 0 ? { f: 1, marked: true } : { f: 1 };
   }
@@ -8777,6 +9122,7 @@ function replanPlanView(p: TrainingPlan) {
       danielsPhase: w.danielsPhase,
       targetDistanceKm: w.targetDistanceKm,
       targetTss: w.targetTss,
+      ...(w.extraLongRun ? { extraLongRun: true } : {}),
       sessions: w.days.flatMap((d) =>
         d.sessions.map((s) => [
           d.day,
@@ -8921,6 +9267,30 @@ function replanFile(): GoldenFile {
       sc(marathon, 16, 50, 45, 49, 'last14-missed', { gap: { days: 14, vdotFactor: 0.97 } }),
     ],
   ];
+  // #1219: longer marathon long runs in a plan under way.
+  scenarios.push(
+    ['longer long runs, week 8, all done: they stay', sc(LONGER_GOAL, 18, 75, 50, 52, 'done')],
+    [
+      'longer long runs, the day after the first one: an easier week',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'done'),
+    ],
+    [
+      'longer long runs, every long run missed: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'sundays-missed'),
+    ],
+    [
+      'longer long runs, back from an 8-day break: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 58, 'last10-missed', { gap: { days: 10, vdotFactor: 0.98 } }),
+    ],
+    [
+      'longer long runs, ill for a week: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 52, 'done', { held: [0, 6] }),
+    ],
+    [
+      'longer long runs, pain: the normal limits',
+      sc(LONGER_GOAL, 18, 75, 50, 52, 'done', { pain: 'mild' }),
+    ],
+  );
   for (const [name, scenario] of scenarios) {
     run(cases, name, 'replan', { scenario }, (i) => {
       const c = i.scenario;
@@ -8968,6 +9338,7 @@ function replanFile(): GoldenFile {
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
           savedPlanEased: r.savedPlanEased ?? false,
+          ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
           repairs: r.repairs.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),

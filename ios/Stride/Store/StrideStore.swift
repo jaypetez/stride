@@ -96,22 +96,19 @@ extension StrideStore {
     }
 
     /// Makes the previous revision current again (one level: it has no previous
-    /// of its own). `state` gives the restored revision's adaptation state from
-    /// the current and the previous one (the engine's `undoState`; nil keeps
-    /// the previous revision's own). Returns it, or nil when there is nothing
-    /// to restore.
+    /// of its own). `json` and `state` are what the engine's undo gave for it
+    /// (nil keeps the previous revision's own). Returns it, or nil when there is
+    /// nothing to restore.
     @discardableResult
-    func restorePreviousPlan(
-        state: (_ current: String?, _ previous: String?) throws -> String? = { _, previous in previous }
-    ) throws -> SavedPlanRecord? {
+    func restorePreviousPlan(json: String? = nil, state: String? = nil) throws -> SavedPlanRecord? {
         try write { db in
             guard var previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) else {
                 return nil
             }
-            let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
-            previous.stateJson = try state(current?.stateJson, previous.stateJson)
+            previous.planJson = json ?? previous.planJson
+            previous.stateJson = state ?? previous.stateJson
             try previous.save(db)
             try Self.clearProgress(db, except: previous.planId)
             return previous

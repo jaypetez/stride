@@ -125,7 +125,7 @@ class ColdStartTest {
         val change = runBlocking { changedPlan().second }
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val undone = runBlocking { List(2) { async { undoFromNotification(change, adaptation, plans, prefs) } }.awaitAll() }
-        assertEquals(listOf(true, true), undone)
+        assertEquals(List(2) { UndoneFromNotification.DONE }, undone)
     }
 
     /** Posts the notification for [change] and taps its "Undo"; returns what the notification says then. */

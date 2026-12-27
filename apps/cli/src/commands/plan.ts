@@ -9,6 +9,8 @@ import {
   demoCurrentVdot,
   demoHistory,
   demoPlanGoalAssessment,
+  EXTRA_LONG_RUN_MAY_BE_SHORTER,
+  EXTRA_LONG_RUN_STOP,
   FIT_WORKOUT_INSTRUCTIONS,
   formatRaceTime,
   GoalTimeSec,
@@ -95,6 +97,8 @@ export async function planCommand(opts: {
   runDays?: string;
   /** PLAN-026: the long-run day, `mon`..`sun` or 1-7 (stored with the goal). */
   longRunDay?: string;
+  /** #1219: long runs of 28-32 km in a marathon plan (stored with the goal). */
+  extraLongRuns?: boolean;
   weeks?: string;
   start?: string;
   date?: string;
@@ -178,6 +182,7 @@ export async function planCommand(opts: {
     }
     preferences.longRunDay = day;
   }
+  if (opts.extraLongRuns !== undefined) preferences.extraLongRuns = opts.extraLongRuns;
 
   let profile: AthleteProfile = DEMO_PROFILE;
   let activities: Activity[];
@@ -245,7 +250,7 @@ export async function planCommand(opts: {
   const goalAssessment = opts.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed, halted } = await generatePlan({
+  const { plan, validation, disclaimer, flags, seed, halted, extraLongRuns } = await generatePlan({
     profile,
     goal,
     weeks,
@@ -326,6 +331,7 @@ export async function planCommand(opts: {
           flags,
           seed,
           goalAssessment,
+          ...(extraLongRuns ? { extraLongRuns } : {}),
           ...(halted ? { halted, saved } : {}),
           ...(fitFiles ? { fitWorkouts: fitFiles } : {}),
         },
@@ -356,6 +362,13 @@ export async function planCommand(opts: {
   if (goalLine) {
     if (goalAssessment.rating === 'realistic') dim(`  ${goalLine}`);
     else warn(goalLine);
+  }
+  if (extraLongRuns) {
+    if (extraLongRuns.on) {
+      dim(
+        `  Longer long runs are on. ${EXTRA_LONG_RUN_MAY_BE_SHORTER} ${EXTRA_LONG_RUN_STOP} They cost more recovery, so the week after each is easier.`,
+      );
+    } else warn(`No longer long runs: ${extraLongRuns.reason}`);
   }
   if (build && !halted) {
     console.log(

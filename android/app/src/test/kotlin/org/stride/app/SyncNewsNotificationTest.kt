@@ -96,7 +96,7 @@ class SyncNewsNotificationTest {
         assertEquals(change, UndoPlanReceiver.changeOf(pending.savedIntent))
         assertNull(UndoPlanReceiver.changeOf(Intent()))
 
-        notifier.notifyUndone(false)
+        notifier.notifyUndone(UndoneFromNotification.REFUSED)
         val answer = checkNotNull(shown(SyncNotification.PLAN_CHANGED))
         assertEquals("Nothing was undone", answer.title())
         assertEquals(0, answer.actions.orEmpty().size, "nothing left to undo")

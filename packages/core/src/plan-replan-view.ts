@@ -26,10 +26,17 @@ import {
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
 import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
+import type { ExtraLongRuns } from './coach/extra-long-runs';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
-import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
+import {
+  ReplanError,
+  type ReplanErrorCode,
+  replan,
+  replanWeekStart,
+  restoreLongRuns,
+} from './coach/replan';
 import { detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
@@ -51,6 +58,8 @@ export interface ReplanView {
     fromWeek: number;
     /** True when the rest could not be rebuilt, so the saved plan was only eased (no VDOT raise either). */
     savedPlanEased?: boolean;
+    /** #1219: whether the longer long runs the runner asked for are in, and why not. */
+    extraLongRuns?: ExtraLongRuns;
     reason?: string;
     keptDays: string[];
     regeneratedDays: string[];
@@ -169,6 +178,7 @@ function runReplan(
           replannedFrom: r.replannedFrom,
           fromWeek: r.fromWeek,
           ...(r.savedPlanEased ? { savedPlanEased: true } : {}),
+          ...(r.extraLongRuns ? { extraLongRuns: r.extraLongRuns } : {}),
           ...(plan.replanReason ? { reason: plan.replanReason } : {}),
           keptDays: r.keptDays,
           regeneratedDays: r.regeneratedDays,
@@ -371,7 +381,31 @@ function restoredProgress(
   };
 }
 
-/** Undo the last re-plan of the saved plan; null when there is nothing to undo. */
-export async function undoStoredReplan(store: LocalStore): Promise<TrainingPlan | null> {
-  return store.undoPlanRevision(restoredProgress);
+/** What an undo restored; `reasons` says why some longer long runs (#1219) did not come back. */
+export interface RestoredReplan {
+  plan: TrainingPlan;
+  reasons: string[];
+}
+
+/**
+ * Undo the last re-plan of the saved plan as of `nowIso`; null when there is
+ * nothing to undo. The plan comes back as it was, but no longer long run comes
+ * back over its limits ({@link restoreLongRuns}).
+ */
+export async function undoStoredReplan(
+  store: LocalStore,
+  nowIso: string,
+  clock: Pick<StrideConfig, 'now'> = {},
+): Promise<RestoredReplan | null> {
+  const state = await loadReplanState(store, nowIso, clock);
+  let reasons: string[] = [];
+  const plan = await store.undoPlanRevision(restoredProgress, (prev, current) => {
+    const r = restoreLongRuns(prev, current, state?.progress ?? null, {
+      asOf: nowIso,
+      runs: planHistoryRuns(state?.activities ?? []),
+    });
+    reasons = r.reasons;
+    return r.plan;
+  });
+  return plan && { plan, reasons };
 }

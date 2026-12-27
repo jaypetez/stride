@@ -58,6 +58,7 @@ import org.stride.core.science.model.PlanHold
 import org.stride.core.science.model.PlanHoldCause
 import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.CheckpointAction
@@ -302,6 +303,30 @@ class PlanAdaptationTest {
         fun minutes(p: TrainingPlan) = p.weeks.flatMap { it.days }.single { it.date == "2026-11-13" }
             .sessions.sumOf { it.targetDurationSec ?: 0.0 }
         assertTrue(minutes(after.plan) <= minutes(now.plan), "today gets no more running than it had")
+    }
+
+    /** #1219: with longer long runs asked for, an undo keeps the wait after an illness that only the day log still knows. */
+    @Test
+    fun undoKeepsTheWaitForLongerLongRunsAfterAnIllness() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.buildPlan()
+        val built = assertNotNull(env.plans.current())
+        val goal = built.plan.goal
+        val asks = goal.copy(preferences = (goal.preferences ?: PlanPreferences()).copy(extraLongRuns = true))
+        env.at("2026-11-10")
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        env.at("2026-11-13")
+        env.adaptation.checkIn(CheckInSymptom.NONE)
+        env.plans.saveRevision(built.copy(plan = built.plan.copy(goal = asks)))
+        val wishes = assertNotNull(env.plans.current())
+        env.plans.saveRevision(wishes.copy(plan = wishes.plan.copy(revision = 2), adaptation = null))
+        val back = assertIs<UndoResult.Restored>(env.adaptation.undo())
+        assertTrue(assertNotNull(back.plan.longRunsNotUntil) >= "2026-11-24", "${back.plan.longRunsNotUntil}")
+
+        // Without the option the plan comes back as it was.
+        env.plans.saveRevision(built)
+        env.plans.saveRevision(built.copy(plan = built.plan.copy(revision = 3)))
+        assertEquals(built.plan, assertIs<UndoResult.Restored>(env.adaptation.undo()).plan)
     }
 
     @Test

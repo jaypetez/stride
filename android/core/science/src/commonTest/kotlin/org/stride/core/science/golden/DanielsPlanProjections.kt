@@ -21,7 +21,10 @@ import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DanielsPlanResult
+import org.stride.core.science.plan.ExtraLongRunCheck
 import org.stride.core.science.plan.TaperResult
+import org.stride.core.science.plan.extraLongRunReason
+import org.stride.core.science.plan.extraLongRunRefusal
 
 /*
  * The golden generator's projections for the taper and Daniels-plan goldens (scripts/science-golden.mts:
@@ -159,12 +162,14 @@ fun danielsPlanView(r: DanielsPlanResult): JsonObject = buildJsonObject {
             }
         )
     }
+    r.extraLongRuns?.let { put("extraLongRuns", encode(it)) }
     put(
         "weeks",
         JsonArray(
             plan.weeks.map { w ->
                 buildJsonObject {
                     put("weekNumber", w.weekNumber)
+                    w.extraLongRun?.let { put("extraLongRun", it) }
                     put("phase", encode(w.phase))
                     put("danielsPhase", w.danielsPhase?.let { encode(it) } ?: JsonNull)
                     put("focus", w.focus)
@@ -197,4 +202,13 @@ fun danielsPlanView(r: DanielsPlanResult): JsonObject = buildJsonObject {
             }
         )
     )
+}
+
+/** Why a runner cannot have longer long runs, as the golden stores it; null when they can (#1219). */
+internal fun extraLongRunView(check: ExtraLongRunCheck): JsonElement {
+    val refusal = extraLongRunRefusal(check) ?: return JsonNull
+    return buildJsonObject {
+        put("refusal", encode(refusal))
+        put("reason", extraLongRunReason(refusal, check))
+    }
 }

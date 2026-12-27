@@ -136,7 +136,7 @@ enum PlanLoader {
                 PlanActivityRow(
                     id: String(record.id), localDate: record.localDate, sport: record.sport,
                     distanceM: record.distanceM, durationSec: record.durationSec,
-                    movingTimeSec: record.movingTimeSec)
+                    movingTimeSec: record.movingTimeSec, race: record.isRaceFlagged ? true : nil)
             }
         }
     }

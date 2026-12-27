@@ -119,7 +119,14 @@ class PlanEditing @Inject constructor(
         val held = adaptation.holdToday().over(stored.plan, progress.progress.first(), today())
         if (held.stopped) return@withContext null
         val days = adaptation.heldDays()
-        val r = PlanEditor.edit(stored.toAdapt(), adaptation.inputs(stored.plan), request, today(), imperial(), days)
+        val r = PlanEditor.edit(
+            stored.toAdapt().heldTo(adaptation.lastHeldDay()),
+            adaptation.inputs(stored.plan),
+            request,
+            today(),
+            imperial(),
+            days
+        )
         if (request.targets(stored.plan).any(held::holds)) {
             return@withContext PlanEditDraft(r.preview.refusedWhileHeld(), stored, next = null, held = days)
         }
@@ -177,7 +184,7 @@ class PlanEditing @Inject constructor(
 
     /** Brings the deleted plan back with its progress and matches the runs since; null when there is nothing to restore. */
     suspend fun restoreDeleted(): TrainingPlan? = withContext(dispatcher) {
-        plans.restoreDeleted()?.also { progress.refresh() }
+        adaptation.restoreDeleted()?.also { progress.refresh() }
     }
 
     private suspend fun save(from: StoredPlan, next: StoredPlan?): PlanSaveResult = withContext(dispatcher) {

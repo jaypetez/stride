@@ -49,6 +49,7 @@ import {
   neverAddsLoad,
   type PlanDayEdits,
 } from './disruptions';
+import type { ExtraLongRuns } from './extra-long-runs';
 import { KEPT_HISTORY, validatePlan } from './guardrail';
 import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
@@ -164,6 +165,7 @@ const LIMIT_WORDS: ReadonlyArray<[RegExp, string]> = [
   [/^load\.long_after_quality$/, 'The long run would come right after a hard session.'],
   [/^rest_minimum$/, 'That week would have no rest day.'],
   [/^(long_run_cap|daniels\.long_(cap|time))$/, 'One run would be too big a share of that week.'],
+  [/^daniels\.long_recovery$/, 'The week after a longer long run would not be easy enough.'],
   [
     /^load\.single_run_spike$/,
     'One run would be much longer than anything you ran in the last 30 days.',
@@ -276,9 +278,17 @@ function settle(
   c: Ctx,
   edits: PlanDayEdits,
   summary: string,
-  o: { extra?: Partial<TrainingPlan>; notes?: string[] } = {},
+  /** `breakFrom`: the first day of a break of 3 days or more. */
+  o: { extra?: Partial<TrainingPlan>; notes?: string[]; breakFrom?: string } = {},
 ): PlanEditResult {
-  const edited = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
+  const applied = { ...kit.applyEdits(c.plan, edits, c.asOf, c.ran), ...o.extra };
+  // #1219: longer long runs go back to the normal limits after a break, or when what was run no longer leads up to them.
+  const less = o.breakFrom
+    ? kit.dropExtraLongRuns(applied, c.progress, o.breakFrom)
+    : c.opts.runs.length > 0
+      ? kit.fitExtraLongRuns(applied, c.progress, c.asOf, c.opts.runs)
+      : { plan: applied, reasons: new Map<string, string>() };
+  const edited = less.plan;
   const { plan, validation } = kit.finalize(
     c.plan,
     edited,
@@ -305,7 +315,10 @@ function settle(
   if (!validation.valid) {
     return refused(summary, broken[0]?.message ?? 'It would break a training limit.', null, broken);
   }
-  const reasons = new Map([...edits].map(([date, e]) => [date, e.reason]));
+  const reasons = new Map([
+    ...less.reasons,
+    ...[...edits].map(([date, e]) => [date, e.reason] as const),
+  ]);
   const changes = kit.diffChanges(
     c.plan,
     plan,
@@ -689,7 +702,11 @@ function timeOff(c: Ctx, from: string, to: string): PlanEditResult {
   if (days > GAP_RESUME_MAX_DAYS) {
     notes.push('When you are back, update your plan so your paces match your fitness.');
   }
-  return settle(c, w.edits, summary, { extra: w.extra, notes });
+  return settle(c, w.edits, summary, {
+    extra: w.extra,
+    notes,
+    ...(holds.length > 1 ? { breakFrom: from } : {}),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -708,8 +725,11 @@ function rebuild(
   before: TrainingPlan = c.plan,
 ): PlanEditResult {
   let plan: TrainingPlan;
+  let longer: ExtraLongRuns | undefined;
   try {
-    plan = replan(next, c.progress, { ...c.opts, reason: summary, before }).plan;
+    const r = replan(next, c.progress, { ...c.opts, reason: summary, before });
+    plan = r.plan;
+    longer = r.extraLongRuns;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const broken = uniqueRules(
@@ -739,6 +759,7 @@ function rebuild(
     weeks: editedWeeks(c.plan, plan),
     notes: [
       ...notes,
+      ...(longer?.reason ? [`No longer long runs: ${longer.reason}`] : []),
       ...lost.map(
         (t) =>
           `The ${formatDistanceWords(t.distanceM)} race on ${plainDate(t.date)} no longer fits and comes out.`,

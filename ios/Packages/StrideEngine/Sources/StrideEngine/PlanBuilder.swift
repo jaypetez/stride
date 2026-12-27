@@ -51,10 +51,12 @@ public struct PlanActivityRow: Codable, Sendable, Equatable {
     public var distanceM: Double
     public var durationSec: Double
     public var movingTimeSec: Double?
+    /// The source marked it as a race.
+    public var race: Bool?
 
     public init(
         id: String, localDate: String, sport: String, distanceM: Double, durationSec: Double,
-        movingTimeSec: Double? = nil
+        movingTimeSec: Double? = nil, race: Bool? = nil
     ) {
         self.id = id
         self.localDate = localDate
@@ -62,6 +64,7 @@ public struct PlanActivityRow: Codable, Sendable, Equatable {
         self.distanceM = distanceM
         self.durationSec = durationSec
         self.movingTimeSec = movingTimeSec
+        self.race = race
     }
 }
 

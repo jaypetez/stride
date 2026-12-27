@@ -184,6 +184,16 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(again.plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
   });
 
+  it('demo: says why there are no longer long runs, and only when asked (#1219)', async () => {
+    const { post } = setup();
+    const body = { demo: true, race: 'marathon', weeks: 18 };
+    expect((await (await post(body)).json()) as any).not.toHaveProperty('extraLongRuns');
+    const asked = (await (
+      await post({ ...body, preferences: { extraLongRuns: true } })
+    ).json()) as any;
+    expect(asked.extraLongRuns).toMatchObject({ on: false, reason: expect.any(String) });
+  });
+
   it.each([
     [{ preferences: { runDaysPerWeek: 2 } }, /runDaysPerWeek/],
     [{ preferences: { longRunDay: 0 } }, /longRunDay/],
