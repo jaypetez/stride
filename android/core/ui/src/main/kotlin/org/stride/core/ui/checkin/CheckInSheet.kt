@@ -120,7 +120,7 @@ fun CheckInContent(
         )
         val asking = body?.pain?.asking
         if (asking != null) {
-            SignQuestionCard(asking, onAnswer = body.onSign, busy = body.pain.running)
+            SignQuestionCard(asking, onAnswer = body.onSign, busy = body.pain.running, failed = body.pain.signFailed)
             return@Column
         }
         val stop = outcome?.takeIf { it.halted }?.reasons ?: body?.takeIf { it.halted }?.pain?.advice?.messages

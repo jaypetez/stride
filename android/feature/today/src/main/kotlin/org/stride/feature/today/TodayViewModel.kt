@@ -195,23 +195,27 @@ class TodayViewModel @Inject constructor(
 
     /**
      * The answer to the question about a warning sign in the note. Training is stopped already, and stays so unless the runner
-     * has not [had] it; then the rest of the check-in holds as answered.
+     * has not [had] it; then the rest of the check-in holds as answered. A "no" that is not saved ends nothing: the question stays.
      */
     @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
     fun answerSign(had: Boolean) {
         val question = openQuestion ?: return
         val report = painReport?.withoutSign() ?: return
-        openQuestion = null
+        // A "no" is being saved.
+        if (pain.value.running) return
         if (had) {
-            pain.update { it.copy(asking = null) }
+            openQuestion = null
+            pain.update { it.copy(asking = null, signFailed = false) }
             return
         }
+        pain.update { it.copy(running = true, signFailed = false) }
+        val asked = sheet
         viewModelScope.launch {
-            pain.update { it.copy(running = true) }
-            val asked = sheet
+            var ended = false
             try {
-                val draft = today.denySign(question, report)
+                val draft = today.denySign(question, report) { ended = true }
                 if (asked != sheet) return@launch
+                openQuestion = null
                 if (draft == null) {
                     pain.update { it.copy(running = false, asking = null) }
                 } else {
@@ -225,7 +229,13 @@ class TodayViewModel @Inject constructor(
                 throw cancelled
             } catch (e: Exception) {
                 StrideLog.w(TAG, "the answer about a warning sign was not kept: ${e::class.simpleName}")
-                if (asked == sheet) pain.value = PainState(failed = true)
+                if (asked != sheet) return@launch
+                if (ended) {
+                    openQuestion = null
+                    pain.value = PainState(failed = true)
+                } else {
+                    pain.update { it.copy(running = false, signFailed = true) }
+                }
             }
         }
     }

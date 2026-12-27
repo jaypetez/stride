@@ -235,7 +235,7 @@ private fun ConversationColumn(
         if (state.halted && asking != null) {
             // Its answers stay in reach with large text.
             val modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)
-            SignQuestionCard(asking, { onEvent(ChatEvent.SignAnswered(it)) }, modifier)
+            SignQuestionCard(asking, { onEvent(ChatEvent.SignAnswered(it)) }, modifier, busy = state.signSaving, failed = state.signFailed)
         } else if (state.halted) {
             HaltCard(state, onEvent, onOpenToday, Modifier.padding(16.dp))
         } else {

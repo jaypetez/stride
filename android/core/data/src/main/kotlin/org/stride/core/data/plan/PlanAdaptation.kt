@@ -406,7 +406,8 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * "No, I have not had it": the stop [question] is about ends, and the illness [left] in what the runner wrote to the coach
-     * counts as a [checkIn] (core:shared's `illnessWithoutSign`). False, changing nothing, when it is no longer open.
+     * counts as a [checkIn] (core:shared's `illnessWithoutSign`). False, changing nothing, when it is no longer open. When it
+     * cannot be saved this throws: training is still stopped and [question] can be answered again.
      */
     suspend fun denySign(question: SignQuestion, left: IllnessKind = IllnessKind.NONE): Boolean =
         undoAnswer { holds.denied(question, left) }
@@ -463,7 +464,8 @@ class PlanAdaptation @Inject constructor(
                 forgetOldDays()
                 if (changed) {
                     answers.emit(CheckInSymptom.NONE)
-                    readToday(note = null)
+                    // It is saved: a view that cannot be read now does not make it a failure.
+                    if (bestEffort { readToday(note = null) } == null) lastToday.value = null
                 }
             }
         }
@@ -580,7 +582,7 @@ class PlanAdaptation @Inject constructor(
 
     /** Today's view after the loop; a failure there never undoes what was saved. */
     @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
-    private suspend fun bestEffort(view: suspend () -> TodayAdaptation): TodayAdaptation? = try {
+    private suspend fun bestEffort(view: suspend () -> TodayAdaptation?): TodayAdaptation? = try {
         view()
     } catch (cancelled: CancellationException) {
         throw cancelled

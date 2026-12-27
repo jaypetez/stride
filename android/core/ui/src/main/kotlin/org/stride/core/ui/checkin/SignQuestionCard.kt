@@ -32,10 +32,17 @@ internal const val SIGN_NO_WAIT_MS = 500L
 /**
  * Asks about a warning sign the runner wrote ([words], from core:shared). Training is already stopped: "yes" keeps that and
  * is the prominent answer, and only "no" ends it. The text is one item for TalkBack, read before the buttons.
- * "No" looks and reads the same while it waits for [SIGN_NO_WAIT_MS].
+ * "No" looks and reads the same while it waits for [SIGN_NO_WAIT_MS]. [failed]: a "no" could not be saved, so training is
+ * still stopped and the question still open.
  */
 @Composable
-fun SignQuestionCard(words: SignQuestionWords, onAnswer: (had: Boolean) -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+fun SignQuestionCard(
+    words: SignQuestionWords,
+    onAnswer: (had: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    failed: Boolean = false
+) {
     var settled by remember(words) { mutableStateOf(false) }
     LaunchedEffect(words) {
         delay(SIGN_NO_WAIT_MS)
@@ -50,6 +57,7 @@ fun SignQuestionCard(words: SignQuestionWords, onAnswer: (had: Boolean) -> Unit,
             Emergency()
             Text(text = words.unanswered, style = MaterialTheme.typography.bodyMedium)
         }
+        if (failed) Failed(R.string.checkin_energy_failed)
         StrideButton(
             text = words.yes,
             onClick = { onAnswer(true) },

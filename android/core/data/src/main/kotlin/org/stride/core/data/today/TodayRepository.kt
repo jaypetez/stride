@@ -293,9 +293,15 @@ class TodayRepository @Inject constructor(
         return editing.previewPain(report)
     }
 
-    /** "No" to that question: the stop ends, and the rest of [report] holds as answered. Null, still stopped, when it is no longer open. */
-    suspend fun denySign(question: SignQuestion, report: PainReport): PainDraft? =
-        if (adaptation.denySign(question)) checkInPain(report) else null
+    /**
+     * "No" to that question: the stop ends, [ended] is called, and the rest of [report] holds as answered. Null, still stopped,
+     * when it is no longer open. A failure before [ended] leaves the stop and the question as they were.
+     */
+    suspend fun denySign(question: SignQuestion, report: PainReport, ended: () -> Unit = {}): PainDraft? {
+        if (!adaptation.denySign(question)) return null
+        ended()
+        return checkInPain(report)
+    }
 
     /** Saves the eased plan of a pain check-in; today's session then comes from it. */
     suspend fun applyPain(draft: PainDraft): PlanSaveResult = editing.apply(draft)

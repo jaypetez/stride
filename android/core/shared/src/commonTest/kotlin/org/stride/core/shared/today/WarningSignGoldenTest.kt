@@ -79,6 +79,8 @@ class WarningSignGoldenTest {
         "Flu last week, chest pain on Friday, can I race?" to "Flu last week, can I race?",
         "no fever, but palpitations at night" to "no fever, but at night",
         "coughing up blood" to "",
+        "I have a painful chest infection" to "I have a chest infection",
+        "tight chest congestion" to "chest congestion",
         "My father had chest pain, should I worry?" to "My father, should I worry?"
     )
 

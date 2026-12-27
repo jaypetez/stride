@@ -144,6 +144,9 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
 
     private var open: SignQuestion? = null
 
+    /** Saving a "no" fails. As in the real check-in nothing changes then. */
+    var denyFails = false
+
     override suspend fun stopForWords(): WordsStop {
         val asks = !now.value.stopped
         report(CheckInSymptom.CARDIAC)
@@ -154,6 +157,7 @@ internal class FakeCheckIn(private val reasons: List<String> = emptyList(), priv
 
     override suspend fun denySign(question: SignQuestion, left: IllnessKind): Boolean {
         if (question !== open) return false
+        check(!denyFails) { "not saved" }
         open = null
         now.value = before
         if (left != IllnessKind.NONE) report(CheckInSymptom.valueOf(left.name))

@@ -46,6 +46,32 @@ class ChatWarningSignTest {
         }
     }
 
+    /** A "no" that cannot be saved ends nothing: the stop and the question stay, and a second "no" tries again. */
+    @Test
+    fun aNoThatIsNotSavedIsAskedAgain() = runTest(main.testDispatcher) {
+        for (then in listOf(true, false)) {
+            val env = ChatEnv().turnedOn()
+            env.fakeCheckIn.denyFails = true
+            val vm = env.vm()
+            ask(vm, "I am dizzy")
+            val asked = assertNotNull(vm.uiState.value.signQuestion)
+            assertFalse(vm.uiState.value.signFailed)
+            repeat(2) {
+                vm.onEvent(ChatEvent.SignAnswered(had = false))
+                advanceUntilIdle()
+                val state = vm.uiState.value
+                assertTrue(state.halted && state.signFailed && !state.signSaving, "$state")
+                assertEquals(asked, state.signQuestion)
+            }
+            env.fakeCheckIn.denyFails = false
+            vm.onEvent(ChatEvent.SignAnswered(had = then))
+            advanceUntilIdle()
+            assertEquals(then, vm.uiState.value.halted)
+            assertNull(vm.uiState.value.signQuestion)
+            assertFalse(vm.uiState.value.signFailed)
+        }
+    }
+
     /** After a "no" the rest of the message counts as the same message without the sign: never less. */
     @Test
     fun aFeverNextToADeniedSignIsKept() = runTest(main.testDispatcher) {

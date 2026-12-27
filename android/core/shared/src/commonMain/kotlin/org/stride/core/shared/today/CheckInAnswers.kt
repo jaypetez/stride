@@ -267,7 +267,8 @@ data class CheckInAnswers(
 
     /**
      * "No, I have not had it", said to the question about the note of [report], the answer just given: the stop it caused ends
-     * and the rest of the report holds as answered. Itself, stop and all, when no question is open any more.
+     * and the rest of the report holds as answered. Itself, stop and all, when no question is open any more. This holds only once
+     * it is saved: until then, and when saving fails, the stop and its question stay.
      */
     fun denied(report: PainReport, today: String, plans: List<PlanCopy>): CheckInChange {
         val back = asked?.denied(illness) ?: return CheckInChange(this, plans)
@@ -277,7 +278,7 @@ data class CheckInAnswers(
     /**
      * "No, I have not had it", said at [at] (epoch ms) to the question about a [message] to the coach: the stop ends, and an
      * illness in the rest of the message is kept as if the sign had not been in it, so it can be taken back too. Itself, stop
-     * and all, when no question is open any more.
+     * and all, when no question is open any more. As above, only once it is saved.
      */
     fun denied(message: String, today: String, at: Long): CheckInAnswers {
         val back = asked?.denied(illness) ?: return this

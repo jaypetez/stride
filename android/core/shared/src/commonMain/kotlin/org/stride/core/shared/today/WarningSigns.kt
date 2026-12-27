@@ -1,9 +1,8 @@
 package org.stride.core.shared.today
 
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.coach.illnessMentioned
+import org.stride.core.science.coach.illnessBesideStopSigns
 import org.stride.core.science.coach.stopSigns
-import org.stride.core.science.coach.withoutStopSigns
 import org.stride.core.science.plan.PainReport
 
 /*
@@ -82,7 +81,7 @@ fun PainReport.withoutSign(): PainReport =
  * The illness a [message] to the coach still names once the runner said "no" to the question: a fever in it counts as in the
  * same message without the sign.
  */
-fun illnessWithoutSign(message: String): IllnessKind = illnessMentioned(withoutStopSigns(message))
+fun illnessWithoutSign(message: String): IllnessKind = illnessBesideStopSigns(message)
 
 /** These answers with the illness [left] in a message after a "no" ([illnessWithoutSign]) kept as any other answer. */
 fun IllnessAnswers.withIllnessLeft(left: IllnessKind, today: String): IllnessAnswers =

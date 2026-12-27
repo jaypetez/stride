@@ -64,6 +64,8 @@ data class PainState(
     val running: Boolean = false,
     /** The question about a warning sign in the note (core:shared's `signQuestion`): training is stopped until it is answered. */
     val asking: SignQuestionWords? = null,
+    /** The "no" to it could not be saved: training is still stopped and it is asked again. */
+    val signFailed: Boolean = false,
     val advice: PainCheckIn? = null,
     val failed: Boolean = false,
     val applying: Boolean = false,
@@ -255,7 +257,7 @@ internal fun EnergyCheckIn(body: BodyCheckIn) {
 }
 
 @Composable
-private fun Failed(@StringRes message: Int) = Text(
+internal fun Failed(@StringRes message: Int) = Text(
     text = stringResource(message),
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.error,

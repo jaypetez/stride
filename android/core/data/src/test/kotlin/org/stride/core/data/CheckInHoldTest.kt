@@ -470,6 +470,51 @@ class CheckInHoldTest {
         assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
     }
 
+    /** [disk], while it is not [full]. */
+    private class FullDisk(private val disk: DataStore<Preferences>) : DataStore<Preferences> by disk {
+        var full = false
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            if (full) throw IOException("full") else disk.updateData(transform)
+    }
+
+    /** The one answer that ends a stop counts only once it is saved, whether the stop itself was saved or not. */
+    @Test
+    fun aNoThatCannotBeSavedEndsNothing() {
+        for (stopSaved in listOf(true, false)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.stop()
+                val job = Job()
+                val dispatcher = UnconfinedTestDispatcher(testScheduler)
+                val disk = FullDisk(checkInDataStore(CoroutineScope(dispatcher + job)) { file })
+                val store = SavedCheckInStore(disk)
+                val adaptation = with(app) { PlanAdaptation(env.plans, env.progress, env.holder, clock, env.recomputer, dispatcher, store) }
+                adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+                val question = assertNotNull(adaptation.stopForWords().question)
+                if (!stopSaved) {
+                    // As when the stop itself did not reach the file: only this process knows it.
+                    disk.full = true
+                    assertFailsWith<IOException> { store.write(store.kept(demo = false).first(), demo = false) }
+                }
+                disk.full = true
+                repeat(2) {
+                    assertFailsWith<IOException> { adaptation.denySign(question, IllnessKind.SYSTEMIC) }
+                    assertTrue(adaptation.holdToday().stopped, "stop saved $stopSaved")
+                    assertEquals(IllnessKind.CARDIAC, adaptation.hold.first().hold?.symptom)
+                    assertFalse(adaptation.holdToday().canTakeBack)
+                }
+                suspend fun inTheFile() = assertIs<KeptCheckIn.Answer>(SavedCheckInStore(disk).kept(demo = false).first()).answer.symptom
+                assertEquals(IllnessKind.CARDIAC, inTheFile())
+                disk.full = false
+                assertTrue(adaptation.denySign(question, IllnessKind.SYSTEMIC))
+                assertEquals(IllnessKind.SYSTEMIC, adaptation.illnessToday())
+                assertEquals(IllnessKind.SYSTEMIC, inTheFile())
+                job.cancelAndJoin()
+            }
+        }
+    }
+
     @Test
     fun aClockOrTimeZoneThatMovesBackNeverEndsAHold() = test { app ->
         app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)

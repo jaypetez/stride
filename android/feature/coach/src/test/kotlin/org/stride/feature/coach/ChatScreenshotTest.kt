@@ -97,6 +97,8 @@ class ChatScreenshotTest {
 
     @Test fun signAskedLargeText() = chat("sign", asking, variant = ScreenshotVariant.FONT_200)
 
+    @Test fun signNotSaved() = chat("sign_not_saved", asking.copy(signFailed = true))
+
     @Test fun unreadable() = chat("unreadable", on.copy(hold = ChatHold.UNREADABLE))
 
     private val rest = on.copy(

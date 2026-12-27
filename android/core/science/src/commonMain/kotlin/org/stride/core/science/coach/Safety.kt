@@ -440,11 +440,22 @@ fun illnessMentioned(text: String?): IllnessKind {
     return when {
         t.isBlank() -> IllnessKind.NONE
         shouldHalt(detectRedFlags(RedFlagInput(text = t))) -> IllnessKind.CARDIAC
-        SYSTEMIC_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.SYSTEMIC
-        ABOVE_NECK_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.ABOVE_NECK
-        else -> IllnessKind.NONE
+        else -> illnessNamed(t)
     }
 }
+
+/** The illness [text] names, whatever warning sign is in it too. */
+private fun illnessNamed(text: String): IllnessKind = when {
+    SYSTEMIC_KEYWORDS.any { it.containsMatchIn(text) } -> IllnessKind.SYSTEMIC
+    ABOVE_NECK_KEYWORDS.any { it.containsMatchIn(text) } -> IllnessKind.ABOVE_NECK
+    else -> IllnessKind.NONE
+}
+
+/**
+ * The illness [text] names next to its [stopSigns], the stricter of with and without their words: "painful chest infection"
+ * is a sign and an infection that share a word. Only Kotlin needs it (#1285).
+ */
+fun illnessBesideStopSigns(text: String): IllnessKind = minOf(illnessNamed(text), illnessNamed(withoutStopSigns(text)))
 
 /** Result of the PAR-Q screening. Mirrors safety.ts#ReadinessScreening. */
 @Serializable

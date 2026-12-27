@@ -45,7 +45,7 @@ interface CoachCheckIn {
 
     /**
      * "No, I have not had it"; the illness [left] in the message then counts as if [report]ed. False, still stopped, when
-     * [question] is no longer open.
+     * [question] is no longer open. When it cannot be saved this throws: still stopped, and [question] stays open.
      */
     suspend fun denySign(question: SignQuestion, left: IllnessKind): Boolean
 

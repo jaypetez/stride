@@ -94,7 +94,8 @@ class DemoDataFixture(scope: TestScope, dir: File, closeScope: CoroutineScope? =
 
     /** Shared by every PlanAdaptation of a test, as in the app. */
     val checkIns = InMemoryCheckInStore()
-    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
+    val checkInDisk = FlakyCheckInStore(checkIns)
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkInDisk)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, adaptation, dispatcher)
     val sync = FakeSyncController()
     val fuel = FuelRepository(holder, clock, dispatcher)

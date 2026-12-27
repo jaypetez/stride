@@ -244,6 +244,29 @@ class TodayViewModelTest {
         }
     }
 
+    /** The "no" that ends a stop counts only once it is saved: until then the stop and the question stay, and it can be said again. */
+    @Test
+    fun aNoThatIsNotSavedIsAskedAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        val report = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "sore knee, no chest pain")
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            vm.checkInPain(report, PainDuration.TODAY)
+            val asked = awaitUntil { it.pain.asking != null && it.content?.halted == true }.pain.asking
+            fx.checkInDisk.failures = 1
+            vm.answerSign(had = false)
+            assertEquals(asked, awaitUntil { it.pain.signFailed && !it.pain.running }.pain.asking)
+            assertTrue(fx.settled().hold.stopped, "not saved")
+            vm.answerSign(had = false)
+            val free = awaitUntil { it.pain.advice?.level == PainLevel.EASE && it.content?.halted == false }
+            assertFalse(free.hold.stopped || free.pain.signFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun noDataIsTheEmptyState() = runTest {
         val fx = DemoDataFixture(this, tmp.root)

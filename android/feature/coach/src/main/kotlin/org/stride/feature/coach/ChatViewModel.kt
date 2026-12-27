@@ -138,6 +138,10 @@ data class ChatUiState(
     val canTakeBack: Boolean = false,
     /** The question about a warning sign just typed: coaching is paused until it is answered. */
     val signQuestion: SignQuestionWords? = null,
+    /** The "no" to it is being saved. */
+    val signSaving: Boolean = false,
+    /** The "no" could not be saved: training is still stopped and the question still open. */
+    val signFailed: Boolean = false,
     val style: AnswerStyle = AnswerStyle.NORMAL,
     val spentNanoUsd: Long = 0,
     val questions: Int = 0,
@@ -407,6 +411,8 @@ class ChatViewModel @Inject constructor(
             it.copy(
                 input = "",
                 signQuestion = null,
+                signSaving = false,
+                signFailed = false,
                 pending = null,
                 setup = ChatSetup(),
                 example = null,
@@ -643,7 +649,7 @@ class ChatViewModel @Inject constructor(
         if (sameSide(space) && shown == space) {
             val words = stop.question?.let { signQuestion(typed, SignSource.MESSAGE) }
             openQuestion = stop.question?.takeIf { words != null }?.let { OpenQuestion(it, illnessWithoutSign(typed)) }
-            state.update { it.copy(signQuestion = words) }
+            state.update { it.copy(signQuestion = words, signSaving = false, signFailed = false) }
         }
         return stop.reasons
     }
@@ -651,9 +657,29 @@ class ChatViewModel @Inject constructor(
     /** What was typed is not sent after a "no" either: it still names a warning sign. A fever in it counts as if typed alone. */
     private fun answerSign(had: Boolean) {
         val open = openQuestion ?: return
+        if (state.value.signSaving) return
+        if (had) {
+            closeQuestion()
+            return
+        }
+        state.update { it.copy(signSaving = true, signFailed = false) }
+        viewModelScope.launch {
+            val answered = quietly("check-in") { checkIn.denySign(open.question, open.left) } != null
+            when {
+                // Another conversation's by now.
+                openQuestion !== open -> Unit
+
+                answered -> closeQuestion()
+
+                // A "no" that is not saved ends nothing: the stop and its question stay.
+                else -> state.update { it.copy(signSaving = false, signFailed = true) }
+            }
+        }
+    }
+
+    private fun closeQuestion() {
         openQuestion = null
-        state.update { it.copy(signQuestion = null) }
-        if (!had) viewModelScope.launch { quietly("check-in") { checkIn.denySign(open.question, open.left) } }
+        state.update { it.copy(signQuestion = null, signSaving = false, signFailed = false) }
     }
 
     /** Whether the check-in is [space]'s own: a demo's stop never reaches the real one, nor the other way round. */

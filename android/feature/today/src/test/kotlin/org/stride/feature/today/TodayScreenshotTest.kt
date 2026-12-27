@@ -338,6 +338,9 @@ class TodayScreenshotTest {
     fun checkInSign() = checkIn("sign", asking)
 
     @Test
+    fun checkInSignNotSaved() = checkIn("sign_not_saved", BodyCheckIn(pain = asking.pain.copy(signFailed = true)))
+
+    @Test
     fun checkInSignFont200() = checkIn("sign", asking, ScreenshotVariant.FONT_200)
 
     @Test

@@ -122,16 +122,17 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
 
     /**
      * "No, I have not had it": what the stop replaced is back, with the illness [left] in the message kept as an answer in the
-     * same write. False, changing nothing, once [question] is no longer open.
+     * same write. False, changing nothing, once [question] is no longer open. If that cannot be saved the failure is thrown,
+     * the stop stays and [question] stays open: this is the one answer that ends a stop.
      */
     suspend fun denied(question: SignQuestion, left: IllnessKind): Boolean {
         val open = asked?.takeIf { it === question && it.demo == holder.isDemo } ?: return false
         val back = open.sign.denied(kept(open.demo)) ?: return false
         val next = back.withIllnessLeft(left, clock.today().toString())
+        store.write(next.kept(), open.demo, sick = next.sick, onlyIfSaved = true)
         asked = null
         val given = if (next == back) null else GivenAnswer.of(back, next, clock.now().toEpochMilli())
         last.value = given?.let { LastAnswer(open.demo, it) }
-        write(next, open.demo)
         return true
     }
 
