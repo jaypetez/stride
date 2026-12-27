@@ -60,8 +60,8 @@ keeps it when it regenerates). A package bump changes both in one PR.
 ## Storage
 
 `Stride/Store` is the on-device database (IOS-024): GRDB on SQLite with the
-same tables, columns, keys and indices as Android's Room v5 schema
-(`android/core/database/schemas/.../5.json`), plus the iOS-only `saved_plan`
+same tables, columns, keys and indices as Android's Room v14 schema
+(`android/core/database/schemas/.../14.json`), plus the iOS-only `saved_plan`
 table (Android keeps the saved plan in a DataStore).
 
 - **GPS routes** (`activity_route`, MAP-020): the engine builds the route
@@ -70,12 +70,23 @@ table (Android keeps the saved plan in a DataStore).
   `FitRoutes`), and `StrideStore.saveRoute(of:)` stores it, or deletes the
   row when the file has no GPS. Draw it with the facade's `decodeRoute`;
   Swift does no route maths.
-- **Migrations** `v1` to `v5` each reach the Room version of the same number
+- **What the runner enters** (IOS-113): fuel, race checklists and plans, a
+  morning's energy, soreness and stress, time trials, how runs felt, strength
+  and shoes (`EnteredRecords.swift`, `EnteredStore.swift`). A pain or illness
+  answer has no table: it stays in `CheckInStore`'s file.
+- **Export and delete:** `YouDataExporter` hands the rows to core:shared's
+  `DataExport`, which leaves out what a pain answer was about, the same for
+  both apps (`contracts/science-golden/data-export.json`). List a new table in
+  `exportedTables`, or in `tablesNotExported` with the reason: `ExportRowsTests`
+  fails until it is there. "Delete all data" deletes the files, so it covers
+  every table.
+- **Migrations** `v1` to `v14` each reach the Room version of the same number
   and run the create statements from its exported JSON. Append a migration
   for every new Room version; never edit one that has shipped.
   `StrideStoreTests` compares each step with Room's `N.json` (copied into the
-  test bundle from `android/`), so the schemas cannot drift, and migrates
-  from every earlier version with rows in it.
+  test bundle from `android/`; list a new one in `project.yml`), so the
+  schemas cannot drift, and `StoreMigrationTests` migrates from every earlier
+  version with rows in every table.
 - **At rest:** `stride.sqlite` (and `stride-demo.sqlite` in demo mode, a
   separate file so rows never mix) live in `Application Support/Store` with
   Data Protection `completeUntilFirstUserAuthentication` and excluded from
@@ -517,13 +528,14 @@ Methods row. Onboarding is its own flow before them (`AppRoot` checks the
   saved by the five-tab app restores into the four tabs (`LegacyNavigation`): Runs opens
   Progress on Runs, its run kept (a pushed Races & records becomes Records), and Fitness
   opens Progress on Overview, its metric page kept.
-- **Deep links.** `stride://` is registered in `Info.plist`. `DeepLink` maps
-  `today`, `coach[/<activityId>|/metric/<metricId>]`,
-  `plan[/day/<yyyy-MM-dd>|/methods[/<anchor>]]`,
-  `progress[/overview|/metric/<metricId>|/runs[/<activityId>]|/records]` and
-  `you[/profile|/licences|/garmin|/methods[/<anchor>]]` to a destination, path and
-  Progress view, the same paths as Android's `DeepLink.kt`. The five-tab app's
-  `runs[/<activityId>|/races]` and `fitness` redirect to Progress; anything else opens Today.
+- **Deep links.** `stride://` is registered in `Info.plist`. `DeepLink` maps the same paths
+  as Android's `DeepLink.kt` (`RouteParityTests` lists every Android route with its iOS
+  twin). The five-tab app's `runs[/<activityId>|/races]` and `fitness` redirect to Progress;
+  anything else opens Today, and a day or id that cannot be right is left out.
+- **Pages still to be built** (IOS-112). A route whose screen does not exist yet answers
+  false to `Route.hasScreen`: a link to it opens the nearest page that does exist, and
+  saved navigation drops it. The issue that builds the screen removes that line and adds
+  the screen to `DestinationScreen`.
 - **Tests.** `StrideTests/Navigation` (route encoding, deep links, the navigation model,
   the tab map and five-tab restoration, shell snapshots at compact and regular width) and
   `StrideUITests/AppShellUITests` (every destination and former screen, Progress's views,

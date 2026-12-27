@@ -27,7 +27,7 @@ enum StoreSamples {
     static let wellness = DailyWellnessRecord(
         date: "2026-12-02", restingHr: 48, hrvLastNightMs: 62.5, hrvWeeklyAvgMs: 60.25, hrvStatus: "BALANCED",
         sleepSec: 27_000, sleepScore: 81, stressAvg: 24, bodyBatteryHigh: 90, bodyBatteryLow: 20, steps: 12_000,
-        weightKg: 68.5, source: "garmin")
+        weightKg: 68.5, source: "garmin", healthConnectFields: "restingHr")
 
     static let metrics = ActivityMetricsRecord(
         activityId: 100, load: 88.5, loadMethod: "hr_trimp", ngpMps: 3.3, intensityFactor: 0.875, trimp: 91.5,
@@ -66,8 +66,9 @@ enum StoreSamples {
         slot: .current, planId: "plan-a", planJson: #"{"id":"plan-a"}"#, stateJson: #"{"context":{}}"#)
 
     /// Every table's sample, parents before children (foreign keys).
-    static let all: [any StoreRecord] = [
-        activity, lap, stream, route, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
-        planProgress, planProgressOverride, savedPlan,
-    ]
+    static let all: [any StoreRecord] =
+        [
+            activity, lap, stream, route, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
+            planProgress, planProgressOverride, savedPlan,
+        ] + entered
 }
