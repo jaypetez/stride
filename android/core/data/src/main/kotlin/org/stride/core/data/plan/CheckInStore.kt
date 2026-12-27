@@ -73,8 +73,15 @@ interface CheckInStore {
     /**
      * Keeps [kept] and the [sick] days before it, in place of all that was kept. If saving fails it still holds until the app
      * closes, and the failure is thrown. [cleared] counts one more confirmed clearance, saved together with it.
+     * [onlyIfSaved]: for what ends a stop without a clinician. If saving fails, all stays as it was.
      */
-    suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean = false, sick: List<SickDays> = emptyList())
+    suspend fun write(
+        kept: KeptCheckIn,
+        demo: Boolean,
+        cleared: Boolean = false,
+        sick: List<SickDays> = emptyList(),
+        onlyIfSaved: Boolean = false
+    )
 
     /**
      * How many clearances the runner has confirmed, or null when it cannot be read. A stop kept elsewhere remembers this
@@ -114,7 +121,7 @@ class InMemoryCheckInStore : CheckInStore {
 
     override fun sickDays(demo: Boolean): Flow<List<SickDays>> = sick.map { it[demo].orEmpty() }.distinctUntilChanged()
 
-    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean, sick: List<SickDays>) {
+    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean, sick: List<SickDays>, onlyIfSaved: Boolean) {
         if (cleared) this.cleared.update { it + (demo to (it[demo] ?: 0) + 1) }
         this.sick.update { it + (demo to sick) }
         answers.update { it + (demo to kept) }
@@ -208,9 +215,11 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         true
     }
 
-    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean, sick: List<SickDays>) {
-        unsavedSick.update { it + (demo to sick) }
-        unsaved.update { it + (demo to kept) }
+    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean, sick: List<SickDays>, onlyIfSaved: Boolean) {
+        if (!onlyIfSaved) {
+            unsavedSick.update { it + (demo to sick) }
+            unsaved.update { it + (demo to kept) }
+        }
         file.edit { p ->
             when (kept) {
                 KeptCheckIn.None -> p.remove(key(demo))

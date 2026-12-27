@@ -195,7 +195,9 @@ class TodayViewModelTest {
                 awaitUntil { it.content?.answer?.session != null }
                 val report = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run")
                 vm.checkInPain(report, PainDuration.TODAY)
-                val state = awaitUntil { it.pain.advice != null && it.content?.halted == true }
+                awaitUntil { it.pain.asking != null && it.content?.halted == true }
+                vm.answerSign(had = true)
+                val state = awaitUntil { it.pain.asking == null && it.pain.advice != null && it.content?.halted == true }
                 assertEquals(PainLevel.HALT, state.pain.advice?.level)
                 val answer = assertNotNull(state.content).answer
                 assertNull(answer.session)
@@ -209,6 +211,59 @@ class TodayViewModelTest {
                 }
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+    }
+
+    /** "No" sets today free and the pain eases it; the sheet closed instead keeps the stop. */
+    @Test
+    fun onlyANoToTheQuestionEndsTheStop() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        val report = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "sore knee, no chest pain")
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            vm.checkInPain(report, PainDuration.TODAY)
+            val asked = awaitUntil { it.pain.asking != null && it.content?.halted == true }
+            assertTrue("chest pain" in assertNotNull(asked.pain.asking).question)
+            vm.painNote.text = "sore knee, no chest pain"
+            vm.answerSign(had = false)
+            val free = awaitUntil { it.pain.advice?.level == PainLevel.EASE && it.content?.halted == false }
+            assertFalse(free.hold.stopped)
+            assertEquals("", vm.painNote.text, "the denied words are not offered again")
+
+            vm.checkInPain(report, PainDuration.TODAY)
+            awaitUntil { it.pain.asking != null }
+            vm.painNote.text = "sore knee, no chest pain"
+            vm.setCheckInOpen(false)
+            assertEquals("", vm.painNote.text, "a closed sheet keeps no words")
+            vm.answerSign(had = false)
+            assertTrue(fx.settled().hold.stopped, "closed without an answer")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The "no" that ends a stop counts only once it is saved: until then the stop and the question stay, and it can be said again. */
+    @Test
+    fun aNoThatIsNotSavedIsAskedAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        val report = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = "sore knee, no chest pain")
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.session != null }
+            vm.setCheckInOpen(true)
+            vm.checkInPain(report, PainDuration.TODAY)
+            val asked = awaitUntil { it.pain.asking != null && it.content?.halted == true }.pain.asking
+            fx.checkInDisk.failures = 1
+            vm.answerSign(had = false)
+            assertEquals(asked, awaitUntil { it.pain.signFailed && !it.pain.running }.pain.asking)
+            assertTrue(fx.settled().hold.stopped, "not saved")
+            vm.answerSign(had = false)
+            val free = awaitUntil { it.pain.advice?.level == PainLevel.EASE && it.content?.halted == false }
+            assertFalse(free.hold.stopped || free.pain.signFailed)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
