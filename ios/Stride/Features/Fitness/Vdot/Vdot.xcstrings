@@ -12,17 +12,6 @@
         }
       }
     },
-    "%@ km": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ km"
-          }
-        }
-      }
-    },
     "%@–%@": {
       "extractionState": "manual",
       "localizations": {
@@ -419,13 +408,13 @@
         }
       }
     },
-    "race %@ km in %@, VDOT %@": {
+    "race %@ in %@, VDOT %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "race %@ km in %@, VDOT %@"
+            "value": "race %@ in %@, VDOT %@"
           }
         }
       }
@@ -441,13 +430,13 @@
         }
       }
     },
-    "time trial %@ km in %@, VDOT %@": {
+    "time trial %@ in %@, VDOT %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "time trial %@ km in %@, VDOT %@"
+            "value": "time trial %@ in %@, VDOT %@"
           }
         }
       }

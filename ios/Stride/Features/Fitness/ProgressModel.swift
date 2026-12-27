@@ -243,14 +243,11 @@ final class ProgressModel {
 
     /// The race the race estimate is for, from the engine's detail (the goal race's distance, else 10 km).
     private static func raceName(_ loaded: ProgressSnapshot) -> String? {
-        let engine = StrideEngine.shared
         guard
             let detail = try? loaded.metrics.detail(.racePrediction, range: defaultRange),
             let metres = detail.explanationValues["distanceM"]
         else { return nil }
-        return VdotText.race(
-            engine.raceDistance(forMetres: metres)?.rawValue,
-            distanceKm: engine.distance(metres, units: .metric, decimals: 1))
+        return VdotText.race(metres: metres, units: loaded.units)
     }
 
     private static let metricsWithCards: Set<MetricId> = [

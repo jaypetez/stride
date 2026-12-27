@@ -51,21 +51,29 @@ enum VdotText {
     }
     static var dateAxis: String { text("Date") }
 
-    /// A race's name: the engine's standard key, else "N km" (Android `raceLabel`).
-    static func race(_ key: String?, distanceKm: String) -> String {
+    /// A race's name: the engine's standard key, else its length in the runner's units (Android `raceLabel`).
+    static func race(_ key: String?, distance: String) -> String {
         switch key {
         case "5k": text("5K")
         case "10k": text("10K")
         case "half": text("Half marathon")
         case "marathon": text("Marathon")
-        default: text("\(distanceKm) km")
+        default: distance
         }
+    }
+
+    /// The same for a race of `metres`: "Half marathon", "12.0 km", "7.5 mi".
+    static func race(metres: Double, units: Units) -> String {
+        let engine = StrideEngine.shared
+        return race(
+            engine.raceDistance(forMetres: metres)?.rawValue,
+            distance: "\(engine.distance(metres, units: units, decimals: 1)) \(engine.distanceUnit(units))")
     }
 
     /// The goal race's name: its own name, else its distance's.
     static func goalName(_ goal: VdotGoalModel?) -> String {
         guard let goal else { return "" }
-        return goal.name ?? race(goal.race, distanceKm: goal.distanceKmText)
+        return goal.name ?? race(goal.race, distance: goal.distanceText)
     }
 
     /// One piece of evidence as a phrase (Android `evidenceText`).
@@ -79,14 +87,14 @@ enum VdotText {
         case "checkpoint":
             phrase = text("plan checkpoint, VDOT \(row.vdotText)")
         case "time_trial":
-            if let distance = row.distanceKmText, let time = row.timeText {
-                phrase = text("time trial \(distance) km in \(time), VDOT \(row.vdotText)")
+            if let distance = row.distanceText, let time = row.timeText {
+                phrase = text("time trial \(distance) in \(time), VDOT \(row.vdotText)")
             } else {
                 phrase = text("time trial, VDOT \(row.vdotText)")
             }
         default:
-            if let distance = row.distanceKmText, let time = row.timeText {
-                phrase = text("race \(distance) km in \(time), VDOT \(row.vdotText)")
+            if let distance = row.distanceText, let time = row.timeText {
+                phrase = text("race \(distance) in \(time), VDOT \(row.vdotText)")
             } else {
                 phrase = text("race, VDOT \(row.vdotText)")
             }

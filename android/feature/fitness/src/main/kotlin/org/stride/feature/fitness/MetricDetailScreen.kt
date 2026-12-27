@@ -108,7 +108,7 @@ fun MetricDetailScreen(
     val title = when {
         metric == null -> stringResource(R.string.fitness_title)
         weeks != null -> stringResource(R.string.weeks_on_plan)
-        else -> metricName(metric, state.predictionDistanceM)
+        else -> metricName(metric, state.predictionDistanceM, state.units)
     }
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = title, onBack = onBack) }) { padding ->

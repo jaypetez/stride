@@ -227,7 +227,7 @@ struct VdotEstimateLine: View {
     }
 
     private var name: some View {
-        Text(VdotText.race(row.race, distanceKm: row.distanceKmText))
+        Text(VdotText.race(row.race, distance: row.distanceText))
             .font(StrideFont.body(TypeScale.medium))
             .foregroundStyle(FloodlitColors.text.color)
     }

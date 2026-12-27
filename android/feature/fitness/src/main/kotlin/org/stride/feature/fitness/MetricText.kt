@@ -29,11 +29,11 @@ import org.stride.core.ui.progress.metricNameRes
  * with the app's formatters (units, durations, paces) and the metric's labels from strings.xml.
  */
 
-/** A metric's display name. The race estimate names its distance (the goal race's, else 10K). */
+/** A metric's display name. The race estimate names its distance (the goal race's, else 10K), a custom one in [units]. */
 @Composable
-internal fun metricName(id: MetricId, predictionDistanceM: Double? = null): String = when (id) {
-    MetricId.RACE_PREDICTION -> predictionDistanceM?.let { raceLabelRes(it) }
-        ?.let { stringResource(R.string.metric_race_prediction_at, stringResource(it)) }
+internal fun metricName(id: MetricId, predictionDistanceM: Double?, units: UnitSystem): String = when (id) {
+    MetricId.RACE_PREDICTION -> predictionDistanceM
+        ?.let { stringResource(R.string.metric_race_prediction_at, raceLabel(it, units)) }
         ?: stringResource(metricNameRes(id))
 
     else -> stringResource(metricNameRes(id))
@@ -185,7 +185,7 @@ internal data class MetricTileText(
 
 @Composable
 internal fun metricTileText(tile: MetricTile, units: UnitSystem, predictionDistanceM: Double?): MetricTileText = MetricTileText(
-    name = metricName(tile.id, predictionDistanceM),
+    name = metricName(tile.id, predictionDistanceM, units),
     value = tile.value?.let { metricValueText(tile.id, it, units) },
     status = metricStatusWord(tile.id, tile.statusKey),
     change = metricChangeText(tile.id, tile.change, units),

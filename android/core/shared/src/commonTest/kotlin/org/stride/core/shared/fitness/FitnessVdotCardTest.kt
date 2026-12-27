@@ -28,6 +28,16 @@ class FitnessVdotCardTest {
     }
 
     @Test
+    fun distancesAreInTheRunnersUnit() {
+        val miles = assertNotNull(vdotCard(session.data.vdot, imperial = true))
+        assertEquals(listOf("5.0 km", "10.0 km", "21.1 km", "42.2 km"), card.predictions.map { it.distanceText })
+        assertEquals(listOf("3.1 mi", "6.2 mi", "13.1 mi", "26.2 mi"), miles.predictions.map { it.distanceText })
+        assertEquals("13.1 mi", miles.progression?.goal?.distanceText)
+        val efforts = miles.progression?.steps.orEmpty().flatMap { it.evidence }.mapNotNull { it.distanceText }
+        assertTrue(efforts.isNotEmpty() && efforts.all { it.endsWith(" mi") }, "$efforts")
+    }
+
+    @Test
     fun noCardWithoutAStepOrAnEstimate() {
         assertNull(vdotCard(null))
         val history = VdotHistory(

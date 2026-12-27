@@ -121,6 +121,21 @@ class ProgressScreensTest {
     }
 
     @Test
+    fun theRaceEstimateNamesACustomRaceInTheRunnersUnits() {
+        val names = mutableListOf<String>()
+        compose.setContent {
+            for (units in listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL)) {
+                for (metres in listOf(21_097.5, 12_000.0)) names += metricName(MetricId.RACE_PREDICTION, metres, units)
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(
+            listOf("Half marathon estimate", "12.0 km estimate", "Half marathon estimate", "7.5 mi estimate"),
+            names.take(4)
+        )
+    }
+
+    @Test
     fun aChangeHasItsDirectionAndNoSign() {
         val texts = mutableMapOf<Pair<MetricId, MetricDirection>, Pair<String, String>>()
         compose.setContent {
