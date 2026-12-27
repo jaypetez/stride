@@ -63,9 +63,18 @@ for (const scheme of ['light', 'dark'] as const) {
       const line = page.getByRole('region', { name: 'Health check-in' });
       await expect(line).toContainText('until the end of 2026-07-12');
       await line.getByRole('button', { name: 'Delete my answer' }).click();
+      await expect(line.getByText('Delete your answer?').locator('..')).toBeFocused();
       await expectNoSeriousViolations(page);
+      // By keyboard, as one who cannot see the page does.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(line.getByRole('button', { name: 'Delete my answer' })).toBeFocused();
+      await page.keyboard.press('Enter');
       await line.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(line).toHaveCount(0);
+      await expect(page.getByRole('textbox', { name: /How do you feel today/ })).toBeFocused();
+      await expect(page.getByText('Stride goes back to your plan.')).toBeVisible();
       expect(sent).toEqual(['DELETE /api/check-in application/json']);
     });
   });

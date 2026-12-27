@@ -10,7 +10,7 @@ import {
   PAUSED_FOR_NOW,
 } from '@stride/core/hold-words';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { ErrorText } from './ErrorText';
 
@@ -21,6 +21,15 @@ import { ErrorText } from './ErrorText';
  */
 export function HeldTraining({ onEnded }: { onEnded: () => void }) {
   const [asking, setAsking] = useState(false);
+  const question = useRef<HTMLParagraphElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+  // The pressed button goes away at each step, and focus would go with it.
+  useEffect(() => {
+    if (asking) question.current?.focus();
+    else if (asked.current) opener.current?.focus();
+    asked.current = asking;
+  }, [asking]);
   const { data, error } = useQuery({
     queryKey: ['held-training'],
     queryFn: () => api.heldTraining(false),
@@ -67,7 +76,7 @@ export function HeldTraining({ onEnded }: { onEnded: () => void }) {
       {stopped && <p>{CHECK_IN_EMERGENCY}</p>}
       {asking ? (
         <>
-          <p>
+          <p ref={question} tabIndex={-1}>
             <strong>{ask.title}</strong>
           </p>
           <p>{ask.text}</p>
@@ -86,7 +95,7 @@ export function HeldTraining({ onEnded }: { onEnded: () => void }) {
           </div>
         </>
       ) : (
-        <button type="button" className="btn" onClick={() => setAsking(true)}>
+        <button ref={opener} type="button" className="btn" onClick={() => setAsking(true)}>
           {ask.open}
         </button>
       )}

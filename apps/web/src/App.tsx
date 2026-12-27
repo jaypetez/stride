@@ -1,7 +1,7 @@
 import { heatConditionsError } from '@stride/core/science';
 import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import medalArt from '../../../assets/brand/art/fluent-emoji/1st_place_medal_color.svg';
 import fireArt from '../../../assets/brand/art/fluent-emoji/fire_color.svg';
 import runnerArt from '../../../assets/brand/art/fluent-emoji/person_running_color_default.svg';
@@ -113,8 +113,14 @@ export function App() {
         refreshHeld();
       },
     });
-  // Counts up to empty the form once the kept answer is deleted.
+  // Counts up to empty the form once the kept answer is deleted. Focus goes there: the button that had it is gone.
   const [formKey, setFormKey] = useState(0);
+  const noteRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (formKey > 0) noteRef.current?.focus();
+  }, [formKey]);
+  // The runner just ended a hold: said once, until they check in or switch the data.
+  const [holdEnded, setHoldEnded] = useState(false);
   // `reset` also drops the outcome of a report still on its way.
   const forgetNote = () => {
     setNote('');
@@ -125,6 +131,7 @@ export function App() {
   const changeMode = (next: Mode) => {
     if (next === mode) return;
     forgetNote();
+    setHoldEnded(false);
     setMode(next);
   };
   const checkIn = (
@@ -132,6 +139,7 @@ export function App() {
     restingHr: number | undefined,
     nextConditions?: Conditions,
   ) => {
+    setHoldEnded(false);
     if (!demo && nextNote) reportNote(nextNote);
     else forgetNote();
     if (demo) setNote(nextNote);
@@ -218,11 +226,23 @@ export function App() {
                   onEnded={() => {
                     forgetNote();
                     setFormKey((k) => k + 1);
+                    setHoldEnded(true);
                     refreshHeld();
                   }}
                 />
               )}
-              <NoteForm key={`${mode}-${formKey}`} note={note} onSubmit={checkIn} />
+              {/* Always there in live mode, so that a screen reader hears the text arrive. */}
+              {!demo && (
+                <p role="status" className={holdEnded ? 'notice' : 'sr-only'}>
+                  {holdEnded ? 'Stride goes back to your plan.' : ''}
+                </p>
+              )}
+              <NoteForm
+                key={`${mode}-${formKey}`}
+                note={note}
+                noteRef={noteRef}
+                onSubmit={checkIn}
+              />
               {report.error && <ErrorText error={report.error} />}
               {report.data?.warning && (
                 <p className="form-error" role="alert">
@@ -340,9 +360,11 @@ function metricCards(id: string, demo: boolean, note: string) {
  */
 function NoteForm({
   note,
+  noteRef,
   onSubmit,
 }: {
   note: string;
+  noteRef: RefObject<HTMLInputElement | null>;
   onSubmit: (note: string, restingHr: number | undefined, conditions?: Conditions) => void;
 }) {
   const [draft, setDraft] = useState(note);
@@ -378,6 +400,7 @@ function NoteForm({
       <label>
         How do you feel today? (optional — screened for safety red flags)
         <input
+          ref={noteRef}
           type="text"
           value={draft}
           placeholder="e.g. legs feel heavy"

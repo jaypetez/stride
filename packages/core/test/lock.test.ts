@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import {
   SYNC_LOCK_HEARTBEAT_MS,
   SYNC_LOCK_TTL_MS,
   SyncLockError,
+  withFileLock,
 } from '../src/store/lock';
 
 const dirs: string[] = [];
@@ -91,5 +92,37 @@ describe('sync lock owner token (AUD-006)', () => {
     await lock.release();
     const again = await acquireSyncLock(file);
     await again.release();
+  });
+});
+
+describe('the short lock (#1279)', () => {
+  it('leaves the lock of the one who took over', async () => {
+    const file = await lockFile();
+    await withFileLock(file, async () => {
+      // Another process found this one stuck for too long.
+      await writeFile(file, 'another');
+    });
+    expect(await readFile(file, 'utf8')).toBe('another');
+  });
+
+  it('looks again before it takes over: one who took over first keeps the lock', async () => {
+    const file = await lockFile();
+    await writeFile(file, 'dead');
+    const old = new Date(Date.now() - 60_000);
+    await utimes(file, old, old);
+    let ran = false;
+    const waiting = withFileLock(file, async () => {
+      ran = true;
+    });
+    // The other is faster: it takes the dead lock over while this one waits.
+    await rm(file);
+    await writeFile(file, 'another');
+    await new Promise((done) => setTimeout(done, 200));
+    expect(ran).toBe(false);
+    expect(await readFile(file, 'utf8')).toBe('another');
+    await rm(file);
+    await waiting;
+    expect(ran).toBe(true);
+    await expect(stat(file)).rejects.toThrow();
   });
 });

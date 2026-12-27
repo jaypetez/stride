@@ -42,7 +42,13 @@ import {
 import { classifyIllness, detectRedFlags } from './coach/safety';
 import { localCreatedAt, type StrideConfig } from './config';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
-import { type KeptCheckIn, loadKeptCheckIn, pausedReasons, planAsHeld } from './kept-check-in';
+import {
+  CHECK_IN_UNSAVED,
+  type KeptCheckIn,
+  loadKeptCheckIn,
+  pausedReasons,
+  planAsHeld,
+} from './kept-check-in';
 import { logger } from './log';
 import { addDays, toDateKey } from './science/dates';
 import { RUNNING_LOAD_SPORTS, runningDays } from './science/load-series';
@@ -140,7 +146,9 @@ function evaluateStateCheckpoint(state: ReplanState, nowIso: string): Checkpoint
 }
 
 /** The refusal when the athlete's reason describes a STOP symptom, else null. */
-function reasonStop(reason: string | undefined): ReplanViewError | null {
+function reasonStop(
+  reason: string | undefined,
+): Extract<ReplanViewError, { error: 'safety-stop' }> | null {
   const stop = detectRedFlags({ text: reason }).find((f) => f.severity === 'stop');
   return stop
     ? { error: 'safety-stop', message: `${stop.message} The plan was not changed.` }
@@ -297,8 +305,8 @@ export async function replanStoredPlan(
   const stop = reasonStop(reason);
   if (stop) {
     // As in a note (#1279): the stop is kept until a clinician has cleared the runner.
-    await rememberNote(store, reason, nowIso);
-    return stop;
+    const kept = await rememberNote(store, reason, nowIso);
+    return kept.unsaved ? { ...stop, message: `${stop.message} ${CHECK_IN_UNSAVED}` } : stop;
   }
   const state = await loadReplanState(store, nowIso, clock);
   if (!state) return { error: 'no_plan' };

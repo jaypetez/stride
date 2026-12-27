@@ -742,7 +742,9 @@ describe('a kept illness check-in (#1279)', () => {
     expect(within(line).queryByRole('button', { name: 'Delete my answer' })).toBeNull();
     fireEvent.click(within(line).getByRole('button', { name: 'A clinician has cleared me' }));
     expect(line).toHaveTextContent('Has a clinician cleared you?');
+    expect(document.activeElement).toHaveTextContent('Has a clinician cleared you?');
     fireEvent.click(within(line).getByRole('button', { name: 'Cancel' }));
+    expect(within(line).getByRole('button', { name: 'A clinician has cleared me' })).toHaveFocus();
     expect(mockApi.confirmCleared).not.toHaveBeenCalled();
     fireEvent.click(within(line).getByRole('button', { name: 'A clinician has cleared me' }));
     hold('stopped', { training: null });
@@ -751,6 +753,11 @@ describe('a kept illness check-in (#1279)', () => {
     // The note goes with it, or this tab would show the stop again.
     await waitFor(() => expect(mockApi.next).toHaveBeenLastCalledWith(false, ''));
     expect(noteBox()).toHaveValue('');
+    expect(noteBox()).toHaveFocus();
+    const said = 'Stride goes back to your plan.';
+    expect(screen.getByText(said)).toHaveAttribute('role', 'status');
+    tell('legs feel heavy');
+    expect(screen.queryByText(said)).toBeNull();
     expect(mockApi.deleteAnswer).not.toHaveBeenCalled();
   });
 

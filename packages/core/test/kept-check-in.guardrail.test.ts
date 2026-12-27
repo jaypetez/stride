@@ -35,7 +35,13 @@ import {
   suggestNextWorkout,
 } from '../src/coach/index';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from '../src/fixtures';
-import { keptCheckIn, keptFlags, loadKeptCheckIn, planAsHeld } from '../src/kept-check-in';
+import {
+  CHECK_IN_UNSAVED,
+  keptCheckIn,
+  keptFlags,
+  loadKeptCheckIn,
+  planAsHeld,
+} from '../src/kept-check-in';
 import { loadPacePlanView } from '../src/pace-plan-view';
 import { loadPlanToday } from '../src/plan-disruption-view';
 import { loadPlanProgressView } from '../src/plan-progress-view';
@@ -166,6 +172,18 @@ describe('what is kept', () => {
     expect(keptFlags(kept, FEVER).join(' ')).toMatch(/could not save/);
     expect(err.mock.calls.join('')).toMatch(/ENOSPC/);
     expect(err.mock.calls.join('')).not.toMatch(NAMES);
+  });
+
+  it('says so too when the reason of a re-plan tells of a stop that cannot be saved', async () => {
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    expect(await replanStoredPlan(store, NOW, STOP)).toMatchObject({
+      message: expect.not.stringContaining(CHECK_IN_UNSAVED),
+    });
+    vi.spyOn(store, 'updateCheckIn').mockRejectedValue(new Error('full'));
+    expect(await replanStoredPlan(store, NOW, STOP)).toMatchObject({
+      error: 'safety-stop',
+      message: expect.stringContaining(CHECK_IN_UNSAVED),
+    });
   });
 
   it('two processes at once never lose a stop', async () => {
