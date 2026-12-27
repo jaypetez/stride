@@ -1,7 +1,6 @@
 package org.stride.core.data
 
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
@@ -116,7 +115,7 @@ class DayParityTest : PainAppCase() {
             stateJson = null,
             rows = rows(),
             today = env.clock.today().toString(),
-            now = env.clock.instant.atOffset(ZoneOffset.UTC).toString(),
+            now = env.clock.nowLocalIso(),
             zone = "UTC"
         )
         // From the texts, as an app that was closed in between has them.
@@ -205,8 +204,11 @@ class DayParityTest : PainAppCase() {
                     val rows = PlanAdapt.inputs(stored.plan, sources, today, now)
                     val at = "$name on $day"
                     assertEquals(PlanAdapt.view(stored, room, null, today, now), PlanAdapt.view(stored, rows, null, today, now), at)
-                    val (a, b) = listOf(room, rows).map { PlanAdapt.decide(stored, it, null, today, null) }
-                    assertEquals(a.toString(), b.toString(), at)
+                    val (a, b) = listOf(room, rows).map { inputs ->
+                        val d = PlanAdapt.decide(stored, inputs, null, today, null)
+                        listOf(d.next, d.log, d.logChanged, d.applied, d.pending, d.checkpoint, d.gap, d.halted)
+                    }
+                    assertEquals(a, b, at)
                 }
             }
             startOver()
