@@ -1,0 +1,237 @@
+import SwiftUI
+
+/// What a status means. The colour is only the second cue: always show the word too.
+enum StrideTone: CaseIterable, Sendable {
+    case positive
+    case neutral
+    case caution
+    case critical
+    case accent
+
+    /// For a dot, a bar or an icon: at least 3:1 on every surface.
+    var markColor: ColorToken {
+        switch self {
+        case .positive: ChartColors.formBandOptimal
+        case .neutral: ChartColors.formBandNeutral
+        case .caution: BrandColors.warnText
+        case .critical: ChartColors.formBandOverreaching
+        case .accent: ChartColors.fitness
+        }
+    }
+
+    /// For words: at least 4.5:1 on every surface.
+    var textColor: ColorToken {
+        switch self {
+        case .positive: BrandColors.accent2Text
+        case .neutral: ChartColors.axis
+        case .caution: BrandColors.warnText
+        case .critical: BrandColors.dangerText
+        case .accent: BrandColors.accentText
+        }
+    }
+}
+
+/// A hero's mood: train as planned, take care, stop, or a calm day (rest, nothing planned). It must agree with the
+/// hero's words. Lime means "go", so only `go` has a lime tag and button.
+enum HeroTone: CaseIterable, Sendable {
+    case go
+    case caution
+    case stop
+    case calm
+
+    /// The gradient's top leading corner.
+    var start: ColorToken {
+        switch self {
+        case .go: FloodlitColors.heroGoStart
+        case .caution: FloodlitColors.heroCautionStart
+        case .stop: FloodlitColors.heroStopStart
+        case .calm: FloodlitColors.heroCalmStart
+        }
+    }
+
+    /// The gradient's bottom trailing corner.
+    var end: ColorToken {
+        switch self {
+        case .go: FloodlitColors.heroGoEnd
+        case .caution: FloodlitColors.heroCautionEnd
+        case .stop: FloodlitColors.heroStopEnd
+        case .calm: FloodlitColors.heroCalmEnd
+        }
+    }
+
+    /// The fill of the tag and the main button, under `FloodlitColors.onAchievement` text.
+    var accent: ColorToken {
+        switch self {
+        case .go: FloodlitColors.heroGoAccent
+        case .caution: FloodlitColors.heroCautionAccent
+        case .stop: FloodlitColors.heroStopAccent
+        case .calm: FloodlitColors.heroCalmAccent
+        }
+    }
+}
+
+private struct HeroToneKey: EnvironmentKey {
+    static let defaultValue: HeroTone? = nil
+}
+
+private struct ReduceMotionOverrideKey: EnvironmentKey {
+    static let defaultValue: Bool? = nil
+}
+
+extension EnvironmentValues {
+    /// The tone of the hero around a view, nil outside one. `StrideHero` sets it; its button and number read it.
+    var heroTone: HeroTone? {
+        get { self[HeroToneKey.self] }
+        set { self[HeroToneKey.self] = newValue }
+    }
+
+    /// Whether a view sits in a `FloodlitCard` instead of on the page. The card sets it; `FloodlitStatTile` reads it.
+    @Entry var isInsideCard = false
+
+    /// Stands in for the system's Reduce Motion setting in tests and previews; nil follows the setting.
+    var reduceMotionOverride: Bool? {
+        get { self[ReduceMotionOverrideKey.self] }
+        set { self[ReduceMotionOverrideKey.self] = newValue }
+    }
+
+    /// Stride's animations, which already know Reduce Motion: `@Environment(\.strideMotion) private var motion`.
+    var strideMotion: StrideMotion {
+        StrideMotion(isReduced: reduceMotionOverride ?? accessibilityReduceMotion)
+    }
+}
+
+/// Stride's animations. With Reduce Motion on each is nil, so the change is a plain cut and a view needs no check of
+/// its own:
+///
+///     .animation(motion.spatial, value: isOpen)
+struct StrideMotion: Equatable, Sendable {
+    let isReduced: Bool
+
+    /// Position and size: a small overshoot.
+    var spatial: Animation? { spring(MotionTokens.spatial) }
+
+    /// Small, quick moves: a chip, a digit, a check mark.
+    var spatialFast: Animation? { spring(MotionTokens.spatialFast) }
+
+    /// Colour and opacity: never overshoots.
+    var effects: Animation? { spring(MotionTokens.effects) }
+
+    /// A timed move, e.g. a route that draws itself in `MotionTokens.routeDraw` seconds.
+    func timed(_ seconds: Double = MotionTokens.standard) -> Animation? {
+        isReduced ? nil : .easeInOut(duration: seconds)
+    }
+
+    private func spring(_ spring: MotionSpring) -> Animation? {
+        isReduced ? nil : .spring(response: spring.response, dampingFraction: spring.dampingFraction)
+    }
+}
+
+/// Stride's touch vocabulary. The system's own haptics setting turns all of it off.
+enum StrideHaptic: Hashable, Sendable {
+    /// Picking a segment or a chip, a stepper's step, the next day of a chart.
+    case tick
+    /// Something got done: a session marked, a check-in saved, a new record.
+    case confirm
+    /// Something was refused, e.g. a move the guardrails block.
+    case reject
+    /// A long press opened a menu or picked an item up.
+    case longPress
+    /// Something was switched on or off.
+    case toggle(isOn: Bool)
+
+    var feedback: SensoryFeedback {
+        switch self {
+        case .tick: .selection
+        case .confirm: .success
+        case .reject: .error
+        case .longPress: .impact(weight: .medium)
+        case .toggle(let isOn): .impact(weight: .light, intensity: isOn ? 1 : 0.6)
+        }
+    }
+}
+
+extension View {
+    /// Plays `haptic` each time `trigger` changes. The switches, chips and checks of the design system already do this.
+    func strideHaptic(_ haptic: StrideHaptic, trigger: some Equatable) -> some View {
+        sensoryFeedback(haptic.feedback, trigger: trigger)
+    }
+}
+
+extension View {
+    /// As high as the content needs, however little room there is: inside a fixed height SwiftUI would otherwise shrink
+    /// or cut a component's texts before anything else.
+    func ownHeight() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// An icon of a component: one of the brand's own, or a system symbol for what the brand has none for.
+enum StrideGlyph: Hashable, Sendable {
+    case brand(StrideIcon)
+    case system(String)
+}
+
+/// A `StrideGlyph` in the foreground colour, growing gently with Dynamic Type. Hidden from VoiceOver: the words beside
+/// it say the same.
+struct GlyphImage: View {
+    private let glyph: StrideGlyph
+    @ScaledMetric private var size: CGFloat
+
+    init(_ glyph: StrideGlyph, size: CGFloat = 24) {
+        self.glyph = glyph
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .largeTitle)
+    }
+
+    var body: some View {
+        image
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+
+    private var image: Image {
+        switch glyph {
+        case .brand(let icon): icon.image
+        case .system(let name): Image(systemName: name)
+        }
+    }
+}
+
+/// The components' own few words (Android's `ds_*` strings), in `Floodlit.xcstrings`.
+enum FloodlitText {
+    static var loading: String { String(localized: "Loading", table: "Floodlit") }
+    static var errorTitle: String { String(localized: "Something went wrong", table: "Floodlit") }
+    static var tryAgain: String { String(localized: "Try again", table: "Floodlit") }
+    static var done: String { String(localized: "Done", table: "Floodlit") }
+    static var notDone: String { String(localized: "Not done", table: "Floodlit") }
+}
+
+/// Children next to each other; under each other at the accessibility text sizes, so that nothing is squeezed. For
+/// equal columns give each child `.frame(maxWidth: .infinity, alignment: .leading)`.
+struct SideBySide<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private let alignment: VerticalAlignment
+    private let spacing: CGFloat
+    private let content: Content
+
+    init(
+        alignment: VerticalAlignment = .top, spacing: CGFloat = FloodlitSpacing.medium,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.alignment = alignment
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+    }
+
+    var body: some View {
+        layout { content }
+    }
+}
