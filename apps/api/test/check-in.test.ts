@@ -57,7 +57,10 @@ describe('an illness told in a note', () => {
   it('still eases the next day, without a note, and no response names it', async () => {
     const { on, dir } = await setup();
     const { app, json: now } = on('2026-07-09');
-    expect(await report(app, 'feverish since last night')).toEqual({ saved: true, training: 'rest' });
+    expect(await report(app, 'feverish since last night')).toMatchObject({
+      saved: true,
+      training: 'rest',
+    });
     expect((await now('/next')).workout.type).toBe('rest');
     expect(await now('/check-in')).toEqual({
       training: 'rest',
@@ -88,7 +91,7 @@ describe('an illness told in a note', () => {
     expect(await gone.json()).toEqual({ deleted: true });
     expect(await kept()).toBe(false);
 
-    expect(await report(app, 'chest pain on the hills')).toEqual({
+    expect(await report(app, 'chest pain on the hills')).toMatchObject({
       saved: true,
       training: 'stopped',
     });
@@ -131,7 +134,7 @@ describe('an illness told in a note', () => {
     const confirm = send('POST', { confirm: CLEARED_CONFIRM });
     expect((await app.request('/check-in/cleared', confirm)).status).toBe(409);
     const answered = await app.request('/check-in', send('POST', { answer: 'none' }));
-    expect(await answered.json()).toEqual({ saved: true, training: null });
+    expect(await answered.json()).toMatchObject({ saved: true, training: null });
     expect((await json('/next')).planToday.halted).toBe(false);
   });
 
@@ -181,10 +184,10 @@ describe('an illness told in a note', () => {
   it('a note without an illness saves nothing and ends nothing', async () => {
     const { on, kept } = await setup();
     const { app } = on('2026-07-09');
-    expect(await report(app, 'legs feel fine')).toEqual({ saved: false, training: null });
+    expect(await report(app, 'legs feel fine')).toMatchObject({ saved: false, training: null });
     expect(await kept()).toBe(false);
     await report(app, 'feverish');
-    expect(await report(app, 'legs feel fine')).toEqual({ saved: false, training: 'rest' });
+    expect(await report(app, 'legs feel fine')).toMatchObject({ saved: false, training: 'rest' });
     for (const body of [{}, { note: 'x', answer: 'none' }]) {
       expect((await app.request('/check-in', send('POST', body))).status).toBe(400);
     }

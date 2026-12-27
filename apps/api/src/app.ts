@@ -62,9 +62,9 @@ import {
   latestAcwr,
   latestPmc,
   loadCurrentVdot,
+  loadKeptCheckIn,
   loadLongRunsWait,
   loadMetricDetail,
-  loadKeptCheckIn,
   loadMetricHub,
   loadPacePlanView,
   loadPacesView,
@@ -880,7 +880,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     // The one place a page reports: once, when the runner submits. `saved`: an illness was kept.
     .post('/check-in', zValidator('json', CheckInBody, onInvalid), async (c) => {
       const { answer, note, demo } = c.req.valid('json');
-      if (demo) return c.json({ saved: false, training: null });
+      if (demo) return c.json({ saved: false, training: null, warning: null });
       const now = localNowIso();
       const kept = await (answer !== undefined
         ? answerCheckIn(store, answer, now)
@@ -889,7 +889,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json({
         saved: told && !kept.unsaved,
         training: kept.hold?.phase ?? null,
-        ...(kept.unsaved ? { warning: CHECK_IN_UNSAVED } : {}),
+        warning: kept.unsaved ? CHECK_IN_UNSAVED : null,
       });
     })
     // Deletes the kept answer. 409 for a stop, which only clearance ends, and for an

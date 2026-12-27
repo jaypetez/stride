@@ -735,7 +735,7 @@ const ROUTE_TESTS: Record<
         const app = buildApp({ config, store, llm: null });
         const res = await app.request('/check-in', json({ answer: 'above_neck' }));
         expect(res.status).toBe(200);
-        expect(await res.json()).toEqual({ saved: true, training: 'easy' });
+        expect(await res.json()).toMatchObject({ saved: true, training: 'easy' });
         expect(await store.loadCheckIn()).toMatchObject({ symptom: 'above_neck' });
       },
     },

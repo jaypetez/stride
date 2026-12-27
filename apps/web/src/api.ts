@@ -73,8 +73,7 @@ export const api = {
   /** Report the note, once per submit (live only): the API keeps an illness in it, not the note. */
   reportNote: (note: string) => parseResponse(client['check-in'].$post({ json: { note } })),
   /** Delete the kept answer; the API refuses that for a stop. */
-  deleteAnswer: () =>
-    parseResponse(client['check-in'].$delete({ query: {} }, JSON_HEADERS)),
+  deleteAnswer: () => parseResponse(client['check-in'].$delete({ query: {} }, JSON_HEADERS)),
   /** End a stop, with the words of the apps' button. */
   confirmCleared: () =>
     parseResponse(client['check-in'].cleared.$post({ json: { confirm: CLEARED_CONFIRM } })),

@@ -499,26 +499,32 @@ describe('the longer long runs', () => {
     ['no plan', null],
     [
       'a plan without the option',
-      { ...marathon, goal: { ...goal, preferences: { ...goal.preferences, extraLongRuns: false } } },
+      {
+        ...marathon,
+        goal: { ...goal, preferences: { ...goal.preferences, extraLongRuns: false } },
+      },
     ],
-  ] as const)('"I feel fine" and a clearance keep the wait with %s, a deletion does not', async (_, plan) => {
-    if (plan) await store.savePlan(plan as TrainingPlan);
-    const day = addDays(START, 1);
-    const until = addDays(day, EXTRA_LONG_RUN_WAIT_DAYS);
-    await rememberNote(store, STOP, at(START));
-    await confirmCleared(store, at(day));
-    expect(await loadLongRunsWait(store, at(addDays(day, 1)))).toBe(until);
-    await deleteCheckIn(store, at(day));
-    expect(await loadLongRunsWait(store, at(day))).toBeUndefined();
+  ] as const)(
+    '"I feel fine" and a clearance keep the wait with %s, a deletion does not',
+    async (_, plan) => {
+      if (plan) await store.savePlan(plan as TrainingPlan);
+      const day = addDays(START, 1);
+      const until = addDays(day, EXTRA_LONG_RUN_WAIT_DAYS);
+      await rememberNote(store, STOP, at(START));
+      await confirmCleared(store, at(day));
+      expect(await loadLongRunsWait(store, at(addDays(day, 1)))).toBe(until);
+      await deleteCheckIn(store, at(day));
+      expect(await loadLongRunsWait(store, at(day))).toBeUndefined();
 
-    await rememberNote(store, COLD, at(day));
-    await answerCheckIn(store, 'none', at(day));
-    expect((await loadKeptCheckIn(store, at(day))).hold).toBeNull();
-    expect(await loadLongRunsWait(store, at(day))).toBe(until);
-    // A second "I feel fine" later does not move the day.
-    await answerCheckIn(store, 'none', at(addDays(day, 1)));
-    expect(await loadLongRunsWait(store, at(day))).toBe(until);
-  });
+      await rememberNote(store, COLD, at(day));
+      await answerCheckIn(store, 'none', at(day));
+      expect((await loadKeptCheckIn(store, at(day))).hold).toBeNull();
+      expect(await loadLongRunsWait(store, at(day))).toBe(until);
+      // A second "I feel fine" later does not move the day.
+      await answerCheckIn(store, 'none', at(addDays(day, 1)));
+      expect(await loadLongRunsWait(store, at(day))).toBe(until);
+    },
+  );
 
   it('an undo brings none back while the answer holds or is just over', async () => {
     const next = { ...marathon, revision: (marathon.revision ?? 1) + 1 };

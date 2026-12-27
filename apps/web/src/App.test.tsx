@@ -723,7 +723,9 @@ describe('a kept illness check-in (#1279)', () => {
     expect(mockApi.deleteAnswer).not.toHaveBeenCalled();
     hold('easy', { training: null });
     fireEvent.click(within(line).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Health check-in' })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Health check-in' })).toBeNull(),
+    );
     expect(mockApi.deleteAnswer).toHaveBeenCalledTimes(1);
     expect(mockApi.confirmCleared).not.toHaveBeenCalled();
   });
