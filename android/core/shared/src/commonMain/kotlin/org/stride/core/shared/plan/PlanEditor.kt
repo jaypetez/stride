@@ -314,7 +314,7 @@ object PlanEditor {
         }
     }.toMap()
 
-    private fun weeks(weeks: List<EditedWeek>, imperial: Boolean): List<PreviewWeek> {
+    internal fun weeks(weeks: List<EditedWeek>, imperial: Boolean): List<PreviewWeek> {
         fun text(km: Double?) = km?.let { PlanViews.distanceWithUnit(it * METRES_PER_KM, imperial, 1) }
         return weeks.map { PreviewWeek(it.weekNumber, "Week ${it.weekNumber}", text(it.beforeKm), text(it.afterKm)) }
     }
