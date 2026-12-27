@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A stand-in for a screen that its own issue has not built yet (IOS-041 onwards). It shows the
-/// screen's title and what it was opened with, so navigation, deep links and restoration can be
-/// seen and tested before the real screens exist. It shows no engine data. `extra` is a finished
+/// A stand-in for a screen that its own issue has not built yet. Nobody using the app sees it: a route without a screen
+/// cannot be opened (`Route.hasScreen`, IOS-112). It shows the screen's title and what it was opened with, and no
+/// engine data. `extra` is a finished
 /// section shown under the placeholder until the screen it belongs to is built (the coach's
 /// settings in You, IOS-051).
 struct PlaceholderScreen<Extra: View>: View {
@@ -58,7 +58,7 @@ struct PlaceholderScreen<Extra: View>: View {
     private var detail: String? {
         switch route {
         case .activityDetail(let activityId): "Activity \(activityId)"
-        case .coach(let activityId?, _, _): "About activity \(activityId)"
+        case .coach(let activityId?, _, _, _, _): "About activity \(activityId)"
         case .methods(let anchor?): "Section: \(anchor)"
         case .planDay(let date): date
         default: nil

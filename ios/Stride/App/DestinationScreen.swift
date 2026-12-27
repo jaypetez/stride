@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The screen for a route: the built screens, and a placeholder for each screen its own issue has not built yet.
-/// Each screen's issue adds its case here.
+/// The screen for a route. Each screen's issue adds its case here and takes the route's line out of `Route.hasScreen`.
 struct DestinationScreen: View {
     let route: Route
 
@@ -20,7 +19,7 @@ struct DestinationScreen: View {
             RunDetailScreen(activityId: activityId)
         case .plan:
             PlanScreen()
-        case .coach(let activityId, let metric, let range):
+        case .coach(let activityId, let metric, let range, _, _):
             CoachScreen(activityId: activityId, metric: CoachMetric(id: metric, range: range))
         case .races:
             RacesScreen()
@@ -42,7 +41,9 @@ struct DestinationScreen: View {
             YouProfileEditScreen()
         case .licences:
             YouLicencesScreen()
-        default:
+        case .onboarding, .planDay, .session, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
+            .readiness, .shoes, .goal, .appearance, .notifications, .connections, .connectHealth, .dataPrivacy, .about:
+            // Never shown: `AppNavigation` lets no route without a screen onto a stack.
             PlaceholderScreen(route: route)
         }
     }

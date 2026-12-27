@@ -88,20 +88,40 @@ class PlanProgressRepository @Inject constructor(
     /** The saved plan's stored progress (null without a plan); follows the active database and plan. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val progress: Flow<PlanProgress?> = plans.plan.flatMapLatest { plan ->
+        if (plan == null) flowOf(null) else holder.current.flatMapLatest { db -> db.stored(plan) }
+    }
+
+    /** [progress] with what was really run of it by today's date: what every rule of a check-in reads. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val done: Flow<PlanDone> = plans.plan.flatMapLatest { plan ->
         if (plan == null) {
-            flowOf(null)
+            flowOf(PlanDone(null, null))
         } else {
             holder.current.flatMapLatest { db ->
-                db.planProgressDao().observeEntries(plan.id).map { rows ->
-                    PlanProgress(
-                        planId = plan.id,
-                        updatedAt = "",
-                        entries = rows.map { it.toModel() },
-                        overrides = db.planProgressDao().overrides(plan.id).map { it.toModel() }
-                    )
+                combine(db.stored(plan), db.runsOnRaceDays(plan), clock.dates()) { all, startedOn, _ ->
+                    PlanDone(all, all.racesRun(plan, clock.today().toString(), clock.zone(), startedOn))
                 }
             }
         }
+    }.distinctUntilChanged()
+
+    private fun StrideDatabase.stored(plan: TrainingPlan): Flow<PlanProgress> =
+        planProgressDao().observeEntries(plan.id).map { rows ->
+            PlanProgress(
+                planId = plan.id,
+                updatedAt = "",
+                entries = rows.map { it.toModel() },
+                overrides = planProgressDao().overrides(plan.id).map { it.toModel() }
+            )
+        }
+
+    /** The local start date of each activity from the plan's first race to its last, by id. */
+    private fun StrideDatabase.runsOnRaceDays(plan: TrainingPlan): Flow<Map<String, String>> {
+        val races = plan.raceSessions().map { it.date }
+        val first = races.minOrNull() ?: return flowOf(emptyMap())
+        return activityDao().observeBetween(first, races.max())
+            .map { rows -> rows.associate { it.id.toString() to it.localDate } }
+            .distinctUntilChanged()
     }
 
     /**

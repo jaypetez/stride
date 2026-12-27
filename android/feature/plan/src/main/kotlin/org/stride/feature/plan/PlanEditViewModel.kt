@@ -172,8 +172,8 @@ class PlanEditViewModel @Inject constructor(
 
     val uiState: StateFlow<PlanEditUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         val plan =
-            combine(plans.plan, progress.progress, prefs.settings, clock.dates(), adaptation.hold) { plan, done, settings, day, hold ->
-                Shown(plan?.let { hold.over(it, done, day.toString()) }, done, settings.unitSystem, day)
+            combine(plans.plan, progress.done, prefs.settings, clock.dates(), adaptation.hold) { plan, done, settings, day, hold ->
+                Shown(plan?.let { hold.over(it, done.ran, day.toString()) }, done.all, settings.unitSystem, day)
             }
         combine(plan, weekNumber, form, draft) { shown, week, f, d ->
             editState(shown, week, f).copy(

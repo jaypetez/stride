@@ -334,7 +334,7 @@ class PlanAdaptation @Inject constructor(
             val hold = holds.now().with(pain, pains.days.first(), stored, plans.namesPain.first())
             val inputs = inputs(stored.plan)
             val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
-            hold.over(stored.plan, inputs.progress, clock.today().toString(), view?.plan)
+            hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
         }
     }
 
@@ -605,11 +605,13 @@ class PlanAdaptation @Inject constructor(
         inputs: AdaptInputs,
         spell: Spell,
         pain: suspend () -> CheckInPhase? = { holdNow().painPhase }
-    ): TodayAdaptation =
-        PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
-            .inHold(spell.hold, inputs.progress)
+    ): TodayAdaptation {
+        val ran = progress.done.first().ran?.wholeRaces(stored.plan)
+        return PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
+            .inHold(spell.hold, ran)
             .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
-            .let { if (inputs.lowOn(it.date) && pain() == CheckInPhase.EASY) it.easedOnLowReadiness(stored.plan, inputs.progress) else it }
+            .let { if (inputs.lowOn(it.date) && pain() == CheckInPhase.EASY) it.easedOnLowReadiness(stored.plan, ran) else it }
+    }
 
     /** Readiness is low on [day]: on a day a pain stage leaves for easy running it shortens the run further. */
     private fun AdaptInputs.lowOn(day: String): Boolean = readiness[day]?.level == ReadinessLevel.LOW

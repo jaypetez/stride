@@ -357,7 +357,7 @@ private fun SessionHero(model: SessionScreenModel, index: Int, actions: SessionA
 
             else -> null
         },
-        content = change?.let { { ChangeLine(it) } }
+        content = change?.let { { ChangeLine(it, s.title) } }
     )
 }
 

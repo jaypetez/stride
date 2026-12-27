@@ -104,7 +104,8 @@ class RepositoryChatFactsSource @Inject constructor(
                     ?: return@withPlan base.copy(note = "The plan has no such week.")
                 // What the rules changed today, and why, is not in the week.
                 val now = if (week.days.any { it.date == today }) dayFacts(plan, today, units) else null
-                base.copy(planWeek = week, today = now?.takeIf { it.halted || it.plannedBefore != null })
+                val focus = if (raceSettled(plan)) "" else week.weekFocus
+                base.copy(planWeek = week.copy(weekFocus = focus), today = now?.takeIf { it.halted || it.plannedBefore != null })
             }
 
             is CoachToolCall.Day -> {
@@ -189,7 +190,11 @@ class RepositoryChatFactsSource @Inject constructor(
             goal = goalFacts(plan, today, units)?.let { if (held) it.copy(goalTime = null) else it },
             note = COACH_HELD_RACE.takeIf { held },
             // Today's sessions come from get_today: the saved plan's may have been changed since.
-            plan = facts?.copy(today = emptyList(), paces = facts.paces?.allowedBy(hold()))
+            plan = facts?.copy(
+                weekFocus = if (raceSettled(plan)) "" else facts.weekFocus,
+                today = emptyList(),
+                paces = facts.paces?.allowedBy(hold())
+            )
         )
     }
 
@@ -216,8 +221,8 @@ class RepositoryChatFactsSource @Inject constructor(
             hasPlan = plan != null,
             ranToday = ranToday,
             longRunSoon = ahead.take(2).drop(if (ranToday) 1 else 0).any { LONG in it.second },
-            // Asked about a race a check-in holds, the coach could only talk the runner towards it.
-            daysToRace = plan?.takeUnless { raceHeld(it) }?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
+            // Asked about a race a check-in holds, the coach could only talk the runner towards it; one that was run is over.
+            daysToRace = plan?.takeUnless { raceSettled(it) }?.let { goalFacts(it, today, UnitSystem.METRIC) }?.daysToRace,
             lowReadiness = readiness.screen(insights.today(), this.today.current().shownView).verdict == ReadinessVerdict.EASE,
             held = hold() != ChatHold.NONE
         )
@@ -244,7 +249,10 @@ class RepositoryChatFactsSource @Inject constructor(
 
     private suspend fun hold(): ChatHold = today.current().chatHold()
 
-    /** A check-in holds the race of [plan], as the race pages say. */
+    /** No race of [plan] is left to work towards: a check-in holds it, or it was run. The weeks' focus always names it. */
+    private suspend fun raceSettled(plan: TrainingPlan): Boolean = today.current().raceRun || raceHeld(plan)
+
+    /** A check-in holds the race of [plan], still to be run. */
     private suspend fun raceHeld(plan: TrainingPlan): Boolean =
         goalFacts(plan, clock.today().toString(), UnitSystem.METRIC)?.date?.let { today.current().raceHeld(it) } == true
 

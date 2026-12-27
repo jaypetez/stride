@@ -91,10 +91,10 @@ class PlanEditing @Inject constructor(
 
     /** The plan as the kept check-in leaves it; none while training is stopped. */
     private val shown: Flow<Shown> =
-        combine(plans.plan, progress.progress, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
+        combine(plans.plan, progress.done, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
             val today = clock.today().toString()
-            val held = plan?.let { now.over(it, done, today) }
-            Shown(held?.takeIf { !it.stopped }?.plan, done, today, settings.unitSystem == UnitSystem.IMPERIAL)
+            val held = plan?.let { now.over(it, done.ran, today) }
+            Shown(held?.takeIf { !it.stopped }?.plan, done.all, today, settings.unitSystem == UnitSystem.IMPERIAL)
         }
 
     /** One week of the plan, by default the one holding today; null without a plan, without that week, or while stopped. */
@@ -116,7 +116,7 @@ class PlanEditing @Inject constructor(
      */
     suspend fun preview(request: PlanEditRequest): PlanEditDraft? = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext null
-        val held = adaptation.holdToday().over(stored.plan, progress.progress.first(), today())
+        val held = adaptation.holdToday().over(stored.plan, progress.done.first().ran, today())
         if (held.stopped) return@withContext null
         val days = adaptation.heldDays()
         val r = PlanEditor.edit(
@@ -162,7 +162,7 @@ class PlanEditing @Inject constructor(
     private suspend fun noLongerToday(from: StoredPlan, next: StoredPlan): StoredPlan = withContext(dispatcher) {
         val hold = adaptation.holdToday()
         val view = adaptation.todayView()?.plan
-        val shown = hold.over(from.plan, progress.progress.first(), today(), view)
+        val shown = hold.over(from.plan, progress.done.first().ran, today(), view)
         val kept = next.plan.noLongerThan(shown.plan, today(), hold.hold?.symptom)
         if (!shown.stopped && kept != next.plan && validatePlan(kept, next.context).valid) next.copy(plan = kept) else next
     }
