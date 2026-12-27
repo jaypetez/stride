@@ -2738,7 +2738,7 @@
       "fn": "illnessHeld",
       "input": {"asOf": "2026-03-10", "note": "fever", "sickSince": "2026-03-06"},
       "name": "fever, still ill",
-      "output": {"from": "2026-03-06", "to": "2026-03-15"}
+      "output": {"from": "2026-03-06", "stop": true, "to": "2026-03-15"}
     },
     {
       "fn": "illnessHeld",

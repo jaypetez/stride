@@ -27,6 +27,7 @@ import org.stride.core.science.plan.RECOVERY_MAX_DAYS
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.painHolds
 import org.stride.core.science.plan.painLevel
+import org.stride.core.science.plan.stopsRunning
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.PainCheckIn
@@ -132,7 +133,7 @@ data class PainToday(
         inPlan -> emptyList()
         stopped -> painHolds(PainLevel.STOP, day)
         else -> stages
-    }.map { HeldDays(it.from, it.to) }
+    }.map { HeldDays(it.from, it.to, stop = if (it.stopsRunning(day)) true else null) }
 
     private val stage: PlanHold? get() = holdOn(stages, day)
 

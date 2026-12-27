@@ -1593,7 +1593,14 @@ function hardOn(at: { day: PlanDay } | undefined): boolean {
 export interface HeldDays {
   from: string;
   to: string;
+  /** Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. */
+  stop?: true;
 }
+
+/** Engineering default: a week of a sore or recovering runner gets a run back only while it has fewer running days than this. */
+export const FEW_RUNS_PER_WEEK = 3;
+/** Engineering default: such a run is at most this long, as an easy run after an illness ({@link ILLNESS_SYSTEMIC_EASY_MAX_MIN}). */
+export const FEW_RUNS_MAX_MIN = 45;
 
 /**
  * True when no step may add work to `date` or move a session onto it: it lies in
@@ -1783,8 +1790,33 @@ export function easeHeldDays(
   return again.validation.valid && fuller ? again : done;
 }
 
+/**
+ * `eased`, what {@link easeHeldDays} left of the rebuilt `plan` for a runner who is sore or was ill, with a few of the
+ * lost runs on days of `before` that nothing holds any more: easy, short, and no longer than they were. Every other day
+ * stays as eased, or gets shorter. Null when no run can go back within the guardrails.
+ */
+export function keepFewRuns(
+  plan: TrainingPlan,
+  eased: TrainingPlan,
+  before: TrainingPlan,
+  held: readonly HeldDays[] | undefined,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  join: (p: TrainingPlan) => TrainingPlan,
+): { plan: TrainingPlan; validation: PlanValidation } | null {
+  const today = toDateKey(asOf);
+  const easy = [...(held ?? []), ...(before.holds ?? []).filter((h) => h.kind !== 'light')];
+  const own = withOwnDays(plan, eased, before, easy, today, ranEntries(plan, progress), true);
+  const full = join(own.plan);
+  const back = finalize(full, full, progress, today, ctx, plan, before);
+  const runs = (p: TrainingPlan) =>
+    p.weeks.reduce((t, w) => t + w.days.reduce((n, d) => n + runCount(d), 0), 0);
+  return back.validation.valid && runs(back.plan) > runs(eased) ? back : null;
+}
+
 /** Why a day keeps its run, now easy, when the rebuilt plan rests on it. */
-const OWN_DAY = 'Easy running on a day you already had, no more than was planned for it.';
+export const OWN_DAY = 'Easy running on a day you already had, no more than was planned for it.';
 
 /**
  * `limited`, the rebuilt `plan` held to the days of `before`, with the runs that took
@@ -1794,7 +1826,9 @@ const OWN_DAY = 'Easy running on a day you already had, no more than was planned
  * own week goes to another one (`moved`). No day in `easy`, no day the athlete cannot
  * run on, not the day before a race that comes earlier, and none once the week has the
  * running days the athlete asked for (the race is not one of them), or, when they did
- * not change that number, as many as it had.
+ * not change that number, as many as it had. With `few` that is at most
+ * {@link FEW_RUNS_PER_WEEK}, no run is longer than {@link FEW_RUNS_MAX_MIN} minutes,
+ * and a week gets back what it had in `before`, which the rebuild may have left out.
  */
 function withOwnDays(
   plan: TrainingPlan,
@@ -1803,6 +1837,7 @@ function withOwnDays(
   easy: readonly HeldDays[],
   today: string,
   ran: Map<string, PlanProgressEntry>,
+  few = false,
 ): { plan: TrainingPlan; moved: boolean } {
   const old = daysByDate(before);
   const off = plan.goal.preferences?.unavailableDays ?? [];
@@ -1817,7 +1852,7 @@ function withOwnDays(
     const days = week.days.map((day) => ({ day, date: planDayDate(limited, week, day) }));
     let running = days.filter((d) => edits.has(d.date) || runCount(d.day) > 0).length;
     const had = days.filter((d) => old.get(d.date)?.day.sessions.some(isRun)).length;
-    const most = same ? Math.max(asked, had) : asked;
+    const most = Math.min(same ? Math.max(asked, had) : asked, few ? FEW_RUNS_PER_WEEK : 7);
     for (const { day, date } of days.sort((a, b) => a.date.localeCompare(b.date))) {
       const own = old.get(date)?.day;
       if (running >= most) break;
@@ -1826,7 +1861,12 @@ function withOwnDays(
       if (day.sessions.some((s) => s.type !== 'rest') || !editable(date, day, today, ran)) continue;
       if (isIn(easy, date) || date === eve || off.includes(isoWeekday(date))) continue;
       const share = Math.min(1, ratio(lost.m, dayMetres(own)), ratio(lost.tss, dayTss(own)));
-      const sessions = own.sessions.map((s) => easyAtPaceOf(s, pace, Math.max(0, share)));
+      const at = (part: number) =>
+        own.sessions.map((s) => easyAtPaceOf(s, pace, Math.max(0, part)));
+      const minutes = dayWork(at(share))[1] as number;
+      // At slower paces the same distance takes longer than it did.
+      const longest = Math.min(FEW_RUNS_MAX_MIN - 0.1, dayWork(own.sessions)[1] as number);
+      const sessions = at(few ? share * Math.min(1, ratio(longest, minutes)) : share);
       if (!sessions.some(isRun)) continue;
       edits.set(date, { sessions, reason: OWN_DAY });
       add(lost, [{ ...day, sessions }], -1);
@@ -1839,13 +1879,18 @@ function withOwnDays(
     weeks
       .flatMap((w) => w.days.filter((d) => planDayDate(plan, w, d) >= today))
       .flatMap((d) => d.sessions.filter(isRun))[0];
+  const raceRun = plan.weeks
+    .flatMap((w) => w.days.flatMap((d) => d.sessions))
+    .find((s) => s.type === 'race');
   const left: DayAmounts = { runs: 0, m: 0, tss: 0 };
   for (const week of plan.weeks) {
     const now = limited.weeks.find((w) => w.weekNumber === week.weekNumber) as PlanWeek;
     const lost: DayAmounts = { runs: 0, m: 0, tss: 0 };
-    add(lost, week.days, 1);
+    const saved = week.days.flatMap((d) => old.get(planDayDate(plan, week, d))?.day ?? []);
+    add(lost, few ? saved : week.days, 1);
     add(lost, now.days, -1);
-    fill(now, lost, paceIn([week]));
+    fill(now, lost, paceIn([week]) ?? (few ? (paceIn(plan.weeks) ?? raceRun) : undefined));
+    if (few) continue;
     left.runs += Math.max(0, lost.runs);
     left.m += Math.max(0, lost.m);
     left.tss += Math.max(0, lost.tss);
@@ -2039,8 +2084,14 @@ function illnessDays(kind: 'above_neck' | 'systemic', opts: IllnessOptions) {
 export function illnessHeld(opts: IllnessOptions): HeldDays | null {
   const kind = opts.kind ?? classifyIllness(opts.note);
   if (kind === 'none' || kind === 'cardiac') return null;
-  const { from, easyUntil } = illnessDays(kind, opts);
-  return toDateKey(opts.asOf) > easyUntil ? null : { from, to: easyUntil };
+  const { from, restUntil, easyUntil } = illnessDays(kind, opts);
+  const asOf = toDateKey(opts.asOf);
+  if (asOf > easyUntil) return null;
+  return {
+    from,
+    to: easyUntil,
+    ...(restUntil && asOf <= restUntil ? { stop: true as const } : {}),
+  };
 }
 
 /**
@@ -2566,6 +2617,7 @@ export const planEditKit = {
   asksMore,
   longRunAhead,
   easeHeldDays,
+  keepFewRuns,
 };
 /** @internal Per-date session edits, with the reason for each. */
 export type PlanDayEdits = Edits;

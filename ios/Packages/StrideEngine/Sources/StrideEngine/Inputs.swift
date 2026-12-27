@@ -252,10 +252,13 @@ public struct AthleteGuardrailContext: Codable, Sendable, Equatable {
 public struct HeldDays: Codable, Sendable, Equatable {
     public var from: String
     public var to: String
+    /// Fever or severe pain today: a changed plan puts no run back on any day.
+    public var stop: Bool?
 
-    public init(from: String, to: String) {
+    public init(from: String, to: String, stop: Bool? = nil) {
         self.from = from
         self.to = to
+        self.stop = stop
     }
 }
 

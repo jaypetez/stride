@@ -1103,6 +1103,8 @@ that its value matches the code.
 | `REPLAN_JOIN_LOOKBACK_DAYS` | 42 days | replan.ts | Days whose biggest 7 days cap the days around a re-plan (x 1.3) |
 | `REPLAN_GONE_RUN_M` | 100 m | replan.ts | A run ahead that a re-plan cut to less than this is a rest day |
 | `REPLAN_LONG_REST_DAYS` | 7 days | replan.ts | A healthy athlete whose race moves close to it gets their own days when the re-plan would leave this many in a row without a run |
+| `FEW_RUNS_PER_WEEK` | 3 | disruptions.ts | A sore or recovering athlete who changes the plan close to the race gets a lost run back only in a week with fewer running days than this, on a day no check-in holds |
+| `FEW_RUNS_MAX_MIN` | 45 min | disruptions.ts | Such a run is easy, no longer than the saved plan had that day, and at most this long |
 | `SHARE_LAST_DAYS` | 14 days | disruptions.ts | An easy run after the old race day may be a big share of its week when it is no longer than the longest run of this many days before that race |
 | `REPLAN_JOIN_DAYS` | 14 days | replan.ts | The first days of a re-plan in which no 7 days pass that cap; after them it grows x 1.3 a week |
 | `REPLAN_BREAK_SHARE` | 0.75 | replan.ts | A biggest 7 days of the last 14 under this share of the last 42 days' is a break: the cap then comes from the last 14 days, and is at most the 42-day biggest |

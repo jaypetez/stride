@@ -644,7 +644,7 @@ private fun checked(
     val regenerated = chosen.regenerated - stayed
     val free = restNewDaysOff(kept?.plan ?: chosen.plan, opts.before ?: plan, progress, asOf, chosen.fromWeek, limits)
     return ReplanResult(
-        plan = restGoneRuns(free, progress, asOf),
+        plan = restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf),
         progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
@@ -702,6 +702,27 @@ private fun restNewDaysOff(
     return if (fits) next else plan
 }
 
+/** True when this rests [asOf] for severe pain: only that rests [PAIN_STOP_DAYS]. Mirrors replan.ts#stopsRunning. */
+fun PlanHold.stopsRunning(asOf: String): Boolean = asOf in from..to && kind == PlanHoldKind.REST &&
+    cause == PlanHoldCause.PAIN && DateKeys.daysBetween(from, to) >= PAIN_STOP_DAYS - 1
+
+/** The lost runs a re-plan close to the race puts back on other days the athlete had a run on. */
+private enum class Refill { NONE, FEW, ALL }
+
+/**
+ * Which lost runs a re-plan close to the race may put back. None while fever or severe pain stops running. A runner who is
+ * sore or was ill gets a few back when they changed the plan themself: re-planning it as it is only ever eases it. Mirrors
+ * replan.ts#refillOf.
+ */
+private fun refillOf(before: TrainingPlan, plan: TrainingPlan, held: List<HeldDays>, asOf: String): Refill {
+    val stopped = held.any { it.stop == true } || before.holds.orEmpty().any { it.stopsRunning(asOf) }
+    return when {
+        held.isEmpty() && !inPain(before, asOf) -> Refill.ALL
+        stopped || plan === before -> Refill.NONE
+        else -> Refill.FEW
+    }
+}
+
 /** True when [plan] holds days for pain, from [asOf] on, by more than leaving out the hard work. Mirrors replan.ts#inPain. */
 private fun inPain(plan: TrainingPlan, asOf: String): Boolean =
     plan.holds.orEmpty().any { it.cause == PlanHoldCause.PAIN && it.kind != PlanHoldKind.LIGHT && it.to >= asOf }
@@ -721,6 +742,22 @@ private fun restGoneRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: Stri
         s.targetDistanceM?.let { it < REPLAN_GONE_RUN_M } == true
     }
 
+/** [plan] without the reason of an easy run on the days ahead that a later step cut to rest (#1216). Mirrors replan.ts#restOwnDays. */
+private fun restOwnDays(plan: TrainingPlan, progress: PlanProgress?, asOf: String): TrainingPlan {
+    val ran = ranKeys(plan, progress)
+    fun wrong(s: WorkoutSuggestion) = s.type == WorkoutType.REST && s.rationale == OWN_DAY
+    fun reasoned(s: WorkoutSuggestion) = if (wrong(s)) s.copy(rationale = "Rest: no run fits on this day so close to the race.") else s
+    val weeks = plan.weeks.map { w ->
+        w.copy(
+            days = w.days.map { d ->
+                val stays = d.sessions.none(::wrong) || isKeptDay(planDayDate(plan, w, d), d, asOf, ran)
+                if (stays) d else d.copy(sessions = d.sessions.map(::reasoned))
+            }
+        )
+    }
+    return plan.copy(weeks = weeks)
+}
+
 /** [joined], the plan [chosen] with its races and holds, eased to [limit] and, when that is not enough, to its strict form. */
 @Suppress("LongParameterList") // the state of the rebuild, passed explicitly
 private fun withinLimit(
@@ -732,8 +769,8 @@ private fun withinLimit(
     asOf: String,
     ctx: PlanGuardrailContext
 ): Finalized? {
-    // A run a healthy athlete loses to the limit of its day goes to another of their days.
-    val refill = limit.well && !inPain(before, asOf)
+    // A run the athlete loses to the limit of its day goes to another of their days.
+    val refill = limit.refill == Refill.ALL
     fun easedTo(most: DayLimit, fill: Boolean): Finalized? {
         val plan = joined?.plan ?: chosen.plan
         return easeHeldDays(plan, limit.before, limit.held, progress, asOf, ctx, most, fill, chosen.join) ?: joined
@@ -748,7 +785,25 @@ private fun withinLimit(
     // A day that had to be cut is no longer the day as it was: it does not keep the old paces next to the new ones.
     val mixed = limit.most == DayLimit.PLANNED && first != null && mixesPaces(before, chosen.plan, first.plan)
     val more = limit.close && asksMore(before, first?.plan ?: chosen.plan, asOf)
-    return if (mixed || more) eased(DayLimit.WORK) else first
+    val kept = if (mixed || more) eased(DayLimit.WORK) else first
+    val sore = kept?.takeIf { limit.refill == Refill.FEW } ?: return kept
+    return withFewRuns(sore, joined?.plan ?: chosen.plan, chosen, limit, progress, asOf, ctx) ?: kept
+}
+
+/** [kept] with a few of the runs a sore or recovering runner lost, see [keepFewRuns]; null when none can go back. */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun withFewRuns(
+    kept: Finalized,
+    rebuilt: TrainingPlan,
+    chosen: Attempt,
+    limit: Limit,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext
+): Finalized? {
+    if (!kept.validation.valid || chosen.jump(kept.plan).isNotEmpty()) return null
+    val back = keepFewRuns(rebuilt, kept.plan, limit.before, limit.held, progress, asOf, ctx, chosen.join)
+    return back?.takeIf { chosen.jump(it.plan).isEmpty() }
 }
 
 /** The dates [rebuilt] had another day for, that are in [plan] as they were in [before]. Mirrors replan.ts#stayedDays. */
@@ -799,8 +854,8 @@ private class Limit(
     val most: DayLimit = DayLimit.LENGTH,
     /** The race is too close for a new taper. */
     val close: Boolean = false,
-    /** The athlete is not held and not returning from a break. */
-    val well: Boolean = false
+    /** The lost runs that go to other days. */
+    val refill: Refill = Refill.NONE
 )
 
 /**
@@ -828,7 +883,7 @@ private fun onlyEases(before: TrainingPlan, next: TrainingPlan, opts: ReplanOpti
             else -> DayLimit.PLANNED
         },
         close = true,
-        well = !returning && held.isEmpty()
+        refill = if (returning) Refill.NONE else refillOf(before, next, held, asOf)
     )
 }
 

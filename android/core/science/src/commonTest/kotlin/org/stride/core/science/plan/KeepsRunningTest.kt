@@ -100,7 +100,7 @@ class KeepsRunningTest {
     }
 
     private fun refilled(p: TrainingPlan?) = p?.weeks.orEmpty()
-        .filter { w -> w.days.any { d -> d.sessions.any { "Easy running on a day you already had" in it.rationale } } }
+        .filter { w -> w.days.any { d -> d.sessions.any { OWN_DAY in it.rationale } } }
 
     @Test
     fun noMoreDaysAreFilledThanTheRunnerAsksFor() {
@@ -120,22 +120,76 @@ class KeepsRunningTest {
         assertTrue(weeks > 0)
     }
 
-    @Test
-    fun noRunIsPutBackWhilePainHoldsDays() {
-        var healthy = 0
-        for ((distance, _) in goals) {
-            val plan = assertNotNull(planFor(distance, 12, 60.0, 5))
-            for (c in (5..11).map { Case(plan, 60.0, it) }) {
-                val opts = PlanEditOptions(c.asOf, AthleteProfile(), c.lived.runs, GivenVdot(48.0, VdotSource.RACE))
-                val report = PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false)
-                val sore = painCheckIn(plan, c.lived.progress, report, opts).plan ?: continue
-                for (q in (1..3).map { PlanEditRequest.Goal(date = DateKeys.addDays(c.race, it)) }) {
-                    healthy += refilled(c.edit(q, 48.0)).size
-                    assertTrue(refilled(editPlan(sore, c.lived.progress, q, opts).plan).isEmpty(), "$distance, ${c.left} left, $q")
+    private fun fever(c: Case, sick: Int, free: Int): HeldDays? {
+        val since = DateKeys.addDays(c.asOf, -sick)
+        val well = DateKeys.addDays(c.asOf, -free)
+        val base = DisruptionOptions(c.asOf, c.lived.runs)
+        return illnessHeld(IllnessOptions(base, "I have a fever", sickSince = since, symptomFreeSince = well))
+    }
+
+    /** The runs put back in [next], a change of [plan]: each short, easy, on a day it had a run and nothing in [held]. */
+    private fun putBack(plan: TrainingPlan, next: TrainingPlan, held: List<HeldDays>, label: String): Int {
+        val saved = running(plan, plan.startDate)
+        val holds = held + plan.holds.orEmpty().map { HeldDays(it.from, it.to) }
+        return refilled(next).sumOf { w ->
+            val days = w.days.filter { d -> d.sessions.any(::isAdaptableRun) }
+            val back = days.filter { d -> d.sessions.any { OWN_DAY in it.rationale } }
+            for (d in back) {
+                val date = planDayDate(next, w, d)
+                assertTrue(holds.none { date in it.from..it.to }, "$label: $date is held")
+                assertTrue((saved[date]?.first ?: 0.0) > 0, "$label: $date had no run")
+                assertTrue(d.sessions.none(::hasHardWork), "$label: $date is hard")
+                assertTrue(d.sessions.sumOf { it.targetDurationSec ?: 0.0 } <= FEW_RUNS_MAX_MIN * 60 + 1, "$label: $date is long")
+                assertTrue(days.size <= FEW_RUNS_PER_WEEK, "$label: ${days.size} days")
+            }
+            back.size
+        }
+    }
+
+    private fun putBackWith(severity: PainSeverity?, sick: Int = 0, free: Int = 0): Int {
+        var back = 0
+        for ((distance, metres) in goals) {
+            for ((weeks, km) in listOf(8 to 25.0, 12 to 60.0)) {
+                val plan = planFor(distance, weeks, km, 5) ?: continue
+                for (c in (5 until newRaceMinDays(metres)).map { Case(plan, km, it) }) {
+                    val held = if (severity == null) listOfNotNull(fever(c, sick, free)) else emptyList()
+                    val opts = PlanEditOptions(
+                        c.asOf,
+                        AthleteProfile(),
+                        c.lived.runs,
+                        GivenVdot(48.0, VdotSource.RACE),
+                        held = held
+                    )
+                    val sore = severity?.let {
+                        painCheckIn(plan, c.lived.progress, PainReport(PainArea.KNEE, it, changesStride = false), opts).plan
+                    }
+                    if (severity != null && sore == null) continue
+                    // With time for a new taper the plan is built again for the race.
+                    val moved = listOf(-1, 2).filter { c.left + it < newRaceMinDays(metres) }
+                        .map { PlanEditRequest.Goal(date = DateKeys.addDays(c.race, it)) }
+                    for (q in moved + PlanEditRequest.Days(runDaysPerWeek = 4) + PlanEditRequest.Days(unavailableDays = listOf(3))) {
+                        val next = editPlan(sore ?: plan, c.lived.progress, q, opts).plan ?: continue
+                        back += putBack(sore ?: plan, next, held, "$distance $weeks weeks, ${c.left} left, $q")
+                    }
                 }
             }
         }
-        assertTrue(healthy > 0)
+        return back
+    }
+
+    @Test
+    fun aSoreRunnerKeepsAFewShortEasyRuns() {
+        assertTrue(putBackWith(PainSeverity.MILD) > 0)
+        assertTrue(putBackWith(PainSeverity.MODERATE) > 0)
+    }
+
+    @Test
+    fun aRunnerOnTheEasyDaysAfterAFeverKeepsAFewShortEasyRuns() = assertTrue(putBackWith(null, sick = 3, free = 2) > 0)
+
+    @Test
+    fun noRunIsPutBackWithSeverePainOrAFever() {
+        assertEquals(0, putBackWith(PainSeverity.SEVERE))
+        assertEquals(0, putBackWith(null))
     }
 
     @Test
@@ -277,6 +331,23 @@ class KeepsRunningTest {
             if (runs(back) < runs(raise)) less++
         }
         assertTrue(less > 0)
+    }
+
+    @Test
+    fun aDayThatEndsAsRestHasNoReasonOfAnEasyRun() {
+        var rests = 0
+        for ((distance, _) in goals) {
+            val plan = assertNotNull(planFor(distance, 12, 15.0, 6, at = 50.0, longRunDay = 6))
+            val c = Case(plan, 15.0, 13)
+            val lived = without(c, 7, 21)
+            val vdot = GivenVdot(51.5, VdotSource.RACE)
+            val opts = ReplanOptions(c.asOf, AthleteProfile(), lived.runs, currentVdot = vdot, gap = ReplanGap(8, 1.0))
+            val sessions = replan(plan, lived.progress, opts).plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }
+            val rest = sessions.filter { it.type == WorkoutType.REST }
+            assertTrue(rest.none { OWN_DAY in it.rationale }, "$distance")
+            rests += rest.count { it.rationale == "Rest: no run fits on this day so close to the race." }
+        }
+        assertTrue(rests > 0)
     }
 
     @Test

@@ -1286,7 +1286,12 @@ private fun hardOn(at: DayAt?): Boolean = at?.day?.sessions?.any(::isPlannedQual
 
 /** A run of days that must stay as easy as they are, first and last day included. Mirrors disruptions.ts#HeldDays. */
 @Serializable
-data class HeldDays(val from: String, val to: String)
+data class HeldDays(
+    val from: String,
+    val to: String,
+    /** Fever or severe pain today: no running for now, so a changed plan puts no run back on any day either. */
+    val stop: Boolean? = null
+)
 
 /**
  * True when no step may add work to [date] or move a session onto it: it lies in one of [held] (the days an illness
@@ -1533,7 +1538,9 @@ fun illnessHeld(opts: IllnessOptions): HeldDays? {
     val kind = opts.kind ?: classifyIllness(opts.note)
     if (kind == IllnessKind.NONE || kind == IllnessKind.CARDIAC) return null
     val days = illnessDays(kind, opts)
-    return HeldDays(days.from, days.easyUntil).takeIf { DateKeys.toDateKey(opts.base.asOf) <= it.to }
+    val today = DateKeys.toDateKey(opts.base.asOf)
+    val stop = days.restUntil != null && today <= days.restUntil
+    return HeldDays(days.from, days.easyUntil, stop = true.takeIf { stop }).takeIf { today <= it.to }
 }
 
 /**

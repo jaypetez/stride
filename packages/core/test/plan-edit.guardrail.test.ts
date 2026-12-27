@@ -17,6 +17,11 @@ import {
   danielsPlanInputs,
   detectGap,
   editPlan,
+  FEW_RUNS_MAX_MIN,
+  FEW_RUNS_PER_WEEK,
+  type HeldDays,
+  hasHardWork,
+  illnessHeld,
   isQualitySession,
   neverAddsLoad,
   newRaceMinDays,
@@ -637,26 +642,94 @@ describe('a re-plan close to the race', () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it('puts no run back for a runner whose pain still holds days', () => {
-    let healthy = 0;
-    for (const goal of GOALS) {
-      const plan = buildPlan({ ...goal, preferences: prefs(5) }, 12, 60, 48) as TrainingPlan;
-      const race = plan.goal.date as string;
-      for (let left = 5; left < 12; left++) {
-        const asOf = addDays(race, -left);
-        const s: Scene = { name: '', plan, asOf, lived: live(plan, 60, asOf, 0), rnd: Math.random };
-        const report = { area: 'knee', severity: 'moderate', changesStride: false } as const;
-        const sore = painCheckIn(plan, s.lived.progress, report, optsOf(s, 48)).plan;
-        if (!sore) continue;
-        for (const later of [1, 2, 3]) {
-          const q: PlanEditRequest = { kind: 'goal', date: addDays(race, later) };
-          healthy += refilled(editPlan(plan, s.lived.progress, q, optsOf(s, 48)).plan).length;
-          expect(refilled(editPlan(sore, s.lived.progress, q, optsOf(s, 48)).plan)).toEqual([]);
+  /** Runners the check-in holds today: the days it holds, and whether they may not run at all for now. */
+  type Hold = { from: string; to: string };
+  const checkIns: Record<string, { stopped: boolean; pain?: PainSeverity; ill?: number[] }> = {
+    'mild pain': { stopped: false, pain: 'mild' },
+    'moderate pain': { stopped: false, pain: 'moderate' },
+    'severe pain': { stopped: true, pain: 'severe' },
+    'fever today': { stopped: true, ill: [0, 0] },
+    'the easy days after a fever': { stopped: false, ill: [3, 2] },
+  };
+
+  for (const [name, { stopped, pain, ill }] of Object.entries(checkIns)) {
+    const words = stopped ? 'puts no run back with' : 'puts back only a few short easy runs with';
+    it(`${words} ${name}`, { timeout: 60_000 }, () => {
+      let healthy = 0;
+      let back = 0;
+      for (const goal of GOALS) {
+        for (const [weeks, km] of [
+          [8, 25],
+          [12, 60],
+        ] as const) {
+          const saved = buildPlan({ ...goal, preferences: prefs(5) }, weeks, km, 48);
+          const race = saved?.goal.date as string;
+          for (let left = 5; saved && left < 14; left++) {
+            const asOf = addDays(race, -left);
+            const lived = live(saved, km, asOf, 0);
+            const s: Scene = { name: '', plan: saved, asOf, lived, rnd: Math.random };
+            const report = {
+              area: 'knee',
+              severity: pain ?? 'mild',
+              changesStride: false,
+            } as const;
+            const sore = pain && painCheckIn(saved, lived.progress, report, optsOf(s, 48)).plan;
+            if (pain && !sore) continue;
+            const plan = sore || saved;
+            const [sick, free] = (ill ?? [0, 0]).map((d) => addDays(asOf, -d));
+            const illness = {
+              asOf,
+              note: 'I have a fever',
+              sickSince: sick,
+              symptomFreeSince: free,
+            };
+            const held = ill ? [illnessHeld(illness) as HeldDays] : [];
+            const holds: Hold[] = [...held, ...(plan.holds ?? [])];
+            for (const q of [
+              { kind: 'goal', date: addDays(race, 2) },
+              { kind: 'goal', date: addDays(race, -1) },
+              { kind: 'days', runDaysPerWeek: 4 },
+              { kind: 'days', unavailableDays: [3] },
+            ] as PlanEditRequest[]) {
+              // With time for a new taper the plan is built again for the race.
+              const to = q.kind === 'goal' ? (q.date as string) : race;
+              const min = newRaceMinDays(resolveRaceDistanceM(saved.goal));
+              if (daysBetween(asOf, to) >= min) continue;
+              healthy += refilled(editPlan(saved, lived.progress, q, optsOf(s, 48)).plan).length;
+              const next = editPlan(plan, lived.progress, q, { ...optsOf(s, 48), held }).plan;
+              if (!next) continue;
+              const label = `${goal.distance} ${weeks} weeks, ${left} left, ${JSON.stringify(q)}`;
+              expect(asksNoMore(plan, next, asOf), label).toEqual([]);
+              checkStorable({ ...s, plan }, next, undefined, plan);
+              for (const w of refilled(next)) {
+                const days = w.days.filter((d) => (work(d)[0] as number) > 0);
+                for (const d of days) {
+                  if (!d.sessions.some((x) => x.rationale.includes(REFILLED))) continue;
+                  const date = planDayDate(next, w, d);
+                  back++;
+                  expect(date < race, `${label}: ${date} is a day of the saved plan`).toBe(true);
+                  expect(
+                    holds.some((h) => date >= h.from && date <= h.to),
+                    label,
+                  ).toBe(false);
+                  expect(work(dayMap(plan).get(date))[0], label).toBeGreaterThan(0);
+                  expect(
+                    d.sessions.every((x) => !hasHardWork(x)),
+                    label,
+                  ).toBe(true);
+                  expect(work(d)[1], label).toBeLessThanOrEqual(FEW_RUNS_MAX_MIN * 60 + 1);
+                  expect(days.length, label).toBeLessThanOrEqual(FEW_RUNS_PER_WEEK);
+                }
+              }
+            }
+          }
         }
       }
-    }
-    expect(healthy).toBeGreaterThan(0);
-  });
+      expect(healthy).toBeGreaterThan(0);
+      if (stopped) expect(back).toBe(0);
+      else expect(back).toBeGreaterThan(0);
+    });
+  }
 
   it('rests a weekday the runner takes off from this week on', () => {
     const goal = { distance: '5k', name: '5k' } as const;
@@ -761,6 +834,28 @@ describe('a re-plan close to the race', () => {
     }).plan;
     const days = [...dayMap(back).keys()].filter((d) => d >= asOf && runM(back, d) > 0);
     expect(days).toEqual(['2026-05-12', '2026-05-13', '2026-05-17']);
+  });
+
+  it('gives a day that ends as rest no reason of an easy run (#1216)', () => {
+    const asOf = '2026-05-11';
+    let rests = 0;
+    for (const goal of GOALS) {
+      const plan = planOf(goal, 12, 0, 15, 50, week(6, 6));
+      const lived = without(live(plan, 15, asOf, 0), asOf, 7, 21);
+      const next = replan(plan, lived.progress, {
+        asOf,
+        profile: PROFILE,
+        runs: lived.runs,
+        currentVdot: { vdot: 51.5, source: 'race' },
+        gap: { days: 8, vdotFactor: 1 },
+      }).plan;
+      for (const s of next.weeks.flatMap((w) => w.days.flatMap((d) => d.sessions))) {
+        if (s.type !== 'rest') continue;
+        expect(s.rationale).not.toContain('Easy running on a day you already had');
+        if (s.rationale === 'Rest: no run fits on this day so close to the race.') rests++;
+      }
+    }
+    expect(rests).toBeGreaterThan(0);
   });
 
   it('answers every re-plan and edit after a break with a plan or a refusal', {

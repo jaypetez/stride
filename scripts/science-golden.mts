@@ -10328,13 +10328,21 @@ function planEditRacesFile(): GoldenFile {
     distance: '10k' | 'half' | 'marathon',
     asOf: string,
     steps: (PlanEditRequest | null)[],
-    { weeks, km = 40 }: { weeks?: number; km?: number } = {},
+    { weeks, km = 40, held }: { weeks?: number; km?: number; held?: HeldDays[] } = {},
   ) =>
     run(
       cases,
       name,
       'replay',
-      { distance, km, vdot: 48, asOf, steps, ...(weeks ? { weeks } : {}) },
+      {
+        distance,
+        km,
+        vdot: 48,
+        asOf,
+        steps,
+        ...(weeks ? { weeks } : {}),
+        ...(held ? { held } : {}),
+      },
       (i) => {
         const currentVdot = { vdot: i.vdot, source: 'race' as const };
         const start = disruptionLived(disruptionHandPlan(['RQEEERL']), i.km, D_START, 0).runs;
@@ -10357,7 +10365,8 @@ function planEditRacesFile(): GoldenFile {
         const opts = { asOf: i.asOf, profile: profile({}), runs: lived.runs, currentVdot };
         for (const q of i.steps) {
           const next = q
-            ? editPlan(plan, lived.progress, q, opts).plan
+            ? editPlan(plan, lived.progress, q, { ...opts, ...(i.held ? { held: i.held } : {}) })
+                .plan
             : replan(plan, lived.progress, opts).plan;
           if (!next) throw new Error(`golden replay refused: ${JSON.stringify(q)}`);
           plan = next;
@@ -10382,6 +10391,15 @@ function planEditRacesFile(): GoldenFile {
     [{ kind: 'days', runDaysPerWeek: 3 }, later(108), later(109)],
     { weeks: 16, km: 60 },
   );
+  const eased = { from: D(68), to: D(74) };
+  replay('a recovering runner keeps a few short easy runs', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [eased],
+  });
+  replay('a runner with a fever gets no run back', 'half', D(73), [later(84)], {
+    km: 25,
+    held: [{ ...eased, stop: true }],
+  });
   edit('rename long before the race', 'daniels', D(22), { kind: 'goal', name: 'City 10k' });
   const kinds: Record<string, [WorkoutSuggestion['type'], number]> = {
     R: ['rest', 0],
