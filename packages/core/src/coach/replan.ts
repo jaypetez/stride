@@ -1139,9 +1139,10 @@ function easeJoin(
 
   // Seven-day load. A pass more than once, because the runs held at the shortest size cut less than asked.
   const ends = joinEnds(open, rebuilt, asOf);
-  for (const end of Array.from({ length: JOIN_PASSES }, () => ends).flat()) {
+  /** Eases the 7 days to `end`; false when they are within the limit. */
+  const easeWeek = (end: string): boolean => {
     const over = sevenM(days, end) - limit(end);
-    if (over <= 0) continue;
+    if (over <= 0) return false;
     const mine = [6, 5, 4, 3, 2, 1, 0].map((b) => addDays(end, -b)).filter((d) => open.has(d));
     const sum = (only: (s: WorkoutSuggestion) => boolean) =>
       mine.reduce((a, d) => a + metres((days.get(d) ?? []).filter(only)), 0);
@@ -1166,6 +1167,11 @@ function easeJoin(
         }),
       );
     }
+    return true;
+  };
+  for (let pass = 0; pass < JOIN_PASSES; pass++) {
+    // A pass that finds nothing over the limit changes nothing, and nor would the next.
+    if (ends.filter(easeWeek).length === 0) break;
   }
 
   return {

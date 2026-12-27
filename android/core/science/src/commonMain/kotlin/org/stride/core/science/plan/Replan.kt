@@ -1121,7 +1121,9 @@ private class JoinEaser(
         for (k in 0 until REPLAN_LONG_GAP_DAYS) easeLong(DateKeys.addDays(first, k))
         // A pass more than once, because the runs held at the shortest size cut less than asked.
         val ends = joinEnds(open, rebuilt, asOf)
-        repeat(JOIN_PASSES) { for (end in ends) easeWeek(end) }
+        var pass = 0
+        // A pass that finds nothing over the limit changes nothing, and nor would the next.
+        while (pass++ < JOIN_PASSES && ends.count(::easeWeek) > 0) Unit
         return plan.copy(
             weeks = plan.weeks.map { w ->
                 val next = w.days.map { d -> d.copy(sessions = days[planDayDate(plan, w, d)] ?: d.sessions) }
@@ -1155,10 +1157,13 @@ private class JoinEaser(
         days[date] = ss.map { if (it.type == WorkoutType.LONG) easyInstead(it, JOIN_LONG, mean) else it }
     }
 
-    /** Easy running goes first; when half of it is not enough, quality goes easy. A long run no longer than the rest is easy. */
-    private fun easeWeek(end: String) {
+    /**
+     * Easy running goes first; when half of it is not enough, quality goes easy. A long run no longer than the rest is easy.
+     * False when the 7 days are within the limit.
+     */
+    private fun easeWeek(end: String): Boolean {
         val over = load.sevenM(days, end) - load.limit(end)
-        if (over <= 0) return
+        if (over <= 0) return false
         val mine = (WEEK_DAYS - 1 downTo 0).map { DateKeys.addDays(end, -it) }.filter { it in open }
         val flexM = mine.fold(0.0) { a, d -> a + metres(days[d].orEmpty().filterNot(::isPlannedQuality)) }
         val all = over > flexM / 2
@@ -1179,6 +1184,7 @@ private class JoinEaser(
                 }
             }
         }
+        return true
     }
 }
 
