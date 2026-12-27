@@ -11,6 +11,7 @@ import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.RecoveryDay
+import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.wellness.ReadinessV2Input
@@ -29,6 +30,7 @@ import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
@@ -164,11 +166,7 @@ class DaySession(
         val day = request.today
         val hold = if (stored == null || inputs == null) kept.state(day) else kept.state(day, stored, inputs, imperial, request.now)
         val insights = todayInsights(todayRows(), rows.sportLoads(zone), rows.recoverySources(day))
-        val view = if (stored == null || inputs == null) {
-            null
-        } else {
-            runCatching { adaptedToday(stored, inputs, hold.spell(), inputs.ran, day, request.now) { hold.painPhase } }
-        }
+        val view = stored?.let { plan -> inputs?.let { with -> runCatching { viewOf(plan, with, hold) } } }
         val lastRun = rows.activities.lastOrNull { it.sport.isRun }
         return dayPicture(
             DayParts(
@@ -187,6 +185,9 @@ class DaySession(
             )
         )
     }
+
+    private fun viewOf(plan: AdaptPlan, with: AdaptInputs, hold: CheckInHoldState): TodayAdaptation =
+        adaptedToday(plan, with, hold.spell(), with.ran, request.today, request.now) { hold.painPhase }
 
     private fun todayRows() = TodayRows(
         activities = rows.activities,

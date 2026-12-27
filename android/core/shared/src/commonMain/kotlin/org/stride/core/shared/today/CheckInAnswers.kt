@@ -294,7 +294,9 @@ data class CheckInAnswers(
             now
         } else {
             // The stages hold without a proposal.
-            runCatching { eased(given.report, given.date, today, stored, inputs, imperial, nowIso) }.map { now.proposed(it) }.getOrDefault(now)
+            runCatching {
+                eased(given.report, given.date, today, stored, inputs, imperial, nowIso)
+            }.map { now.proposed(it) }.getOrDefault(now)
         }
         return holding(sore, today, stored)
     }
@@ -330,7 +332,10 @@ data class CheckInAnswers(
         val r = PlanEditor.pain(stored, inputs, report, asOf, imperial)
         val next = r.next?.appliedOn(today) ?: return r
         val given = sore(report, asOf)
-        fun shown(hold: CheckInHoldState, plan: AdaptPlan) = hold.over(plan.plan, inputs.ran, today, hold.viewOf(plan, inputs, today, nowIso))
+        fun shown(
+            hold: CheckInHoldState,
+            plan: AdaptPlan
+        ) = hold.over(plan.plan, inputs.ran, today, hold.viewOf(plan, inputs, today, nowIso))
         val before = shown(copy(pain = PainAnswers(days = pain.days)).holding(null, today, stored), stored)
         val after = shown(given.holding(given.pain.on(today, next.plan), today, next), next)
         return PreparedPain(r.checkIn.asShown(before, after, today, imperial), next)

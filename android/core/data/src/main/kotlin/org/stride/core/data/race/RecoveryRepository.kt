@@ -102,7 +102,14 @@ class RecoveryRepository @Inject constructor(
     fun finish(plan: TrainingPlan, raceDate: String): Flow<RaceFinish?> {
         val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
         return combine(races.observeRaces(), progress.progress, units) { found, done, imperial ->
-            raceFinish(plan, found.filter { it.isRace && it.date == raceDate }.map { RaceRun(it.raceTimeSec, it.distanceM) }, done, imperial)
+            raceFinish(
+                plan,
+                found.filter {
+                    it.isRace && it.date == raceDate
+                }.map { RaceRun(it.raceTimeSec, it.distanceM) },
+                done,
+                imperial
+            )
         }.distinctUntilChanged()
     }
 }

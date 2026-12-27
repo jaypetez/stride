@@ -47,7 +47,13 @@ internal data class AdaptRequest(
     /** Everything kept of the check-ins ([CheckInAnswers.stored]), pain too; it counts in place of [checkIn]. Null without any. */
     val checkIns: String? = null
 ) {
-    val answers: CheckInAnswers get() = if (checkIns != null) CheckInAnswers.read(checkIns) else CheckInAnswers.of(KeptTexts(checkIn = checkIn))
+    val answers: CheckInAnswers get() = if (checkIns !=
+        null
+    ) {
+        CheckInAnswers.read(checkIns)
+    } else {
+        CheckInAnswers.of(KeptTexts(checkIn = checkIn))
+    }
 }
 
 /** A plan's stored progress rows (`plan_progress` and `plan_progress_override`). */

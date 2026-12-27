@@ -55,7 +55,10 @@ class KeptCheckIn private constructor(
     fun heldDays(): List<HeldDays> = PlanAdapt.heldDays(note, hold, today)
 
     /** [saved] as this leaves it today. */
-    fun over(saved: TrainingPlan, progress: PlanProgress?): HeldPlan = heldPlan(saved, progress?.racesFor(saved, today), hold, stopped, today)
+    fun over(
+        saved: TrainingPlan,
+        progress: PlanProgress?
+    ): HeldPlan = heldPlan(saved, progress?.racesFor(saved, today), hold, stopped, today)
 
     /** The plan to draw: [over], and while [stopped] every day still ahead at rest. The saved plan never changes. */
     fun shown(saved: TrainingPlan, progress: PlanProgress?): TrainingPlan =
