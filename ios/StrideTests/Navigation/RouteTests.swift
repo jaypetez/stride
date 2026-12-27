@@ -8,7 +8,7 @@ import Testing
 @Suite("Routes")
 struct RouteTests {
     /// One route per case.
-    private static let oneOfEach: [Route] = [
+    static let oneOfEach: [Route] = [
         .today,
         .activities,
         .fitness,
@@ -25,10 +25,31 @@ struct RouteTests {
         .profileEdit,
         .planDay(date: "2026-12-14"),
         .metric(id: "form"),
+        .session(date: "2026-12-17", index: 0),
+        .week(),
+        .race,
+        .raceDay,
+        .racePacing,
+        .planEdit,
+        .fuel,
+        .strength(),
+        .readiness,
+        .shoes,
+        .goal,
+        .appearance,
+        .notifications,
+        .connections,
+        .connectHealth,
+        .dataPrivacy,
+        .about,
     ]
 
     static let allRoutes: [Route] =
-        oneOfEach + [.coach(activityId: 7), .coach(metric: "form", range: "4w"), .methods(anchor: "vdot")]
+        oneOfEach + [
+            .coach(activityId: 7), .coach(metric: "form", range: "4w"), .coach(sessionDate: "2026-12-17"),
+            .coach(plan: true), .methods(anchor: "vdot"), .metric(id: "runningLoad"), .week(weekStart: "2026-12-14"),
+            .strength(sessionId: "hips-a"),
+        ]
 
     private static func json(_ value: some Encodable) throws -> String? {
         let encoder = JSONEncoder()
@@ -60,6 +81,27 @@ struct RouteTests {
         #expect(try Self.json(Route.activities) == #"{"activities":{}}"#)
         #expect(try Self.json(Route.fitness) == #"{"fitness":{}}"#)
         #expect(try Self.json(Route.races) == #"{"races":{}}"#)
+    }
+
+    @Test("The stored shape of the redesign's routes is stable")
+    func stableRedesignShape() throws {
+        #expect(
+            try Self.json(Route.session(date: "2026-12-17", index: 1))
+                == #"{"session":{"date":"2026-12-17","index":1}}"#)
+        #expect(try Self.json(Route.week()) == #"{"week":{}}"#)
+        #expect(try Self.json(Route.week(weekStart: "2026-12-14")) == #"{"week":{"weekStart":"2026-12-14"}}"#)
+        #expect(try Self.json(Route.strength(sessionId: "hips-a")) == #"{"strength":{"sessionId":"hips-a"}}"#)
+        #expect(try Self.json(Route.coach(sessionDate: "2026-12-17")) == #"{"coach":{"sessionDate":"2026-12-17"}}"#)
+        #expect(try Self.json(Route.coach(plan: true)) == #"{"coach":{"plan":true}}"#)
+        #expect(try Self.json(Route.raceDay) == #"{"raceDay":{}}"#)
+    }
+
+    @Test("The redesign's pages carry the tags of TESTTAGS.md")
+    func pageTags() {
+        #expect(Route.session(date: "2026-12-17", index: 0).screenID == "session.page")
+        #expect(Route.readiness.screenID == "readiness.page")
+        #expect(Route.planEdit.screenID == "plan.edit.screen")
+        #expect(Route.shoes.screenID == "shoes.page")
     }
 
     @Test("Every route has a title and a distinct screen identifier")

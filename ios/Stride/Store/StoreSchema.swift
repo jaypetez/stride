@@ -1,8 +1,8 @@
 import GRDB
 
 /// The on-device database schema (IOS-024): the same tables, columns, keys and
-/// indices as Android's Room database, version 6
-/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/6.json`).
+/// indices as Android's Room database, version 14
+/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/14.json`).
 ///
 /// Each migration is named after the Room version it reaches and runs the
 /// create statements from that version's exported schema, so a migrated
@@ -13,18 +13,22 @@ import GRDB
 /// paces) are computed by the shared engine, never in SQL (ADR 0012).
 enum StoreSchema {
     /// The Room schema version these tables mirror.
-    static let roomVersion = 6
+    static let roomVersion = 14
 
     /// The migration identifiers, oldest first: `vN` reaches Room version N.
     /// Append, never edit or reorder.
-    static let migrationIdentifiers = ["v1", "v2", "v3", "v4", "v5", "v6"]
+    static let migrationIdentifiers = [
+        "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14",
+    ]
 
     /// iOS-only migrations, run after the Room ones: they change only the
     /// iOS-only tables. Append, never edit or reorder.
     static let iosMigrationIdentifiers = ["ios1"]
 
     /// Every migration identifier, in the order they run: `ios1` shipped before Room v6, so `v6` runs after it.
-    static let allMigrationIdentifiers = ["v1", "v2", "v3", "v4", "v5", "ios1", "v6"]
+    static let allMigrationIdentifiers = [
+        "v1", "v2", "v3", "v4", "v5", "ios1", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14",
+    ]
 
     /// Tables only iOS has. Android keeps the saved plan in a DataStore
     /// (`PlanRepository`); iOS keeps it in the same protected database.
@@ -40,6 +44,14 @@ enum StoreSchema {
         migrator.registerMigration("v5") { db in try execute(version5, in: db) }
         migrator.registerMigration("ios1") { db in try execute(ios1, in: db) }
         migrator.registerMigration("v6") { db in try execute(version6, in: db) }
+        migrator.registerMigration("v7") { db in try execute(version7, in: db) }
+        migrator.registerMigration("v8") { db in try execute(version8, in: db) }
+        migrator.registerMigration("v9") { db in try execute(version9, in: db) }
+        migrator.registerMigration("v10") { db in try execute(version10, in: db) }
+        migrator.registerMigration("v11") { db in try execute(version11, in: db) }
+        migrator.registerMigration("v12") { db in try execute(version12, in: db) }
+        migrator.registerMigration("v13") { db in try execute(version13, in: db) }
+        migrator.registerMigration("v14") { db in try execute(version14, in: db) }
         return migrator
     }
 
