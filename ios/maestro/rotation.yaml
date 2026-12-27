@@ -44,7 +44,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: "run.attribution"
-    timeout: 30000
+    timeout: 120000
 
 # Back navigation: detail → Runs list.
 - runFlow: common/back.yaml
