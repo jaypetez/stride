@@ -44,6 +44,7 @@ struct TodayCheckInTests {
         let widget = try loader.widget()
         #expect(widget.kind == "halted" && widget.sessions.isEmpty && widget.note == nil, why)
         let morning = try loader.morningReport()
+        #expect(morning.halted && !morning.planSession, why)
         #expect(morning.body.hasSuffix("Coaching is paused today. Open Stride to see why."), why)
         for text in [widget.answer, morning.title, morning.body] {
             expectNoReason(text, why)
