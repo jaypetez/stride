@@ -220,9 +220,14 @@ class HeldPreviewTest {
 
     /**
      * The changes a pain check-in lists on a day something else already holds or eases, under [first], for runners on three
-     * to six days a week: what the screens said before the answer and what they say once the eased plan is saved.
+     * to six days a week: what the screens said before the answer and what they say once the eased plan is saved. [unsaved]
+     * is answered after the first side is noted, so nothing of it may be in the list.
      */
-    private fun painList(today: String, first: suspend TestEnv.() -> Unit) = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
+    private fun painList(
+        today: String,
+        unsaved: suspend TestEnv.() -> Unit = {},
+        first: suspend TestEnv.() -> Unit
+    ) = runTest(UnconfinedTestDispatcher(), timeout = 5.minutes) {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val env = TestEnv(this, dispatcher, tmp.root)
         val editing = PlanEditing(env.plans, env.adaptation, env.progress, env.prefs, env.clock, dispatcher)
@@ -239,6 +244,8 @@ class HeldPreviewTest {
             env.at(today)
 
             val before = env.shown().plan.words()
+            env.unsaved()
+            env.at(today)
             val draft = env.today(editing = editing).checkInPain(PainReport(PainArea.KNEE, severity, changesStride = false))
             if (!draft.checkIn.canApply) continue
             val saved = assertIs<PlanSaveResult.Saved>(editing.apply(draft), why).plan
@@ -256,6 +263,27 @@ class HeldPreviewTest {
 
     @Test
     fun aPainCheckInListsNoRunOnADayAFeverRests() = painList("2026-05-10") { adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
+
+    /** The pain came first and was not saved into the plan, then the fever, then the pain is answered again. */
+    @Test
+    fun aPainCheckInListsNoRunOnADayALaterFeverRests() = painList(
+        today = "2026-05-10",
+        unsaved = {
+            adaptation.deleteCheckIn()
+            adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false))
+            adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        }
+    ) { adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
+
+    /** Severe pain yesterday that was never saved into the plan: today's answer replaces it, and the list starts from the plan. */
+    @Test
+    fun aPainCheckInLeavesAnOlderUnsavedAnswerOutOfItsList() = painList(
+        today = "2026-05-10",
+        unsaved = {
+            at("2026-05-09")
+            adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false))
+        }
+    ) {}
 
     /** Training is stopped, so there is no run to list. */
     @Test

@@ -137,7 +137,8 @@ class PlanEditing @Inject constructor(
 
     /**
      * The advice for [report] given on [asOf], with the eased plan when there is one. Works without a plan too. Its list of
-     * changes says what the screens show without this answer and what they show once the eased plan is saved. Nothing is saved.
+     * changes says what the screens show without a pain answer and what they show once the eased plan is saved: an older answer
+     * that was never saved into the plan is left out of the first side too, as this one replaces it. Nothing is saved.
      */
     suspend fun previewPain(report: PainReport, asOf: String = today()): PainDraft = withContext(dispatcher) {
         val stored = plans.current() ?: return@withContext PainDraft(PlanEditor.painWithoutPlan(report, asOf), null, null)
