@@ -1347,8 +1347,8 @@
         "flags": [],
         "plan": {
           "createdAt": "2026-05-31T00:00:00Z",
-          "endDate": "2026-07-12",
-          "goal": {"date": "2026-07-12", "distance": "10k", "name": "10k"},
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
           "id": "cp",
           "methodology": "daniels",
           "startDate": "2026-06-01",
@@ -1530,14 +1530,14 @@
         "checkpoint": {
           "date": "2026-06-29",
           "from": 50,
-          "reason": "4 of 4 quality sessions completed over 4 weeks at VDOT 50 with no warning signs: the plan steps up to 51 (DRF4 ch. 2).",
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
           "source": "unproven",
           "to": 51
         },
         "evaluation": {
           "action": "raise",
           "from": 50,
-          "reason": "4 of 4 quality sessions completed over 4 weeks at VDOT 50 with no warning signs: the plan steps up to 51 (DRF4 ch. 2).",
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
           "source": "unproven",
           "to": 51
         }
@@ -1550,8 +1550,8 @@
         "flags": [],
         "plan": {
           "createdAt": "2026-05-31T00:00:00Z",
-          "endDate": "2026-07-12",
-          "goal": {"date": "2026-07-12", "distance": "10k", "name": "10k"},
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
           "id": "cp",
           "methodology": "daniels",
           "startDate": "2026-06-01",
@@ -1745,8 +1745,8 @@
         "flags": [],
         "plan": {
           "createdAt": "2026-05-31T00:00:00Z",
-          "endDate": "2026-07-12",
-          "goal": {"date": "2026-07-12", "distance": "10k", "name": "10k"},
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
           "id": "cp",
           "methodology": "daniels",
           "startDate": "2026-06-01",
@@ -1929,7 +1929,419 @@
         "evaluation": {
           "action": "none",
           "from": 50,
-          "reason": "3 of 4 quality sessions completed since 2026-06-01; an unproven raise needs 80%."
+          "reason": "3 of 4 quality sessions completed since 2026-06-01: a raise without a race needs at least 4, and 80% of them, so 1 more to go."
+        }
+      }
+    },
+    {
+      "fn": "evaluateCheckpoint",
+      "input": {
+        "asOf": "2026-06-29",
+        "flags": [],
+        "plan": {
+          "createdAt": "2026-05-31T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
+          "id": "cp",
+          "methodology": "daniels",
+          "startDate": "2026-06-01",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-02", "type": "easy", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-06", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-09", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-13", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 2
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-16", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-20", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 3
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-23", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-27", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 4
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-30", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-04", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 5
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-07-07", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-11", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 6
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-06-02",
+              "index": 0,
+              "key": "2026-06-02.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-06",
+              "index": 0,
+              "key": "2026-06-06.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-09",
+              "index": 0,
+              "key": "2026-06-09.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-13",
+              "index": 0,
+              "key": "2026-06-13.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-16",
+              "index": 0,
+              "key": "2026-06-16.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-20",
+              "index": 0,
+              "key": "2026-06-20.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-23",
+              "index": 0,
+              "key": "2026-06-23.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-27",
+              "index": 0,
+              "key": "2026-06-27.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "cp",
+          "updatedAt": "2026-06-29"
+        },
+        "resolver": {
+          "asOf": "2026-06-29",
+          "profile": {"updatedAt": "2026-05-31", "vdot": 50}
+        }
+      },
+      "name": "no unproven raise after only 3 quality sessions, all completed",
+      "output": {
+        "checkpoint": null,
+        "evaluation": {
+          "action": "none",
+          "from": 50,
+          "reason": "3 of 3 quality sessions completed since 2026-06-01: a raise without a race needs at least 4, and 80% of them, so 1 more to go."
+        }
+      }
+    },
+    {
+      "fn": "evaluateCheckpoint",
+      "input": {
+        "asOf": "2026-07-06",
+        "flags": [],
+        "plan": {
+          "createdAt": "2026-05-31T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
+          "id": "cp",
+          "methodology": "daniels",
+          "startDate": "2026-06-01",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-02", "type": "easy", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-06", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-09", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-13", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 2
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-16", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-20", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 3
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-23", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-27", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 4
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-30", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-04", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 5
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-07-07", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-11", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 6
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-06-02",
+              "index": 0,
+              "key": "2026-06-02.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-06",
+              "index": 0,
+              "key": "2026-06-06.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-09",
+              "index": 0,
+              "key": "2026-06-09.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-13",
+              "index": 0,
+              "key": "2026-06-13.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-16",
+              "index": 0,
+              "key": "2026-06-16.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-20",
+              "index": 0,
+              "key": "2026-06-20.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-23",
+              "index": 0,
+              "key": "2026-06-23.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-27",
+              "index": 0,
+              "key": "2026-06-27.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-30",
+              "index": 0,
+              "key": "2026-06-30.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-07-04",
+              "index": 0,
+              "key": "2026-07-04.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "cp",
+          "updatedAt": "2026-07-06"
+        },
+        "resolver": {
+          "asOf": "2026-07-06",
+          "profile": {"updatedAt": "2026-05-31", "vdot": 50}
+        }
+      },
+      "name": "the fourth completed quality session raises",
+      "output": {
+        "checkpoint": {
+          "date": "2026-07-06",
+          "from": 50,
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
+          "source": "unproven",
+          "to": 51
+        },
+        "evaluation": {
+          "action": "raise",
+          "from": 50,
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
+          "source": "unproven",
+          "to": 51
         }
       }
     },
@@ -1942,8 +2354,8 @@
         ],
         "plan": {
           "createdAt": "2026-05-31T00:00:00Z",
-          "endDate": "2026-07-12",
-          "goal": {"date": "2026-07-12", "distance": "10k", "name": "10k"},
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
           "id": "cp",
           "methodology": "daniels",
           "startDate": "2026-06-01",
@@ -2140,8 +2552,8 @@
             {"date": "2026-06-02", "from": 50, "reason": "unproven", "source": "unproven", "to": 51}
           ],
           "createdAt": "2026-05-31T00:00:00Z",
-          "endDate": "2026-07-12",
-          "goal": {"date": "2026-07-12", "distance": "10k", "name": "10k"},
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k", "name": "10k"},
           "id": "cp",
           "methodology": "daniels",
           "startDate": "2026-06-01",
@@ -2325,6 +2737,557 @@
           "action": "none",
           "from": 51,
           "reason": "VDOT was already raised once without a race: race or run a time trial to prove more."
+        }
+      }
+    },
+    {
+      "fn": "evaluateCheckpoint",
+      "input": {
+        "asOf": "2026-06-29",
+        "flags": [],
+        "plan": {
+          "createdAt": "2026-05-31T00:00:00Z",
+          "endDate": "2026-07-14",
+          "goal": {"date": "2026-07-14", "distance": "10k", "name": "10k"},
+          "id": "cp",
+          "methodology": "daniels",
+          "startDate": "2026-06-01",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-02", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-06", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-09", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-13", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 2
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-16", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-20", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 3
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-23", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-27", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 4
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-30", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-04", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 5
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-07-07", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-11", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 6
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-06-02",
+              "index": 0,
+              "key": "2026-06-02.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-06",
+              "index": 0,
+              "key": "2026-06-06.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-09",
+              "index": 0,
+              "key": "2026-06-09.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-13",
+              "index": 0,
+              "key": "2026-06-13.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-16",
+              "index": 0,
+              "key": "2026-06-16.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-20",
+              "index": 0,
+              "key": "2026-06-20.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-23",
+              "index": 0,
+              "key": "2026-06-23.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-27",
+              "index": 0,
+              "key": "2026-06-27.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "cp",
+          "updatedAt": "2026-06-29"
+        },
+        "resolver": {
+          "asOf": "2026-06-29",
+          "profile": {"updatedAt": "2026-05-31", "vdot": 50}
+        }
+      },
+      "name": "the last day of an unproven raise, 15 days before the race",
+      "output": {
+        "checkpoint": {
+          "date": "2026-06-29",
+          "from": 50,
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
+          "source": "unproven",
+          "to": 51
+        },
+        "evaluation": {
+          "action": "raise",
+          "from": 50,
+          "reason": "4 of 4 quality sessions completed since 2026-06-01 with no warning signs: the plan steps up to VDOT 51 (DRF4 ch. 2).",
+          "source": "unproven",
+          "to": 51
+        }
+      }
+    },
+    {
+      "fn": "evaluateCheckpoint",
+      "input": {
+        "asOf": "2026-06-29",
+        "flags": [],
+        "plan": {
+          "createdAt": "2026-05-31T00:00:00Z",
+          "endDate": "2026-07-13",
+          "goal": {"date": "2026-07-13", "distance": "10k", "name": "10k"},
+          "id": "cp",
+          "methodology": "daniels",
+          "startDate": "2026-06-01",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-02", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-06", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-09", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-13", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 2
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-16", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-20", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 3
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-23", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-27", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 4
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-30", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-04", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 5
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-07-07", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-11", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 6
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-06-02",
+              "index": 0,
+              "key": "2026-06-02.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-06",
+              "index": 0,
+              "key": "2026-06-06.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-09",
+              "index": 0,
+              "key": "2026-06-09.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-13",
+              "index": 0,
+              "key": "2026-06-13.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-16",
+              "index": 0,
+              "key": "2026-06-16.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-20",
+              "index": 0,
+              "key": "2026-06-20.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-23",
+              "index": 0,
+              "key": "2026-06-23.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-06-27",
+              "index": 0,
+              "key": "2026-06-27.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "cp",
+          "updatedAt": "2026-06-29"
+        },
+        "resolver": {
+          "asOf": "2026-06-29",
+          "profile": {"updatedAt": "2026-05-31", "vdot": 50}
+        }
+      },
+      "name": "no unproven raise 14 days before the race",
+      "output": {
+        "checkpoint": null,
+        "evaluation": {
+          "action": "none",
+          "from": 50,
+          "reason": "Your race on 2026-07-13 is 14 days away or less: VDOT stays at 50 unless a race or time trial proves more."
+        }
+      }
+    },
+    {
+      "fn": "evaluateCheckpoint",
+      "input": {
+        "asOf": "2026-06-15",
+        "flags": [],
+        "plan": {
+          "createdAt": "2026-05-31T00:00:00Z",
+          "endDate": "2026-06-29",
+          "goal": {"date": "2026-06-29", "distance": "10k", "name": "10k"},
+          "id": "cp",
+          "methodology": "daniels",
+          "startDate": "2026-06-01",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-02", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-06", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-09", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-13", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 2
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-16", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-20", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 3
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-23", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-06-27", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 4
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-06-30", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-04", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 5
+            },
+            {
+              "days": [
+                {
+                  "day": 2,
+                  "sessions": [
+                    {"date": "2026-07-07", "type": "threshold", "vdot": 50}
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {"date": "2026-07-11", "type": "long", "vdot": 50}
+                  ]
+                }
+              ],
+              "weekNumber": 6
+            }
+          ]
+        },
+        "progress": null,
+        "resolver": {
+          "asOf": "2026-06-15",
+          "profile": {"updatedAt": "2026-05-31", "vdot": 50},
+          "races": [
+            {
+              "activityId": "r1",
+              "date": "2026-06-14",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 52
+            }
+          ]
+        }
+      },
+      "name": "a race proves a raise 14 days before the race",
+      "output": {
+        "checkpoint": {
+          "date": "2026-06-15",
+          "from": 50,
+          "reason": "Your race on 2026-06-14 proved VDOT 52; the plan steps up from 50 to 51.5, at most 3% at once.",
+          "source": "race",
+          "sourceRef": "r1",
+          "to": 51.5
+        },
+        "evaluation": {
+          "action": "raise",
+          "from": 50,
+          "reason": "Your race on 2026-06-14 proved VDOT 52; the plan steps up from 50 to 51.5, at most 3% at once.",
+          "source": "race",
+          "sourceRef": "r1",
+          "to": 51.5
         }
       }
     },
@@ -2607,7 +3570,7 @@
     }
   ],
   "meta": {
-    "caseCount": 18,
+    "caseCount": 23,
     "description": "VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
@@ -2618,7 +3581,7 @@
       "readinessFlags": "packages/core/src/coach/checkpoints.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["evaluateCheckpoint inputs carry the resolveCurrentVdot input (`resolver`), not its output; the case resolves it first.", "Evidence: race and time-trial candidates dated after the last checkpoint (else the plan createdAt day) and on or before asOf, whose rejection is null, lower_vdot, time_trial_below_race or superseded; compared by `normalized` against planTrainingVdot.", "Constants: CHECKPOINT_RAISE_THRESHOLD 0.02, CHECKPOINT_MAX_RAISE 0.03, CHECKPOINT_MIN_GAP_DAYS 21, CHECKPOINT_UNPROVEN_MIN_DAYS 28, CHECKPOINT_UNPROVEN_STEP 1, CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION 0.8, CHECKPOINT_FLAG_WINDOW_DAYS 7. VDOT values round to 0.1."],
+    "notes": ["evaluateCheckpoint inputs carry the resolveCurrentVdot input (`resolver`), not its output; the case resolves it first.", "Evidence: race and time-trial candidates dated after the last checkpoint (else the plan createdAt day) and on or before asOf, whose rejection is null, lower_vdot, time_trial_below_race or superseded; compared by `normalized` against planTrainingVdot.", "Constants: CHECKPOINT_RAISE_THRESHOLD 0.02, CHECKPOINT_MAX_RAISE 0.03, CHECKPOINT_MIN_GAP_DAYS 21, CHECKPOINT_UNPROVEN_MIN_DAYS 28, CHECKPOINT_UNPROVEN_STEP 1, CHECKPOINT_UNPROVEN_MIN_Q 4, CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION 0.8, CHECKPOINT_UNPROVEN_RACE_DAYS 14, CHECKPOINT_FLAG_WINDOW_DAYS 7. VDOT values round to 0.1."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

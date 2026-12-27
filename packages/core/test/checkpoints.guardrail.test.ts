@@ -30,11 +30,14 @@ import {
   buildAthletePlan,
   CHECKPOINT_MAX_RAISE,
   CHECKPOINT_UNPROVEN_MIN_DAYS,
+  CHECKPOINT_UNPROVEN_MIN_Q,
+  CHECKPOINT_UNPROVEN_RACE_DAYS,
   danielsPlanInputs,
   evaluateCheckpoint,
   type PlanHistoryRun,
   planDayDate,
   planSessions,
+  QUALITY_TYPES,
   ReplanError,
   validatePlan,
 } from '../src/coach/index';
@@ -108,6 +111,7 @@ function cases(): Case[] {
 describe('checkpoint guardrail: every re-paced plan validates and keeps its history', () => {
   const grid = cases();
   let applied = 0;
+  let unproven = 0;
 
   it('covers the grid', () => {
     expect(grid.length).toBe(GOALS.length * 24);
@@ -180,8 +184,17 @@ describe('checkpoint guardrail: every re-paced plan validates and keeps its hist
     const to = e.to as number;
     // 1. Bounded raise, never a drop.
     expect(to).toBeGreaterThan(from);
-    if (e.source === 'unproven') expect(to).toBe(Number((from + 1).toFixed(1)));
-    else expect(to).toBeLessThanOrEqual(Number((from * (1 + CHECKPOINT_MAX_RAISE)).toFixed(1)));
+    if (e.source === 'unproven') {
+      expect(to).toBe(Number((from + 1).toFixed(1)));
+      // Never on fewer than 4 completed quality sessions.
+      const quality = planSessions(plan).filter(
+        (s) => s.date < asOf && s.session.type !== 'race' && QUALITY_TYPES.has(s.session.type),
+      );
+      expect(quality.length).toBeGreaterThanOrEqual(CHECKPOINT_UNPROVEN_MIN_Q);
+      // Never close to the race.
+      expect(c.weeks * 7 - 1 - c.day).toBeGreaterThan(CHECKPOINT_UNPROVEN_RACE_DAYS);
+      unproven++;
+    } else expect(to).toBeLessThanOrEqual(Number((from * (1 + CHECKPOINT_MAX_RAISE)).toFixed(1)));
 
     let r: ReturnType<typeof applyCheckpoint>;
     try {
@@ -241,5 +254,6 @@ describe('checkpoint guardrail: every re-paced plan validates and keeps its hist
 
   it('applies a raise in most cases (the grid is not vacuous)', () => {
     expect(applied).toBeGreaterThan(grid.length * 0.6);
+    expect(unproven).toBeGreaterThan(0);
   });
 });
