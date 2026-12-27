@@ -20,6 +20,7 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.toEntity
+import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
 import org.stride.core.model.CheckInSymptom
@@ -240,8 +241,8 @@ class ProgressHubViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val dao = fx.holder.db.activityDao()
-        val last = dao.allChronological().last { it.distanceM > 0 }
-        dao.upsert(listOf(last.copy(id = 999_001L, distanceM = 40_000.0)))
+        val last = dao.allChronological().last { it.toModel().sport == SportType.RUN }
+        dao.upsert(listOf(last.copy(distanceM = 40_000.0)))
         suspend fun jump() = assertNotNull(fx.progress.observeRunningLoad(flowOf(MetricRange.FOUR_WEEKS)).first().spike)
         val before = jump()
         assertTrue(before.sentence.endsWith("in a large study, so keep the next days easy."), before.sentence)
