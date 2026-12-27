@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -15,10 +16,12 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.planSessions
 import org.stride.core.testing.ScreenshotDefaults
 
 /** #1271: around a race a check-in holds, Today does not count down to it or call the day race day. */
@@ -38,6 +41,12 @@ class HeldRaceTodayTest {
     private val fever: suspend DemoDataFixture.() -> Unit = { adaptation.checkIn(CheckInSymptom.SYSTEMIC) }
     private val pain: suspend DemoDataFixture.() -> Unit = {
         adaptation.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false, since = clock.today().toString()))
+    }
+
+    /** The race of the day opened, marked as run. */
+    private val runTheRace: suspend DemoDataFixture.() -> Unit = {
+        val race = planSessions(checkNotNull(plans.plan.first())).first { it.session.type == WorkoutType.RACE }
+        planProgress.mark(race.key, PlanProgressAction.DONE)
     }
 
     private fun counts(state: TodayUiState, vararg words: String): List<Int> {
@@ -69,6 +78,22 @@ class HeldRaceTodayTest {
 
     @Test
     fun painTheDayBefore() = assertDayBefore(pain)
+
+    /** #1275: a race that was run is not held by what came after it. */
+    private fun assertRaceRun(answer: suspend DemoDataFixture.() -> Unit) {
+        val state = around(0) {
+            runTheRace()
+            answer()
+        }
+        assertEquals(false, state.content?.race?.held)
+        assertEquals(listOf(0, 0), counts(state, "No racing today", "Do not race"))
+    }
+
+    @Test
+    fun aFeverAfterTheRace() = assertRaceRun(fever)
+
+    @Test
+    fun painAfterTheRace() = assertRaceRun(pain)
 
     @Test
     fun aHealthyRunnerSeesTheSameAsBefore() {

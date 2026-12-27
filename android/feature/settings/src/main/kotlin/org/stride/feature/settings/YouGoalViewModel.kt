@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import org.stride.core.common.StrideClock
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
@@ -29,7 +30,12 @@ data class YouGoal(
 )
 
 /** The race the app counts down to, the same one as the race widget: the plan's until it is over, then the profile's. */
-fun youGoal(today: LocalDate, settings: UserSettings, plan: TrainingPlan?): YouGoal {
+fun youGoal(
+    today: LocalDate,
+    settings: UserSettings,
+    plan: TrainingPlan?,
+    hold: CheckInHoldState = CheckInHoldState()
+): YouGoal {
     val imperial = settings.profile.unitSystem == UnitSystem.IMPERIAL
     // The demo is about a made-up runner, so the user's own race stays out of it.
     val own = settings.profile.raceGoal.takeIf { !settings.demoMode }

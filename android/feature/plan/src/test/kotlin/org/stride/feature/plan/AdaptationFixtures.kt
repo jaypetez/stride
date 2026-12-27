@@ -31,6 +31,7 @@ import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
@@ -71,6 +72,21 @@ internal fun screenState(
     hold: CheckInHoldState = CheckInHoldState()
 ): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today), hold)
     .copy(adaptation = adaptation)
+
+/** [plan]'s race on [date], run over [share] of its distance. */
+internal fun raceRun(plan: TrainingPlan, date: String, share: Double = 1.0): PlanProgress {
+    val race = planSessions(plan).first { it.date == date && it.session.type == WorkoutType.RACE }
+    val entry = PlanProgressEntry(
+        key = race.key,
+        date = date,
+        index = race.index,
+        status = if (share >= 1) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
+        activityId = "1",
+        actualDistanceM = checkNotNull(race.session.targetDistanceM) * share,
+        source = PlanProgressSource.AUTO
+    )
+    return PlanProgress(plan.id, "${date}T12:00:00Z", listOf(entry), emptyList())
+}
 
 /** What [symptom] reported on [answered] holds on [today]. */
 internal fun holdOn(symptom: IllnessKind, answered: String, today: String = answered) =
