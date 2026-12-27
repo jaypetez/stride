@@ -40,7 +40,10 @@ afterEach(() => {
 });
 
 const on = (day: string) => vi.stubEnv('STRIDE_NOW', `${day}T08:00:00Z`);
-const kept = () => fs.existsSync(path.join(dir, 'check-in.json'));
+const kept = () => {
+  const file = path.join(dir, 'check-in.json');
+  return fs.existsSync(file) && !fs.readFileSync(file, 'utf8').includes('lastHeld');
+};
 /** What was printed since the last call. */
 function printed(): string {
   const spies = [console.log, console.error, console.warn].map((fn) => vi.mocked(fn));
@@ -108,8 +111,11 @@ describe('an illness told in a --note', () => {
     expect(printed()).toMatch(/Usage/);
     await checkInCommand('answer', 'none');
     expect(kept()).toBe(false);
+    process.exitCode = undefined;
     await checkInCommand('answer', 'cardiac');
     expect(printed()).toMatch(/call your local emergency number/);
+    // It was saved: no failure for a script.
+    expect(process.exitCode).toBeUndefined();
     await checkInCommand('forget', undefined);
     expect(process.exitCode).toBe(1);
   });

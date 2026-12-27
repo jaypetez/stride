@@ -4,7 +4,7 @@
  * answer never ends a stop or a fever, and only the runner's word that a
  * clinician has cleared them ends a stop (`coach/check-in-hold.ts`).
  */
-import type { StoredCheckIn } from '@stride/schemas';
+import type { CheckInFile } from '@stride/schemas';
 import { recordCheckIn } from './coach/check-in-hold';
 import { EXTRA_LONG_RUN_WAIT_DAYS } from './coach/extra-long-runs';
 import { classifyIllness, type IllnessKind } from './coach/safety';
@@ -16,14 +16,21 @@ import type { LocalStore } from './store/index';
 
 const log = logger.child('check-in');
 
-/** The words of the apps' clearance dialog. The runner has to give {@link CLEARED_CONFIRM} exactly. */
-export const CLEARED_TITLE = 'Has a clinician cleared you?';
-export const CLEARED_TEXT =
-  'Confirm only if a doctor or another clinician knows about these symptoms and told you that you can train again. Stride will then go back to your plan.';
-export const CLEARED_CONFIRM = 'Yes, I am cleared to train';
-
 /** The answers of the apps' check-in. */
 export const CHECK_IN_ANSWERS = ['none', 'above_neck', 'systemic', 'cardiac'] as const;
+
+type Kept = CheckInFile | null | 'unreadable';
+
+/**
+ * What stays once an answer ends today: the last day it held, today at the latest, and
+ * nothing of what it was. As the app keeps its sick days after "I feel fine" and a
+ * clearance; a deletion takes them too.
+ */
+function lastHeld(current: Kept, nowIso: string): CheckInFile | null {
+  const { easedUntil } = keptCheckIn(current, nowIso);
+  const today = toDateKey(nowIso);
+  return easedUntil ? { lastHeld: easedUntil < today ? easedUntil : today } : null;
+}
 
 /** Keep `symptom` as of `nowIso`. `note`: it comes from a note, so it never replaces a file that cannot be read by a milder answer. */
 async function keep(
@@ -33,10 +40,12 @@ async function keep(
   note: boolean,
 ): Promise<KeptCheckIn> {
   const today = toDateKey(nowIso);
-  const next = (current: StoredCheckIn | null | 'unreadable') => {
-    if (current !== 'unreadable') return recordCheckIn(current, symptom, today);
+  const next = (current: Kept): Kept => {
     // The runner answers the check-in itself, or reports the worst: the broken file goes.
-    return note && symptom !== 'cardiac' ? current : recordCheckIn(null, symptom, today);
+    if (current === 'unreadable' && note && symptom !== 'cardiac') return current;
+    const before =
+      current === null || current === 'unreadable' || 'lastHeld' in current ? null : current;
+    return recordCheckIn(before, symptom, today) ?? lastHeld(current, nowIso);
   };
   // Before "I feel fine" deletes a head cold: the saved plan keeps its day.
   if (symptom === 'none') await settleLongRuns(store, nowIso);
@@ -80,27 +89,45 @@ export type CheckInRemoval = 'removed' | 'nothing' | 'needs_clearance' | 'unread
 async function remove(
   store: LocalStore,
   nowIso: string,
-  verdict: (stored: StoredCheckIn) => CheckInRemoval,
+  verdict: (stop: boolean) => CheckInRemoval,
+  left: (current: Kept) => CheckInFile | null,
 ): Promise<CheckInRemoval> {
   // First, so that no longer long run (#1219) comes back with the answer gone: the plan keeps the day it waits for.
   await settleLongRuns(store, nowIso);
   let result: CheckInRemoval = 'nothing';
   await store.updateCheckIn((current) => {
     if (current === null) return null;
-    result = current === 'unreadable' ? 'unreadable' : verdict(current);
-    return result === 'removed' ? null : current;
+    result =
+      current === 'unreadable'
+        ? 'unreadable'
+        : verdict('symptom' in current && current.symptom === 'cardiac');
+    return result === 'removed' ? left(current) : current;
   });
   return result;
 }
 
-/** Delete the kept answer. Refused for a stop: deleting it would lift the stop without a clinician. */
+/**
+ * Delete all that is kept, also the last day of an earlier answer, as in the app: only a
+ * saved plan with the longer long runs still has the day they wait for. Refused for a
+ * stop: deleting it would lift the stop without a clinician.
+ */
 export function deleteCheckIn(store: LocalStore, nowIso: string): Promise<CheckInRemoval> {
-  return remove(store, nowIso, (s) => (s.symptom === 'cardiac' ? 'needs_clearance' : 'removed'));
+  return remove(
+    store,
+    nowIso,
+    (stop) => (stop ? 'needs_clearance' : 'removed'),
+    () => null,
+  );
 }
 
 /** The runner confirmed with {@link CLEARED_CONFIRM}: ends a stop, and nothing else. */
 export function confirmCleared(store: LocalStore, nowIso: string): Promise<CheckInRemoval> {
-  return remove(store, nowIso, (s) => (s.symptom === 'cardiac' ? 'removed' : 'nothing'));
+  return remove(
+    store,
+    nowIso,
+    (stop) => (stop ? 'removed' : 'nothing'),
+    (current) => lastHeld(current, nowIso),
+  );
 }
 
 /** Delete an answer that no longer matters: it is over, and so is the wait of the longer long runs after it. */

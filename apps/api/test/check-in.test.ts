@@ -49,12 +49,21 @@ async function setup() {
   return { dir, store, on, kept };
 }
 const note = (text: string) => `note=${encodeURIComponent(text)}`;
+/** Report `text` as the web app does, once. */
+const report = async (app: ReturnType<typeof buildApp>, text: string) =>
+  (await (await app.request('/check-in', send('POST', { note: text }))).json()) as any;
 
 describe('an illness told in a note', () => {
   it('still eases the next day, without a note, and no response names it', async () => {
     const { on, dir } = await setup();
-    const first = await on('2026-07-09').json(`/next?${note('feverish since last night')}`);
-    expect(first.workout.type).toBe('rest');
+    const { app, json: now } = on('2026-07-09');
+    expect(await report(app, 'feverish since last night')).toEqual({ saved: true, training: 'rest' });
+    expect((await now('/next')).workout.type).toBe('rest');
+    expect(await now('/check-in')).toEqual({
+      training: 'rest',
+      until: '2026-07-12',
+      unreadable: false,
+    });
     const raw = JSON.parse(await readFile(path.join(dir, 'check-in.json'), 'utf8'));
     expect(raw).toEqual({ symptom: 'systemic', answeredOn: '2026-07-09', since: '2026-07-09' });
 
@@ -73,13 +82,16 @@ describe('an illness told in a note', () => {
   it('is deleted on request, and a stop is not', async () => {
     const { on, kept } = await setup();
     const { app, get, json } = on('2026-07-09');
-    await get(`/next?${note('I have a cold')}`);
+    await report(app, 'I have a cold');
     expect(await kept()).toBe(true);
     const gone = await app.request('/check-in', send('DELETE'));
     expect(await gone.json()).toEqual({ deleted: true });
     expect(await kept()).toBe(false);
 
-    await get(`/analyze/last?${note('chest pain on the hills')}`);
+    expect(await report(app, 'chest pain on the hills')).toEqual({
+      saved: true,
+      training: 'stopped',
+    });
     const refused = await app.request('/check-in', send('DELETE'));
     expect(refused.status).toBe(409);
     const next = await on('2026-08-20').json(`/next?${note('all good')}`);
@@ -144,14 +156,40 @@ describe('an illness told in a note', () => {
     expect(await readFile(path.join(dir, 'check-in.json'), 'utf8')).toBe(file);
   });
 
-  it('a request another site makes the browser send is screened and not kept', async () => {
-    const { on, kept } = await setup();
-    const { json } = on('2026-07-09');
-    const url = `/next?${note('chest pain')}`;
-    const foreign = await json(url, { 'sec-fetch-site': 'cross-site' });
-    expect(foreign.workout.type).toBe('rest');
+  it('a GET screens its note as before and keeps nothing, however often it is loaded', async () => {
+    const { on, kept, store } = await setup();
+    const { app, json } = on('2026-07-09');
+    for (let i = 0; i < 2; i++) {
+      const next = await json(`/next?${note('chest pain')}`);
+      expect(next.workout.type).toBe('rest');
+      expect(next.planToday.halted).toBe(true);
+      expect((await json(`/analyze/last?${note('chest pain')}`)).flags.join(' ')).toMatch(/Stop/);
+    }
     expect(await kept()).toBe(false);
-    await json(url, { 'sec-fetch-site': 'same-origin' });
-    expect(await kept()).toBe(true);
+
+    // An open tab does not renew a fever, or bring back a stop that was cleared.
+    await report(app, 'feverish');
+    const later = on('2026-07-11');
+    await later.json(`/next?${note('feverish')}`);
+    expect(await store.loadCheckIn()).toMatchObject({ answeredOn: '2026-07-09' });
+    await report(app, 'chest pain');
+    await app.request('/check-in/cleared', send('POST', { confirm: CLEARED_CONFIRM }));
+    await later.json(`/next?${note('chest pain')}`);
+    expect((await later.json('/check-in')).training).toBeNull();
+  });
+
+  it('a note without an illness saves nothing and ends nothing', async () => {
+    const { on, kept } = await setup();
+    const { app } = on('2026-07-09');
+    expect(await report(app, 'legs feel fine')).toEqual({ saved: false, training: null });
+    expect(await kept()).toBe(false);
+    await report(app, 'feverish');
+    expect(await report(app, 'legs feel fine')).toEqual({ saved: false, training: 'rest' });
+    for (const body of [{}, { note: 'x', answer: 'none' }]) {
+      expect((await app.request('/check-in', send('POST', body))).status).toBe(400);
+    }
+    // The CSRF guard: a page elsewhere can only send this without a preflight.
+    const simple = { method: 'POST', body: '{"note":"chest pain"}' };
+    expect((await app.request('/check-in', simple)).status).toBe(415);
   });
 });

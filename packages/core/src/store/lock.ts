@@ -165,3 +165,37 @@ export async function acquireSyncLock(
     return acquireSyncLock(file, nowMs, attempt + 1);
   }
 }
+
+/** A short lock older than this is left from a process that died: its work takes milliseconds. */
+export const FILE_LOCK_STALE_MS = 5 * 1000;
+const FILE_LOCK_RETRY_MS = 20;
+
+/**
+ * Run `fn` while no other process runs one under the same `file`, for a short
+ * read-modify-write. Waits for the holder, a little longer than a dead one's lock
+ * lasts, and then fails: `fn` never runs without the lock.
+ */
+export async function withFileLock<T>(file: string, fn: () => Promise<T>): Promise<T> {
+  const until = Date.now() + 2 * FILE_LOCK_STALE_MS;
+  for (;;) {
+    try {
+      // As in acquireSyncLock: a fixed path in the user's own data dir, exclusive create.
+      await (await open(file, 'wx', 0o600)).close(); // codeql[js/insecure-temporary-file]
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() > until) throw err;
+      const at = await stat(file).then(
+        (s) => s.mtimeMs,
+        () => null,
+      );
+      // Gone meanwhile (null): try again at once.
+      if (at !== null && Date.now() - at > FILE_LOCK_STALE_MS) await rm(file, { force: true });
+      else if (at !== null) await new Promise((done) => setTimeout(done, FILE_LOCK_RETRY_MS));
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await rm(file, { force: true }).catch(() => {});
+  }
+}

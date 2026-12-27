@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -702,6 +702,28 @@ const ROUTE_TESTS: Record<
           404,
           /No saved plan/,
         );
+      },
+    },
+  },
+
+  'GET /check-in': {
+    success: {
+      'says what is left of training, and in demo that nothing holds': async () => {
+        const app = await emptyApp();
+        await app.request('/check-in', json({ answer: 'cardiac' }));
+        const live = await app.request('/check-in');
+        expect(await live.json()).toEqual({ training: 'stopped', until: null, unreadable: false });
+        const demo = await app.request('/check-in?demo=true');
+        expect(await demo.json()).toEqual({ training: null, until: null, unreadable: false });
+      },
+    },
+    failure: {
+      'an unreadable file is a stop, not an error': async () => {
+        const store = await tempStore();
+        await store.updateCheckIn(() => ({ lastHeld: '2026-07-01' }));
+        await writeFile(path.join(store.dir, 'check-in.json'), '{');
+        const res = await buildApp({ config, store, llm: null }).request('/check-in');
+        expect(await res.json()).toEqual({ training: 'stopped', until: null, unreadable: true });
       },
     },
   },

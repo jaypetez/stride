@@ -3,7 +3,7 @@
  * the apps' rules. It never adds training to a day it holds, no milder answer ends it early,
  * no longer long run (#1219) comes within 14 days after it, and nothing says what it was.
  */
-import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -121,6 +121,10 @@ describe('what is kept', () => {
     await answerCheckIn(store, 'none', NOW);
     expect(await phaseOn(addDays(DAY, 400))).toBe('stopped');
     expect(await confirmCleared(store, NOW)).toBe('removed');
+    // Only the last day is left, for the longer long runs; a deletion takes it too, as in the app.
+    expect(JSON.parse(await readFile(file(), 'utf8'))).toEqual({ lastHeld: DAY });
+    expect(await loadKeptCheckIn(store, NOW)).toMatchObject({ hold: null, held: [] });
+    expect(await deleteCheckIn(store, NOW)).toBe('removed');
     expect(await readdir(dir)).toEqual([]);
 
     await rememberNote(store, FEVER, NOW);
@@ -162,6 +166,32 @@ describe('what is kept', () => {
     expect(keptFlags(kept, FEVER).join(' ')).toMatch(/could not save/);
     expect(err.mock.calls.join('')).toMatch(/ENOSPC/);
     expect(err.mock.calls.join('')).not.toMatch(NAMES);
+  });
+
+  it('two processes at once never lose a stop', async () => {
+    // Each store has its own write queue, as the CLI and the API have.
+    for (let i = 0; i < 20; i++) {
+      const [cli, api] = [new LocalStore(dir), new LocalStore(dir)];
+      await Promise.all([
+        rememberNote(cli, COLD, NOW),
+        rememberNote(api, STOP, NOW),
+        answerCheckIn(cli, 'none', NOW),
+        rememberNote(api, FEVER, NOW),
+        deleteCheckIn(new LocalStore(dir), NOW),
+      ]);
+      expect(await phaseOn(DAY)).toBe('stopped');
+      await confirmCleared(store, NOW);
+    }
+    expect(await readdir(dir)).toEqual(['check-in.json']);
+  });
+
+  it('takes over the lock of a process that died', async () => {
+    const lock = path.join(dir, 'check-in.lock');
+    await writeFile(lock, '');
+    const old = new Date(Date.now() - 60_000);
+    await utimes(lock, old, old);
+    expect((await rememberNote(store, STOP, NOW)).unsaved).toBeUndefined();
+    expect(await readdir(dir)).toEqual(['check-in.json']);
   });
 
   it('is deleted once it is over and nothing waits for it', async () => {
@@ -217,6 +247,43 @@ describe('on the days after the note', () => {
       expect(next.rationale).not.toMatch(NAMES);
     }
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it('the stricter of the kept answer and the note sets the day, whichever way round', async () => {
+    const reach = async (kept: string, note: string) => {
+      await deleteCheckIn(store, NOW);
+      await rememberNote(store, kept, NOW);
+      const { hold } = await loadKeptCheckIn(store, NOW);
+      const params = { context: context(DAY), profile: DEMO_PROFILE, note, hold };
+      const plan = await loadPlanToday(store, NOW, { note });
+      return { next: await suggestNextWorkout(params), plan };
+    };
+    await seed();
+    for (const [kept, note] of [
+      [COLD, FEVER],
+      [FEVER, COLD],
+      [FEVER, FEVER],
+    ] as const) {
+      const { next, plan } = await reach(kept, note);
+      expect(next.type).toBe('rest');
+      expect(plan?.today?.every((s) => s.type === 'rest')).toBe(true);
+    }
+    const cold = await reach(COLD, COLD);
+    expect(['easy', 'recovery', 'rest']).toContain(cold.next.type);
+    const stop = await reach(COLD, STOP);
+    expect(stop.next.rationale).toMatch(/Stop exercising/);
+    expect(stop.plan?.halted).toBe(true);
+
+    // On the easy days after a fever, a fever told again in an unsaved note rests again.
+    const easy = addDays(DAY, 2);
+    await deleteCheckIn(store, NOW);
+    await rememberNote(store, FEVER, NOW);
+    const { hold } = await loadKeptCheckIn(store, at(easy));
+    expect(hold?.phase).toBe('easy');
+    const params = { context: context(easy), profile: DEMO_PROFILE, hold };
+    expect((await suggestNextWorkout({ ...params, note: FEVER })).type).toBe('rest');
+    const plan = await loadPlanToday(store, at(easy), { note: FEVER });
+    expect(plan?.today?.every((s) => s.type === 'rest')).toBe(true);
   });
 
   it('a stop suggests nothing, also with a note that says all is well', async () => {
@@ -426,6 +493,31 @@ describe('the longer long runs', () => {
     const later = addDays(START, 10);
     const until = await clearedOn(later);
     expect(until && until > addDays(later, EXTRA_LONG_RUN_WAIT_DAYS)).toBe(true);
+  });
+
+  it.each([
+    ['no plan', null],
+    [
+      'a plan without the option',
+      { ...marathon, goal: { ...goal, preferences: { ...goal.preferences, extraLongRuns: false } } },
+    ],
+  ] as const)('"I feel fine" and a clearance keep the wait with %s, a deletion does not', async (_, plan) => {
+    if (plan) await store.savePlan(plan as TrainingPlan);
+    const day = addDays(START, 1);
+    const until = addDays(day, EXTRA_LONG_RUN_WAIT_DAYS);
+    await rememberNote(store, STOP, at(START));
+    await confirmCleared(store, at(day));
+    expect(await loadLongRunsWait(store, at(addDays(day, 1)))).toBe(until);
+    await deleteCheckIn(store, at(day));
+    expect(await loadLongRunsWait(store, at(day))).toBeUndefined();
+
+    await rememberNote(store, COLD, at(day));
+    await answerCheckIn(store, 'none', at(day));
+    expect((await loadKeptCheckIn(store, at(day))).hold).toBeNull();
+    expect(await loadLongRunsWait(store, at(day))).toBe(until);
+    // A second "I feel fine" later does not move the day.
+    await answerCheckIn(store, 'none', at(addDays(day, 1)));
+    expect(await loadLongRunsWait(store, at(day))).toBe(until);
   });
 
   it('an undo brings none back while the answer holds or is just over', async () => {

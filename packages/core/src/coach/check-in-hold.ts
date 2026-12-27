@@ -35,7 +35,7 @@ import { applyHeatToWorkout, makeSession, thresholdFromSession } from './planner
 import { planDayDate } from './replan';
 import type { IllnessKind } from './safety';
 
-export { EASY_FOR_NOW, NO_RUNNING_FOR_NOW, PAUSED_FOR_NOW } from './hold-words';
+export * from './hold-words';
 
 /** The check-in to keep: what was reported, when, and since when without a break. */
 export interface CheckInAnswer {
@@ -169,6 +169,27 @@ export function suggestionWhenIll(
   // Ease first, then slow the easy pace: easing a run rebuilds it without its heat.
   const eased = suggestionInHold(next, hold) ?? held;
   return { ...applyHeatToWorkout(eased, heat), rationale: why };
+}
+
+const STRICTEST_FIRST = ['stopped', 'rest', 'easy'] as const;
+
+/**
+ * Whether what a note reports today sets the day, and not the kept `hold` (#1279): always
+ * the stricter one. When they leave the same, the note does if it tells of the same
+ * illness, and else the kept answer, whose words name nothing.
+ */
+export function noteSetsTheDay(
+  illness: IllnessKind,
+  hold: CheckInHold | null | undefined,
+  today: string,
+): boolean {
+  if (illness === 'none') return false;
+  if (!hold) return true;
+  const day = toDateKey(today);
+  const own = checkInHold({ symptom: illness, answeredOn: day, since: day }, day);
+  const rank = (h: CheckInHold) => STRICTEST_FIRST.indexOf(h.phase);
+  if (!own || rank(own) > rank(hold)) return false;
+  return rank(own) < rank(hold) || illness === hold.symptom;
 }
 
 /** Said on a race inside a hold, in place of its targets. */

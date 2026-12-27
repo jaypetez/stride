@@ -32,6 +32,7 @@ import {
 } from './check-facts';
 import {
   type CheckInHold,
+  noteSetsTheDay,
   PAUSED_FOR_NOW,
   suggestionOnHeldDay,
   suggestionWhenIll,
@@ -336,13 +337,15 @@ export async function suggestNextWorkout(params: {
   // #1194: an illness in the note limits this run as it limits the plan's day (PLAN-033).
   const illness = classifyIllness(note);
   const ill = illness === 'systemic' || illness === 'above_neck';
-  // #1279: a kept answer that says more than the note. Stride's own words, and nothing for Claude to argue with.
-  if (hold && hold.symptom !== illness) {
+  const today = context.today ?? context.generatedAt;
+  // #1279: the stricter of the note and a kept answer, whichever way round. For the kept one Stride's own words,
+  // and nothing for Claude to argue with.
+  if (hold && !noteSetsTheDay(illness, hold, today)) {
     const suggestion = suggestionOnHeldDay(ready, hold, context.heat);
     return { ...suggestion, disclaimer: DISCLAIMER, flags: redFlags.map((f) => f.message) };
   }
   const suggestion = ill
-    ? suggestionWhenIll(ready, illness, context.today ?? context.generatedAt, context.heat)
+    ? suggestionWhenIll(ready, illness, today, context.heat)
     : applyHeatToWorkout(ready, context.heat);
   // As for an injury: a day of rest needs no model to argue for it.
   if (ill && suggestion.type === 'rest') {

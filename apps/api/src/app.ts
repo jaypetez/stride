@@ -12,11 +12,13 @@ import {
   CALENDAR_MAX_WEEKS,
   CHECK_IN_ANSWERS,
   CHECK_IN_UNREADABLE,
+  CHECK_IN_UNSAVED,
   CLEARED_CONFIRM,
   CLEARED_TEXT,
   CLEARED_TITLE,
   CustomDistanceM,
   checkInDateError,
+  classifyIllness,
   computeActivityMetrics,
   computeZones,
   confirmCleared,
@@ -62,6 +64,7 @@ import {
   loadCurrentVdot,
   loadLongRunsWait,
   loadMetricDetail,
+  loadKeptCheckIn,
   loadMetricHub,
   loadPacePlanView,
   loadPacesView,
@@ -346,13 +349,19 @@ const PlanReplanBody = z.object({
 });
 
 /**
- * The illness check-in (#1279), with the answers of the apps. Live calls keep the
- * kind and the day in `check-in.json`; `demo: true` keeps nothing.
+ * The illness check-in (#1279): one of the answers of the apps, or a note that is screened
+ * for one. Live calls keep the kind and the day in `check-in.json`, never the note;
+ * `demo: true` keeps nothing.
  */
-const CheckInBody = z.object({
-  answer: z.enum(CHECK_IN_ANSWERS),
-  demo: z.boolean().optional(),
-});
+const CheckInBody = z
+  .object({
+    answer: z.enum(CHECK_IN_ANSWERS).optional(),
+    note: z.string().max(MAX_NOTE_LENGTH).optional(),
+    demo: z.boolean().optional(),
+  })
+  .refine((b) => (b.answer === undefined) !== (b.note === undefined), {
+    message: 'Give an answer or a note',
+  });
 /** "A clinician has cleared me": the words of the apps' button, exactly. */
 const ClearedBody = z.object({
   confirm: z.literal(CLEARED_CONFIRM, { error: `${CLEARED_TITLE} ${CLEARED_TEXT}` }),
@@ -468,18 +477,6 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       trend: restingHrTrend(wellness, asOf),
       readiness: context.readiness ?? null,
     };
-  }
-
-  /**
-   * Keep the illness `note` tells of (#1279) and return what holds now. Another site can
-   * make a browser send a GET, though not read the answer: its note is screened for the
-   * response and never kept.
-   */
-  function keptFor(c: Context, note: string | undefined): Promise<KeptCheckIn> {
-    const foreign =
-      c.req.header('sec-fetch-site') === 'cross-site' &&
-      c.req.header('origin') !== config.webOrigin;
-    return rememberNote(store, foreign ? undefined : note, localNowIso());
   }
 
   /** The 409 while a kept answer stops training: nothing leaves the API then. */
@@ -636,7 +633,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/analyze/:id', zValidator('query', AnalyzeQuery, onInvalid), async (c) => {
       const id = c.req.param('id');
       const note = c.req.valid('query').note;
-      const kept = id === 'demo' ? null : await keptFor(c, note);
+      // #1279: what an earlier report holds. A GET keeps nothing of its own note.
+      const kept = id === 'demo' ? null : await loadKeptCheckIn(store, localNowIso());
       let activity: Activity | undefined;
       let profile = DEMO_PROFILE;
       let activities: Activity[];
@@ -696,8 +694,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const { demo: demoQ, note, rhr, temp, dewpoint } = c.req.valid('query');
       const demo = demoQ === 'true';
       const asOfDate = demo ? demoNow() : localNowIso();
-      // #1279: what this note, or an earlier one, says of an illness. Demo keeps and reads nothing.
-      const kept = demo ? null : await keptFor(c, note);
+      // #1279: what an earlier report holds. A GET keeps nothing of its own note; demo reads nothing.
+      const kept = demo ? null : await loadKeptCheckIn(store, localNowIso());
       const profile = demo ? DEMO_PROFILE : await loadProfile();
       const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
       const goal = demo ? demoGoal(demoNow()) : ((await store.loadGoal()) ?? undefined);
@@ -779,7 +777,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         );
       }
       const { goal } = resolved;
-      const kept = demo ? null : await keptFor(c, body.note);
+      // #1279: a POST that saves a plan is a report too, so an illness in its note is kept.
+      const kept = demo ? null : await rememberNote(store, body.note, localNowIso());
       const weeks = body.weeks ?? 8;
       const asOfDate = demo ? demoNow() : localNowIso();
       const startDate = body.start ?? asOfDate.slice(0, 10);
@@ -867,14 +866,31 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         : await store.upsertWellness(day);
       return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
     })
-    // #1279: the illness check-in the notes above are kept as, answered directly. The
-    // responses say what is left of training and never what was reported.
+    // #1279: the kept illness check-in. The responses say what is left of training, until
+    // when, and never what was reported.
+    .get('/check-in', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      const kept = demo ? null : await loadKeptCheckIn(store, localNowIso());
+      return c.json({
+        training: kept?.hold?.phase ?? null,
+        until: kept?.hold?.until ?? null,
+        unreadable: kept?.unreadable ?? false,
+      });
+    })
+    // The one place a page reports: once, when the runner submits. `saved`: an illness was kept.
     .post('/check-in', zValidator('json', CheckInBody, onInvalid), async (c) => {
-      const { answer, demo } = c.req.valid('json');
+      const { answer, note, demo } = c.req.valid('json');
       if (demo) return c.json({ saved: false, training: null });
-      const kept = await answerCheckIn(store, answer, localNowIso());
-      const training = kept.hold?.phase ?? null;
-      return c.json({ saved: !kept.unsaved, training });
+      const now = localNowIso();
+      const kept = await (answer !== undefined
+        ? answerCheckIn(store, answer, now)
+        : rememberNote(store, note, now));
+      const told = answer !== undefined || classifyIllness(note) !== 'none';
+      return c.json({
+        saved: told && !kept.unsaved,
+        training: kept.hold?.phase ?? null,
+        ...(kept.unsaved ? { warning: CHECK_IN_UNSAVED } : {}),
+      });
     })
     // Deletes the kept answer. 409 for a stop, which only clearance ends, and for an
     // answer that cannot be read, which only a new one replaces.

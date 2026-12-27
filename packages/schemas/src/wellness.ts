@@ -37,6 +37,14 @@ export const StoredCheckIn = z.strictObject({
 export type StoredCheckIn = z.infer<typeof StoredCheckIn>;
 
 /**
+ * All that `check-in.json` holds: the answer, or once "I feel fine" or a clearance
+ * ended it, only the last day it held (as the app keeps its sick days). The longer
+ * marathon long runs wait after that day. No kind, and gone when nothing waits.
+ */
+export const CheckInFile = z.union([StoredCheckIn, z.strictObject({ lastHeld: IsoDate })]);
+export type CheckInFile = z.infer<typeof CheckInFile>;
+
+/**
  * Resting-HR trend verdict. `elevated` is a possible sign of illness, poor
  * recovery or overreaching; `insufficient_data` means there were too few
  * readings to judge (the trend then never penalises readiness).

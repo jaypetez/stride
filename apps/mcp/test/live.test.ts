@@ -255,10 +255,14 @@ describe('a kept check-in', () => {
     await s.store.updateCheckIn(() => kept);
     const next = await toolNext(s, false);
     expect(next.data).toMatchObject({ type: 'rest', rationale: why });
+    const ends = 'Run `stride check-in` on your computer to see how this ends.';
+    expect(next.text).toContain(ends);
     const week = await factTool(s, 'get_plan_week', { demo: false });
     const made = await toolPlan(s, { demo: false, race: '10k', weeks: 6 });
     expect((made.data as any).halted).toBe(symptom === 'cardiac' ? true : undefined);
     expect(JSON.stringify([next, week.data, (made.data as any).plan])).not.toMatch(NAMES);
+    expect(made.text).toContain(ends);
+    expect((await toolNext(s, true)).text).not.toContain(ends);
     // A note given here is screened, not kept.
     await toolNext(s, false, 'chest pain');
     expect(await s.store.loadCheckIn()).toEqual(kept);

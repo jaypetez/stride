@@ -87,6 +87,11 @@ async function loadKept(state: McpState, demo: boolean): Promise<KeptCheckIn | n
   return demo ? null : loadKeptCheckIn(state.store, refNowIso(state, false));
 }
 
+/** How a hold ends, for the assistant to pass on: said with every hold, so it tells nothing of it. */
+const HOLD_ENDS = 'Run `stride check-in` on your computer to see how this ends.';
+const withHoldEnds = (flags: string[], kept: KeptCheckIn | null): string[] =>
+  kept?.hold ? [...flags, HOLD_ENDS] : flags;
+
 async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
   if (demo) {
     return {
@@ -239,13 +244,14 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
     wellness,
   });
   const kept = await loadKept(state, demo);
-  const workout = await suggestNextWorkout({
+  const suggested = await suggestNextWorkout({
     context,
     profile,
     note,
     hold: kept?.hold,
     deps: deps(state),
   });
+  const workout = { ...suggested, flags: withHoldEnds(suggested.flags, kept) };
   // On a STOP the rationale already is the stop message.
   const flags = workout.flags.filter((f) => f !== workout.rationale);
   return { text: flagsFirst(flags, `${workout.title}: ${workout.rationale}`), data: workout };
@@ -338,7 +344,8 @@ export async function toolPlan(
     ...(kept ? { kept, replaces: () => loadReplacedPlan(state.store) } : {}),
     deps: deps(state),
   });
-  const { validation, disclaimer, flags, seed, halted, extraLongRuns } = made;
+  const { validation, disclaimer, seed, halted, extraLongRuns } = made;
+  const flags = withHoldEnds(made.flags, kept);
   const plan = halted ? made.plan : planAsHeld(made.plan, kept, asOfDate);
   if (!validation.valid) {
     // Never hand back a plan that still breaks a guardrail after repair.

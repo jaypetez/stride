@@ -14,6 +14,7 @@ import {
   type TrainingPlan,
   type WellnessDay,
 } from '@stride/schemas';
+import { noteSetsTheDay } from './coach/check-in-hold';
 import { CHECKPOINT_FLAG_WINDOW_DAYS, readinessFlags } from './coach/checkpoints';
 import { adaptPlanForToday, type DayReadiness, type TodayAdaptation } from './coach/disruptions';
 import { matchPlan } from './coach/matching';
@@ -69,17 +70,20 @@ interface TodayState {
 
 /**
  * What the kept answer adds to the rules for today (#1279). Nothing when the note of this
- * request says the same as the answer kept from it: then the note speaks for itself.
+ * request is stricter, or says the same for the first day: then the note speaks for itself.
+ * The kept days still hold after that ({@link planAsHeld}).
  */
 function keptIllness(kept: KeptCheckIn | undefined, note: string | undefined, today: string) {
   const hold = kept?.hold;
   if (!hold) return null;
-  const same = classifyIllness(note) === hold.symptom && !kept.unreadable;
-  if (same && hold.since === today) return null;
+  const illness = classifyIllness(note);
+  const same = illness === hold.symptom && !kept.unreadable;
+  if (same ? hold.since === today : noteSetsTheDay(illness, hold, today)) return null;
   return {
     kind: hold.symptom,
     sickSince: hold.since,
-    symptomFreeSince: hold.answeredOn,
+    // Told again today, saved or not: it counts from today.
+    symptomFreeSince: same ? today : hold.answeredOn,
     ...(same ? {} : { unnamed: true }),
   };
 }

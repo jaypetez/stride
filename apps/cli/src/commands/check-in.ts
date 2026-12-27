@@ -1,6 +1,7 @@
 import {
   answerCheckIn,
   CHECK_IN_ANSWERS,
+  CHECK_IN_EMERGENCY,
   CHECK_IN_UNREADABLE,
   CLEARED_CONFIRM,
   CLEARED_TEXT,
@@ -15,7 +16,7 @@ import {
   pausedReasons,
 } from '@stride/core';
 import { loadApp, refNowIso } from '../app';
-import { errorMsg, heading, info, printFlags, printKept, success } from '../ui';
+import { errorLine, errorMsg, heading, info, printFlags, printKept, success } from '../ui';
 
 const ANSWERS: Record<(typeof CHECK_IN_ANSWERS)[number], string> = {
   none: 'I feel fine',
@@ -23,7 +24,6 @@ const ANSWERS: Record<(typeof CHECK_IN_ANSWERS)[number], string> = {
   systemic: 'Fever, chest cold, body aches, or vomiting or diarrhoea',
   cardiac: 'Chest pain, dizziness, fainting or a racing heart',
 };
-const EMERGENCY = 'If you have these symptoms now, call your local emergency number.';
 
 /** What holds today, without what was reported. */
 function printHold(kept: KeptCheckIn): void {
@@ -39,6 +39,11 @@ function printHold(kept: KeptCheckIn): void {
         : `  Easy runs only until the end of ${kept.hold.until}. Hard sessions wait until this ends.`,
     );
     info('  Delete it: stride check-in delete');
+  }
+  if (!kept.hold && kept.easedUntil) {
+    info(
+      `  Stride keeps one date, ${kept.easedUntil}: longer long runs wait 14 days after it. Delete it: stride check-in delete`,
+    );
   }
   printKept({ ...kept, hold: kept.stopped ? kept.hold : null });
 }
@@ -68,7 +73,7 @@ export async function checkInCommand(
       return;
     }
     const kept = await answerCheckIn(store, answer, nowIso);
-    if (answer === 'cardiac') errorMsg(EMERGENCY);
+    if (answer === 'cardiac') errorLine(CHECK_IN_EMERGENCY);
     if (kept.unsaved) errorMsg('The check-in could not be saved.');
     printHold(kept);
     return;

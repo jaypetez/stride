@@ -8,8 +8,15 @@
  * that leaves this module says what was reported: not a response, a calendar,
  * a tool output, a log line or a prompt. This file only reads; `check-in.ts` writes.
  */
-import type { PlanProgress, StoredCheckIn, TrainingPlan } from '@stride/schemas';
-import { type CheckInHold, checkInHold, PAUSED_FOR_NOW, planInHold } from './coach/check-in-hold';
+import type { CheckInFile, PlanProgress, TrainingPlan } from '@stride/schemas';
+import {
+  CHECK_IN_UNREADABLE,
+  type CheckInHold,
+  checkInHold,
+  HOLD_ENDS_CLEARED,
+  PAUSED_FOR_NOW,
+  planInHold,
+} from './coach/check-in-hold';
 import type { CoachDeps } from './coach/coach';
 import { type HeldDays, illnessHeld } from './coach/disruptions';
 import { detectRedFlags, shouldHalt } from './coach/safety';
@@ -33,19 +40,13 @@ export interface KeptCheckIn {
   unsaved?: true;
 }
 
-/** How a stop ends, in the words of the apps. */
-export const HOLD_ENDS_CLEARED =
-  'This does not end by itself. It ends when you confirm that a clinician has cleared you to train.';
-/** A kept answer that cannot be read (`CheckInHold.kt#CHECK_IN_UNREADABLE`). */
-export const CHECK_IN_UNREADABLE =
-  'Stride could not read your last health check-in, so training is paused. Check in again before you train.';
 /** Said when the answer could not be written to disk. */
 export const CHECK_IN_UNSAVED =
   'Stride could not save this check-in, so it forgets it after this answer. Say it again next time.';
 
 /** What `stored` means on the day of `nowIso`. */
 export function keptCheckIn(
-  stored: StoredCheckIn | null | 'unreadable',
+  stored: CheckInFile | null | 'unreadable',
   nowIso: string,
 ): KeptCheckIn {
   const today = toDateKey(nowIso);
@@ -53,6 +54,15 @@ export function keptCheckIn(
   if (stored === 'unreadable') {
     const stop = { symptom: 'cardiac', answeredOn: today, since: today } as const;
     return { ...keptCheckIn(stop, today), unreadable: true };
+  }
+  if ('lastHeld' in stored) {
+    return {
+      hold: null,
+      stopped: false,
+      unreadable: false,
+      held: [],
+      easedUntil: stored.lastHeld,
+    };
   }
   const hold = checkInHold(stored, today);
   if (hold?.phase === 'stopped') {

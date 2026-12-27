@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   Activity,
   AthleteProfile,
+  CheckInFile,
   DailyLoad,
   PersonalBestEffort,
   type PersonalRecords,
@@ -17,7 +18,6 @@ import {
   type RaceVerdict,
   type ResolvedRaceResult,
   Shoe,
-  StoredCheckIn,
   SyncState,
   TimeTrial,
   TrainingPlan,
@@ -29,7 +29,7 @@ import { type ActivityDayLoad, otherDistance, strongerLoadMethod } from '../scie
 import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
-import { acquireSyncLock, type SyncLock } from './lock';
+import { acquireSyncLock, type SyncLock, withFileLock } from './lock';
 
 export { type SyncLock, SyncLockError } from './lock';
 
@@ -686,11 +686,11 @@ export class LocalStore {
    * The kept check-in; null without one, `unreadable` when a file is there and
    * cannot be read. That may have been a stop, so nobody may read it as "none".
    */
-  async loadCheckIn(): Promise<StoredCheckIn | null | 'unreadable'> {
+  async loadCheckIn(): Promise<CheckInFile | null | 'unreadable'> {
     try {
       const raw = await this.readJson('check-in.json');
       // An empty file (`null`) is a broken one, not a missing one: only ENOENT is "none".
-      if (raw !== null) return StoredCheckIn.parse(raw);
+      if (raw !== null) return CheckInFile.parse(raw);
       return (await this.hasFile('check-in.json')) ? 'unreadable' : null;
     } catch {
       // Nothing about the file in the log: its text is health data.
@@ -709,19 +709,23 @@ export class LocalStore {
   }
 
   /**
-   * Read-modify-write the kept check-in inside the write queue; null deletes
-   * it. Readable by the owner only, like the tokens. Returns what is stored.
+   * Read-modify-write the kept check-in inside the write queue, and under a short
+   * lock across processes: the CLI must not write over a stop the API just saved.
+   * Null deletes it. Readable by the owner only, like the tokens. Returns what is stored.
    */
   async updateCheckIn(
-    fn: (current: StoredCheckIn | null | 'unreadable') => StoredCheckIn | null | 'unreadable',
-  ): Promise<StoredCheckIn | null | 'unreadable'> {
+    fn: (current: CheckInFile | null | 'unreadable') => CheckInFile | null | 'unreadable',
+  ): Promise<CheckInFile | null | 'unreadable'> {
     return this.enqueueWrite(async () => {
-      const current = await this.loadCheckIn();
-      const next = fn(current);
-      if (next === 'unreadable' || next === current) return next;
-      if (next === null) await rm(this.file('check-in.json'), { force: true });
-      else await this.writeJsonUnqueued('check-in.json', StoredCheckIn.parse(next), 0o600);
-      return next;
+      await this.ensureDir();
+      return withFileLock(this.file('check-in.lock'), async () => {
+        const current = await this.loadCheckIn();
+        const next = fn(current);
+        if (next === 'unreadable' || next === current) return next;
+        if (next === null) await rm(this.file('check-in.json'), { force: true });
+        else await this.writeJsonUnqueued('check-in.json', CheckInFile.parse(next), 0o600);
+        return next;
+      });
     });
   }
 
