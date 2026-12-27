@@ -65,7 +65,8 @@ struct ScrubbedPlot: View {
             if model.isEmpty {
                 EmptyChart(height: 0)
             } else {
-                ScrubSurface(scrubber: scrubber, count: model.count)
+                ScrubSurface(
+                    scrubber: scrubber, count: model.count, latest: model.latest, stops: model.marks.map(\.index))
             }
         }
     }

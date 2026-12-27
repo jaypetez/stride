@@ -11,10 +11,10 @@ import SwiftUI
 ///         scrubber: scrubber
 ///     ) { card.days[$0] }
 ///
-/// Two or three lines are named at their ends; more, or at a large text size, in the key under the chart. Every line
-/// has its own stroke, so none depends on its colour. Press or drag sideways to pick a moment, and tap it again to let
-/// go; the arrow keys and VoiceOver's swipe up and down move it too. Pass one `ChartScrubber` to several charts and
-/// they move together. The chart is as high as `height`, its plot, plus its labels.
+/// Two or three lines are named at their ends; more, or at a large text size, in the key under the chart. Up to
+/// four lines have a stroke of their own, so none depends on its colour. Press or drag sideways to pick a moment, and
+/// tap it again to let go; the arrow keys and VoiceOver's swipe up and down move it too. Pass one `ChartScrubber` to
+/// several charts and they move together. The chart is as high as `height`, its plot, plus its labels.
 struct LineChart: View {
     let series: [LineSeries]
     let summary: String
@@ -64,7 +64,7 @@ struct LineChart: View {
         .modifier(
             ScrubVoice(
                 label: spokenSummary, graph: graph, scrubber: current, count: model.isEmpty ? 0 : count,
-                latest: model.lines.compactMap(\.latest).max() ?? 0,
+                latest: model.latest, stops: model.marks.map(\.index),
                 text: { words(at: $0).joined(separator: ", ") }))
     }
 
@@ -77,10 +77,14 @@ struct LineChart: View {
         return [moment(index)] + (values.isEmpty ? [FloodlitText.noValue] : values) + names
     }
 
-    /// The summary, then what the bands and the dashed lines are.
-    private var spokenSummary: String {
-        ([summary] + bands.map(\.words) + limits.map(\.words)).joined(separator: ". ")
+    /// The summary, then what the bands and the dashed lines are, and what is marked when.
+    var spokenSummary: String {
+        let marked = marks.filter { (0..<count).contains($0.index) }.map { "\($0.name), \(moment($0.index))" }
+        return ([summary] + bands.map(\.words) + limits.map(\.words) + marked).joined(separator: ". ")
     }
+
+    /// The still picture as it is drawn.
+    var model: PlotModel { plotModel(scale) }
 
     private var scale: PlotScale {
         var values = series.flatMap(\.values).compactMap { $0 }
