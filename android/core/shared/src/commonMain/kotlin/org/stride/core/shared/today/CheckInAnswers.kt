@@ -8,6 +8,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.PainReport
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.AdaptInputs
@@ -16,6 +17,7 @@ import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PreparedPain
 import org.stride.core.shared.plan.appliedOn
 import org.stride.core.shared.plan.asShown
+import org.stride.core.shared.plan.noLongerToday
 import org.stride.core.shared.plan.withPainForgotten
 import org.stride.core.shared.plan.withoutIllnessWords
 import org.stride.core.shared.plan.withoutPainWords
@@ -202,6 +204,11 @@ data class PlanCopy(val plan: TrainingPlan, val stateJson: String?) {
 /** What to store after a change: first the [plans], in the order they were given, then the [answers]. */
 class CheckInChange(val answers: CheckInAnswers, val plans: List<PlanCopy>)
 
+/** Today's adapted plan for [plan] under this hold; null without [nowIso], and when it cannot be worked out. */
+private fun CheckInHoldState.viewOf(plan: AdaptPlan, inputs: AdaptInputs, today: String, nowIso: String?): TrainingPlan? = nowIso?.let {
+    runCatching { adaptedToday(plan, inputs, spell(), inputs.ran, today, it) { painPhase }.plan }.getOrNull()
+}
+
 /** Both check-ins as one app keeps them: [stored] read, changed and written back. */
 data class CheckInAnswers(
     val illness: IllnessAnswers = IllnessAnswers(),
@@ -278,19 +285,26 @@ data class CheckInAnswers(
 
     /**
      * What they mean on [today] with [stored] as the saved plan, whose [inputs] are worked out as of that day. [imperial]: the
-     * runner's units, for the list of changes a pain answer asks for.
+     * runner's units, for the list of changes a pain answer asks for; [nowIso] as in [eased].
      */
-    fun state(today: String, stored: AdaptPlan, inputs: AdaptInputs, imperial: Boolean): CheckInHoldState {
+    fun state(today: String, stored: AdaptPlan, inputs: AdaptInputs, imperial: Boolean, nowIso: String? = null): CheckInHoldState {
         val now = pain.on(today, stored.plan)
         val given = now?.given
         val sore = if (given == null || !now.waits) {
             now
         } else {
             // The stages hold without a proposal.
-            runCatching { eased(given.report, given.date, today, stored, inputs, imperial) }.map { now.proposed(it) }.getOrDefault(now)
+            runCatching { eased(given.report, given.date, today, stored, inputs, imperial, nowIso) }.map { now.proposed(it) }.getOrDefault(now)
         }
         return holding(sore, today, stored)
     }
+
+    /** What they mean on [today] with [stored] saved, for the rules that rebuild it: without what a pain answer would change. */
+    fun on(today: String, stored: AdaptPlan): CheckInHoldState = holding(pain.on(today, stored.plan), today, stored)
+
+    /** The days no new or rebuilt plan may add running to; [saved] is the plan it replaces, whose own pain days it knows. */
+    fun heldDays(today: String, saved: TrainingPlan?): List<HeldDays> =
+        illness.state(today).copy(pain = pain.on(today, saved)).heldDays(today)
 
     private fun holding(sore: PainToday?, today: String, stored: AdaptPlan): CheckInHoldState {
         val inTexts = stored.plan != stored.plan.withPainForgotten() || stored.log != stored.log?.withoutPainWords()
@@ -300,7 +314,8 @@ data class CheckInAnswers(
     /**
      * What [report], given on [asOf], would do to the [stored] plan, whose [inputs] are worked out as of [today]. Its list of
      * changes says what the screens show without a pain answer and what they show once the eased plan is saved, so beside a
-     * fever it names no run on a day the fever rests; it is empty while training is stopped. Nothing is saved.
+     * fever it names no run on a day the fever rests; it is empty while training is stopped. With [nowIso], the instant [inputs]
+     * are of, both sides also have today as low readiness and a break leave it, as every screen shows it. Nothing is saved.
      */
     @Suppress("LongParameterList") // the day of the answer, the day it is read and the plan with its rows
     fun eased(
@@ -309,14 +324,33 @@ data class CheckInAnswers(
         today: String,
         stored: AdaptPlan,
         inputs: AdaptInputs,
-        imperial: Boolean
+        imperial: Boolean,
+        nowIso: String? = null
     ): PreparedPain {
         val r = PlanEditor.pain(stored, inputs, report, asOf, imperial)
         val next = r.next?.appliedOn(today) ?: return r
         val given = sore(report, asOf)
-        val before = copy(pain = PainAnswers(days = pain.days)).holding(null, today, stored).over(stored.plan, inputs.progress, today)
-        val after = given.holding(given.pain.on(today, next.plan), today, next).over(next.plan, inputs.progress, today)
+        fun shown(hold: CheckInHoldState, plan: AdaptPlan) = hold.over(plan.plan, inputs.ran, today, hold.viewOf(plan, inputs, today, nowIso))
+        val before = shown(copy(pain = PainAnswers(days = pain.days)).holding(null, today, stored), stored)
+        val after = shown(given.holding(given.pain.on(today, next.plan), today, next), next)
         return PreparedPain(r.checkIn.asShown(before, after, today, imperial), next)
+    }
+
+    /** [eased] with today no longer than every screen shows it ([noLongerToday]): the plan to save once the runner confirms. */
+    @Suppress("LongParameterList") // as [eased]
+    fun easedToSave(
+        report: PainReport,
+        asOf: String,
+        today: String,
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        imperial: Boolean,
+        nowIso: String
+    ): PreparedPain {
+        val r = eased(report, asOf, today, stored, inputs, imperial, nowIso)
+        val hold = state(today, stored, inputs, imperial, nowIso)
+        val shown = hold.over(stored.plan, inputs.ran, today, hold.viewOf(stored, inputs, today, nowIso))
+        return PreparedPain(r.checkIn, r.next?.noLongerToday(shown, today, hold.hold?.symptom))
     }
 
     companion object {

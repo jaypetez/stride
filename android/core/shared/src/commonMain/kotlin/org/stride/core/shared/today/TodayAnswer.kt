@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
+import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
@@ -43,6 +44,7 @@ import org.stride.core.shared.readiness.SessionChangeKind
  */
 
 /** What today is. Exactly one holds. */
+@Serializable
 enum class TodayAnswerKind {
     /** The safety layer stopped coaching: only [TodayAnswer.messages], no session at all. */
     HALTED,
@@ -70,9 +72,11 @@ enum class TodayAnswerKind {
 }
 
 /** One bar of a session's shape. [zone] is the pace band's letter ("E".."R"), null for a jog, walk or stand. */
+@Serializable
 data class TodayStep(val zone: String?, val weight: Double, val intensity: Double, val isWork: Boolean)
 
 /** One session as the hero shows it. */
+@Serializable
 data class TodaySessionView(
     /** Its position in the day, for `SessionRoute`. */
     val index: Int,
@@ -104,6 +108,7 @@ data class TodaySessionView(
 )
 
 /** Today's single answer. */
+@Serializable
 data class TodayAnswer(
     val kind: TodayAnswerKind,
     /** YYYY-MM-DD. */
@@ -396,11 +401,14 @@ private fun steps(view: PlanSessionView): List<TodayStep> = view.glyph?.segments
 // --- The week ---
 
 /** What a day of the week holds, for its mark. The words come from the app. */
+@Serializable
 enum class TodayDayMark { DONE, PARTIAL, MISSED, SKIPPED, PLANNED, REST }
 
+@Serializable
 data class TodayWeekDay(val date: String, val mark: TodayDayMark, val isToday: Boolean, val isHard: Boolean)
 
 /** The week so far against its plan; without a plan [plannedText], [fraction] and [days] are empty. */
+@Serializable
 data class TodayWeekProgress(
     val weekNumber: Int? = null,
     val weekCount: Int? = null,

@@ -270,7 +270,7 @@ class TodaySession(private val request: TodayRequest, plan: TrainingPlan?) {
 }
 
 /** Resting HR inside the 37-day readiness window ending [today], oldest first. */
-private fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay> {
+internal fun restingHr(wellness: List<DailyWellness>, today: LocalDate): List<WellnessDay> {
     val from = today.minus(RHR_RECENT_DAYS + RHR_BASELINE_DAYS - 1, DateTimeUnit.DAY).toString()
     val asOf = today.toString()
     return wellness.filter { it.date in from..asOf }.sortedBy { it.date }

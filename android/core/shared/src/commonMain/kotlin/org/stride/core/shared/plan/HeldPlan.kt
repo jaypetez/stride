@@ -12,6 +12,7 @@ import org.stride.core.science.plan.hasHardWork
 import org.stride.core.science.plan.holdOn
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.EASY_FOR_NOW
@@ -187,6 +188,16 @@ fun TrainingPlan.noLongerThan(shown: TrainingPlan, today: String, illness: Illne
             if (days == w.days) w else danielsWeekTotals(w.copy(days = days))
         }
     )
+}
+
+/**
+ * This plan, about to be saved over the one every screen shows as [shown], with today no longer than there ([noLongerThan])
+ * while that passes its limits. Itself while training is stopped.
+ */
+fun AdaptPlan.noLongerToday(shown: HeldPlan, today: String, illness: IllnessKind?): AdaptPlan {
+    if (shown.stopped) return this
+    val kept = plan.noLongerThan(shown.plan, today, illness)
+    return if (kept != plan && validatePlan(kept, context).valid) copy(plan = kept) else this
 }
 
 private fun isAdaptable(s: WorkoutSuggestion) = s.type != WorkoutType.REST && s.type != WorkoutType.RACE

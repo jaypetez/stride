@@ -10,6 +10,7 @@ import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.under
@@ -125,14 +126,15 @@ data class DayPicture(
         SessionScreens.build(date, index, data.today, answer, shownPlan, progress, imperial, plan, held)
     }
 
-    /** One week of the plan as the Plan tab draws it, the week of today without a [number]; null without a plan or such a week. */
-    fun planWeek(number: Int? = null): PlanWeekModel? {
-        val held = held ?: return null
-        return PlanModels.week(held.plan, progress, data.today, imperial, number)?.under(held)
-    }
-
     /** The plan that may go into a calendar or a file; null without one and while training is stopped. */
     val exported: HeldPlan? get() = held?.takeIf { !it.stopped }
+
+    /** One week of the plan as the Plan tab draws it, the week of today without a [number]; null as [exported], and without such a week. */
+    fun planWeek(number: Int? = null): PlanWeekModel? =
+        exported?.let { held -> PlanModels.week(held.plan, progress, data.today, imperial, number)?.under(held) }
+
+    /** The plan's session with [key] as the Plan tab draws it; null as [exported], and when the plan has none. */
+    fun planSession(key: String): SessionModel? = exported?.let { PlanModels.session(it.plan, progress, key, data.today, imperial) }
 
     /** The coming week for the watch: nothing while training is stopped, and no workout for a race on a held day. */
     val watchWeek: List<WatchSession> get() {

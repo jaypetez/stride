@@ -37,7 +37,7 @@ import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanView
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.plan.easedOn
-import org.stride.core.shared.today.KeptCheckIn
+import org.stride.core.shared.today.CheckInAnswers
 
 /** The plan form's dates and limits as of a day (YYYY-MM-DD keys). */
 class EnginePlanFormDefaults(
@@ -124,12 +124,12 @@ object PlanBridge {
 
     /**
      * Builds a Daniels plan for the form; [requestJson] is a PlanFormRequest, [contextJson] a PlanBuildContext. The days a
-     * kept [checkIn] holds are eased, and get no more than [before], the plan it replaces, had on them.
+     * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them.
      */
     @Throws(Throwable::class)
-    fun buildFormPlan(requestJson: String, contextJson: String, checkIn: String?, before: TrainingPlan?): EngineFormPlanBuild {
+    fun buildFormPlan(requestJson: String, contextJson: String, kept: EngineKeptCheckIns, before: TrainingPlan?): EngineFormPlanBuild {
         val context = decode(PlanBuildContext.serializer(), contextJson)
-        val held = KeptCheckIn.of(checkIn, context.today).heldDays()
+        val held = CheckInAnswers.read(kept.stored).heldDays(context.today, before)
         return when (
             val o = PlanBuilder.build(decode(PlanFormRequest.serializer(), requestJson), context).easedOn(held, before, context.today)
         ) {

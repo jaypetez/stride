@@ -221,7 +221,7 @@ fun buildPlanFactsInHold(saved: TrainingPlan, progress: PlanProgress?, kept: Kep
     }
 }
 
-private fun PaceFacts.easyOnly() = copy(paces = paces.filter { it.zone == EASY_ZONE })
+internal fun PaceFacts.easyOnly() = copy(paces = paces.filter { it.zone == EASY_ZONE })
 
 private const val EASY_ZONE = "E"
 

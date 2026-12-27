@@ -52,7 +52,7 @@ import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.dayPicture
 
 /** Today as one consistent picture (core:shared's [DayPicture], shared with iOS since IOS-116), with how the plan and the settings are saved. */
-data class TodaySnapshot(private val day: DayPicture, val saved: SavedPlan, val settings: UserSettings) {
+data class TodaySnapshot(val day: DayPicture, val saved: SavedPlan, val settings: UserSettings) {
     val data: TodayData get() = day.data
     val answer: TodayAnswer get() = day.answer
     val readiness: ReadinessScreenModel get() = day.readiness

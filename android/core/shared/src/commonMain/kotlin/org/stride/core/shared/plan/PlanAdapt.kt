@@ -86,8 +86,8 @@ data class AdaptLoadRow(val date: String, val load: Double, val ctl: Double, val
  * progress, the resolved race results, resting HR for the last [PlanAdapt.WELLNESS_LOOKBACK_DAYS] days and the
  * daily-load series (total load, every sport) sorted by date.
  *
- * [readiness] replaces the readiness the plan rules read, by day: Android passes readiness v2
- * (`RecoveryReadiness.byDate`), iOS nothing and keeps v1. [runningLoads] is the same series from runs alone
+ * [readiness] replaces the readiness the plan rules read, by day: both apps pass readiness v2
+ * (`RecoveryReadiness.byDate`); null keeps v1. [runningLoads] is the same series from runs alone
  * (`runningLoadRows`): it seeds the limits on running, which other sports must not raise; null uses [dailyLoads].
  */
 class AdaptSources(
@@ -100,7 +100,9 @@ class AdaptSources(
     val readiness: Map<String, DayReadiness?>? = null,
     val runningLoads: List<AdaptLoadRow>? = null,
     /** The athlete's typed-in time trials and race conditions, for the VDOT resolver. */
-    val vdotInputs: VdotUserInputs = VdotUserInputs()
+    val vdotInputs: VdotUserInputs = VdotUserInputs(),
+    /** [progress] with only the races that were really run (`PlanDone.ran`), for the rules of a check-in; null uses [progress]. */
+    val ran: PlanProgress? = null
 )
 
 /** Everything the loop reads, derived once as of today ([PlanAdapt.inputs]). */
@@ -116,7 +118,9 @@ class AdaptInputs internal constructor(
     /** The series the plan's ramp cap is seeded from. */
     val rampLoads: List<AdaptLoadRow>,
     /** The days with a run: other sports do not end a break from running. Null: every day of [training] counts. */
-    val running: List<TrainingDay>? = null
+    val running: List<TrainingDay>? = null,
+    /** [progress] with only the races that were really run: what the rules of a check-in read. */
+    val ran: PlanProgress? = progress
 )
 
 /**
@@ -202,7 +206,8 @@ object PlanAdapt {
             // The one switch between readiness v2 (Android) and v1 (iOS).
             readiness = sources.readiness ?: readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
             rampLoads = sources.runningLoads ?: sources.dailyLoads,
-            running = trainingDays(activities.filter { it.sportType in RUNNING_LOAD_SPORTS })
+            running = trainingDays(activities.filter { it.sportType in RUNNING_LOAD_SPORTS }),
+            ran = (sources.ran ?: sources.progress)?.takeIf { it.planId == plan.id }
         )
     }
 

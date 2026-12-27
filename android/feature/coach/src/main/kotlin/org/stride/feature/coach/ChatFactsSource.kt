@@ -45,6 +45,7 @@ import org.stride.core.shared.coach.raceFacts
 import org.stride.core.shared.coach.recordFacts
 import org.stride.core.shared.coach.todayFacts
 import org.stride.core.shared.coach.unitLabel
+import org.stride.core.shared.coach.withoutHealthAnswer
 import org.stride.core.shared.coach.withoutRunnerText
 
 /** The chat's read-only view of the app's data. Faked in tests. */
