@@ -130,10 +130,7 @@ object PlanSafety {
             val named = rules[day.day].orEmpty().map(::reasonOf).distinct()
             val shorter = isShorter(from, day)
             val rampCut = ramped && shorter && (named.isEmpty() || easyCut || isLongOrHard(day))
-            val easier = SafetyReason.HARD_PART in named && from.sessions != day.sessions
-            // A limit can also have held back a run that grew: that is no change for the runner to hear of.
-            val told = rampCut || (named.isNotEmpty() && (shorter || easier || titleOf(from) != titleOf(day)))
-            if (!told) return@mapNotNull null
+            if (!rampCut && !isToldFor(named, from, day)) return@mapNotNull null
             SafetyChange(
                 weekNumber = now.weekNumber,
                 date = dateOf(day),
@@ -147,6 +144,13 @@ object PlanSafety {
         }
         val onlyRamp = ramped && runs.all { it.reasons == listOf(SafetyReason.BUILD_UP) }
         return if (onlyRamp && everyRunCut(was, now)) listOfNotNull(wholeWeek(was, now)) else runs
+    }
+
+    /** Whether [reasons] made the run shorter or easier. A limit can also have held back a run that grew: nothing to hear of. */
+    private fun isToldFor(reasons: List<SafetyReason>, from: PlanDay, to: PlanDay): Boolean {
+        if (reasons.isEmpty()) return false
+        val easier = SafetyReason.HARD_PART in reasons && from.sessions != to.sessions
+        return easier || isShorter(from, to) || titleOf(from) != titleOf(to)
     }
 
     private fun wholeWeek(was: PlanWeek, now: PlanWeek): SafetyChange? {
