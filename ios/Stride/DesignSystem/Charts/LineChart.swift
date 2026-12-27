@@ -50,7 +50,8 @@ struct LineChart: View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.small) {
             ScrubbedPlot(
                 model: model, height: height, scrubber: current, showsBubble: hasRoomInPlot,
-                valueLabels: valueLabels.map { PlotLabel(place: scale.place(of: $0.value), text: $0.text) },
+                valueLabels: model.isEmpty
+                    ? [] : valueLabels.map { PlotLabel(place: scale.place(of: $0.value), text: $0.text) },
                 sampleLabels: sampleLabels.filter { (0..<count).contains($0.index) }
                     .map { PlotLabel(place: SamplePlaces.along($0.index, of: count), text: $0.text) },
                 endLabels: endLabels(model), words: { words(at: $0) })
@@ -97,9 +98,12 @@ struct LineChart: View {
                 places: line.values.map { value in value.flatMap { $0.isFinite ? scale.place(of: $0) : nil } })
         }
         let first = lines.first?.places ?? []
+        // Without values there is no scale to show: the words "Nothing to show yet" stand alone.
+        let isEmpty = lines.allSatisfy { $0.latest == nil }
         return PlotModel(
             count: count, lines: lines, bands: bands.map { band($0, scale: scale, lines: lines) },
-            grid: valueLabels.map { scale.place(of: $0.value) }, zero: hasZeroLine ? scale.place(of: 0) : nil,
+            grid: isEmpty ? [] : valueLabels.map { scale.place(of: $0.value) },
+            zero: hasZeroLine && !isEmpty ? scale.place(of: 0) : nil,
             rules: limits.map { PlotModel.Rule(color: $0.color, place: scale.place(of: $0.value)) },
             marks: marks.compactMap { mark in
                 guard first.indices.contains(mark.index), let place = first[mark.index] else { return nil }

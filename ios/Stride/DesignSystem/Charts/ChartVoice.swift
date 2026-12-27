@@ -39,11 +39,12 @@ struct ChartAudioGraph: AXChartDescriptorRepresentable, Sendable {
         let places = AXNumericDataAxisDescriptor(
             title: alongTitle, range: 0...Double(max(count - 1, 1)), gridlinePositions: []
         ) { place in
-            let index = Int(place.rounded())
-            return (0..<count).contains(index) ? along(index) : ""
+            // For a series without points the system asks for the words of "not a number".
+            guard place.isFinite, place > -1, place < Double(count) else { return "" }
+            return along(min(Int(max(place, 0).rounded()), count - 1))
         }
         let upright = AXNumericDataAxisDescriptor(title: valueTitle, range: values, gridlinePositions: []) { place in
-            value(place)
+            place.isFinite ? value(place) : ""
         }
         let data = series.map { series in
             AXDataSeriesDescriptor(
@@ -170,6 +171,7 @@ struct EmptyChart: View {
         Text(FloodlitText.noData)
             .font(StrideFont.body(TypeScale.small))
             .foregroundStyle((heroTone == nil ? FloodlitColors.textMuted : FloodlitColors.onHeroMuted).color)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: height)
     }
 }

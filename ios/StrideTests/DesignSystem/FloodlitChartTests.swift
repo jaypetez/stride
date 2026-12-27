@@ -197,6 +197,8 @@ struct FloodlitChartTests {
         for graph in graphs {
             #expect(graph.makeChartDescriptor().series.allSatisfy { $0.dataPoints.isEmpty })
         }
+        // What the system asks for when there is no point to measure.
+        #expect(FloodlitText.percent(.nan).isEmpty)
     }
 
     @Test("A long series is thinned for the ear and keeps its last sample")

@@ -28,6 +28,7 @@ struct SeasonBars: View {
     var endLabel: String?
 
     @Environment(\.heroTone) private var heroTone
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var most: Double { weeks.map { max($0.planned, $0.done) }.max() ?? 0 }
 
@@ -68,7 +69,12 @@ struct SeasonBars: View {
     }
 
     private var ends: some View {
-        HStack(alignment: .top, spacing: FloodlitSpacing.small) {
+        // Side by side a long word would break at the accessibility text sizes.
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: FloodlitSpacing.xxSmall))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: FloodlitSpacing.small))
+        return layout {
             Text(startLabel ?? "")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(endLabel ?? "")

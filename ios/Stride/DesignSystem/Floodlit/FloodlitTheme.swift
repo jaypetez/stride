@@ -270,7 +270,8 @@ extension FloodlitText {
 
     /// `share` (0 to 1) as "40 percent".
     static func percent(_ share: Double) -> String {
-        String(localized: "\(Int((share * 100).rounded())) percent", table: "Floodlit")
+        guard share.isFinite else { return "" }
+        return String(localized: "\(Int((share * 100).rounded())) percent", table: "Floodlit")
     }
 }
 

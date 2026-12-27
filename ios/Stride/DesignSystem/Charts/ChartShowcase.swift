@@ -61,7 +61,7 @@ struct BarSamples: View {
                 scale: RangeLaneScale(value: 38, low: 48, high: 62), tone: .caution)
             RangeLane(
                 label: "Sleep", valueText: "8:40", status: "Higher than usual",
-                scale: RangeLaneScale(value: 9.9, low: 7.5, high: 8.5), tone: .accent)
+                scale: RangeLaneScale(value: 8.7, low: 7.5, high: 8.5), tone: .accent)
             RangeLane(
                 label: "Weight", valueText: "–", status: "No reading today",
                 scale: RangeLaneScale(value: nil, low: 60, high: 62))
@@ -190,7 +190,7 @@ struct LineChartSamples: View {
     private var lineCharts: some View {
         let raw = Self.form.enumerated().map { index, value in value + (index.isMultiple(of: 2) ? 3 : -3) }
         return Group {
-            FloodlitCard(title: "Form", subtitle: "Fresh") {
+            FloodlitCard(title: "Form", subtitle: "The last 5 weeks") {
                 LineChart(
                     series: [
                         Self.series("Each day", raw, ChartColors.form, isFaint: true),
@@ -212,10 +212,10 @@ struct LineChartSamples: View {
                 LineChart(
                     series: [
                         Self.series("Fitness", Self.fitness, ChartColors.fitness, latest: "49"),
-                        Self.series("Fatigue", Self.fatigue, ChartColors.fatigue, latest: "50"),
+                        Self.series("Fatigue", Self.fatigue, ChartColors.fatigue, latest: "55"),
                         Self.series("Form", Self.form, ChartColors.form, latest: "0"),
                     ],
-                    summary: "Fitness 49, fatigue 50, form 0", valueLabels: Self.labels([-20, 0, 20, 40, 60]),
+                    summary: "Fitness 49, fatigue 55, form 0", valueLabels: Self.labels([-20, 0, 20, 40, 60]),
                     sampleLabels: Self.dates, hasZeroLine: true, moment: Self.day)
             }
         }
