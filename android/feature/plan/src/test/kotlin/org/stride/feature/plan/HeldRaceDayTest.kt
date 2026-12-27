@@ -86,6 +86,18 @@ class HeldRaceDayTest {
         }
     }
 
+    /** The line under the page's title gives a held race no time to chase. */
+    @Test
+    fun aHeldRaceHasNoGoalTime() {
+        for ((hold, shown) in listOf(holdOn(IllnessKind.SYSTEMIC, RACE) to 0, CheckInHoldState() to 1)) runComposeUiTest {
+            setContent {
+                val state = screenState(AdaptSamples.plan, RACE, hold = hold)
+                StrideTheme { PlanScreen(state, PlanPacesUiState(today = LocalDate.parse(RACE)), PlanActions(), PaceActions()) }
+            }
+            assertEquals(shown, onAllNodesWithText("Goal 1:45:00", substring = true).fetchSemanticsNodes().size)
+        }
+    }
+
     @Test
     fun aFeverTheDayBeforeReachesTheRace() {
         assertTrue(checkNotNull(screenState(AdaptSamples.plan, BEFORE, hold = holds(BEFORE).getValue("fever")).held).holds(RACE))
@@ -103,7 +115,13 @@ class HeldRaceDayTest {
     @Test
     fun aHealthyRunnerSeesTheSameAsBefore() {
         val race = hero(RACE)
-        for (words in listOf("Race day", "Good luck", "The training is done. Start easier than you want to.")) assertTrue(words in race, race)
+        for (words in listOf(
+            "Race day",
+            "Good luck",
+            "The training is done. Start easier than you want to."
+        )) {
+            assertTrue(words in race, race)
+        }
         val before = hero(BEFORE)
         for (words in listOf("day to go", "Race week", "Trust the work you did.")) assertTrue(words in before, before)
         val after = hero(AFTER)

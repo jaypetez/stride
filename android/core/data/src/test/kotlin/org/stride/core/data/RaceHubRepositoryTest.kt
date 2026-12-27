@@ -618,7 +618,10 @@ class RaceHubRepositoryTest {
         assertEquals(0, plain.block.extendedByDays)
     }
 
-    /** Each pain level and a fever, answered on day 6: the page is Today's day, and the block around it is untouched. */
+    /**
+     * Each pain level and a fever, answered on day 6: the page is Today's day. The days behind it are the
+     * block's own, and the ones ahead are what Today shows once they come (#1271): never more than the block's, and nothing on a day a hold rests.
+     */
     private suspend fun Setup.pageFollowsEveryCheckIn() {
         for (severity in listOf(PainSeverity.MILD, PainSeverity.MODERATE, PainSeverity.SEVERE, null)) {
             on(after(6))
@@ -628,6 +631,7 @@ class RaceHubRepositoryTest {
                 env.adaptation.checkInPain(ache(since = 6).copy(severity = severity))
             }
             var limited = 0
+            var promised: Int? = null
             for (n in 6..assertNotNull(passed().recovery).totalDays) {
                 on(after(n))
                 val why = "${severity ?: "fever"}, day $n"
@@ -637,7 +641,15 @@ class RaceHubRepositoryTest {
                 assertTrue(shown.maxMinutes <= own.maxMinutes, why)
                 if (shown.maxMinutes < own.maxMinutes) limited++
                 assertEquals(block.block, page.block.copy(days = block.block.days), why)
-                assertEquals(block.block.days - own, page.block.days - shown, why)
+                val (behind, ahead) = page.block.days.partition { it.date < after(n) }
+                assertEquals(block.block.days.filter { it.date < after(n) }, behind, why)
+                val most = block.block.days.associate { it.date to it.maxMinutes }
+                assertTrue(ahead.all { it.maxMinutes <= most.getValue(it.date) }, why)
+                val restUntil = env.adaptation.holdToday().hold?.restUntil
+                assertTrue(ahead.none { restUntil != null && it.date <= restUntil && it.maxMinutes > 0 }, why)
+                // A day of a fever moves the block on, so only pain lets yesterday's page be compared with today.
+                if (severity != null) promised?.let { assertEquals(it, shown.maxMinutes, "$why, as the day before said") }
+                promised = page.block.days.firstOrNull { it.date == after(n + 1) }?.maxMinutes
             }
             if (severity != null) assertTrue(limited > 0, "$severity limits a day the block alone would run")
             env.adaptation.deleteAnswers()

@@ -180,14 +180,19 @@ class SessionScreenTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h1900dp-xxhdpi")
 class SessionScreenshotTest {
-    private fun snap(name: String, state: SessionUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+    private fun snap(
+        name: String,
+        state: SessionUiState,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT,
+        date: String = SessionSamples.DATE
+    ) {
         for (dark in listOf(false, true)) {
             captureScreenshot(
                 variantPath("src/test/screenshots/session_$name", variant, if (dark) "dark" else "light"),
                 variant = variant,
                 accessibilityChecks = !dark
             ) {
-                StrideTheme(darkTheme = dark) { SessionScreen(date = SessionSamples.DATE, index = 0, state = state) }
+                StrideTheme(darkTheme = dark) { SessionScreen(date = date, index = 0, state = state) }
             }
         }
     }
@@ -211,11 +216,14 @@ class SessionScreenshotTest {
     @Test
     fun held() = snap("held", SessionSamples.held())
 
-    @Test
-    fun heldRace() = snap("held_race", SessionSamples.race(0, IllnessKind.SYSTEMIC))
+    private fun heldRace(variant: ScreenshotVariant) =
+        snap("held_race", SessionUiState(screen = SessionSamples.race(0, IllnessKind.SYSTEMIC)), variant, SessionSamples.RACE_DATE)
 
     @Test
-    fun heldRaceFont200() = snap("held_race", SessionSamples.race(0, IllnessKind.SYSTEMIC), ScreenshotVariant.FONT_200)
+    fun heldRace() = heldRace(ScreenshotVariant.DEFAULT)
+
+    @Test
+    fun heldRaceFont200() = heldRace(ScreenshotVariant.FONT_200)
 
     @Test
     fun done() = snap("done", SessionSamples.done())
