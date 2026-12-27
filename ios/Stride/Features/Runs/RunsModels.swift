@@ -46,7 +46,7 @@ final class NewestLoad<Model: Sendable & Equatable> {
         let mine = started
         let model = await Task.detached(priority: .userInitiated) { try? await read() }.value
         guard mine == started else { return }
-        state = model.map { .loaded($0) } ?? .failed
+        state = model.map { RunsLoad.loaded($0) } ?? .failed
     }
 }
 

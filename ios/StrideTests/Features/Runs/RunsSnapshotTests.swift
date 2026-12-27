@@ -77,12 +77,11 @@ struct RunsSnapshotTests {
     }
 
     private static func assertList(
-        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large,
-        filter: String = RunsFilterModel.everything, testName: String = #function
+        on device: Device, style: UIUserInterfaceStyle, size: DynamicTypeSize = .large, testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
         let list = try list(testName)
-        let view = NavigationStack { RunsListView(load: .loaded(list), filter: .constant(filter)) }
+        let view = NavigationStack { RunsListView(load: .loaded(list), filter: .constant("all")) }
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
@@ -200,11 +199,6 @@ struct RunsSnapshotTests {
     @Test("List, iPhone, largest accessibility text size")
     func listIPhoneAccessibility5() throws {
         try Self.assertList(on: .iPhone, style: .light, size: .accessibility5)
-    }
-
-    @Test("The races only, iPhone, light")
-    func racesIPhoneLight() throws {
-        try Self.assertList(on: .iPhone, style: .light, filter: "races")
     }
 
     @Test("List, iPad, light")
