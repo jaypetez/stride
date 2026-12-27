@@ -54,6 +54,8 @@ final class PlanModel {
     let context: PlanContext
     let engine: StrideEngine
     private var formStarted = false
+    /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
+    private var latestLoad = 0
 
     init(context: PlanContext, engine: StrideEngine = .shared) {
         self.context = context
@@ -81,6 +83,8 @@ final class PlanModel {
     /// Reads the store again. The first open of a new day runs the adaptation loop first (as Android's app start
     /// does), so the plan shown is today's.
     func load() async {
+        latestLoad += 1
+        let ours = latestLoad
         let context = context
         let engine = engine
         let result = await Task.detached {
@@ -91,6 +95,7 @@ final class PlanModel {
             }
             return try? PlanLoader.load(context: context, engine: engine)
         }.value
+        guard ours == latestLoad else { return }
         guard let result else {
             phase = .failed
             return

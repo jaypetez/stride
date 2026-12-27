@@ -1,5 +1,6 @@
 import Foundation
 import StrideEngine
+import Synchronization
 import Testing
 
 @testable import Stride
@@ -85,6 +86,30 @@ struct PlanModelTests {
         let model = PlanModel(snapshot: snapshot, context: PlanFixture.context(nil))
         #expect(model.snapshot == snapshot)
         #expect(model.form.raceDate == snapshot.defaults.defaultRaceDate)
+    }
+
+    @Test("A load that ends after a newer one does not bring its older plan back")
+    func theNewestLoadWins() async throws {
+        let calls = Mutex(0)
+        let release = DispatchSemaphore(value: 0)
+        var context = PlanFixture.context(nil)
+        context.units = {
+            let isFirst = calls.withLock { count in
+                count += 1
+                return count == 1
+            }
+            guard isFirst else { return .imperial }
+            release.wait()
+            return .metric
+        }
+        let model = PlanModel(context: context)
+        let older = Task { await model.load() }
+        while calls.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        await model.load()
+        #expect(model.snapshot?.units == .imperial)
+        release.signal()
+        await older.value
+        #expect(model.snapshot?.units == .imperial)
     }
 
     @Test("A model kept across appears shows the database and units of its latest load (#921)")
