@@ -140,6 +140,16 @@ struct FloodlitTokenTests {
         #expect(StatRow.quietInk(isOnHero: false) == FloodlitColors.textMuted)
     }
 
+    @Test("A chart's lines and bars stand out on the page and on cards")
+    func chartMarks() throws {
+        for mark in ChartColors.all where mark != ChartColors.grid {
+            try Self.check(mark, on: FloodlitColors.background, atLeast: 3, high: 4)
+            try Self.check(mark, on: FloodlitColors.surface, atLeast: 3, high: 4)
+        }
+        // The words of the bubble over a picked moment.
+        try Self.check(FloodlitColors.text, on: FloodlitColors.track, atLeast: 4.5, high: 7)
+    }
+
     @Test("Only the hero that says go is lime, and lime is never what you press on a page")
     func limeMeansGo() {
         let lime = FloodlitColors.achievement.light

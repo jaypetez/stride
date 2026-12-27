@@ -9,7 +9,7 @@ final class FloodlitUITests: XCTestCase {
     /// `FloodlitSample`'s cases, in order.
     private static let samples = [
         "hero", "heroTones", "numbers", "cards", "buttons", "controls", "choices", "rows", "status", "skeletons",
-        "states",
+        "states", "stepBars", "rangeLanes", "seasonBars", "splitBars", "lineCharts", "lineChartStates", "linkedCharts",
     ]
 
     /// On iPad the audit reports "Potentially inaccessible text" with no element, a false alarm (see
@@ -43,7 +43,7 @@ final class FloodlitUITests: XCTestCase {
     @MainActor
     private func auditEverySample(dark: Bool) throws {
         let app = launch(dark: dark)
-        try visit(upTo: "states", in: app) { sample in
+        try visit(upTo: "linkedCharts", in: app) { sample in
             // Lets the page's change settle before it is measured.
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1)
             try XCTContext.runActivity(named: "Audit \(sample)") { _ in
@@ -87,6 +87,57 @@ final class FloodlitUITests: XCTestCase {
                 break
             }
         }
+    }
+
+    /// The moment an element of a chart reads, "Point 25" of "Point 25, 5:20 /km".
+    @MainActor
+    private func moment(of chart: XCUIElement) -> String {
+        let value = chart.value as? String ?? ""
+        return String(value.prefix { $0 != "," })
+    }
+
+    @MainActor
+    func testChartsWithOneScrubberShowTheSameMoment() throws {
+        let app = launch()
+        try visit(upTo: "linkedCharts", in: app) { _ in }
+        let pace = app.descendants(matching: .any)["floodlit.linked.pace"].firstMatch
+        let heartRate = app.descendants(matching: .any)["floodlit.linked.heartRate"].firstMatch
+        XCTAssertTrue(pace.waitForExistence(timeout: Self.timeout))
+        XCTAssertEqual(moment(of: pace), "Point 25")
+        XCTAssertEqual(moment(of: heartRate), "Point 25")
+
+        let start = pace.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+        start.press(forDuration: 0.1, thenDragTo: pace.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.4)))
+        let dragged = moment(of: pace)
+        XCTAssertNotEqual(dragged, "Point 25", "a sideways drag picks another moment")
+        XCTAssertEqual(moment(of: heartRate), dragged)
+
+        heartRate.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).tap()
+        let tapped = moment(of: heartRate)
+        XCTAssertNotEqual(tapped, dragged, "a tap picks another moment")
+        XCTAssertEqual(moment(of: pace), tapped)
+
+        // The iPhone simulator has no hardware keyboard that moves the focus.
+        guard Self.isPad else { return }
+        let number = try XCTUnwrap(Int(tapped.filter(\.isNumber)))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertEqual(moment(of: heartRate), "Point \(number + 1)", "the arrow keys go on from the tap")
+        XCTAssertEqual(moment(of: pace), "Point \(number + 1)")
+    }
+
+    @MainActor
+    func testAChartDoesNotStopThePageFromScrolling() throws {
+        // On the iPad the page fits its window, so there is nothing to scroll.
+        try XCTSkipIf(Self.isPad)
+        let app = launch()
+        try visit(upTo: "lineCharts", in: app) { _ in }
+        let chart = app.descendants(matching: .any)["floodlit.chart.form"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
+        let top = chart.frame.minY
+        let picked = chart.value as? String
+        chart.swipeUp()
+        XCTAssertLessThan(chart.frame.minY, top - 40, "the page scrolled")
+        XCTAssertEqual(chart.value as? String, picked, "and the scrubber stayed")
     }
 
     @MainActor

@@ -49,7 +49,7 @@ struct FloodlitComponentTests {
     }
 
     /// The size a view takes when it is offered `width` and as much height as it likes.
-    private static func size(of view: some View, width: CGFloat, text: DynamicTypeSize = .large) -> CGSize {
+    static func size(of view: some View, width: CGFloat, text: DynamicTypeSize = .large) -> CGSize {
         let controller = UIHostingController(rootView: view.environment(\.dynamicTypeSize, text).ignoresSafeArea())
         return controller.sizeThatFits(in: CGSize(width: width, height: 10_000))
     }
@@ -109,6 +109,11 @@ struct FloodlitComponentTests {
         }
     }
 
+    /// How many points of its height a view gives up when it is offered only half of it.
+    static func lostHeight(of view: some View, width: CGFloat) -> CGFloat {
+        size(of: LostHeight { view }, width: width).height
+    }
+
     @Test("A component keeps its height when it is offered less, so no text shrinks or is cut")
     func componentsKeepTheirHeight() {
         let components: [(String, AnyView)] = [
@@ -121,7 +126,7 @@ struct FloodlitComponentTests {
             ("empty", AnyView(EmptyState(title: "No runs yet", message: "Connect Garmin to see your training."))),
         ]
         for (name, component) in components {
-            let lost = Self.size(of: LostHeight { component }, width: 240).height
+            let lost = Self.lostHeight(of: component, width: 240)
             #expect(lost < 0.5, "\(name) gives up \(lost) points")
         }
     }

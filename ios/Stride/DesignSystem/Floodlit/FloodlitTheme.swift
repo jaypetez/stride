@@ -248,6 +248,32 @@ enum FloodlitText {
     static var notDone: String { String(localized: "Not done", table: "Floodlit") }
 }
 
+/// The charts' own few words, most of them only for VoiceOver's audio graph.
+extension FloodlitText {
+    static var noData: String { String(localized: "Nothing to show yet", table: "Floodlit") }
+    static var noValue: String { String(localized: "No reading", table: "Floodlit") }
+    static var session: String { String(localized: "Session", table: "Floodlit") }
+    static var step: String { String(localized: "Step", table: "Floodlit") }
+    static var effort: String { String(localized: "Effort", table: "Floodlit") }
+    static var season: String { String(localized: "Season", table: "Floodlit") }
+    static var week: String { String(localized: "Week", table: "Floodlit") }
+    static var volume: String { String(localized: "Volume", table: "Floodlit") }
+    static var planned: String { String(localized: "Planned", table: "Floodlit") }
+    static var splits: String { String(localized: "Splits", table: "Floodlit") }
+    static var split: String { String(localized: "Split", table: "Floodlit") }
+    static var time: String { String(localized: "Time", table: "Floodlit") }
+    static var today: String { String(localized: "Today", table: "Floodlit") }
+    static var moment: String { String(localized: "Moment", table: "Floodlit") }
+    static var belowRange: String { String(localized: "Below the usual range", table: "Floodlit") }
+    static var inRange: String { String(localized: "In the usual range", table: "Floodlit") }
+    static var aboveRange: String { String(localized: "Above the usual range", table: "Floodlit") }
+
+    /// `share` (0 to 1) as "40 percent".
+    static func percent(_ share: Double) -> String {
+        String(localized: "\(Int((share * 100).rounded())) percent", table: "Floodlit")
+    }
+}
+
 /// Children next to each other; under each other at the accessibility text sizes, so that nothing is squeezed. For
 /// equal columns give each child `.frame(maxWidth: .infinity, alignment: .leading)`. Tiles in one row are equally high.
 struct SideBySide<Content: View>: View {
