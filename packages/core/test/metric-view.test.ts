@@ -106,7 +106,12 @@ describe('metric tile text (NAV-011)', () => {
   });
 
   it('writes the explanation in the runner units, never in the engine ones', () => {
-    const paces = { thresholdSecPerKm: 309, easyFastSecPerKm: 360, easySlowSecPerKm: 403, vdot: 38 };
+    const paces = {
+      thresholdSecPerKm: 309,
+      easyFastSecPerKm: 360,
+      easySlowSecPerKm: 403,
+      vdot: 38,
+    };
     expect(metricExplanation('trainingPaces.race', paces, 'metric')).toBe(
       'Threshold pace 5:09/km, easy 6:43-6:00/km, from VDOT 38 set by a race.',
     );

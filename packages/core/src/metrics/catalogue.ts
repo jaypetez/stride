@@ -505,7 +505,8 @@ export const METRIC_EXPLANATIONS: Readonly<Record<string, string>> = {
     'Threshold pace {thresholdSecPerKm}{perUnit}, easy {easySlowSecPerKm}-{easyFastSecPerKm}{perUnit}, from VDOT {vdot} estimated from training runs.',
   'weeklyVolume.rampTooFast':
     '{km} {distanceUnit} in the last 7 days. Load is up {rampPct}% on the 7 days before, over the {capPct}% weekly cap.',
-  'weeklyVolume.normal': '{km} {distanceUnit} in the last 7 days, against {previousKm} {distanceUnit} the 7 days before.',
+  'weeklyVolume.normal':
+    '{km} {distanceUnit} in the last 7 days, against {previousKm} {distanceUnit} the 7 days before.',
   'weeklyVolume.rest': 'No running in the last 7 days.',
   'intensity.onTarget':
     '{easyPct}% of your training time in the last 7 days was easy, meeting the {targetPct}% target.',

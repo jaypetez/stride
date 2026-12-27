@@ -9775,7 +9775,10 @@ function metricTilesFile(now: string): GoldenFile {
       key: 'racePrediction.high',
       values: { distanceM, ...race },
     })),
-    { key: 'racePrediction.medium', values: { distanceM: 5000, medianSec: 1199.6, lowSec: 59, highSec: 3600 } },
+    {
+      key: 'racePrediction.medium',
+      values: { distanceM: 5000, medianSec: 1199.6, lowSec: 59, highSec: 3600 },
+    },
     { key: 'racePrediction.low', values: { distanceM: 10_000, ...race } },
     { key: 'weeklyVolume.normal', values: { km: 50, previousKm: 32.2 } },
     { key: 'weeklyVolume.rampTooFast', values: { km: 64.4, rampPct: 48, capPct: 35 } },
