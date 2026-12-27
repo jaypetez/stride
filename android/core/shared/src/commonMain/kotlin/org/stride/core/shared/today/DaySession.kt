@@ -85,9 +85,7 @@ data class DayReport(
     /** A check-in holds the plan's race, still to be run: no countdown, target or splits for it. */
     val raceHeld: Boolean,
     /** The plan's race was run. */
-    val raceRun: Boolean,
-    /** Nothing about today is still being worked out. */
-    val settled: Boolean
+    val raceRun: Boolean
 )
 
 /** [SessionScreenState] as one flat model. */
@@ -245,7 +243,10 @@ class DayReader(
         session?.addStreams(streams)
     }
 
-    private val worked: DayPicture? by lazy { session?.let { s -> runCatching { s.picture }.getOrNull() } }
+    /** Null as well when only today's session is not known, and no check-in says to rest: there is nothing to wait for. */
+    private val worked: DayPicture? by lazy {
+        session?.let { s -> runCatching { s.picture }.getOrNull() }?.takeIf { it.answer.kind != TodayAnswerKind.WAITING }
+    }
     private val stopped: DayPicture by lazy { stoppedDay() }
 
     /** [work] on today, and on a stopped day when that fails. */
@@ -261,8 +262,7 @@ class DayReader(
             askIfDone = day.askIfDone,
             noRacing = day.answer.noRacing,
             raceHeld = day.plan?.raceDate()?.let(day::raceHeld) == true,
-            raceRun = day.raceRun,
-            settled = day.settled
+            raceRun = day.raceRun
         )
     }
 
