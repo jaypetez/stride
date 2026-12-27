@@ -27,6 +27,7 @@ import org.stride.core.data.plan.ManualReplanResult
 import org.stride.core.data.plan.MarkResult
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
+import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
@@ -36,11 +37,11 @@ import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.holdsRace
 import org.stride.core.data.plan.over
 import org.stride.core.data.plan.raceRun
+import org.stride.core.data.plan.ranUnder
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.ReplanErrorCode
@@ -158,7 +159,7 @@ class PlanViewModel @Inject constructor(
     // The date ticker moves "today" and the current week on at midnight while the screen is open (AUD-031).
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         // The plan never waits for its progress: the weeks fill in when the stored progress arrives (PLAN-062).
-        val done = progress.progress.onStart { emit(null) }
+        val done = progress.done.onStart { emit(PlanDone(null, null)) }
         val now = adaptation.state.onStart { emit(null) }
         // The check-in is always known before the plan is drawn: a hard session never shows on a held day, even briefly.
         val content = combine(plans.saved, done, prefs.settings, clock.dates(), adaptation.held) { saved, p, settings, day, (kept, view) ->
@@ -286,7 +287,7 @@ class PlanViewModel @Inject constructor(
  */
 internal fun planState(
     saved: SavedPlan,
-    progress: PlanProgress?,
+    progress: PlanDone = PlanDone(null, null),
     units: UnitSystem,
     day: LocalDate,
     hold: CheckInHoldState = CheckInHoldState(),
@@ -296,8 +297,9 @@ internal fun planState(
     val state = PlanUiState(isLoading = false, today = today, units = units, unreadable = saved is SavedPlan.Unreadable, hold = hold)
     val kept = (saved as? SavedPlan.Ready)?.stored ?: return state
     val stored = kept.plan
-    val done = progress?.takeIf { it.planId == stored.id }
-    val held = hold.over(stored, done, today, view)
+    val done = progress.all?.takeIf { it.planId == stored.id }
+    val ran = progress.ran?.takeIf { it.planId == stored.id }
+    val held = hold.over(stored, ran, today, view)
     val plan = held.plan
     val imperial = units == UnitSystem.IMPERIAL
     return state.copy(
@@ -308,9 +310,9 @@ internal fun planState(
         season = seasonSize(plan, done),
         safety = PlanSafety.lines(kept.safety.orEmpty(), plan, imperial),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false) { race ->
-            hold.holdsRace(stored, done, race, today)
+            hold.holdsRace(stored, ran, race, today)
         },
-        raceRun = stored.raceRun(done)
+        raceRun = stored.raceRun(hold.ranUnder(stored, ran, today))
     )
 }
 

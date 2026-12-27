@@ -7,6 +7,7 @@ import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
+import org.stride.core.data.plan.PlanDone
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.StoredPlan
@@ -69,9 +70,12 @@ internal fun screenState(
     progress: PlanProgress? = null,
     adaptation: PlanAdaptationState? = null,
     units: UnitSystem = UnitSystem.METRIC,
-    hold: CheckInHoldState = CheckInHoldState()
-): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today), hold)
-    .copy(adaptation = adaptation)
+    hold: CheckInHoldState = CheckInHoldState(),
+    /** What was really run of [progress]. */
+    ran: PlanProgress? = progress
+): PlanUiState =
+    planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), PlanDone(progress, ran), units, LocalDate.parse(today), hold)
+        .copy(adaptation = adaptation)
 
 /** [plan]'s race on [date], run over [share] of its distance. */
 internal fun raceRun(plan: TrainingPlan, date: String, share: Double = 1.0): PlanProgress {
@@ -217,7 +221,6 @@ internal object SafetySamples {
 
     fun state(units: UnitSystem = UnitSystem.METRIC): PlanUiState = planState(
         SavedPlan.Ready(StoredPlan(built.plan, built.context, safety = built.safety)),
-        progress = null,
         units = units,
         day = LocalDate.parse("2026-12-15")
     )

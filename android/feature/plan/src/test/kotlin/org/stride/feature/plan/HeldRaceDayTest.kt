@@ -130,6 +130,19 @@ class HeldRaceDayTest {
         }
     }
 
+    /** The progress has a run on the race, but it was not the race: the day before is as without it. */
+    @Test
+    fun aRunOfTheDayBeforeIsNotTheRace() {
+        val matched = raceRun(AdaptSamples.plan, RACE)
+        val none = matched.copy(entries = emptyList())
+        for (why in listOf("fever", "severe", "healthy")) {
+            val hold = holds(BEFORE)[why] ?: CheckInHoldState()
+            val state = screenState(AdaptSamples.plan, BEFORE, matched, hold = hold, ran = none)
+            assertEquals(false, state.raceRun, why)
+            assertEquals(why != "healthy", state.countdown?.held, why)
+        }
+    }
+
     /** A warm-up is not the race: it is still ahead, and still held. */
     @Test
     fun aRaceBarelyStartedIsStillHeld() {

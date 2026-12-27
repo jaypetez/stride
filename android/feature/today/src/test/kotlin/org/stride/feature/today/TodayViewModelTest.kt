@@ -377,7 +377,7 @@ class TodayViewModelTest {
             val now = fx.settled()
             val why = "$since days on: ${now.answer}"
             val session = now.answer.session
-            val held = now.plan?.let { now.hold.over(it, now.progress, date, now.shownPlan) }
+            val held = now.plan?.let { now.hold.over(it, now.ran, date, now.shownPlan) }
             val page = SessionScreens.build(
                 date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held
             )
