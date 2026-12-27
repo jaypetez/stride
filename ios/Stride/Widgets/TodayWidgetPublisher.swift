@@ -10,8 +10,8 @@ import WidgetKit
 struct TodayWidgetPublisher: Sendable {
     /// Today's snapshot from the database (blocking).
     let snapshot: @Sendable () throws -> TodayWidget
-    /// What to show when that fails: the engine's stop, without a session.
-    let stopped: @Sendable () throws -> TodayWidget
+    /// What to show when that fails: no session (``TodayLoader/unreadWidget(_:mode:clock:engine:)``).
+    let unread: @Sendable () throws -> TodayWidget
     let file: TodaySnapshotFile
     /// Reloads the widget's timelines.
     var reload: @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
@@ -29,14 +29,14 @@ struct TodayWidgetPublisher: Sendable {
     /// Builds today's snapshot and writes it when it changed. Blocking: call it off the main thread.
     ///
     /// When the database cannot be read the last snapshot does not stay: it may hold a session that a check-in has
-    /// stopped since. The widget then says that coaching is paused, never why.
+    /// stopped since. The widget then says to open Stride, or that coaching is paused when the kept check-in stops it.
     @discardableResult
     func publish() -> Outcome {
         let data: Data
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            data = try encoder.encode((try? snapshot()) ?? stopped())
+            data = try encoder.encode((try? snapshot()) ?? unread())
         } catch {
             clear()
             return .failed
@@ -66,7 +66,9 @@ struct TodayWidgetPublisher: Sendable {
         guard !AppServices.isTestHost, let file = TodaySnapshotFile.appGroupFile() else { return nil }
         return TodayWidgetPublisher(
             snapshot: { try TodayLoader.app().widget() },
-            stopped: { try TodayLoader.stoppedWidget(clock: AppServices.clock) },
+            unread: {
+                try TodayLoader.unreadWidget(.app, mode: AppServices.holder?.mode ?? .real, clock: AppServices.clock)
+            },
             file: file)
     }
 
@@ -80,7 +82,7 @@ struct TodayWidgetPublisher: Sendable {
     static func clearApp() {
         guard !AppServices.isTestHost, let file = TodaySnapshotFile.appGroupFile() else { return }
         TodayWidgetPublisher(
-            snapshot: { throw CancellationError() }, stopped: { throw CancellationError() }, file: file
+            snapshot: { throw CancellationError() }, unread: { throw CancellationError() }, file: file
         ).clear()
     }
 }

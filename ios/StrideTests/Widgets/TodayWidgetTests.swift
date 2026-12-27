@@ -56,7 +56,8 @@ struct TodayWidgetTests {
         defer { TodayWidgetFixture.remove(file) }
         let widget = try TodayWidgetFixture.demoWidget()
         let reloads = ReloadCounter()
-        let publisher = TodayWidgetPublisher(snapshot: { widget }, stopped: { widget }, file: file, reload: reloads.reload)
+        let publisher = TodayWidgetPublisher(
+            snapshot: { widget }, unread: { widget }, file: file, reload: reloads.reload)
 
         #expect(publisher.publish() == .written)
         #expect(reloads.count == 1)
@@ -65,49 +66,77 @@ struct TodayWidgetTests {
         #expect(reloads.count == 1)
 
         let imperial = try TodayWidgetFixture.demoWidget(imperial: true)
-        let miles = TodayWidgetPublisher(snapshot: { imperial }, stopped: { imperial }, file: file, reload: reloads.reload)
+        let miles = TodayWidgetPublisher(
+            snapshot: { imperial }, unread: { imperial }, file: file, reload: reloads.reload)
         #expect(miles.publish() == .written)
         #expect(reloads.count == 2)
         #expect(file.read()?.week.doneText == imperial.week.doneText)
     }
 
-    @Test("A database that cannot be read takes the last session off the widget and says no reason")
-    func failedReadStops() throws {
+    /// What the kept check-in says while the database cannot be read.
+    enum Kept: CaseIterable {
+        case nothing, mild, stop, unreadable
+    }
+
+    @Test("An unreadable database leaves no session, and only a stop reads as one", arguments: Kept.allCases)
+    func failedReadHasNoSession(kept: Kept) throws {
         let file = try TodayWidgetFixture.scratchFile()
         defer { TodayWidgetFixture.remove(file) }
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
-        let checkIns = CheckInStore()
+        let answers = file.url.deletingLastPathComponent().appending(component: "Store", directoryHint: .isDirectory)
+        let checkIns = CheckInStore(directory: answers)
         let loader = TodayFixture.loader(fixture, checkIns)
+        let mode = fixture.store.mode
         let reloads = ReloadCounter()
         let publisher = TodayWidgetPublisher(
-            snapshot: { try loader.widget() }, stopped: { try TodayLoader.stoppedWidget(clock: loader.clock) },
+            snapshot: { try loader.widget() },
+            unread: { try TodayLoader.unreadWidget(checkIns, mode: mode, clock: loader.clock) },
             file: file, reload: reloads.reload)
         #expect(publisher.publish() == .written)
         #expect(file.read()?.sessions.isEmpty == false)
 
-        // The runner reports a warning sign and then the database cannot be read.
-        try checkIns.answer(.cardiac, fixture.store.mode, clock: loader.clock)
+        switch kept {
+        case .nothing: break
+        case .mild: try checkIns.answer(.aboveNeck, mode, clock: loader.clock)
+        case .stop: try checkIns.answer(.cardiac, mode, clock: loader.clock)
+        case .unreadable:
+            try FileManager.default.createDirectory(at: answers, withIntermediateDirectories: true)
+            try Data([0xFF, 0xFE, 0xFF]).write(to: answers.appending(component: CheckInStore.fileName))
+        }
         try fixture.store.close()
         #expect(throws: (any Error).self) { try loader.widget() }
         #expect(publisher.publish() == .written)
         #expect(reloads.count == 2)
-        let shown = try #require(file.read())
-        #expect(shown.date == loader.clock.today)
-        #expect(shown.kind == .halted && shown.sessions.isEmpty && shown.planned.isEmpty && shown.note == nil)
-        #expect(shown.answer == "Coaching is paused today. Open Stride to see why.")
-        #expect(publisher.publish() == .unchanged)
 
+        let shown = try #require(file.read())
+        let content = TodayWidgetContent(snapshot: shown, isCurrent: true)
+        #expect(shown.date == loader.clock.today)
+        #expect(shown.sessions.isEmpty && shown.planned.isEmpty && shown.note == nil)
+        if kept == .stop || kept == .unreadable {
+            #expect(shown.kind == .halted && content.title == WidgetText.paused)
+            #expect(shown.answer == "Coaching is paused today. Open Stride to see why.")
+        } else {
+            #expect(shown.kind == .unread && content.title == WidgetText.stale)
+            #expect(content.message == nil && content.weekLine == nil && shown.answer == WidgetText.noAnswer)
+        }
+        #expect(publisher.publish() == .unchanged)
         // The morning notification has nothing to read, so none is posted.
         #expect(throws: (any Error).self) { try loader.morningReport() }
+    }
 
-        // Not even a stop to show: nothing stays.
+    @Test("With nothing to show at all, no snapshot stays")
+    func nothingToShow() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        try file.write(try JSONEncoder().encode(try TodayWidgetFixture.demoWidget()))
+        let reloads = ReloadCounter()
         let broken = TodayWidgetPublisher(
-            snapshot: { throw CancellationError() }, stopped: { throw CancellationError() }, file: file,
+            snapshot: { throw CancellationError() }, unread: { throw CancellationError() }, file: file,
             reload: reloads.reload)
         #expect(broken.publish() == .failed)
         #expect(file.read() == nil)
-        #expect(reloads.count == 3)
+        #expect(reloads.count == 1)
     }
 
     @Test("A file the widget cannot read is no snapshot")

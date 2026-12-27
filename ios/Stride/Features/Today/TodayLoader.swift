@@ -76,9 +76,19 @@ struct TodayLoader: Sendable {
     /// The database cannot be opened.
     struct NoDatabase: Error {}
 
-    /// The widget's snapshot for a day that cannot be read at all: the engine's stop, with no session and no reason.
-    static func stoppedWidget(clock: StrideClock, engine: StrideEngine = .shared) throws -> TodayWidget {
+    /// The widget's snapshot while the database cannot be read, never with a session. The kept check-in is a file of its
+    /// own: a stop, or an answer that cannot be read, gives the engine's stop, without a reason. Without one the runner
+    /// is only told to open Stride, so that a stop always means one.
+    static func unreadWidget(
+        _ checkIns: CheckInStore, mode: StoreMode, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> TodayWidget {
         let clock = clock.stopped
+        guard checkIns.state(mode, clock: clock).stopped else {
+            return TodayWidget(
+                date: clock.today, kind: TodaySnapshot.Kind.unread.rawValue, sessions: [], planned: [], note: nil,
+                week: TodayWidgetWeek(weekNumber: nil, doneText: "", plannedText: nil, fraction: nil),
+                answer: WidgetText.noAnswer)
+        }
         // Without the wellness days and loads the engine stops the day.
         let request = DayRequest(
             stateJson: nil, rows: PlanAdaptRows(), today: clock.today, now: clock.nowLocalISO,

@@ -189,9 +189,10 @@ there only when its page is (`Route.hasScreen`). The widget, Siri and the
 morning report read the same day but get only what the engine lets out: "rest"
 or "easy", never why (ADR 0011).
 
-When the database cannot be read, the widget shows that coaching is paused and
-Siri says to open Stride: the last snapshot may hold a session that a check-in
-has stopped since.
+When the database cannot be read, the widget and Siri say to open Stride and
+show no session: the last snapshot may hold one that a check-in has stopped
+since. The widget says that coaching is paused only when the kept check-in,
+a file of its own, is a stop or cannot be read.
 
 Android's last run card also says how the run went against its session ("As
 planned", "Partly done", "Not matched"). iOS leaves that out for now.

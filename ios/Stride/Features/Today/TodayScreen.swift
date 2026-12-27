@@ -142,7 +142,7 @@ struct TodayScreen: View {
                 .accessibilityIdentifier(TodayID.screen)
             }
             // On the page and not around the sheet, which would take it over and start a sync when pulled.
-            .refreshable { await actions.onRefresh() }
+            .refreshable { [refresh = actions.onRefresh] in await refresh() }
         }
         .background(FloodlitColors.background.color.ignoresSafeArea())
         .navigationTitle(TodayText.title)

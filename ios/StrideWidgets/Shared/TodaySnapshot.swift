@@ -33,6 +33,8 @@ struct TodaySnapshot: Codable, Equatable, Sendable {
     /// What today holds.
     enum Kind: String, Codable, Sendable {
         case session, done, rest, halted, suggested, empty
+        /// The app could not read its database, and no check-in stops training: nothing is known about today.
+        case unread
     }
 
     /// The local day it is for (YYYY-MM-DD).
