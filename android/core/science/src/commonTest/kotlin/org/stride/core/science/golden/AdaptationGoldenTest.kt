@@ -15,27 +15,33 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanProgressSource
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.CheckpointFlag
+import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.DayReadiness
 import org.stride.core.science.plan.DisruptionOptions
 import org.stride.core.science.plan.DisruptionResult
 import org.stride.core.science.plan.GapCurrentVdot
 import org.stride.core.science.plan.GapOptions
+import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.HAND
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.IllnessOptions
 import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.REPLAN_START
 import org.stride.core.science.plan.ReadinessPlanOptions
 import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptationInput
@@ -46,8 +52,10 @@ import org.stride.core.science.plan.adaptForInjury
 import org.stride.core.science.plan.adaptForMissedLongRuns
 import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.applyReadinessToPlan
+import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.checkpointFor
 import org.stride.core.science.plan.checkpointVdot
+import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.detectGap
 import org.stride.core.science.plan.detectRunningGap
 import org.stride.core.science.plan.disruptionDanielsPlan
@@ -62,6 +70,7 @@ import org.stride.core.science.plan.livedPlan
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.planTrainingVdot
 import org.stride.core.science.plan.readinessFlags
+import org.stride.core.science.plan.replanHistory
 import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
@@ -253,6 +262,37 @@ class AdaptationGoldenTest {
         return obj(mapOf("reasons" to encode(r.reasons), "notUntil" to encode(r.plan.longRunsNotUntil), "longRuns" to longRunsOf(r.plan)))
     }
 
+    /** A new plan, with days off before it and the last day without a longer long run the caller knows. */
+    private fun newPlanLongerLongRunsCase(c: GoldenCase): JsonElement {
+        val off: List<Int>? = c.arg("off")
+        val told: Int? = c.arg("told")
+        val weeks: Int = c.arg("weeks")
+        val runs = replanHistory(c.arg("km")).filter { r ->
+            off == null || DateKeys.daysBetween(r.date, REPLAN_START) !in off[0]..off[1]
+        }
+        val inputs = danielsPlanInputs(
+            DanielsPlanInputsParams(AthleteProfile(), runs, DateKeys.addDays(REPLAN_START, -1), GivenVdot(c.arg("vdot"), VdotSource.RACE))
+        )
+        val goal = RaceGoal(
+            distance = RaceDistance.MARATHON,
+            name = "marathon",
+            date = DateKeys.addDays(REPLAN_START, weeks * 7 - 1),
+            preferences = PlanPreferences(runDaysPerWeek = 5, longRunDay = 7, extraLongRuns = true)
+        )
+        val params = AthletePlanParams(
+            goal = goal,
+            startDate = REPLAN_START,
+            weeks = weeks,
+            asOf = REPLAN_START,
+            planId = "g",
+            extraLongRunsNotUntil = told?.let { DateKeys.addDays(REPLAN_START, it) }
+        )
+        val r = buildAthletePlan(inputs, params).result
+        return obj(
+            mapOf("on" to encode(r.extraLongRuns?.on), "notUntil" to encode(r.plan.longRunsNotUntil), "longRuns" to longRunsOf(r.plan))
+        )
+    }
+
     /** A runner who is never exactly on plan, over 18 weeks, checked every morning. */
     private fun longerLongRunsSeasonCase(c: GoldenCase): JsonElement {
         val lived = livedPlan(c.arg("scenario"))
@@ -429,6 +469,7 @@ class AdaptationGoldenTest {
                 "longerLongRuns" runs { c -> longerLongRunsCase(c) },
                 "longerLongRunsSeason" runs { c -> longerLongRunsSeasonCase(c) },
                 "restoreLongRuns" runs { c -> restoreLongRunsCase(c) },
+                "newPlanLongerLongRuns" runs { c -> newPlanLongerLongRunsCase(c) },
                 "applyReadinessToPlan" runs { c ->
                     val asOf: String = c.arg("asOf")
                     val phases = c.arg<List<PlanPhase>>("phases")

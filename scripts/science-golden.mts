@@ -8403,6 +8403,53 @@ function disruptionsFile(): GoldenFile {
     ['1 run missed', 75, [1], { off: [47, 47] }],
     ['4 days off', 75, [1], { off: [43, 46] }],
   );
+  // A new plan waits as long after a break in the runs as a re-plan does, and for the day the caller knows.
+  for (const [name, off, told] of [
+    ['no break', undefined, undefined],
+    ['5 days off up to the day before', [1, 5], undefined],
+    ['4 days off up to the day before', [1, 4], undefined],
+    ['5 days off, 3 days back', [4, 8], undefined],
+    ['5 days off, 15 days back', [16, 20], undefined],
+    ['told of a later day', undefined, 32],
+    ['told of an earlier day than the runs say', [1, 5], 2],
+  ] as Array<[string, [number, number] | undefined, number | undefined]>) {
+    run(
+      cases,
+      `longer long runs, a new plan of 10 weeks: ${name}`,
+      'newPlanLongerLongRuns',
+      { km: 80, weeks: 10, vdot: 50, off, told },
+      (i) => {
+        const runs = replanHistory(i.km).filter((r) => {
+          const ago = daysBetween(r.date, REPLAN_START);
+          return !i.off || ago < i.off[0] || ago > i.off[1];
+        });
+        const inputs = danielsPlanInputs({
+          profile: profile({}),
+          runs,
+          asOf: addDays(REPLAN_START, -1),
+          currentVdot: { vdot: i.vdot, source: 'race' },
+        });
+        const { result } = buildAthletePlan(inputs, {
+          goal: {
+            distance: 'marathon',
+            name: 'marathon',
+            date: addDays(REPLAN_START, i.weeks * 7 - 1),
+            preferences: { runDaysPerWeek: 5, longRunDay: 7, units: 'km', extraLongRuns: true },
+          },
+          startDate: REPLAN_START,
+          weeks: i.weeks,
+          asOf: REPLAN_START,
+          planId: 'g',
+          ...(i.told ? { extraLongRunsNotUntil: addDays(REPLAN_START, i.told) } : {}),
+        });
+        return {
+          on: result.extraLongRuns?.on ?? null,
+          notUntil: result.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(result.plan),
+        };
+      },
+    );
+  }
   // An undo puts the plan back, not its longer long runs that are too soon or too long.
   for (const [name, past, asOfDay, easedDaysAgo, paused] of [
     ['nothing known: the plan as it was', 'done', 58, undefined, false],
@@ -8547,6 +8594,7 @@ function disruptionsFile(): GoldenFile {
       longerLongRuns: SRC,
       longerLongRunsSeason: SRC,
       restoreLongRuns: 'packages/core/src/coach/replan.ts',
+      newPlanLongerLongRuns: 'packages/core/src/coach/plan-inputs.ts',
       adaptPlanForToday: SRC,
       illnessHeld: SRC,
       applyReadinessToPlan: SRC,

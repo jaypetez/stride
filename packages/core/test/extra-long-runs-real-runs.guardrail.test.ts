@@ -27,7 +27,9 @@ import {
   EXTRA_LONG_RUN_STOP,
   EXTRA_LONG_RUN_WAIT_DAYS,
   EXTRA_LONG_RUNS_PAUSED,
+  extraLongRunsNotUntil,
   isExtraLongRunWeek,
+  lastDaysOff,
   neverAddsLoad,
   type PlanHistoryRun,
   painCheckIn,
@@ -39,7 +41,6 @@ import {
 import { addDays, daysBetween } from '../src/science/index';
 
 const START = '2026-03-02';
-const DAYS = 18 * 7;
 const vdot = { vdot: 50, source: 'race' as const };
 const profile = AthleteProfile.parse({});
 
@@ -53,7 +54,11 @@ const history = (km: (week: number) => number): PlanHistoryRun[] =>
       sportType: 'run',
     }));
 
-function build(runs: PlanHistoryRun[], unavailableDays?: (1 | 3)[]) {
+function build(
+  runs: PlanHistoryRun[],
+  unavailableDays?: (1 | 3)[],
+  { weeks = 18, notUntil }: { weeks?: number; notUntil?: string } = {},
+) {
   const inputs = danielsPlanInputs({
     profile,
     runs,
@@ -64,7 +69,7 @@ function build(runs: PlanHistoryRun[], unavailableDays?: (1 | 3)[]) {
     goal: {
       distance: 'marathon',
       name: 'marathon',
-      date: addDays(START, DAYS - 1),
+      date: addDays(START, weeks * 7 - 1),
       preferences: {
         runDaysPerWeek: 5,
         longRunDay: 7,
@@ -74,9 +79,10 @@ function build(runs: PlanHistoryRun[], unavailableDays?: (1 | 3)[]) {
       },
     },
     startDate: START,
-    weeks: 18,
+    weeks,
     asOf: START,
     planId: 'p',
+    ...(notUntil ? { extraLongRunsNotUntil: notUntil } : {}),
   }).result;
 }
 
@@ -222,6 +228,22 @@ describe('longer long runs need real running (#1219)', () => {
       }
     });
 
+    it('still off, a week or less before one: all go, not only that one', () => {
+      let seen = 0;
+      for (const { date } of ahead(plan)) {
+        for (const before of [1, 4, 7]) {
+          const asOf = addDays(date, -before);
+          const from = addDays(asOf, -10);
+          if (from <= START) continue;
+          const { runs, progress } = live(plan, 75, asOf, (d) => (d >= from ? 0 : 1));
+          const r = adaptForMissedLongRuns(plan, progress, { asOf, runs });
+          expect(ahead(r.plan as TrainingPlan, asOf), asOf).toEqual([]);
+          seen++;
+        }
+      }
+      expect(seen).toBeGreaterThan(5);
+    });
+
     it('after 1 or 2 days off the run of that day is still fitted to what was run', () => {
       let shorter = 0;
       for (const { date: asOf, m } of ahead(plan)) {
@@ -303,6 +325,104 @@ describe('longer long runs need real running (#1219)', () => {
       };
       const r = adaptForMissedLongRuns(plan, known, { asOf, runs: ran });
       expect(ahead(r.plan ?? plan, asOf).length === 0).toBe(gone);
+    });
+  });
+
+  describe('a new plan waits after a break like a re-plan', () => {
+    const without = (km: number, last: number, length: number) =>
+      history(() => km).filter((r) => {
+        const ago = daysBetween(r.date, START);
+        return ago < last || ago >= last + length;
+      });
+    const tooSoon = (plan: TrainingPlan, lastDay: string, asOf = START) =>
+      ahead(plan, asOf).filter((x) => daysBetween(lastDay, x.date) <= EXTRA_LONG_RUN_WAIT_DAYS);
+
+    it.each([80, 95, 110])('%i km a week, 5 to 9 days off before it', (km) => {
+      let known = 0;
+      let given = 0;
+      for (const weeks of [10, 11, 13, 14, 16, 17]) {
+        for (const length of [5, 6, 7, 9]) {
+          for (const last of [1, 2, 4, 8, 12]) {
+            const lastDay = addDays(START, -last);
+            const runs = without(km, last, length);
+            const { plan } = build(runs, undefined, { weeks });
+            const label = `${weeks} weeks, ${length} days off up to ${lastDay}`;
+            expect(tooSoon(plan, lastDay), label).toEqual([]);
+            given += ahead(plan).length;
+            if (plan.longRunsNotUntil) known++;
+            // Nor does a re-plan the day after, which has no missed run to see the break by.
+            const re = replan(plan, live(plan, km, START, () => 1).progress, {
+              asOf: addDays(START, 1),
+              runs,
+              profile,
+              currentVdot: vdot,
+            });
+            expect(tooSoon(re.plan, lastDay), `${label}, re-planned`).toEqual([]);
+          }
+        }
+      }
+      expect(known).toBeGreaterThan(0);
+      expect(given).toBeGreaterThan(0);
+    });
+
+    it('4 days off are none; a history that starts late counts as days without a run', () => {
+      expect(build(without(80, 1, 4), undefined, { weeks: 10 }).plan.longRunsNotUntil).toBe(
+        undefined,
+      );
+      const late = [6, 5, 4, 3, 2, 1].map((k) => ({ date: addDays(START, -k) }));
+      expect(lastDaysOff(late, addDays(START, -1))).toBe(addDays(START, -7));
+      expect(lastDaysOff([], START)).toBeUndefined();
+    });
+
+    it('it waits for the breaks, holds and wait of the plan it replaces', () => {
+      const old = build(history(() => 90)).plan;
+      // 2 runs in a row missed, 3 days off: too short to show in the runs alone.
+      const asOf = addDays(START, 45);
+      const from = addDays(asOf, -3);
+      const { runs, progress } = live(old, 90, asOf, (d) => (d >= from ? 0 : 1));
+      const missed = progress.entries.filter((e) => e.status === 'missed');
+      expect(missed.length).toBeGreaterThanOrEqual(2);
+      const until = (p: TrainingPlan, pr = progress) =>
+        extraLongRunsNotUntil(p, pr, { asOf, runs }, asOf);
+      const wait = addDays(asOf, EXTRA_LONG_RUN_WAIT_DAYS - 1);
+      expect((until(old) ?? '') >= wait).toBe(true);
+      const later = addDays(asOf, 40);
+      expect(until({ ...old, longRunsNotUntil: later })).toBe(later);
+      const hold = { from: asOf, to: later, kind: 'easy' as const, cause: 'pain' as const };
+      expect(until({ ...old, holds: [hold] })).toBe(addDays(later, EXTRA_LONG_RUN_WAIT_DAYS));
+      const next = build(
+        history(() => 90),
+        undefined,
+        { weeks: 10, notUntil: addDays(START, 20) },
+      );
+      expect(next.plan.longRunsNotUntil).toBe(addDays(START, 20));
+      expect(ahead(next.plan).every((x) => x.date > addDays(START, 20))).toBe(true);
+      // Refused while it waits: the plan keeps the day, also through a re-plan, for the plan after it.
+      const told = addDays(START, 60);
+      const refused = build(
+        history(() => 90),
+        undefined,
+        { weeks: 10, notUntil: told },
+      ).plan;
+      expect(refused.goal.preferences?.extraLongRuns).toBeUndefined();
+      expect(refused.longRunsNotUntil).toBe(told);
+      const day = addDays(START, 1);
+      const opts = { asOf: day, runs: history(() => 90), profile, currentVdot: vdot };
+      expect(replan(refused, null, opts).plan.longRunsNotUntil).toBe(told);
+    });
+
+    it('days off between making the plan and its first day count at the daily check', () => {
+      const { plan } = build(
+        history(() => 80),
+        undefined,
+        { weeks: 10 },
+      );
+      const first = ahead(plan)[0] as { date: string };
+      expect(first.date).toBe(addDays(START, 6));
+      const runs = without(80, 1, 5);
+      const r = adaptForMissedLongRuns(plan, null, { asOf: START, runs });
+      expect(tooSoon(r.plan as TrainingPlan, addDays(START, -1))).toEqual([]);
+      expect(r.reasons).toEqual([EXTRA_LONG_RUNS_PAUSED]);
     });
   });
 

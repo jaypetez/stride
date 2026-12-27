@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { planSessions } from '../src/coach/matching';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
 import { markPlanSession, refreshPlanProgress } from '../src/plan-progress-view';
-import { demoReplanPlan, replanStoredPlan, undoStoredReplan } from '../src/plan-replan-view';
+import {
+  demoReplanPlan,
+  loadLongRunsWait,
+  replanStoredPlan,
+  undoStoredReplan,
+} from '../src/plan-replan-view';
 import { LocalStore } from '../src/store/index';
 
 /** #1028: undoing a re-plan keeps what was done and marked since the re-plan. */
@@ -121,6 +126,8 @@ describe('undoStoredReplan with longer long runs asked for', () => {
       { plan: next, progress: null },
       { plan: asks(prev), progress: null },
     );
+    // A new plan in its place waits as long.
+    expect(await loadLongRunsWait(store, LATER)).toBe(until);
     const back = await undoStoredReplan(store, LATER);
     expect(back?.plan.longRunsNotUntil).toBe(until);
     expect(await store.loadPlan()).toEqual(back?.plan);

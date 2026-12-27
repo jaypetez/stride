@@ -203,6 +203,24 @@ fun countedRuns(runs: List<RecentRun>, to: String): List<RecentRun> {
     }.map { it.run }
 }
 
+/**
+ * The last day of the last [EXTRA_LONG_RUN_BREAK_DAYS] or more days in a row without a run, in the 4 weeks up to [to]; null
+ * when there were none, or no run at all is known. Days before the first known run count as days without one: unknown means
+ * wait. Mirrors extra-long-runs.ts#lastDaysOff.
+ */
+internal fun lastDaysOff(runs: List<RecentRun>, to: String): String? {
+    if (runs.isEmpty()) return null
+    val before = DateKeys.addDays(to, -EXTRA_LONG_RUN_HISTORY_WEEKS * DAYS_PER_WEEK)
+    val days = runs.map { DateKeys.toDateKey(it.date) }.filter { it > before && it <= to }.sorted()
+    return (listOf(before) + days + DateKeys.addDays(to, 1)).zipWithNext()
+        .lastOrNull { (a, b) -> DateKeys.daysBetween(a, b) > EXTRA_LONG_RUN_BREAK_DAYS }
+        ?.let { (_, next) -> DateKeys.addDays(next, -1) }
+}
+
+/** The last day without a longer long run after the days off in [h] ([lastDaysOff]), when there were any. */
+internal fun waitAfterDaysOff(h: ExtraLongRunsHistory): String? =
+    lastDaysOff(h.runs, h.to)?.let { DateKeys.addDays(it, EXTRA_LONG_RUN_WAIT_DAYS) }
+
 /** What the last 4 weeks say about the option. Mirrors the result of extra-long-runs.ts#extraLongRunEvidence. */
 class ExtraLongRunEvidence(
     val counted: List<RecentRun>,

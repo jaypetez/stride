@@ -379,20 +379,27 @@ fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): Re
 
 /**
  * The last day without a longer long run (#1219): [EXTRA_LONG_RUN_WAIT_DAYS] days after the last day that a break, an illness,
- * an injury or pain stopped or eased. Null when there was none lately. Mirrors replan.ts#extraLongRunsNotUntil.
+ * an injury or pain stopped or eased. Null when there was none lately. A new plan waits as long after what [plan], the one it
+ * replaces, knows of. Mirrors replan.ts#extraLongRunsNotUntil.
  */
-private fun extraLongRunsNotUntil(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String): String? {
+fun extraLongRunsNotUntil(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions, asOf: String): String? {
     // The return from a long break is long, so the whole plan counts.
     val breaks = breaksOf(plan, progress, opts.runs, asOf, "").mapNotNull { heldAfterGap(it)?.to ?: it.lastDay }
     val holds = plan.holds.orEmpty().filter { it.cause == PlanHoldCause.PAIN || it.kind != PlanHoldKind.REST }.map { it.to }
     val last = (breaks + holds + opts.held.map { it.to } + listOfNotNull(opts.easedUntil)).maxOrNull()
-    return listOfNotNull(last?.let { DateKeys.addDays(it, EXTRA_LONG_RUN_WAIT_DAYS) }, plan.longRunsNotUntil?.let(DateKeys::toDateKey))
-        .maxOrNull()
+    return listOfNotNull(
+        last?.let { DateKeys.addDays(it, EXTRA_LONG_RUN_WAIT_DAYS) },
+        waitAfterDaysOff(ExtraLongRunsHistory(realRuns(opts.runs, asOf), DateKeys.addDays(asOf, -1))),
+        plan.longRunsNotUntil?.let(DateKeys::toDateKey)
+    ).maxOrNull()
 }
 
-/** The day of [extraLongRunsNotUntil] to keep in the plan while it is still ahead, for a plan that asks for them. */
+/**
+ * The day of [extraLongRunsNotUntil] to keep in the plan while it is still ahead: for a plan that asks for them, and one that
+ * was refused them while it waited, for the plan after it.
+ */
 private fun waitOf(plan: TrainingPlan, until: String?, asOf: String): String? =
-    until?.takeIf { it >= asOf && plan.goal.preferences?.extraLongRuns == true }
+    until?.takeIf { it >= asOf && (plan.goal.preferences?.extraLongRuns == true || plan.longRunsNotUntil != null) }
 
 /** A plan an undo puts back, and why some longer long runs do not come back with it (empty when all do). */
 data class RestoredPlan(val plan: TrainingPlan, val reasons: List<String> = emptyList())

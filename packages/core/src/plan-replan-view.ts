@@ -31,6 +31,7 @@ import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { painHoldAhead } from './coach/plan-keep';
 import {
+  extraLongRunsNotUntil,
   ReplanError,
   type ReplanErrorCode,
   replan,
@@ -297,6 +298,24 @@ async function loadReplanState(
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
   const madeAt = localCreatedAt(plan.createdAt, clock);
   return { plan, madeAt, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
+}
+
+/**
+ * #1219: the last day without a longer long run for a new plan that replaces the
+ * saved one, from that plan's breaks, holds and own wait; undefined without any.
+ */
+export async function loadLongRunsWait(
+  store: LocalStore,
+  nowIso: string,
+): Promise<string | undefined> {
+  const state = await loadReplanState(store, nowIso, {});
+  if (!state) return undefined;
+  return extraLongRunsNotUntil(
+    state.plan,
+    state.progress,
+    { asOf: nowIso, runs: planHistoryRuns(state.activities) },
+    toDateKey(nowIso),
+  );
 }
 
 /** What a sync-time checkpoint did (PLAN-032). */

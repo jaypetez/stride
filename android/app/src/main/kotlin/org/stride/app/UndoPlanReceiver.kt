@@ -81,6 +81,9 @@ internal enum class UndoneFromNotification(@param:StringRes val title: Int, @par
     /** Not all longer long runs (#1219) came back. */
     LESS(R.string.plan_undo_done, R.string.plan_undo_less_text),
 
+    /** An earlier tap undid it, and only that answer knows whether all of the plan came back. */
+    ALREADY(R.string.plan_undo_done, R.string.plan_undo_already_text),
+
     /** The change keeps the longer long runs within limits that still hold. */
     STAYS(R.string.plan_undo_refused, R.string.plan_undo_stays_text),
     REFUSED(R.string.plan_undo_refused, R.string.plan_undo_refused_text)
@@ -102,7 +105,7 @@ internal suspend fun undoFromNotification(
         undone == null -> UndoneFromNotification.REFUSED
         undone is UndoResult.Restored -> if (undone.less == null) UndoneFromNotification.DONE else UndoneFromNotification.LESS
         undone is UndoResult.Stays -> UndoneFromNotification.STAYS
-        plans.current()?.hasUndone(change) == true -> UndoneFromNotification.DONE
+        plans.current()?.hasUndone(change) == true -> UndoneFromNotification.ALREADY
         else -> UndoneFromNotification.REFUSED
     }
 } catch (e: IOException) {

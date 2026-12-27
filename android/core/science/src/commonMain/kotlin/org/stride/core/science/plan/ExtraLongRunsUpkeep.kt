@@ -103,7 +103,9 @@ internal data class FittedExtra(val less: LessExtra, val why: String)
 /**
  * Holds the longer long runs still ahead to what the runner really did.
  *
- * - None stays up to the day the plan waits for ([TrainingPlan.longRunsNotUntil]).
+ * - None stays up to the day the plan waits for ([TrainingPlan.longRunsNotUntil]), or 14 days after
+ *   [EXTRA_LONG_RUN_BREAK_DAYS] days without a run. The runs of days off that are not over yet may still be on the watch: they
+ *   count from [EXTRA_LONG_RUN_CHECK_DAYS] days before the next one, and take all away.
  * - A break ([isLongRunBreak]) since the last re-plan takes them away, also where nothing of it was saved.
  * - From [EXTRA_LONG_RUN_CHECK_DAYS] days before the next one, the real last 4 weeks must be enough ([enoughForLongRuns]).
  *   From the day before, the run is at most [EXTRA_LONG_RUN_FRACTION] of their mean week.
@@ -114,7 +116,16 @@ internal data class FittedExtra(val less: LessExtra, val why: String)
  * Only shortens. Mirrors disruptions.ts#fitExtraLongRuns.
  */
 internal fun fitExtraLongRuns(plan: TrainingPlan, progress: PlanProgress?, asOf: String, runs: List<PlanHistoryRun>): FittedExtra {
-    val until = plan.longRunsNotUntil?.let(DateKeys::toDateKey).orEmpty()
+    val yesterday = DateKeys.addDays(asOf, -1)
+    val real = realRuns(runs, asOf)
+    val ongoing = lastDaysOff(real, yesterday) == yesterday
+    val ran = ranEntries(plan, progress)
+    val next = markedLongRuns(plan).firstOrNull { editable(it.date, it.day, asOf, ran) }
+    if (ongoing && next != null && DateKeys.daysBetween(asOf, next.date) <= EXTRA_LONG_RUN_CHECK_DAYS) {
+        return FittedExtra(dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs), EXTRA_LONG_RUNS_PAUSED)
+    }
+    val daysOff = if (ongoing) null else waitAfterDaysOff(ExtraLongRunsHistory(real, yesterday))
+    val until = listOfNotNull(plan.longRunsNotUntil?.let(DateKeys::toDateKey), daysOff).maxOrNull().orEmpty()
     val waited = if (until >= asOf) {
         dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs, to = until)
     } else {

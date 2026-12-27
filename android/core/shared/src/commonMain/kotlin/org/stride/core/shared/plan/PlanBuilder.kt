@@ -17,6 +17,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanValidation
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -28,6 +29,7 @@ import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.EXTRA_LONG_RUN_WAIT_DAYS
 import org.stride.core.science.plan.ExtraLongRunRefusal
 import org.stride.core.science.plan.ExtraLongRuns
 import org.stride.core.science.plan.FitnessSeed
@@ -40,10 +42,12 @@ import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.easeHeldDays
+import org.stride.core.science.plan.extraLongRunsNotUntil
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 
 /*
@@ -200,7 +204,8 @@ object PlanBuilder {
      * passes `validatePlan` with. A race plan ends on race day; a build plan (MVP-026) starts on [planStartDate] and
      * lasts [PlanFormRequest.weeks] with no taper and no race.
      *
-     * [currentVdot] is the resolver's VDOT when the caller has one to build at (a time trial, `planVdotFrom`).
+     * [currentVdot] is the resolver's VDOT when the caller has one to build at (a time trial, `planVdotFrom`). [replaces] is
+     * the saved plan the new one takes the place of: longer long runs (#1219) wait as long as they had to there.
      *
      * [PlanBuildOutcome.Failed] when the builder throws (Android then falls back to the legacy skeleton).
      */
@@ -214,7 +219,8 @@ object PlanBuilder {
         createdAt: String,
         seed: FitnessSeed? = null,
         runs: List<PlanHistoryRun> = emptyList(),
-        currentVdot: GivenVdot? = null
+        currentVdot: GivenVdot? = null,
+        replaces: ReplacedPlan? = null
     ): PlanBuildOutcome {
         requestProblem(request, today)?.let { return PlanBuildOutcome.Invalid(it) }
         val start = planStartDate(today)
@@ -252,7 +258,8 @@ object PlanBuilder {
                 seedCtl = ctx.seedCtl,
                 seedAtl = ctx.seedAtl,
                 experienceLevel = ctx.experienceLevel ?: profile.experienceLevel
-            )
+            ),
+            extraLongRunsNotUntil = replaces?.longRunsNotUntil(runs, today.toString())
         )
         val built = try {
             buildAthletePlan(inputs, params).result
@@ -279,7 +286,7 @@ object PlanBuilder {
      * Android reaches the same inputs from Room through core:data's own mapping; `PlanBuilderParityTest` holds the two
      * to the same plan.
      */
-    fun build(request: PlanFormRequest, context: PlanBuildContext): PlanBuildOutcome {
+    fun build(request: PlanFormRequest, context: PlanBuildContext, replaces: ReplacedPlan? = null): PlanBuildOutcome {
         val today = LocalDate.parse(context.today)
         val activities = context.activities.map(::scienceActivity)
         return buildDaniels(
@@ -290,7 +297,8 @@ object PlanBuilder {
             planId = context.planId,
             createdAt = context.createdAt,
             seed = fitnessSeed(activities, today.toString()),
-            runs = planHistoryRuns(activities)
+            runs = planHistoryRuns(activities),
+            replaces = replaces
         )
     }
 
@@ -376,6 +384,17 @@ data class PlanBuildContext(
     val activities: List<PlanActivityRow> = emptyList()
 )
 
+/** The saved plan a new one replaces (null: none), with its progress and the last day an illness or pain holds or held. */
+class ReplacedPlan(val plan: TrainingPlan?, private val progress: PlanProgress? = null, val easedUntil: String? = null) {
+    /** The last day without a longer long run (#1219) after what this plan knows of. */
+    internal fun longRunsNotUntil(runs: List<PlanHistoryRun>, today: String): String? =
+        if (plan == null) {
+            easedUntil?.let { DateKeys.addDays(it, EXTRA_LONG_RUN_WAIT_DAYS) }
+        } else {
+            extraLongRunsNotUntil(plan, progress, ReplanOptions(today, AthleteProfile(), runs, easedUntil = easedUntil), today)
+        }
+}
+
 /** What [PlanBuilder.buildDaniels] made of a request. */
 sealed interface PlanBuildOutcome {
     /** Passed the guardrails, possibly after [repairs]; [context] is what it passes `validatePlan` with. */
@@ -404,11 +423,12 @@ sealed interface PlanBuildOutcome {
 /**
  * This new plan with the [held] days of a check-in no harder and no longer than [before], the plan it replaces, had them
  * (Android's `PlanRepository.create`). Only a built plan changes, and only to one that still passes the guardrails.
+ * [easedUntil] as in [withoutEarlyLongRuns].
  */
-fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String): PlanBuildOutcome {
+fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String, easedUntil: String? = null): PlanBuildOutcome {
     if (this !is PlanBuildOutcome.Built) return this
     val rested = easeHeldDays(plan, before, held, progress = null, asOf = today, ctx = context)?.plan.takeIf { held.isNotEmpty() } ?: plan
-    val (eased, off) = rested.withoutEarlyLongRuns(before, held, today)
+    val (eased, off) = rested.withoutEarlyLongRuns(before, held, today, easedUntil)
     if (eased == plan) return this
     val check = validatePlan(eased, context)
     if (!check.valid) return PlanBuildOutcome.Failed("The plan does not fit the days you need to recover. Try again after them.")

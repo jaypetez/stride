@@ -104,13 +104,22 @@ enum PlanLoader {
         let store = context.store()
         var checkIn: String?
         var before: TrainingPlan?
+        var state: String?
+        var progress: PlanProgress?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
             checkIn = context.checkIns.text(store.mode)
-            before = try store.savedPlan().map { try TrainingPlan(json: $0.planJson) }
+            if let saved = try store.savedPlan() {
+                before = try TrainingPlan(json: saved.planJson)
+                state = saved.stateJson
+                progress = try engine.planProgress(
+                    planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
+            }
         }
-        switch try engine.buildFormPlan(request, context: build, checkIn: checkIn, replacing: before) {
+        switch try engine.buildFormPlan(
+            request, context: build, checkIn: checkIn, replacing: before, state: state, progress: progress)
+        {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)

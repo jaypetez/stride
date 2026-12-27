@@ -2,15 +2,18 @@ package org.stride.core.shared.plan
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.EXTRA_LONG_RUNS_PAUSED
 import org.stride.core.science.plan.HeldDays
 import org.stride.core.science.plan.LivedPlan
 import org.stride.core.science.plan.PlanGuardrailContext
@@ -21,6 +24,9 @@ import org.stride.core.science.plan.livedPlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.shared.coach.buildPlanFacts
+import org.stride.core.shared.export.DataExport
+import org.stride.core.shared.export.ExportedPlan
 
 /** The loop takes the longer marathon long runs (#1219) out of the saved plan when the runner should not or cannot do them. */
 class LongerLongRunsAdaptTest {
@@ -85,6 +91,30 @@ class LongerLongRunsAdaptTest {
         assertEquals(0, marksAhead(assertNotNull(d.next).plan))
     }
 
+    /** What leaves the app says neither that the runner was ill nor until when, whatever is deleted (#1219). */
+    @Test
+    fun nothingThatLeavesTheAppTellsOfTheIllness() {
+        val p = lived(ReplanPast.DONE)
+        val d = decide(p, note = "fever")
+        val ill = assertNotNull(d.next)
+        val stored = ill.copy(plan = ill.plan.copy(longRunsNotUntil = DateKeys.addDays(p.asOf, 14)))
+        assertNotNull(d.log.easedUntil)
+        assertTrue(EXTRA_LONG_RUNS_PAUSED in stored.toString(), "the runner's own plan says why")
+        val export = ExportedPlan(stored.plan, stored.context, adaptation = d.log).withoutHealthWords()
+        val calendar = PlanCalendar.ics(stored.plan, "UTC", "2026-11-01T07:00:00Z", false).replace("\r\n ", "")
+        val out = mapOf(
+            "export" to DataExport.JSON.encodeToString(ExportedPlan.serializer(), export),
+            "calendar" to calendar,
+            "events" to PlanCalendar.events(stored.plan, false).toString(),
+            "coach" to buildPlanFacts(stored.plan, p.asOf, UnitSystem.METRIC).toJson()
+        )
+        for ((where, text) in out) {
+            for (word in listOf("illness", "longRunsNotUntil", "easedUntil")) assertFalse(word in text, "$where: $word")
+        }
+        assertTrue(LONG_RUNS_FOR_NOW in out.getValue("export"))
+        assertTrue(LONG_RUNS_FOR_NOW in out.getValue("coach"))
+    }
+
     @Test
     fun anUndoKeepsWhatIsTooSoonAfterAnIllnessOut() {
         val p = lived(ReplanPast.DONE)
@@ -127,6 +157,60 @@ class LongerLongRunsAdaptTest {
         val held = listOf(HeldDays(start, start, stop = true))
         assertEquals(false, p.plan.withoutEarlyLongRuns(null, held, start).second?.on)
         assertEquals(p.plan to null, p.plan.withoutEarlyLongRuns(null, emptyList(), p.asOf))
+    }
+
+    /** The form's new plan reads the old plan's missed runs, its own wait and the last day an illness held (#1219). */
+    @Test
+    fun aNewPlanReadsWhatTheOldOneKnows() {
+        val p = lived(ReplanPast.DONE)
+        val today = kotlinx.datetime.LocalDate.parse(p.asOf)
+        val request = PlanFormRequest(
+            distance = RaceDistance.MARATHON,
+            raceDate = DateKeys.addDays(p.asOf, 11 * 7 + 1),
+            preferences = p.plan.goal.preferences
+        )
+        fun build(replaces: ReplacedPlan?) = PlanBuilder.buildDaniels(
+            request,
+            AthleteProfile(),
+            today,
+            PlanGuardrailContext(),
+            "new",
+            "${p.asOf}T08:00:00Z",
+            runs = p.runs,
+            currentVdot = p.vdot,
+            replaces = replaces
+        ) as PlanBuildOutcome.Built
+        assertNull(build(null).plan.longRunsNotUntil)
+        assertNull(build(ReplacedPlan(p.plan, p.progress)).plan.longRunsNotUntil)
+        val until = DateKeys.addDays(p.asOf, 30)
+        for (old in listOf(
+            ReplacedPlan(p.plan.copy(longRunsNotUntil = until), p.progress),
+            ReplacedPlan(p.plan, p.progress, easedUntil = DateKeys.addDays(until, -14))
+        )) {
+            val plan = build(old).plan
+            assertEquals(until, plan.longRunsNotUntil)
+            val runs = plan.weeks.filter { it.extraLongRun == true }.flatMap { w -> w.days.mapNotNull { it.date } }
+            assertTrue(runs.none { it <= until && DateKeys.isoWeekday(it) == 7 })
+        }
+        val gone = p.progress.entries.sortedBy { it.date }.takeLast(3).map { it.key }
+        val missed = p.progress.copy(
+            entries = p.progress.entries.map { if (it.key in gone) it.copy(status = PlanSessionStatus.MISSED, activityId = null) else it }
+        )
+        val days = p.progress.entries.filter { it.key in gone }.map { it.date }
+        val plan = (
+            PlanBuilder.buildDaniels(
+                request,
+                AthleteProfile(),
+                today,
+                PlanGuardrailContext(),
+                "new",
+                "${p.asOf}T08:00:00Z",
+                runs = p.runs.filter { it.date !in days },
+                currentVdot = p.vdot,
+                replaces = ReplacedPlan(p.plan, missed)
+            ) as PlanBuildOutcome.Built
+            ).plan
+        assertTrue(assertNotNull(plan.longRunsNotUntil) >= DateKeys.addDays(days.max(), 14))
     }
 
     private companion object {

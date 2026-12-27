@@ -20,6 +20,7 @@ import { SEED_WINDOW_DAYS } from '../science/seed';
 import { vdotFromThresholdSpeed } from '../science/vdot';
 import { resolveCurrentVdot, type VdotResolution, type VdotSource } from '../science/vdot-resolver';
 import { buildDanielsPlan, type DanielsPlanParams, type DanielsPlanResult } from './daniels-plan';
+import { waitAfterDaysOff } from './extra-long-runs';
 import { type RecentRun, SINGLE_RUN_SPIKE_WINDOW_DAYS } from './guardrail-daniels';
 import { planThresholdSpeed } from './planner';
 
@@ -149,19 +150,28 @@ export type PlanSpikeBaseline = 'recent-runs' | 'longest-run' | 'default';
  * The builder is validated (and repaired) every time; only when all three
  * throw does this throw too (`generatePlan` then falls back to the legacy
  * skeleton). Deterministic: the same inputs always take the same step.
+ *
+ * #1219: a break in the runs keeps longer long runs away for 14 days, as
+ * `extraLongRunsNotUntil` does for what only the caller knows. The plan keeps
+ * the day while it is ahead, also when it gets none, for the plan after it.
  */
 export function buildAthletePlan(
   inputs: DanielsPlanInputs,
   params: Omit<DanielsPlanParams, 'vdot' | 'recentWeeklyKm' | 'recentRuns' | 'longestRecentRunM'>,
 ): { result: DanielsPlanResult; baseline: PlanSpikeBaseline } {
+  const history = params.extraLongRunsHistory ?? {
+    runs: inputs.recentRuns,
+    to: [toDateKey(params.asOf), addDays(params.startDate, -1)].sort()[0] as string,
+  };
+  const notUntil = [waitAfterDaysOff(history) ?? '', params.extraLongRunsNotUntil ?? '']
+    .sort()
+    .at(-1);
   const base: DanielsPlanParams = {
     ...params,
     vdot: inputs.vdot,
     recentWeeklyKm: inputs.recentWeeklyKm,
-    extraLongRunsHistory: params.extraLongRunsHistory ?? {
-      runs: inputs.recentRuns,
-      to: [toDateKey(params.asOf), addDays(params.startDate, -1)].sort()[0] as string,
-    },
+    extraLongRunsHistory: history,
+    ...(notUntil ? { extraLongRunsNotUntil: notUntil } : {}),
   };
   const longest = Math.max(0, ...inputs.recentRuns.map((r) => r.distanceM));
   const steps: Array<[PlanSpikeBaseline, Partial<DanielsPlanParams>]> = [
@@ -176,7 +186,17 @@ export function buildAthletePlan(
   let last: unknown;
   for (const [baseline, extra] of steps) {
     try {
-      return { result: buildDanielsPlan({ ...base, ...extra }), baseline };
+      const result = buildDanielsPlan({ ...base, ...extra });
+      const waits =
+        (params.preferences ?? params.goal.preferences)?.extraLongRuns &&
+        notUntil &&
+        notUntil > history.to;
+      return {
+        result: waits
+          ? { ...result, plan: { ...result.plan, longRunsNotUntil: notUntil } }
+          : result,
+        baseline,
+      };
     } catch (err) {
       last = err;
     }

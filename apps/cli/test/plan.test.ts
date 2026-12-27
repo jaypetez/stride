@@ -172,6 +172,10 @@ describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(asked.plan.goal.preferences?.extraLongRuns).toBeUndefined();
     const store = new LocalStore(dir);
     expect((await store.loadGoal())?.preferences?.extraLongRuns).toBe(true);
+    // A new plan keeps the wait of the one it replaces.
+    await store.savePlan({ ...asked.plan, longRunsNotUntil: asked.plan.endDate });
+    await planCommand({ ...opts, extraLongRuns: true });
+    expect(lastJson().plan.longRunsNotUntil).toBe(asked.plan.endDate);
     await planCommand({ race: 'marathon', weeks: '18' });
     expect(output()).toContain('No longer long runs: Longer long runs need at least 55 km a week.');
     await planCommand({ ...opts, extraLongRuns: false });

@@ -65,6 +65,7 @@ import {
   EXTRA_LONG_RUN_WAIT_DAYS,
   EXTRA_LONG_RUNS_PAUSED,
   type ExtraLongRuns,
+  waitAfterDaysOff,
 } from './extra-long-runs';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
@@ -555,9 +556,10 @@ function extraLongRunsPaused(
 /**
  * The last day without a longer long run (#1219): {@link EXTRA_LONG_RUN_WAIT_DAYS}
  * days after the last day that a break, an illness, an injury or pain stopped or
- * eased. Undefined when there was none lately.
+ * eased. Undefined when there was none lately. A new plan waits as long after
+ * what `plan`, the one it replaces, knows of.
  */
-function extraLongRunsNotUntil(
+export function extraLongRunsNotUntil(
   plan: TrainingPlan,
   progress: PlanProgress | null,
   opts: RestoreOptions,
@@ -573,12 +575,20 @@ function extraLongRunsNotUntil(
   const held = (opts.held ?? []).map((h) => h.to);
   const last = [...breaks, ...holds, ...held, opts.easedUntil ?? ''].sort().at(-1);
   const until = last ? addDays(last, EXTRA_LONG_RUN_WAIT_DAYS) : '';
-  return [until, toDateKey(plan.longRunsNotUntil ?? '')].sort().at(-1) || undefined;
+  const history = { runs: kit.realRuns(opts.runs, asOf), to: addDays(asOf, -1) };
+  const daysOff = waitAfterDaysOff(history) ?? '';
+  return [until, daysOff, toDateKey(plan.longRunsNotUntil ?? '')].sort().at(-1) || undefined;
 }
 
-/** The day of {@link extraLongRunsNotUntil} to keep in the plan while it is still ahead, for a plan that asks for them. */
+/**
+ * The day of {@link extraLongRunsNotUntil} to keep in the plan while it is still
+ * ahead: for a plan that asks for them, and one that was refused them while it
+ * waited, for the plan after it.
+ */
 const waitOf = (plan: TrainingPlan, until: string | undefined, asOf: string) =>
-  until !== undefined && until >= asOf && plan.goal.preferences?.extraLongRuns
+  until !== undefined &&
+  until >= asOf &&
+  (plan.goal.preferences?.extraLongRuns || plan.longRunsNotUntil)
     ? { longRunsNotUntil: until }
     : {};
 

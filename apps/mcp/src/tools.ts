@@ -20,6 +20,7 @@ import {
   formatRaceTime,
   generatePlan,
   loadCurrentVdot,
+  loadLongRunsWait,
   loadPlanGoalAssessment,
   loadRaceList,
   loadVdotInputs,
@@ -300,6 +301,7 @@ export async function toolPlan(
     currentVdot: args.demo
       ? demoCurrentVdot(asOfDate)
       : await loadCurrentVdot(state.store, asOfDate),
+    extraLongRunsNotUntil: args.demo ? undefined : await loadLongRunsWait(state.store, asOfDate),
     goalAssessment,
     note: args.note,
     deps: deps(state),

@@ -194,6 +194,15 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     expect(asked.extraLongRuns).toMatchObject({ on: false, reason: expect.any(String) });
   });
 
+  it('live: a new plan keeps the wait for longer long runs of the one it replaces (#1219)', async () => {
+    const { store, post } = setup();
+    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
+    const { plan } = (await (await post(body)).json()) as any;
+    await store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
+    const next = (await (await post(body)).json()) as any;
+    expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
+  });
+
   it.each([
     [{ preferences: { runDaysPerWeek: 2 } }, /runDaysPerWeek/],
     [{ preferences: { longRunDay: 0 } }, /longRunDay/],

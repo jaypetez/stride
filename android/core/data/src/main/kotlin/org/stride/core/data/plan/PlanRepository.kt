@@ -66,6 +66,7 @@ import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanSafety
+import org.stride.core.shared.plan.ReplacedPlan
 import org.stride.core.shared.plan.SafetyChange
 import org.stride.core.shared.plan.UndoDecision
 import org.stride.core.shared.plan.afterUndo
@@ -377,8 +378,8 @@ class PlanRepository @Inject constructor(
      * Generates, validates and (when it passes) saves a Daniels plan (PLAN-049) built from recent training; a race
      * plan also records the race goal on the profile (a build plan leaves it alone). The plan is stored with the
      * guardrail context it passed (the CTL ramp plus its single-run spike baseline). No day of [held] gets more running than
-     * in the plan it replaces, or anything hard. No longer long run comes too soon after them, or after [easedUntil], the
-     * last held day known elsewhere.
+     * in the plan it replaces, or anything hard. No longer long run comes too soon after them, after [easedUntil], the
+     * last held day known elsewhere, or after a break, a hold or an illness the replaced plan knows of (#1219).
      */
     suspend fun create(
         request: PlanRequest,
@@ -392,6 +393,8 @@ class PlanRepository @Inject constructor(
         val profile = recomputer.resolvedProfile()
         val db = holder.db
         val user = db.vdotUserInputs()
+        val old = current()
+        val lastEased = (held.map { it.to } + listOfNotNull(easedUntil, old?.adaptation?.easedUntil)).maxOrNull()
         val made = generatePlan(
             request = request,
             profile = profile,
@@ -407,9 +410,11 @@ class PlanRepository @Inject constructor(
             } else {
                 val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
                 planVdotFrom(resolveCurrentVdot(vdotSources(activities, profile, races, null, null, today.toString(), user = user).inputs))
-            }
+            },
+            // Read before the save below clears the old plan's progress.
+            replaces = ReplacedPlan(old?.plan, old?.let { savedProgress(db, it.plan.id) }, lastEased)
         )
-        val result = if (made is PlanResult.Created) made.easedOn(held, current()?.plan, today.toString(), easedUntil) else made
+        val result = if (made is PlanResult.Created) made.easedOn(held, old?.plan, today.toString(), lastEased) else made
         if (result is PlanResult.Created) {
             save(StoredPlan(result.plan, result.context, marathon = result.marathon, safety = result.safety.ifEmpty { null }))
             val raceDate = request.raceDate
@@ -422,6 +427,11 @@ class PlanRepository @Inject constructor(
             }
         }
         result
+    }
+
+    private suspend fun savedProgress(db: StrideDatabase, planId: String): PlanProgress {
+        val dao = db.planProgressDao()
+        return PlanProgress(planId, "", dao.entries(planId).map { it.toModel() }, dao.overrides(planId).map { it.toModel() })
     }
 
     private fun PlanResult.Created.easedOn(held: List<HeldDays>, before: TrainingPlan?, today: String, easedUntil: String?): PlanResult {
@@ -691,13 +701,8 @@ class PlanRepository @Inject constructor(
     suspend fun deleteForUndo(): Boolean = writes.withLock {
         val stored = current() ?: return@withLock false
         val db = holder.db
-        val dao = db.planProgressDao()
-        val id = stored.plan.id
         keepPastDays(next = null)
-        val copy = DeletedPlan(
-            stored,
-            PlanProgress(id, "", dao.entries(id).map { it.toModel() }, dao.overrides(id).map { it.toModel() })
-        )
+        val copy = DeletedPlan(stored, savedProgress(db, stored.plan.id))
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, null, copy)
         } else {
@@ -706,15 +711,17 @@ class PlanRepository @Inject constructor(
                 it.remove(PLAN)
             }
         }
-        dao.clearAll()
+        db.planProgressDao().clearAll()
         true
     }
 
     /** Brings back the plan [deleteForUndo] deleted, as it was, within [limits]; null when there is none or a plan was made since. */
-    suspend fun restoreDeleted(limits: suspend (StoredPlan) -> StoredPlan = { it }): TrainingPlan? = writes.withLock {
+    suspend fun restoreDeleted(
+        limits: suspend (StoredPlan, PlanProgress) -> StoredPlan = { stored, _ -> stored }
+    ): TrainingPlan? = writes.withLock {
         val copy = deleted.first()
         if (copy == null || current() != null || !validatePlan(copy.stored.plan, copy.stored.context).valid) return@withLock null
-        val stored = limits(copy.stored)
+        val stored = limits(copy.stored, copy.progress)
         val plan = stored.plan
         excuseDaysWithout(plan)
         write(stored)

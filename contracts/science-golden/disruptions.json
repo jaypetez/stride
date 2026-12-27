@@ -3549,6 +3549,117 @@
       }
     },
     {
+      "fn": "newPlanLongerLongRuns",
+      "input": {"km": 80, "vdot": 50, "weeks": 10},
+      "name": "longer long runs, a new plan of 10 weeks: no break",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 5],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off up to the day before",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-03-15",
+        "on": false
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 4],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 4 days off up to the day before",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [4, 8],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off, 3 days back",
+      "output": {
+        "longRuns": [
+          [4, 26393],
+          [7, 29029]
+        ],
+        "notUntil": "2026-03-13",
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [16, 20],
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: 5 days off, 15 days back",
+      "output": {
+        "longRuns": [
+          [1, 26393],
+          [4, 29028],
+          [7, 31927]
+        ],
+        "notUntil": null,
+        "on": true
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {"km": 80, "told": 32, "vdot": 50, "weeks": 10},
+      "name": "longer long runs, a new plan of 10 weeks: told of a later day",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-04-03",
+        "on": false
+      }
+    },
+    {
+      "fn": "newPlanLongerLongRuns",
+      "input": {
+        "km": 80,
+        "off": [1, 5],
+        "told": 2,
+        "vdot": 50,
+        "weeks": 10
+      },
+      "name": "longer long runs, a new plan of 10 weeks: told of an earlier day than the runs say",
+      "output": {
+        "longRuns": [],
+        "notUntil": "2026-03-15",
+        "on": false
+      }
+    },
+    {
       "fn": "restoreLongRuns",
       "input": {
         "paused": false,
@@ -4624,7 +4735,7 @@
     }
   ],
   "meta": {
-    "caseCount": 199,
+    "caseCount": 206,
     "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
@@ -4642,6 +4753,7 @@
       "illnessHeld": "packages/core/src/coach/disruptions.ts",
       "longerLongRuns": "packages/core/src/coach/disruptions.ts",
       "longerLongRunsSeason": "packages/core/src/coach/disruptions.ts",
+      "newPlanLongerLongRuns": "packages/core/src/coach/plan-inputs.ts",
       "restoreLongRuns": "packages/core/src/coach/replan.ts"
     },
     "generator": "scripts/science-golden.mts",

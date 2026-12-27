@@ -10,7 +10,7 @@
  * tests a time limit or a share of the week, so every number here is an
  * engineering default, on the careful side of what coaches use.
  */
-import { addDays, daysBetween } from '../science/dates';
+import { addDays, daysBetween, toDateKey } from '../science/dates';
 import { type RecentRun, SINGLE_RUN_SPIKE_WINDOW_DAYS } from './guardrail-daniels';
 
 /** Engineering default: the longest a marked long run may take (coaches: 2:30 to 3 hours). */
@@ -251,6 +251,34 @@ export function countedRuns(runs: readonly RecentRun[], to: string): RecentRun[]
       return r.run.distanceM <= longest * EXTRA_LONG_RUN_FAR_ABOVE;
     })
     .map((r) => r.run);
+}
+
+/**
+ * The last day of the last {@link EXTRA_LONG_RUN_BREAK_DAYS} or more days in a
+ * row without a run, in the 4 weeks up to `to`; undefined when there were none,
+ * or no run at all is known. Days before the first known run count as days
+ * without one: unknown means wait.
+ */
+export function lastDaysOff(
+  runs: readonly Pick<RecentRun, 'date'>[],
+  to: string,
+): string | undefined {
+  if (runs.length === 0) return undefined;
+  const before = addDays(to, -EXTRA_LONG_RUN_HISTORY_WEEKS * 7);
+  const days = runs.map((r) => toDateKey(r.date)).filter((d) => d > before && d <= to);
+  let last: string | undefined;
+  let previous = before;
+  for (const day of [...days.sort(), addDays(to, 1)]) {
+    if (daysBetween(previous, day) > EXTRA_LONG_RUN_BREAK_DAYS) last = addDays(day, -1);
+    previous = day;
+  }
+  return last;
+}
+
+/** The last day without a longer long run after the days off in `h` ({@link lastDaysOff}), when there were any. */
+export function waitAfterDaysOff(h: ExtraLongRunsHistory): string | undefined {
+  const last = lastDaysOff(h.runs, h.to);
+  return last && addDays(last, EXTRA_LONG_RUN_WAIT_DAYS);
 }
 
 /** What the last 4 weeks of `h` say about the option. */

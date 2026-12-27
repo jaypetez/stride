@@ -59,6 +59,8 @@ import {
   EXTRA_LONG_RUN_STOP,
   EXTRA_LONG_RUN_SYNC_DAYS,
   EXTRA_LONG_RUNS_PAUSED,
+  lastDaysOff,
+  waitAfterDaysOff,
 } from './extra-long-runs';
 import {
   type AcceptedFinding,
@@ -917,7 +919,10 @@ function breaksOf(
 /**
  * Holds the longer long runs (#1219) still ahead to what the runner really did.
  *
- * - None stays up to the day the plan waits for (`longRunsNotUntil`).
+ * - None stays up to the day the plan waits for (`longRunsNotUntil`), or 14 days
+ *   after {@link EXTRA_LONG_RUN_BREAK_DAYS} days without a run. The runs of days
+ *   off that are not over yet may still be on the watch: they count from
+ *   {@link EXTRA_LONG_RUN_CHECK_DAYS} days before the next one, and take all away.
  * - A break ({@link isLongRunBreak}) since the last re-plan takes them away, also
  *   where nothing of it was saved.
  * - From {@link EXTRA_LONG_RUN_CHECK_DAYS} days before the next one, the real
@@ -936,7 +941,19 @@ function fitExtraLongRuns(
   asOf: string,
   runs: readonly PlanHistoryRun[],
 ): { plan: TrainingPlan; reasons: Map<string, string>; why: string } {
-  const until = toDateKey(plan.longRunsNotUntil ?? '');
+  const yesterday = addDays(asOf, -1);
+  const real = realRuns(runs, asOf);
+  const ongoing = lastDaysOff(real, yesterday) === yesterday;
+  const ran = ranEntries(plan, progress);
+  const next = markedLongRuns(plan).find((l) => editable(l.date, l.day, asOf, ran));
+  if (ongoing && next && daysBetween(asOf, next.date) <= EXTRA_LONG_RUN_CHECK_DAYS) {
+    return {
+      ...dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs),
+      why: EXTRA_LONG_RUNS_PAUSED,
+    };
+  }
+  const daysOff = ongoing ? undefined : waitAfterDaysOff({ runs: real, to: yesterday });
+  const until = [toDateKey(plan.longRunsNotUntil ?? ''), daysOff ?? ''].sort().at(-1) as string;
   const waited =
     until >= asOf
       ? dropExtraLongRuns(plan, progress, asOf, EXTRA_LONG_RUNS_PAUSED, runs, '', until)

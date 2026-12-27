@@ -412,6 +412,8 @@ export async function generatePlan(params: {
   activities?: readonly Activity[];
   /** PLAN-026: the resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
   currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
+  /** #1219: no longer long run up to this day, from the plan this one replaces (`loadLongRunsWait`). */
+  extraLongRunsNotUntil?: string;
   /**
    * PLAN-027: the goal time rated against current fitness (`planGoalAssessment`).
    * Only narrated: the LLM sees it among the Daniels facts. Never changes the plan.
@@ -507,6 +509,9 @@ export async function generatePlan(params: {
       planId,
       athleteContext,
       ...(kind === 'build' ? { kind } : {}),
+      ...(params.extraLongRunsNotUntil
+        ? { extraLongRunsNotUntil: params.extraLongRunsNotUntil }
+        : {}),
     });
     daniels = built.result;
     if (built.baseline !== 'recent-runs') {

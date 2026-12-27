@@ -47,6 +47,7 @@ import {
   latestAcwr,
   latestPmc,
   loadCurrentVdot,
+  loadLongRunsWait,
   loadMetricDetail,
   loadMetricHub,
   loadPacePlanView,
@@ -729,6 +730,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         activities,
         // PLAN-026: the Daniels builder plans at the resolved current VDOT.
         currentVdot: demo ? demoCurrentVdot(asOfDate) : await loadCurrentVdot(store, asOfDate),
+        extraLongRunsNotUntil: demo ? undefined : await loadLongRunsWait(store, asOfDate),
         goalAssessment,
         note: body.note,
         deps,

@@ -423,7 +423,10 @@ runner's wish stays in the plan's goal.
 - No longer long run comes within 14 days after the last day that a break, an
   illness, an injury or pain stopped or eased. This also holds after a re-plan,
   an undo or a deleted answer: the plan keeps the day until which it waits, and
-  the app's day log counts too. When nothing knows the days any more, only the
+  the app's day log counts too. A new plan waits as long: it reads the last 5 or
+  more days without a run from the runs, and the breaks, holds and wait of the
+  plan it replaces. Weeks before the first known run count as days without one.
+  When nothing knows the days any more, only the
   breaks in the runs, the real weekly distance and the 10% and 40% limits decide.
 - Known limit: the CLI and the API do not store an illness told in a note. When
   it did not lead to such a break, they forget it once the note is gone.

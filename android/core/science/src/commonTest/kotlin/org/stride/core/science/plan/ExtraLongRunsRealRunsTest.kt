@@ -34,15 +34,15 @@ class ExtraLongRunsRealRunsTest {
         PlanHistoryRun(DateKeys.addDays(start, -k), (if (k % 7 == 1) 0.3 else 0.175) * km((k - 1) / 7) * 1000, "run")
     }
 
-    private fun build(runs: List<PlanHistoryRun>, off: List<Int>? = null): DanielsPlanResult {
+    private fun build(runs: List<PlanHistoryRun>, off: List<Int>? = null, weeks: Int = 18): DanielsPlanResult {
         val inputs = danielsPlanInputs(DanielsPlanInputsParams(AthleteProfile(), runs, DateKeys.addDays(start, -1), vdot))
         val goal = RaceGoal(
             distance = RaceDistance.MARATHON,
             name = "marathon",
-            date = DateKeys.addDays(start, 125),
+            date = DateKeys.addDays(start, weeks * 7 - 1),
             preferences = PlanPreferences(runDaysPerWeek = 5, longRunDay = 7, unavailableDays = off, extraLongRuns = true)
         )
-        return buildAthletePlan(inputs, AthletePlanParams(goal = goal, startDate = start, weeks = 18, asOf = start, planId = "p")).result
+        return buildAthletePlan(inputs, AthletePlanParams(goal = goal, startDate = start, weeks = weeks, asOf = start, planId = "p")).result
     }
 
     private class Long(val date: String, val m: Double, val rationale: String)
@@ -156,6 +156,24 @@ class ExtraLongRunsRealRunsTest {
     }
 
     @Test
+    fun stillOffAWeekBeforeOneAllGo() {
+        val plan = build(history { 75.0 }).plan
+        var seen = 0
+        for (long in ahead(plan)) {
+            for (before in listOf(1, 4, 7)) {
+                val asOf = DateKeys.addDays(long.date, -before)
+                val from = DateKeys.addDays(asOf, -10)
+                if (from <= start) continue
+                val past = live(plan, 75.0, asOf) { date, _ -> if (date >= from) 0.0 else 1.0 }
+                val r = adaptForMissedLongRuns(plan, past.progress, DisruptionOptions(asOf, past.runs))
+                assertEquals(emptyList(), ahead(r.plan!!, asOf), asOf)
+                seen++
+            }
+        }
+        assertTrue(seen > 5)
+    }
+
+    @Test
     fun afterOneOrTwoDaysOffTheRunOfThatDayIsStillFitted() {
         val plan = build(history { 75.0 }).plan
         var shorter = 0
@@ -215,6 +233,36 @@ class ExtraLongRunsRealRunsTest {
             val r = adaptForMissedLongRuns(plan, known, DisruptionOptions(asOf, runs))
             assertEquals(gone, ahead(r.plan ?: plan, asOf).isEmpty(), "$length days")
         }
+    }
+
+    @Test
+    fun aNewPlanWaitsAfterABreakLikeARePlan() {
+        var given = 0
+        val cases = listOf(80.0, 110.0).flatMap { km ->
+            listOf(10, 13, 16).flatMap { weeks ->
+                listOf(5, 7, 9).flatMap { length -> listOf(1, 4, 8, 12).map { last -> listOf(km.toInt(), weeks, length, last) } }
+            }
+        }
+        for ((km, weeks, length, last) in cases) {
+            val runs = history { km.toDouble() }.filter { DateKeys.daysBetween(it.date, start) !in last until last + length }
+            val plan = build(runs, weeks = weeks).plan
+            val lastDay = DateKeys.addDays(start, -last)
+            fun tooSoon(p: TrainingPlan) = ahead(p).filter { DateKeys.daysBetween(lastDay, it.date) <= EXTRA_LONG_RUN_WAIT_DAYS }
+            val label = "$km km, $weeks weeks, $length days off up to $lastDay"
+            assertEquals(emptyList(), tooSoon(plan), label)
+            given += ahead(plan).size
+            val next = DateKeys.addDays(start, 1)
+            val opts = ReplanOptions(next, AthleteProfile(), runs, currentVdot = vdot)
+            assertEquals(emptyList(), tooSoon(replan(plan, PlanProgress("p", next, emptyList()), opts).plan), "$label, re-planned")
+        }
+        assertTrue(given > 0)
+        // Days off after the plan was made and before its first day: the daily check sees them.
+        val made = build(history { 80.0 }, weeks = 10).plan
+        assertEquals(DateKeys.addDays(start, 6), ahead(made).first().date)
+        val off = history { 80.0 }.filter { DateKeys.daysBetween(it.date, start) > 5 }
+        val r = adaptForMissedLongRuns(made, null, DisruptionOptions(start, off))
+        assertTrue(ahead(r.plan!!).all { it.date > DateKeys.addDays(start, 13) })
+        assertEquals(listOf(EXTRA_LONG_RUNS_PAUSED), r.reasons)
     }
 
     @Test

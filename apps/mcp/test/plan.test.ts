@@ -138,6 +138,20 @@ describe('generate_plan: the Daniels builder and availability (PLAN-026)', () =>
     expect((r.data as any).extraLongRuns).toMatchObject({ on: false });
   });
 
+  it('live: a new plan keeps the wait for longer long runs of the saved one (#1219)', async () => {
+    const s = await state();
+    const args = {
+      demo: false,
+      race: 'marathon' as const,
+      weeks: 18,
+      preferences: { extraLongRuns: true },
+    };
+    const { plan } = (await toolPlan(s, args)).data as any;
+    await s.store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
+    const next = (await toolPlan(s, args)).data as any;
+    expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
+  });
+
   it('accepts preferences over MCP and rejects bad ones', async () => {
     const server = buildServer(await state());
     const client = new Client({ name: 'test', version: '1.0.0' });
