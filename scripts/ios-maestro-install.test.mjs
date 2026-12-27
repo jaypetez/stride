@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
@@ -44,7 +52,8 @@ printf '%s\\n' '${good}' > "$2"
       status: run.status,
       out: run.stdout,
       tries: readFileSync(join(home, 'tries'), 'utf8').trim().split('\n').length,
-      onPath: existsSync(path) && readFileSync(path, 'utf8').trim() === join(home, '.maestro', 'bin'),
+      onPath:
+        existsSync(path) && readFileSync(path, 'utf8').trim() === join(home, '.maestro', 'bin'),
     };
   } finally {
     rmSync(home, { recursive: true, force: true });
