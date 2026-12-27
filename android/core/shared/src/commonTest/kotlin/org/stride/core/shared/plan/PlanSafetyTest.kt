@@ -205,7 +205,7 @@ class PlanSafetyTest {
     /** Every run was cut, one of them by a second rule too: that run needs its own entry, so the week is not told as well. */
     @Test
     fun aRunWithItsOwnEntryNeverCountsInAWholeWeekToo() {
-        val hard = WorkoutType.THRESHOLD to 120.0
+        val hard = WorkoutType.THRESHOLD to 200.0
         val lines = repaired(week(hard, rest, rest, rest, rest, rest, WorkoutType.LONG to 300.0), untrained)
         assertEquals(listOf("2026-12-14", "2026-12-20"), lines.map { it.date })
         assertEquals(listOf(SafetyReason.BUILD_UP, SafetyReason.WEEK_SHARE), lines.last().reasons)
