@@ -92,7 +92,7 @@ struct TodayHeroTests {
     }
 
     /// The days on which training is stopped, and the check-in kept on them.
-    private static let stops = [
+    nonisolated private static let stops = [
         Stop(name: "a cardiac sign", symptom: .cardiac), Stop(name: "the day after a cardiac sign", symptom: .cardiac),
         Stop(name: "a warning sign in a pain note"), Stop(name: "no plan, with a cardiac sign", symptom: .cardiac),
         Stop(name: "an answer that cannot be read", unreadable: true), Stop(name: "a plan state that cannot be read"),
