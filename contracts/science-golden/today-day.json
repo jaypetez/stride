@@ -11400,7 +11400,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -12850,7 +12898,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "6.26 mi",
+              "time": "55:00",
+              "pace": "8:47 /mi",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -14203,7 +14299,44 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "66"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "25"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "4h 0m"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -15087,7 +15220,44 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "66"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "25"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "4h 0m"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -15918,7 +16088,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": false,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 50
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -16845,7 +17063,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -17476,7 +17742,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -18082,7 +18396,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": false,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 50
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -18963,7 +19325,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -19832,7 +20242,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -20755,7 +21213,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -21328,7 +21834,44 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "66"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "25"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "4h 0m"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -22230,7 +22773,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 52
+            }
+          }
         },
         "session": {
           "kind": "none",
@@ -22810,7 +23401,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -23054,7 +23651,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -23327,7 +23930,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -23568,7 +24177,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -23729,7 +24344,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -23902,7 +24523,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
@@ -24153,7 +24780,55 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": false,
+            "race": {
+              "date": "2027-01-31",
+              "daysToGo": 0
+            }
+          }
         },
         "session": {
           "kind": "session",
@@ -24751,7 +25426,51 @@
           "askIfDone": false,
           "noRacing": true,
           "raceHeld": true,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": true,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "session",
@@ -25253,7 +25972,51 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true
+          }
         },
         "session": {
           "kind": "session",
@@ -25497,7 +26260,51 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true
+          }
         },
         "session": {
           "kind": "none",
@@ -25705,7 +26512,51 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "lastRun": {
+              "activityId": 9000000115,
+              "name": "Easy run",
+              "startEpochSec": 1796714580,
+              "timeZone": "Europe/London",
+              "distance": "10.08 km",
+              "time": "55:00",
+              "pace": "5:27 /km",
+              "runLoad": "79"
+            },
+            "body": {
+              "date": "2026-12-10",
+              "tiles": [
+                {
+                  "kind": "restingHr",
+                  "value": "47"
+                },
+                {
+                  "kind": "hrv",
+                  "value": "64",
+                  "caption": "Balanced"
+                },
+                {
+                  "kind": "sleep",
+                  "value": "7h 3m",
+                  "caption": "75"
+                },
+                {
+                  "kind": "bodyBattery",
+                  "value": "74",
+                  "caption": "19"
+                },
+                {
+                  "kind": "stress",
+                  "value": "33"
+                }
+              ]
+            },
+            "bodyIsToday": true
+          }
         },
         "session": {
           "kind": "session",
@@ -25920,7 +26771,13 @@
           "askIfDone": false,
           "noRacing": false,
           "raceHeld": false,
-          "raceRun": false
+          "raceRun": false,
+          "beside": {
+            "isEmpty": false,
+            "hasPlan": false,
+            "ranToday": false,
+            "bodyIsToday": false
+          }
         },
         "session": {
           "kind": "halted",
