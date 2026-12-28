@@ -3,6 +3,7 @@ package org.stride.feature.race
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +53,7 @@ import org.stride.core.shared.race.RaceClockPhase
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceSplits
+import org.stride.core.shared.race.RaceStopSigns
 import org.stride.core.ui.R as CoreUiR
 
 /**
@@ -67,48 +70,88 @@ internal fun LiveRaceDay(
     modifier: Modifier = Modifier
 ) {
     var screenOn by rememberSaveable { mutableStateOf(true) }
+    var signsOpen by rememberSaveable { mutableStateOf(false) }
+    // Nothing of the race stays open over a stop.
+    val stopped = hub.halted || hub.hold?.coversRace == true
+    LaunchedEffect(stopped) { if (stopped) signsOpen = false }
     KeepScreenOn(screenOn)
     StrideTheme(darkTheme = true) {
         Surface(modifier = modifier.fillMaxSize().testTag(RaceTags.DAY_LIVE), color = Color.Black, contentColor = Color.White) {
-            Column(
-                modifier = Modifier
-                    .safeDrawingPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = StrideTheme.spacing.screen)
-                    .padding(bottom = StrideTheme.spacing.section),
-                verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.xl)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.race_back))
-                    }
-                    LeanTag(text = stringResource(R.string.race_today))
-                }
-                if (hub.halted) {
-                    LiveHealthStop()
-                    return@Column
-                }
-                hub.hold?.takeIf { it.coversRace }?.let {
-                    LiveHoldStop(it)
-                    return@Column
-                }
-                when (clock.phase) {
-                    RaceClockPhase.RUNNING -> Running(hub, clock, actions, onPickTime)
-                    RaceClockPhase.OVER -> Over(hub, clock, actions, onPickTime)
-                    RaceClockPhase.UNSET, RaceClockPhase.BEFORE -> BeforeStart(hub, clock, actions, onPickTime)
-                }
-                ScreenOnRow(screenOn) { screenOn = it }
-                Text(
-                    text = stringResource(R.string.raceday_not_live),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (clock.phase != RaceClockPhase.RUNNING) {
-                    val day = hub.week.week.days.last()
-                    DayCard(day, hub.sessions[day.date].orEmpty(), actions.onTick)
+            Column(modifier = Modifier.safeDrawingPadding()) {
+                // Above what scrolls, so the signs are one tap away wherever the page is.
+                TopRow(onBack, onSigns = { signsOpen = true }.takeUnless { stopped })
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = StrideTheme.spacing.screen)
+                        .padding(top = StrideTheme.spacing.xl, bottom = StrideTheme.spacing.section),
+                    verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.xl)
+                ) {
+                    LivePage(hub, clock, actions, onPickTime, screenOn, onScreenOn = { screenOn = it })
                 }
             }
         }
+        if (signsOpen && !stopped) RaceSignsSheet(RaceStopSigns.list, onDismiss = { signsOpen = false })
+    }
+}
+
+/** Back, the day, and the signs to stop for ([onSigns]; null while only a stop is shown). They wrap when the text is large. */
+@Composable
+private fun TopRow(onBack: () -> Unit, onSigns: (() -> Unit)?) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = StrideTheme.spacing.screen),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.race_back))
+            }
+            LeanTag(text = stringResource(R.string.race_today))
+        }
+        if (onSigns != null) {
+            StrideOutlinedButton(
+                text = stringResource(R.string.raceday_signs),
+                onClick = onSigns,
+                modifier = Modifier.testTag(RaceTags.DAY_SIGNS)
+            )
+        }
+    }
+}
+
+/** What race day says now: only the stop while there is one, else the clock. */
+@Composable
+private fun ColumnScope.LivePage(
+    hub: RaceHub.Ahead,
+    clock: RaceClock,
+    actions: RaceDayActions,
+    onPickTime: () -> Unit,
+    screenOn: Boolean,
+    onScreenOn: (Boolean) -> Unit
+) {
+    if (hub.halted) {
+        LiveHealthStop()
+        return
+    }
+    hub.hold?.takeIf { it.coversRace }?.let {
+        LiveHoldStop(it)
+        return
+    }
+    when (clock.phase) {
+        RaceClockPhase.RUNNING -> Running(hub, clock, actions, onPickTime)
+        RaceClockPhase.OVER -> Over(hub, clock, actions, onPickTime)
+        RaceClockPhase.UNSET, RaceClockPhase.BEFORE -> BeforeStart(hub, clock, actions, onPickTime)
+    }
+    ScreenOnRow(screenOn, onScreenOn)
+    Text(
+        text = stringResource(R.string.raceday_not_live),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    if (clock.phase != RaceClockPhase.RUNNING) {
+        val day = hub.week.week.days.last()
+        DayCard(day, hub.sessions[day.date].orEmpty(), actions.onTick)
     }
 }
 

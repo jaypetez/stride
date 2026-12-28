@@ -40,6 +40,7 @@ import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.race.RaceStopSigns
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -416,6 +417,19 @@ class RaceScreenshotTest {
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h1300dp-hdpi")
     fun raceDayHoldStopFont200() = raceDay("day_hold_stop", live("10:41") { fever() }, ScreenshotVariant.FONT_200)
+
+    /** The list of race day's "When to stop", on the black screen's dark theme in both. */
+    private fun signs(variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = snap("day_signs", variant) {
+        StrideTheme(darkTheme = true) { Surface { RaceSigns(RaceStopSigns.list, onClose = {}) } }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1000dp-hdpi")
+    fun raceDaySigns() = signs()
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1700dp-hdpi")
+    fun raceDaySignsFont200() = signs(ScreenshotVariant.FONT_200)
 
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)

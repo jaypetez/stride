@@ -44,6 +44,8 @@ object RaceTags {
     const val DAY_CORRECT = "raceday.start.correct"
     const val DAY_FINISH = "raceday.finish"
     const val DAY_SCREEN_ON = "raceday.screenOn"
+    const val DAY_SIGNS = "raceday.signs"
+    const val DAY_SIGN_LIST = "raceday.signs.list"
 
     const val FUEL_HERO = "fuel.hero"
     const val FUEL_LOG = "fuel.log"
