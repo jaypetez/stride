@@ -1306,6 +1306,7 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
         val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= params.extraLongRunsNotUntil.orEmpty()
         // Not beside a longer long run already done, when the race moved: its week and the easier one after it get no other.
         val beside = easierWeek != null && i <= easierWeek.index
+        val noLonger = heldBack || tooSoon || beside
         val ctx = WeekContext(
             weekNumber = i + 1,
             phase = phase,
@@ -1319,7 +1320,7 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
             uses = uses,
             mPaceSecPerKm = weekMPace(i),
             marathonLongMaxM = weekLongMaxM(i),
-            extraLongMaxM = if (extraLongRuns && !heldBack && !tooSoon && !beside) extraLongRunMaxM(weeks - i) else null,
+            extraLongMaxM = if (extraLongRuns && !noLonger) extraLongRunMaxM(weeks - i) else null,
             otherLimitM = weekLimitM(otherHistory, i * 7),
             extraLimitM = extraHistory?.let { weekLimitM(it, i * 7) },
             extraShare = seen?.share

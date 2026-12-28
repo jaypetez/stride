@@ -1173,12 +1173,10 @@ private fun regroup(plan: TrainingPlan, goal: RaceGoal, raceDate: String, asOf: 
         if (shift == 0 && dates.all { kept(it) != null }) {
             from
         } else {
-            // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
-            val marked = dates.mapNotNull { days[it] }
-                .any { it.week.extraLongRun == true && it.day.sessions.any { s -> s.type == WorkoutType.LONG } }
             danielsWeekTotals(
                 from.copy(
-                    extraLongRun = if (marked) true else null,
+                    // The mark for a longer long run (#1219) goes with its run, into whichever week that is now.
+                    extraLongRun = true.takeIf { dates.any { days[it]?.isMarkedLongRun() == true } },
                     weekNumber = w + 1,
                     days = dates.mapIndexed { i, date ->
                         kept(date)?.copy(day = i + 1)
