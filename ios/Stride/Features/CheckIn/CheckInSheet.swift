@@ -293,7 +293,7 @@ private struct IllnessOutcome: View {
                 CheckInLine(PlanAdaptText.checkInNoChange)
             }
             ForEach(Array(result.reasons.enumerated()), id: \.offset) { _, reason in
-                CheckInLine(PlanAdaptText.reason(reason))
+                CheckInLine(PlanPageText.reason(reason))
             }
             ForEach(Array(result.changes.enumerated()), id: \.offset) { _, change in
                 CheckInDayChange(date: change.date, before: change.before, after: change.after, reason: change.reason)

@@ -36,7 +36,7 @@ struct PlanSelectedDay: View {
                 .accessibilityAddTraits(.isHeader)
                 .voiceOverFocus(titleFocus)
             if let totals {
-                PlanWeekTotals(week: totals, alignment: .leading)
+                PlanWeekTotalsView(week: totals, alignment: .leading)
             }
             PlanDayLane(day: day, paceUnit: paceUnit, onMark: onMark)
             ForEach(held, id: \.self) { CheckInLine($0) }
