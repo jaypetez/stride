@@ -47,7 +47,8 @@ import org.stride.core.science.plan.summarizeProgress
 import org.stride.core.science.plan.weeksOnPlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.NotJudged
-import org.stride.core.shared.plan.without
+import org.stride.core.shared.plan.fair
+import org.stride.core.shared.plan.forRuns
 
 /** Re-matches the saved plan's progress after a sync (PLAN-062). */
 fun interface PlanProgressRefresher {
@@ -128,8 +129,15 @@ class PlanProgressRepository @Inject constructor(
         }
     }.distinctUntilChanged()
 
-    /** [progress] without what is [notJudged]: a run is held against its session only by this. */
-    val judged: Flow<PlanProgress?> = combine(progress, notJudged) { all, not -> all?.without(not) }.distinctUntilChanged()
+    /** [done] as every page of the plan shows it: nothing on a held day, or in a week long ago, counts against the runner. */
+    val shown: Flow<PlanDone> = combine(done, notJudged, plans.dayLog, clock.dates()) { done, not, log, today ->
+        done.copy(all = done.all?.fair(not, log, today.toString()))
+    }.distinctUntilChanged()
+
+    /** [progress] for the marks of the runs list, by the same rule. */
+    val judged: Flow<PlanProgress?> = combine(progress, notJudged, plans.dayLog, clock.dates()) { all, not, log, today ->
+        all?.forRuns(not, log, today.toString())
+    }.distinctUntilChanged()
 
     private fun StrideDatabase.stored(plan: TrainingPlan): Flow<PlanProgress> =
         planProgressDao().observeEntries(plan.id).map { rows ->

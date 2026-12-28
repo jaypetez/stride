@@ -75,5 +75,13 @@ fun PlanProgress.unmarked(not: NotJudged): PlanProgress = copy(
     }
 )
 
+/** This for the plan's pages: no verdict on what is [not] judged, nor on the weeks the [log] no longer tells of. */
+fun PlanProgress.fair(not: NotJudged, log: PlanDayLog, today: String): PlanProgress =
+    withoutVerdict(not).unmarked(log.forgottenIn(this, today))
+
+/** This for the runs list: a run that is [not] judged has no mark, and one of a week long ago none against it. */
+fun PlanProgress.forRuns(not: NotJudged, log: PlanDayLog, today: String): PlanProgress =
+    without(not).unmarked(log.forgottenIn(this, today))
+
 /** This without what is [not] judged: a run is held against its session only by the rest. */
 fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })

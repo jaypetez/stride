@@ -38,7 +38,9 @@ import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.plannedIntensityLevel
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.shared.plan.SessionState
 import org.stride.core.shared.review.WeekReviewModel
+import org.stride.core.shared.runs.RunPlanLinks
 import org.stride.core.shared.today.NO_RACE_ASK_FIRST
 import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
@@ -168,10 +170,41 @@ class WeekReviewHoldsTest : PainAppCase() {
         }
     }
 
+    /** #1320: a run cut short counts against nobody on an eased day, nor once its week is too old to know: Plan, runs, run page. */
+    @Test
+    fun aRunCutShortIsNotJudgedOnAnEasedDayOrLongAfter() = test { app ->
+        app.plan()
+        val easy = planSessions(app.saved()).first { plannedIntensityLevel(it.session) < 1 }
+        val day = LocalDate.parse(easy.date)
+        val run = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${easy.key}" }
+        val short = run.copy(
+            distanceM = run.distanceM * CUT_SHORT,
+            durationSec = run.durationSec * CUT_SHORT,
+            movingTimeSec = run.movingTimeSec * CUT_SHORT
+        )
+        app.env.db.activityDao().upsert(listOf(short.toEntity(ZoneOffset.UTC)))
+        app.at(day.plusDays(1))
+        app.env.progress.refresh()
+        suspend fun state() = assertNotNull(app.editing.session(easy.key).first()).also { assertEquals("${run.id}", it.matchedRunId) }.state
+        suspend fun mark() = RunPlanLinks.sessions(app.saved(), app.env.progress.judged.first())[run.id]?.statusText
+        suspend fun page() = assertNotNull(reviews(app).observeRunDetail(run.id).first()).session?.key
+        assertEquals(listOf(SessionState.PARTLY_DONE, "Partly done", easy.key), listOf(state(), mark(), page()))
+        val km = assertNotNull(app.editing.week(1).first()).totals
+
+        app.at(day.plusDays(70))
+        assertEquals(listOf(SessionState.PLANNED, null, null), listOf(state(), mark(), page()), "ten weeks later")
+        assertEquals(km, assertNotNull(app.editing.week(1).first()).totals, "what was run still counts")
+
+        app.at(day.plusDays(1))
+        app.env.plans.noteDays { it.copy(excused = it.excused + easy.date) }
+        assertEquals(listOf(SessionState.DONE, null, null), listOf(state(), mark(), page()), "an eased day")
+    }
+
     /** #1320: the app stayed closed after severe pain, and the next answer ends or replaces it before Today was opened. */
     @Test
     fun theRestDaysOfAPainAnswerAreKeptWhenItIsReplaced() {
         for (next in listOf(PainSeverity.NONE, PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
             test { app ->
                 app.plan()
                 app.adaptation.checkInPain(pain(PainSeverity.SEVERE))
@@ -380,6 +413,7 @@ class WeekReviewHoldsTest : PainAppCase() {
 
     private companion object {
         const val LONGER = 1.5
+        const val CUT_SHORT = 0.6
         const val JOG = 9_000L
         val ADVICE = Regex("carries on|next easy day|Slower is fine|good answer|just starting|steps up to|of the plan\\b")
         val HEALTH_WORDS = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")

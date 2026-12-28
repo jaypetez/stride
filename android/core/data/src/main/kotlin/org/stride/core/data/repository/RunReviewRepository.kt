@@ -40,6 +40,7 @@ import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.forgottenDays
+import org.stride.core.shared.plan.forgottenIn
 import org.stride.core.shared.plan.without
 import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.shared.review.WeekReviewRows
@@ -84,6 +85,9 @@ class RunReviewRepository @Inject constructor(
         /** Without the past days a check-in held or eased, and their runs: none is held against a harder saved session (#1269). */
         val progress: PlanProgress? = done.all?.without(not)
 
+        /** For the page of one run: also without the weeks whose held days are forgotten, as in the week review. */
+        fun comparable(today: String): PlanProgress? = progress?.let { it.without(log.forgottenIn(it, today)) }
+
         /** The days whose sessions the week review leaves out: those, and the day of a session that one of their runs was given to. */
         val notJudged: Set<String> = not.daysIn(done.all)
     }
@@ -122,7 +126,7 @@ class RunReviewRepository @Inject constructor(
                     laps = it.laps,
                     load = it.metrics?.load,
                     plan = saved.stored?.plan,
-                    progress = saved.progress,
+                    progress = saved.comparable(clock.today().toString()),
                     conditions = saved.weather[activityId],
                     feel = feel,
                     resting = rests

@@ -8,10 +8,8 @@ import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.CHECK_IN_DAYS
 import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
-import org.stride.core.shared.plan.forgottenIn
-import org.stride.core.shared.plan.unmarked
-import org.stride.core.shared.plan.without
-import org.stride.core.shared.plan.withoutVerdict
+import org.stride.core.shared.plan.fair
+import org.stride.core.shared.plan.forRuns
 
 /**
  * The days before [today] that what is kept of the check-ins held, stopped or eased: the days of an illness, those it hurt, and
@@ -53,7 +51,7 @@ fun CheckInAnswers.fair(
     today: String,
     activities: List<Activity>,
     zone: TimeZone
-): PlanProgress = progress.withoutVerdict(notJudged(log, today, activities, zone)).unmarked(log.forgottenIn(progress, today))
+): PlanProgress = progress.fair(notJudged(log, today, activities, zone), log, today)
 
 /** [progress] for the runs list: a run on a day that is [notJudged] has no mark, and one of a week long ago none against it. */
 fun CheckInAnswers.forRuns(
@@ -62,4 +60,4 @@ fun CheckInAnswers.forRuns(
     today: String,
     activities: List<Activity>,
     zone: TimeZone
-): PlanProgress = progress.without(notJudged(log, today, activities, zone)).unmarked(log.forgottenIn(progress, today))
+): PlanProgress = progress.forRuns(notJudged(log, today, activities, zone), log, today)
