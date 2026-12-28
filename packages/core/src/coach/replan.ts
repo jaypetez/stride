@@ -61,6 +61,7 @@ import {
   plannedWeekLoads,
 } from './disruptions';
 import {
+  EXTRA_LONG_RUN_MISSED_SHARE,
   EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
   EXTRA_LONG_RUN_WAIT_DAYS,
   EXTRA_LONG_RUNS_PAUSED,
@@ -79,7 +80,7 @@ import {
   repairDanielsLoad,
 } from './guardrail-daniels';
 import { TAPER_GUARDRAIL_MIN_MEAN_CUT } from './guardrail-taper';
-import { sessionKey } from './matching';
+import { MATCH_WINDOW_DAYS, sessionKey } from './matching';
 import {
   buildAthletePlan,
   type DanielsPlanInputs,
@@ -659,6 +660,75 @@ export function newPlanOnHeldDays(
 }
 
 /**
+ * The longer long run (#1219) of `week` against the real runs: its planned day, what
+ * the normal limits would have given, the most the week after it may hold, and the
+ * run that did it. That is any run of its day, else the longest of its week, or of
+ * the day before or after it, when that is long enough to be it: runners move
+ * their long run by a day. Undefined for a week without one.
+ */
+function markedLongRun(
+  plan: TrainingPlan,
+  week: PlanWeek,
+  realRuns: readonly RecentRun[],
+): { date: string; normalM: number; nextWeekMaxKm: number; ran?: RecentRun } | undefined {
+  if (!isExtraLongRunWeek(plan, week)) return undefined;
+  const long = week.days.find((d) => d.sessions.some((s) => s.type === 'long'));
+  if (!long) return undefined;
+  const planned = kit.runMetres(week.days);
+  const { maxM } = longRunLimits(planned);
+  const date = planDayDate(plan, week, long);
+  const ownWeek = new Set(week.days.map((d) => planDayDate(plan, week, d)));
+  const enoughM = Math.min(maxM, kit.runMetres([long]) * EXTRA_LONG_RUN_MISSED_SHARE);
+  const longest = (runs: RecentRun[]) =>
+    runs.reduce<RecentRun | undefined>((a, r) => (a && a.distanceM >= r.distanceM ? a : r), undefined);
+  const near = longest(
+    realRuns.filter(
+      (r) =>
+        r.distanceM >= enoughM &&
+        (ownWeek.has(r.date) || Math.abs(daysBetween(date, r.date)) <= MATCH_WINDOW_DAYS),
+    ),
+  );
+  const onDay = longest(realRuns.filter((r) => r.date === date));
+  const ran = onDay && (!near || onDay.distanceM >= enoughM) ? onDay : near;
+  return {
+    date,
+    normalM: Math.round(maxM),
+    nextWeekMaxKm: Number(((planned / 1000) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION).toFixed(1)),
+    ...(ran ? { ran } : {}),
+  };
+}
+
+/** The runs of {@link markedLongRun} that went over the normal limits, as those would have had them. */
+const asNormalRun = (long: { normalM: number; ran?: RecentRun } | undefined): RecentRun[] =>
+  long?.ran && long.ran.distanceM > long.normalM
+    ? [{ date: long.ran.date, distanceM: long.normalM }]
+    : [];
+
+/**
+ * The longer long runs (#1219) of `plan` for the new plan that replaces it: those
+ * the runner has done, and those still ahead, which count when they come before
+ * the new plan starts. The easier week after the last of them stays, and no
+ * other one comes beside it. Undefined when the plan has none.
+ */
+export function extraLongRunsReplaced(
+  plan: TrainingPlan,
+  runs: readonly PlanHistoryRun[],
+  asOf: string,
+): ExtraLongRunsDone | undefined {
+  const real = kit.realRuns(runs, asOf);
+  const longs = plan.weeks.flatMap((w) => markedLongRun(plan, w, real) ?? []);
+  const replaced = longs
+    .filter((l) => l.ran || l.date >= asOf)
+    .map((l) => ({
+      date: l.ran?.date ?? l.date,
+      done: l.ran !== undefined,
+      nextWeekMaxKm: l.nextWeekMaxKm,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return replaced.length > 0 ? { normalM: longs.flatMap(asNormalRun), replaced } : undefined;
+}
+
+/**
  * The longer long runs (#1219) of `weeks` the runner has done, for the builder
  * that rebuilds the weeks from index `from`: their size within the normal
  * limits, and the easier week after the last of them. That week also follows one
@@ -674,18 +744,12 @@ function extraLongRunsDone(
   const normalM: RecentRun[] = [];
   let easierWeek: ExtraLongRunsDone['easierWeek'];
   for (const [i, week] of weeks.entries()) {
-    if (!isExtraLongRunWeek(plan, week)) continue;
-    const planned = kit.runMetres(week.days);
-    const normal = longRunLimits(planned).maxM;
-    const long = week.days.find((d) => d.sessions.some((s) => s.type === 'long'));
+    const long = markedLongRun(plan, week, realRuns);
     if (!long) continue;
-    const date = planDayDate(plan, week, long);
-    const did = Math.max(0, ...realRuns.filter((r) => r.date === date).map((r) => r.distanceM));
-    if (did > normal) normalM.push({ date, distanceM: Math.round(normal) });
-    const stays = i < from && date >= asOf;
-    if (i + 1 >= from && (did > 0 || stays)) {
-      const maxKm = Number(((planned / 1000) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION).toFixed(1));
-      easierWeek = { index: i + 1 - from, maxKm };
+    normalM.push(...asNormalRun(long));
+    const stays = i < from && long.date >= asOf;
+    if (i + 1 >= from && (long.ran || stays)) {
+      easierWeek = { index: i + 1 - from, maxKm: long.nextWeekMaxKm };
     }
   }
   if (normalM.length === 0 && !easierWeek) return undefined;

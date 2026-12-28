@@ -63,6 +63,7 @@ import {
   latestPmc,
   loadCurrentVdot,
   loadKeptCheckIn,
+  loadLongRunsReplaced,
   loadLongRunsWait,
   loadMetricDetail,
   loadMetricHub,
@@ -801,6 +802,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         // PLAN-026: the Daniels builder plans at the resolved current VDOT.
         currentVdot: demo ? demoCurrentVdot(asOfDate) : await loadCurrentVdot(store, asOfDate),
         longRunsWait: demo ? undefined : () => loadLongRunsWait(store, asOfDate),
+        longRunsReplaced: demo ? undefined : () => loadLongRunsReplaced(store, asOfDate),
         goalAssessment,
         note: body.note,
         ...(kept ? { kept, replaces: () => loadReplacedPlan(store) } : {}),

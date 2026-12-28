@@ -389,7 +389,9 @@ plan, also after a re-plan or a change. The check allows 0.5% more for rounding;
 new plans stay under 90.1%. A week that is too long gets shorter easy runs. If
 that would take more than half of them, the long run goes back to the normal
 limits. Taper weeks count as easier weeks. When the race moves, the week of a longer
-long run already done and the easier week after it get no other one. Weeks that are over set no limit. When
+long run already done and the easier week after it get no other one. That holds
+also when the run was done on another day of its week, or a day early or late.
+Weeks that are over set no limit. When
 the race moves to another weekday the weeks are counted from another day, so runs
 already done can share a week with others. If they alone are over the 90%, the
 change is not refused for it. The days left in that week then get no more than the
@@ -445,11 +447,21 @@ runner's wish stays in the plan's goal.
   for 8 weeks, and it also reads the plan the runner just deleted. Known limit:
   an illness or pain answer that was deleted before the option was on leaves no
   date. If it cost at most 1 planned run, the new plan does not wait for it.
+- A new plan keeps the easier week too. It reads the last longer long run of the
+  plan it replaces, done or still ahead before the new plan starts. The new
+  plan's week that ends the 7 days after it holds at most 90% of that run's week,
+  and there is no longer long run in it, in a week before it, or up to 8 days
+  after the run (Stride's own choice: 7 days, and one more when the long-run day
+  moves). This holds for every kind of new plan, and after the runner deleted the
+  old one first. The iPhone app then keeps only the weeks of the longer long
+  runs. Known limit: when the new plan is changed in its first week, only the 8
+  days are kept, not the 90%.
 - The CLI and the API keep an illness told in a note, as the app keeps a
   check-in: the kind and the days, never the note, on this computer only. The
   wait counts from the last day it held.
-- The CLI, the API and the MCP server read the replaced plan only when the
-  option is on, or while such an illness still holds days. If they cannot read
+- The CLI, the API and the MCP server read the replaced plan for its longer long
+  runs, and for what it knows of breaks only when the option is on, or while such
+  an illness still holds days. If they cannot read
   it or its progress, the new plan waits 14 days from today.
 - An undo brings back the plan as it was, but no longer long run that is too
   soon or over its limits. When the change only made a longer long run shorter
@@ -1300,6 +1312,7 @@ that its value matches the code.
 | `EXTRA_LONG_RUN_BREAK_RUNS` | 2 runs | extra-long-runs.ts | Missed planned runs in a row that count as a break for the option |
 | `EXTRA_LONG_RUN_BREAK_DAYS` | 5 days | extra-long-runs.ts | Days without a run that count as a break for the option |
 | `EXTRA_LONG_RUN_WAIT_DAYS` | 14 days | extra-long-runs.ts | No longer long run this soon after a break, an illness, an injury or pain |
+| `EXTRA_LONG_RUN_APART_DAYS` | 8 days | extra-long-runs.ts | A new plan has no longer long run this soon after one of the plan it replaces |
 | `EXTRA_LONG_RUN_MIN_WEEKLY_KM` | 55 km/week | extra-long-runs.ts | Least recent weekly distance for the option |
 | `EXTRA_LONG_RUN_MIN_RUN_DAYS` | 4 days | extra-long-runs.ts | Fewest run days a week for the option |
 | `EXTRA_LONG_RUN_MIN_LONGEST_KM` | 26, 24, 22, 20, 18 km | extra-long-runs.ts | Longest recent run a new plan needs, with 1 to 5 of those weeks left |

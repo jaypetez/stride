@@ -197,7 +197,8 @@ class LongerLongRunsAdaptTest {
             replaces = replaces
         ) as PlanBuildOutcome.Built
         assertNull(build(null).plan.longRunsNotUntil)
-        assertNull(build(ReplacedPlan(p.plan, p.progress)).plan.longRunsNotUntil)
+        // The old plan's longer long run is tomorrow, before the new plan starts.
+        assertEquals(DateKeys.addDays(p.asOf, 9), build(ReplacedPlan(p.plan, p.progress)).plan.longRunsNotUntil)
         val until = DateKeys.addDays(p.asOf, 30)
         for (old in listOf(
             ReplacedPlan(p.plan.copy(longRunsNotUntil = until), p.progress),
@@ -227,6 +228,59 @@ class LongerLongRunsAdaptTest {
             ) as PlanBuildOutcome.Built
             ).plan
         assertTrue(assertNotNull(plan.longRunsNotUntil) >= DateKeys.addDays(days.max(), 14))
+    }
+
+    /** The easier week after the old plan's last longer long run stays, also when only that is left of a deleted plan (#1219). */
+    @Test
+    fun aNewPlanHasNoLongerLongRunBesideOneOfTheOldPlan() {
+        val p = lived(ReplanPast.DONE)
+        val sunday = DateKeys.addDays(p.asOf, 1)
+        fun build(replaces: ReplacedPlan?) = PlanBuilder.buildDaniels(
+            PlanFormRequest(
+                distance = RaceDistance.MARATHON,
+                raceDate = DateKeys.addDays(sunday, 10 * 7),
+                preferences = p.plan.goal.preferences
+            ),
+            AthleteProfile(),
+            kotlinx.datetime.LocalDate.parse(p.asOf),
+            PlanGuardrailContext(),
+            "new",
+            "${p.asOf}T08:00:00Z",
+            runs = p.runs,
+            currentVdot = p.vdot,
+            replaces = replaces
+        ) as PlanBuildOutcome.Built
+        assertEquals(1, build(null).plan.weeks.first { it.extraLongRun == true }.weekNumber)
+        val left = assertNotNull(p.plan.longerLongRunsOnly())
+        assertEquals(p.plan.weeks.filter { it.extraLongRun == true }.map { it.weekNumber }, left.weeks.map { it.weekNumber })
+        val wide = assertNotNull(p.plan.weeks.first { it.weekNumber == 9 }.targetDistanceKm)
+        for (old in listOf(ReplacedPlan(p.plan, p.progress), ReplacedPlan(null, longRuns = left))) {
+            val plan = build(old).plan
+            assertTrue(plan.weeks.filter { it.extraLongRun == true }.all { it.weekNumber > 1 })
+            assertTrue(assertNotNull(plan.weeks.first().targetDistanceKm) <= wide * 0.905)
+            assertEquals(DateKeys.addDays(sunday, 8), plan.longRunsNotUntil)
+        }
+        assertNull(p.plan.copy(weeks = p.plan.weeks.map { it.copy(extraLongRun = null) }).longerLongRunsOnly())
+    }
+
+    /** What is kept of a deleted plan says nothing of the runner's health. */
+    @Test
+    fun whatIsLeftOfADeletedPlanNamesNoHealth() {
+        val p = lived(ReplanPast.DONE)
+        val hurt = p.plan.copy(
+            longRunsNotUntil = p.asOf,
+            replanReason = "knee pain",
+            summary = "knee pain",
+            weeks = p.plan.weeks.map { w ->
+                w.copy(
+                    focus = "knee pain",
+                    days = w.days.map { d -> d.copy(sessions = d.sessions.map { it.copy(title = "knee pain", rationale = "knee pain") }) }
+                )
+            }
+        )
+        val text = kotlinx.serialization.json.Json.encodeToString(TrainingPlan.serializer(), assertNotNull(hurt.longerLongRunsOnly()))
+        assertFalse("pain" in text, text)
+        assertFalse("longRunsNotUntil" in text, text)
     }
 
     private companion object {

@@ -19,7 +19,12 @@ import { addDays, toDateKey } from '../science/dates';
 import { SEED_WINDOW_DAYS } from '../science/seed';
 import { vdotFromThresholdSpeed } from '../science/vdot';
 import { resolveCurrentVdot, type VdotResolution, type VdotSource } from '../science/vdot-resolver';
-import { buildDanielsPlan, type DanielsPlanParams, type DanielsPlanResult } from './daniels-plan';
+import {
+  afterReplacedLongRun,
+  buildDanielsPlan,
+  type DanielsPlanParams,
+  type DanielsPlanResult,
+} from './daniels-plan';
 import { waitAfterDaysOff } from './extra-long-runs';
 import { type RecentRun, SINGLE_RUN_SPIKE_WINDOW_DAYS } from './guardrail-daniels';
 import { planThresholdSpeed } from './planner';
@@ -153,7 +158,8 @@ export type PlanSpikeBaseline = 'recent-runs' | 'longest-run' | 'default';
  *
  * #1219: a break in the runs keeps longer long runs away for 14 days, as
  * `extraLongRunsNotUntil` does for what only the caller knows. The plan keeps
- * the day while it is ahead, also when it gets none, for the plan after it.
+ * the day while it is ahead, also when it gets none, for the plan after it. So
+ * it does for a longer long run of the plan it replaces (`extraLongRunsDone`).
  */
 export function buildAthletePlan(
   inputs: DanielsPlanInputs,
@@ -187,14 +193,15 @@ export function buildAthletePlan(
   for (const [baseline, extra] of steps) {
     try {
       const result = buildDanielsPlan({ ...base, ...extra });
+      const { notUntil: beside } = afterReplacedLongRun(
+        params.extraLongRunsDone,
+        result.plan.startDate,
+      );
+      const until = [notUntil ?? '', beside ?? ''].sort()[1] ?? '';
       const waits =
-        (params.preferences ?? params.goal.preferences)?.extraLongRuns &&
-        notUntil &&
-        notUntil > history.to;
+        (params.preferences ?? params.goal.preferences)?.extraLongRuns && until > history.to;
       return {
-        result: waits
-          ? { ...result, plan: { ...result.plan, longRunsNotUntil: notUntil } }
-          : result,
+        result: waits ? { ...result, plan: { ...result.plan, longRunsNotUntil: until } } : result,
         baseline,
       };
     } catch (err) {

@@ -357,9 +357,11 @@ class PlanAdaptation @Inject constructor(
 
     private suspend fun checkIn(symptom: CheckInSymptom, keep: suspend () -> Unit): CheckInOutcome? = withContext(dispatcher) {
         mutex.withLock {
+            val before = holds.now().given
             try {
                 keep()
             } finally {
+                if (holds.now().given != before) easedBefore = plans.current()?.let { EasedBefore(it.plan.id, it.adaptation?.easedUntil) }
                 // An answer that could not be saved still holds until the app closes. The view from before it must not.
                 lastToday.value = null
                 answers.emit(symptom)
@@ -435,7 +437,29 @@ class PlanAdaptation @Inject constructor(
     private suspend fun undoAnswer(undo: suspend () -> Boolean): Boolean = changeHold {
         val today = clock.today().toString()
         // Noted again right after when something else still holds or eases it.
-        undo().also { back -> if (back) plans.noteDays { it.copy(excused = it.excused - today) } }
+        undo().also { back ->
+            if (back) {
+                plans.noteDays { it.copy(excused = it.excused - today) }
+                forgetEasedByAnswer()
+            }
+        }
+    }
+
+    /** The plan's last held day as it was before the last illness answer, for its undo; gone with the app, as the undo is. */
+    private class EasedBefore(val planId: String, val easedUntil: String?)
+
+    private var easedBefore: EasedBefore? = null
+
+    /**
+     * A sync since the answer that was just undone may have kept its last held day in the plan's log ([run]), and longer long
+     * runs would wait for it: the day from before is back. What still holds is added again by the next run.
+     */
+    private suspend fun forgetEasedByAnswer() {
+        val before = easedBefore.also { easedBefore = null } ?: return
+        val stored = plans.current()?.takeIf { it.plan.id == before.planId } ?: return
+        val log = stored.adaptation ?: return
+        if (log.easedUntil == before.easedUntil) return
+        plans.update(from = stored, next = stored.copy(adaptation = log.copy(easedUntil = before.easedUntil)))
     }
 
     /** The runner confirmed, in its own dialog, that a clinician has cleared them: ends a cardiac hold. */

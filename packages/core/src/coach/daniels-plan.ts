@@ -82,6 +82,7 @@ import {
   EXTRA_LONG_RUN_KEEP_MIN_M,
   EXTRA_LONG_RUN_MAX_SEC,
   EXTRA_LONG_RUN_MIN_M,
+  EXTRA_LONG_RUN_APART_DAYS,
   EXTRA_LONG_RUN_NEXT_WEEK_FRACTION,
   EXTRA_LONG_RUN_STOP,
   EXTRA_LONG_RUN_WEEKS_OUT,
@@ -240,6 +241,34 @@ export interface ExtraLongRunsDone {
   normalM: readonly RecentRun[];
   /** The week after the last of them stays easier. `index` counts the rebuilt weeks from 0. */
   easierWeek?: { index: number; maxKm: number };
+  /** For a new plan instead of {@link easierWeek}: the ones of the plan it replaces, oldest first. */
+  replaced?: readonly ReplacedLongRun[];
+}
+
+/** A longer long run (#1219) of a plan that a new one replaces. */
+export interface ReplacedLongRun {
+  /** The day it was run, or its planned day while it is still ahead. */
+  date: string;
+  done: boolean;
+  /** The most the week after it may hold. */
+  nextWeekMaxKm: number;
+}
+
+/**
+ * What a new plan from `startDate` keeps of the last longer long run (#1219) before it, run or still
+ * to come: the easier week, and the last day without another one.
+ */
+export function afterReplacedLongRun(
+  done: ExtraLongRunsDone | undefined,
+  startDate: string,
+): { easierWeek?: ExtraLongRunsDone['easierWeek']; notUntil?: string } {
+  const last = done?.replaced?.filter((r) => r.done || r.date < startDate).at(-1);
+  if (!last) return {};
+  const index = Math.floor(daysBetween(startDate, addDays(last.date, 7)) / 7);
+  return {
+    notUntil: addDays(last.date, EXTRA_LONG_RUN_APART_DAYS),
+    ...(index >= 0 ? { easierWeek: { index, maxKm: last.nextWeekMaxKm } } : {}),
+  };
 }
 
 export interface DanielsPlanParams {
@@ -302,7 +331,7 @@ export interface DanielsPlanParams {
   extraLongRunsKept?: boolean;
   /** #1219: the runner is coming back from a break, an illness or pain, so no longer long runs now. */
   extraLongRunsPaused?: boolean;
-  /** #1219: the longer long runs of this plan the runner has done already. */
+  /** #1219: the longer long runs of this plan, or of the one it replaces, the runner has done already. */
   extraLongRunsDone?: ExtraLongRunsDone;
   /**
    * PLAN-026: the athlete side of the guardrail context (seed CTL/ATL and
@@ -1661,6 +1690,10 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
   const weekLongMaxM = (i: number): number | undefined =>
     marathon ? (weeks30k.has(weeks - i) ? longTargetM : MARATHON_LONG_RUN_MIN_M) : undefined;
 
+  const replaced = afterReplacedLongRun(params.extraLongRunsDone, startDate);
+  const easierWeek = params.extraLongRunsDone?.easierWeek ?? replaced.easierWeek;
+  const noneUntil = [params.extraLongRunsNotUntil ?? '', replaced.notUntil ?? ''].sort()[1] ?? '';
+
   const kmHistory: number[] = [];
   /** Marathon: the hold-then-step level (the 2Q fraction of the peak only lowers a week). */
   const levelHistory: number[] = [];
@@ -1700,7 +1733,6 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
       const easier = (before.targetDistanceKm ?? 0) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION;
       km = Math.min(km, round1(easier));
     }
-    const easierWeek = params.extraLongRunsDone?.easierWeek;
     if (easierWeek?.index === i) km = Math.min(km, easierWeek.maxKm);
     const plannedKm = km;
     const mPace = weekMPace(i);
@@ -1708,8 +1740,8 @@ function buildPlan(params: DanielsPlanParams, today?: DanielsPlanResult): Daniel
     // Not in a week held under its level after missed training.
     const heldBack = (params.weekMaxKm?.[i] ?? Number.POSITIVE_INFINITY) < fullKm;
     const longDay = (fills[i] as DayFill[]).find((f) => f.kind === 'L')?.day ?? 7;
-    const tooSoon = addDays(startDate, i * 7 + longDay - 1) <= (params.extraLongRunsNotUntil ?? '');
-    // Not beside a longer long run that is done or stays, when the race moved: its week and the easier one after it get no other.
+    const tooSoon = addDays(startDate, i * 7 + longDay - 1) <= noneUntil;
+    // Not beside a longer long run that is done or stays, when the race moved or the plan is new: its week and the easier one after it get no other.
     const beside = easierWeek !== undefined && i <= easierWeek.index;
     const extraMax =
       extraLongRuns && !heldBack && !tooSoon && !beside ? extraLongRunMaxM(weeks - i) : undefined;

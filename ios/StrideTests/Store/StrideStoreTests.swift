@@ -213,6 +213,15 @@ struct StrideStoreTests {
         try store.deletePlan()
         #expect(try store.savedPlan() == nil)
         #expect(try store.read { db in try PlanProgressRecord.fetchCount(db) } == 0)
+        #expect(try store.deletedPlan() == nil)
+
+        // What is left of a deleted plan stays until the next one.
+        try store.savePlan(id: "plan-c", json: #"{"id":"plan-c"}"#, keepingPrevious: false)
+        try store.deletePlan(keeping: "left")
+        #expect(try store.savedPlan() == nil)
+        #expect(try store.deletedPlan()?.planJson == "left")
+        try store.savePlan(id: "plan-d", json: #"{"id":"plan-d"}"#, keepingPrevious: false)
+        #expect(try store.deletedPlan() == nil)
     }
 
     @Test("Each revision keeps its adaptation state, and undo stores the state the engine gives")

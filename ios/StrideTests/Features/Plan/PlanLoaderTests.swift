@@ -139,6 +139,19 @@ struct PlanLoaderTests {
         #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
         // The new plan knows the day itself, and the next one takes it from there.
         #expect(try make().contains(#""longRunsNotUntil":"2027-01-03""#))
+        // A deleted plan leaves only its longer long runs, here one on the Sunday before the new plan starts.
+        let old = #"""
+            {"id":"old","createdAt":"2026-12-01","goal":{"distance":"marathon"},"startDate":"2026-12-07",
+            "methodology":"daniels","weeks":[{"weekNumber":1,"phase":"build","focus":"","extraLongRun":true,"days":[
+            {"day":7,"date":"2026-12-13","sessions":[
+            {"type":"long","title":"","description":"","rationale":"","targetDistanceM":29000}]}]}]}
+            """#
+        try store.savePlan(id: "old", json: old, keepingPrevious: false)
+        try PlanLoader.delete(context: context)
+        #expect(try store.savedPlan() == nil)
+        #expect(try store.deletedPlan() != nil)
+        #expect(try make().contains(#""longRunsNotUntil":"2026-12-21""#))
+        #expect(try store.deletedPlan() == nil)
     }
 
     @Test("The guardrail seed is the latest stored daily load on or before today")

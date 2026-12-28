@@ -59,6 +59,8 @@ export const EXTRA_LONG_RUN_SYNC_DAYS = 2;
  * day a break, an illness, an injury or pain stopped or eased.
  */
 export const EXTRA_LONG_RUN_WAIT_DAYS = 14;
+/** A new plan has no longer long run up to this many days after one of the plan it replaces: a week, and the day more that another long-run day can bring. */
+export const EXTRA_LONG_RUN_APART_DAYS = 8;
 /**
  * Engineering default: for the option a break counts from
  * this many missed planned runs in a row, or from {@link EXTRA_LONG_RUN_BREAK_DAYS}

@@ -23,6 +23,7 @@ import {
   type KeptCheckIn,
   loadCurrentVdot,
   loadKeptCheckIn,
+  loadLongRunsReplaced,
   loadLongRunsWait,
   loadPlanAsHeld,
   loadPlanGoalAssessment,
@@ -339,6 +340,7 @@ export async function toolPlan(
       ? demoCurrentVdot(asOfDate)
       : await loadCurrentVdot(state.store, asOfDate),
     longRunsWait: args.demo ? undefined : () => loadLongRunsWait(state.store, asOfDate),
+    longRunsReplaced: args.demo ? undefined : () => loadLongRunsReplaced(state.store, asOfDate),
     goalAssessment,
     note: args.note,
     ...(kept ? { kept, replaces: () => loadReplacedPlan(state.store) } : {}),

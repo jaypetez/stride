@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { LocalStore, loadConfig } from '@stride/core';
+import { addDays, LocalStore, loadConfig } from '@stride/core';
 import { RaceGoal } from '@stride/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server';
@@ -150,6 +150,22 @@ describe('generate_plan: the Daniels builder and availability (PLAN-026)', () =>
     await s.store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
     const next = (await toolPlan(s, args)).data as any;
     expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
+  });
+
+  it('live: a new plan has no longer long run beside one of the saved plan (#1219)', async () => {
+    const s = await state();
+    const args = {
+      demo: false,
+      race: 'marathon' as const,
+      weeks: 18,
+      preferences: { extraLongRuns: true },
+    };
+    const { plan } = (await toolPlan(s, args)).data as any;
+    plan.weeks[3].extraLongRun = true;
+    await s.store.savePlan(plan);
+    const { date } = plan.weeks[3].days.find((d: any) => d.sessions[0]?.type === 'long');
+    const next = (await toolPlan(s, { ...args, start: addDays(date, 1) })).data as any;
+    expect(next.plan.longRunsNotUntil).toBe(addDays(date, 8));
   });
 
   it('live: a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {

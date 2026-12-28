@@ -1,7 +1,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { confirmCleared, LocalStore, loadConfig } from '@stride/core';
+import { addDays, confirmCleared, LocalStore, loadConfig } from '@stride/core';
 import { PlanProgress, RaceGoal } from '@stride/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
@@ -201,6 +201,17 @@ describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
     await store.savePlan({ ...plan, longRunsNotUntil: plan.endDate });
     const next = (await (await post(body)).json()) as any;
     expect(next.plan.longRunsNotUntil).toBe(plan.endDate);
+  });
+
+  it('live: a new plan has no longer long run beside one of the plan it replaces (#1219)', async () => {
+    const { store, post } = setup();
+    const body = { race: 'marathon', weeks: 18, preferences: { extraLongRuns: true } };
+    const { plan } = (await (await post(body)).json()) as any;
+    plan.weeks[3].extraLongRun = true;
+    await store.savePlan(plan);
+    const { date } = plan.weeks[3].days.find((d: any) => d.sessions[0]?.type === 'long');
+    const next = (await (await post({ ...body, start: addDays(date, 1) })).json()) as any;
+    expect(next.plan.longRunsNotUntil).toBe(addDays(date, 8));
   });
 
   it('live: a saved plan that cannot be read never blocks a new one, or a stop (#1219)', async () => {

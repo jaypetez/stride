@@ -150,6 +150,7 @@ import {
   validateRecoveryBlock,
 } from '../packages/core/src/coach/recovery.ts';
 import {
+  extraLongRunsReplaced,
   planDayDate,
   ReplanError,
   type ReplanGap,
@@ -8568,6 +8569,55 @@ function disruptionsFile(): GoldenFile {
       },
     );
   }
+  // A new plan keeps the easier week after the last longer long run of the plan it replaces (day 62), done or still ahead.
+  for (const [days, longShift = 0] of [
+    [-1],
+    [1],
+    [2],
+    [3],
+    [4],
+    [5],
+    [6],
+    [7],
+    [8],
+    [1, -1],
+    [2, 1],
+  ] as Array<[number, number?]>) {
+    const how = longShift ? `, done a day ${longShift < 0 ? 'early' : 'late'}` : '';
+    run(
+      cases,
+      `longer long runs, a new plan made ${days} days after one${how}`,
+      'newPlanAfterLongerLongRun',
+      { scenario: { ...longer, asOfDay: 62 + days, longShift }, weeks: 10 },
+      (i) => {
+        const s = replanScenario(i.scenario);
+        const start = i.scenario.asOfDay < 62 ? addDays(s.asOf, 2) : s.asOf;
+        const inputs = danielsPlanInputs({
+          profile: profile({}),
+          runs: s.runs,
+          asOf: s.asOf,
+          currentVdot: s.vdot,
+        });
+        const done = extraLongRunsReplaced(s.plan, s.runs, s.asOf);
+        const { result } = buildAthletePlan(inputs, {
+          goal: { ...s.plan.goal, date: addDays(start, i.weeks * 7 - 1) },
+          startDate: start,
+          weeks: i.weeks,
+          asOf: s.asOf,
+          planId: 'g',
+          ...(done ? { extraLongRunsDone: done } : {}),
+        });
+        return {
+          replaced: done?.replaced ?? null,
+          normalM: done?.normalM ?? null,
+          on: result.extraLongRuns?.on ?? null,
+          notUntil: result.plan.longRunsNotUntil ?? null,
+          longRuns: longRunsOf(result.plan),
+          weekKm: result.plan.weeks.slice(0, 3).map((w) => w.targetDistanceKm ?? null),
+        };
+      },
+    );
+  }
   // An undo puts the plan back, not its longer long runs that are too soon or too long.
   for (const [name, past, asOfDay, easedDaysAgo, paused, cutWeeks = 0] of [
     ['nothing known: the plan as it was', 'done', 58, undefined, false],
@@ -9195,6 +9245,8 @@ interface ReplanScenario {
   gone?: number;
   /** The race moved this many weeks nearer: the plan ends there (#1219). */
   cutWeeks?: number;
+  /** Days each longer long run was done early (-1) or late (1), once that day is over (#1219). */
+  longShift?: number;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -9253,7 +9305,9 @@ function replanScenario(c: ReplanScenario) {
       entries.push({ ...base, status: 'completed', source: 'user' });
       return;
     }
-    runs.push({ date: s.date, distanceM: planned * o.f, sportType: 'run' });
+    const moved = addDays(s.date, c.longShift ?? 0);
+    const date = planned > 24_000 && moved < asOf ? moved : s.date;
+    runs.push({ date, distanceM: planned * o.f, sportType: 'run' });
     entries.push({
       ...base,
       status: o.f >= 0.8 ? 'completed' : 'partial',
@@ -9451,6 +9505,14 @@ function replanFile(): GoldenFile {
     [
       'longer long runs, the day after the first one: an easier week',
       sc(LONGER_GOAL, 18, 75, 50, 63, 'done'),
+    ],
+    [
+      'longer long runs, one done a day early and the race 2 weeks nearer: none beside it',
+      sc(LONGER_GOAL, 18, 75, 50, 63, 'done', { cutWeeks: 2, longShift: -1 }),
+    ],
+    [
+      'longer long runs, one done a day late and the race 2 weeks nearer: none beside it',
+      sc(LONGER_GOAL, 18, 75, 50, 64, 'done', { cutWeeks: 2, longShift: 1 }),
     ],
     [
       'longer long runs, every long run missed: the normal limits',

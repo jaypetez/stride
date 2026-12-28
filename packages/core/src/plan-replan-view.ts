@@ -26,6 +26,7 @@ import {
   withoutRaise,
 } from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
+import type { ExtraLongRunsDone } from './coach/daniels-plan';
 import { breakBeforeRaise, raiseWaitsForReturn } from './coach/disruptions';
 import { EXTRA_LONG_RUN_WAIT_DAYS, type ExtraLongRuns } from './coach/extra-long-runs';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
@@ -33,6 +34,7 @@ import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/pl
 import { painHoldAhead } from './coach/plan-keep';
 import {
   extraLongRunsNotUntil,
+  extraLongRunsReplaced,
   ReplanError,
   type ReplanErrorCode,
   replan,
@@ -393,6 +395,25 @@ export async function loadLongRunsWait(
     });
     const kept = await loadKeptCheckIn(store, nowIso);
     return addDays(easedUntilOr(today, kept), EXTRA_LONG_RUN_WAIT_DAYS);
+  }
+}
+
+/**
+ * #1219: the longer long runs of the saved plan, for a new plan that replaces it: the
+ * easier week after the last one stays. Never throws: a plan that cannot be read must
+ * not block the new one, which then waits 14 days ({@link loadLongRunsWait}).
+ */
+export async function loadLongRunsReplaced(
+  store: LocalStore,
+  nowIso: string,
+): Promise<ExtraLongRunsDone | undefined> {
+  try {
+    const plan = await store.loadPlan();
+    if (!plan?.weeks.some((w) => w.extraLongRun)) return undefined;
+    const runs = planHistoryRuns(await store.loadActivities());
+    return extraLongRunsReplaced(plan, runs, toDateKey(nowIso));
+  } catch {
+    return undefined;
   }
 }
 

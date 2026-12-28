@@ -140,7 +140,8 @@ object PlanAdaptBridge {
         return EngineAdaptDecision(
             plan = next?.plan,
             stateJson = encodeState(next?.context ?: stored.context, d.log),
-            logChanged = d.logChanged,
+            // A new answer on a day that was already checked: the held day it adds must be saved too.
+            logChanged = d.logChanged || d.log.easedUntil != stored.log?.easedUntil,
             applied = d.applied?.let(::change),
             pending = d.pending,
             halted = d.halted

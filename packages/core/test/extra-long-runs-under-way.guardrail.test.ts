@@ -22,6 +22,7 @@ import {
   CAP_RULES,
   CAP_TOLERANCE_M,
   danielsPlanInputs,
+  EXTRA_LONG_RUN_APART_DAYS,
   EXTRA_LONG_RUN_FRACTION,
   EXTRA_LONG_RUN_MAX_SEC,
   EXTRA_LONG_RUN_MIN_DAYS_OUT,
@@ -31,6 +32,7 @@ import {
   EXTRA_LONG_RUN_NEXT_WEEK_TOLERANCE,
   EXTRA_LONG_RUNS_PAUSED,
   editPlan,
+  extraLongRunsReplaced,
   gapBand,
   isExtraLongRunDay,
   isExtraLongRunWeek,
@@ -831,5 +833,132 @@ describe('the last longer long run and race day (#1219)', () => {
     expect(r.weeks[11]).toEqual(done);
     expect(recoveryWeekMaxM(r, done)).toBeDefined();
     expectEasierWeeks(r);
+  });
+});
+
+describe('no longer long run beside one just done (#1219)', () => {
+  const DONE = ahead(PLAN, START).filter((r) => r.date < addDays(START, 98));
+  /** The past of PLAN with its longer long run of `date` run `shift` days from its day. */
+  const livedWith = (date: string, asOf: string, shift: number) => {
+    const { runs, progress } = live(PLAN, asOf, 'done');
+    const m = (r: PlanHistoryRun) => r.distanceM > 24_000 && r.date === date;
+    return { progress, runs: runs.map((r) => (m(r) ? { ...r, date: addDays(date, shift) } : r)) };
+  };
+  /** The first longer long run ahead over the normal limits, in days after `date`. */
+  const nextAfter = (plan: TrainingPlan, date: string, asOf: string) =>
+    Math.min(
+      ...ahead(plan, asOf)
+        .filter((r) => r.m > longRunLimits(r.weekM).maxM + CAP_TOLERANCE_M)
+        .map((r) => daysBetween(date, r.date)),
+    );
+
+  it('has three of them to test with', () => {
+    expect(DONE.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([
+    ['a day early', -1],
+    ['on its day', 0],
+    ['a day late', 1],
+  ])('done %s, the race moves: at least the easier week between', (_, shift) => {
+    let made = 0;
+    for (const { date, weekM: weekOfM } of DONE.slice(-3)) {
+      const ran = addDays(date, shift);
+      for (const k of [1, 2, 4, 6]) {
+        const asOf = addDays(ran, k);
+        const opts = { asOf, profile, currentVdot: vdot, runs: livedWith(date, asOf, shift).runs };
+        const { progress } = livedWith(date, asOf, shift);
+        for (const weeks of [-3, -2, -1, 1, 2]) {
+          const to = addDays(PLAN.goal.date as string, weeks * 7);
+          const plan = editPlan(PLAN, progress, { kind: 'goal', date: to }, opts).plan;
+          if (!plan) continue;
+          made++;
+          const how = `${date} ${shift}, on ${asOf}, race ${to}`;
+          expect(nextAfter(plan, ran, asOf), how).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
+          const i = plan.weeks.findIndex((w) =>
+            w.days.some((d) => planDayDate(plan, w, d) === addDays(date, 7)),
+          );
+          const next = plan.weeks[i] as PlanWeek;
+          if (planDayDate(plan, next, next.days[0] as PlanDay) >= asOf && next.phase !== 'taper') {
+            expect(weekM(next), how).toBeLessThanOrEqual(weekOfM * 0.905);
+          }
+        }
+      }
+    }
+    expect(made).toBeGreaterThan(20);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7])('a new plan made %i days after one keeps the easier week', (k) => {
+    let beside = 0;
+    for (const { date, weekM: weekOfM } of DONE.slice(-3)) {
+      for (const shift of [-1, 0, 1]) {
+        const ran = addDays(date, shift);
+        const asOf = addDays(ran, k);
+        const { runs } = livedWith(date, asOf, shift);
+        const inputs = danielsPlanInputs({ profile, runs, asOf, currentVdot: vdot });
+        const done = extraLongRunsReplaced(PLAN, runs, asOf);
+        expect(done?.replaced?.findLast((r) => r.done)?.date).toBe(ran);
+        for (const weeks of [4, 7, 10, 11, 13]) {
+          const make = (known: boolean) =>
+            buildAthletePlan(inputs, {
+              goal: { ...PLAN.goal, date: addDays(asOf, weeks * 7 - 1) },
+              startDate: asOf,
+              weeks,
+              asOf,
+              planId: 'q',
+              ...(known && done ? { extraLongRunsDone: done } : {}),
+            }).result.plan;
+          const how = `${ran}, on ${asOf}, ${weeks} weeks`;
+          if (nextAfter(make(false), ran, asOf) <= EXTRA_LONG_RUN_APART_DAYS) beside++;
+          const plan = make(true);
+          expect(nextAfter(plan, ran, asOf), how).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
+          expect(weekM(plan.weeks[0] as PlanWeek), how).toBeLessThanOrEqual(weekOfM * 0.905);
+          expect(plan.longRunsNotUntil, how).toBe(addDays(ran, EXTRA_LONG_RUN_APART_DAYS));
+          // The new plan keeps the day itself, so a race moved on the next day brings none nearer.
+          const next = addDays(asOf, 1);
+          const moved = editPlan(
+            plan,
+            null,
+            { kind: 'goal', date: addDays(plan.goal.date as string, 21) },
+            { asOf: next, runs, profile, currentVdot: vdot },
+          ).plan;
+          if (moved) {
+            expect(nextAfter(moved, ran, next), how).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
+          }
+        }
+      }
+    }
+    // Without the old plan there was one: the rule does the work.
+    expect(beside).toBeGreaterThan(0);
+  });
+
+  it('one still ahead counts when it comes before the new plan starts', () => {
+    const { date } = DONE.at(-1) as { date: string };
+    const asOf = addDays(date, -1);
+    const { runs } = live(PLAN, asOf, 'done');
+    const inputs = danielsPlanInputs({ profile, runs, asOf, currentVdot: vdot });
+    const make = (startDate: string) =>
+      buildAthletePlan(inputs, {
+        goal: { ...PLAN.goal, date: addDays(startDate, 10 * 7 - 1) },
+        startDate,
+        weeks: 10,
+        asOf,
+        planId: 'q',
+        extraLongRunsDone: extraLongRunsReplaced(PLAN, runs, asOf),
+      }).result.plan;
+    const after = addDays(date, 1);
+    expect(make(after).longRunsNotUntil).toBe(addDays(date, EXTRA_LONG_RUN_APART_DAYS));
+    expect(nextAfter(make(after), date, asOf)).toBeGreaterThan(EXTRA_LONG_RUN_APART_DAYS);
+    // The new plan takes its place when it starts before that day.
+    expect(make(asOf).longRunsNotUntil).toBeUndefined();
+  });
+
+  it('a missed one leaves no easier week', () => {
+    const { date } = DONE.at(-1) as { date: string };
+    const asOf = addDays(date, 2);
+    const { runs } = live(PLAN, asOf, 'done');
+    const missed = runs.filter((r) => r.date !== date);
+    const done = extraLongRunsReplaced(PLAN, missed, asOf);
+    expect(done?.replaced?.some((r) => r.date === date)).toBe(false);
   });
 });

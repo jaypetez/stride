@@ -203,7 +203,8 @@ data class AthletePlan(val result: DanielsPlanResult, val baseline: PlanSpikeBas
  * [buildDanielsPlan] from [danielsPlanInputs], trying the spike baseline from most to least detailed (every run of
  * the last 30 days, then only the longest, then none) until the plan validates; throws the last error when all fail.
  * #1219: a break in the runs keeps longer long runs away for 14 days, as [AthletePlanParams.extraLongRunsNotUntil] does for
- * what only the caller knows. The plan keeps the day while it is ahead, also when it gets none, for the plan after it.
+ * what only the caller knows. The plan keeps the day while it is ahead, also when it gets none, for the plan after it. So it
+ * does for a longer long run of the plan it replaces ([AthletePlanParams.extraLongRunsDone]).
  * Mirrors plan-inputs.ts#buildAthletePlan.
  */
 fun buildAthletePlan(inputs: DanielsPlanInputs, params: AthletePlanParams): AthletePlan {
@@ -246,8 +247,10 @@ fun buildAthletePlan(inputs: DanielsPlanInputs, params: AthletePlanParams): Athl
     for ((baseline, p) in steps) {
         try {
             val result = buildDanielsPlan(p)
-            val waits = (params.preferences ?: params.goal.preferences)?.extraLongRuns == true && notUntil != null && notUntil > history.to
-            return AthletePlan(if (waits) result.copy(plan = result.plan.copy(longRunsNotUntil = notUntil)) else result, baseline)
+            val beside = afterReplacedLongRun(params.extraLongRunsDone, result.plan.startDate)?.notUntil
+            val until = listOfNotNull(notUntil, beside).maxOrNull()?.takeIf { it > history.to }
+            val waits = until != null && (params.preferences ?: params.goal.preferences)?.extraLongRuns == true
+            return AthletePlan(if (waits) result.copy(plan = result.plan.copy(longRunsNotUntil = until)) else result, baseline)
         } catch (e: IllegalArgumentException) {
             last = e
         } catch (e: IllegalStateException) {

@@ -38,7 +38,11 @@ import {
   suggestionWhenIll,
 } from './check-in-hold';
 import { checkClaudeText } from './checked-text';
-import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
+import {
+  type DanielsPlanResult,
+  type ExtraLongRunsDone,
+  validateDanielsPlan,
+} from './daniels-plan';
 import {
   applyProposalToDanielsPlan,
   danielsSlotOffers,
@@ -441,6 +445,8 @@ export async function generatePlan(params: {
    * them, and after the note was screened: a STOP never waits for the old plan.
    */
   longRunsWait?: () => Promise<string | undefined>;
+  /** #1219: the longer long runs of the plan this one replaces (`loadLongRunsReplaced`), for every kind of plan. */
+  longRunsReplaced?: () => Promise<ExtraLongRunsDone | undefined>;
   /**
    * #1279: the illness the runner told in a note, as it holds today. While it stops
    * training no plan is made; else no day it holds gets more running than in the plan
@@ -537,6 +543,7 @@ export async function generatePlan(params: {
   };
   const longRunsNotUntil =
     kind === 'race' && goal.preferences?.extraLongRuns ? await params.longRunsWait?.() : undefined;
+  const longRunsReplaced = await params.longRunsReplaced?.();
   let daniels: DanielsPlanResult | undefined;
   try {
     const built = buildAthletePlan(inputs, {
@@ -548,6 +555,7 @@ export async function generatePlan(params: {
       athleteContext,
       ...(kind === 'build' ? { kind } : {}),
       ...(longRunsNotUntil ? { extraLongRunsNotUntil: longRunsNotUntil } : {}),
+      ...(longRunsReplaced ? { extraLongRunsDone: longRunsReplaced } : {}),
     });
     daniels = built.result;
     if (built.baseline !== 'recent-runs') {

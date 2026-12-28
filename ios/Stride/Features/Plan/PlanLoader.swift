@@ -106,6 +106,7 @@ enum PlanLoader {
         var before: TrainingPlan?
         var state: String?
         var progress: PlanProgress?
+        var deleted: TrainingPlan?
         if let store {
             build.activities = try activityRows(store)
             build.guardrail = try guardrailSeed(store, today: today)
@@ -115,10 +116,13 @@ enum PlanLoader {
                 state = saved.stateJson
                 progress = try engine.planProgress(
                     planId: saved.planId, rows: try store.planProgress(planId: saved.planId))
+            } else if let left = try store.deletedPlan() {
+                deleted = try? TrainingPlan(json: left.planJson)
             }
         }
         switch try engine.buildFormPlan(
-            request, context: build, kept: kept, replacing: before, state: state, progress: progress)
+            request, context: build, kept: kept, replacing: before, state: state, progress: progress,
+            deleted: deleted)
         {
         case .built(let plan, _, let repairs, let state):
             guard let store else {
@@ -133,9 +137,12 @@ enum PlanLoader {
         }
     }
 
-    /// Deletes the plan, its previous revision and its progress.
-    static func delete(context: PlanContext) throws {
-        try context.store()?.deletePlan()
+    /// Deletes the plan, its previous revision and its progress. Only its longer long runs are kept (#1219): the next
+    /// plan has none beside the last of them. A plan that cannot be read is deleted all the same.
+    static func delete(context: PlanContext, engine: StrideEngine = .shared) throws {
+        guard let store = context.store() else { return }
+        let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
+        try store.deletePlan(keeping: plan.flatMap { engine.longerLongRunsOnly($0)?.json })
     }
 
     /// Every stored activity as the builder reads it: its local day, sport, distance and times.

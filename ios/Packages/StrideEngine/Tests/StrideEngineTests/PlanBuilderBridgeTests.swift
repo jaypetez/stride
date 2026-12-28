@@ -137,6 +137,40 @@ import Testing
             stateJson: nil, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z", zone: "UTC",
             kept: fine)
         #expect(try engine.adaptPlan(plan, request: request).stateJson.contains("\"easedUntil\":\"2026-12-10\""))
+        // Also when the loop ran before that answer on the same day; once stored there is nothing new.
+        func again(_ state: String?, _ kept: KeptCheckIns) throws -> PlanAdaptDecision {
+            try engine.adaptPlan(
+                plan,
+                request: PlanAdaptRequest(
+                    stateJson: state, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z",
+                    zone: "UTC", kept: kept))
+        }
+        let checked = try again(nil, none)
+        let told = try again(checked.stateJson, fine)
+        #expect(told.logChanged)
+        #expect(told.stateJson.contains("\"easedUntil\":\"2026-12-10\""))
+        #expect(try !again(told.stateJson, fine).logChanged)
+    }
+
+    /// Only the longer long runs are left of a deleted plan; the next plan has none beside the last of them (#1219).
+    @Test func aDeletedPlanLeavesItsLongerLongRuns() throws {
+        let form = longRuns
+        let none = KeptCheckIns(stored: nil)
+        func build(deleted: TrainingPlan?) throws -> TrainingPlan {
+            guard
+                case .built(let plan, _, _, _) = try engine.buildFormPlan(
+                    form.request, context: form.context, kept: none, deleted: deleted)
+            else { throw NotBuilt(name: "after a deleted plan") }
+            return plan
+        }
+        let old = try TrainingPlan(json: PlanSamples.beforeSunday13December)
+        let left = try #require(engine.longerLongRunsOnly(old))
+        #expect(left.weeks.map(\.weekNumber) == [9])
+        #expect(!left.json.contains("knee"))
+        let next = try build(deleted: left)
+        #expect(next.json.contains("\"longRunsNotUntil\":\"2026-12-21\""))
+        #expect(try #require(next.weeks.first?.targetDistanceKm) <= 70 * 0.905)
+        #expect(engine.longerLongRunsOnly(try build(deleted: nil)) != nil)
     }
 
     @Test func formDefaultsFollowTheCalendar() throws {
@@ -177,4 +211,18 @@ import Testing
         #expect(!seed.weeklyHoursText.isEmpty)
         #expect(try engine.fitnessSeed([], today: context.today) == nil)
     }
+}
+
+/// A plan as the store holds one: week 9 has a longer long run of 28 km on Sunday 13 December 2026, in 70 km.
+private enum PlanSamples {
+    static let beforeSunday13December = """
+        {"id":"old","createdAt":"2026-10-11T08:00:00Z","goal":{"distance":"marathon"},"startDate":"2026-10-12",
+        "methodology":"daniels","replanReason":"knee pain","weeks":[
+        {"weekNumber":8,"phase":"build","focus":"","days":[{"day":7,"date":"2026-12-06","sessions":[]}]},
+        {"weekNumber":9,"phase":"build","focus":"knee pain","extraLongRun":true,"days":[
+        {"day":2,"date":"2026-12-08","sessions":[
+        {"type":"easy","title":"Easy","description":"","rationale":"","targetDistanceM":42000}]},
+        {"day":7,"date":"2026-12-13","sessions":[
+        {"type":"long","title":"Long","description":"","rationale":"knee pain","targetDistanceM":28000}]}]}]}
+        """
 }

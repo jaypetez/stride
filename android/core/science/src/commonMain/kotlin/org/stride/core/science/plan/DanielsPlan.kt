@@ -152,7 +152,7 @@ data class DanielsPlanParams(
     val extraLongRunsKept: Boolean? = null,
     /** #1219: the runner is coming back from a break, an illness or pain, so no longer long runs now. */
     val extraLongRunsPaused: Boolean? = null,
-    /** #1219: the longer long runs of this plan the runner has done already. */
+    /** #1219: the longer long runs of this plan, or of the one it replaces, the runner has done already. */
     val extraLongRunsDone: ExtraLongRunsDone? = null
 )
 
@@ -165,8 +165,35 @@ data class ExtraLongRunsDone(
     /** What the normal limits would have given on those days: the other runs are measured by it. */
     val normalM: List<RecentRun>,
     /** The week after the last of them stays easier. */
-    val easierWeek: EasierWeek? = null
+    val easierWeek: EasierWeek? = null,
+    /** For a new plan instead of [easierWeek]: the ones of the plan it replaces, oldest first. */
+    val replaced: List<ReplacedLongRun>? = null
 )
+
+/** A longer long run (#1219) of a plan that a new one replaces: the day it was run, or its planned day while it is still ahead. */
+@Serializable
+data class ReplacedLongRun(
+    val date: String,
+    val done: Boolean,
+    /** The most the week after it may hold. */
+    val nextWeekMaxKm: Double
+)
+
+/** What [afterReplacedLongRun] keeps: the easier week, and the last day without another longer long run. */
+internal data class AfterLongRun(val easierWeek: EasierWeek?, val notUntil: String)
+
+/**
+ * What a new plan from [startDate] keeps of the last longer long run (#1219) before it, run or still to come.
+ * Mirrors daniels-plan.ts#afterReplacedLongRun.
+ */
+internal fun afterReplacedLongRun(done: ExtraLongRunsDone?, startDate: String): AfterLongRun? {
+    val last = done?.replaced?.lastOrNull { it.done || it.date < startDate } ?: return null
+    val index = DateKeys.daysBetween(startDate, DateKeys.addDays(last.date, 7)).floorDiv(7)
+    return AfterLongRun(
+        EasierWeek(index, last.nextWeekMaxKm).takeIf { index >= 0 },
+        DateKeys.addDays(last.date, EXTRA_LONG_RUN_APART_DAYS)
+    )
+}
 
 /** At most [maxKm] in the rebuilt week [index], counted from 0. */
 @Serializable
@@ -1277,6 +1304,10 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
     val weeks30k = if (marathon) marathonLong30kWeeks(weeks - baseWeeks, marathonLong30kCount(params.longRuns30k)).toSet() else emptySet()
     fun weekLongMaxM(i: Int): Double? = if (marathon) (if ((weeks - i) in weeks30k) longTargetM else MARATHON_LONG_RUN_MIN_M) else null
 
+    val replaced = afterReplacedLongRun(params.extraLongRunsDone, startDate)
+    val easierWeek = params.extraLongRunsDone?.easierWeek ?: replaced?.easierWeek
+    val noneUntil = listOfNotNull(params.extraLongRunsNotUntil, replaced?.notUntil).maxOrNull().orEmpty()
+
     val kmHistory = mutableListOf<Double>()
     val levelHistory = mutableListOf<Double>()
     val phaseIKm = mutableListOf<Double>()
@@ -1300,14 +1331,14 @@ private fun buildPlan(params: DanielsPlanParams, today: DanielsPlanResult? = nul
         built.lastOrNull()?.takeIf { it.extraLongRun == true }?.let {
             km = min(km, round1((it.targetDistanceKm ?: 0.0) * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION))
         }
-        val easierWeek = params.extraLongRunsDone?.easierWeek
         if (easierWeek?.index == i) km = min(km, easierWeek.maxKm)
         val plannedKm = km
         // Not in a week held under its level after missed training.
         val heldBack = (params.weekMaxKm?.getOrNull(i) ?: Double.POSITIVE_INFINITY) < fullKm
         val longDay = fills[i].find { it.kind == FillKind.L }?.day ?: 7
-        val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= params.extraLongRunsNotUntil.orEmpty()
-        // Not beside a longer long run that is done or stays, when the race moved: its week and the easier one after it get no other.
+        val tooSoon = DateKeys.addDays(startDate, i * 7 + longDay - 1) <= noneUntil
+        // Not beside a longer long run that is done or stays, when the race moved or the plan is new: its week and the easier one
+        // after it get no other.
         val beside = easierWeek != null && i <= easierWeek.index
         val noLonger = heldBack || tooSoon || beside
         val ctx = WeekContext(

@@ -1,5 +1,6 @@
 package org.stride.core.science.plan
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import org.stride.core.science.model.PlanDay
@@ -303,6 +304,48 @@ fun adaptForPausedLongRuns(plan: TrainingPlan, progress: PlanProgress?, opts: Di
     finish(plan, plan, progress, DateKeys.toDateKey(opts.asOf), opts, emptyList(), emptyMap(), backFrom = true)
         .takeIf { it.reasons.isNotEmpty() } ?: unchanged(plan)
 
+/** What [againstRuns] finds: the planned day, what the normal limits would have given, and the run that did it, if any. */
+private class LongRunAgainstRuns(val date: String, val normalM: Double, val nextWeekMaxKm: Double, val ran: RecentRun?) {
+    /** The run as the normal limits would have had it, when it went over them. */
+    fun asNormal(): List<RecentRun> = listOfNotNull(ran?.takeIf { it.distanceM > normalM }?.copy(distanceM = normalM))
+}
+
+/**
+ * The longer long run of [week] against the real runs. The run that did it is any run of its day, else the longest of its week,
+ * or of the day before or after it, when that is long enough to be it: runners move their long run by a day. Null for a week
+ * without one. Mirrors replan.ts#markedLongRun.
+ */
+private fun againstRuns(plan: TrainingPlan, week: PlanWeek, realRuns: List<RecentRun>): LongRunAgainstRuns? {
+    if (!isExtraLongRunWeek(plan, week)) return null
+    val long = week.days.firstOrNull { d -> d.sessions.any { it.type == WorkoutType.LONG } } ?: return null
+    val planned = metresOf(week.days)
+    val maxM = longRunLimits(planned).maxM
+    val date = planDayDate(plan, week, long)
+    val ownWeek = week.days.map { planDayDate(plan, week, it) }.toSet()
+    val enoughM = min(maxM, metresOf(listOf(long)) * EXTRA_LONG_RUN_MISSED_SHARE)
+    val near = realRuns.filter { it.distanceM >= enoughM }
+        .filter { it.date in ownWeek || abs(DateKeys.daysBetween(date, it.date)) <= MATCH_WINDOW_DAYS }
+        .maxByOrNull { it.distanceM }
+    val onDay = realRuns.filter { it.date == date }.maxByOrNull { it.distanceM }
+    val ran = onDay?.takeIf { near == null || it.distanceM >= enoughM } ?: near
+    val nextWeekMaxKm = toFixed(planned / METERS_PER_KM * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION, 1)
+    return LongRunAgainstRuns(date, jsRound(maxM), nextWeekMaxKm, ran)
+}
+
+/**
+ * The longer long runs of [plan] for the new plan that replaces it: those the runner has done, and those still ahead, which
+ * count when they come before the new plan starts. The easier week after the last of them stays, and no other one comes beside
+ * it. Null when the plan has none. Mirrors replan.ts#extraLongRunsReplaced.
+ */
+fun extraLongRunsReplaced(plan: TrainingPlan, runs: List<PlanHistoryRun>, asOf: String): ExtraLongRunsDone? {
+    val real = realRuns(runs, asOf)
+    val longs = plan.weeks.mapNotNull { againstRuns(plan, it, real) }
+    val replaced = longs.filter { it.ran != null || it.date >= asOf }
+        .map { ReplacedLongRun(it.ran?.date ?: it.date, it.ran != null, it.nextWeekMaxKm) }
+        .sortedBy { it.date }
+    return if (replaced.isEmpty()) null else ExtraLongRunsDone(longs.flatMap { it.asNormal() }, replaced = replaced)
+}
+
 /**
  * The longer long runs of [weeks] the runner has done, for the builder that rebuilds the weeks from index [from]: their size
  * within the normal limits, and the easier week after the last of them. That week also follows one that was no big share of its
@@ -317,18 +360,11 @@ internal fun extraLongRunsDone(
 ): ExtraLongRunsDone? {
     val normalM = mutableListOf<RecentRun>()
     var easierWeek: EasierWeek? = null
-    val marked = weeks.withIndex().filter { (_, week) -> isExtraLongRunWeek(plan, week) }
-    for ((i, week) in marked) {
-        val long = week.days.firstOrNull { d -> d.sessions.any { it.type == WorkoutType.LONG } } ?: continue
-        val planned = metresOf(week.days)
-        val normal = longRunLimits(planned).maxM
-        val date = planDayDate(plan, week, long)
-        val ranM = realRuns.filter { it.date == date }.maxOfOrNull { it.distanceM } ?: 0.0
-        if (ranM > normal) normalM += RecentRun(date, jsRound(normal))
-        val stays = i < from && date >= asOf
-        if (i + 1 >= from && (ranM > 0 || stays)) {
-            easierWeek = EasierWeek(i + 1 - from, toFixed(planned / METERS_PER_KM * EXTRA_LONG_RUN_NEXT_WEEK_FRACTION, 1))
-        }
+    for ((i, week) in weeks.withIndex()) {
+        val long = againstRuns(plan, week, realRuns) ?: continue
+        normalM += long.asNormal()
+        val stays = i < from && long.date >= asOf
+        if (i + 1 >= from && (long.ran != null || stays)) easierWeek = EasierWeek(i + 1 - from, long.nextWeekMaxKm)
     }
     return ExtraLongRunsDone(normalM, easierWeek).takeIf { normalM.isNotEmpty() || easierWeek != null }
 }

@@ -417,8 +417,8 @@ class PlanRepository @Inject constructor(
         val old = current()
         val wish = request.preferences?.extraLongRuns == true
         // #1219: the runner deletes their plan before they make a new one, so longer long runs also wait for what that one
-        // knows of, and for the days left out in the plans before it.
-        val gone = if (wish && old == null) deleted.first() else null
+        // knows of, and for the days left out in the plans before it. Any new plan keeps the easier week after its last one.
+        val gone = if (old == null) deleted.first() else null
         val known = old ?: gone?.stored
         // Read before the save clears the old plan's progress.
         val progress = gone?.progress ?: old?.let { savedProgress(db, it.plan.id) }

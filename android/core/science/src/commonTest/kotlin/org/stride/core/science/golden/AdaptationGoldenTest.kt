@@ -44,6 +44,7 @@ import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.REPLAN_START
 import org.stride.core.science.plan.ReadinessPlanOptions
 import org.stride.core.science.plan.ReplanOptions
+import org.stride.core.science.plan.ReplanScenario
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.adaptForGap
@@ -63,6 +64,7 @@ import org.stride.core.science.plan.disruptionHandPlan
 import org.stride.core.science.plan.disruptionLived
 import org.stride.core.science.plan.effectiveWeekLoads
 import org.stride.core.science.plan.evaluateCheckpoint
+import org.stride.core.science.plan.extraLongRunsReplaced
 import org.stride.core.science.plan.gapBand
 import org.stride.core.science.plan.gapReturnDays
 import org.stride.core.science.plan.illnessHeld
@@ -293,6 +295,34 @@ class AdaptationGoldenTest {
         )
     }
 
+    /** A new plan made just after, or just before, a longer long run of the plan it replaces. */
+    private fun newPlanAfterLongerLongRunCase(c: GoldenCase): JsonElement {
+        val scenario: ReplanScenario = c.arg("scenario")
+        val weeks: Int = c.arg("weeks")
+        val s = livedPlan(scenario)
+        val start = if (scenario.asOfDay < 62) DateKeys.addDays(s.asOf, 2) else s.asOf
+        val done = extraLongRunsReplaced(s.plan, s.runs, s.asOf)
+        val params = AthletePlanParams(
+            goal = s.plan.goal.copy(date = DateKeys.addDays(start, weeks * 7 - 1)),
+            startDate = start,
+            weeks = weeks,
+            asOf = s.asOf,
+            planId = "g",
+            extraLongRunsDone = done
+        )
+        val r = buildAthletePlan(danielsPlanInputs(DanielsPlanInputsParams(AthleteProfile(), s.runs, s.asOf, s.vdot)), params).result
+        return obj(
+            mapOf(
+                "replaced" to encode(done?.replaced),
+                "normalM" to encode(done?.normalM),
+                "on" to encode(r.extraLongRuns?.on),
+                "notUntil" to encode(r.plan.longRunsNotUntil),
+                "longRuns" to longRunsOf(r.plan),
+                "weekKm" to encode(r.plan.weeks.take(3).map { it.targetDistanceKm })
+            )
+        )
+    }
+
     /** A runner who is never exactly on plan, over 18 weeks, checked every morning. */
     private fun longerLongRunsSeasonCase(c: GoldenCase): JsonElement {
         val lived = livedPlan(c.arg("scenario"))
@@ -470,6 +500,7 @@ class AdaptationGoldenTest {
                 "longerLongRunsSeason" runs { c -> longerLongRunsSeasonCase(c) },
                 "restoreLongRuns" runs { c -> restoreLongRunsCase(c) },
                 "newPlanLongerLongRuns" runs { c -> newPlanLongerLongRunsCase(c) },
+                "newPlanAfterLongerLongRun" runs { c -> newPlanAfterLongerLongRunCase(c) },
                 "applyReadinessToPlan" runs { c ->
                     val asOf: String = c.arg("asOf")
                     val phases = c.arg<List<PlanPhase>>("phases")

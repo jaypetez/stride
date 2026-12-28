@@ -121,7 +121,9 @@ data class ReplanScenario(
     /** The runs this many days after asOf are saved as long runs of -5 m (#1201). */
     val gone: Int? = null,
     /** The race moved this many weeks nearer: the plan ends there (#1219). */
-    val cutWeeks: Int = 0
+    val cutWeeks: Int = 0,
+    /** Days each longer long run was done early (-1) or late (1), once that day is over (#1219). */
+    val longShift: Int = 0
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -142,6 +144,9 @@ fun replanHistory(weeklyKm: Double): List<PlanHistoryRun> = buildList {
         add(PlanHistoryRun(DateKeys.addDays(REPLAN_START, -k), km * 1000, "run"))
     }
 }
+
+/** Every longer long run of a scenario is over this, and no other run is. */
+private const val LONGER_LONG_RUN_M = 24_000.0
 
 private data class Outcome(val f: Double, val marked: Boolean = false)
 
@@ -210,7 +215,8 @@ fun livedPlan(c: ReplanScenario, plan: TrainingPlan = scenarioPlan(c)): LivedPla
             entries += base.copy(status = PlanSessionStatus.COMPLETED, source = PlanProgressSource.USER)
             return@forEachIndexed
         }
-        runs += PlanHistoryRun(s.date, planned * o.f, "run")
+        val moved = DateKeys.addDays(s.date, c.longShift)
+        runs += PlanHistoryRun(if (planned > LONGER_LONG_RUN_M && moved < asOf) moved else s.date, planned * o.f, "run")
         entries += base.copy(
             status = if (o.f >= 0.8) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
             activityId = "a-${s.key}",

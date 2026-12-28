@@ -339,7 +339,8 @@ export const TrainingPlan = z.object({
   raceBuiltFor: z.string().optional(),
   /**
    * The last day (YYYY-MM-DD) without a longer long run (#1219), after a break,
-   * an illness, an injury or pain. Only for a plan that asks for them.
+   * an illness, an injury or pain, or after a longer long run of the plan it
+   * replaced. Only for a plan that asks for them.
    * Optional and additive: absent = no such day.
    */
   longRunsNotUntil: z.string().optional(),

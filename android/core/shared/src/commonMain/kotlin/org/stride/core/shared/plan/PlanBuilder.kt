@@ -15,14 +15,17 @@ import org.stride.core.science.model.Activity
 import org.stride.core.science.model.ActivitySource
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanValidation
+import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.SportType
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.AthleteGuardrailContext
 import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
@@ -32,6 +35,7 @@ import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.EXTRA_LONG_RUN_WAIT_DAYS
 import org.stride.core.science.plan.ExtraLongRunRefusal
 import org.stride.core.science.plan.ExtraLongRuns
+import org.stride.core.science.plan.ExtraLongRunsDone
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.HeldDays
@@ -43,7 +47,9 @@ import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.easeHeldDays
 import org.stride.core.science.plan.extraLongRunsNotUntil
+import org.stride.core.science.plan.extraLongRunsReplaced
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.isExtraLongRunWeek
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.plan.validatePlan
@@ -259,7 +265,8 @@ object PlanBuilder {
                 seedAtl = ctx.seedAtl,
                 experienceLevel = ctx.experienceLevel ?: profile.experienceLevel
             ),
-            extraLongRunsNotUntil = replaces?.longRunsNotUntil(runs, today.toString())
+            extraLongRunsNotUntil = replaces?.longRunsNotUntil(runs, today.toString()),
+            extraLongRunsDone = replaces?.longRunsDone(runs, today.toString())
         )
         val built = try {
             buildAthletePlan(inputs, params).result
@@ -384,8 +391,20 @@ data class PlanBuildContext(
     val activities: List<PlanActivityRow> = emptyList()
 )
 
-/** The saved plan a new one replaces (null: none), with its progress and the last day an illness or pain holds or held. */
-class ReplacedPlan(val plan: TrainingPlan?, private val progress: PlanProgress? = null, val easedUntil: String? = null) {
+/**
+ * The saved plan a new one replaces (null: none), with its progress and the last day an illness or pain holds or held.
+ * [longRuns]: what is left of a plan that was deleted before ([longerLongRunsOnly]).
+ */
+class ReplacedPlan(
+    val plan: TrainingPlan?,
+    private val progress: PlanProgress? = null,
+    val easedUntil: String? = null,
+    private val longRuns: TrainingPlan? = null
+) {
+    /** The longer long runs (#1219) of this plan: the new one keeps the easier week after the last of them. */
+    internal fun longRunsDone(runs: List<PlanHistoryRun>, today: String): ExtraLongRunsDone? =
+        (plan ?: longRuns)?.let { extraLongRunsReplaced(it, runs, today) }
+
     /** The last day without a longer long run (#1219) after what this plan knows of. */
     internal fun longRunsNotUntil(runs: List<PlanHistoryRun>, today: String): String? =
         if (plan == null) {
@@ -393,6 +412,33 @@ class ReplacedPlan(val plan: TrainingPlan?, private val progress: PlanProgress? 
         } else {
             extraLongRunsNotUntil(plan, progress, ReplanOptions(today, AthleteProfile(), runs, easedUntil = easedUntil), today)
         }
+}
+
+/**
+ * This plan with only the weeks of its longer long runs (#1219), to keep when the plan is deleted; null when it has none. It
+ * holds nothing of the runner's health: no holds, no reasons and no day a longer long run waits for.
+ */
+fun TrainingPlan.longerLongRunsOnly(): TrainingPlan? {
+    val marked = weeks.filter { isExtraLongRunWeek(this, it) }.map { w ->
+        val days = w.days.map { d ->
+            val sessions = d.sessions.map {
+                WorkoutSuggestion(it.type, title = "", description = "", targetDistanceM = it.targetDistanceM, rationale = "")
+            }
+            PlanDay(d.day, d.date, sessions)
+        }
+        PlanWeek(w.weekNumber, w.phase, focus = "", days = days, extraLongRun = true)
+    }
+    if (marked.isEmpty()) return null
+    return TrainingPlan(
+        id = id,
+        createdAt = createdAt,
+        goal = RaceGoal(distance = goal.distance, customDistanceM = goal.customDistanceM, date = goal.date),
+        startDate = startDate,
+        endDate = endDate,
+        weeks = marked,
+        methodology = methodology,
+        kind = kind
+    )
 }
 
 /** What [PlanBuilder.buildDaniels] made of a request. */
