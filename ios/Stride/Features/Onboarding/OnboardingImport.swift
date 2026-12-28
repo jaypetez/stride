@@ -21,12 +21,9 @@ struct OnboardingImportFacts: Equatable, Sendable {
     private static func stored(_ services: YouServices, units: Units) throws -> ImportedRuns {
         guard let store = services.holder?.current, store.mode == .real else { return ImportedRuns() }
         let activities = try store.activitiesChronological().map(RecordedActivity.init)
-        let races = try store.read { db in
-            (try RaceResultRecord.fetchAll(db), try RaceOverrideRecord.fetchAll(db))
-        }
+        let races = try store.raceRows()
         return try services.engine.importedRuns(
-            activities, results: races.0.map(StoredRaceResult.init),
-            overrides: races.1.map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) },
+            activities, results: races.results, overrides: races.overrides,
             zone: services.clock.zone.identifier, units: units)
     }
 }
