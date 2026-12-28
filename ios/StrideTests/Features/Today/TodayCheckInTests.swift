@@ -222,14 +222,25 @@ struct TodayCheckInTests {
                 store: { fixture.store }, clock: fixture.clock, units: { .metric }, preferences: fixture.preferences,
                 checkIns: CheckInStore(), notifier: notifier)
             let model = PlanModel(context: context)
+            let follower = CheckInFollower(
+                context: context, scheduler: FakeWatchScheduler(.notDetermined), memory: try emptyMemory())
+            follower.start()
             await model.runCheckIn(symptom)
+            try await follower.settle(runs: 1)
             #expect(notifier.cancelCount == cancels, "\(symptom)")
             // Clearing a stop leaves nothing held.
             if symptom == .cardiac {
                 await model.changeCheckIn { try $0.clinicianCleared($1.mode, clock: $2) }
+                try await follower.settle(runs: 2)
                 #expect(notifier.cancelCount == cancels)
             }
         }
+    }
+
+    private func emptyMemory() throws -> WatchSendMemory {
+        let defaults = try #require(UserDefaults(suiteName: "today-check-in-watch"))
+        defaults.removePersistentDomain(forName: "today-check-in-watch")
+        return WatchSendMemory(defaults: defaults)
     }
 
     @Test("The check-in works without a plan")

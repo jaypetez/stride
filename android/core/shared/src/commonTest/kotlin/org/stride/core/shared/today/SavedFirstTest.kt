@@ -3,6 +3,7 @@ package org.stride.core.shared.today
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanHoldKind
@@ -81,6 +82,18 @@ class SavedFirstTest {
         }
     }
 
+    /** A stop that could not be saved is asked about again when the same is saved once more; one that is kept is not. */
+    @Test
+    fun aStopThatWasNotSavedIsAskedAboutAgain() {
+        val note = "I fainted"
+        val failed = CheckInAnswers().let { it.withUnsaved(it.stoppedByRun(note, today), today) }
+        val again = failed.stoppedByRun("$note, windy", today)
+        assertFalse(again.deniedOnRun().state(today).stopped)
+        assertNull(again.stoppedByRun(note, today).asked, "saved by now")
+        assertNull(failed.stoppedByRun("chest pain", today).asked, "a no to that says nothing of the fainting")
+        assertNull(CheckInAnswers().stoppedByRun(note, today).stoppedByRun(note, today).asked)
+    }
+
     @Test
     fun withoutTheFileTheStricterPartOfEachAnswerHolds() {
         val severe = CheckInAnswers().hurts(PainSeverity.SEVERE)
@@ -90,7 +103,8 @@ class SavedFirstTest {
         val held = severe.withUnsaved(next, today)
         assertEquals(next.illness, held.illness)
         assertEquals(severe.pain, held.pain)
-        assertTrue(held.state(today).stopped && held.asked === next.asked)
+        assertTrue(held.state(today).stopped)
+        assertEquals(severe.illness, held.asked?.denied(held.illness), "a no still ends the stop")
 
         val cold = ill(IllnessKind.ABOVE_NECK)
         val fine = cold.ill(IllnessKind.NONE, today, at = 1)

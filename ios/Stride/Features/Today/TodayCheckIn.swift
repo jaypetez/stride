@@ -10,10 +10,14 @@ import Synchronization
 final class CheckInChanges {
     private(set) var revision = 0
 
+    /// Runs after each change that can be of an answer (``CheckInFollower``), not after one of the plan alone.
+    @ObservationIgnored var onAnswer: (@MainActor () -> Void)?
+
     nonisolated init() {}
 
-    fileprivate func add() {
+    fileprivate func add(onlyPlan: Bool) {
         revision += 1
+        if !onlyPlan { onAnswer?() }
     }
 }
 
@@ -221,10 +225,10 @@ final class CheckInStore: Sendable {
     // MARK: - Storage
 
     /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy,
-    /// which the database keeps, are announced here too.
-    func announce() {
+    /// which the database keeps, are announced here too. `onlyPlan`: the plan changed and no answer did.
+    func announce(onlyPlan: Bool = false) {
         state.withLock { $0.writes += 1 }
-        Task { @MainActor [changes] in changes.add() }
+        Task { @MainActor [changes] in changes.add(onlyPlan: onlyPlan) }
     }
 
     private func end(_ mode: StoreMode, _ change: (KeptCheckIns) throws -> KeptCheckIns) throws {

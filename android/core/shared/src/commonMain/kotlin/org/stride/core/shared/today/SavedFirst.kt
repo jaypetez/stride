@@ -39,6 +39,6 @@ fun CheckInAnswers.withUnsaved(next: CheckInAnswers, today: String): CheckInAnsw
         illness = if (illnessStays) illness else next.illness,
         pain = if (pain.easedBy(next.pain, today)) pain else next.pain,
         given = if (illnessStays) given else next.given,
-        asked = if (illnessStays) asked else next.asked
+        asked = if (illnessStays) asked else next.asked?.notSaved()
     )
 }

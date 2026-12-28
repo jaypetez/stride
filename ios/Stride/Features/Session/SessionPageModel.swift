@@ -77,7 +77,7 @@ final class SessionPageModel {
                 try PlanAdaptLoader.mark(
                     key, action: action, store: store, preferences: context.preferences, clock: context.clock)
                 // Today and Plan read it again, in every window.
-                context.checkIns.announce()
+                context.checkIns.announce(onlyPlan: true)
             })
     }
 

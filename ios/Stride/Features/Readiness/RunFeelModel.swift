@@ -63,22 +63,27 @@ struct RunFeelStore: Sendable {
 
     /// Replaces what was there; an answer with neither effort nor note removes it. A warning sign in the note of a
     /// recent run stops training before the note is kept, and a note whose stop could not be saved is not kept either,
-    /// so saving it again screens it again. What failed is never logged: it could say what the note held.
+    /// so saving it again screens it again. A run that cannot be read counts as a recent one. What failed is never
+    /// logged: it could say what the note held.
     func save(_ activityId: Int64, effort: Int?, note: String?) -> RunFeelSaved {
         var result = RunFeelSaved()
+        guard let store = store() else { return result }
         do {
-            guard let store = store(), let run = try run(activityId, in: store) else {
-                throw TodayLoader.NoDatabase()
+            let known = Result {
+                (run: try run(activityId, in: store), feel: try store.runFeel(activityId: activityId))
             }
+            // Gone, or of the other side, demo or real.
+            if case .success(let known) = known, known.run == nil { return result }
+            let before = try? known.get()
             let given = RunFeel(activityId: activityId, effort: effort, note: note, updatedAt: clock.nowISO)
             // First of all: an effort off the scale must not hide what the note says.
             result.screen = try engine.screenRunNote(
-                note, before: try store.runFeel(activityId: activityId)?.note, runDate: run.localDate,
-                today: clock.today)
+                note, before: before?.feel?.note, runDate: before?.run?.localDate ?? clock.today, today: clock.today)
             if result.screen == .stops, let note {
                 defer { result.asking = checkIns.question(note: note, store.mode) }
                 try checkIns.stop(forRunNote: note, store.mode, clock: clock)
             }
+            _ = try known.get()
             try keep(given, in: store)
             result.saved = true
         } catch {
@@ -93,6 +98,15 @@ struct RunFeelStore: Sendable {
         guard let store = store() else { throw TodayLoader.NoDatabase() }
         try checkIns.denyOnRun(store.mode)
         return checkIns.summary(store.mode, clock: clock).stopped
+    }
+
+    /// The "yes": training is stopped, also when something ended the stop while the question about the `note` was
+    /// open. A stop that cannot be saved holds all the same until the app closes.
+    func confirm(_ activityId: Int64, note: String) {
+        guard let store = store() else { return }
+        // Not on the other side, demo or real. A run that cannot be read stops all the same.
+        if case .success(nil) = Result(catching: { try run(activityId, in: store) }) { return }
+        try? checkIns.stop(forRunNote: note, store.mode, clock: clock)
     }
 
     private func run(_ activityId: Int64, in store: StrideStore) throws -> ActivityRecord? {
@@ -129,6 +143,10 @@ final class RunFeelModel {
     private(set) var signFailed = false
     /// What a warning sign in the note led to, when there is nothing to ask.
     private(set) var notice: RunNoteNotice?
+    /// The run and the note ``asking`` is about.
+    @ObservationIgnored private var asked: (run: Int64, note: String)?
+    /// The last save: they are kept in the order of the taps.
+    @ObservationIgnored private var last: Task<RunFeelSaved, Never>?
     private let store: RunFeelStore
 
     init(store: RunFeelStore) {
@@ -143,31 +161,45 @@ final class RunFeelModel {
     }
 
     /// True once the answer is stored, or removed without an effort and a note, and there is nothing to ask or to say
-    /// about it: the sheet can close.
+    /// about it: the sheet can close. A later save without a question of its own leaves an open one where it is.
     func save(_ activityId: Int64, effort: Int?, note: String?) async -> Bool {
         let store = store
-        let result = await Task.detached { store.save(activityId, effort: effort, note: note) }.value
+        let before = last
+        let saving = Task.detached {
+            _ = await before?.value
+            return store.save(activityId, effort: effort, note: note)
+        }
+        last = saving
+        let result = await saving.value
         failed = !result.saved
         unsaved = result.saved ? nil : RunFeelDraft(effort: effort, note: note)
-        asking = result.asking
-        signFailed = false
-        notice = result.notice
+        if let question = result.asking {
+            asking = question
+            asked = (activityId, note ?? "")
+            signFailed = false
+            notice = nil
+        } else if asking == nil, let said = result.notice {
+            notice = said
+        }
         if result.saved { await load(activityId) }
         return result.saved && asking == nil && notice == nil
     }
 
-    /// The answer to the question. Only a "no" that is saved ends the stop. True when there is nothing left to show.
+    /// The answer to the question. Only a "no" that is saved ends the stop; a "yes" keeps it once more. True when there
+    /// is nothing left to show.
     func answerSign(had: Bool) async -> Bool {
         guard let question = asking, !isAnswering else { return false }
-        if had {
-            asking = nil
-            signFailed = false
-            notice = .stopped
-            return false
-        }
         isAnswering = true
         signFailed = false
         let store = store
+        if had {
+            if let asked { await Task.detached { store.confirm(asked.run, note: asked.note) }.value }
+            isAnswering = false
+            guard asking == question else { return false }
+            asking = nil
+            notice = .stopped
+            return false
+        }
         let stopped = await Task.detached { try? store.deny() }.value
         isAnswering = false
         // The sheet was closed meanwhile.
@@ -190,6 +222,7 @@ final class RunFeelModel {
     /// The sheet is gone: without an answer the stop stays.
     func closed() {
         asking = nil
+        asked = nil
         signFailed = false
         notice = nil
     }
