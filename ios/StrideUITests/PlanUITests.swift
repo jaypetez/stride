@@ -53,24 +53,9 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
-    /// Opens the plan's one menu and returns its item `id`.
-    @MainActor
-    private func openMenu(to id: String, in app: XCUIApplication) -> XCUIElement {
-        let menu = app.buttons["plan.export"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout))
-        menu.tap()
-        let item = app.buttons[id].firstMatch
-        if !item.waitForExistence(timeout: 5) {
-            // The first tap after launch can be lost on CI: open the menu again.
-            menu.tap()
-        }
-        XCTAssertTrue(item.waitForExistence(timeout: Self.timeout))
-        return item
-    }
-
     @MainActor
     private func deletePlan(in app: XCUIApplication) {
-        openMenu(to: "plan.delete", in: app).tap()
+        app.openPlanMenu(to: "plan.delete", timeout: Self.timeout).tap()
         let confirm = app.buttons["Delete"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
         confirm.tap()
@@ -188,7 +173,7 @@ final class PlanUITests: XCTestCase {
 
     @MainActor
     private func openWatchSheet(in app: XCUIApplication) {
-        openMenu(to: "plan.watch", in: app).tap()
+        app.openPlanMenu(to: "plan.watch", timeout: Self.timeout).tap()
         XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.waitForExistence(timeout: Self.timeout))
     }
 

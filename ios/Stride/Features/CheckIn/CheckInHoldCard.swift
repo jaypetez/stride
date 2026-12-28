@@ -76,7 +76,7 @@ extension CheckInSummary {
 }
 
 /// An answer was kept and cannot be read: training waits for a new one.
-private struct CheckInAgainCard: View {
+struct CheckInAgainCard: View {
     let message: String
     let onAgain: () -> Void
 

@@ -330,6 +330,12 @@ extension StrideEngine {
         KeptCheckIns(try Bridge.call { try Self.checkInAnswers.oldDaysForgotten(kept: kept.kotlin, today: today) })
     }
 
+    /// What `kept` leads to on `today` without a plan to change, the pain's stop and advice too.
+    public func checkInWithoutPlan(_ kept: KeptCheckIns, today: String) throws -> CheckInResult {
+        let k = try Bridge.call { try Self.checkInAnswers.withoutPlan(kept: kept.kotlin, today: today) }
+        return CheckInResult(halted: k.halted, reasons: k.reasons, changes: [], today: k.today)
+    }
+
     /// What `kept` means on `today` without a plan. It never fails: what cannot be worked out is a stop.
     public func checkInSummary(_ kept: KeptCheckIns, today: String) -> CheckInSummary {
         CheckInSummary(engine: Self.checkInAnswers.summaryJson(kept: kept.kotlin, today: today))

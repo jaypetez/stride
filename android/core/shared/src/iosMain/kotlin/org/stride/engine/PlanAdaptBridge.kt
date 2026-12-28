@@ -24,12 +24,12 @@ import org.stride.core.shared.plan.checkInNote
 import org.stride.core.shared.plan.datedIn
 import org.stride.core.shared.plan.sources
 import org.stride.core.shared.plan.stateOver
-import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.today.CheckInAnswers
 import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.KeptCheckIn
 import org.stride.core.shared.today.KeptTexts
 import org.stride.core.shared.today.adaptedToday
+import org.stride.core.shared.today.outcome
 import org.stride.core.shared.today.spell
 
 /** One call of the adaptation loop: the stored state of the plan revision, the stored rows and the clock. */
@@ -167,9 +167,11 @@ object PlanAdaptBridge {
     fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
         val (r, stored, inputs) = read(plan, requestJson)
         val s = quietly { CheckInSymptom.valueOf(symptom) }
-        val hold = r.answers.on(r.today, stored)
+        // With what the pain answer would change, as Today has it. Its words are not used, so the units do not matter.
+        val hold = r.answers.state(r.today, stored, inputs, imperial = false, nowIso = r.now)
         val spell = if (r.checkIn == null && r.checkIns == null) IllnessSpell(checkInNote(s)) else hold.spell()
-        val o = adaptedToday(stored, inputs, spell, inputs.ran, r.today, r.now) { hold.painPhase }.toCheckInOutcome(s)
+        val view = adaptedToday(stored, inputs, spell, inputs.ran, r.today, r.now) { hold.painPhase }
+        val o = hold.outcome(s, view, stored.plan, inputs.ran, r.today)
         val changes = o.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
         return EngineCheckIn(o.halted, o.reasons, changes, o.today)
     }

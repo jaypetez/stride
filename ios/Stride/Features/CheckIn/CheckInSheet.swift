@@ -114,12 +114,21 @@ struct CheckInSheet: View {
             CheckInCards(
                 checkIn: kept, canTakeBack: state.canTakeBack, actions: actions.hold, underStop: true)
         }
+        // The way to the form that ends it. The advice of an answer just given stands alone.
+        if state.stoppedForPain, state.kept?.needsClearance != true, state.pain.advice == nil {
+            if let pain = state.kept?.pain {
+                PainHoldCard(pain: pain, actions: actions.hold)
+            } else {
+                CheckInAgainCard(message: CheckInText.painUnreadable, onAgain: { actions.hold.onCheckIn(.pain) })
+            }
+        }
     }
 
     /// The reasons of the answer just given; the hold below has them for an older one.
     private var stopMessages: [String] {
         if let advice = state.pain.advice, advice.level == .halt { return advice.messages }
         if let result = state.result, result.halted { return result.reasons }
+        if let advice = state.kept?.advice, advice.level == .halt { return advice.messages }
         return []
     }
 

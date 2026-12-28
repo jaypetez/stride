@@ -174,7 +174,7 @@ enum PlanAdaptLoader {
         _ symptom: CheckInSymptom, store: StrideStore, preferences: SyncPreferences, clock: StrideClock,
         engine: StrideEngine = .shared, checkIns: CheckInStore? = nil
     ) throws -> CheckInResult {
-        let kept = checkIns?.kept(store.mode).checkIn
+        let kept = checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil)
         do {
             if let record = try store.savedPlan() {
                 let plan = try TrainingPlan(json: record.planJson)
@@ -183,9 +183,9 @@ enum PlanAdaptLoader {
                 return try engine.checkIn(plan, request: request, symptom: symptom)
             }
         } catch {
-            guard engine.checkInState(kept, today: clock.today).stopped else { throw error }
+            guard engine.checkInSummary(kept, today: clock.today).stopped else { throw error }
         }
-        return engine.checkInWithoutPlan(kept, today: clock.today)
+        return try engine.checkInWithoutPlan(kept, today: clock.today)
     }
 
     static func refreshProgress(

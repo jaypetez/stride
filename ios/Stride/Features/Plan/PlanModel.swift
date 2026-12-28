@@ -70,11 +70,17 @@ final class PlanModel {
 
     let context: PlanContext
     let engine: StrideEngine
+    /// Reads the saved plan off the main actor; nil when the store cannot be read. A test can hold a read back.
+    typealias Reader = @Sendable (PlanContext, StrideEngine) async -> PlanSnapshot?
+    private let read: Reader
     private var formStarted = false
+    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
+    private var latest = 0
 
-    init(context: PlanContext, engine: StrideEngine = .shared) {
+    init(context: PlanContext, engine: StrideEngine = .shared, read: @escaping Reader = PlanModel.readStore) {
         self.context = context
         self.engine = engine
+        self.read = read
         form = PlanFormState(raceDate: context.clock.today, buildWeeks: 8)
     }
 
@@ -82,6 +88,7 @@ final class PlanModel {
     init(snapshot: PlanSnapshot, form: PlanFormState? = nil, context: PlanContext, engine: StrideEngine = .shared) {
         self.context = context
         self.engine = engine
+        read = Self.readStore
         self.form =
             form
             ?? PlanFormState(
@@ -95,12 +102,10 @@ final class PlanModel {
         return nil
     }
 
-    /// Reads the store again. The first open of a new day runs the adaptation loop first (as Android's app start
-    /// does), so the plan shown is today's.
-    func load() async {
-        let context = context
-        let engine = engine
-        let result = await Task.detached {
+    /// The first open of a new day runs the adaptation loop first (as Android's app start does), so the plan shown is
+    /// today's.
+    nonisolated static let readStore: Reader = { context, engine in
+        await Task.detached {
             if let store = context.store() {
                 _ = try? PlanAdaptLoader.adaptIfNewDay(
                     store, preferences: context.preferences, clock: context.clock, engine: engine,
@@ -108,6 +113,14 @@ final class PlanModel {
             }
             return try? PlanLoader.load(context: context, engine: engine)
         }.value
+    }
+
+    /// Reads the store again.
+    func load() async {
+        latest += 1
+        let ours = latest
+        let result = await read(context, engine)
+        guard ours == latest else { return }
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.

@@ -36,10 +36,7 @@ final class SessionUITests: XCTestCase {
             _ = form.waitForExistence(timeout: 1)
         }
         if content.exists {
-            app.buttons["plan.export"].firstMatch.tap()
-            let delete = app.buttons["plan.delete"].firstMatch
-            XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
-            delete.tap()
+            app.openPlanMenu(to: "plan.delete", timeout: Self.timeout).tap()
             let confirm = app.buttons["Delete"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
             confirm.tap()
