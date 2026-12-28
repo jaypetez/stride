@@ -1,9 +1,11 @@
 package org.stride.core.science.plan
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
@@ -18,8 +20,8 @@ import org.stride.core.science.util.jsRound
 import org.stride.core.science.vdot.VdotSource
 
 /**
- * A rest day the plan had in the 7 days after a long run stays one when the race moves, unless the runner chose other days
- * (#1314). Mirrors packages/core/test/rest-after-long-run.guardrail.test.ts.
+ * A run on a rest day the plan had in the 7 days after a long run goes when it makes some 7 days too heavy, unless the runner
+ * chose other days (#1314). Mirrors packages/core/test/rest-after-long-run.guardrail.test.ts.
  */
 class RestAfterLongRunTest {
     private data class Case(val km: Double, val runDays: Int, val longDay: Int, val longer: Boolean)
@@ -53,12 +55,20 @@ class RestAfterLongRunTest {
         return buildAthletePlan(inputs, params).result.plan
     }
 
-    /** [plan] run up to [asOf], with its long run of [long] done [late] days after its day. */
-    private fun lived(plan: TrainingPlan, km: Double, asOf: String, long: String, late: Int): Pair<List<PlanHistoryRun>, PlanProgress> {
+    /** A share [f] of [plan] run up to [asOf], with its long run of [long] done [late] days after its day. */
+    @Suppress("LongParameterList") // the state of the runner
+    private fun lived(
+        plan: TrainingPlan,
+        km: Double,
+        asOf: String,
+        long: String,
+        late: Int,
+        f: Double = 1.0
+    ): Pair<List<PlanHistoryRun>, PlanProgress> {
         val past = planSessions(plan).filter { it.date < asOf && (it.session.targetDistanceM ?: 0.0) > 0 }
         val runs = replanHistory(km) + past.map {
             val date = if (it.date == long) DateKeys.addDays(long, late) else it.date
-            PlanHistoryRun(date, it.session.targetDistanceM ?: 0.0, "run")
+            PlanHistoryRun(date, (it.session.targetDistanceM ?: 0.0) * f, "run")
         }
         val entries = past.map {
             PlanProgressEntry(
@@ -67,7 +77,7 @@ class RestAfterLongRunTest {
                 it.index,
                 PlanSessionStatus.COMPLETED,
                 activityId = it.key,
-                actualDistanceM = jsRound(it.session.targetDistanceM ?: 0.0),
+                actualDistanceM = jsRound((it.session.targetDistanceM ?: 0.0) * f),
                 source = PlanProgressSource.MATCHER
             )
         }
@@ -79,56 +89,133 @@ class RestAfterLongRunTest {
         w.days.map { d -> planDayDate(p, w, d) to d.sessions.any { it.type != WorkoutType.REST && it.type != WorkoutType.RACE } }
     }.toMap()
 
-    /** How many rest days there were after the long runs of [c], and how many of them [request] made a run day. */
-    private fun taken(c: Case, request: PlanEditRequest): Pair<Int, Int> {
+    private fun metres(d: PlanDay?): Double =
+        d?.sessions.orEmpty().filter { it.type != WorkoutType.RACE }.sumOf { it.targetDistanceM ?: 0.0 }
+
+    private fun byDate(p: TrainingPlan) = p.weeks.flatMap { w -> w.days.map { planDayDate(p, w, it) to it } }.toMap()
+
+    /** The biggest 7 days up to one of the 7 days from [from], against the biggest of the last 28 days. */
+    private fun load(p: TrainingPlan, runs: List<PlanHistoryRun>, asOf: String, from: String = asOf): Double {
+        val days = byDate(p)
+        val ran = runs.groupBy { it.date }.mapValues { (_, r) -> r.sumOf { it.distanceM } }
+        fun seven(last: String) = (0..6).map { DateKeys.addDays(last, -it) }
+            .sumOf { if (it < asOf) ran[it] ?: 0.0 else metres(days[it]) }
+        return (0..6).maxOf { seven(DateKeys.addDays(from, it)) } / (1..28).maxOf { seven(DateKeys.addDays(asOf, -it)) }
+    }
+
+    /** The dates of the weeks without [day] on which [next] has less running than [plan]. */
+    private fun shorterElsewhere(plan: TrainingPlan, next: TrainingPlan, day: String): List<String> {
+        val now = byDate(next)
+        return plan.weeks.map { w -> w.days.map { planDayDate(plan, w, it) to it } }
+            .filter { days -> days.none { it.first == day } }
+            .flatMap { days -> days.filter { (date, d) -> metres(now[date]) < metres(d) - 1 }.map { it.first } }
+    }
+
+    private class Changed(
+        val plan: TrainingPlan,
+        val next: TrainingPlan,
+        val progress: PlanProgress,
+        val asOf: String,
+        val runs: List<PlanHistoryRun>,
+        val late: Int,
+        val rests: List<String>,
+        val how: String
+    ) {
+        val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
+    }
+
+    /** The plan of [c] with a long run just done, on its day or a day late, changed by [request]. */
+    private fun changed(c: Case, request: PlanEditRequest): List<Changed> {
         val plan = build(c)
         val saved = runDays(plan)
         val longs = planSessions(plan).filter { it.session.type == WorkoutType.LONG }.map { it.date }.filterIndexed { i, _ -> i % 3 == 1 }
-        var all = 0
-        var taken = 0
-        for (long in longs) {
-            for (late in 0..1) {
-                for (k in listOf(1, 2, 4)) {
-                    val ran = DateKeys.addDays(long, late)
-                    val asOf = DateKeys.addDays(ran, k)
-                    val (runs, progress) = lived(plan, c.km, asOf, long, late)
-                    val far = DateKeys.daysBetween(asOf, race) >= 28
-                    val opts = PlanEditOptions(asOf, AthleteProfile(), runs, vdot)
-                    val next = (if (far) editPlan(plan, progress, request, opts).plan else null) ?: continue
-                    val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
-                    assertNotNull(acceptedFindings(next, progress, asOf, ctx, plan), "$c long $long + $late, on $asOf, $request")
-                    val days = runDays(next)
-                    val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
-                        .filter { it >= asOf && saved[it] == false }
-                    all += rests.size
-                    // A day keeps its run for two reasons only.
-                    for (day in rests.filter { days[it] == true }) {
-                        val stays = restOneDay(next, day, progress, asOf, ctx)?.stays
-                        val named = stays == RunStays.WEEK_WITHOUT_RUN || stays == RunStays.OTHER_RUNS
-                        assertTrue(named || request !is PlanEditRequest.Goal, "$day $stays: $c long $long + $late, on $asOf, $request")
-                        taken++
-                    }
-                }
+        return longs.flatMap { long -> (0..1).flatMap { late -> listOf(1, 2, 4).map { Triple(long, late, it) } } }
+            .mapNotNull { (long, late, k) ->
+                val ran = DateKeys.addDays(long, late)
+                val asOf = DateKeys.addDays(ran, k)
+                val (runs, progress) = lived(plan, c.km, asOf, long, late)
+                val far = DateKeys.daysBetween(asOf, race) >= 28
+                val opts = PlanEditOptions(asOf, AthleteProfile(), runs, vdot)
+                val next = if (far) editPlan(plan, progress, request, opts).plan else null
+                val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
+                    .filter { it >= asOf && saved[it] == false }
+                next?.let { Changed(plan, it, progress, asOf, runs, late, rests, "$c long $long + $late, on $asOf, $request") }
             }
+    }
+
+    /** Why the run of [day] stays in [r]; fails when that is not so. */
+    private fun reason(r: Changed, day: String): RunStays? {
+        val rested = assertNotNull(restOneDay(r.next, day, r.progress, r.asOf, r.ctx), "$day: ${r.how}")
+        val at = "$day ${rested.stays}: ${r.how}"
+        when (rested.stays) {
+            RunStays.NOT_HEAVY -> assertTrue(load(r.next, r.runs, r.asOf, day) < REPLAN_REST_OVER + 1e-4, at)
+            RunStays.LONG_RUN -> assertTrue(byDate(r.next)[day]?.sessions.orEmpty().any { it.type == WorkoutType.LONG }, at)
+            RunStays.OTHER_WEEK -> assertTrue(shorterElsewhere(r.next, rested.plan, day).isNotEmpty(), at)
+            else -> assertEquals(RunStays.WEEK_WITHOUT_RUN, rested.stays, at)
         }
-        return all to taken
+        return rested.stays
     }
 
     @Test
-    fun aRestDayStaysOneWhenTheRaceMoves() {
-        val counts = cases.flatMap { c ->
-            listOf(-6, -3, 1, 2).map { taken(c, PlanEditRequest.Goal(date = DateKeys.addDays(race, it))) }
+    fun aRestDayStaysOneWhenItsRunMakesSevenDaysTooHeavy() {
+        val all = cases.flatMap { c ->
+            listOf(-6, -3, 1, 2).flatMap { changed(c, PlanEditRequest.Goal(date = DateKeys.addDays(race, it))) }
         }
-        val all = counts.sumOf { it.first }
-        assertTrue(all > 200, "$all")
-        assertTrue(counts.sumOf { it.second } < all / 2, "$counts")
+        for (r in all) assertNotNull(acceptedFindings(r.next, r.progress, r.asOf, r.ctx, r.plan), r.how)
+        // Every run that stays has one of the named reasons, and the reason is true.
+        val stays = all.flatMap { r ->
+            val days = runDays(r.next)
+            r.rests.filter { days[it] == true }.map { reason(r, it) }
+        }
+        assertTrue(all.sumOf { it.rests.size } > 200)
+        assertTrue(stays.count { it == RunStays.NOT_HEAVY } > 20, "${stays.groupingBy { it }.eachCount()}")
+        val late = all.filter { it.late == 1 }
+        // As much as the plan had already is not the change's.
+        val heavy = late.count { r ->
+            val now = load(r.next, r.runs, r.asOf)
+            now > 1.2 && now > load(r.plan, r.runs, r.asOf) + 0.02
+        }
+        assertTrue(late.size > 100, "${late.size}")
+        assertTrue(heavy < late.size * 0.03, "$heavy of ${late.size}")
+    }
+
+    /** What [restOneDay] does with [day] of [plan], a plan of [c], when half of it was run: the days ahead are heavy. */
+    private fun halfRun(c: Case, plan: TrainingPlan, day: String): RunStays? {
+        val asOf = DateKeys.addDays(day, -2)
+        val (runs, progress) = lived(plan, c.km / 2, asOf, "", 0, 0.5)
+        val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
+        val next = assertNotNull(restOneDay(plan, day, progress, asOf, ctx))
+        val at = "$c $day ${next.stays}"
+        val long = byDate(plan)[day]?.sessions.orEmpty().any { it.type == WorkoutType.LONG }
+        if (DateKeys.daysBetween(day, race) <= 7) {
+            assertEquals(RunStays.RACE_WEEK, next.stays, at)
+        } else if (long) {
+            assertEquals(RunStays.LONG_RUN, next.stays, at)
+        }
+        if (next.stays == null) {
+            assertTrue(load(plan, runs, asOf, day) > REPLAN_REST_OVER, at)
+            assertEquals(emptyList(), shorterElsewhere(plan, next.plan, day), at)
+        }
+        return next.stays
+    }
+
+    @Test
+    fun itTakesNothingFromAnotherWeekNoLongRunAndNothingCloseToTheRace() {
+        val from = DateKeys.addDays(REPLAN_START, 30)
+        val seen = cases.flatMap { c ->
+            val plan = build(c)
+            runDays(plan).filter { (day, run) -> run && day >= from }.keys.map { halfRun(c, plan, it) }
+        }
+        assertTrue(seen.count { it == null } > 20, "${seen.groupingBy { it }.eachCount()}")
     }
 
     @Test
     fun itMayBecomeARunWhenTheRunnerChoseOtherDays() {
-        val counts = cases.take(2).flatMap { c ->
-            listOf(PlanEditRequest.Days(runDaysPerWeek = 6), PlanEditRequest.Days(longRunDay = 1)).map { taken(c, it) }
+        val requests = listOf(PlanEditRequest.Days(runDaysPerWeek = 6), PlanEditRequest.Days(longRunDay = 1))
+        val taken = cases.take(2).flatMap { c -> requests.flatMap { changed(c, it) } }.sumOf { r ->
+            val days = runDays(r.next)
+            r.rests.count { days[it] == true }
         }
-        assertTrue(counts.sumOf { it.second } > 20, "$counts")
+        assertTrue(taken > 20, "$taken")
     }
 }
