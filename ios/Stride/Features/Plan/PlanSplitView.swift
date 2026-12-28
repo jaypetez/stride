@@ -152,6 +152,9 @@ struct PlanAgendaRow: View {
         .frame(minHeight: Spacing.step10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        // The list runs on under the iPad's sidebar and the row's element with it: its middle, where VoiceOver taps,
+        // would be on the sidebar.
+        .accessibilityActivationPoint(UnitPoint(x: 0.9, y: 0.5))
         .accessibilityHint("Shows the day's steps and paces")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

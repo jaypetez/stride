@@ -28,6 +28,8 @@ enum FeelQuestion: String, CaseIterable, Sendable {
 struct FeelForm: View {
     /// Today's stored answers; nil before.
     let feel: SelfReport?
+    /// The sheet around this has something else that was not sent.
+    var keepsSheet = false
     let onSave: (_ energy: Int, _ soreness: Int, _ stress: Int) -> Void
     @State private var picked: [FeelQuestion: Int] = [:]
     @State private var taps = 0
@@ -41,6 +43,13 @@ struct FeelForm: View {
         }
         .strideHaptic(.tick, trigger: taps)
         .strideHaptic(.confirm, trigger: saves)
+        // In a sheet, a swipe must not throw away the first answers; Close still does.
+        .interactiveDismissDisabled(keepsSheet || Self.isUnfinished(picked, feel: feel))
+    }
+
+    /// Something was picked, and it saves only once the other questions are answered too.
+    nonisolated static func isUnfinished(_ picked: [FeelQuestion: Int], feel: SelfReport?) -> Bool {
+        !picked.isEmpty && feel == nil && picked.count < FeelQuestion.allCases.count
     }
 
     private func answer(_ question: FeelQuestion) -> Int? {

@@ -152,8 +152,20 @@ struct SessionPageTests {
         let healthy = try SessionLoader.load(date: raceDay, index: 0, context: context)
         #expect(healthy.watch != nil && healthy.page.model?.isHeldRace == false)
 
+        // A head cold eases the day it is answered on: the day before the race it does not reach the race.
         try checkIns.answer(.aboveNeck, .real, clock: context.clock)
-        let held = try SessionLoader.load(date: raceDay, index: 0, context: context)
+        #expect(try SessionLoader.load(date: raceDay, index: 0, context: context).watch != nil)
+
+        // A fever on the eve does.
+        let feverish = CheckInStore()
+        let eveOfFever = SessionFixture.context(fixture, feverish, days: eve)
+        try feverish.answer(.systemic, .real, clock: eveOfFever.clock)
+        let ill = try SessionLoader.load(date: raceDay, index: 0, context: eveOfFever)
+        #expect(ill.watch == nil && ill.page.model?.isHeldRace == true)
+
+        let morning = SessionFixture.context(fixture, checkIns, days: TodayFixture.daysToRace)
+        try checkIns.answer(.aboveNeck, .real, clock: morning.clock)
+        let held = try SessionLoader.load(date: raceDay, index: 0, context: morning)
         #expect(held.watch == nil && held.page.model?.isHeldRace == true)
         #expect(held.page.model?.detail.steps.isEmpty == true)
     }
