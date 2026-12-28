@@ -202,6 +202,9 @@ final class RaceWeekPageModel {
         }
     }
 
+    /// A form was saved after the change that was not: the phone's database takes changes again.
+    func formSaved() { saveFailed = false }
+
     /// Saves `edit` for the race on screen; false when it was not saved.
     @discardableResult
     func save(_ edit: RaceWeekEdit) async -> Bool {

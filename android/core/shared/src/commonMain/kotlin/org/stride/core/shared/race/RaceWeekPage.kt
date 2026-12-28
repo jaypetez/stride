@@ -50,7 +50,7 @@ data class RaceWeekAhead(
     val pacing: RaceDayModel?,
     /** The split to look at first. */
     val firstMark: RaceDaySplit?,
-    /** The warning signs to stop for, one tap away on race day. */
+    /** What to stop the race for, one tap away on race day ([RaceStopSigns]). */
     val stopSigns: List<String>
 ) {
     companion object {
@@ -69,7 +69,7 @@ data class RaceWeekAhead(
             target = hub.target,
             pacing = hub.pacing,
             firstMark = hub.pacing?.let { RaceSplits.firstMark(it.splits) },
-            stopSigns = WarningSign.list
+            stopSigns = RaceStopSigns.list
         )
     }
 }
@@ -77,3 +77,18 @@ data class RaceWeekAhead(
 /** The race week's sessions to say what they are for: the first of each kind. */
 val RaceHub.Ahead.explained: List<String>
     get() = week.week.days.flatMap { sessions[it.date].orEmpty() }.distinctBy { it.type }.map { it.key }
+
+/**
+ * What to stop a race for: the check-in's own signs, then what a race adds, the heat above all. The added lines are words only.
+ * They are no [WarningSign], whose names also decide what a note or a message is asked about.
+ */
+object RaceStopSigns {
+    private val raceOnly = listOf(
+        "Confusion, unsteadiness, or feeling very hot and unwell",
+        "Collapse",
+        // As the pain check-in stops for: a lot of pain, and pain that changes how the runner runs.
+        "Severe pain, or pain that changes how you run"
+    )
+
+    val list: List<String> get() = WarningSign.list + raceOnly
+}

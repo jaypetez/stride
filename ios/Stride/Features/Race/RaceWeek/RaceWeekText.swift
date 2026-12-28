@@ -125,6 +125,9 @@ enum RaceWeekText {
     static var signsButton: String { text("When to stop") }
     static var signsTitle: String { text("When to stop") }
     static var signsLead: String { text("Stop and get help if you have any of these.") }
+    static var signsMore: String {
+        text("If something feels seriously wrong, stop and get help, even if it is not listed.")
+    }
     static var notSet: String { text("Not set") }
     static var setTime: String { text("Set the start time") }
     static var changeTime: String { text("Change the start time") }
@@ -145,7 +148,9 @@ enum RaceWeekText {
     static func nextSplit(_ split: RaceDaySplit) -> String { text("Plan for \(split.label) \(unit(split))") }
     static var finish: String { text("I have finished") }
     static var finishAsk: String { text("Have you finished your race?") }
-    static var finishMessage: String { text("Your race clock ends here.") }
+    static var finishMessage: String {
+        text("Your race clock ends here. You cannot undo this yet. If you stopped early, tap Cancel.")
+    }
     static var askTitle: String { text("How did your race go?") }
     static var clockStopped: String { text("Your race clock has stopped.") }
     static var correct: String { text("Correct the start time") }

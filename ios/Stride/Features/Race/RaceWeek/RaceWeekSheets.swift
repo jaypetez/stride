@@ -35,6 +35,8 @@ final class RaceWeekSheets {
     var keepsScreenOn = true
     private(set) var isSaving = false
     private(set) var failed = false
+    /// Goes up with each form that was saved.
+    private(set) var saves = 0
     private var raceDate = ""
     @ObservationIgnored private var mode: StoreMode?
     @ObservationIgnored private let context: PlanContext
@@ -101,7 +103,9 @@ final class RaceWeekSheets {
         let saved = await Task.detached { (try? edit.save(raceDate: raceDate, context: context)) != nil }.value
         isSaving = false
         failed = !saved
-        if saved, self.form == form {
+        guard saved else { return }
+        saves += 1
+        if self.form == form {
             close()
         }
     }
