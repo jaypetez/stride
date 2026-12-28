@@ -1000,7 +1000,7 @@
                     "date": "2026-07-05",
                     "description": "20 min at a conversational, aerobic pace.",
                     "label": "E",
-                    "rationale": "This was the week's long run. The week was made lighter, so it is shorter than an easy run.",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run.",
                     "targetDistanceM": 3500,
                     "targetDurationSec": 1200,
                     "title": "Easy run (20 min)",
@@ -2772,7 +2772,7 @@
                     "date": "2026-07-05",
                     "description": "20 min at a conversational, aerobic pace.",
                     "label": "E",
-                    "rationale": "This was the week's long run. The week was made lighter, so it is shorter than an easy run.",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run.",
                     "targetDistanceM": 3500,
                     "targetDurationSec": 1200,
                     "title": "Easy run (20 min)",
@@ -3363,7 +3363,7 @@
                     "date": "2026-07-05",
                     "description": "20 min at a conversational, aerobic pace.",
                     "label": "E",
-                    "rationale": "This was the week's long run. The week was made lighter, so it is shorter than an easy run.",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run.",
                     "targetDistanceM": 3500,
                     "targetDurationSec": 1200,
                     "title": "Easy run (20 min)",
@@ -4685,6 +4685,2891 @@
       "fn": "planAsShown",
       "input": {
         "plan": {
+          "createdAt": "2026-06-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"date": "2026-07-12", "distance": "10k"},
+          "id": "review-plan",
+          "startDate": "2026-06-29",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-06-29",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-06-30",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-06-30",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2720,
+                      "title": "8 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-01",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-01",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-02",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-02",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-03",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-03",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-04",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-04",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-05",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-05",
+                      "description": "Run easy for 20 minutes.",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3500,
+                      "targetDurationSec": 1200,
+                      "title": "Long run (20 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Build",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 5000,
+                      "targetDurationSec": 1700,
+                      "title": "5 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1020,
+                      "title": "3 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "targetDurationSec": 2550,
+                      "targetPaceSecPerKm": 255,
+                      "title": "Race day: 10k",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Race week",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null
+      },
+      "name": "no reason of its own",
+      "output": {
+        "createdAt": "2026-06-01T00:00:00Z",
+        "endDate": "2026-07-12",
+        "goal": {"date": "2026-07-12", "distance": "10k"},
+        "id": "review-plan",
+        "startDate": "2026-06-29",
+        "weeks": [
+          {
+            "days": [
+              {
+                "date": "2026-06-29",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-06-29",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-06-30",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-06-30",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 8000,
+                    "targetDurationSec": 2720,
+                    "title": "8 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-01",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-01",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-02",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-02",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-03",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-03",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-04",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-04",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-05",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-05",
+                    "description": "20 min at a conversational, aerobic pace.",
+                    "label": "E",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run.",
+                    "targetDistanceM": 3500,
+                    "targetDurationSec": 1200,
+                    "title": "Easy run (20 min)",
+                    "type": "easy"
+                  }
+                ]
+              }
+            ],
+            "focus": "Build",
+            "phase": "build",
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              {
+                "date": "2026-07-06",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-07-06",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-07",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-07-07",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-08",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-08",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-09",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-09",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 5000,
+                    "targetDurationSec": 1700,
+                    "title": "5 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-10",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-10",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-11",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-11",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 3000,
+                    "targetDurationSec": 1020,
+                    "title": "3 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-12",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-12",
+                    "description": "",
+                    "rationale": "",
+                    "targetDistanceM": 10000,
+                    "targetDurationSec": 2550,
+                    "targetPaceSecPerKm": 255,
+                    "title": "Race day: 10k",
+                    "type": "race"
+                  }
+                ]
+              }
+            ],
+            "focus": "Race week",
+            "phase": "taper",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planAsShown",
+      "input": {
+        "plan": {
+          "createdAt": "2026-06-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"date": "2026-07-12", "distance": "10k"},
+          "id": "review-plan",
+          "startDate": "2026-06-29",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-06-29",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-06-30",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-06-30",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2720,
+                      "title": "8 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-01",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-01",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-02",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-02",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-03",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-03",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-04",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-04",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-05",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-05",
+                      "description": "Run easy for 20 minutes.",
+                      "label": "E",
+                      "rationale": "Shortened: the long run's share of a lighter week.",
+                      "targetDistanceM": 3500,
+                      "targetDurationSec": 1200,
+                      "title": "Long run (20 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Build",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 5000,
+                      "targetDurationSec": 1700,
+                      "title": "5 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1020,
+                      "title": "3 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "targetDurationSec": 2550,
+                      "targetPaceSecPerKm": 255,
+                      "title": "Race day: 10k",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Race week",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null
+      },
+      "name": "a cut of its own",
+      "output": {
+        "createdAt": "2026-06-01T00:00:00Z",
+        "endDate": "2026-07-12",
+        "goal": {"date": "2026-07-12", "distance": "10k"},
+        "id": "review-plan",
+        "startDate": "2026-06-29",
+        "weeks": [
+          {
+            "days": [
+              {
+                "date": "2026-06-29",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-06-29",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-06-30",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-06-30",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 8000,
+                    "targetDurationSec": 2720,
+                    "title": "8 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-01",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-01",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-02",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-02",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-03",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-03",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-04",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-04",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-05",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-05",
+                    "description": "20 min at a conversational, aerobic pace.",
+                    "label": "E",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Shortened: the long run's share of a lighter week.",
+                    "targetDistanceM": 3500,
+                    "targetDurationSec": 1200,
+                    "title": "Easy run (20 min)",
+                    "type": "easy"
+                  }
+                ]
+              }
+            ],
+            "focus": "Build",
+            "phase": "build",
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              {
+                "date": "2026-07-06",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-07-06",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-07",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-07-07",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-08",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-08",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-09",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-09",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 5000,
+                    "targetDurationSec": 1700,
+                    "title": "5 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-10",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-10",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-11",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-11",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 3000,
+                    "targetDurationSec": 1020,
+                    "title": "3 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-12",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-12",
+                    "description": "",
+                    "rationale": "",
+                    "targetDistanceM": 10000,
+                    "targetDurationSec": 2550,
+                    "targetPaceSecPerKm": 255,
+                    "title": "Race day: 10k",
+                    "type": "race"
+                  }
+                ]
+              }
+            ],
+            "focus": "Race week",
+            "phase": "taper",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planAsShown",
+      "input": {
+        "plan": {
+          "createdAt": "2026-06-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"date": "2026-07-12", "distance": "10k"},
+          "id": "review-plan",
+          "startDate": "2026-06-29",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-06-29",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-06-30",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-06-30",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2720,
+                      "title": "8 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-01",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-01",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-02",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-02",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-03",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-03",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-04",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-04",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-05",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-05",
+                      "description": "Run easy for 20 minutes.",
+                      "label": "E",
+                      "rationale": "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4). Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km.",
+                      "targetDistanceM": 3500,
+                      "targetDurationSec": 1200,
+                      "title": "Long run (20 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Build",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 5000,
+                      "targetDurationSec": 1700,
+                      "title": "5 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1020,
+                      "title": "3 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "targetDurationSec": 2550,
+                      "targetPaceSecPerKm": 255,
+                      "title": "Race day: 10k",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Race week",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null
+      },
+      "name": "what a long run is for, then two caps",
+      "output": {
+        "createdAt": "2026-06-01T00:00:00Z",
+        "endDate": "2026-07-12",
+        "goal": {"date": "2026-07-12", "distance": "10k"},
+        "id": "review-plan",
+        "startDate": "2026-06-29",
+        "weeks": [
+          {
+            "days": [
+              {
+                "date": "2026-06-29",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-06-29",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-06-30",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-06-30",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 8000,
+                    "targetDurationSec": 2720,
+                    "title": "8 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-01",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-01",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-02",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-02",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-03",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-03",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-04",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-04",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-05",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-05",
+                    "description": "20 min at a conversational, aerobic pace.",
+                    "label": "E",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Capped at 6.8 km to stay within 30% of the week (Daniels' long-run cap). Capped at 6.5 km.",
+                    "targetDistanceM": 3500,
+                    "targetDurationSec": 1200,
+                    "title": "Easy run (20 min)",
+                    "type": "easy"
+                  }
+                ]
+              }
+            ],
+            "focus": "Build",
+            "phase": "build",
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              {
+                "date": "2026-07-06",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-07-06",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-07",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-07-07",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-08",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-08",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-09",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-09",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 5000,
+                    "targetDurationSec": 1700,
+                    "title": "5 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-10",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-10",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-11",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-11",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 3000,
+                    "targetDurationSec": 1020,
+                    "title": "3 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-12",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-12",
+                    "description": "",
+                    "rationale": "",
+                    "targetDistanceM": 10000,
+                    "targetDurationSec": 2550,
+                    "targetPaceSecPerKm": 255,
+                    "title": "Race day: 10k",
+                    "type": "race"
+                  }
+                ]
+              }
+            ],
+            "focus": "Race week",
+            "phase": "taper",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planAsShown",
+      "input": {
+        "plan": {
+          "createdAt": "2026-06-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"date": "2026-07-12", "distance": "10k"},
+          "id": "review-plan",
+          "startDate": "2026-06-29",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-06-29",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-06-30",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-06-30",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2720,
+                      "title": "8 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-01",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-01",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-02",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-02",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-03",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-03",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-04",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-04",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-05",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-05",
+                      "description": "Run easy for 20 minutes.",
+                      "label": "E",
+                      "rationale": "Race week (DRF4 ch. 15): two-thirds of your normal long run keeps endurance.",
+                      "targetDistanceM": 3500,
+                      "targetDurationSec": 1200,
+                      "title": "Long run (20 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Build",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 5000,
+                      "targetDurationSec": 1700,
+                      "title": "5 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1020,
+                      "title": "3 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "targetDurationSec": 2550,
+                      "targetPaceSecPerKm": 255,
+                      "title": "Race day: 10k",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Race week",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null
+      },
+      "name": "a race week",
+      "output": {
+        "createdAt": "2026-06-01T00:00:00Z",
+        "endDate": "2026-07-12",
+        "goal": {"date": "2026-07-12", "distance": "10k"},
+        "id": "review-plan",
+        "startDate": "2026-06-29",
+        "weeks": [
+          {
+            "days": [
+              {
+                "date": "2026-06-29",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-06-29",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-06-30",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-06-30",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 8000,
+                    "targetDurationSec": 2720,
+                    "title": "8 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-01",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-01",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-02",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-02",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-03",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-03",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-04",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-04",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-05",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-05",
+                    "description": "20 min at a conversational, aerobic pace.",
+                    "label": "E",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Race week (DRF4 ch. 15): two-thirds of your normal long run keeps endurance.",
+                    "targetDistanceM": 3500,
+                    "targetDurationSec": 1200,
+                    "title": "Easy run (20 min)",
+                    "type": "easy"
+                  }
+                ]
+              }
+            ],
+            "focus": "Build",
+            "phase": "build",
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              {
+                "date": "2026-07-06",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-07-06",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-07",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-07-07",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-08",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-08",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-09",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-09",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 5000,
+                    "targetDurationSec": 1700,
+                    "title": "5 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-10",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-10",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-11",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-11",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 3000,
+                    "targetDurationSec": 1020,
+                    "title": "3 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-12",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-12",
+                    "description": "",
+                    "rationale": "",
+                    "targetDistanceM": 10000,
+                    "targetDurationSec": 2550,
+                    "targetPaceSecPerKm": 255,
+                    "title": "Race day: 10k",
+                    "type": "race"
+                  }
+                ]
+              }
+            ],
+            "focus": "Race week",
+            "phase": "taper",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planAsShown",
+      "input": {
+        "plan": {
+          "createdAt": "2026-06-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"date": "2026-07-12", "distance": "10k"},
+          "id": "review-plan",
+          "startDate": "2026-06-29",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-06-29",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-06-30",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-06-30",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2720,
+                      "title": "8 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-01",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-01",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-02",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-02",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-03",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-03",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-04",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-04",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-05",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-05",
+                      "description": "Run easy for 20 minutes.",
+                      "label": "E",
+                      "rationale": "Planned: Long run. Easy running only for now.",
+                      "targetDistanceM": 3500,
+                      "targetDurationSec": 1200,
+                      "title": "Long run (20 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Build",
+              "phase": "build",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2040,
+                      "title": "6 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "",
+                      "rationale": "",
+                      "steps": [
+                        {
+                          "durationSec": 900,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "durationSec": 180,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                            },
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                        }
+                      ],
+                      "targetDistanceM": 9500,
+                      "targetDurationSec": 3000,
+                      "title": "5 × 3 min",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 5000,
+                      "targetDurationSec": 1700,
+                      "title": "5 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "",
+                      "rationale": "",
+                      "title": "Rest",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "",
+                      "label": "E",
+                      "rationale": "",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1020,
+                      "title": "3 km easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "targetDurationSec": 2550,
+                      "targetPaceSecPerKm": 255,
+                      "title": "Race day: 10k",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Race week",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null
+      },
+      "name": "a check-in",
+      "output": {
+        "createdAt": "2026-06-01T00:00:00Z",
+        "endDate": "2026-07-12",
+        "goal": {"date": "2026-07-12", "distance": "10k"},
+        "id": "review-plan",
+        "startDate": "2026-06-29",
+        "weeks": [
+          {
+            "days": [
+              {
+                "date": "2026-06-29",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-06-29",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-06-30",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-06-30",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 8000,
+                    "targetDurationSec": 2720,
+                    "title": "8 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-01",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-01",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-02",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-02",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-03",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-03",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-04",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-04",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-05",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-05",
+                    "description": "20 min at a conversational, aerobic pace.",
+                    "label": "E",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Easy running only for now.",
+                    "targetDistanceM": 3500,
+                    "targetDurationSec": 1200,
+                    "title": "Easy run (20 min)",
+                    "type": "easy"
+                  }
+                ]
+              }
+            ],
+            "focus": "Build",
+            "phase": "build",
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              {
+                "date": "2026-07-06",
+                "day": 1,
+                "sessions": [
+                  {
+                    "date": "2026-07-06",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-07",
+                "day": 2,
+                "sessions": [
+                  {
+                    "date": "2026-07-07",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 6000,
+                    "targetDurationSec": 2040,
+                    "title": "6 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-08",
+                "day": 3,
+                "sessions": [
+                  {
+                    "date": "2026-07-08",
+                    "description": "",
+                    "rationale": "",
+                    "steps": [
+                      {
+                        "durationSec": 900,
+                        "intensity": "E",
+                        "kind": "warmup",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      },
+                      {
+                        "repeat": 5,
+                        "steps": [
+                          {
+                            "durationSec": 180,
+                            "intensity": "I",
+                            "kind": "work",
+                            "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 242}
+                          },
+                          {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                        ]
+                      },
+                      {
+                        "durationSec": 600,
+                        "intensity": "E",
+                        "kind": "cooldown",
+                        "paceRange": {"fastSecPerKm": 320, "slowSecPerKm": 360}
+                      }
+                    ],
+                    "targetDistanceM": 9500,
+                    "targetDurationSec": 3000,
+                    "title": "5 × 3 min",
+                    "type": "interval"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-09",
+                "day": 4,
+                "sessions": [
+                  {
+                    "date": "2026-07-09",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 5000,
+                    "targetDurationSec": 1700,
+                    "title": "5 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-10",
+                "day": 5,
+                "sessions": [
+                  {
+                    "date": "2026-07-10",
+                    "description": "",
+                    "rationale": "",
+                    "title": "Rest",
+                    "type": "rest"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-11",
+                "day": 6,
+                "sessions": [
+                  {
+                    "date": "2026-07-11",
+                    "description": "",
+                    "label": "E",
+                    "rationale": "",
+                    "targetDistanceM": 3000,
+                    "targetDurationSec": 1020,
+                    "title": "3 km easy",
+                    "type": "easy"
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-12",
+                "day": 7,
+                "sessions": [
+                  {
+                    "date": "2026-07-12",
+                    "description": "",
+                    "rationale": "",
+                    "targetDistanceM": 10000,
+                    "targetDurationSec": 2550,
+                    "targetPaceSecPerKm": 255,
+                    "title": "Race day: 10k",
+                    "type": "race"
+                  }
+                ]
+              }
+            ],
+            "focus": "Race week",
+            "phase": "taper",
+            "weekNumber": 2
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planAsShown",
+      "input": {
+        "plan": {
           "createdAt": "2026-07-20T00:00:00Z",
           "endDate": "2026-08-09",
           "goal": {"distance": "half"},
@@ -5089,7 +7974,7 @@
                     "date": "2026-08-02",
                     "description": "40 min at a conversational, aerobic pace.",
                     "label": "E",
-                    "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                     "targetDistanceM": 6584,
                     "targetDurationSec": 2400,
                     "targetHrZone": 2,
@@ -5223,7 +8108,7 @@
                     "date": "2026-08-09",
                     "description": "43 min at a conversational, aerobic pace.",
                     "label": "E",
-                    "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                    "rationale": "This was the week's long run. It was made shorter to keep you safe, so it is now shorter than an easy run. Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
                     "targetDistanceM": 7111,
                     "targetDurationSec": 2592,
                     "targetHrZone": 2,
@@ -5535,7 +8420,7 @@
         "progress": null
       },
       "name": "calendar, ahead",
-      "output": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Stride//Training Plan//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Stride: 10k plan\r\nBEGIN:VEVENT\r\nUID:review-plan-20260630-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260630\r\nDTEND;VALUE=DATE:20260701\r\nSUMMARY:8 km easy · 8.0 km\r\nDESCRIPTION:\\nDistance: 8.0 km\\nDuration: 45 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260701-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260701\r\nDTEND;VALUE=DATE:20260702\r\nSUMMARY:5 × 3 min · 9.5 km\r\nDESCRIPTION:\\nSteps:\\nWarm-up: 15 min E @ 6:00–5:20/km\\n5 × 3 min I w/2 \r\n min jg @ I 4:02–3:56/km\\nCool-down: 10 min E @ 6:00–5:20/km\\n\\nDistanc\r\n e: 9.5 km\\nDuration: 50 min\\n\\nWeek 1 (build)\\n\\nGenerated by Stride. Not \r\n medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260702-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260702\r\nDTEND;VALUE=DATE:20260703\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260704-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260704\r\nDTEND;VALUE=DATE:20260705\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260705-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260705\r\nDTEND;VALUE=DATE:20260706\r\nSUMMARY:Easy run (20 min) · 3.5 km\r\nDESCRIPTION:20 min at a conversational\\, aerobic pace.\\n\\nDistance: 3.5 km\\\r\n nDuration: 20 min\\n\\nWeek 1 (build)\\nWhy: This was the week's long run. Th\r\n e week was made lighter\\, so it is shorter than an easy run.\\n\\nGenerated \r\n by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260707-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260707\r\nDTEND;VALUE=DATE:20260708\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260708-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260708\r\nDTEND;VALUE=DATE:20260709\r\nSUMMARY:5 × 3 min · 9.5 km\r\nDESCRIPTION:\\nSteps:\\nWarm-up: 15 min E @ 6:00–5:20/km\\n5 × 3 min I w/2 \r\n min jg @ I 4:02–3:56/km\\nCool-down: 10 min E @ 6:00–5:20/km\\n\\nDistanc\r\n e: 9.5 km\\nDuration: 50 min\\n\\nWeek 2 (taper)\\n\\nGenerated by Stride. Not \r\n medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260709-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260709\r\nDTEND;VALUE=DATE:20260710\r\nSUMMARY:5 km easy · 5.0 km\r\nDESCRIPTION:\\nDistance: 5.0 km\\nDuration: 28 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260711-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260711\r\nDTEND;VALUE=DATE:20260712\r\nSUMMARY:3 km easy · 3.0 km\r\nDESCRIPTION:\\nDistance: 3.0 km\\nDuration: 17 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260712-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260712\r\nDTEND;VALUE=DATE:20260713\r\nSUMMARY:Race day: 10k · 10.0 km\r\nDESCRIPTION:\\nDistance: 10.0 km\\nDuration: 43 min\\nPace: 4:15/km\\n\\nWeek 2 \r\n (taper)\\n\\nGenerated by Stride. Not medical advice.\r\nCATEGORIES:race\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      "output": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Stride//Training Plan//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Stride: 10k plan\r\nBEGIN:VEVENT\r\nUID:review-plan-20260630-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260630\r\nDTEND;VALUE=DATE:20260701\r\nSUMMARY:8 km easy · 8.0 km\r\nDESCRIPTION:\\nDistance: 8.0 km\\nDuration: 45 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260701-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260701\r\nDTEND;VALUE=DATE:20260702\r\nSUMMARY:5 × 3 min · 9.5 km\r\nDESCRIPTION:\\nSteps:\\nWarm-up: 15 min E @ 6:00–5:20/km\\n5 × 3 min I w/2 \r\n min jg @ I 4:02–3:56/km\\nCool-down: 10 min E @ 6:00–5:20/km\\n\\nDistanc\r\n e: 9.5 km\\nDuration: 50 min\\n\\nWeek 1 (build)\\n\\nGenerated by Stride. Not \r\n medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260702-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260702\r\nDTEND;VALUE=DATE:20260703\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260704-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260704\r\nDTEND;VALUE=DATE:20260705\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 1 (build)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260705-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260705\r\nDTEND;VALUE=DATE:20260706\r\nSUMMARY:Easy run (20 min) · 3.5 km\r\nDESCRIPTION:20 min at a conversational\\, aerobic pace.\\n\\nDistance: 3.5 km\\\r\n nDuration: 20 min\\n\\nWeek 1 (build)\\nWhy: This was the week's long run. It\r\n  was made shorter to keep you safe\\, so it is now shorter than an easy run\r\n .\\n\\nGenerated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260707-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260707\r\nDTEND;VALUE=DATE:20260708\r\nSUMMARY:6 km easy · 6.0 km\r\nDESCRIPTION:\\nDistance: 6.0 km\\nDuration: 34 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260708-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260708\r\nDTEND;VALUE=DATE:20260709\r\nSUMMARY:5 × 3 min · 9.5 km\r\nDESCRIPTION:\\nSteps:\\nWarm-up: 15 min E @ 6:00–5:20/km\\n5 × 3 min I w/2 \r\n min jg @ I 4:02–3:56/km\\nCool-down: 10 min E @ 6:00–5:20/km\\n\\nDistanc\r\n e: 9.5 km\\nDuration: 50 min\\n\\nWeek 2 (taper)\\n\\nGenerated by Stride. Not \r\n medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260709-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260709\r\nDTEND;VALUE=DATE:20260710\r\nSUMMARY:5 km easy · 5.0 km\r\nDESCRIPTION:\\nDistance: 5.0 km\\nDuration: 28 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260711-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260711\r\nDTEND;VALUE=DATE:20260712\r\nSUMMARY:3 km easy · 3.0 km\r\nDESCRIPTION:\\nDistance: 3.0 km\\nDuration: 17 min\\n\\nWeek 2 (taper)\\n\\nGener\r\n ated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:review-plan-20260712-1@stride\r\nDTSTAMP:20260601T000000Z\r\nDTSTART;VALUE=DATE:20260712\r\nDTEND;VALUE=DATE:20260713\r\nSUMMARY:Race day: 10k · 10.0 km\r\nDESCRIPTION:\\nDistance: 10.0 km\\nDuration: 43 min\\nPace: 4:15/km\\n\\nWeek 2 \r\n (taper)\\n\\nGenerated by Stride. Not medical advice.\r\nCATEGORIES:race\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     },
     {
       "fn": "raceWeekView",
@@ -6966,7 +9851,7 @@
     }
   ],
   "meta": {
-    "caseCount": 13,
+    "caseCount": 18,
     "description": "A long run that ended up shorter than the easy runs of its week, under the name it is shown by (#1223). The stored plan stays as it is.",
     "formatVersion": 1,
     "functions": {
