@@ -107,5 +107,7 @@ object PacesBridge {
     fun heatPaceJson(secPerKm: Double, tempC: Double, dewPointC: Double): String =
         json(HeatAdjustedPace.serializer(), heatAdjustPace(secPerKm, tempC, dewPointC))
 
+    private fun <T> decode(serializer: KSerializer<T>, json: String): T = wireJson.decodeFromString(serializer, json)
+
     private fun <T> json(serializer: KSerializer<T>, value: T): String = wireJson.encodeToString(serializer, value)
 }
