@@ -155,7 +155,7 @@ object PlanAdaptBridge {
     @Throws(Throwable::class)
     fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
         val (r, stored, inputs) = read(plan, requestJson)
-        val s = CheckInSymptom.valueOf(symptom)
+        val s = quietly { CheckInSymptom.valueOf(symptom) }
         val kept = r.kept
         val note = if (r.checkIn == null) checkInNote(s) else kept.note
         val o = kept.over(PlanAdapt.view(stored, inputs, note, r.today, r.now, kept.hold), inputs.progress).toCheckInOutcome(s)
@@ -190,8 +190,9 @@ object PlanAdaptBridge {
         changes = c.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
     )
 
-    private fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
-        val r = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson)
+    internal fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
+        // It holds the kept check-in, which a decoding error would quote.
+        val r = quietly { wireJson.decodeFromString(AdaptRequest.serializer(), requestJson) }
         val state = decodeState(r.stateJson)
         val zone = zoneOrNull(r.zone) ?: TimeZone.UTC
         val stored = AdaptPlan(plan.datedIn(zone), state.context ?: PlanGuardrailContext(), state.adaptation)
@@ -199,9 +200,11 @@ object PlanAdaptBridge {
         return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
     }
 
-    private fun decodeState(json: String?): AdaptState =
-        json?.takeIf { it.isNotBlank() }?.let { wireJson.decodeFromString(AdaptState.serializer(), it) } ?: AdaptState()
+    /** Its log can name a pain check-in, which a decoding error would quote. */
+    internal fun decodeState(json: String?): AdaptState = json?.takeIf { it.isNotBlank() }
+        ?.let { quietly("the plan's state could not be read") { wireJson.decodeFromString(AdaptState.serializer(), it) } }
+        ?: AdaptState()
 
-    private fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
+    internal fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
         wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
 }

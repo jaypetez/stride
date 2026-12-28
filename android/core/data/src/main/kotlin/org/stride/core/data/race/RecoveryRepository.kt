@@ -22,7 +22,6 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.signals
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.database.DatabaseHolder
@@ -46,6 +45,8 @@ import org.stride.core.shared.race.RaceFinish
 import org.stride.core.shared.race.RaceFinishes
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
+import org.stride.core.shared.race.raceDate
+import org.stride.core.shared.today.signals
 
 /**
  * The gentle block after the goal race, for the race page and for today's suggestion alike, so both read the same day.
