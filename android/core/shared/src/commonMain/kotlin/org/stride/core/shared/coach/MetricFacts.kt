@@ -103,8 +103,7 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
             },
             noDataReason = tile.emptyReason?.wire,
             explanation = metricExplanation(detail, units),
-            // A pace keeps decimals only until it is printed.
-            explanationValues = detail.explanationValues.mapValues { (name, v) -> if (name.endsWith("SecPerKm")) jsToFixed(v, 0) else v },
+            explanationValues = wholePaces(detail.explanationValues),
             series = detail.from?.let { from ->
                 MetricSeriesFacts(
                     range = detail.range.wire,
@@ -121,6 +120,10 @@ fun buildMetricFacts(detail: MetricDetail, units: UnitSystem): CoachFacts {
         )
     )
 }
+
+/** [values] with the paces in whole seconds: they keep decimals only until they are printed. */
+private fun wholePaces(values: Map<String, Double>): Map<String, Double> =
+    values.mapValues { (name, v) -> if (name.endsWith("SecPerKm")) jsToFixed(v, 0) else v }
 
 /** Seconds as m:ss, or h:mm:ss from an hour up. */
 private fun clock(seconds: Double): String {
