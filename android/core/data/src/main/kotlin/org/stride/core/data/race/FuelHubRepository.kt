@@ -19,16 +19,13 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.plan.raceHold
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.localDate
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
-import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.fuel.FuelInputs
 import org.stride.core.shared.fuel.FuelLogDraft
@@ -39,6 +36,8 @@ import org.stride.core.shared.fuel.FuelScreenModel
 import org.stride.core.shared.fuel.FuelScreens
 import org.stride.core.shared.fuel.FuelledRun
 import org.stride.core.shared.race.RaceHold
+import org.stride.core.shared.race.raceDate
+import org.stride.core.shared.today.raceHold
 
 /** The Fuel page with what the runner can log next. */
 data class FuelHub(
@@ -142,7 +141,3 @@ class FuelHubRepository @Inject constructor(
         const val SECONDS_PER_MINUTE = 60.0
     }
 }
-
-/** The day of the plan's goal race (YYYY-MM-DD); null for a fitness build. */
-internal fun TrainingPlan.raceDate(): String? =
-    goal.date?.takeIf { it.isNotEmpty() && kind != PlanKind.BUILD }?.let(DateKeys::toDateKey)

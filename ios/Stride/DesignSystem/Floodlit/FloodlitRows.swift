@@ -197,8 +197,8 @@ private struct RowText: View {
     }
 }
 
-/// The runner's initials in a circle, for a page or a row about them. VoiceOver skips it: put it in the same element
-/// as the name.
+/// The runner's initials in a circle, for a page or a row about them. It is a picture that grows with Dynamic Type as
+/// the icons do. VoiceOver skips it: put it in the same element as the name.
 struct Avatar: View {
     private let initials: String
     @ScaledMetric private var diameter: CGFloat
@@ -225,6 +225,7 @@ struct Avatar: View {
             .padding(FloodlitSpacing.xSmall)
             .frame(width: diameter, height: diameter)
             .background(FloodlitColors.accentContainer.color, in: Circle())
+            .accessibilityElement(children: .ignore)
             .accessibilityHidden(true)
     }
 }

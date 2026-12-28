@@ -1,5 +1,7 @@
 package org.stride.core.shared.today
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.coach.makeSession
@@ -22,6 +24,7 @@ import org.stride.core.science.plan.plainDate
  */
 
 /** The kept pain answer as the app's own card says it. */
+@Serializable
 data class PainHold(
     val phase: CheckInPhase,
     /** The day it was given. */
@@ -43,26 +46,33 @@ data class PainHold(
 )
 
 /** What deleting the saved answers does to today: said before the runner confirms it. */
+@Serializable
 data class DeletedAnswers(
     val today: AfterDeleting,
     /** The pain answer still keeps strength sessions away. */
     val strengthReturns: Boolean
 )
 
+@Serializable
 enum class AfterDeleting {
     /** Nothing in force, or the saved plan has the easier days itself. */
+    @SerialName("same_runs")
     SAME_RUNS,
 
     /** Nothing in force, but the easier days after a race were counted with the answers, and are counted again. */
+    @SerialName("recovery_changes")
     RECOVERY_CHANGES,
 
     /** The saved plan again, without the rest or easier days. */
+    @SerialName("saved_plan")
     SAVED_PLAN,
 
     /** The cardiac stop is no answer to delete: only a clinician's clearance ends it. */
+    @SerialName("still_stopped")
     STILL_STOPPED,
 
     /** An answer that cannot be read stays, and asks for a new one. */
+    @SerialName("still_unreadable")
     STILL_UNREADABLE
 }
 

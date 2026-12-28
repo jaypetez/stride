@@ -173,6 +173,15 @@ struct FloodlitComponentTests {
         #expect(Avatar.initials(of: " ") == "?")
     }
 
+    @Test("An avatar grows with the text")
+    func avatarGrows() {
+        let small = Self.size(of: Avatar(name: "Sam Rivers", size: 64), width: 340)
+        let large = Self.size(of: Avatar(name: "Sam Rivers", size: 64), width: 340, text: .accessibility5)
+        #expect(small.width == 64)
+        #expect(large.width > small.width * 1.5)
+        #expect(large.height == large.width)
+    }
+
     @Test("The samples show every hero tone and button the design has")
     func samplesAreComplete() {
         #expect(HeroTone.allCases.count == 4)
