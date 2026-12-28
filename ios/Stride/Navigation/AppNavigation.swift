@@ -143,6 +143,8 @@ final class AppNavigation {
     var selected: TopLevelDestination
     /// The Progress tab's view (Overview, Runs or Records), kept while the other tabs are shown.
     var progressSection: ProgressSection
+    /// The runs list's filter (IOS-131), kept while another view or tab is shown; a new window starts with all runs.
+    var runsFilter = RunsFilterModel.everything
     private var paths: [TopLevelDestination: [Route]]
 
     init(state: NavigationState = NavigationState()) {

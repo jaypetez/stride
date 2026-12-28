@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import StrideEngine
 import SwiftUI
 
@@ -30,11 +31,50 @@ enum RunsLoad<Model: Sendable & Equatable>: Sendable, Equatable {
     case failed
 }
 
+/// A screen's rows, read off the main thread. The newest load wins: a slow one never replaces what a later one read.
+@MainActor
+@Observable
+final class NewestLoad<Model: Sendable & Equatable> {
+    private(set) var state = RunsLoad<Model>.loading
+    /// Counts the loads.
+    @ObservationIgnored private var started = 0
+
+    var hasStarted: Bool { started > 0 }
+
+    func load(_ read: @escaping @Sendable () async throws -> Model) async {
+        started += 1
+        let mine = started
+        let model = await Task.detached(priority: .userInitiated) { try? await read() }.value
+        guard mine == started else { return }
+        state = model.map { RunsLoad.loaded($0) } ?? .failed
+    }
+}
+
 // MARK: - Runs list
 
-/// The runs list (Android `ActivitiesUiState`): every activity, newest month first.
+/// The runs list (Android `ActivitiesUiState`): the filters worth showing, each with the months it leaves. Without an
+/// activity there is none.
 struct RunsListModel: Sendable, Equatable {
-    var months: [RunsMonthSection]
+    var filters: [RunsFilterModel] = []
+
+    /// The filter with `key`; the first one, which shows everything, once `key` has no run left.
+    func filter(_ key: String) -> RunsFilterModel? {
+        filters.first { $0.id == key } ?? filters.first
+    }
+
+    /// Every activity's row, newest first.
+    var rows: [RunRowModel] { filters.first?.months.flatMap(\.rows) ?? [] }
+}
+
+/// One filter: "All", "Runs", "Races" or a sport other than running.
+struct RunsFilterModel: Sendable, Equatable, Identifiable {
+    /// "all", until the runner picks another.
+    static let everything = "all"
+
+    /// The engine's key ("races"), which ends the chip's identifier.
+    let id: String
+    let label: String
+    let months: [RunsMonthSection]
 }
 
 /// One month of runs, under its "November 2026" header.
@@ -42,6 +82,8 @@ struct RunsMonthSection: Sendable, Equatable, Identifiable {
     /// `yyyy-MM`.
     let id: String
     let title: String
+    /// "14 runs · 128.4 km · 11h 20m".
+    let totals: String
     let rows: [RunRowModel]
 }
 
@@ -49,142 +91,26 @@ struct RunsMonthSection: Sendable, Equatable, Identifiable {
 struct RunRowModel: Sendable, Equatable, Identifiable {
     let id: Int64
     let name: String
-    /// "Sun 1 Nov · 07:05", in the activity's own zone.
+    /// The engine's sport name, for the icon of a run without a route.
+    let sport: String
+    /// "Sun 1 Nov · 07:05", in the activity's own zone; with the sport unless it is a plain run.
     let when: String
-    /// Distance, time, pace (runs only) and load (when computed), in that order.
-    let metrics: [String]
-    /// A race after the user's verdicts (RACE-016): the row shows the medal.
+    /// The big number: the distance, or the time of an activity without one.
+    let lead: String
+    let leadUnit: String?
+    /// Time and measured pace: "48:12 · 5:01 /km"; nil when there is neither.
+    let rest: String?
+    /// A race after the user's verdicts (RACE-016).
     let isRace: Bool
+    /// "Plan: Done", for a run that was a planned session.
+    let session: String?
     /// The route thumbnail (MAP-022), drawn offline in a ``RunThumbnailBox/size`` box; nil without a route.
     var thumbnail: RouteDrawing?
-}
 
-// MARK: - Activity detail
-
-/// One activity (Android `ActivityDetailScreen`): stats, route, load, charts, HR zones, splits, efficiency.
-struct RunDetailModel: Sendable, Equatable {
-    let id: Int64
-    let name: String
-    /// "Sun 1 Nov · 07:05 · Run".
-    let subtitle: String
-    let tiles: [RunTile]
-    /// The stored route line, when the privacy trim leaves something to draw; nil hides the route card.
-    let route: RouteModel?
-    let load: RunLoadModel?
-    let heartRate: RunChartSeries?
-    let pace: RunChartSeries?
-    let zones: RunZonesModel?
-    let splits: RunSplitsModel?
-    let efficiency: [RunExplained]
-    /// "GARMIN" or "DEMO": which attribution the screen shows.
-    let source: String
-}
-
-/// A headline stat: its label, the engine's value text and unit, and its icon.
-struct RunTile: Sendable, Equatable, Identifiable {
-    let label: String
-    let value: String
-    let unit: String?
-    let icon: StrideIcon
-
-    var id: String { label }
-}
-
-/// The route card's data: the stored line and the trim it is drawn with offline, the engine's trimmed line and
-/// bounds for the MapKit map (MAP-021), and what VoiceOver reads for the card.
-struct RouteModel: Sendable, Equatable {
-    let polyline: String
-    let trimMetres: Int
-    let map: RouteMapGeometry
-    /// "Route map of this 10.23 km run, with the start marked in green and the finish in amber".
-    let summary: String
-    /// What the full-screen map draws (MAP-022): the same trimmed line with its markers and pace stretches.
-    let layers: RouteLayers
-    /// The markers' unit, for the map's key.
-    let units: Units
-}
-
-/// The training-load card.
-struct RunLoadModel: Sendable, Equatable {
-    let value: String
-    /// "rTSS (pace)", "TRIMP (heart rate)" or "Duration estimate".
-    let method: String
-    /// "rTSS", "TRIMP" or "Duration estimate".
-    let methodShort: String
-    let explanation: String
-    /// The intensity factor, when there is one.
-    let intensity: String?
-}
-
-/// A line chart over time: HR or pace, downsampled by the engine. `points` skips the gaps.
-struct RunChartSeries: Sendable, Equatable {
-    enum Kind: Sendable, Equatable {
-        case heartRate
-        case pace
+    /// What VoiceOver reads for the row.
+    var spoken: String {
+        let number = [lead, leadUnit].compactMap { $0 }.joined(separator: " ")
+        return [name, isRace ? RunsListText.race : nil, session, number, rest, when].compactMap { $0 }
+            .joined(separator: ", ")
     }
-
-    let kind: Kind
-    let title: String
-    let subtitle: String
-    /// What VoiceOver reads for the chart: its title and range.
-    let summary: String
-    let points: [RunChartPoint]
-    /// Elapsed seconds at each drawn point (the x axis's value descriptions).
-    let timeSec: [Double]
-    let ticks: [TimeTick]
-    /// The smallest and largest value, for the audio graph's y axis.
-    let range: ChartRange
-    let units: Units
-}
-
-/// One drawn chart point: its index on the time axis and its value.
-struct RunChartPoint: Sendable, Equatable, Identifiable {
-    let index: Int
-    let value: Double
-
-    var id: Int { index }
-}
-
-/// The time-in-zone card.
-struct RunZonesModel: Sendable, Equatable {
-    let rows: [RunZoneRow]
-    /// What VoiceOver reads for the bars.
-    let summary: String
-}
-
-/// One zone bar: "Z2", its length against the widest bar (0...1), "42% · 12m".
-struct RunZoneRow: Sendable, Equatable, Identifiable {
-    let zone: Int
-    let label: String
-    let fraction: Double
-    let valueText: String
-
-    var id: Int { zone }
-}
-
-/// The splits card: per lap from the watch.
-struct RunSplitsModel: Sendable, Equatable {
-    /// "km" or "mi": the distance column's heading.
-    let distanceUnit: String
-    let rows: [RunSplitRow]
-}
-
-/// One lap: number, distance, pace, HR and elevation gain, as text ("–" when missing).
-struct RunSplitRow: Sendable, Equatable, Identifiable {
-    let number: String
-    let distance: String
-    let pace: String
-    let heartRate: String
-    let elevation: String
-
-    var id: String { number }
-}
-
-/// A labelled value with its explanation (the efficiency card).
-struct RunExplained: Sendable, Equatable, Identifiable {
-    let label: String
-    let value: String
-    let text: String
-
-    var id: String { label }
 }
