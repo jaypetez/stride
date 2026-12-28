@@ -21,8 +21,8 @@
         "headline": {
           "valueText": "375",
           "totalText": "415",
-          "statusKey": "ok",
-          "statusWord": "In range"
+          "statusWord": "In range",
+          "tone": "accent2"
         },
         "weeks": [
           {
@@ -97,8 +97,8 @@
         "headline": {
           "valueText": "375",
           "totalText": "415",
-          "statusKey": "ok",
-          "statusWord": "In range"
+          "statusWord": "In range",
+          "tone": "accent2"
         },
         "weeks": [
           {
@@ -245,8 +245,8 @@
         "headline": {
           "valueText": "375",
           "totalText": "415",
-          "statusKey": "ok",
-          "statusWord": "In range"
+          "statusWord": "In range",
+          "tone": "accent2"
         },
         "weeks": [
           {
@@ -399,8 +399,8 @@
         "headline": {
           "valueText": "375",
           "totalText": "415",
-          "statusKey": "ok",
-          "statusWord": "In range"
+          "statusWord": "In range",
+          "tone": "accent2"
         },
         "weeks": [
           {
@@ -677,8 +677,8 @@
         "headline": {
           "valueText": "375",
           "totalText": "415",
-          "statusKey": "ok",
-          "statusWord": "In range"
+          "statusWord": "In range",
+          "tone": "accent2"
         },
         "weeks": [
           216.7,
@@ -871,6 +871,54 @@
         "bands": [],
         "ticks": []
       }
+    },
+    {
+      "name": "A 5 km race on 2026-11-14 proved VDOT 46.3.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "A 5 km race on 2026-11-14 proved VDOT 46.3."
+      },
+      "output": "A 5 km race on 2026-11-14 proved a fitness score of 46.3."
+    },
+    {
+      "name": "Low readiness on 2026-11-14: moved (deferral 1 of 2).",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Low readiness on 2026-11-14: moved (deferral 1 of 2)."
+      },
+      "output": "Low readiness on 2026-11-14: moved."
+    },
+    {
+      "name": "The plan steps up to 47 (DRF4 ch. 2).",
+      "fn": "plainReason",
+      "input": {
+        "reason": "The plan steps up to 47 (DRF4 ch. 2)."
+      },
+      "output": "The plan steps up to 47."
+    },
+    {
+      "name": "VDOT waits for now.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "VDOT waits for now."
+      },
+      "output": "Your fitness score waits for now."
+    },
+    {
+      "name": "Take a deload week.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Take a deload week."
+      },
+      "output": "Take a lighter week."
+    },
+    {
+      "name": "Your training VDOT stays within the plan's guardrails.",
+      "fn": "plainReason",
+      "input": {
+        "reason": "Your training VDOT stays within the plan's guardrails."
+      },
+      "output": "Your fitness score stays within the plan's safety limits."
     }
   ]
 }
