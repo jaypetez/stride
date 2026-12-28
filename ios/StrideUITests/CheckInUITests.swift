@@ -82,32 +82,32 @@ final class CheckInUITests: XCTestCase {
         scroll(to: open, in: app)
         settle()
         open.tap()
-        let cardiac = element("plan.checkIn.CARDIAC", in: app)
+        let cardiac = element("checkin.option.cardiac", in: app)
         XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
         scroll(to: cardiac, in: app)
         cardiac.tap()
-        let submit = element("plan.checkIn.submit", in: app)
+        let submit = element("checkin.submit", in: app)
         scroll(to: submit, in: app)
         submit.tap()
-        XCTAssertTrue(element("plan.checkIn.cleared", in: app).waitForExistence(timeout: Self.timeout))
-        let close = element("plan.checkIn.close", in: app)
+        XCTAssertTrue(element("checkin.hold.cleared", in: app).waitForExistence(timeout: Self.timeout))
+        let close = element("checkin.close", in: app)
         scroll(to: close, in: app)
         settle()
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 30))
 
         let words = "Training is paused"
-        let card = element("plan.checkIn.hold", in: app)
+        let card = element("checkin.hold", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 30))
         let title = card.staticTexts[words].firstMatch
         try scrollIntoClearArea(title, in: app)
         keepScreenshot("The stop title at the largest text size", of: app)
 
-        // The title's step is 18 points and grows like a callout. The system font is close enough to tell one line
+        // The title's step is 16 points and grows like body text. The system font is close enough to tell one line
         // from two.
         let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
-        let font = UIFontMetrics(forTextStyle: .callout)
-            .scaledFont(for: .systemFont(ofSize: 18, weight: .semibold), compatibleWith: largest)
+        let font = UIFontMetrics(forTextStyle: .body)
+            .scaledFont(for: .systemFont(ofSize: 16, weight: .semibold), compatibleWith: largest)
         let wordsWidth = (words as NSString).size(withAttributes: [.font: font]).width
         XCTAssertGreaterThan(title.frame.height, font.lineHeight * 0.8, "the text size was not applied")
         XCTAssertGreaterThanOrEqual(title.frame.minX, card.frame.minX)
