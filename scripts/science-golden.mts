@@ -73,9 +73,9 @@ import {
   DANIELS_CAP_POLICY,
   danielsVolumeCaps,
   LOAD_GUARDRAIL_POLICY,
+  type RecentRun,
   repairDanielsCaps,
   sessionCapFindings,
-  type RecentRun,
   sessionHardZone,
   sessionWorkVolume,
   singleRunLimitM,
@@ -9724,13 +9724,19 @@ function replanFile(): GoldenFile {
       entries: ran.map((e) => ({ ...e, status: 'completed', source: 'matcher' })),
       overrides: [],
     };
-    run(cases, `run by day: ${name}`, 'metresRunByDay', { plan: twoRuns, progress: done, runs }, (i) => {
-      const r = metresRunByDay(i.plan, i.progress, i.runs);
-      return {
-        byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
-        doneElsewhere: [...r.doneElsewhere].sort(),
-      };
-    });
+    run(
+      cases,
+      `run by day: ${name}`,
+      'metresRunByDay',
+      { plan: twoRuns, progress: done, runs },
+      (i) => {
+        const r = metresRunByDay(i.plan, i.progress, i.runs);
+        return {
+          byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
+          doneElsewhere: [...r.doneElsewhere].sort(),
+        };
+      },
+    );
   }
 
   return {
