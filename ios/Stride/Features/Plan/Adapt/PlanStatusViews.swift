@@ -109,7 +109,7 @@ struct PlanSessionMenu: View {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
                 .foregroundStyle(BrandColors.accentText.color)
-                .frame(width: Spacing.step10, height: Spacing.step10)
+                .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
                 .contentShape(Rectangle())
                 .hoverEffect(.highlight)
         }
