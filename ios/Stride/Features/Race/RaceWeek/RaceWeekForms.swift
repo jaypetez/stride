@@ -104,7 +104,7 @@ struct RaceStartTimeSheet: View {
     }
 }
 
-/// The warning signs to stop for, in the words the check-in uses for them, one tap away on race day.
+/// What to stop the race for, one tap away on race day: the check-in's signs in its own words, then the race's.
 struct RaceSignsSheet: View {
     let signs: [String]
     let onClose: () -> Void
@@ -135,5 +135,6 @@ struct RaceSigns: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(RaceWeekID.signList)
+        CheckInLine(RaceWeekText.signsMore, weight: .semiBold)
     }
 }

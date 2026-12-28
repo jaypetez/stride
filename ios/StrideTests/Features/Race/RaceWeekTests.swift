@@ -234,11 +234,14 @@ struct RaceWeekTests {
         #expect(RaceWeekHero(ahead: early).supporting.hasPrefix("Race week starts "))
     }
 
-    @Test("Race day names the warning signs to stop for")
+    @Test("Race day names what to stop for: the check-in's signs, the heat, a collapse and pain")
     func signs() throws {
         let signs = try #require(try RaceWeekFixture.page("race day with a start").ahead).stopSigns
         #expect(signs.contains("Chest pain or tightness") && signs.contains("Trouble breathing"))
         #expect(signs.contains("Fainting") && signs.contains("Dizziness"))
+        #expect(signs.contains("Confusion, unsteadiness, or feeling very hot and unwell"))
+        #expect(signs.contains("Collapse") && signs.contains("Severe pain, or pain that changes how you run"))
+        #expect(RaceWeekText.signsMore.contains("even if it is not listed"), "the list is not complete")
     }
 
     @Test("A goal that is too fast is never paced for without saying so")

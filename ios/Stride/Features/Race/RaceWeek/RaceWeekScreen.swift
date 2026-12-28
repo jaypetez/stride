@@ -75,6 +75,7 @@ struct RaceWeekRoute: View {
         .onChange(of: model?.failures ?? 0) {
             AccessibilityNotification.Announcement(RaceWeekText.notSaved).post()
         }
+        .onChange(of: navigation?.raceWeek.saves) { [model] in model?.formSaved() }
         .task {
             let model = self.model ?? RaceWeekPageModel(context: context)
             self.model = model
@@ -119,6 +120,11 @@ struct RaceWeekScreen: View {
                     actions: wired(ahead)
                 )
                 .background(KeepsScreenOn(isOn: keepsScreenOn.wrappedValue))
+                // Black under the bar too, in light mode as well: without a background of its own the bar may keep its
+                // dark title.
+                .toolbarBackground(Color.black, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
             } else {
                 FloodlitPage {
                     RaceWeekPageContent(state: state, saveFailed: saveFailed, actions: ahead.map(wired) ?? actions)
@@ -136,7 +142,6 @@ struct RaceWeekScreen: View {
                 }
             }
         }
-        .toolbarColorScheme(isRaceDay ? .dark : nil, for: .navigationBar)
         .confirmationDialog(RaceWeekText.correct, isPresented: $isCorrecting, titleVisibility: .visible) {
             corrections
         } message: {

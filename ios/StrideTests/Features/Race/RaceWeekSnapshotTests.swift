@@ -120,6 +120,26 @@ struct RaceWeekSnapshotTests {
         try Self.assertPage(sample, style: .dark, testName: sample.rawValue)
     }
 
+    @Test("The whole of race day in light mode: the bar is black, and its title and button can be read")
+    func raceDayUnderItsBar() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let state = RaceWeekState.loaded(RaceWeekFixture.content(try RaceWeekFixture.page("race day with a start")))
+        let clock = try RaceWeekFixture.clock("twelve minutes in")
+        let screen = NavigationStack { RaceWeekScreen(state: state, clock: clock) }
+            .environment(\.colorScheme, .light)
+            .environment(\.reduceMotionOverride, true)
+        let traits = UITraitCollection { traits in
+            traits.userInterfaceStyle = .light
+            traits.displayScale = 2
+        }
+        assertSnapshot(
+            of: UIHostingController(rootView: screen),
+            as: .image(
+                on: isPad ? .iPadPro12_9(.portrait) : .iPhone13Pro, precision: 0.99, perceptualPrecision: 0.98,
+                traits: traits),
+            named: "\(isPad ? "iPad" : "iPhone").light", testName: "raceDayUnderItsBar")
+    }
+
     @Test("Each state at the largest accessibility text size", arguments: Sample.allCases)
     func largestText(sample: Sample) throws {
         try Self.assertPage(sample, style: .light, text: .accessibility5, testName: "\(sample.rawValue)-largestText")

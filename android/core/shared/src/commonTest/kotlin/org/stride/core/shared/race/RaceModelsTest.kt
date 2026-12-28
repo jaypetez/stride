@@ -28,6 +28,7 @@ import org.stride.core.shared.fuel.FuelScreens
 import org.stride.core.shared.fuel.RaceWeekScreens
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanFixtures
+import org.stride.core.shared.today.WarningSign
 
 /** The rules of the race models beyond their goldens: heat only slows, nothing asks for more training, bad input is named. */
 class RaceModelsTest {
@@ -346,5 +347,17 @@ class RaceModelsTest {
         assertTrue(sessions.none { s -> "Q1" in s.title || "Q2" in s.title || "Race-week" in s.title })
         assertEquals("42.2 km", sessions.last().totalsText, "the time to run it in is the pacing page's")
         assertTrue(sessions.none { s -> Regex("\\dm\\b").containsMatchIn(s.totalsText.orEmpty()) }, "minutes never read as metres")
+    }
+
+    /** The check-in's signs, then what a race adds: the heat, a collapse and pain. The added lines ask no question about a note. */
+    @Test
+    fun raceDayNamesMoreThanTheCheckInDoes() {
+        val list = RaceStopSigns.list
+        assertEquals(WarningSign.list, list.take(WarningSign.entries.size))
+        val added = list.drop(WarningSign.entries.size)
+        for (word in listOf("very hot", "Confusion", "Collapse", "Severe pain", "changes how you run")) {
+            assertTrue(added.any { word in it }, word)
+        }
+        assertTrue(added.all { WarningSign.namedIn(it).isEmpty() })
     }
 }
