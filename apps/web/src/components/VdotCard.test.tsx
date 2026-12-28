@@ -50,8 +50,11 @@ describe('VdotCard (PLAN-045)', () => {
       screen.getByText(`goal 42:00 needs ${history.goal?.vdot?.toFixed(1)}`),
     ).toBeInTheDocument();
     expect(mockApi.vdot).toHaveBeenCalledWith(false);
-    // The races behind it, in the runner's units.
-    expect(await screen.findByText(/Race 3\.1 mi in 20:30/)).toBeInTheDocument();
+    // The races behind it, in the runner's units. The chart is loaded on its own, which takes over a second on a busy
+    // machine.
+    expect(
+      await screen.findByText(/Race 3\.1 mi in 20:30/, undefined, { timeout: 15_000 }),
+    ).toBeInTheDocument();
   });
 
   it('without a goal, shows the VDOT and no predicted time', async () => {

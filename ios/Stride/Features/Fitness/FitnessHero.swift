@@ -121,14 +121,13 @@ private struct HeroStat: View {
     var body: some View {
         MetricControl(id: words.id, spoken: words.spoken, action: action, isSelected: isSelected) {
             VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
-                HStack(spacing: FloodlitSpacing.xSmall) {
-                    SeasonLineKey(id: words.id)
-                    Text(words.name)
-                        .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
-                        .foregroundStyle(FloodlitColors.onHeroMuted.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
+                // Over the name: beside a metric page on the iPad three numbers have no room for both in one line.
+                SeasonLineKey(id: words.id)
+                Text(words.name)
+                    .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
+                    .foregroundStyle(FloodlitColors.onHeroMuted.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 HeroNumber(value: words.value, size: .metric, animatesChanges: false)
                 Text(words.status ?? " ")
                     .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
