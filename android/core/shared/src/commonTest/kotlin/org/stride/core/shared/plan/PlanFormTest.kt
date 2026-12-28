@@ -80,13 +80,14 @@ class PlanFormTest {
         val context = PlanFixtures.context()
         val healthy = assertIs<PlanBuildOutcome.Built>(form().build()).plan
         val alone = assertIs<PlanBuildOutcome.Built>(form(kept = sore).build()).plan
-        assertTrue(alone.weeks != healthy.weeks, "the knee keeps days light")
         val weeks = healthy.weeks.map { w -> w.copy(days = w.days.map { it.copy(sessions = emptyList()) }) }
         val rested = healthy.copy(id = "old", weeks = weeks)
 
         val afterDeleted = PlanForm(race, context, sore, deleted = rested)
         assertEquals(alone, assertIs<PlanBuildOutcome.Built>(afterDeleted.build()).plan)
-        assertEquals(form(kept = sore).preview(false, null), afterDeleted.preview(false, null))
+        val preview = assertNotNull(afterDeleted.preview(false, null))
+        assertEquals(form(kept = sore).preview(false, null), preview)
+        assertTrue(preview.lightDays.isNotEmpty(), "the knee's own limits stay")
         // A saved plan it replaces does keep its rest days.
         val replaced = PlanForm(race, context, sore, before = rested).build()
         assertTrue((replaced as? PlanBuildOutcome.Built)?.plan?.weeks != alone.weeks)
