@@ -174,7 +174,7 @@ import Testing
         #expect(try !again(told.stateJson, fine).logChanged)
     }
 
-    /// Two planned runs in a row that did not happen are a break: no longer long run comes within 14 days of them (#1219).
+    /// Two planned runs in a row that did not happen are a break: no longer long run for 14 days (#1219).
     @Test func longerLongRunsWaitForTheLoggedDays() throws {
         let form = longRuns
         var context = form.context

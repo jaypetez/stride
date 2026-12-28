@@ -75,8 +75,8 @@ extension StrideEngine {
     }
 
     /// What ``buildFormPlan(_:context:kept:replacing:state:progress:deleted:log:)`` would make of the same arguments
-    /// now; nil while a check-in has stopped training. `rows` are the stored rows a goal time is judged by, in the runner's
-    /// `zone`; nil without a goal time.
+    /// now; nil while a check-in has stopped training. `rows` are the stored rows a goal time is judged by, in the
+    /// runner's `zone`; nil without a goal time.
     public func planFormPreview(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,

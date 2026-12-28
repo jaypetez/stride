@@ -60,7 +60,7 @@ class PlanForm(
     private val kept: CheckInAnswers,
     private val before: TrainingPlan? = null,
     beforeState: String? = null,
-    progress: PlanProgress? = null,
+    private val progress: PlanProgress? = null,
     private val deleted: TrainingPlan? = null,
     log: PlanDayLog = PlanDayLog()
 ) {

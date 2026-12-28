@@ -225,8 +225,8 @@ extension StrideEngine {
     /// guardrails; nothing is stored. The days the `kept` check-ins hold are eased, and get no more than `before`, the
     /// plan it replaces, had on them. Longer long runs wait for what they, `before`, its stored adaptation `state` and
     /// its `progress` know of a break, an illness or pain (#1219). Without a plan to replace, `deleted` is the one
-    /// deleted last, or what ``longerLongRunsOnly(_:)`` kept of it, with its state and progress: only longer long runs wait for
-    /// it, and no day is eased for it. Of the `log` of the plans' days they wait for the last break.
+    /// deleted last, or what ``longerLongRunsOnly(_:)`` kept of it, with its state and progress: only longer long runs
+    /// wait for it, and no day is eased for it. Of the `log` of the plans' days they wait for the last break.
     public func buildFormPlan(
         _ request: PlanFormRequest, context: PlanBuildContext, kept: KeptCheckIns,
         replacing before: TrainingPlan? = nil, state: String? = nil, progress: PlanProgress? = nil,
