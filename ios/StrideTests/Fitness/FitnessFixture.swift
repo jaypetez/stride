@@ -39,7 +39,10 @@ enum FitnessFixture {
 
     /// What is kept once the runner answered `symptom` on `day`; nothing for nil.
     static func kept(_ symptom: CheckInSymptom?, on day: String = today) throws -> KeptCheckIns {
-        try symptom.map { try ProgressScreenTests.answer($0, on: day) } ?? KeptCheckIns(stored: nil)
+        let nothing = KeptCheckIns(stored: nil)
+        return try symptom.map {
+            try StrideEngine.shared.illnessAnswered(nothing, symptom: $0, today: day, at: 0)
+        } ?? nothing
     }
 
     /// A source over `store` with `profile` and the check-ins `kept` gives.
