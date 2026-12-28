@@ -5,22 +5,36 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.PlanWeekOutcome
 import org.stride.core.science.plan.PlanWeekState
+import org.stride.core.science.plan.PlannedSession
+import org.stride.core.science.plan.planSessions
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.plan.AdaptRows
 import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.SessionState
+import org.stride.core.shared.plan.fair
+import org.stride.core.shared.plan.forRuns
+import org.stride.core.shared.runs.RunDetailRows
+import org.stride.core.shared.runs.RunDetails
 import org.stride.core.shared.runs.RunsListRequest
+import org.stride.core.shared.runs.fair
 import org.stride.core.shared.runs.runsList
 
 /** What the log of the plan's days does to the pages of the plan and the runs (#1311), and how a day gets into it. */
@@ -96,6 +110,62 @@ internal class DayLogTest : DayGoldenCases() {
         assertNull(mark(CheckInAnswers(), PlanDayLog(excused = setOf(short.date))))
         val settled = PlanWeekOutcome(weekStartOf(short.date), PlanWeekState.NOT_KEPT)
         assertNull(mark(CheckInAnswers(), PlanDayLog(weeks = listOf(settled))), "a week the log no longer tells of")
+    }
+
+    /** Run 77 did a part of [session]. */
+    private fun partly(session: PlannedSession) = PlanProgress(
+        plan.id,
+        updatedAt = "",
+        entries = listOf(
+            PlanProgressEntry(
+                session.key,
+                session.date,
+                session.index,
+                PlanSessionStatus.PARTIAL,
+                activityId = "77",
+                source = PlanProgressSource.AUTO
+            )
+        )
+    )
+
+    /** #1320: today was eased by [c], the runner did the shorter run and synced: what Plan, the runs list and the run page say. */
+    private fun ranToday(c: Case): List<Any?> {
+        val session = planSessions(plan).first { it.date == DAY }
+        val run = rows.activities.last { it.sport.isRun }.copy(id = 77, startEpochSec = Instant.parse("${DAY}T06:00:00Z").epochSeconds)
+        val entry = short.copy(sessionKey = session.key, date = DAY, sessionIndex = session.index, activityId = "77")
+        val log = read(PlanDayLog(), c.steps, rows = rowsOf(c)).noted(PlanDayLog())
+        val synced = rowsOf(c).let { it.copy(activities = it.activities + run, entries = it.entries + entry) }
+        val request = RunsListRequest(synced.activities, progress = synced.entries, zone = "UTC")
+        val answers = kept(c.steps)
+        val list = runsList(request, plan) { answers.forRuns(it, log, DAY, request.activities, TimeZone.UTC) }
+        val progress = partly(session)
+        val not = answers.notJudged(log, DAY, request.activities, TimeZone.UTC)
+        val page = RunDetailRows(run, TimeZone.UTC, plan = plan, progress = progress).fair(not, log, DAY)
+        val model = RunDetails.build(page, UnitSystem.METRIC)
+        assertEquals(model.session == null, model.execution == null)
+        val state = read(log, c.steps, rows = synced).planSession(session.key)?.state
+        return listOf(state, list.rows.first { it.id == 77L }.session, model.session?.statusText)
+    }
+
+    @Test
+    fun aRunOfTodayIsNotHeldAgainstTheHarderSessionOfAnEasedDay() {
+        val partly = "Partly done"
+        assertEquals(listOf(SessionState.PARTLY_DONE, partly, partly), ranToday(cases.getValue("a normal day")), "an ordinary day")
+        for (name in listOf("a hard day eased by the readings", "a head cold", "mild pain and tired")) {
+            assertEquals(listOf(SessionState.DONE, null, null), ranToday(cases.getValue(name)), name)
+        }
+    }
+
+    /** A warm-up on the day of a held race must not read as the race being run. */
+    @Test
+    fun aRaceRunInPartOnAHeldDayIsNotDone() {
+        val race = planSessions(plan).first { it.session.type == WorkoutType.RACE }
+        val progress = partly(race)
+        val not = NotJudged.of(setOf(race.date), race.date, mapOf("77" to race.date))
+        assertEquals(progress, progress.fair(not, PlanDayLog(), race.date, plan))
+        assertEquals(emptyList(), progress.forRuns(not, PlanDayLog(), race.date).entries)
+        // The day is not over: the week review does not leave it out yet.
+        assertTrue(progress.entries.single() !in not)
     }
 
     @Test

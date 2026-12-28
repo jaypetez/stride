@@ -50,6 +50,7 @@ import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.datedIn
+import org.stride.core.shared.plan.fair
 import org.stride.core.shared.plan.fitnessSource
 import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
@@ -214,7 +215,7 @@ data class SessionPage(
  * ([dayPicture]). Add the streams of [streamIds], then read [picture]. What cannot be read, is half filled or is about two days
  * throws: [DayReader] turns that into a stop.
  *
- * With a [dayLog], what is shown of the plan's past counts nothing against the runner on a day that a check-in or tired readings
+ * With a [dayLog], what is shown of the plan until today counts nothing against the runner on a day that a check-in or tired readings
  * eased ([fair]). An app that keeps no log gives none.
  */
 class DaySession(
@@ -320,7 +321,10 @@ class DaySession(
     /** The plan's progress for showing. */
     private fun shownProgress(): PlanProgress? {
         val all = inputs?.progress ?: return null
-        return dayLog?.let { kept.fair(all, it, request.today, rows.activities, zone) } ?: all
+        val log = dayLog ?: return all
+        // Today may not be in the log yet. When it cannot be worked out, its own picture says so.
+        val now = runCatching { noted(log) }.getOrDefault(log)
+        return all.fair(kept.notJudged(now, request.today, rows.activities, zone), now, request.today, stored?.plan)
     }
 
     /** Today in the recovery block after the plan's race; null before it, without one, and when the runner has no block. */

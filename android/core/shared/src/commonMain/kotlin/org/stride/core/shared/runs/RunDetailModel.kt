@@ -136,9 +136,9 @@ data class RunDetailRows(
 )
 
 /**
- * These rows for the page of one run, on both apps: without the session of a day that is [not] judged, and in a week the [log] no
- * longer tells of ([forgottenIn]) without the one the run was too short for. Such a week's other comparisons stay when they say
- * nothing against the runner ([saysNothingAgainst]).
+ * These rows for the page of one run, on both apps: without the session of a day that is [not] judged, also when that is today,
+ * and in a week the [log] no longer tells of ([forgottenIn]) without the one the run was too short for. Such a week's other
+ * comparisons stay when they say nothing against the runner ([saysNothingAgainst]).
  */
 fun RunDetailRows.fair(not: NotJudged, log: PlanDayLog, today: String): RunDetailRows = copy(
     progress = progress?.forRuns(not, log, today),

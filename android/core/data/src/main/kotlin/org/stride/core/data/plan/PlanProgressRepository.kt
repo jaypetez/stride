@@ -118,20 +118,20 @@ class PlanProgressRepository @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val notJudged: Flow<NotJudged> = combine(holder.current, plans.dayLog, clock.dates()) { db, log, today ->
-        db to log.excused.filterTo(mutableSetOf()) { it < today.toString() }.toSet()
-    }.distinctUntilChanged().flatMapLatest { (db, days) ->
+        Triple(db, today.toString(), log.excused.filterTo(mutableSetOf()) { it <= today.toString() }.toSet())
+    }.distinctUntilChanged().flatMapLatest { (db, today, days) ->
         if (days.isEmpty()) {
             flowOf(NotJudged())
         } else {
             db.activityDao().observeBetween(days.min(), days.max()).map { rows ->
-                NotJudged(days, rows.filter { it.localDate in days }.mapTo(mutableSetOf()) { it.id.toString() })
+                NotJudged.of(days, today, rows.associate { it.id.toString() to it.localDate })
             }
         }
     }.distinctUntilChanged()
 
-    /** [done] as every page of the plan shows it: nothing on a held day, or in a week long ago, counts against the runner. */
-    val shown: Flow<PlanDone> = combine(done, notJudged, plans.dayLog, clock.dates()) { done, not, log, today ->
-        done.copy(all = done.all?.fair(not, log, today.toString()))
+    /** [done] as every page of the plan shows it: nothing on a held day, today too, or in a week long ago, counts against the runner. */
+    val shown: Flow<PlanDone> = combine(done, notJudged, plans.dayLog, clock.dates(), plans.plan) { done, not, log, today, plan ->
+        done.copy(all = done.all?.fair(not, log, today.toString(), plan))
     }.distinctUntilChanged()
 
     /** [progress] for the marks of the runs list, by the same rule. */

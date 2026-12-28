@@ -6,6 +6,9 @@ import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.metrics.localDate
 
@@ -13,9 +16,14 @@ private const val DAYS_PER_WEEK = 7
 
 /**
  * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
- * for less than the plan, and the [runs] (activity ids) that started on them.
+ * for less than the plan, and the [runs] (activity ids) that started on them. [open] is the same for today, when its view was
+ * eased, rested or stopped: the day is not over and its answer can still change, so only the pages that would judge a run of
+ * today read it ([withOpen]).
  */
-data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet()) {
+data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet(), val open: NotJudged? = null) {
+    /** With today, for the page of a run and the runs list. */
+    val withOpen: NotJudged get() = open?.let { NotJudged(days + it.days, runs + it.runs) } ?: this
+
     /** Also a run of such a day that the matcher gave to a session of the day before or after. */
     operator fun contains(entry: PlanProgressEntry): Boolean = entry.date in days || entry.activityId in runs
 
@@ -23,10 +31,14 @@ data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> =
     fun daysIn(progress: PlanProgress?): Set<String> = days + progress?.entries.orEmpty().filter { it in this }.map { it.date }
 
     companion object {
-        /** The days of [held] before [today], with the runs of [activities] that started on them. */
-        fun of(held: Set<String>, today: String, activities: List<Activity>, zone: TimeZone): NotJudged {
-            val days = held.filterTo(mutableSetOf()) { it < today }
-            return NotJudged(days, activities.filter { it.localDate(zone) in days }.mapTo(mutableSetOf()) { it.id.toString() })
+        /** The days of [held] until [today], with the runs of [activities] that started on them. */
+        fun of(held: Set<String>, today: String, activities: List<Activity>, zone: TimeZone): NotJudged =
+            of(held, today, activities.associate { it.id.toString() to it.localDate(zone) })
+
+        /** As [of], from the date each run started on, by activity id. */
+        fun of(held: Set<String>, today: String, startedOn: Map<String, String>): NotJudged {
+            fun on(days: Set<String>) = NotJudged(days, startedOn.filterValues { it in days }.keys.toSet())
+            return on(held.filterTo(mutableSetOf()) { it < today }).copy(open = if (today in held) on(setOf(today)) else null)
         }
     }
 }
@@ -75,13 +87,20 @@ fun PlanProgress.unmarked(not: NotJudged): PlanProgress = copy(
     }
 )
 
-/** This for the plan's pages: no verdict on what is [not] judged, nor on the weeks the [log] no longer tells of. */
-fun PlanProgress.fair(not: NotJudged, log: PlanDayLog, today: String): PlanProgress =
-    withoutVerdict(not).unmarked(log.forgottenIn(this, today))
+/**
+ * This for the plan's pages: no verdict on what is [not] judged, nor on the weeks the [log] no longer tells of. A race of [plan]
+ * that is only run in part today stays as it is: a warm-up must not read as the race being run.
+ */
+fun PlanProgress.fair(not: NotJudged, log: PlanDayLog, today: String, plan: TrainingPlan?): PlanProgress {
+    val races = plan?.let(::planSessions).orEmpty().filter { it.session.type == WorkoutType.RACE }.mapTo(mutableSetOf()) { it.key }
+    val now = not.open?.let { open -> withoutVerdict(open).entries.associateBy { it.key } }
+    val entries = entries.mapNotNull { if (now == null || it.key in races) it else now[it.key] }
+    return copy(entries = entries).withoutVerdict(not).unmarked(log.forgottenIn(this, today))
+}
 
-/** This for the runs list: a run that is [not] judged has no mark, and one of a week long ago none against it. */
+/** This for the runs list: a run that is [not] judged has no mark, also one of today, and one of a week long ago none against it. */
 fun PlanProgress.forRuns(not: NotJudged, log: PlanDayLog, today: String): PlanProgress =
-    without(not).unmarked(log.forgottenIn(this, today))
+    without(not.withOpen).unmarked(log.forgottenIn(this, today))
 
 /** This without what is [not] judged: a run is held against its session only by the rest. */
 fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })

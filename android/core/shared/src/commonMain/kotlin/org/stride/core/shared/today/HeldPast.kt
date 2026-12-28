@@ -8,7 +8,6 @@ import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.plan.CHECK_IN_DAYS
 import org.stride.core.shared.plan.NotJudged
 import org.stride.core.shared.plan.PlanDayLog
-import org.stride.core.shared.plan.fair
 import org.stride.core.shared.plan.forRuns
 
 /**
@@ -40,18 +39,12 @@ fun CheckInAnswers.heldInto(log: PlanDayLog, today: String): PlanDayLog {
     return if (log.excused.containsAll(held)) log else log.begunOn(today).copy(excused = log.excused + held)
 }
 
-/** What these answers and the [log] hold against nobody, with the runs of [activities] on those days. */
+/**
+ * What these answers and the [log] hold against nobody, with the runs of [activities] on those days. [today] is among them once
+ * the log has it ([noted]): it was eased, rested or stopped when the runner last saw it.
+ */
 fun CheckInAnswers.notJudged(log: PlanDayLog, today: String, activities: List<Activity>, zone: TimeZone): NotJudged =
     NotJudged.of(log.excused + heldBefore(today), today, activities, zone)
-
-/** [progress] for showing, without a verdict on what is [notJudged] and on the weeks the [log] no longer tells of. */
-fun CheckInAnswers.fair(
-    progress: PlanProgress,
-    log: PlanDayLog,
-    today: String,
-    activities: List<Activity>,
-    zone: TimeZone
-): PlanProgress = progress.fair(notJudged(log, today, activities, zone), log, today)
 
 /** [progress] for the runs list: a run on a day that is [notJudged] has no mark, and one of a week long ago none against it. */
 fun CheckInAnswers.forRuns(

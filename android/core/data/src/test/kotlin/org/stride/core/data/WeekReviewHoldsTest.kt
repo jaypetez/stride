@@ -28,6 +28,8 @@ import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.DailyWellness
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
@@ -199,6 +201,44 @@ class WeekReviewHoldsTest : PainAppCase() {
         app.at(day.plusDays(1))
         app.env.plans.noteDays { it.copy(excused = it.excused + easy.date) }
         assertEquals(listOf(SessionState.DONE, null, null), listOf(state(), mark(), page()), "an eased day")
+    }
+
+    /** #1320: the runner did today's shorter run and opens it at once: it is not held against the longer one that is saved. */
+    @Test
+    fun aRunOfTodayIsNotJudgedOnceTodayWasEased() {
+        for (why in listOf("an ordinary day", "readings", "a check-in")) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                val hard = planSessions(app.saved()).first { plannedIntensityLevel(it.session) >= 1 }
+                val day = LocalDate.parse(hard.date)
+                app.at(day)
+                when (why) {
+                    "readings" -> app.env.db.wellnessDao()
+                        .upsert(listOf(DailyWellness(hard.date, restingHr = 70, hrvLastNightMs = 22.0, sleepSec = 14_400).toEntity()))
+
+                    "a check-in" -> app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+                }
+                app.adaptation.afterSync()
+                val run = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${hard.key}" }
+                val short = run.copy(
+                    distanceM = run.distanceM * CUT_SHORT,
+                    durationSec = run.durationSec * CUT_SHORT,
+                    movingTimeSec = run.durationSec * CUT_SHORT
+                )
+                app.env.db.activityDao().upsert(listOf(short.toEntity(ZoneOffset.UTC)))
+                app.env.progress.refresh()
+                app.adaptation.afterSync()
+
+                val shown = assertNotNull(app.env.progress.shown.first().all).entries.single { it.key == hard.key }.status
+                val mark = RunPlanLinks.sessions(app.saved(), app.env.progress.judged.first())[run.id]?.statusText
+                val page = assertNotNull(reviews(app).observeRunDetail(run.id).first())
+                val seen = listOf(shown, mark, page.session?.statusText, page.execution == null)
+                val judged = listOf(PlanSessionStatus.PARTIAL, "Partly done", "Partly done", false)
+                val open = listOf(PlanSessionStatus.COMPLETED, null, null, true)
+                assertEquals(if (why == "an ordinary day") judged else open, seen, why)
+            }
+        }
     }
 
     /** #1320: long after a run done as planned its page still compares it, unless a word of that is against the runner. */

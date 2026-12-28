@@ -17,7 +17,7 @@ import org.stride.core.shared.today.forRuns
  */
 object RunsListBridge {
     /**
-     * The [RunsList] of a [RunsListRequest], beside the saved [plan]. With the [log] of the plan's days, no run of a day before
+     * The [RunsList] of a [RunsListRequest], beside the saved [plan]. With the [log] of the plan's days, no run of a day until
      * [today] that it or the check-ins [kept] name is held against the runner.
      */
     @Throws(Throwable::class)
