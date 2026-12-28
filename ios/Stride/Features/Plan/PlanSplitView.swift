@@ -21,7 +21,7 @@ struct PlanSelectedDay: View {
     let week: PlanWeekView
     let day: PlanDayView
     let paceUnit: String
-    /// The same week with its distance planned and done.
+    /// The same week as its page shows it: the distance planned and done, and how each session stands.
     var totals: PlanWeekModel?
     /// What a check-in changed on it, in words.
     var held: [String] = []
@@ -38,9 +38,17 @@ struct PlanSelectedDay: View {
             if let totals {
                 PlanWeekTotalsView(week: totals, alignment: .leading)
             }
-            PlanDayLane(day: day, paceUnit: paceUnit, onMark: onMark)
+            PlanDayLane(day: day, paceUnit: paceUnit, standings: Self.standings(totals), onMark: onMark)
             ForEach(held, id: \.self) { CheckInLine($0) }
         }
+    }
+
+    /// How every session of `week` stands, by key: the same words as in the week's own rows.
+    static func standings(_ week: PlanWeekModel?) -> [String: PlanSessionStanding] {
+        let sessions = (week?.days ?? []).flatMap { day in
+            day.sessions.map { ($0.key, PlanSessionStanding($0, isPast: day.isPast)) }
+        }
+        return Dictionary(sessions, uniquingKeysWith: { first, _ in first })
     }
 }
 
@@ -152,6 +160,9 @@ struct PlanAgendaRow: View {
         .frame(minHeight: Spacing.step10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        // The list runs on under the iPad's sidebar and the row's element with it: its middle, where VoiceOver taps,
+        // would be on the sidebar.
+        .accessibilityActivationPoint(UnitPoint(x: 0.9, y: 0.5))
         .accessibilityHint("Shows the day's steps and paces")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

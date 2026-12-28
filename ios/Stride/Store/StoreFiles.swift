@@ -58,6 +58,19 @@ enum StoreFiles {
         try target.setResourceValues(values)
     }
 
+    /// Writes `text` to a file of its own next to the databases, protected as they are.
+    static func write(_ text: String, to file: URL) throws {
+        try prepareDirectory(file.deletingLastPathComponent())
+        try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try protect(file)
+    }
+
+    /// Deletes `file` when there is one.
+    static func removeFile(_ file: URL) throws {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
+        try FileManager.default.removeItem(at: file)
+    }
+
     /// The database file for a mode in a directory.
     static func databaseURL(_ mode: StoreMode, in directory: URL) -> URL {
         directory.appending(component: mode.fileName, directoryHint: .notDirectory)

@@ -36,6 +36,8 @@ public struct KeptCheckIns: Sendable, Equatable {
         asked = k.asked.map { KotlinRef($0) }
     }
 
+    /// No answer is kept.
+    public static let nothing = KeptCheckIns(stored: nil)
     /// Something was kept and the store could not read it: training is stopped until the runner answers again.
     public static let unreadable = KeptCheckIns(stored: "unreadable")
 

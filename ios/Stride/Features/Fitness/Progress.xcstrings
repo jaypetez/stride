@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ %@ %%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ %%"
+          }
+        }
+      }
+    },
     "%@ beats per minute": {
       "extractionState": "manual",
       "localizations": {
@@ -133,6 +144,17 @@
         }
       }
     },
+    "%@ to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to %@"
+          }
+        }
+      }
+    },
     "%@ week": {
       "extractionState": "manual",
       "localizations": {
@@ -155,6 +177,50 @@
         }
       }
     },
+    "%@/20 target": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/20 target"
+          }
+        }
+      }
+    },
+    "%@: fitness %@, fatigue %@, form %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: fitness %@, fatigue %@, form %@"
+          }
+        }
+      }
+    },
+    "%lld active days in the last %lld weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld active days in the last %lld weeks"
+          }
+        }
+      }
+    },
+    "1 active day in the last %lld weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 active day in the last %lld weeks"
+          }
+        }
+      }
+    },
     "1 year": {
       "extractionState": "manual",
       "localizations": {
@@ -166,13 +232,24 @@
         }
       }
     },
-    "1y": {
+    "1 yr": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1y"
+            "value": "1 yr"
+          }
+        }
+      }
+    },
+    "3 mo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 mo"
           }
         }
       }
@@ -188,17 +265,6 @@
         }
       }
     },
-    "3m": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3m"
-          }
-        }
-      }
-    },
     "4 weeks": {
       "extractionState": "manual",
       "localizations": {
@@ -210,13 +276,24 @@
         }
       }
     },
-    "4w": {
+    "4 wk": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "4w"
+            "value": "4 wk"
+          }
+        }
+      }
+    },
+    "7-day average": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-day average"
           }
         }
       }
@@ -254,6 +331,17 @@
         }
       }
     },
+    "Axis dates: %@. Axis values: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axis dates: %@. Axis values: %@."
+          }
+        }
+      }
+    },
     "Body": {
       "extractionState": "manual",
       "localizations": {
@@ -276,6 +364,39 @@
         }
       }
     },
+    "Colour key: from less load (lighter cells) to more load (darker cells).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour key: from less load (lighter cells) to more load (darker cells)."
+          }
+        }
+      }
+    },
+    "Columns are weeks, marked %@. Rows are days, marked %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns are weeks, marked %@. Rows are days, marked %@."
+          }
+        }
+      }
+    },
+    "Consistency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consistency"
+          }
+        }
+      }
+    },
     "Couldn't load this screen": {
       "extractionState": "manual",
       "localizations": {
@@ -283,6 +404,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't load this screen"
+          }
+        }
+      }
+    },
+    "Day streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day streak"
+          }
+        }
+      }
+    },
+    "Day streak: %lld, longest %lld. Week streak: %lld, longest %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day streak: %lld, longest %lld. Week streak: %lld, longest %lld."
+          }
+        }
+      }
+    },
+    "Each day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each day"
+          }
+        }
+      }
+    },
+    "Easy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easy"
           }
         }
       }
@@ -298,6 +463,17 @@
         }
       }
     },
+    "Easy share this week %@ %% · target ~%@ %%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easy share this week %@ %% · target ~%@ %%"
+          }
+        }
+      }
+    },
     "Fatigue": {
       "extractionState": "manual",
       "localizations": {
@@ -305,6 +481,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fatigue"
+          }
+        }
+      }
+    },
+    "Fatigue is above your fitness, as it should be in the middle of training.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatigue is above your fitness, as it should be in the middle of training."
+          }
+        }
+      }
+    },
+    "Fatigue is above your fitness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatigue is above your fitness."
+          }
+        }
+      }
+    },
+    "Fatigue is far above your fitness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatigue is far above your fitness."
+          }
+        }
+      }
+    },
+    "Fatigue is far above your fitness. Easy days and rest help most now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fatigue is far above your fitness. Easy days and rest help most now."
           }
         }
       }
@@ -320,6 +540,17 @@
         }
       }
     },
+    "Fitness and fatigue from %@ to %@. Fitness went from %@ to %@. Fatigue is %@ now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fitness and fatigue from %@ to %@. Fitness went from %@ to %@. Fatigue is %@ now."
+          }
+        }
+      }
+    },
     "Form": {
       "extractionState": "manual",
       "localizations": {
@@ -327,17 +558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Form"
-          }
-        }
-      }
-    },
-    "Form and load": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Form and load"
           }
         }
       }
@@ -353,13 +573,24 @@
         }
       }
     },
-    "History": {
+    "Hard": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "History"
+            "value": "Hard"
+          }
+        }
+      }
+    },
+    "Heart rate (bpm)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate (bpm)"
           }
         }
       }
@@ -371,6 +602,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "How Stride works it out"
+          }
+        }
+      }
+    },
+    "Intensity distribution": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensity distribution"
+          }
+        }
+      }
+    },
+    "Latest day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest day"
+          }
+        }
+      }
+    },
+    "Less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        }
+      }
+    },
+    "Load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load"
           }
         }
       }
@@ -397,6 +672,39 @@
         }
       }
     },
+    "Longest %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest %lld"
+          }
+        }
+      }
+    },
+    "Moderate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moderate"
+          }
+        }
+      }
+    },
+    "More": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
     "No change since last month": {
       "extractionState": "manual",
       "localizations": {
@@ -415,6 +723,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No change since last week"
+          }
+        }
+      }
+    },
+    "On this day. Tap the chart again to go back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this day. Tap the chart again to go back."
           }
         }
       }
@@ -441,13 +760,13 @@
         }
       }
     },
-    "Performance": {
+    "Pace (%@)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Performance"
+            "value": "Pace (%@)"
           }
         }
       }
@@ -470,6 +789,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Race estimate"
+          }
+        }
+      }
+    },
+    "Race fitness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Race fitness"
           }
         }
       }
@@ -540,6 +870,28 @@
         }
       }
     },
+    "See running load beside total load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See running load beside total load"
+          }
+        }
+      }
+    },
+    "Share of running time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of running time"
+          }
+        }
+      }
+    },
     "Sleep": {
       "extractionState": "manual",
       "localizations": {
@@ -573,6 +925,17 @@
         }
       }
     },
+    "Target": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target"
+          }
+        }
+      }
+    },
     "This metric does not exist.": {
       "extractionState": "manual",
       "localizations": {
@@ -580,6 +943,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This metric does not exist."
+          }
+        }
+      }
+    },
+    "This week %@ percent easy, %@ moderate, %@ hard; target %@ percent easy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week %@ percent easy, %@ moderate, %@ hard; target %@ percent easy."
           }
         }
       }
@@ -595,13 +969,46 @@
         }
       }
     },
-    "Try again": {
+    "Today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again"
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Training calendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training calendar"
+          }
+        }
+      }
+    },
+    "Training calendar heatmap from %@ to %@; darker means more load. Days trained: %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training calendar heatmap from %@ to %@; darker means more load. Days trained: %lld."
+          }
+        }
+      }
+    },
+    "Usual range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual range"
           }
         }
       }
@@ -617,6 +1024,28 @@
         }
       }
     },
+    "Very high": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very high"
+          }
+        }
+      }
+    },
+    "Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
+          }
+        }
+      }
+    },
     "Week streak": {
       "extractionState": "manual",
       "localizations": {
@@ -624,6 +1053,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Week streak"
+          }
+        }
+      }
+    },
+    "Weekly easy, moderate and hard running time over %lld weeks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly easy, moderate and hard running time over %lld weeks."
+          }
+        }
+      }
+    },
+    "Weekly easy, moderate and hard running time over 1 week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly easy, moderate and hard running time over 1 week."
           }
         }
       }
@@ -646,6 +1097,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "What it means"
+          }
+        }
+      }
+    },
+    "You are building fitness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are building fitness"
+          }
+        }
+      }
+    },
+    "You are carrying a lot of fatigue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are carrying a lot of fatigue"
+          }
+        }
+      }
+    },
+    "You are fresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are fresh"
+          }
+        }
+      }
+    },
+    "You are in balance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are in balance"
+          }
+        }
+      }
+    },
+    "You started today neither rested nor worn down.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You started today neither rested nor worn down."
+          }
+        }
+      }
+    },
+    "You started today neither rested nor worn down. Train as planned.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You started today neither rested nor worn down. Train as planned."
+          }
+        }
+      }
+    },
+    "Your average": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your average"
+          }
+        }
+      }
+    },
+    "Your fitness is above your fatigue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your fitness is above your fatigue."
+          }
+        }
+      }
+    },
+    "Your fitness is above your fatigue: a good time for a race or a hard session.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your fitness is above your fatigue: a good time for a race or a hard session."
+          }
+        }
+      }
+    },
+    "Your fitness will show here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your fitness will show here"
+          }
+        }
+      }
+    },
+    "Your normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your normal"
+          }
+        }
+      }
+    },
+    "Your zones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your zones"
           }
         }
       }
@@ -694,6 +1277,17 @@
         }
       }
     },
+    "minus %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minus %@"
+          }
+        }
+      }
+    },
     "ms": {
       "extractionState": "manual",
       "localizations": {
@@ -712,6 +1306,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "no data yet"
+          }
+        }
+      }
+    },
+    "slower than %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slower than %@"
           }
         }
       }

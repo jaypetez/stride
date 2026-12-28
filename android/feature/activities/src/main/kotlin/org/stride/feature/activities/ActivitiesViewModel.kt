@@ -26,11 +26,15 @@ import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.ActivityWithMetrics
-import org.stride.core.model.SportType
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Route
+import org.stride.core.shared.runs.MonthTotals
 import org.stride.core.shared.runs.PlannedSessionLink
 import org.stride.core.shared.runs.RunPlanLinks
+import org.stride.core.shared.runs.RunsFilter
+import org.stride.core.shared.runs.matches
+import org.stride.core.shared.runs.monthTotals
+import org.stride.core.shared.runs.runsFilters
 
 @Immutable
 data class ActivitiesUiState(
@@ -51,70 +55,13 @@ data class ActivitiesUiState(
     val filter: RunsFilter = RunsFilter.All
 )
 
-/** What the list shows. [key] is stable: it ends the filter's test tag. */
-@Immutable
-sealed interface RunsFilter {
-    val key: String
-
-    data object All : RunsFilter {
-        override val key = "all"
-    }
-
-    data object Runs : RunsFilter {
-        override val key = "runs"
-    }
-
-    data object Races : RunsFilter {
-        override val key = "races"
-    }
-
-    /** One sport other than running. */
-    data class Sport(val sport: SportType) : RunsFilter {
-        override val key = sport.name.lowercase()
-    }
-}
-
-/** All, runs, races and each other sport, but only those that would change the list. */
-internal fun runsFilters(activities: List<ActivityWithMetrics>, raceIds: Set<Long>): List<RunsFilter> {
-    val others = activities.map { it.activity.sport }.filter { !it.isRun }.distinct().sorted()
-    val hasRuns = activities.any { it.activity.sport.isRun }
-    return buildList {
-        add(RunsFilter.All)
-        if (hasRuns && others.isNotEmpty()) add(RunsFilter.Runs)
-        if (activities.any { it.activity.id in raceIds }) add(RunsFilter.Races)
-        if (hasRuns || others.size > 1) others.forEach { add(RunsFilter.Sport(it)) }
-    }
-}
-
-internal fun RunsFilter.matches(item: ActivityWithMetrics, raceIds: Set<Long>): Boolean = when (this) {
-    RunsFilter.All -> true
-    RunsFilter.Runs -> item.activity.sport.isRun
-    RunsFilter.Races -> item.activity.id in raceIds
-    is RunsFilter.Sport -> item.activity.sport == sport
-}
-
-/** A month's totals over its runs; over everything it holds when there is no run among it ([ofRuns] is false). */
-@Immutable
-data class MonthTotals(val count: Int, val distanceM: Double, val timeSec: Double, val ofRuns: Boolean)
-
-internal fun monthTotals(activities: List<ActivityWithMetrics>): MonthTotals {
-    val runs = activities.filter { it.activity.sport.isRun }
-    val counted = runs.ifEmpty { activities }
-    return MonthTotals(
-        count = counted.size,
-        distanceM = counted.sumOf { it.activity.distanceM },
-        timeSec = counted.sumOf { it.activity.movingTimeSec ?: it.activity.durationSec },
-        ofRuns = runs.isNotEmpty()
-    )
-}
-
 /** One month of runs; [month] is formatted for the device locale by the screen. */
 @Immutable
 data class MonthGroup(val month: YearMonth, val activities: List<ActivityWithMetrics>) {
     val key: String get() = month.toString()
 
     /** Worked out once with the group, off the main thread. */
-    val totals: MonthTotals = monthTotals(activities)
+    val totals: MonthTotals = monthTotals(activities.map { it.activity })
 }
 
 @HiltViewModel
@@ -137,11 +84,7 @@ class ActivitiesViewModel @Inject constructor(
         buildMap { for ((id, line) in lines) thumbnailRoute(line, trim)?.let { put(id, it) } }
     }
 
-    private val sessions = combine(plans.stored, progress.judged) { stored, done ->
-        done?.entries.orEmpty().mapNotNull { it.activityId?.toLongOrNull() }
-            .mapNotNull { id -> RunPlanLinks.sessionOf(id, stored?.plan, done)?.let { id to it } }
-            .toMap()
-    }
+    private val sessions = combine(plans.stored, progress.judged) { stored, done -> RunPlanLinks.sessions(stored?.plan, done) }
 
     private val stored = combine(
         activities.observeActivities(),
@@ -156,7 +99,7 @@ class ActivitiesViewModel @Inject constructor(
             raceIds = raceIds,
             thumbnails = routes,
             sessions = links,
-            filters = runsFilters(list, raceIds)
+            filters = runsFilters(list.map { it.activity }, raceIds)
         )
     }
 
@@ -164,7 +107,7 @@ class ActivitiesViewModel @Inject constructor(
         combine(stored, filter) { (list, state), wanted ->
             // A filter whose last activity was deleted, or whose race was rejected, falls back to everything.
             val shown = wanted.takeIf { it in state.filters } ?: RunsFilter.All
-            state.copy(months = groupByMonth(list.filter { shown.matches(it, state.raceIds) }), filter = shown)
+            state.copy(months = groupByMonth(list.filter { shown.matches(it.activity, state.raceIds) }), filter = shown)
         }
     }.flowOn(dispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivitiesUiState())
 

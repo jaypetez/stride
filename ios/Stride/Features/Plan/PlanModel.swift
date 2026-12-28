@@ -82,8 +82,9 @@ final class PlanModel {
     private let read: Reader
     /// Which database the form was opened for: the demo's opens without the runner's own race. Nil until it was.
     private var formMode: StoreMode?
-    /// The newest load; an older one that ends later is dropped, so it cannot bring back what a check-in just stopped.
-    private var latest = 0
+    /// The newest ``load()``: an older one that ends later must not bring back the plan of an older check-in answer.
+    private var latestLoad = 0
+    @ObservationIgnored private var running: RunningLoad?
 
     init(context: PlanContext, engine: StrideEngine = .shared, read: @escaping Reader = PlanModel.readStore) {
         self.context = context
@@ -110,6 +111,20 @@ final class PlanModel {
         return nil
     }
 
+    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that one.
+    func load() async {
+        let revision = context.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
+        latestLoad += 1
+        let ours = latestLoad
+        let task = Task { await load(ours) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
     /// The first open of a new day runs the adaptation loop first (as Android's app start does), so the plan shown is
     /// today's.
     nonisolated static let readStore: Reader = { context, engine in
@@ -123,27 +138,21 @@ final class PlanModel {
         }.value
     }
 
-    /// Reads the store again. A newer read takes its place.
-    func load() async {
-        _ = await loadOnce()
-    }
-
     /// Reads the store until what it holds now is on the screen, also when another read starts meanwhile.
     func loadUntilShown() async {
-        while await !loadOnce() {}
+        repeat { await load() } while running != nil
     }
 
-    /// False when a newer read was started: this one shows nothing then.
-    private func loadOnce() async -> Bool {
-        latest += 1
-        let ours = latest
+    private func load(_ ours: Int) async {
+        guard ours == latestLoad else { return }
         let result = await read(context, engine)
-        guard ours == latest else { return false }
+        guard ours == latestLoad else { return }
+        running = nil
         guard let result else {
             phase = .failed
             // The widget knows a stop without the plan.
             await TodayWidgetPublisher.refresh()
-            return true
+            return
         }
         let mode = context.storeMode
         if formMode != mode {
@@ -160,7 +169,6 @@ final class PlanModel {
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
         await TodayWidgetPublisher.refresh()
-        return true
     }
 
     /// Deletes the plan and shows the form again.

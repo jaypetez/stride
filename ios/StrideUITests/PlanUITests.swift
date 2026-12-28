@@ -73,7 +73,7 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func scrollTo(_ target: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
-        while !(target.exists && target.isHittable) && swipes < 12 {
+        while !app.canTap(target) && swipes < 12 {
             app.swipeUp()
             swipes += 1
         }
@@ -153,22 +153,50 @@ final class PlanUITests: XCTestCase {
 
     /// The adaptive plan (IOS-047): the plan-changes banner opens the illness check-in, whose answer and result pass
     /// the audit; nothing is saved, and Close returns to the plan.
+    ///
+    /// The audit leaves out Dynamic Type, and the test measures the texts at two text sizes instead (``TextGrowth``,
+    /// #1207).
     @MainActor
     func testTheCheckInPassesTheAccessibilityAudit() throws {
-        let app = launch()
+        let app = launch(textSize: "UICTContentSizeCategoryL")
         showForm(in: app)
         createPlan(in: app)
+        checkInWithAHeadCold(in: app)
+        try AuditRules.audit(app, for: TextGrowth.otherChecks)
+        let standard = try TextGrowth.areas(around: "checkin.submit", in: app)
+        closeCheckIn(in: app)
+
+        // The demo keeps the plan between launches. Large enough for one line to outgrow the 48-point row it is in.
+        let larger = launch(textSize: "UICTContentSizeCategoryAccessibilityXL")
+        larger.openDestination("Plan", id: "plan", timeout: Self.timeout)
+        XCTAssertTrue(element("plan.hero", in: larger).waitForExistence(timeout: Self.timeout))
+        checkInWithAHeadCold(in: larger)
+        try TextGrowth.check(
+            ["Illness", "I feel fine", "Head cold", "Check in", "What changed", "Easy running only"],
+            from: standard, to: try TextGrowth.areas(around: "checkin.submit", in: larger))
+        closeCheckIn(in: larger)
+    }
+
+    /// Opens the check-in from the plan, answers with a head cold and waits for what it changed.
+    @MainActor
+    private func checkInWithAHeadCold(in app: XCUIApplication) {
         let open = element("plan.checkIn", in: app)
         scrollTo(open, in: app)
         settle()
         open.tap()
         let headCold = element("checkin.option.above_neck", in: app)
         XCTAssertTrue(headCold.waitForExistence(timeout: Self.timeout))
+        scrollTo(headCold, in: app)
         headCold.tap()
-        element("checkin.submit", in: app).tap()
+        let submit = element("checkin.submit", in: app)
+        scrollTo(submit, in: app)
+        submit.tap()
         XCTAssertTrue(app.staticTexts["What changed and why"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()
-        try AuditRules.audit(app)
+    }
+
+    @MainActor
+    private func closeCheckIn(in app: XCUIApplication) {
         let close = element("checkin.close", in: app)
         scrollTo(close, in: app)
         settle()
@@ -207,9 +235,10 @@ final class PlanUITests: XCTestCase {
     /// Send is not tapped: the permission prompt and the scheduler are the system's. A plan to build fitness starts
     /// on the Monday after the pinned Thursday, so the next seven days always hold runs.
     ///
-    /// The audit leaves out Dynamic Type, only here, and the test measures the texts at two text sizes instead (#1207).
-    /// On the iPad the audit failed every text of this sheet at once in runs 51968362955 and 52008917751 and none in
-    /// others with the same code. The recording of run 52008917751 shows them all growing at each size the audit set.
+    /// The audit leaves out Dynamic Type, and the test measures the texts at two text sizes instead (``TextGrowth``,
+    /// #1207). On the iPad the audit failed every text of this sheet at once in runs 51968362955 and 52008917751 and
+    /// none in others with the same code. The recording of run 52008917751 shows them all growing at each size the
+    /// audit set.
     @MainActor
     func testSendToAppleWatchShowsTheWeek() throws {
         let app = launch(textSize: "UICTContentSizeCategoryL")
@@ -220,10 +249,8 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
         XCTAssertFalse(element("watch.empty", in: app).exists)
         settle()
-        try AuditRules.audit(
-            app,
-            for: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped])
-        let standard = try watchSheetTexts(in: app)
+        try AuditRules.audit(app, for: TextGrowth.otherChecks)
+        let standard = try TextGrowth.areas(around: "watch.send", in: app)
         closeWatchSheet(in: app)
 
         // The demo keeps the plan between launches.
@@ -233,33 +260,10 @@ final class PlanUITests: XCTestCase {
         openWatchSheet(in: larger)
         XCTAssertTrue(larger.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))
         settle()
-        let grown = try watchSheetTexts(in: larger)
-        for text in ["The next seven days", "Dec 15", "Easy run", "No structured steps", "Preview", "Send to Apple"] {
-            XCTAssertTrue(standard.keys.contains { $0.contains(text) }, "'\(text)' was not measured")
-        }
-        for (label, area) in standard {
-            let after = try XCTUnwrap(grown[label], "'\(label)' is missing at the larger text size")
-            XCTAssertGreaterThan(after, area * 1.1, "'\(label)' does not grow with the text size")
-        }
+        try TextGrowth.check(
+            ["The next seven days", "Dec 15", "Easy run", "No structured steps", "Preview", "Send to Apple"],
+            from: standard, to: try TextGrowth.areas(around: "watch.send", in: larger))
         closeWatchSheet(in: larger)
-    }
-
-    /// The area of every text and button of the watch sheet's page, by label. An area, as a short text grows both ways
-    /// and one that wraps grows down. The navigation bar's own texts are the system's.
-    @MainActor
-    private func watchSheetTexts(in app: XCUIApplication) throws -> [String: CGFloat] {
-        var areas: [String: CGFloat] = [:]
-        func collect(_ element: any XCUIElementSnapshot) {
-            let isText = element.elementType == .staticText || element.elementType == .button
-            if isText, !element.label.isEmpty {
-                // A button and the text in it can share a label: the text, the smaller one, says more.
-                let area = element.frame.width * element.frame.height
-                areas[element.label] = min(areas[element.label] ?? area, area)
-            }
-            for child in element.children { collect(child) }
-        }
-        collect(try app.scrollViews.containing(.button, identifier: "watch.send").firstMatch.snapshot())
-        return areas
     }
 
     /// The form's own race plan ends on a Thursday, so it starts eight days after the pinned day: the next seven

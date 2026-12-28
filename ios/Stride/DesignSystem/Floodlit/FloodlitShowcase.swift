@@ -23,6 +23,7 @@ enum FloodlitSample: String, CaseIterable, Sendable {
     case lineCharts
     case lineChartStates
     case linkedCharts
+    case trends
 }
 
 /// One group of samples, as wide as it may be.
@@ -43,6 +44,7 @@ struct FloodlitSampleView: View {
             case .states: StateSamples()
             case .stepBars, .rangeLanes, .seasonBars, .splitBars: BarSamples(sample: sample)
             case .lineCharts, .lineChartStates, .linkedCharts: LineChartSamples(sample: sample)
+            case .trends: TrendSamples()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,6 +221,8 @@ private struct RowSamples: View {
                     Text("Sam Rivers")
                         .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
                 }
+                // The element takes in the avatar, which is a picture and has no place of its own for VoiceOver.
+                .contentShape([.interaction, .accessibility], Rectangle())
                 .accessibilityElement(children: .combine)
             }
             LinkRow("Appearance", subtitle: "Follows the phone", icon: .system("moon"), isSelected: true) {}

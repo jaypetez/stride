@@ -39,7 +39,6 @@ import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.insights.ProgressMetrics
 import org.stride.core.data.insights.ProgressOverview
 import org.stride.core.data.insights.RunningLoadInsights
-import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
@@ -51,9 +50,12 @@ import org.stride.core.science.run.RunDurability
 import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
+import org.stride.core.shared.metrics.MetricChange
+import org.stride.core.shared.metrics.MetricDirection
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricSeriesPoint
+import org.stride.core.shared.metrics.SeasonPoint
 import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.testing.ScreenshotDefaults
@@ -116,6 +118,57 @@ class ProgressScreensTest {
         // The two pages that are not metrics of the catalogue have a tile too.
         for (page in listOf("runningLoad", "durability")) compose.onNodeWithTag("progress.tile.$page").performScrollTo().performClick()
         assertEquals(listOf("hrv", "form", "runningLoad", "durability"), opened)
+    }
+
+    @Test
+    fun theRaceEstimateNamesACustomRaceInTheRunnersUnits() {
+        val names = mutableListOf<String>()
+        compose.setContent {
+            for (units in listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL)) {
+                for (metres in listOf(21_097.5, 12_000.0)) names += metricName(MetricId.RACE_PREDICTION, metres, units)
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(
+            listOf("Half marathon estimate", "12.0 km estimate", "Half marathon estimate", "7.5 mi estimate"),
+            names.take(4)
+        )
+    }
+
+    @Test
+    fun aChangeHasItsDirectionAndNoSign() {
+        val texts = mutableMapOf<Pair<MetricId, MetricDirection>, Pair<String, String>>()
+        compose.setContent {
+            for (def in METRIC_CATALOGUE) {
+                for ((direction, delta) in listOf(MetricDirection.UP to 1.9, MetricDirection.DOWN to -1.9)) {
+                    val change = MetricChange(days = 7, from = 0.0, to = delta, delta = delta, direction = direction)
+                    texts[def.id to direction] = metricChangeText(def.id, change, UnitSystem.METRIC)!!
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("↓ 1.9 since last week" to "down 1.9 since last week", texts[MetricId.FORM to MetricDirection.DOWN])
+        assertEquals("↑ 1.9 since last week" to "up 1.9 since last week", texts[MetricId.FORM to MetricDirection.UP])
+        assertEquals(2 * METRIC_CATALOGUE.size, texts.size)
+        for ((key, text) in texts) {
+            assertTrue("$text".none { it in "+−-" }, "$key: $text")
+        }
+    }
+
+    /** 4:52 to 4:50 per km is 7:49 to 7:46 per mile. */
+    @Test
+    fun aPacesChangeIsBetweenThePacesShown() {
+        val texts = mutableListOf<String>()
+        compose.setContent {
+            val change = MetricChange(days = 28, from = 291.6, to = 289.5, delta = -3.0, direction = MetricDirection.DOWN)
+            for (units in listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL)) {
+                texts += metricChangeText(MetricId.TRAINING_PACES, change, units)!!.first
+            }
+            val same = change.copy(from = 290.4, to = 289.6)
+            texts += metricChangeText(MetricId.TRAINING_PACES, same, UnitSystem.METRIC)!!.first
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("↓ 0:02 since last month", "↓ 0:03 since last month", "No change since last month"), texts.take(3))
     }
 
     @Test

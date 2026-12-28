@@ -98,9 +98,12 @@ import Testing
         }
         let hrv = try session.detail(.hrv, range: .fourWeeks)
         #expect(hrv.series.count == 28)
-        let text = try #require(try session.explanation(of: hrv))
+        let text = try #require(try session.explanation(of: hrv, units: .metric))
         #expect(text.contains("HRV 7-day mean"))
         #expect(!text.contains("{"))
+        let paces = try session.detail(.trainingPaces, range: .fourWeeks)
+        #expect(try session.explanation(of: paces, units: .metric)?.contains("/km") == true)
+        #expect(try session.explanation(of: paces, units: .imperial)?.contains("/mi") == true)
         // NAV-004: every metric explains its method from the engine and links to a Methods section.
         for id in MetricId.allCases {
             let detail = try session.detail(id, range: .fourWeeks)
@@ -126,7 +129,7 @@ import Testing
         let metric = try #require(facts["metric"] as? [String: Any])
         #expect(metric["metric"] as? String == "form")
         #expect(metric["value"] as? Double == detail.headline.value)
-        #expect(metric["explanation"] as? String == (try session.explanation(of: detail)))
+        #expect(metric["explanation"] as? String == (try session.explanation(of: detail, units: .metric)))
         let lines = try engine.coachFactLines(factsJson: json)
         #expect(lines.first == CoachFactLine(key: "metric", values: ["form"]))
         #expect(lines.contains { $0.key == "metric_value" })
@@ -157,7 +160,7 @@ import Testing
         }
         let form = try session.detail(.form, range: .all)
         #expect(form.from == nil && form.series.isEmpty)
-        #expect(try session.explanation(of: form) == nil)
+        #expect(try session.explanation(of: form, units: .metric) == nil)
         // The method does not depend on data.
         #expect(try session.method(of: form) != nil)
         #expect(form.methodsAnchor == "load")

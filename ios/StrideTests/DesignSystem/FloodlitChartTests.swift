@@ -47,6 +47,78 @@ struct FloodlitChartTests {
         #expect(SamplePlaces.runs([nil, nil]).isEmpty)
     }
 
+    @Test("Bars stand in the middle of equal slots, and a finger anywhere in a slot picks its bar")
+    func slots() {
+        #expect((0..<4).map { SamplePlaces.along($0, of: 4, inSlots: true) } == [0.125, 0.375, 0.625, 0.875])
+        #expect([0, 0.24, 0.26, 1, 2].map { SamplePlaces.nearest(to: $0, of: 4, inSlots: true) } == [0, 0, 1, 3, 3])
+        #expect(SamplePlaces.nearest(to: 0.9, of: 0, inSlots: true) == 0)
+        var bars = Self.chart()
+        bars.hasBars = true
+        #expect(bars.model.along(0) == 0.1 && Self.chart().model.along(0) == 0)
+    }
+
+    @Test("A picked bar turns to the text's colour, and one in front of it keeps its own")
+    func pickedBars() {
+        let bars = LineChart(
+            series: [
+                LineSeries(name: "All sports", values: [5, 9], color: ChartColors.formBandNeutral) { "\($0)" },
+                LineSeries(name: "Running", values: [3, 4], color: ChartColors.fitness) { "\($0)" },
+            ],
+            summary: "Load over 2 weeks", valueLabels: [], hasBars: true
+        ) { "Week \($0 + 1)" }
+        #expect(PickedMoment.barColor(of: 0, in: bars.model) == FloodlitColors.text)
+        #expect(PickedMoment.barColor(of: 1, in: bars.model) == ChartColors.fitness)
+    }
+
+    @Test(
+        "A picked week with only running looks picked: the bar in front covers the one behind",
+        arguments: [
+            ColorScheme.light, .dark,
+        ])
+    func pickedBarThatIsCovered(scheme: ColorScheme) throws {
+        let bars = LineChart(
+            series: [
+                LineSeries(name: "All sports", values: [9, 5], color: ChartColors.formBandNeutral) { "\($0)" },
+                LineSeries(name: "Running", values: [9, 4], color: ChartColors.fitness) { "\($0)" },
+            ],
+            summary: "Load over 2 weeks", valueLabels: [], hasBars: true
+        ) { "Week \($0 + 1)" }
+        let model = bars.model
+        #expect(PickedMoment.tops(in: model) == model.lines[0].places)
+        let size = CGSize(width: 200, height: 100)
+        let text = try Self.pixels(FloodlitColors.text.color, CGSize(width: 1, height: 1), scheme)
+        let picked = try Self.pixels(PickedMoment(model: model, index: 0), size, scheme)
+        // Two points round a bar as high as the plot; at the edges of a covered bar there would only be a blend.
+        #expect(picked.count(where: { $0 == text.first }) > 200)
+    }
+
+    /// The colours of `view` at one pixel a point.
+    private static func pixels(_ view: some View, _ size: CGSize, _ scheme: ColorScheme) throws -> [UInt32] {
+        let framed = view.frame(width: size.width, height: size.height).environment(\.colorScheme, scheme)
+        let image = try #require(ImageRenderer(content: framed).cgImage)
+        var pixels = [UInt32](repeating: 0, count: image.width * image.height)
+        let drawn = pixels.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return context != nil
+        }
+        #expect(drawn)
+        return pixels
+    }
+
+    @Test("A small line keeps its normal range on the plot, and turns over for paces")
+    func sparkline() {
+        let line = Sparkline(values: [40, nil, 60], color: ChartColors.form, normal: 30...50).places
+        #expect(line.line.count == 3 && line.line[1] == nil)
+        #expect(line.normal?.contains(line.line[0] ?? -1) == true && line.normal?.contains(line.line[2] ?? -1) == false)
+        let pace = Sparkline(values: [300, 330], color: ChartColors.form, isInverted: true).places.line
+        #expect((pace[0] ?? 0) < (pace[1] ?? 0))
+        #expect(Sparkline(values: [], color: ChartColors.form).places.normal == nil)
+    }
+
     @Test("A curve goes through every sample and never beyond one")
     func curve() {
         let heights: [CGFloat] = [10, 60, 60, 20, 90]

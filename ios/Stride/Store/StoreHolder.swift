@@ -39,6 +39,15 @@ final class StoreHolder: Sendable {
         }
     }
 
+    /// `work` on the real database, which is opened for it alone while the demo's is open.
+    func withReal<T>(_ work: (StrideStore) throws -> T) throws -> T {
+        let open = current
+        if open.mode == .real { return try work(open) }
+        let real = try StrideStore.open(.real, in: directory)
+        defer { try? real.close() }
+        return try work(real)
+    }
+
     /// Leaves demo mode and deletes the demo database, as Android does when demo
     /// mode is exited (MVP-020). The real database is untouched.
     func discardDemo() throws {

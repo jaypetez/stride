@@ -60,6 +60,7 @@ import org.stride.core.shared.review.ReviewSessionRow
 import org.stride.core.shared.review.ReviewTile
 import org.stride.core.shared.review.ReviewVitalRow
 import org.stride.core.shared.review.WeekReviewModel
+import org.stride.core.shared.review.weekLines
 import org.stride.core.ui.Format
 import org.stride.core.ui.plainWords
 
@@ -191,9 +192,6 @@ private fun WeekSwitcher(review: WeekReviewModel, state: WeekReviewUiState, onPr
 @Composable
 private fun WeekHero(review: WeekReviewModel) {
     val kept = review.keptText
-    // The body has its own section below, so its sentences are not said twice.
-    val bodyTexts = review.vitals.map { it.text }
-    val lines = review.lines.filterNot { it in bodyTexts }
     StrideHero(
         tone = if (kept != null) HeroTone.Go else HeroTone.Calm,
         tag = if (review.inProgress) stringResource(R.string.week_so_far) else null,
@@ -201,7 +199,7 @@ private fun WeekHero(review: WeekReviewModel) {
         visual = review.keptFraction?.let { { KeptBar(it.toFloat()) } },
         title = review.headline
     ) {
-        lines.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = StrideTheme.colors.onHeroMuted) }
+        review.weekLines.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = StrideTheme.colors.onHeroMuted) }
     }
 }
 

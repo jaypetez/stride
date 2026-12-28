@@ -129,6 +129,10 @@ object Format {
 
     fun shortDate(isoDate: String, locale: Locale = Locale.getDefault()): String = shortDate(LocalDate.parse(isoDate), locale)
 
+    /** "1 Nov 2026" (en-GB) / "Nov 1, 2026" (en-US): a day of another year. */
+    fun dateWithYear(isoDate: String, locale: Locale = Locale.getDefault()): String =
+        formatter("dMMMyyyy", locale).format(LocalDate.parse(isoDate))
+
     /** "November 2026": month headers. */
     fun monthYear(month: YearMonth, locale: Locale = Locale.getDefault()): String =
         formatter("MMMMyyyy", locale).format(month.atDay(1))

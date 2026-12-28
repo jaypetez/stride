@@ -37,6 +37,8 @@ struct DestinationScreen: View {
             FitnessRoute()
         case .metric(let id):
             MetricDetailRoute(id: id)
+        case .week(let weekStart):
+            WeekReviewRoute(weekStart: weekStart)
         case .settings:
             YouScreen()
         case .profileEdit:
@@ -47,7 +49,7 @@ struct DestinationScreen: View {
             YouGoalScreen()
         case .connections, .connectHealth, .appearance, .notifications, .dataPrivacy, .about:
             YouPageScreen(route: route)
-        case .onboarding, .planDay, .week, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
+        case .onboarding, .planDay, .race, .raceDay, .racePacing, .planEdit, .fuel, .strength,
             .readiness, .shoes:
             // Never shown: `AppNavigation` lets no route without a screen onto a stack.
             PlaceholderScreen(route: route)

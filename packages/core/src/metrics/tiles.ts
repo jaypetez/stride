@@ -56,7 +56,11 @@ export interface MetricSeriesPoint {
   value: number | null;
 }
 
-/** The tile's change against `days` earlier: `delta = to - from`, rounded like the value. */
+/**
+ * The tile's change against `days` earlier. `from` and `to` are rounded as the value is, so a pace keeps its decimals;
+ * `delta` is the difference of the two as they are printed in metric units. In miles a pace's is worked out again
+ * (`paceChangeIn`).
+ */
 export interface MetricChange {
   days: number;
   from: number;
@@ -471,9 +475,9 @@ function trainingPacesEngine(c: Context): MetricEngine {
       const paces = danielsPaces(vdot);
       const values = {
         vdot: r1(vdot),
-        thresholdSecPerKm: Math.round(paces.threshold.secPerKm),
-        easyFastSecPerKm: Math.round(paces.easy.fast.secPerKm),
-        easySlowSecPerKm: Math.round(paces.easy.slow.secPerKm),
+        thresholdSecPerKm: round(paces.threshold.secPerKm, PACE_DECIMALS),
+        easyFastSecPerKm: round(paces.easy.fast.secPerKm, PACE_DECIMALS),
+        easySlowSecPerKm: round(paces.easy.slow.secPerKm, PACE_DECIMALS),
       };
       return { key: c.input.vdotNow?.source ?? null, values };
     },
@@ -625,10 +629,20 @@ const ENGINES: Readonly<Record<MetricId, (c: Context) => MetricEngine>> = {
 
 // --- assembling tiles and details ------------------------------------------
 
-/** A rounded point, null before the metric's first data. */
-function pointOf(def: MetricDefinition, e: MetricEngine, day: string): MetricSeriesPoint {
+/**
+ * Decimals a pace keeps until it is printed. A pace is rounded once, after the change to the runner's unit, as the pace
+ * ladder does: whole seconds per km turned into miles can be a second off it.
+ */
+const PACE_DECIMALS = 6;
+
+/** Decimals of a metric's value and its page's series. */
+const valueDecimals = (def: MetricDefinition): number =>
+  def.unit === 'secPerKm' ? PACE_DECIMALS : def.decimals;
+
+/** A point rounded to `decimals`, null before the metric's first data. */
+function pointOf(e: MetricEngine, day: string, decimals: number): MetricSeriesPoint {
   const v = e.start !== null && day >= e.start ? e.point(day) : null;
-  return { date: day, value: v === null ? null : round(v, def.decimals) };
+  return { date: day, value: v === null ? null : round(v, decimals) };
 }
 
 /** The point days ending on `asOf`, oldest first: daily, or 7 days apart. */
@@ -644,8 +658,11 @@ function sparklineOf(def: MetricDefinition, e: MetricEngine, asOf: string): Metr
     def.cadence === 'daily'
       ? METRIC_SPARKLINE_DAILY_POINTS - 1
       : METRIC_WEEK_DAYS * (METRIC_SPARKLINE_WEEKLY_POINTS - 1);
-  return pointDays(def.cadence, addDays(asOf, -span), asOf).map((d) => pointOf(def, e, d));
+  return pointDays(def.cadence, addDays(asOf, -span), asOf).map((d) => pointOf(e, d, def.decimals));
 }
+
+export const changeDirectionOf = (delta: number): MetricChange['direction'] =>
+  delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
 
 function changeOf(def: MetricDefinition, e: MetricEngine, asOf: string): MetricChange | null {
   const earlier = addDays(asOf, -def.changeDays);
@@ -653,15 +670,13 @@ function changeOf(def: MetricDefinition, e: MetricEngine, asOf: string): MetricC
   const toRaw = e.trend(asOf);
   const fromRaw = e.trend(earlier);
   if (toRaw === null || fromRaw === null) return null;
-  const to = round(toRaw, def.decimals);
-  const from = round(fromRaw, def.decimals);
-  const delta = round(to - from, def.decimals);
+  const delta = round(round(toRaw, def.decimals) - round(fromRaw, def.decimals), def.decimals);
   return {
     days: def.changeDays,
-    from,
-    to,
+    from: round(fromRaw, valueDecimals(def)),
+    to: round(toRaw, valueDecimals(def)),
     delta,
-    direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat',
+    direction: changeDirectionOf(delta),
   };
 }
 
@@ -681,7 +696,7 @@ function tileOf(def: MetricDefinition, e: MetricEngine, c: Context): MetricTile 
   const statusKey = e.status().key;
   return {
     ...base,
-    value: v === null ? null : round(v, def.decimals),
+    value: v === null ? null : round(v, valueDecimals(def)),
     statusKey,
     tone: metricTone(def.id, statusKey),
     change: changeOf(def, e, c.asOf),
@@ -715,7 +730,9 @@ export function metricDetail(
     from = daysBetween(e.start, rangeStart) > 0 ? rangeStart : e.start;
   }
   const series =
-    from === null ? [] : pointDays(def.cadence, from, c.asOf).map((d) => pointOf(def, e, d));
+    from === null
+      ? []
+      : pointDays(def.cadence, from, c.asOf).map((d) => pointOf(e, d, valueDecimals(def)));
   const status = headline.emptyReason ? null : e.status();
   return {
     id,

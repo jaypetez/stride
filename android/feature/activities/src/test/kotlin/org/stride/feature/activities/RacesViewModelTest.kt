@@ -13,8 +13,11 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceVerdict
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.testing.MainDispatcherRule
 
 /** Races & records (RACE-016) over the real demo pipeline: the scorer proposes, the user's verdict wins. */
@@ -37,7 +40,7 @@ class RacesViewModelTest {
     fun showsTheDemoRacesAndRecordsAndTheUsersVerdictWins() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        val vm = main.closing(RacesViewModel(fx.races, fx.prefs))
+        val vm = main.closing(RacesViewModel(fx.races, fx.prefs, fx.clock))
         vm.uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertTrue(state.demo)
@@ -62,6 +65,21 @@ class RacesViewModelTest {
         }
     }
 
+    /** While training is stopped both pages say what was run and nothing else: no target, no estimate, nothing less. */
+    @Test
+    fun aStopChangesNothingOnTheListOrTheRecords() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.plans.create(PlanRequest(RaceDistance.TEN_K, fx.clock.today().plusWeeks(10), null))
+        val runs = main.closing(fx.listViewModel())
+        val records = main.closing(RacesViewModel(fx.races, fx.prefs, fx.clock))
+        suspend fun runs() = runs.uiState.first { !it.isLoading && it.raceIds.isNotEmpty() && it.thumbnails.isNotEmpty() }
+        suspend fun records() = records.uiState.first { !it.isLoading }
+        val before = runs() to records()
+        assertEquals(true, fx.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted, "training is stopped")
+        assertEquals(before, runs() to records())
+    }
+
     @Test
     fun runsListBadgesTheRaces() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
@@ -79,7 +97,7 @@ class RacesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = main.closing(RacesViewModel(fx.races, flaky))
+        val vm = main.closing(RacesViewModel(fx.races, flaky, fx.clock))
         vm.uiState.test {
             assertTrue(awaitWhere { it.loadFailed }.races.isEmpty())
             vm.retry()

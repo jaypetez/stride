@@ -139,6 +139,27 @@ fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.
     )
 }
 
+/**
+ * The longest-run check of the last [days] days: the biggest spike, else the longest run that has nothing to compare it with yet
+ * ([RunSpikeStatus.NO_DATA]), which is no all-clear. Null only when every run was as long as usual, or none was run. Mirrors
+ * run-spike.ts#longestRunCheck.
+ */
+fun longestRunCheck(
+    runs: List<RunDistance>,
+    asOf: String,
+    units: Units = Units.METRIC,
+    days: Int = 7,
+    resting: Boolean = false
+): RunSpike? {
+    recentRunSpike(runs, asOf, units, days, resting)?.let { return it }
+    val end = DateKeys.toDateKey(asOf)
+    val from = DateKeys.addDays(end, -(days - 1))
+    return runs.filter { it.distanceM > 0 && DateKeys.toDateKey(it.date) in from..end }
+        .map { runSpike(it, runs, units, resting) }
+        .filter { it.status == RunSpikeStatus.NO_DATA }
+        .maxByOrNull { it.distanceM }
+}
+
 /** The biggest spike among the runs of the last [days] days, or null when none was one. Mirrors run-spike.ts#recentRunSpike. */
 fun recentRunSpike(
     runs: List<RunDistance>,

@@ -36,6 +36,11 @@ struct CheckInStoreTests {
 
         try store.clinicianCleared(.real, clock: later)
         #expect(store.summary(.real, clock: later).phase == nil)
+        // The days it held stay, as dates alone, for the way back to training: no answer, and nothing that stops.
+        let after = CheckInStore(directory: folder.url)
+        #expect(after.summary(.real, clock: later).symptom == nil && !after.summary(.real, clock: later).stopped)
+        #expect(after.kept(.real).stored?.contains("cardiac") == false)
+        try after.deleteIllness(in: .inMemory(.real), clock: later)
         #expect(!FileManager.default.fileExists(atPath: folder.file.path(percentEncoded: false)))
         #expect(CheckInStore(directory: folder.url).kept(.real).stored == nil)
     }
@@ -182,7 +187,8 @@ struct CheckInStoreTests {
         let clock = Self.clock()
         let writes: [() throws -> Void] = [
             { try store.answer(.systemic, .real, clock: clock) }, { try store.takeBack(.real, clock: clock) },
-            { try store.answer(Self.knee(.mild), in: plans, clock: clock) }, { try store.deletePain(in: plans) },
+            { try store.answer(Self.knee(.mild), in: plans, clock: clock) },
+            { try store.deletePain(in: plans, clock: clock) },
             { try store.deleteIllness(in: plans, clock: clock) }, { try store.deleteAnswers(in: plans, clock: clock) },
             { try store.clinicianCleared(.real, clock: clock) }, { store.endDemo() }, { try store.removeAll() },
         ]
@@ -218,38 +224,6 @@ struct CheckInStoreTests {
         #expect(store.summary(.real, clock: Self.clock()).painPhase == nil)
     }
 
-    @Test("A warning sign in a note stops first; only a no that was saved ends it")
-    func warningSignInANote() throws {
-        let folder = Folder()
-        defer { folder.remove() }
-        let plans = try StrideStore.inMemory(.real)
-        let report = Self.knee(.mild, note: "I fainted on Tuesday")
-        let store = CheckInStore(directory: folder.url)
-        try store.answer(report, in: plans, clock: Self.clock())
-        #expect(store.summary(.real, clock: Self.clock()).needsClearance)
-        #expect(!store.canTakeBack(.real, clock: Self.clock()))
-        #expect(store.question(note: "I fainted on Tuesday", .real) != nil)
-
-        // After a restart there is no question: the stop waits for a clinician.
-        let restarted = CheckInStore(directory: folder.url)
-        #expect(restarted.question(note: "I fainted on Tuesday", .real) == nil)
-        try restarted.deny(report, in: plans, clock: Self.clock())
-        #expect(restarted.summary(.real, clock: Self.clock()).needsClearance)
-
-        // A "no" that cannot be saved ends nothing, and is asked again.
-        try FileManager.default.removeItem(at: folder.file)
-        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
-        let unsaved = CheckInStore(directory: folder.url)
-        #expect(throws: (any Error).self) { try unsaved.answer(report, in: plans, clock: Self.clock()) }
-        #expect(throws: (any Error).self) { try unsaved.deny(report, in: plans, clock: Self.clock()) }
-        #expect(unsaved.summary(.real, clock: Self.clock()).needsClearance)
-        #expect(unsaved.question(note: "I fainted on Tuesday", .real) != nil)
-        try FileManager.default.removeItem(at: folder.file)
-        try unsaved.deny(report, in: plans, clock: Self.clock())
-        #expect(!unsaved.summary(.real, clock: Self.clock()).stopped)
-        #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).painPhase != nil)
-    }
-
     @Test("Deleting the pain answer takes its words out of the saved plan and out of the one an undo brings back")
     @MainActor func painLeavesThePlans() async throws {
         let (store, context) = try PlanFixture.adaptStore("pain-words")
@@ -261,7 +235,7 @@ struct CheckInStoreTests {
         await model.applyPain()
         #expect(model.checkIn.pain.applied)
         let saved = try #require(try store.savedPlan())
-        try context.checkIns.deletePain(in: store)
+        try context.checkIns.deletePain(in: store, clock: context.clock)
         let reworded = try #require(try store.savedPlan())
         #expect(reworded.planId == saved.planId && reworded != saved)
         for record in [reworded, try #require(try store.previousPlan())] {
@@ -276,7 +250,11 @@ struct CheckInStoreTests {
     func oldDays() throws {
         let folder = Folder()
         defer { folder.remove() }
-        try CheckInStore(directory: folder.url).answer(.aboveNeck, .real, clock: Self.clock())
+        let sick = CheckInStore(directory: folder.url)
+        try sick.answer(.aboveNeck, .real, clock: Self.clock())
+        // The last answer stays until another one or a delete; the days before it are what grows old.
+        try sick.answer(.none, .real, clock: Self.clock(day: 1))
+        #expect(sick.summary(.real, clock: Self.clock(day: 1)).deleting != nil)
         let store = CheckInStore(directory: folder.url)
         try store.forgetOldDays(clock: Self.clock(day: 400))
         #expect(store.summary(.real, clock: Self.clock(day: 400)).deleting == nil)

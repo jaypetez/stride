@@ -12,17 +12,6 @@
         }
       }
     },
-    "%@ km": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ km"
-          }
-        }
-      }
-    },
     "%@–%@": {
       "extractionState": "manual",
       "localizations": {
@@ -155,13 +144,13 @@
         }
       }
     },
-    "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.": {
+    "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT."
+            "value": "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break."
           }
         }
       }
@@ -287,6 +276,17 @@
         }
       }
     },
+    "The end-side labels are the goal-race time at each VDOT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end-side labels are the goal-race time at each VDOT."
+          }
+        }
+      }
+    },
     "The estimate band to race day %@ widens to %@–%@.": {
       "extractionState": "manual",
       "localizations": {
@@ -408,13 +408,13 @@
         }
       }
     },
-    "race %@ km in %@, VDOT %@": {
+    "race %@ in %@, VDOT %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "race %@ km in %@, VDOT %@"
+            "value": "race %@ in %@, VDOT %@"
           }
         }
       }
@@ -430,13 +430,13 @@
         }
       }
     },
-    "time trial %@ km in %@, VDOT %@": {
+    "time trial %@ in %@, VDOT %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "time trial %@ km in %@, VDOT %@"
+            "value": "time trial %@ in %@, VDOT %@"
           }
         }
       }

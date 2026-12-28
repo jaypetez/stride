@@ -73,7 +73,8 @@ table (Android keeps the saved plan in a DataStore).
 - **What the runner enters** (IOS-113): fuel, race checklists and plans, a
   morning's energy, soreness and stress, time trials, how runs felt, strength
   and shoes (`EnteredRecords.swift`, `EnteredStore.swift`). A pain or illness
-  answer has no table: it stays in `CheckInStore`'s file.
+  answer has no table: it stays in `CheckInStore`'s file, and the days it held in
+  the log beside it.
 - **Export and delete:** `YouDataExporter` hands the rows to core:shared's
   `DataExport`, which leaves out what a pain answer was about, the same for
   both apps (`contracts/science-golden/data-export.json`). List a new table in
@@ -190,6 +191,16 @@ worked out. A warning sign in a pain note therefore stops training first, then
 the sheet asks about it, and only a "no" that was saved ends the stop. The note
 itself is never stored. The saved plan is eased for pain only when the runner
 says so, with one undo.
+
+A run on a day that a check-in held or tired readings eased is not held against
+the runner (#1311). `CheckInStore` also keeps the log of those days
+(`PlanDayLogs`), in a protected file next to the answers that is in no backup
+and no export. core:shared's `PlanDayLog` has every rule; Swift only stores the
+text. Today is noted whenever it is worked out, and every change of the plan and
+every sync goes into the log too. The Plan, the runs list and the week review
+read it. The days go after eight weeks, with the answers the runner deletes, and
+with "Delete all data"; the demo has a log of its own in memory. A week whose
+days are gone is not compared with the plan. `PlanDayLogTests` cover this.
 
 While training is stopped only the stop and its check-in are on the page. A
 saved plan that cannot be read is a stop too, never a suggestion in its place.
@@ -550,10 +561,13 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
+  Features/Runs/       Runs (IOS-042, IOS-131): the list by month with its totals, the filters, the plan mark and offline
+                       route thumbnails (the window keeps the filter; words in Runs.xcstrings), activity detail,
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
                        cover on iPhone, beside the stats on iPad where both fit (MAP-022)
+  Features/Races/      Records (IOS-043, IOS-131): the runs that may have been races, the personal records and the races
+                       with the runner's verdicts, all from the engine's RecordsPage; words in Races.xcstrings
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
                        Season and Paces behind one switch; the engine builds the plan and every page
     Builder/           the cards of the form and what its plan would be, before it is made (IOS-128)
@@ -579,12 +593,19 @@ Stride/                the app target
                        after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
   Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
                        screen's words, from the database; when that cannot be read, to open Stride
-  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
-                       the engine's metric tiles in four groups and a page
+  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (IOS-132):
+                       the hero (fitness, fatigue, form), the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
-                       its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
-                       intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
-                       (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
+                       its words in Progress.xcstrings. FitnessSource reads the kept check-in answer: while it stops
+                       training no pace or race time is shown. The pages reuse cards (intensity split, calendar
+                       heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
+                       chart, its table and the race estimates; Vdot.xcstrings. DurabilityScreen (IOS-133) compares
+                       how the long runs held up; Durability.xcstrings. ExtraTile holds the hub's week card and the
+                       tiles of the pages that are not metrics
+  Features/Load/       running load beside total load (IOS-133); Load.xcstrings
+  Features/WeekReview/ the week review and its picture for the system share sheet (IOS-133), which holds nothing about
+                       the body; WeekReview.xcstrings. ReviewSource and ReviewLoader read the engine's ReviewSession for
+                       this page, running load and durability
   Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
   Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
@@ -611,7 +632,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
-                       ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
+                       ranges, related pages, every state), ProgressScreenTests (progress-screen.json parity, the
+                       check-in's hold, picking a day), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-answer.json), the hero, the model, snapshots in __Snapshots__/
   Features/Session/    the session page's words, stops, watch workout and marks, snapshots in __Snapshots__/
   Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
@@ -639,7 +661,7 @@ lint.sh                runs both on Linux (Docker); lint-check.txt has the viola
 
 The shell (IOS-023, NAV-032) mirrors Android's `TopLevelDestination.kt`: **Today, Plan,
 Progress, You**, with the same labels and Phosphor icons (the fill weight when selected).
-Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `SegmentedSwitch`):
+Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `FloodlitSwitch`):
 the metric hub, the runs list and races and records, the screens of the five-tab app's
 Fitness and Runs tabs and its Races & records page (docs/design/progress.md §5). You has a
 Methods row. Onboarding is its own flow before them (`AppRoot` checks the
