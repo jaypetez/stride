@@ -16,6 +16,7 @@ import { toDateKey } from '../science/dates';
 import { type ResolveVdotInput, resolveCurrentVdot } from '../science/vdot-resolver';
 import { pacesProvenance } from './paces';
 import { currentPlanWeekNumber, formatDanielsPaces, planWeekFacts } from './plan-facts';
+import type { DoneRuns } from './plan-shown';
 
 /**
  * The single source of read-only "facts" the coach exposes — to the Claude tool
@@ -42,6 +43,8 @@ export interface CoachDataProvider {
    * Optional: without it the tool reports no plan rather than fail.
    */
   getPlan?(): Promise<TrainingPlan | null> | TrainingPlan | null;
+  /** What was done of that plan: a run that is done keeps its name. Optional, as nothing else needs it. */
+  getPlanProgress?(): Promise<DoneRuns | null> | DoneRuns | null;
 }
 
 /** A tool's output: a one-line human summary plus the structured facts. */
@@ -204,7 +207,7 @@ async function getPlanWeek(
       data: { planId: plan.id, weeksTotal: plan.weeks.length, weekNumber: null },
     };
   }
-  const facts = planWeekFacts(plan, week);
+  const facts = planWeekFacts(plan, week, await provider.getPlanProgress?.());
   const phase = facts.phaseName ?? facts.phase;
   return {
     summary: `Week ${facts.weekNumber} of ${facts.weeksTotal}, ${phase}: ${facts.targetDistanceKm ?? '—'} km. ${facts.focus}`,

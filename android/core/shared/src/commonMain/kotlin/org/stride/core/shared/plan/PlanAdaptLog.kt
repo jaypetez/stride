@@ -19,6 +19,7 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.breakSettled
 import org.stride.core.science.plan.gapBand
+import org.stride.core.science.plan.shownIn
 import org.stride.core.science.util.DateKeys
 
 /** What an automatic adaptation was. */
@@ -183,13 +184,16 @@ fun checkInNote(symptom: CheckInSymptom): String? = when (symptom) {
     CheckInSymptom.CARDIAC -> "chest pain"
 }
 
+/** Today's sessions by the names the plan's screens show. */
+private fun TodayAdaptation.shownToday() = plan?.let { p -> today?.shownIn(p, date, null) } ?: today
+
 /** The check-in's view of today: halted shows only the safety reasons, with no plan and no changes. */
 fun TodayAdaptation.toCheckInOutcome(symptom: CheckInSymptom) = CheckInOutcome(
     symptom = symptom,
     halted = halted,
     reasons = reasons,
     changes = if (halted) emptyList() else changes.map { CheckInChange(it.date, it.before, it.after, it.reason) },
-    today = if (halted) emptyList() else today.orEmpty().filter { it.type != WorkoutType.REST }.map { it.title }
+    today = if (halted) emptyList() else shownToday().orEmpty().filter { it.type != WorkoutType.REST }.map { it.title }
 )
 
 /** The idempotency key of a raise: its source and target VDOT (a raise undone once stays undone). */

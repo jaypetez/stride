@@ -52,7 +52,12 @@ enum SessionFixture {
             guard var session = model["session"] as? [String: Any] else { return }
             session["done"] = status == "completed"
             session["skipped"] = status == "skipped"
-            if status == "completed" { session["runId"] = 7 }
+            if status == "completed" {
+                session["runId"] = 7
+                // The run's own pace is not known, and the engine never gives the target in its place.
+                session["paceText"] = nil
+                session["workText"] = nil
+            }
             model["session"] = session
         }
     }

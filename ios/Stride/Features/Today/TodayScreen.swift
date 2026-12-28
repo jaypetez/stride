@@ -76,7 +76,6 @@ struct TodayRoute: View {
                 hold: plan.holdActions, onFeel: saveFeel)
         )
         .checkInSheet(plan)
-        .onChange(of: plan.checkInRevision) { [model] in Task { await model.load() } }
         .task { await model.load() }
         .reloadsOnDataChange { [model] in await model.load() }
     }

@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     alias(libs.plugins.stride.android.library)
     alias(libs.plugins.stride.android.hilt)
@@ -39,4 +41,6 @@ tasks.withType<Test>().configureEach {
     inputs.file(File(goldenDir, "plan-calendar.json")).withPropertyName("planCalendarGolden")
     inputs.file(File(goldenDir, "morning-report.json")).withPropertyName("morningReportGolden")
     inputs.file(File(goldenDir, "data-export.json")).withPropertyName("dataExportGolden")
+    // Slow, not hung: in a full check these took 10 to 18 minutes, and once more than the default limit of 20.
+    timeout.set(Duration.ofMinutes(30))
 }

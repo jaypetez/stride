@@ -184,14 +184,15 @@ extension PlanModel {
     /// The plan, the widget (through ``load()``), the morning report and the workouts already on the watch follow the
     /// kept answers.
     func checkInChanged() async {
+        // At once: the listeners of the same answer then wait for this load, or this one for theirs.
+        async let loading: Void = load()
         let kept = await readKept()
-        checkInRevision += 1
         // This morning's report may name a session the answer now rests, or readiness beside a held day. A later one
         // reads the kept answers (Android `withdrawReportWhenHeld`).
         if let kept, kept.stopped || kept.phase != nil || kept.painPhase != nil {
             context.notifier.cancel()
         }
-        await load()
+        await loading
         guard !AppServices.isTestHost else { return }
         await watchFollows(kept, scheduler: SystemWatchScheduler(), memory: WatchSendMemory())
     }

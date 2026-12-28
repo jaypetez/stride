@@ -64,5 +64,7 @@ extension PlanSnapshotting {
             .environment(\.dynamicTypeSize, size)
             // The bars grow in: without this a picture shows them half way.
             .environment(\.reduceMotionOverride, true)
+            // The agenda beside the page is drawn from its first day: a jump leaves its rows out of the picture.
+            .environment(\.agendaOpensAtDay, false)
     }
 }

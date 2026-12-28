@@ -37,13 +37,13 @@ enum FitnessFixture {
         return SyncedSeason(store: store, profile: preferences.profile)
     }
 
-    /// A source over `store` with `profile` and the kept answer `checkIn` gives.
+    /// A source over `store` with `profile` and the check-ins `kept` gives.
     static func source(
         _ store: StrideStore?, profile: RunnerProfile = RunnerProfile(),
-        checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing },
+        kept: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in KeptCheckIns(stored: nil) },
         clock: StrideClock = FitnessFixture.clock
     ) -> FitnessSource {
-        FitnessSource(store: { store }, profile: { profile }, checkIns: checkIns, clock: clock)
+        FitnessSource(store: { store }, profile: { profile }, kept: kept, clock: clock)
     }
 
     /// What is kept once the runner answered `symptom` on `day`; nothing for nil.
@@ -56,7 +56,7 @@ enum FitnessFixture {
     @MainActor
     static func syncedModel(imperial: Bool = false, checkIn: CheckInSymptom? = nil) throws -> ProgressModel {
         let kept = try Self.kept(checkIn)
-        let model = ProgressModel(source: try syncedSource(imperial: imperial, checkIns: { _ in kept }))
+        let model = ProgressModel(source: try syncedSource(imperial: imperial, kept: { _ in kept }))
         model.loadNow()
         return model
     }
@@ -70,7 +70,8 @@ enum FitnessFixture {
 
     /// A source over the synced season, in km or in miles.
     static func syncedSource(
-        imperial: Bool = false, checkIns: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in .nothing },
+        imperial: Bool = false,
+        kept: @escaping @Sendable (StoreMode) -> KeptCheckIns = { _ in KeptCheckIns(stored: nil) },
         clock: StrideClock = FitnessFixture.clock
     ) throws -> FitnessSource {
         let season = try synced.get()
@@ -78,7 +79,7 @@ enum FitnessFixture {
         if imperial {
             profile.unitSystem = "IMPERIAL"
         }
-        return source(season.store, profile: profile, checkIns: checkIns, clock: clock)
+        return source(season.store, profile: profile, kept: kept, clock: clock)
     }
 }
 

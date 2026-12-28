@@ -24,6 +24,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.EXTRA_LONG_RUN_STOP
 import org.stride.core.science.plan.GlyphOptions
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.canEditDay
 import org.stride.core.science.plan.formatStepPace
 import org.stride.core.science.plan.holdOn
@@ -246,7 +247,8 @@ object PlanModels {
      * Week [weekNumber] of [plan] as of [today] (YYYY-MM-DD); without a number the week holding today, else the first
      * (before the plan) or last (after it). Null when the plan has no such week.
      */
-    fun week(plan: TrainingPlan, progress: PlanProgress?, today: String, imperial: Boolean, weekNumber: Int? = null): PlanWeekModel? {
+    fun week(stored: TrainingPlan, progress: PlanProgress?, today: String, imperial: Boolean, weekNumber: Int? = null): PlanWeekModel? {
+        val plan = stored.asShown(progress)
         val current = plan.weeks.firstOrNull { w -> w.days.any { planDayDate(plan, w, it) == today } }
         val week = when {
             weekNumber != null -> plan.weeks.firstOrNull { it.weekNumber == weekNumber }
@@ -305,13 +307,14 @@ object PlanModels {
      * the fuel engine; it is not asked about a rest day.
      */
     fun session(
-        plan: TrainingPlan,
+        stored: TrainingPlan,
         progress: PlanProgress?,
         key: String,
         today: String,
         imperial: Boolean,
         fuelHint: (WorkoutSuggestion) -> String? = { null }
     ): SessionModel? {
+        val plan = stored.asShown(progress)
         val at = plan.weeks.firstNotNullOfOrNull { w ->
             w.days.firstNotNullOfOrNull { d ->
                 val date = planDayDate(plan, w, d)

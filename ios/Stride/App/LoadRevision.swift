@@ -12,7 +12,7 @@ struct LoadRevision: Equatable, Sendable {
     let zone: String
     let profile: RunnerProfile
     var units: Units?
-    var kept = KeptCheckIns.nothing
+    var kept: KeptCheckIns?
     /// ``CheckInStore/writes``.
     var checkInWrites = 0
 

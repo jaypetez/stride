@@ -65,8 +65,6 @@ final class PlanModel {
     var painDraft: PainDraft?
     /// The answer whose question about a warning sign is open. Its note is never stored.
     var painReport: PainReport?
-    /// Counts the changes to the kept answer: Today reads its data again after each.
-    var checkInRevision = 0
 
     let context: PlanContext
     let engine: StrideEngine
@@ -105,20 +103,6 @@ final class PlanModel {
         return nil
     }
 
-    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that one.
-    func load() async {
-        let revision = context.revision()
-        if let running, running.revision == revision {
-            await running.task.value
-            return
-        }
-        latestLoad += 1
-        let ours = latestLoad
-        let task = Task { await load(ours) }
-        running = RunningLoad(revision: revision, task: task)
-        await task.value
-    }
-
     /// The first open of a new day runs the adaptation loop first (as Android's app start does), so the plan shown is
     /// today's.
     nonisolated static let readStore: Reader = { context, engine in
@@ -132,7 +116,22 @@ final class PlanModel {
         }.value
     }
 
-    private func load(_ ours: Int) async {
+    /// Reads the store again. While a load runs and nothing has changed since it began, a second call waits for that
+    /// one.
+    func load() async {
+        let revision = context.revision()
+        if let running, running.revision == revision {
+            await running.task.value
+            return
+        }
+        latestLoad += 1
+        let ours = latestLoad
+        let task = Task { await run(ours) }
+        running = RunningLoad(revision: revision, task: task)
+        await task.value
+    }
+
+    private func run(_ ours: Int) async {
         guard ours == latestLoad else { return }
         reads += 1
         let result = await read(context, engine)

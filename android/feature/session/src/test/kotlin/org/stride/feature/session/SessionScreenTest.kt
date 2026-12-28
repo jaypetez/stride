@@ -145,6 +145,15 @@ class SessionScreenTest {
         }
     }
 
+    /** As on Today: a day without the race, with no distance and no mark. */
+    @Test
+    fun aHeldRaceIsADayOfRest() {
+        show(SessionSamples.race(0, IllnessKind.SYSTEMIC))
+        compose.onNodeWithText("No racing today").assertIsDisplayed()
+        compose.onAllNodesWithText("21.1", substring = true).assertCountEquals(0)
+        for (gone in listOf(DONE_TAG, SKIP_TAG, CLEAR_TAG, SEND_TO_WATCH_TAG)) compose.onAllNodesWithTag(gone).assertCountEquals(0)
+    }
+
     @Test
     fun aDoneSessionLinksItsRun() {
         val runs = mutableListOf<Long>()

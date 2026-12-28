@@ -79,11 +79,12 @@ class PlanSafetyTest {
         assertEquals("2027-01-10", line.date)
         assertEquals(4, line.weekNumber)
         assertEquals("Long run, 9.4 km", line.before)
-        assertEquals("Long run, 8.6 km", line.after)
+        // Shorter than the easy run that took over the rest, so it is shown as one (#1223).
+        assertEquals("Easy run, 8.6 km", line.after)
         assertEquals(listOf(SafetyReason.WEEK_SHARE), line.reasons)
         assertTrue(line.moved, "the easy run took over the rest")
         val miles = PlanSafety.lines(marathon.safety, marathon.plan, imperial = true).single()
-        assertEquals("Long run, 5.8 mi" to "Long run, 5.3 mi", miles.before to miles.after)
+        assertEquals("Long run, 5.8 mi" to "Easy run, 5.3 mi", miles.before to miles.after)
     }
 
     /** Weeks 1 and 2 were too much, but only their long run was cut: the five easy runs stay, so it is not "all of" the week. */
@@ -95,7 +96,7 @@ class PlanSafetyTest {
             listOf(SafetyReason.BUILD_UP, SafetyReason.BUILD_UP, SafetyReason.LONG_JUMP),
             lines.map { it.reasons.single() }
         )
-        assertEquals("Long run, 13.2 km" to "Long run, 3.6 km", lines.first().before to lines.first().after)
+        assertEquals("Long run, 13.2 km" to "Easy run, 3.6 km", lines.first().before to lines.first().after)
         assertTrue(lines.none { it.moved }, "$lines")
     }
 
