@@ -201,6 +201,29 @@ class RunsListTest {
         }
     }
 
+    /** #1313: a warning sign in an old run's note stops nothing, and the page says so only while nothing else does. */
+    @Test
+    fun `an old run's note does not say that training goes on while it is stopped`() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val oldest = fx.activities.observeActivities().first().filter { it.activity.sport.isRun }.minBy { it.activity.startEpochSec }
+        val vm = main.closing(fx.detailViewModel(oldest.activity.id))
+        vm.uiState.test {
+            awaitWhere { it.model != null }
+            vm.saveFeel(7, "I fainted")
+            awaitWhere { it.feel.notice == RunNoteNotice.OLDER }
+            assertFalse(fx.adaptation.holdToday().stopped)
+            vm.closeFeel()
+            awaitWhere { it.feel == FeelState() }
+
+            fx.adaptation.stopForRunNote("chest pain")
+            vm.saveFeel(7, "I fainted, windy")
+            awaitWhere { it.feel.notice == RunNoteNotice.STOPPED }
+            assertTrue(fx.adaptation.holdToday().stopped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** #1104: the log on a long run's own page keeps one entry, however often it is tapped. */
     @Test
     fun `fuel is logged once from the run's page`() = runTest {
