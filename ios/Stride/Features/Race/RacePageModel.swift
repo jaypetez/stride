@@ -7,11 +7,14 @@ struct RaceContent: Equatable, Sendable {
     let page: RacePage
     /// Today's own stop, so that both pages say the same; nil while Today does not stop training.
     private(set) var stop: TodayPage?
+    /// The saved plan has a race, whatever `page` may show of it.
+    let hasRace: Bool
 
     /// `today` is Today's page of the same day. It may be a normal day while the page is stopped, when only the race
     /// could not be worked out: its session never stands under a stop.
-    init(page: RacePage, today: TodayPage? = nil) {
+    init(page: RacePage, today: TodayPage? = nil, hasRace: Bool = true) {
         self.page = page
+        self.hasRace = hasRace
         if isStopped, let today, today.report.answer.kind == .halted {
             stop = today
         }
@@ -67,7 +70,8 @@ enum RaceLoader {
         let today = try TodayLoader(store, context: context, engine: engine).day(context.clock.stopped)
         return RaceContent(
             page: today.day.racePage(entries),
-            today: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable))
+            today: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable),
+            hasRace: plan?.raceDate != nil)
     }
 }
 
