@@ -7878,6 +7878,62 @@
       }
     },
     {
+      "name": "a long run to log",
+      "fn": "runFuel",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z",
+        "activityId": 9000000113
+      },
+      "output": {
+        "draft": {
+          "run": {
+            "date": "2026-12-06",
+            "durationMin": 115.0,
+            "activityId": 9000000113,
+            "sessionKey": "2026-12-06.0"
+          },
+          "plannedG": 57.0
+        }
+      }
+    },
+    {
+      "name": "a long run to log, with a warning sign",
+      "fn": "runFuel",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z",
+        "activityId": 9000000113
+      },
+      "output": {}
+    },
+    {
       "name": "the course of the race",
       "fn": "course",
       "input": {
