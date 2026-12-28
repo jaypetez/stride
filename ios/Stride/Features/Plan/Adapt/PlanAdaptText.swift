@@ -98,7 +98,6 @@ enum PlanAdaptText {
     static var checkInSaveFailed: String {
         text("Your answer could not be saved. It counts until you close Stride. Please check in again.")
     }
-    static var checkInChangeFailed: String { text("Your answer could not be changed. Try again.") }
     static var checkInStopTitle: String { text("Stop and see a clinician") }
     static var checkInResultTitle: String { text("What changed and why") }
     static func checkInToday(_ sessions: String) -> String { text("Today: \(sessions)") }
