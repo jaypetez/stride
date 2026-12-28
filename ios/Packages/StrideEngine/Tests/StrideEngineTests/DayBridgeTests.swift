@@ -207,7 +207,7 @@ import Testing
                     return ["metric": try output(.metric), "imperial": try output(.imperial)]
                 }
             ])
-        #expect(checked == 14)
+        #expect(checked == 15)
     }
 
     /// The whole demo season with its last run, as sync-recompute.json stores it.
