@@ -73,12 +73,16 @@ import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.PainRedFlag
+import org.stride.core.shared.today.SignSource
 import org.stride.core.shared.today.adaptedToday
 import org.stride.core.shared.today.andPain
 import org.stride.core.shared.today.heldDays
 import org.stride.core.shared.today.heldTo
 import org.stride.core.shared.today.lastHeldDay
 import org.stride.core.shared.today.redFlag
+import org.stride.core.shared.today.redFlagIn
+import org.stride.core.shared.today.severePainOnRun
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.shared.today.signals
 import org.stride.core.shared.today.spell
 
@@ -379,7 +383,7 @@ class PlanAdaptation @Inject constructor(
      * itself is never kept.
      */
     suspend fun checkInPain(report: PainReport): SignQuestion? {
-        val question = if (report.redFlag() == PainRedFlag.CARDIAC) stopForWords().question else null
+        val question = if (report.redFlag() == PainRedFlag.CARDIAC) stopForNote(report.note.orEmpty()) else null
         withContext(dispatcher) {
             mutex.withLock {
                 try {
@@ -403,6 +407,37 @@ class PlanAdaptation @Inject constructor(
         var question: SignQuestion? = null
         val outcome = checkIn(CheckInSymptom.CARDIAC) { question = holds.stopForWords() }
         return WordsStop(outcome?.reasons.orEmpty(), question)
+    }
+
+    /**
+     * The stop for a warning sign in the [note] on how a run felt, screened as a pain note is ([checkInPain]): a sign of the
+     * heart, breathing or fainting is asked about with the question returned here, and "severe pain" is a pain answer, which
+     * holds until the next check-in. Core:shared's CheckInAnswers.stoppedByRun has the same rule for iOS.
+     */
+    suspend fun stopForRunNote(note: String): SignQuestion? = try {
+        if (redFlagIn(note) == PainRedFlag.CARDIAC) stopForNote(note) else null
+    } finally {
+        severePainOnRun(note)?.let { checkInPain(it) }
+    }
+
+    /** The stop for a sign in a note. Once it is saved its question is returned, also when nothing can be worked out from it. */
+    @Suppress("TooGenericExceptionCaught") // logged by its type alone; cancellation is rethrown
+    private suspend fun stopForNote(note: String): SignQuestion? {
+        var question: SignQuestion? = null
+        try {
+            checkIn(CheckInSymptom.CARDIAC) { question = holds.stopForWords(signQuestion(note, SignSource.NOTE)?.question) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            if (question == null) throw e
+            StrideLog.w(TAG, "today after a stop could not be worked out: ${e::class.simpleName}")
+        }
+        return question
+    }
+
+    /** "Yes" to [question]: training is stopped, also when something ended the stop while it was asked. */
+    suspend fun confirmSign(question: SignQuestion) {
+        checkIn(CheckInSymptom.CARDIAC) { holds.confirmed(question) }
     }
 
     /**
