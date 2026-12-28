@@ -85,7 +85,25 @@ import Testing
                         plan, today: try #require(c.string("today")), units: imperial ? .imperial : .metric)
                     return try Golden.tree(view)
                 },
+                "formPreview": { c in
+                    let imperial = (c.input["imperial"] as? Bool) ?? false
+                    let preview = try engine.planFormPreview(
+                        try c.decode(PlanFormRequest.self, "request"),
+                        context: try c.decode(PlanBuildContext.self, "context"),
+                        kept: KeptCheckIns(stored: c.string("kept")),
+                        rows: try c.decode(PlanAdaptRows.self, "rows"), zone: "UTC",
+                        units: imperial ? .imperial : .metric)
+                    return try preview.map { try Golden.tree($0) } ?? NSNull()
+                },
             ])
+    }
+
+    /// Whole weeks that end on race day, and the Monday a build starts on.
+    @Test func formLength() throws {
+        let race = try engine.planFormLength(raceDate: "2027-03-10", weeks: 8, today: "2026-12-10")
+        #expect(race == PlanFormLength(weeks: 12, startDate: "2026-12-17"))
+        let build = try engine.planFormLength(raceDate: nil, weeks: 6, today: "2026-12-10")
+        #expect(build == PlanFormLength(weeks: 6, startDate: "2026-12-14"))
     }
 
     /// Four weeks of 70 km before Monday 2026-12-14, and a marathon with longer long runs asked for (#1219).

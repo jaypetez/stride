@@ -31,11 +31,11 @@ final class PlanUITests: XCTestCase {
     }
 
     /// The demo database keeps a plan between launches on the same day: delete it so the form shows. The form is
-    /// known by its plan-type picker, the plan by its hero.
+    /// known by its own hero, the plan by its.
     @MainActor
     private func showForm(in app: XCUIApplication) {
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
@@ -51,7 +51,7 @@ final class PlanUITests: XCTestCase {
     private func createPlan(in app: XCUIApplication) {
         let create = element("plan.create", in: app)
         scrollTo(create, in: app)
-        create.tap()
+        app.tapWhenEnabled(create, timeout: Self.timeout)
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
     }
 
@@ -85,13 +85,31 @@ final class PlanUITests: XCTestCase {
         showForm(in: app)
         createPlan(in: app)
         deletePlan(in: app)
-        XCTAssertTrue(element("plan.kind", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.builder.hero", in: app).waitForExistence(timeout: Self.timeout))
         // The way back stays on the form, with no timer.
         let restore = element("plan.restore", in: app)
         XCTAssertTrue(restore.waitForExistence(timeout: Self.timeout))
         restore.tap()
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
-        XCTAssertFalse(element("plan.kind", in: app).exists)
+        XCTAssertFalse(element("plan.builder.hero", in: app).exists)
+    }
+
+    /// What the plan would be follows the choices, and stands on the form before it is made (IOS-128).
+    @MainActor
+    func testTheFormShowsThePlanBeforeItIsMade() {
+        let app = launch()
+        showForm(in: app)
+        let marathon = element("plan.goal.marathon", in: app)
+        scrollTo(marathon, in: app)
+        marathon.tap()
+        XCTAssertTrue(element("plan.longRuns", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.builder.season", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.goalTime", in: app).exists)
+        element("plan.goal.none", in: app).tap()
+        XCTAssertTrue(element("plan.longRuns", in: app).waitForNonExistence(timeout: Self.timeout))
+        XCTAssertFalse(element("plan.goalTime", in: app).exists)
+        XCTAssertTrue(element("plan.buildWeeks", in: app).exists)
+        createPlan(in: app)
     }
 
     /// The three pages, and the weeks without a swipe: the arrows, which stop at the first week. A session opens its page.
@@ -126,9 +144,9 @@ final class PlanUITests: XCTestCase {
     func testTheFormPassesTheAccessibilityAudit() throws {
         let app = launch()
         showForm(in: app)
-        // The last tap was on the sidebar, which keeps its focus there: tap the already selected plan type so the
+        // The last tap was on the sidebar, which keeps its focus there: tap the already selected distance so the
         // form, not the sidebar row, is what the audit sees focused.
-        element("plan.kind", in: app).buttons.firstMatch.tap()
+        element("plan.goal.10k", in: app).tap()
         settle()
         try AuditRules.audit(app)
     }
@@ -196,7 +214,7 @@ final class PlanUITests: XCTestCase {
     func testSendToAppleWatchShowsTheWeek() throws {
         let app = launch(textSize: "UICTContentSizeCategoryL")
         showForm(in: app)
-        element("plan.kind", in: app).buttons["Build fitness"].firstMatch.tap()
+        element("plan.goal.none", in: app).tap()
         createPlan(in: app)
         openWatchSheet(in: app)
         XCTAssertTrue(app.buttons["watch.send"].firstMatch.waitForExistence(timeout: Self.timeout))

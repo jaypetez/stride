@@ -84,7 +84,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testPlanInDarkPassesTheAccessibilityAudit() throws {
         let app = launch()
         app.openDestination("Plan", id: "plan", timeout: Self.timeout)
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let plan = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !plan.exists && Date() < deadline {

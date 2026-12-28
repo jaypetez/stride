@@ -37,7 +37,7 @@ final class PlanPacesUITests: XCTestCase {
     /// The demo keeps a plan between launches; without one the form makes it.
     @MainActor
     private func showPaces(in app: XCUIApplication) {
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
@@ -46,7 +46,7 @@ final class PlanPacesUITests: XCTestCase {
         if form.exists {
             let create = element("plan.create", in: app)
             scroll(to: create, in: app)
-            create.tap()
+            app.tapWhenEnabled(create, timeout: Self.timeout)
         }
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout))
         element("plan.segment.paces", in: app).tap()

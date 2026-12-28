@@ -18,7 +18,7 @@ appId: org.stride.app
     id: "plan.deleteConfirm"
 - extendedWaitUntil:
     visible:
-      id: "plan.kind"
+      id: "plan.builder.hero"
     timeout: 30000
 - assertNotVisible:
     id: "plan.export"

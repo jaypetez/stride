@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -30,7 +29,6 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.DEFAULT_BUILD_WEEKS
-import org.stride.core.data.plan.MAX_PLAN_WEEKS
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
@@ -38,7 +36,6 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.earliestRaceDate
-import org.stride.core.data.plan.planStartDate
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanKind
@@ -50,6 +47,7 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.limitWords
 import org.stride.core.shared.plan.LongRunSwitch
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.ui.UiText
 
 /** Run days per week the form offers (the week template keeps at least one rest day). */
@@ -340,10 +338,9 @@ class PlanBuilderViewModel @Inject constructor(
 
 /** The length and first day of the plan the form asks for: whole weeks that end on race day, 24 at most. */
 internal fun PlanBuilderUiState.withLength(today: LocalDate): PlanBuilderUiState {
-    val start = planStartDate(today)
-    if (form.kind == PlanKind.BUILD) return copy(weeks = form.buildWeeks, startDate = start)
-    val fits = ((ChronoUnit.DAYS.between(start, form.raceDate) + 1) / 7).toInt().coerceIn(1, MAX_PLAN_WEEKS)
-    return copy(weeks = fits, startDate = form.raceDate.minusDays(fits * 7L - 1))
+    val asked = PlanFormRequest(kind = form.kind, raceDate = form.raceDate.toString(), weeks = form.buildWeeks)
+    val length = PlanBuilder.formLength(asked, today.toString())
+    return copy(weeks = length.weeks, startDate = LocalDate.parse(length.startDate))
 }
 
 /** "1:45:00" / "45:30" / "45" (minutes) → seconds; null when unparseable or not positive (shared with iOS). */

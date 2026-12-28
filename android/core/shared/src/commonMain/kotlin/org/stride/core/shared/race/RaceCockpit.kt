@@ -7,6 +7,7 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.LongRunBasis
 import org.stride.core.science.plan.LongRunProgress
@@ -173,6 +174,41 @@ enum class CockpitStatus(val label: String) {
 @Serializable
 data class CockpitItem(val id: String, val title: String, val status: CockpitStatus, val statusText: String, val text: String)
 
+/** [goal]'s time, for a race of [distanceM], against [predictions]: the same words on the race page and on the plan form. */
+internal fun cockpitGoal(goal: RaceGoal, predictions: RacePredictions?, distanceM: Double, imperial: Boolean): CockpitGoal {
+    val time = goal.goalTimeSec?.takeIf { it > 0 }
+    val a = predictions?.let { assessGoal(goal, it) }
+    val rating = a?.rating.takeIf { time != null }
+    val gap = a?.gapSec.takeIf { rating != null }
+    return CockpitGoal(
+        timeSec = time,
+        timeText = time?.let(RaceText::time),
+        paceText = time?.let { RaceText.averagePace(it, distanceM, imperial) },
+        rating = rating,
+        ratingText = when {
+            time == null -> "No goal time"
+            rating == "realistic" -> "Within reach"
+            rating == "stretch" -> "A stretch"
+            rating == "unrealistic" -> "Too fast for now"
+            else -> "Not rated yet"
+        },
+        summary = when {
+            time == null -> "Set a goal time to see how it compares with your prediction."
+
+            rating == "realistic" -> "Your goal fits your current fitness."
+
+            rating == "stretch" -> "You would need to get a little fitter by race day. Training paces stay at your current fitness."
+
+            rating == "unrealistic" ->
+                "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day."
+
+            else -> "There is not enough to go on yet to rate your goal."
+        },
+        gapSec = gap,
+        gapText = gap?.let { "${RaceText.gap(it)} your prediction".replaceFirstChar { c -> c.uppercase() } }
+    )
+}
+
 /**
  * Builds the race cockpit from core:science's numbers. It only reports: a goal the athlete is not fit for never makes a
  * training pace faster, and no line asks for more training than the plan holds.
@@ -196,7 +232,7 @@ object RaceCockpits {
         // The builder's rule for a marathon only: a shorter race has no such warning.
         val readiness = r.marathon?.let { longRunReadiness(longRunInput) }
         val taper = taper(r, raceDate, distanceM)
-        val goal = goal(r, distanceM)
+        val goal = cockpitGoal(r.plan.goal, r.predictions, distanceM, r.imperial)
         return RaceCockpit(
             planId = r.plan.id,
             raceName = RaceText.raceName(r.plan.goal, distanceM, r.imperial),
@@ -213,40 +249,6 @@ object RaceCockpits {
             advisories = r.marathon?.let { advisories(it, readiness, r) }.orEmpty(),
             taper = taper,
             checklist = Checklist(r, daysToRace, longRuns, readiness, taper, goal).items()
-        )
-    }
-
-    private fun goal(r: RaceCockpitRequest, distanceM: Double): CockpitGoal {
-        val time = r.plan.goal.goalTimeSec?.takeIf { it > 0 }
-        val a = r.predictions?.let { assessGoal(r.plan.goal, it) }
-        val rating = a?.rating.takeIf { time != null }
-        val gap = a?.gapSec.takeIf { rating != null }
-        return CockpitGoal(
-            timeSec = time,
-            timeText = time?.let(RaceText::time),
-            paceText = time?.let { RaceText.averagePace(it, distanceM, r.imperial) },
-            rating = rating,
-            ratingText = when {
-                time == null -> "No goal time"
-                rating == "realistic" -> "Within reach"
-                rating == "stretch" -> "A stretch"
-                rating == "unrealistic" -> "Too fast for now"
-                else -> "Not rated yet"
-            },
-            summary = when {
-                time == null -> "Set a goal time to see how it compares with your prediction."
-
-                rating == "realistic" -> "Your goal fits your current fitness."
-
-                rating == "stretch" -> "You would need to get a little fitter by race day. Training paces stay at your current fitness."
-
-                rating == "unrealistic" ->
-                    "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day."
-
-                else -> "There is not enough to go on yet to rate your goal."
-            },
-            gapSec = gap,
-            gapText = gap?.let { "${RaceText.gap(it)} your prediction".replaceFirstChar { c -> c.uppercase() } }
         )
     }
 

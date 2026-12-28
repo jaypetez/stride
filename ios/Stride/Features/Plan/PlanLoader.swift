@@ -13,6 +13,8 @@ struct PlanContext: Sendable {
     var preferences = SyncPreferences()
     /// Where the check-in's answers are kept.
     var checkIns = CheckInStore()
+    /// The runner said yes to a health question at the first start: see a professional before training.
+    var asksForDoctor: @Sendable () -> Bool = { false }
     /// Takes back this morning's notification when an answer holds or stops today.
     var notifier: any MorningNotifying = SystemMorningNotifier()
 
@@ -21,7 +23,7 @@ struct PlanContext: Sendable {
 
     static let live = PlanContext(
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },
-        checkIns: .app)
+        checkIns: .app, asksForDoctor: { OnboardingStore().parqFlagged })
 
     /// No database, metric, and a clock stopped on Thursday 10 December 2026 (UTC): previews and snapshots of the
     /// form look the same every day.
@@ -47,6 +49,8 @@ struct PlanSnapshot: Sendable, Equatable {
     var canTakeBack = false
     /// The plan deleted last can still be brought back.
     var canRestore = false
+    /// The runner should talk to a professional before they start training or make it harder.
+    var doctorFirst = false
     /// The time trials the runner logged, the latest first; none while a check-in stops training.
     var trials: [LoggedTimeTrial] = []
 
@@ -86,12 +90,14 @@ struct SavedPlan: Sendable, Equatable {
 
 /// What "Create plan" did (Android `PlanResult`).
 enum PlanCreation: Sendable, Equatable {
-    /// Saved; `repairs` are the fixes the guardrails made.
-    case created(repairs: [String])
+    /// Saved; `repairs` are the fixes the guardrails made. `hasLongerLongRuns`: it has long runs of 28 to 32 km (#1219).
+    case created(repairs: [String], hasLongerLongRuns: Bool = false)
+    /// A check-in stops training: nothing was built.
+    case stopped
     /// The request is unusable: the message says why.
     case invalid(message: String)
-    /// No plan passed the guardrails; nothing was saved.
-    case notSaved(message: String)
+    /// No plan passed the guardrails; nothing was saved. The reasons known are in plain words.
+    case notSaved(reasons: [String])
 }
 
 /// Reads and writes the plan (Android `PlanRepository` and `generatePlan`). The engine builds, validates and
@@ -103,7 +109,9 @@ enum PlanLoader {
         let units = context.units()
         let defaults = try engine.planFormDefaults(today: today)
         guard let store = context.store() else {
-            return PlanSnapshot(today: today, units: units, defaults: defaults, seed: nil, saved: nil)
+            return PlanSnapshot(
+                today: today, units: units, defaults: defaults, seed: nil, saved: nil,
+                doctorFirst: context.asksForDoctor())
         }
         let rows = try activityRows(store)
         let seed = try engine.fitnessSeed(rows, today: today)
@@ -134,7 +142,7 @@ enum PlanLoader {
         }
         return PlanSnapshot(
             today: today, units: units, defaults: defaults, seed: seed, saved: saved, checkIn: checkIn,
-            canTakeBack: canTakeBack, canRestore: try store.deletedPlan() != nil,
+            canTakeBack: canTakeBack, canRestore: try store.deletedPlan() != nil, doctorFirst: context.asksForDoctor(),
             trials: checkIn.stopped ? [] : try trials(store, units: units, engine: engine))
     }
 
@@ -148,52 +156,6 @@ enum PlanLoader {
 
     /// The plan could not be worked out for today, so nothing of it is shown.
     struct PlanNotShown: Error {}
-
-    /// Builds the form's plan from the stored history and, when it passes the guardrails, saves it as the current
-    /// plan (dropping any previous revision and other plans' progress, as Android does).
-    static func create(
-        _ request: PlanFormRequest, context: PlanContext, engine: StrideEngine = .shared
-    ) throws -> PlanCreation {
-        let today = context.clock.today
-        let identity = engine.newPlanIdentity(
-            epochSec: Int64(context.clock.now.timeIntervalSince1970), zone: context.clock.zone.identifier)
-        var build = PlanBuildContext(today: today, createdAt: identity.createdAt, planId: identity.planId)
-        let store = context.store()
-        var kept = KeptCheckIns(stored: nil)
-        var before: TrainingPlan?
-        var state: String?
-        var progress: PlanProgress?
-        if let store {
-            build.activities = try activityRows(store)
-            build.guardrail = try guardrailSeed(store, today: today)
-            // A time trial sets the paces of a new plan too.
-            let rows = try PlanAdaptLoader.rows(store, planId: nil, preferences: context.preferences)
-            build.currentVdot = try engine.planVdot(rows, today: today, zone: context.clock.zone.identifier)
-            kept = context.checkIns.kept(store.mode)
-            // A plan deleted a moment ago still says how much its held days had on them, and what longer long runs wait for.
-            let saved = try store.savedPlan()
-            if let old = try saved ?? store.deletedPlan() {
-                before = try TrainingPlan(json: old.planJson)
-                state = old.stateJson
-                let rows = try saved == nil ? store.deletedProgress() : store.planProgress(planId: old.planId)
-                progress = try engine.planProgress(planId: old.planId, rows: rows)
-            }
-        }
-        switch try engine.buildFormPlan(
-            request, context: build, kept: kept, replacing: before, state: state, progress: progress)
-        {
-        case .built(let plan, _, let repairs, let state):
-            guard let store else {
-                return .notSaved(message: PlanText.nowhereToSave)
-            }
-            try store.savePlan(id: plan.id, json: plan.json, state: state, keepingPrevious: false)
-            return .created(repairs: repairs.map(\.message))
-        case .invalid(let message):
-            return .invalid(message: message)
-        case .failed(let message):
-            return .notSaved(message: message)
-        }
-    }
 
     /// Deletes the plan; it can be brought back until another one is made.
     static func delete(context: PlanContext) throws {

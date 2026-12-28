@@ -79,7 +79,7 @@ struct PlanLoaderTests {
         #expect(snapshot.seed == nil)
         #expect(snapshot.saved == nil)
         let refused = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(nil))
-        #expect(refused == .notSaved(message: PlanText.nowhereToSave))
+        #expect(refused == .notSaved(reasons: [PlanBuilderText.nowhereToSave]))
     }
 
     @Test("The demo season seeds the build form; a created plan is saved and shown")

@@ -73,7 +73,7 @@ final class AppStoreScreenshots: XCTestCase {
         showForm(in: app)
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
-        create.tap()
+        app.tapWhenEnabled(create, timeout: Self.timeout)
         XCTAssertTrue(element("plan.hero", in: app).waitForExistence(timeout: Self.timeout))
         // The demo keeps the plan: a fresh launch shows it from the top, with no pull to refresh on the way.
         app.terminate()
@@ -169,7 +169,7 @@ final class AppStoreScreenshots: XCTestCase {
     /// The demo database keeps a plan between launches on the same day: delete it so the builder form shows.
     @MainActor
     private func showForm(in app: XCUIApplication) {
-        let form = element("plan.kind", in: app)
+        let form = element("plan.builder.hero", in: app)
         let content = element("plan.hero", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {

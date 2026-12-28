@@ -8,7 +8,6 @@ enum PlanID {
     /// The detail pane beside the week agenda on regular width (IOS-060).
     static let detail = "plan.detail"
     static let retry = "plan.retry"
-    static let kind = "plan.kind"
     static let goalTime = "plan.goalTime"
     static let customDistance = "plan.customDistance"
     static let raceDate = "plan.raceDate"
@@ -18,7 +17,6 @@ enum PlanID {
     static let checkInOpen = "plan.checkIn"
     static let deleteConfirm = "plan.deleteConfirm"
 
-    static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
     static let hero = "plan.hero"
     static let previousWeek = "plan.week.previous"
     static let nextWeek = "plan.week.next"
@@ -43,7 +41,24 @@ enum PlanID {
     static func sessionActions(_ key: String) -> String { "plan.actions.\(key)" }
     static func mark(_ action: PlanMarkAction) -> String { "plan.mark.\(action.rawValue)" }
     static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
-    static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
+    static func longRunDay(_ day: Int) -> String { "plan.longDay.\(day)" }
+
+    // The builder (IOS-128): Android's test tags, and some of its own.
+    static let doctor = "plan.builder.doctor"
+    static let builderHero = "plan.builder.hero"
+    static func goal(_ distance: RaceDistance) -> String { "plan.goal.\(distance.rawValue)" }
+    static let noRace = "plan.goal.none"
+    static let goalCheck = "plan.goalCheck"
+    static let buildWeeks = "plan.buildWeeks"
+    static let longRuns = "plan.longRuns"
+    static let longRunsDetail = "plan.longRuns.detail"
+    static let previewing = "plan.builder.working"
+    static let previewSeason = "plan.builder.season"
+    static let lightDays = "plan.builder.lightDays"
+    static let heldRace = "plan.builder.heldRace"
+    static let noPlan = "plan.builder.noPlan"
+    static let refused = "plan.refused"
+    static let formError = "plan.builder.error"
 }
 
 /// Plan (IOS-046, IOS-124; Android `PlanScreen`): the plan builder form, or the saved plan's three pages.
@@ -189,50 +204,5 @@ struct PlanBodyText: View {
             .font(StrideFont.body(TypeScale.small, weight: weight))
             .foregroundStyle(muted ? BrandColors.textMuted.color : BrandColors.text.color)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// A section heading in the form.
-struct PlanHeading: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            .foregroundStyle(BrandColors.text.color)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A selectable chip (Android `FilterChip`): at least 44 pt tall, the selection in its fill and in VoiceOver.
-struct PlanChip: View {
-    let label: String
-    let selected: Bool
-    var accessibilityText: String?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(label)
-                .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                .foregroundStyle(selected ? BrandColors.onAccent.color : BrandColors.text.color)
-                .padding(.horizontal, Spacing.step4)
-                .padding(.vertical, Spacing.step3)
-                .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
-                .background(
-                    selected ? BrandColors.accent.color : BrandColors.surfaceRaised.color,
-                    in: RoundedRectangle(cornerRadius: Radius.medium)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.medium)
-                        .strokeBorder(BrandColors.border.color, lineWidth: selected ? 0 : 1)
-                }
-                .contentShape(Rectangle())
-                // A pointer over the chip lifts it (IOS-060).
-                .hoverEffect(.highlight)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityText ?? label)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

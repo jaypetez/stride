@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 import org.stride.core.model.SportType as AppSport
@@ -30,6 +31,7 @@ import org.stride.core.science.plan.AthleteGuardrailContext
 import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
+import org.stride.core.science.plan.DanielsPlanException
 import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.EXTRA_LONG_RUN_WAIT_DAYS
@@ -50,6 +52,7 @@ import org.stride.core.science.plan.extraLongRunsNotUntil
 import org.stride.core.science.plan.extraLongRunsReplaced
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.isExtraLongRunWeek
+import org.stride.core.science.plan.limitWords
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.restoreLongRuns
 import org.stride.core.science.plan.validatePlan
@@ -120,6 +123,15 @@ object PlanBuilder {
      */
     fun planWeeks(start: LocalDate, raceDate: LocalDate): Int =
         (start.daysUntil(raceDate) / DAYS_PER_WEEK + 1).coerceIn(MIN_PLAN_WEEKS, MAX_PLAN_WEEKS)
+
+    /** How long the plan of [request] is and its first day: whole weeks that end on race day, [MAX_PLAN_WEEKS] at most. */
+    fun formLength(request: PlanFormRequest, today: String): PlanFormLength {
+        val start = planStartDate(LocalDate.parse(today))
+        val race = request.raceDate?.takeIf { request.kind == PlanKind.RACE }?.let(LocalDate::parse)
+            ?: return PlanFormLength(request.weeks, start.toString())
+        val weeks = ((start.daysUntil(race) + 1).floorDiv(DAYS_PER_WEEK)).coerceIn(1, MAX_PLAN_WEEKS)
+        return PlanFormLength(weeks, race.minus(DatePeriod(days = weeks * DAYS_PER_WEEK - 1)).toString())
+    }
 
     /** Race distance in metres for a goal (the builder's own mapping). */
     fun raceDistanceM(distance: RaceDistance, customDistanceM: Double? = null): Double =
@@ -273,7 +285,8 @@ object PlanBuilder {
         } catch (e: IllegalArgumentException) {
             return PlanBuildOutcome.Failed(e.message ?: "The plan could not be built.")
         } catch (e: IllegalStateException) {
-            return PlanBuildOutcome.Failed(e.message ?: "The plan could not be built.")
+            val limits = (e as? DanielsPlanException)?.rules.orEmpty().map(::limitWords).distinct()
+            return PlanBuildOutcome.Failed(e.message ?: "The plan could not be built.", limits)
         }
         return PlanBuildOutcome.Built(
             built.plan,
@@ -363,6 +376,9 @@ data class PlanFormRequest(
     val weeks: Int = PlanBuilder.DEFAULT_BUILD_WEEKS,
     val preferences: PlanPreferences? = null
 )
+
+/** The length of a form's plan and its first day (YYYY-MM-DD). */
+data class PlanFormLength(val weeks: Int, val startDate: String)
 
 /** One stored activity as the plan builder reads it: `sport` is core:model's `SportType` name ("RUN"). */
 @Serializable
@@ -465,9 +481,11 @@ sealed interface PlanBuildOutcome {
     /** The request itself is unusable (e.g. the race is before the plan could start). */
     data class Invalid(val message: String) : PlanBuildOutcome
 
-    /** The builder found no plan that passes the guardrails. */
-    data class Failed(val message: String) : PlanBuildOutcome
+    /** The builder found no plan that passes the guardrails; [reasons] are for the runner, in plain words, when they are known. */
+    data class Failed(val message: String, val reasons: List<String> = emptyList()) : PlanBuildOutcome
 }
+
+private const val NO_ROOM_TO_RECOVER = "The plan does not fit the days you need to recover. Try again after them."
 
 /**
  * This new plan with the [held] days of a check-in no harder and no longer than [before], the plan it replaces, had them
@@ -480,7 +498,7 @@ fun PlanBuildOutcome.easedOn(held: List<HeldDays>, before: TrainingPlan?, today:
     val (eased, off) = rested.withoutEarlyLongRuns(before, held, today, easedUntil)
     if (eased == plan) return this
     val check = validatePlan(eased, context)
-    if (!check.valid) return PlanBuildOutcome.Failed("The plan does not fit the days you need to recover. Try again after them.")
+    if (!check.valid) return PlanBuildOutcome.Failed(NO_ROOM_TO_RECOVER, listOf(NO_ROOM_TO_RECOVER))
     return copy(plan = eased, validation = check, extraLongRuns = off ?: extraLongRuns, safety = PlanSafety.stillIn(safety, eased))
 }
 

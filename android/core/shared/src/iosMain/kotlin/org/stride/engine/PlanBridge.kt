@@ -33,15 +33,12 @@ import org.stride.core.shared.plan.PlanActivityRow
 import org.stride.core.shared.plan.PlanBuildContext
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanForm
 import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanView
 import org.stride.core.shared.plan.PlanViews
-import org.stride.core.shared.plan.ReplacedPlan
-import org.stride.core.shared.plan.adaptationLogOrNull
-import org.stride.core.shared.plan.easedOn
 import org.stride.core.shared.plan.longerLongRunsOnly
 import org.stride.core.shared.today.CheckInAnswers
-import org.stride.core.shared.today.lastHeldDay
 
 /** The plan form's dates and limits as of a day (YYYY-MM-DD keys). */
 class EnginePlanFormDefaults(
@@ -57,7 +54,7 @@ class EnginePlanFormDefaults(
 
 /**
  * What [PlanBridge.buildFormPlan] made of a request: [outcome] is "built" (with [plan], [validation] and [repairs]),
- * "invalid" (the request is unusable: [message]) or "failed" (no plan passed the guardrails: [message]).
+ * "invalid" (the request is unusable: [message]) or "failed" (no plan passed the guardrails: [message] has the reasons known, one a line).
  */
 class EngineFormPlanBuild(
     val outcome: String,
@@ -143,14 +140,16 @@ object PlanBridge {
         progress: PlanProgress?,
         deleted: TrainingPlan?
     ): EngineFormPlanBuild {
-        val context = decode(PlanBuildContext.serializer(), contextJson)
-        val answers = CheckInAnswers.read(kept.stored)
-        val held = answers.heldDays(context.today, before)
-        val known = listOfNotNull(answers.lastHeldDay(context.today), adaptationLogOrNull(beforeState)?.easedUntil)
-        val easedUntil = (held.map { it.to } + known).maxOrNull()
-        val replaces = ReplacedPlan(before, progress, easedUntil, longRuns = deleted)
-        val built = PlanBuilder.build(decode(PlanFormRequest.serializer(), requestJson), context, replaces)
-        return when (val o = built.easedOn(held, before, context.today, easedUntil)) {
+        val form = PlanForm(
+            decode(PlanFormRequest.serializer(), requestJson),
+            decode(PlanBuildContext.serializer(), contextJson),
+            CheckInAnswers.read(kept.stored),
+            before,
+            beforeState,
+            progress,
+            deleted
+        )
+        return when (val o = form.build()) {
             is PlanBuildOutcome.Built -> EngineFormPlanBuild(
                 "built",
                 o.plan,
@@ -162,7 +161,7 @@ object PlanBridge {
 
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)
 
-            is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.message)
+            is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.reasons.joinToString("\n"))
         }
     }
 

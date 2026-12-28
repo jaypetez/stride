@@ -172,6 +172,14 @@ object PlanSafety {
 
     private fun isShorter(from: PlanDay, to: PlanDay): Boolean = distanceM(from) - distanceM(to) >= MIN_TOLD_M
 
+    /** Whether [from] and [to] read as different days: other runs, or more than a small change of distance. */
+    internal fun differs(from: PlanDay, to: PlanDay): Boolean =
+        abs(distanceM(from) - distanceM(to)) >= MIN_TOLD_M || titleOf(from) != titleOf(to)
+
+    /** "Long run, 9.4 km"; null for a rest day. */
+    internal fun dayText(day: PlanDay, imperial: Boolean): String? =
+        titleOf(day)?.let { "$it, ${PlanViews.distanceWithUnit(distanceM(day), imperial, 1)}" }
+
     private fun isLongOrHard(day: PlanDay): Boolean = day.sessions.any { isHardOrLong(it.type) }
 
     /** The day a repair names; the long-run cap names none and shortened the week's longest run. */

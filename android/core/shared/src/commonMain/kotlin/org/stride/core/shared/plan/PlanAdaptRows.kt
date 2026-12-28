@@ -14,8 +14,10 @@ import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.SelfReport
+import org.stride.core.shared.fitness.VdotSources
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.load.sportLoad
@@ -136,14 +138,19 @@ fun AdaptRows.sources(plan: TrainingPlan, today: String, zone: TimeZone): AdaptS
  */
 fun AdaptRows.planVdot(today: String, zone: TimeZone): GivenVdot? {
     if (vdotInputs.timeTrials.isEmpty()) return null
-    val sources = vdotSources(
-        activities = activities.map { it.toScience(null, zone) },
-        profile = resolveAthleteProfile(profile, activities, LocalDate.parse(today), zone),
-        races = resolveRaceResults(races.map { it.toScience() }, raceOverrides.mapNotNull { it.toScience() }),
-        plan = null,
-        profileGoal = null,
-        asOf = today,
-        user = vdotInputs
-    )
-    return planVdotFrom(resolveCurrentVdot(sources.inputs))
+    return planVdotFrom(resolveCurrentVdot(formSources(today, zone).inputs))
 }
+
+/** The race times these rows predict as of [today], to judge the goal time of a plan that is not made yet. */
+fun AdaptRows.formPredictions(today: String, zone: TimeZone): RacePredictions = formSources(today, zone).predictions
+
+/** What these rows know of the runner's fitness as of [today], without a plan or the race in their profile. */
+private fun AdaptRows.formSources(today: String, zone: TimeZone): VdotSources = vdotSources(
+    activities = activities.map { it.toScience(null, zone) },
+    profile = resolveAthleteProfile(profile, activities, LocalDate.parse(today), zone),
+    races = resolveRaceResults(races.map { it.toScience() }, raceOverrides.mapNotNull { it.toScience() }),
+    plan = null,
+    profileGoal = null,
+    asOf = today,
+    user = vdotInputs
+)

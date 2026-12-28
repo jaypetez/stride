@@ -623,7 +623,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
-  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
+  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanBuilderTests,
+                       PlanAdaptTests
                        (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
                        plan-calendar.json's bytes; EventKit asks only on use), PlanPageTests, PlanSeasonTests,
                        PlanPacesTests, and snapshots of the form, the pages and the sheets

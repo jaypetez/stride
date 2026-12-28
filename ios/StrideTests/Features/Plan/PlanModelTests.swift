@@ -66,13 +66,13 @@ struct PlanModelTests {
         await model.load()
         model.form.goalTime = "1:75"
         #expect(model.request() == nil)
-        #expect(model.error == PlanText.goalTimeError)
+        #expect(model.error == PlanBuilderText.goalTimeError)
         model.form.goalTime = "45:00"
         model.setDistance(.custom)
         #expect(model.error == nil)
         model.form.customDistance = "0.2"
         #expect(model.request() == nil)
-        #expect(model.error == PlanText.customDistanceError)
+        #expect(model.error == PlanBuilderText.customDistanceError(.metric))
         model.form.customDistance = "15"
         let request = try #require(model.request())
         #expect(request.distance == .custom)
