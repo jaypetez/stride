@@ -74,11 +74,15 @@ struct PlanStatusGlyph: View {
 /// A session's marks (Android `SessionActions`): mark it done or skipped, or unlink the run matched to it.
 struct PlanSessionMarks: View {
     let status: PlanSessionStatus
+    /// False for a race ahead or held (``StrideEngine/PlanWeekDay/canBeDone(_:change:)``).
+    let canBeDone: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
-        Button(PlanAdaptText.markDone) { onMark(.done) }
-            .accessibilityIdentifier(PlanID.mark(.done))
+        if canBeDone {
+            Button(PlanAdaptText.markDone) { onMark(.done) }
+                .accessibilityIdentifier(PlanID.mark(.done))
+        }
         Button(PlanAdaptText.markSkipped) { onMark(.skipped) }
             .accessibilityIdentifier(PlanID.mark(.skipped))
         if status != .pending {
@@ -95,11 +99,12 @@ struct PlanSessionMenu: View {
     let date: String
     let key: String
     let status: PlanSessionStatus
+    let canBeDone: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
         Menu {
-            PlanSessionMarks(status: status, onMark: onMark)
+            PlanSessionMarks(status: status, canBeDone: canBeDone, onMark: onMark)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
