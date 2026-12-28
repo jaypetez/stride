@@ -354,6 +354,17 @@
         }
       }
     },
+    "It is saved now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is saved now."
+          }
+        }
+      }
+    },
     "It is time to check in again: does it still hurt?": {
       "extractionState": "manual",
       "localizations": {
@@ -794,6 +805,17 @@
         }
       }
     },
+    "This is not saved yet. If you close Stride now, it is lost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not saved yet. If you close Stride now, it is lost."
+          }
+        }
+      }
+    },
     "Three taps. Your answers can make today easier, never harder.": {
       "extractionState": "manual",
       "localizations": {
@@ -823,6 +845,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Training is stopped. Your last answer could not be saved."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
           }
         }
       }
@@ -926,13 +959,13 @@
         }
       }
     },
-    "Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again.": {
+    "Your answer could not be saved.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again."
+            "value": "Your answer could not be saved."
           }
         }
       }
