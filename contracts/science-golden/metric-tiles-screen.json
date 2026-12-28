@@ -1035,7 +1035,7 @@
             "id": "trainingPaces",
             "group": "performance",
             "unit": "secPerKm",
-            "value": 309.0,
+            "value": 309.279754,
             "statusKey": "race",
             "tone": "neutral",
             "change": {
@@ -5156,62 +5156,62 @@
           "series": [
             {
               "date": "2026-09-17",
-              "value": 294.0
+              "value": 294.353318
             },
             {
               "date": "2026-09-24",
-              "value": 294.0
+              "value": 294.353318
             },
             {
               "date": "2026-10-01",
-              "value": 294.0
+              "value": 294.353318
             },
             {
               "date": "2026-10-08",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-10-15",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-10-22",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-10-29",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-11-05",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-11-12",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-11-19",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-11-26",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-12-03",
-              "value": 309.0
+              "value": 309.279754
             },
             {
               "date": "2026-12-10",
-              "value": 309.0
+              "value": 309.279754
             }
           ],
           "headline": {
             "id": "trainingPaces",
             "group": "performance",
             "unit": "secPerKm",
-            "value": 309.0,
+            "value": 309.279754,
             "statusKey": "race",
             "tone": "neutral",
             "change": {
@@ -5260,9 +5260,9 @@
           "explanationKey": "trainingPaces.race",
           "explanationValues": {
             "vdot": 39.4,
-            "thresholdSecPerKm": 309.0,
-            "easyFastSecPerKm": 360.0,
-            "easySlowSecPerKm": 403.0
+            "thresholdSecPerKm": 309.279754,
+            "easyFastSecPerKm": 359.808544,
+            "easySlowSecPerKm": 403.234706
           },
           "methodKey": "trainingPaces",
           "methodValues": {},

@@ -16,6 +16,14 @@ enum FloodlitSample: String, CaseIterable, Sendable {
     case status
     case skeletons
     case states
+    case stepBars
+    case rangeLanes
+    case seasonBars
+    case splitBars
+    case lineCharts
+    case lineChartStates
+    case linkedCharts
+    case trends
 }
 
 /// One group of samples, as wide as it may be.
@@ -34,6 +42,9 @@ struct FloodlitSampleView: View {
             case .status: StatusSamples()
             case .skeletons: SkeletonScreen()
             case .states: StateSamples()
+            case .stepBars, .rangeLanes, .seasonBars, .splitBars: BarSamples(sample: sample)
+            case .lineCharts, .lineChartStates, .linkedCharts: LineChartSamples(sample: sample)
+            case .trends: TrendSamples()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +83,13 @@ private struct HeroSamples: View {
             StrideHero(
                 tone: .stop, tag: "Stop", title: "Do not run today", supporting: "Chest pain needs a doctor first",
                 actions: { HeroButton("What to do now") {} })
-            StrideHero(tone: .calm, tag: "Rest", title: "Nothing planned today")
+            StrideHero(tone: .calm, tag: "Rest", title: "Nothing planned today") {
+                StatRow([
+                    StatItem(label: "This week", value: "31", unit: "km", spoken: "31 kilometres"),
+                    StatItem(label: "Pace", value: "5:36", unit: "/km", spoken: "5 minutes 36 per kilometre"),
+                    StatItem(label: "Form", value: "+6", caption: "Fresh", tone: .accent),
+                ])
+            }
         default:
             HeroNumber(value: "26", unit: "km")
             HeroNumber(value: "3:28:41", size: .display, spoken: "3 hours 28 minutes 41 seconds")
@@ -90,7 +107,9 @@ private struct CardSamples: View {
                 .font(StrideFont.body(TypeScale.medium))
             SideBySide {
                 FloodlitStatTile(label: "Distance", value: "10.2", unit: "km")
-                FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km")
+                FloodlitStatTile(
+                    label: "Pace", value: "5:19", unit: "/km", spoken: "5 minutes 19 per kilometre",
+                    caption: "Best at 4:58 /km")
             }
         } trailing: {
             StatusPill(text: "Done", tone: .positive)
@@ -105,7 +124,7 @@ private struct CardSamples: View {
         }
         StatRow([
             StatItem(label: "Distance", value: "20.5", unit: "km"),
-            StatItem(label: "Pace", value: "5:36", unit: "/km"),
+            StatItem(label: "Pace", value: "5:36", unit: "/km", spoken: "5 minutes 36 per kilometre"),
             StatItem(label: "Form", value: "+6", caption: "Fresh", tone: .accent),
         ])
     }
@@ -193,6 +212,21 @@ private struct RowSamples: View {
         RowGroup {
             LinkRow("Not available", icon: .brand(.sneaker)) {}
                 .disabled(true)
+        }
+        // A list beside its open page.
+        RowGroup {
+            GroupItem {
+                HStack(spacing: FloodlitSpacing.large) {
+                    Avatar(name: "Sam Rivers", size: 64)
+                    Text("Sam Rivers")
+                        .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
+                }
+                // The element takes in the avatar, which is a picture and has no place of its own for VoiceOver.
+                .contentShape([.interaction, .accessibility], Rectangle())
+                .accessibilityElement(children: .combine)
+            }
+            LinkRow("Appearance", subtitle: "Follows the phone", icon: .system("moon"), isSelected: true) {}
+            LinkRow("Notifications", subtitle: "Morning report", icon: .system("bell")) {}
         }
     }
 }

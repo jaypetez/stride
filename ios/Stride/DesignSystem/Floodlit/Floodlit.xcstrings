@@ -1,6 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld percent": {
+      "comment": "A bar's height in VoiceOver's audio graph, as a share of the highest possible one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "Above the usual range": {
+      "comment": "Where a body signal lies, in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above the usual range"
+          }
+        }
+      }
+    },
+    "Below the usual range": {
+      "comment": "Where a body signal lies, in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below the usual range"
+          }
+        }
+      }
+    },
     "Done": {
       "comment": "What VoiceOver says for a ticked item of a checklist.",
       "extractionState": "manual",
@@ -9,6 +45,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Effort": {
+      "comment": "Axis of the workout chart in VoiceOver's audio graph: how hard a step is.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        }
+      }
+    },
+    "In the usual range": {
+      "comment": "Where a body signal lies, in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the usual range"
           }
         }
       }
@@ -25,6 +85,30 @@
         }
       }
     },
+    "Moment": {
+      "comment": "Axis along a line chart in VoiceOver's audio graph: a date, a distance or a time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment"
+          }
+        }
+      }
+    },
+    "No reading": {
+      "comment": "What a chart says for a day or moment without a value.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reading"
+          }
+        }
+      }
+    },
     "Not done": {
       "comment": "What VoiceOver says for an item of a checklist that is not ticked.",
       "extractionState": "manual",
@@ -33,6 +117,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not done"
+          }
+        }
+      }
+    },
+    "Nothing to show yet": {
+      "comment": "What a chart shows when it has no values.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to show yet"
+          }
+        }
+      }
+    },
+    "Planned": {
+      "comment": "Series of the season chart in VoiceOver's audio graph; the other one is Done.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        }
+      }
+    },
+    "Season": {
+      "comment": "Name of the chart of a plan's weeks in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season"
+          }
+        }
+      }
+    },
+    "Session": {
+      "comment": "Name of the workout chart in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
           }
         }
       }
@@ -49,6 +181,66 @@
         }
       }
     },
+    "Split": {
+      "comment": "Axis of the splits chart in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split"
+          }
+        }
+      }
+    },
+    "Splits": {
+      "comment": "Name of the chart of a run's splits in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splits"
+          }
+        }
+      }
+    },
+    "Step": {
+      "comment": "Axis of the workout chart in VoiceOver's audio graph: warm-up, repeat, recovery.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step"
+          }
+        }
+      }
+    },
+    "Time": {
+      "comment": "Axis of the splits chart in VoiceOver's audio graph: how long a split took.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Today": {
+      "comment": "The one point of a range chart in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
     "Try again": {
       "comment": "Button under an error.",
       "extractionState": "manual",
@@ -57,6 +249,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try again"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "comment": "Axis of the season chart in VoiceOver's audio graph: how much running a week holds.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        }
+      }
+    },
+    "Week": {
+      "comment": "Axis of the season chart in VoiceOver's audio graph.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
           }
         }
       }

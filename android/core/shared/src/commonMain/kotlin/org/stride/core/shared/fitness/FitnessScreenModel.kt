@@ -191,7 +191,7 @@ fun fitnessScreen(data: FitnessData, range: FitnessRange, imperial: Boolean): Fi
         intensity = intensityCard(data.weeklyZones),
         calendar = calendarCard(data),
         zones = zonesCard(data, imperial),
-        vdot = vdotCard(data.vdot)
+        vdot = vdotCard(data.vdot, imperial)
     )
 }
 

@@ -49,7 +49,7 @@ struct FloodlitComponentTests {
     }
 
     /// The size a view takes when it is offered `width` and as much height as it likes.
-    private static func size(of view: some View, width: CGFloat, text: DynamicTypeSize = .large) -> CGSize {
+    static func size(of view: some View, width: CGFloat, text: DynamicTypeSize = .large) -> CGSize {
         let controller = UIHostingController(rootView: view.environment(\.dynamicTypeSize, text).ignoresSafeArea())
         return controller.sizeThatFits(in: CGSize(width: width, height: 10_000))
     }
@@ -109,6 +109,11 @@ struct FloodlitComponentTests {
         }
     }
 
+    /// How many points of its height a view gives up when it is offered only half of it.
+    static func lostHeight(of view: some View, width: CGFloat) -> CGFloat {
+        size(of: LostHeight { view }, width: width).height
+    }
+
     @Test("A component keeps its height when it is offered less, so no text shrinks or is cut")
     func componentsKeepTheirHeight() {
         let components: [(String, AnyView)] = [
@@ -121,9 +126,79 @@ struct FloodlitComponentTests {
             ("empty", AnyView(EmptyState(title: "No runs yet", message: "Connect Garmin to see your training."))),
         ]
         for (name, component) in components {
-            let lost = Self.size(of: LostHeight { component }, width: 240).height
+            let lost = Self.lostHeight(of: component, width: 240)
             #expect(lost < 0.5, "\(name) gives up \(lost) points")
         }
+    }
+
+    @Test("Tiles side by side are equally high, and a tile on its own is as high as its texts")
+    func tilesShareTheirRowsHeight() {
+        let tiles: [(String, AnyView)] = [
+            ("stat", AnyView(FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km"))),
+            ("action", AnyView(ActionTile("Ask coach", icon: .brand(.lightning)) {})),
+        ]
+        for (name, tile) in tiles {
+            let alone = Self.size(of: tile, width: 160).height
+            #expect(alone < 200, "\(name) alone: \(alone)")
+            let controller = UIHostingController(rootView: tile.environment(\.fillsRowHeight, true).ignoresSafeArea())
+            let inRow = controller.sizeThatFits(in: CGSize(width: 160, height: 400)).height
+            #expect(abs(inRow - 400) < 0.5, "\(name) in a row: \(inRow)")
+        }
+        let pair = SideBySide {
+            FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km")
+            FloodlitStatTile(label: "Pace", value: "5:19", unit: "/km", caption: "Best")
+        }
+        let tallest = Self.size(of: FloodlitStatTile(label: "Pace", value: "5:19", caption: "Best"), width: 160).height
+        #expect(abs(Self.size(of: pair, width: 332).height - tallest) < 0.5)
+    }
+
+    @Test("A pace in a sentence never breaks after its slash")
+    func pacesStayWhole() {
+        #expect(UnitText.unbroken("16 km at 4:58 /km") == "16 km at 4:58\u{00A0}/\u{FEFF}km")
+        #expect(UnitText.unbroken("7:59/mi, then rest") == "7:59/\u{FEFF}mi, then rest")
+        #expect(UnitText.unbroken("Run and/or walk") == "Run and/or walk")
+        // There is room for the line up to the slash, but not for "km": the whole pace goes to the second line.
+        let font = StrideFont.body(TypeScale.small)
+        let slash = Self.size(of: Text(verbatim: "An easy run at 4:58 /").font(font), width: 300)
+        let wrapped = Self.size(of: UnitText("An easy run at 4:58 /km").font(font), width: slash.width + 2)
+        #expect(wrapped.width < slash.width - 10, "\(wrapped) of \(slash)")
+        #expect(wrapped.height > slash.height * 1.5, "\(wrapped) of \(slash)")
+    }
+
+    @Test("An avatar shows two initials, or a question mark without a name")
+    func initials() {
+        #expect(Avatar.initials(of: "Sam Rivers") == "SR")
+        #expect(Avatar.initials(of: "  éva  van der Berg ") == "ÉV")
+        #expect(Avatar.initials(of: "sam") == "S")
+        #expect(Avatar.initials(of: " ") == "?")
+    }
+
+    @Test("An avatar grows with the text")
+    func avatarGrows() {
+        let small = Self.size(of: Avatar(name: "Sam Rivers", size: 64), width: 340)
+        let large = Self.size(of: Avatar(name: "Sam Rivers", size: 64), width: 340, text: .accessibility5)
+        #expect(small.width == 64)
+        #expect(large.width > small.width * 1.5)
+        #expect(large.height == large.width)
+    }
+
+    /// The snapshots allow for more pixels than two letters have, so they would not miss them.
+    @Test("An avatar draws its letters, at every text size", arguments: [DynamicTypeSize.large, .accessibility5])
+    func avatarDrawsItsLetters(text: DynamicTypeSize) throws {
+        func picture(_ name: String) throws -> Data {
+            let avatar = Avatar(name: name, size: 64).environment(\.dynamicTypeSize, text)
+            return try #require(ImageRenderer(content: avatar).uiImage?.pngData())
+        }
+        #expect(try picture("Sam Rivers") == picture("Sam Rivers"))
+        #expect(try picture("Sam Rivers") != picture("Ida Lund"))
+    }
+
+    @Test("Initials too wide for their circle shrink into it, others keep their size")
+    func initialsFit() {
+        #expect(Avatar.shrink(lettersOf: 31, in: 64) == 1)
+        #expect(Avatar.shrink(lettersOf: 56, in: 64) == 1)
+        #expect(Avatar.shrink(lettersOf: 112, in: 64) == 0.5)
+        #expect(Avatar.shrink(lettersOf: 0, in: 64) == 1)
     }
 
     @Test("The samples show every hero tone and button the design has")

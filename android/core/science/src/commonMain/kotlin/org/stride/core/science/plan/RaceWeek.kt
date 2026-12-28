@@ -2,6 +2,7 @@ package org.stride.core.science.plan
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -143,6 +144,8 @@ data class RaceWeekParams(
     val raceDate: String,
     val asOf: String,
     val plan: TrainingPlan? = null,
+    /** What was done: a run that is done keeps its name. */
+    val progress: PlanProgress? = null,
     val edits: List<RaceChecklistEdit> = emptyList()
 )
 
@@ -177,7 +180,7 @@ fun raceWeekView(p: RaceWeekParams): RaceWeekView {
     val today = DateKeys.toDateKey(p.asOf)
     val daysToRace = DateKeys.daysBetween(today, raceDate)
     val items = checklist(raceDate, today, p.edits)
-    val sessions = p.plan?.let { plan ->
+    val sessions = p.plan?.asShown(p.progress)?.let { plan ->
         plan.weeks
             .flatMap { week -> week.days.map { day -> planDayDate(plan, week, day) to day.sessions } }
             .groupBy({ it.first }, { it.second })

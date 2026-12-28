@@ -144,14 +144,15 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
   // RACE-025: the "Add to calendar" download is rendered in the browser from the
   // plan on screen by the same core function behind `GET /plan.ics`.
   const shownPlan = shown?.plan;
-  const icsHref = useMemo(
-    () =>
-      shownPlan && icsOk
-        ? `data:text/calendar;charset=utf-8,${encodeURIComponent(planToIcs(shownPlan))}`
-        : undefined,
-    [shownPlan, icsOk],
-  );
   const view = shown?.visuals;
+  const icsHref = useMemo(() => {
+    if (!shownPlan || !icsOk) return undefined;
+    const entries = (view?.weeks ?? [])
+      .flatMap((w) => w.days.flatMap((d) => d.sessions))
+      .flatMap((s) => (s.key && s.status ? [{ key: s.key, status: s.status }] : []));
+    const ics = planToIcs(shownPlan, { progress: { planId: shownPlan.id, entries } });
+    return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+  }, [shownPlan, icsOk, view]);
   const weekNumber =
     view && selected?.planId === view.planId ? selected.week : (view?.focusWeek ?? null);
   const weekIndex = view ? view.weeks.findIndex((w) => w.weekNumber === weekNumber) : -1;
@@ -379,7 +380,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
                       </td>
                     )}
                     <td className="muted sessions-col">
-                      {w.days
+                      {((v ?? w).days as { sessions: { type: string; title: string }[] }[])
                         .flatMap((d) => d.sessions)
                         .filter((s) => s.type !== 'rest')
                         .map((s) => s.title.replace(/\s*\(.*\)$/, ''))

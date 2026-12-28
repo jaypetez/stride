@@ -3834,7 +3834,7 @@
       },
       "name": "10k on 15 km a week, 23 days out: the taper shrinks with the eased join",
       "output": {
-        "fromWeek": 6,
+        "fromWeek": 5,
         "inputs": {
           "measuredWeeklyKm": 17.2,
           "recentRuns": 13,
@@ -3849,7 +3849,7 @@
           "replannedFrom": "2026-04-06",
           "revision": 2,
           "startDate": "2026-03-05",
-          "summary": "A 3-week Daniels 10k plan: phases IV, then a progressive taper to race day.",
+          "summary": "A 4-week Daniels 10k plan: phases II → IV, then a progressive taper to race day.",
           "weeks": [
             {
               "danielsPhase": "I",
@@ -3917,79 +3917,79 @@
             },
             {
               "danielsPhase": "II",
-              "phase": "recovery",
+              "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 5906, 1882, 27],
                 [3, "easy", null, 5309, 1928, 25],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 3480, 1264, 16],
-                [6, "rest", null, null, 0, 0],
-                [7, "long", null, 4543, 1650, 22]
-              ],
-              "targetDistanceKm": 19.2,
-              "targetTss": 90,
-              "weekNumber": 5
-            },
-            {
-              "danielsPhase": "IV",
-              "phase": "recovery",
-              "sessions": [
-                [1, "easy", null, 4084, 1483, 19],
-                [2, "easy", null, 5994, 2177, 28],
-                [3, "rest", null, null, 0, 0],
-                [4, "easy", null, 5785, 2101, 27],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 15.9,
-              "targetTss": 74,
+              "targetDistanceKm": 11.2,
+              "targetTss": 52,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "threshold", null, 4196, 1202, 26],
+                [2, "easy", null, 5122, 1860, 24],
+                [3, "rest", null, null, 0, 0],
+                [4, "long", null, 3076, 1117, 15],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 12.4,
+              "targetTss": 65,
               "weekNumber": 6
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "threshold", null, 7536, 2159, 46],
-                [2, "easy", null, 3770, 1369, 18],
+                [1, "threshold", null, 4608, 1320, 28],
+                [2, "easy", null, 2335, 848, 11],
                 [3, "rest", null, null, 0, 0],
-                [4, "long", null, 3938, 1430, 19],
+                [4, "long", null, 2285, 830, 11],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 15.2,
-              "targetTss": 83,
+              "targetDistanceKm": 9.2,
+              "targetTss": 50,
               "weekNumber": 7
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 2027, 736, 9],
+                [1, "easy", null, 1817, 660, 8],
                 [2, "rest", null, null, 0, 0],
-                [3, "threshold", null, 3979, 1140, 25],
-                [4, "easy", null, 2002, 727, 9],
+                [3, "threshold", null, 3770, 1080, 23],
+                [4, "easy", null, 1817, 660, 8],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2713, 75]
               ],
-              "targetDistanceKm": 18,
-              "targetTss": 118,
+              "targetDistanceKm": 17.4,
+              "targetTss": 114,
               "weekNumber": 8
             }
           ]
         },
         "progress": ["2026-03-06.0 completed", "2026-03-07.0 completed", "2026-03-11.0 completed", "2026-03-13.0 completed", "2026-03-14.0 completed", "2026-03-18.0 completed", "2026-03-20.0 completed", "2026-03-21.0 completed", "2026-03-25.0 completed", "2026-03-27.0 completed", "2026-03-28.0 completed", "2026-04-01.0 completed", "2026-04-03.0 completed", "2026-04-04.0 completed"],
         "regeneratedDays": ["2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11", "2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29"],
-        "repairs": ["daniels.r_cap@5", "load.single_run_spike@7", "long_run_cap@8"],
+        "repairs": ["ramp@6", "load.single_run_spike@7", "long_run_cap@6", "long_run_cap@7", "long_run_cap@8"],
         "replannedFrom": "2026-04-06",
         "savedPlanEased": false,
         "validation": {
           "repaired": true,
           "valid": true,
-          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@7: Week 7 has 56% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@8: Week 8 has 28% of running time in Z1 (easy); aim for at least 70%.", "warning daniels.r_cap@5: Week 5 day 2: 1.0 km of R is over the 1.0 km cap for a 19.2 km week (min(8 km, 5% of the week)). (kept history, not re-planned)"]
+          "violations": ["warning long_run_cap@5: Week 5's longest run is 51% of weekly volume (cap 45%). (kept history, not re-planned)", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@7: Week 7 has 56% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@8: Week 8 has 26% of running time in Z1 (easy); aim for at least 70%.", "warning daniels.r_cap@5: Week 5 day 2: 1.0 km of R is over the 0.6 km cap for a 11.2 km week (min(8 km, 5% of the week)). (kept history, not re-planned)"]
         }
       }
     },
@@ -4010,7 +4010,7 @@
       },
       "name": "marathon on 15 km a week, 24 days out: the taper shrinks with the eased join",
       "output": {
-        "fromWeek": 6,
+        "fromWeek": 5,
         "inputs": {
           "measuredWeeklyKm": 16.1,
           "recentRuns": 13,
@@ -4025,7 +4025,7 @@
           "replannedFrom": "2026-04-03",
           "revision": 2,
           "startDate": "2026-03-03",
-          "summary": "A 3-week Daniels 2Q marathon plan (DRF4 ch. 16): 2 weeks of easy base, then the last 1 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 45, then a progressive taper to race day. After the race: 14 days of easy running.",
+          "summary": "A 4-week Daniels 2Q marathon plan (DRF4 ch. 16): 3 weeks of easy base, then the last 1 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 45, then a progressive taper to race day. After the race: 14 days of easy running.",
           "weeks": [
             {
               "danielsPhase": "I",
@@ -4091,78 +4091,79 @@
               "weekNumber": 4
             },
             {
-              "phase": "recovery",
+              "danielsPhase": "I",
+              "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
                 [3, "easy", null, 6774, 2460, 32],
-                [4, "threshold", "T-A1", 7965, 2414, 42],
+                [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "rest", null, null, 0, 0],
-                [7, "long", null, 2715, 986, 13]
+                [6, "long", null, 2899, 1053, 14],
+                [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 17.5,
-              "targetTss": 87,
+              "targetDistanceKm": 9.7,
+              "targetTss": 46,
               "weekNumber": 5
             },
             {
               "danielsPhase": "I",
-              "phase": "recovery",
+              "phase": "base",
               "sessions": [
-                [1, "easy", null, 3549, 1289, 17],
-                [2, "easy", null, 4174, 1516, 19],
+                [1, "easy", null, 5394, 1959, 25],
+                [2, "easy", null, 5394, 1959, 25],
                 [3, "rest", null, null, 0, 0],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "long", null, 3299, 1198, 16],
+                [6, "long", null, 1793, 651, 9],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 11,
-              "targetTss": 52,
+              "targetDistanceKm": 12.6,
+              "targetTss": 59,
               "weekNumber": 6
             },
             {
               "danielsPhase": "I",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 2963, 1076, 14],
-                [2, "easy", null, 2963, 1076, 14],
+                [1, "easy", null, 3599, 1307, 17],
+                [2, "easy", null, 3599, 1307, 17],
                 [3, "rest", null, null, 0, 0],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "long", null, 2531, 919, 13],
+                [6, "long", null, 3076, 1117, 15],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 8.5,
-              "targetTss": 41,
+              "targetDistanceKm": 10.3,
+              "targetTss": 49,
               "weekNumber": 7
             },
             {
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 1696, 616, 8],
-                [2, "threshold", null, 3351, 960, 21],
-                [3, "easy", null, 1696, 616, 8],
+                [1, "easy", null, 1967, 714, 9],
+                [2, "threshold", null, 3424, 1122, 24],
+                [3, "easy", null, 1967, 714, 9],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 42195, 12496, 347]
               ],
-              "targetDistanceKm": 48.9,
-              "targetTss": 384,
+              "targetDistanceKm": 49.6,
+              "targetTss": 389,
               "weekNumber": 8
             }
           ]
         },
         "progress": ["2026-03-04.0 completed", "2026-03-05.0 completed", "2026-03-09.0 completed", "2026-03-11.0 completed", "2026-03-12.0 completed", "2026-03-16.0 completed", "2026-03-18.0 completed", "2026-03-19.0 completed", "2026-03-23.0 completed", "2026-03-26.0 completed", "2026-03-27.0 completed", "2026-03-30.0 completed", "2026-04-02.0 completed"],
         "regeneratedDays": ["2026-04-03", "2026-04-04", "2026-04-05", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11", "2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27"],
-        "repairs": ["daniels.long_cap@6", "long_run_cap@8", "daniels.long_cap@6", "daniels.long_cap@7", "daniels.long_cap@6"],
+        "repairs": ["daniels.long_cap@5", "ramp@6"],
         "replannedFrom": "2026-04-03",
         "savedPlanEased": false,
         "validation": {
           "repaired": true,
           "valid": true,
-          "violations": ["warning load.two_week_volume@8: Weeks 7-8 total 57.4 km, 102% over weeks 5-6 (28.5 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@8: Week 8 has 8% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning long_run_cap@5: Week 5's longest run is 70% of weekly volume (cap 45%). (kept history, not re-planned)", "warning load.two_week_volume@8: Weeks 7-8 total 59.8 km, 169% over weeks 5-6 (22.3 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@8: Week 8 has 15% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },
@@ -4364,7 +4365,7 @@
         },
         "progress": ["2026-03-07.0 completed", "2026-03-08.0 completed", "2026-03-09.0 completed", "2026-03-10.0 completed", "2026-03-12.0 completed", "2026-03-14.0 completed", "2026-03-15.0 completed", "2026-03-16.0 completed", "2026-03-17.0 completed", "2026-03-19.0 completed", "2026-03-21.0 completed", "2026-03-22.0 completed", "2026-03-23.0 completed", "2026-03-24.0 completed", "2026-03-26.0 completed", "2026-03-28.0 completed", "2026-03-29.0 missed", "2026-03-30.0 missed", "2026-03-31.0 missed", "2026-04-02.0 missed", "2026-04-04.0 missed", "2026-04-05.0 missed", "2026-04-06.0 missed", "2026-04-07.0 missed", "2026-04-09.0 missed", "2026-04-11.0 missed", "2026-04-12.0 missed", "2026-04-13.0 missed", "2026-04-16.0 missed", "2026-04-18.0 missed"],
         "regeneratedDays": ["2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14"],
-        "repairs": ["daniels.i_cap@7", "daniels.r_cap@8", "load.single_run_spike@1", "load.single_run_spike@2"],
+        "repairs": ["daniels.r_cap@8", "load.single_run_spike@1", "load.single_run_spike@2"],
         "replannedFrom": "2026-04-19",
         "savedPlanEased": false,
         "validation": {
@@ -4924,11 +4925,11 @@
                 [3, "rest", null, null, 0, 0],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "long", null, 875, 342, 5],
+                [6, "long", null, 2477, 968, 13],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 6.7,
-              "targetTss": 34,
+              "targetDistanceKm": 8.3,
+              "targetTss": 42,
               "weekNumber": 7
             },
             {
@@ -4936,15 +4937,15 @@
               "phase": "peak",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 1699, 664, 9],
-                [3, "repetition", null, 2336, 636, 16],
+                [2, "easy", null, 3477, 1359, 17],
+                [3, "repetition", null, 3562, 970, 24],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "long", null, 1689, 660, 9],
+                [6, "long", null, 2083, 814, 11],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 5.7,
-              "targetTss": 34,
+              "targetDistanceKm": 9.1,
+              "targetTss": 52,
               "weekNumber": 8
             },
             {
@@ -4952,15 +4953,15 @@
               "phase": "taper",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 1763, 689, 9],
-                [3, "easy", null, 1788, 699, 9],
+                [2, "easy", null, 2259, 883, 11],
+                [3, "interval", null, 4560, 1339, 31],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
-                [6, "long", null, 1515, 592, 8],
+                [6, "long", null, 2149, 840, 11],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 5.1,
-              "targetTss": 26,
+              "targetDistanceKm": 9,
+              "targetTss": 53,
               "weekNumber": 9
             },
             {
@@ -4969,27 +4970,27 @@
               "sessions": [
                 [1, "easy", null, 1678, 656, 8],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 1689, 660, 8],
+                [3, "threshold", null, 3141, 1049, 23],
                 [4, "easy", null, 1678, 656, 8],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2938, 82]
               ],
-              "targetDistanceKm": 15,
-              "targetTss": 106,
+              "targetDistanceKm": 16.5,
+              "targetTss": 121,
               "weekNumber": 10
             }
           ]
         },
         "progress": ["2026-03-04.0 missed", "2026-03-05.0 missed", "2026-03-06.0 missed", "2026-03-09.0 missed", "2026-03-11.0 missed", "2026-03-12.0 missed", "2026-03-13.0 missed", "2026-03-16.0 missed", "2026-03-18.0 missed", "2026-03-19.0 missed", "2026-03-20.0 missed", "2026-03-23.0 missed", "2026-03-25.0 missed", "2026-03-26.0 missed", "2026-03-27.0 missed", "2026-03-30.0 missed", "2026-04-01.0 missed", "2026-04-02.0 missed", "2026-04-03.0 missed", "2026-04-06.0 missed", "2026-04-08.0 missed", "2026-04-09.0 missed", "2026-04-10.0 missed", "2026-04-11.0 missed", "2026-04-13.0 missed", "2026-04-15.0 missed"],
         "regeneratedDays": ["2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11"],
-        "repairs": ["daniels.i_cap@7", "daniels.long_cap@7", "daniels.long_cap@8", "long_run_cap@7", "ramp@8", "daniels.long_cap@7", "long_run_cap@7", "long_run_cap@7", "long_run_cap@7", "long_run_cap@7", "long_run_cap@1", "load.single_run_spike@3", "daniels.i_cap@7", "daniels.long_cap@9", "long_run_cap@7", "long_run_cap@7", "long_run_cap@7", "long_run_cap@7", "long_run_cap@7"],
+        "repairs": ["daniels.long_cap@7", "daniels.long_cap@8", "ramp@8", "load.single_run_spike@2", "long_run_cap@9", "load.single_run_spike@3"],
         "replannedFrom": "2026-04-16",
         "savedPlanEased": false,
         "validation": {
           "repaired": true,
           "valid": true,
-          "violations": ["warning long_run_cap@7: Week 7's longest run is 85% of weekly volume (cap 45%). (kept history, not re-planned)", "warning load.two_week_volume@10: Weeks 9-10 total 20.1 km, 62% over weeks 7-8 (12.4 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@8: Week 8 has 68% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@10: Week 10 has 40% of running time in Z1 (easy); aim for at least 70%.", "warning daniels.i_cap@7: Week 7 day 2: 1.9 km of I is over the 0.5 km cap for a 6.7 km week (min(10 km, 8% of the week)). (kept history, not re-planned)"]
+          "violations": ["warning long_run_cap@7: Week 7's longest run is 67% of weekly volume (cap 45%). (kept history, not re-planned)", "warning load.two_week_volume@10: Weeks 9-10 total 25.5 km, 47% over weeks 7-8 (17.4 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@8: Week 8 has 69% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@9: Week 9 has 56% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@10: Week 10 has 35% of running time in Z1 (easy); aim for at least 70%.", "warning daniels.i_cap@7: Week 7 day 2: 1.9 km of I is over the 0.7 km cap for a 8.3 km week (min(10 km, 8% of the week)). (kept history, not re-planned)"]
         }
       }
     },
@@ -9320,13 +9321,747 @@
       },
       "name": "a day dated from the plan start",
       "output": "2026-03-19"
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "a",
+              "actualDistanceM": 10000,
+              "date": "2026-03-07",
+              "index": 0,
+              "key": "2026-03-07.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-07", "distanceM": 10000},
+          {"date": "2026-03-08", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: on their days",
+      "output": {
+        "byDay": {"2026-03-07": 10000, "2026-03-08": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: the long run a day late",
+      "output": {
+        "byDay": {"2026-03-09": 25000},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-07", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: the long run a day early, on the day of a missed one",
+      "output": {
+        "byDay": {"2026-03-07": 25000},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 25001}
+        ]
+      },
+      "name": "run by day: rounded another way",
+      "output": {
+        "byDay": {"2026-03-09": 25001},
+        "doneElsewhere": ["2026-03-08.0"]
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-10", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: two days late is another run",
+      "output": {
+        "byDay": {"2026-03-08": 25000, "2026-03-10": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-09", "distanceM": 8000}
+        ]
+      },
+      "name": "run by day: another run the day after",
+      "output": {
+        "byDay": {"2026-03-08": 25000, "2026-03-09": 8000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": []
+      },
+      "name": "run by day: its run is not known",
+      "output": {
+        "byDay": {"2026-03-08": 25000},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": []
+      },
+      "name": "run by day: marked done by hand",
+      "output": {
+        "byDay": {"2026-03-08": 7776},
+        "doneElsewhere": []
+      }
+    },
+    {
+      "fn": "metresRunByDay",
+      "input": {
+        "plan": {
+          "createdAt": "2026-03-02T07:00:00Z",
+          "goal": {"distance": "10k"},
+          "id": "g",
+          "startDate": "2026-03-02",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-03-07",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "60 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8100,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 444,
+                      "targetTss": 46,
+                      "title": "Easy run (60 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-03-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "60 min steady long run to build aerobic durability.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 7776,
+                      "targetDurationSec": 3600,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 463,
+                      "targetTss": 49,
+                      "title": "Long run (60 min)",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "a",
+              "actualDistanceM": 25000,
+              "date": "2026-03-07",
+              "index": 0,
+              "key": "2026-03-07.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "activityId": "b",
+              "actualDistanceM": 25000,
+              "date": "2026-03-08",
+              "index": 0,
+              "key": "2026-03-08.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "g",
+          "updatedAt": "2026-03-10"
+        },
+        "runs": [
+          {"date": "2026-03-08", "distanceM": 25000}
+        ]
+      },
+      "name": "run by day: one run never does two sessions",
+      "output": {
+        "byDay": {"2026-03-07": 25000, "2026-03-08": 25000},
+        "doneElsewhere": []
+      }
     }
   ],
   "meta": {
-    "caseCount": 51,
+    "caseCount": 60,
     "description": "Re-plan the rest of a season without rewriting the past (PLAN-031); ported to Kotlin in PLAN-060.",
     "formatVersion": 1,
     "functions": {
+      "metresRunByDay": "packages/core/src/coach/replan.ts",
       "planDayDate": "packages/core/src/coach/replan.ts",
       "replan": "packages/core/src/coach/replan.ts",
       "replanEntryOptions": "packages/core/src/coach/replan.ts",

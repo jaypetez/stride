@@ -40,54 +40,20 @@ import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.shared.fitness.fitnessCalendar
 import org.stride.core.shared.metrics.METRIC_WEEK_DAYS
-import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
-import org.stride.core.shared.metrics.MetricSeriesPoint
-import org.stride.core.shared.metrics.MetricTile
+import org.stride.core.shared.metrics.MetricSpark
+import org.stride.core.shared.metrics.SeasonPoint
 import org.stride.core.shared.metrics.WeekLoadSplit
-import org.stride.core.shared.metrics.metricTrend
+import org.stride.core.shared.metrics.metricSpark
+import org.stride.core.shared.metrics.progressSeason
 import org.stride.core.shared.metrics.weeklyLoadSplit
 
 /** How far back the durability page looks: a marathon block. Engineering default. */
 const val DURABILITY_BLOCK_WEEKS = 16
 
-/** Daily points in a tile's trend line. */
-private const val TREND_TILE_DAYS = 28
-
 /** Weeks of running load the hub tile draws. */
 private const val LOAD_TILE_WEEKS = 12
-
-/** Metrics that jump from day to day: their charts draw the engine's 7-day trend over the raw days. */
-val DAILY_NOISY_METRICS: Set<MetricId> =
-    setOf(MetricId.FORM, MetricId.FATIGUE, MetricId.LOAD_RATIO, MetricId.RESTING_HR, MetricId.HRV, MetricId.SLEEP)
-
-/** The trend line of [this] page's series; null for a metric that is already smooth or changes in steps. */
-fun MetricDetail.trend(): List<MetricSeriesPoint>? = if (id in DAILY_NOISY_METRICS) metricTrend(series) else null
-
-/** The runner's normal range on this page, from the engine; null when the metric has none or has too few readings. */
-fun MetricDetail.normalRange(): ClosedFloatingPointRange<Double>? {
-    val low = explanationValues["bandLow"]
-    val high = explanationValues["bandHigh"]
-    return when {
-        id == MetricId.LOAD_RATIO -> ACWR_SWEET_SPOT_MIN..ACWR_SWEET_SPOT_MAX
-        low != null && high != null && low <= high -> low..high
-        else -> null
-    }
-}
-
-/** One day of the hero chart: the day's numbers, and the 7-day averages its lines are drawn from. */
-data class SeasonPoint(
-    val date: String,
-    val fitness: Double,
-    val fatigue: Double,
-    val form: Double,
-    val fitnessTrend: Double,
-    val fatigueTrend: Double
-)
-
-/** A tile's small line: the trend where the metric is noisy, with the normal range to draw behind it. */
-data class MetricSpark(val values: List<Double?>, val normal: ClosedFloatingPointRange<Double>? = null)
 
 /** Everything on the Progress hub that is quick to compute. */
 data class ProgressOverview(
@@ -153,14 +119,7 @@ class ProgressRepository @Inject constructor(
 
     /** The tile lines of [ids]: the trend where the metric is noisy, with its normal range. */
     suspend fun sparks(metrics: ProgressMetrics, ids: List<MetricId>): Map<MetricId, MetricSpark> = withContext(dispatcher) {
-        ids.associateWith { sparkOf(metrics.tile(it), metrics.detail(it, MetricRange.THREE_MONTHS)) }
-    }
-
-    private fun sparkOf(tile: MetricTile, page: MetricDetail): MetricSpark {
-        // Fitness is smooth over months, but over a tile's four weeks its daily steps look like a saw.
-        val trend = page.trend() ?: if (page.id == MetricId.FITNESS) metricTrend(page.series) else null
-        val line = trend?.takeLast(TREND_TILE_DAYS) ?: tile.sparkline
-        return MetricSpark(line.map { it.value }, page.normalRange())
+        ids.associateWith { metricSpark(metrics.tile(it), metrics.detail(it, MetricRange.THREE_MONTHS)) }
     }
 
     private suspend fun overview(metrics: ProgressMetrics): ProgressOverview {
@@ -171,8 +130,12 @@ class ProgressRepository @Inject constructor(
         val series = splitLoads(loads)
         return ProgressOverview(
             metrics = metrics,
-            season = season(pages),
-            sparks = metrics.tiles.tiles.associate { it.id to sparkOf(it, pages.getValue(it.id)) },
+            season = progressSeason(
+                fitness = pages.getValue(MetricId.FITNESS),
+                fatigue = pages.getValue(MetricId.FATIGUE),
+                form = pages.getValue(MetricId.FORM)
+            ),
+            sparks = metrics.tiles.tiles.associate { it.id to metricSpark(it, pages.getValue(it.id)) },
             calendar = fitnessCalendar(rows, today.toKotlinLocalDate()).takeIf { it.activeDays > 0 },
             weeksOnPlan = null,
             load = overviewOf(loads, today),
@@ -200,21 +163,5 @@ class ProgressRepository @Inject constructor(
             ?: loads.minOfOrNull { it.date }?.let { ChronoUnit.DAYS.between(LocalDate.parse(it), today) + 1 }
             ?: 0
         return ((days + METRIC_WEEK_DAYS - 1) / METRIC_WEEK_DAYS).toInt()
-    }
-
-    private fun season(pages: Map<MetricId, MetricDetail>): List<SeasonPoint> {
-        fun values(id: MetricId) = pages.getValue(id).series.associate { it.date to it.value }
-        val fatigue = values(MetricId.FATIGUE)
-        val form = values(MetricId.FORM)
-        val fitnessTrend = metricTrend(pages.getValue(MetricId.FITNESS).series).associate { it.date to it.value }
-        val fatigueTrend = metricTrend(pages.getValue(MetricId.FATIGUE).series).associate { it.date to it.value }
-        return values(MetricId.FITNESS).mapNotNull { (date, fitness) ->
-            val tired = fatigue[date]
-            val fresh = form[date]
-            // The first days have no average yet, so the chart starts after them.
-            val steady = fitnessTrend[date] ?: return@mapNotNull null
-            val heavy = fatigueTrend[date] ?: return@mapNotNull null
-            if (fitness == null || tired == null || fresh == null) null else SeasonPoint(date, fitness, tired, fresh, steady, heavy)
-        }
     }
 }

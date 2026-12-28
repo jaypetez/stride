@@ -35,12 +35,14 @@ struct GroupItem<Content: View>: View {
 
 /// The padding, height and fill every row of a group shares.
 private struct GroupRowSurface: ViewModifier {
+    var fill: ColorToken = FloodlitColors.surface
+
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, FloodlitSpacing.large)
             .padding(.vertical, FloodlitSpacing.medium)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(FloodlitColors.surface.color)
+            .background(fill.color)
     }
 }
 
@@ -54,9 +56,10 @@ struct LinkRow: View {
 
     init(
         _ title: String, subtitle: String? = nil, icon: StrideGlyph? = nil, status: StatusPill? = nil,
-        isCritical: Bool = false, action: @escaping () -> Void
+        isCritical: Bool = false, isSelected: Bool = false, action: @escaping () -> Void
     ) {
-        label = LinkRowLabel(title, subtitle: subtitle, icon: icon, status: status, isCritical: isCritical)
+        label = LinkRowLabel(
+            title, subtitle: subtitle, icon: icon, status: status, isCritical: isCritical, isSelected: isSelected)
         self.action = action
     }
 
@@ -70,6 +73,9 @@ struct LinkRow: View {
 ///
 ///     NavigationLink(value: Route.connections) { LinkRowLabel("Connections", icon: .brand(.watch)) }
 ///         .buttonStyle(.floodlitPress)
+///
+/// `isSelected` is for a list beside its open page, as on iPad: the row is filled, has a bar at its start and is
+/// announced as selected.
 struct LinkRowLabel: View {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -78,16 +84,18 @@ struct LinkRowLabel: View {
     private let icon: StrideGlyph?
     private let status: StatusPill?
     private let isCritical: Bool
+    private let isSelected: Bool
 
     init(
         _ title: String, subtitle: String? = nil, icon: StrideGlyph? = nil, status: StatusPill? = nil,
-        isCritical: Bool = false
+        isCritical: Bool = false, isSelected: Bool = false
     ) {
         self.title = title
         self.subtitle = subtitle
         self.icon = icon
         self.status = status
         self.isCritical = isCritical
+        self.isSelected = isSelected
     }
 
     var body: some View {
@@ -96,24 +104,40 @@ struct LinkRowLabel: View {
                 if let icon {
                     IconTile(icon: icon, tint: tint)
                 }
-                RowText(title: title, subtitle: subtitle, color: titleColor)
+                RowText(title: title, subtitle: subtitle, color: titleColor, quietColor: quietColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 status
             }
             GlyphImage(.system("chevron.forward"), size: 14)
-                .foregroundStyle(FloodlitColors.textMuted.color)
+                .foregroundStyle(quietColor.color)
         }
-        .modifier(GroupRowSurface())
+        .modifier(GroupRowSurface(fill: isSelected ? FloodlitColors.accentContainer : FloodlitColors.surface))
+        .overlay(alignment: .leading) {
+            if isSelected {
+                Capsule(style: .circular)
+                    .fill(FloodlitColors.onAccentContainer.color)
+                    .frame(width: 4)
+                    .padding(.vertical, FloodlitSpacing.medium)
+                    .padding(.leading, FloodlitSpacing.xSmall)
+            }
+        }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private var quietColor: ColorToken {
+        isSelected ? FloodlitColors.onAccentContainer : FloodlitColors.textMuted
     }
 
     private var tint: ColorToken {
         guard isEnabled else { return FloodlitColors.textMuted }
+        if isSelected { return FloodlitColors.onAccentContainer }
         return isCritical ? StrideTone.critical.textColor : FloodlitColors.action
     }
 
     private var titleColor: ColorToken {
         guard isEnabled else { return FloodlitColors.textMuted }
+        if isSelected { return FloodlitColors.onAccentContainer }
         return isCritical ? StrideTone.critical.textColor : FloodlitColors.text
     }
 }
@@ -156,6 +180,7 @@ private struct RowText: View {
     let title: String
     let subtitle: String?
     let color: ColorToken
+    var quietColor: ColorToken = FloodlitColors.textMuted
 
     var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
@@ -163,12 +188,57 @@ private struct RowText: View {
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 .foregroundStyle(color.color)
             if let subtitle {
-                Text(subtitle)
+                UnitText(subtitle)
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(FloodlitColors.textMuted.color)
+                    .foregroundStyle(quietColor.color)
             }
         }
         .multilineTextAlignment(.leading)
+    }
+}
+
+/// The runner's initials in a circle, for a page or a row about them. It is a picture, letters included, and grows
+/// with Dynamic Type as the icons do. VoiceOver skips it: put it in the same element as the name.
+struct Avatar: View {
+    private let initials: String
+    @ScaledMetric private var diameter: CGFloat
+    private let letters: TypeStep
+
+    init(name: String, size: CGFloat = 40) {
+        initials = Self.initials(of: name)
+        _diameter = ScaledMetric(wrappedValue: size, relativeTo: .largeTitle)
+        letters = TypeStep(size: size * 0.38, lineHeight: size * 0.5, textStyle: .largeTitle)
+    }
+
+    /// The first letters of the first two words, or "?" without a name.
+    static func initials(of name: String) -> String {
+        let letters = name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first)
+        return letters.isEmpty ? "?" : String(letters).uppercased()
+    }
+
+    /// How much smaller letters `width` wide are drawn, so that they stay inside a circle of `diameter`.
+    static func shrink(lettersOf width: CGFloat, in diameter: CGFloat) -> CGFloat {
+        min(1, (diameter - 2 * FloodlitSpacing.xSmall) / max(width, 1))
+    }
+
+    var body: some View {
+        // Drawn, not laid out as a text: the accessibility audit finds a text even when it is hidden, and refuses that
+        // one this small grows only as much as the icons do.
+        Canvas { context, size in
+            // `resolve` takes a Text, so the canvas picks the Bold Text face itself.
+            let font = StrideFont.body(letters, weight: .semiBold).font(for: context.environment.legibilityWeight)
+            let text = context.resolve(
+                Text(initials).font(font).foregroundStyle(FloodlitColors.onAccentContainer.color))
+            // Offered far more than the circle, or letters too wide for it would wrap instead of shrink.
+            let natural = text.measure(in: CGSize(width: size.width * 10, height: size.height * 10))
+            let scale = Self.shrink(lettersOf: natural.width, in: size.width)
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: scale, y: scale)
+            context.draw(text, at: .zero, anchor: .center)
+        }
+        .frame(width: diameter, height: diameter)
+        .background(FloodlitColors.accentContainer.color, in: Circle())
+        .accessibilityHidden(true)
     }
 }
 
@@ -224,7 +294,7 @@ struct NoticeCard<Actions: View>: View {
                 Text(title)
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                     .accessibilityAddTraits(.isHeader)
-                Text(text)
+                UnitText(text)
                     .font(StrideFont.body(TypeScale.small))
                 if Actions.self != EmptyView.self {
                     // The words of a text button line up with the text above it.

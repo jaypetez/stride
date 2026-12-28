@@ -27,33 +27,36 @@ struct VdotSnapshotTests {
     private static let padTall = ViewImageConfig(
         safeArea: .zero, size: CGSize(width: 1_024, height: 5_000), traits: UITraitCollection(userInterfaceIdiom: .pad))
 
-    private static func card() throws -> VdotCardModel {
-        try #require(try FitnessFixture.screen().vdot)
+    /// The card as the engine makes it, or as it is while a check-in stops training.
+    private static func card(stopped: Bool) throws -> VdotCardModel {
+        let snapshot = try FitnessFixture.syncedSource().snapshot()
+        return try #require(try snapshot.fitness.cards(range: nil, stopped: stopped, units: .metric).vdot)
     }
 
     private static func assertCard(
         on config: ViewImageConfig,
         style: UIUserInterfaceStyle,
         size: DynamicTypeSize = .large,
+        stopped: Bool = false,
         testName: String = #function
     ) throws {
         // Each configuration is compared on its own simulator only, as in `FitnessSnapshotTests`.
         if config.traits.userInterfaceIdiom != UIDevice.current.userInterfaceIdiom {
             return
         }
-        let model = try Self.card()
+        let model = try Self.card(stopped: stopped)
         let traits = UITraitCollection { traits in
             traits.userInterfaceStyle = style
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
             traits.displayScale = displayScale
         }
         let view = ScrollView {
-            VdotCard(card: model, tableOpen: true)
+            VdotCard(card: model, isStopped: stopped, tableOpen: true)
                 .padding(Spacing.step5)
                 .frame(maxWidth: FitnessLayout.maxContentWidth)
                 .frame(maxWidth: .infinity)
         }
-        .background(BrandColors.background.color)
+        .background(FloodlitColors.background.color)
         .environment(\.colorScheme, style == .dark ? .dark : .light)
         .environment(\.dynamicTypeSize, size)
         assertSnapshot(
@@ -76,6 +79,11 @@ struct VdotSnapshotTests {
     @Test("iPhone, largest accessibility text size, table open")
     func iPhoneAccessibility5() throws {
         try Self.assertCard(on: Self.phoneTall, style: .light, size: .accessibility5)
+    }
+
+    @Test("iPhone, light, while a check-in stops training")
+    func iPhoneStopped() throws {
+        try Self.assertCard(on: Self.phone, style: .light, stopped: true)
     }
 
     @Test("iPad, light, table open")

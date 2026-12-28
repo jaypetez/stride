@@ -153,10 +153,9 @@ export function isHeldOn(kept: KeptCheckIn, date: string, nowIso: string): boole
 export async function loadPlanAsHeld(
   store: LocalStore,
   nowIso: string,
-): Promise<{ plan: TrainingPlan; kept: KeptCheckIn } | null> {
+): Promise<{ plan: TrainingPlan; kept: KeptCheckIn; progress: PlanProgress } | null> {
   const [plan, kept] = await Promise.all([store.loadPlan(), loadKeptCheckIn(store, nowIso)]);
   if (!plan) return null;
-  if (!kept.hold) return { plan, kept };
   const progress = await loadLivePlanProgress(store, plan, nowIso);
-  return { plan: planAsHeld(plan, kept, nowIso, progress), kept };
+  return { plan: planAsHeld(plan, kept, nowIso, progress), kept, progress };
 }
