@@ -111,7 +111,7 @@ struct TodayHeroTests {
         let hero = TodayHeroContent(page)
         #expect(hero.tone == .stop && hero.tag == TodayText.tagStop)
         #expect(hero.number == nil && hero.steps.isEmpty && hero.details == nil && hero.change == nil)
-        #expect(hero.actions == (stop.again.map { [.checkInAgain($0)] } ?? []))
+        #expect(hero.actions == stop.again.map { [TodayHeroContent.Action.checkInAgain($0)] } ?? [])
         for words in hero.words + [TodayScreen.subtitle(page.report, isShort: false)] {
             #expect(words.range(of: #"\d ?(km|mi|min|m|h)\b|\d:\d\d|race|week"#, options: .regularExpression) == nil)
         }

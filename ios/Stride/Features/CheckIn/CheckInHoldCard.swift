@@ -74,7 +74,7 @@ struct CheckInCards: View {
 
 extension CheckInSummary {
     /// An illness that was reported still holds. A stop because something could not be read is not one.
-    var holdsIllness: Bool { phase != nil && symptom != nil && symptom != CheckInSymptom.none && !unreadable }
+    var holdsIllness: Bool { phase != nil && symptom != nil && symptom != Symptom.none && !unreadable }
 }
 
 /// An answer was kept and cannot be read: training waits for a new one.

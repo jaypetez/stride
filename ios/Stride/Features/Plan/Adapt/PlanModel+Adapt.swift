@@ -197,7 +197,9 @@ extension PlanModel {
         }.value
         guard let read else { return nil }
         if ours == keptReads, checkIn.open {
-            (checkIn.kept, checkIn.canTakeBack, checkIn.feel) = read
+            checkIn.kept = read.0
+            checkIn.canTakeBack = read.1
+            checkIn.feel = read.2
         }
         return read.0
     }

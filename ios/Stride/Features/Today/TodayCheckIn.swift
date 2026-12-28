@@ -53,7 +53,7 @@ final class CheckInStore: Sendable {
     private let file: URL?
     private let oldFile: URL?
     private let engine: StrideEngine
-    private let kept = Mutex(Kept())
+    private let state = Mutex(Kept())
 
     /// Without a `directory` the answers are in memory only (tests and previews).
     init(directory: URL? = nil, engine: StrideEngine = .shared) {
@@ -64,12 +64,12 @@ final class CheckInStore: Sendable {
 
     /// Everything kept, for the engine.
     func kept(_ mode: StoreMode) -> KeptCheckIns {
-        kept.withLock { read(mode, $0) }
+        state.withLock { read(mode, $0) }
     }
 
     /// Goes up with every write, before ``changes`` announces it.
     var writes: Int {
-        kept.withLock { $0.writes }
+        state.withLock { $0.writes }
     }
 
     /// What the answers mean on the clock's today without a plan.
@@ -88,7 +88,7 @@ final class CheckInStore: Sendable {
     /// answer that cannot be saved still holds until the app closes, and throws.
     func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
         defer { announce() }
-        try kept.withLock { kept in
+        try state.withLock { kept in
             let next = try engine.illnessAnswered(
                 read(mode, kept), symptom: symptom, today: clock.today, at: clock.epochSec)
             try hold(next, mode, &kept)
@@ -99,7 +99,7 @@ final class CheckInStore: Sendable {
     /// hurts" ends the last one, so it is refused when the plans in `store` cannot be changed to say no more about it.
     func answer(_ report: PainReport, in store: StrideStore, clock: StrideClock) throws {
         defer { announce() }
-        try kept.withLock { kept in
+        try state.withLock { kept in
             let before = read(store.mode, kept)
             let next: KeptCheckIns
             do {
@@ -156,8 +156,8 @@ final class CheckInStore: Sendable {
 
     /// Drops the days too old to count: whenever the app opens. A file that cannot be read is left alone.
     func forgetOldDays(clock: StrideClock) throws {
-        let changed = try kept.withLock { kept -> Bool in
-            guard file != nil, !kept.unsaved, let before = try? stored() else { return false }
+        let changed = try state.withLock { kept -> Bool in
+            guard file != nil, !kept.unsaved, let before = try? readFiles() else { return false }
             let next = try engine.oldCheckInDaysForgotten(before, today: clock.today)
             guard next != before else { return false }
             try save(next)
@@ -170,13 +170,13 @@ final class CheckInStore: Sendable {
     /// Forgets the demo's answers.
     func endDemo() {
         defer { announce() }
-        kept.withLock { $0.demo = KeptCheckIns(stored: nil) }
+        state.withLock { $0.demo = KeptCheckIns(stored: nil) }
     }
 
     /// Deletes every answer ("Delete all data").
     func removeAll() throws {
         defer { announce() }
-        try kept.withLock { kept in
+        try state.withLock { kept in
             for file in [oldFile, file].compactMap({ $0 }) { try Self.removeFile(file) }
             kept = Kept(writes: kept.writes)
         }
@@ -187,13 +187,13 @@ final class CheckInStore: Sendable {
     /// Also after a write that failed: a stop that could not be saved holds all the same. The answers about energy,
     /// which the database keeps, are announced here too.
     func announce() {
-        kept.withLock { $0.writes += 1 }
+        state.withLock { $0.writes += 1 }
         Task { @MainActor [changes] in changes.add() }
     }
 
     private func end(_ mode: StoreMode, _ change: (KeptCheckIns) throws -> KeptCheckIns) throws {
         defer { announce() }
-        try kept.withLock { kept in
+        try state.withLock { kept in
             try replace(try change(read(mode, kept)), mode, &kept)
         }
     }
@@ -203,7 +203,7 @@ final class CheckInStore: Sendable {
         in store: StrideStore, _ change: (KeptCheckIns, [KeptPlan]) throws -> CheckInChange
     ) throws {
         defer { announce() }
-        try kept.withLock { kept in
+        try state.withLock { kept in
             let before = read(store.mode, kept)
             try replace(try store.rewordPlans { try change(before, $0) }, store.mode, &kept)
         }
@@ -212,7 +212,7 @@ final class CheckInStore: Sendable {
     private func read(_ mode: StoreMode, _ kept: Kept) -> KeptCheckIns {
         if mode == .demo { return kept.demo }
         guard file != nil, !kept.unsaved else { return kept.real }
-        guard let stored = try? stored() else { return .unreadable }
+        guard let stored = try? readFiles() else { return .unreadable }
         return stored == kept.real ? kept.real : stored
     }
 
@@ -237,7 +237,7 @@ final class CheckInStore: Sendable {
     }
 
     /// What the files hold. Throws when one is there and cannot be read.
-    private func stored() throws -> KeptCheckIns {
+    private func readFiles() throws -> KeptCheckIns {
         if let text = try Self.text(file) { return KeptCheckIns(stored: text) }
         if let old = try Self.text(oldFile) { return KeptCheckIns(checkIn: old) }
         return KeptCheckIns(stored: nil)
