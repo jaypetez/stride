@@ -59,6 +59,9 @@ sealed interface KeptPain {
     data object Unreadable : KeptPain
 }
 
+/** What the file itself holds: what is left once the app was closed. */
+data class SavedAnswers(val checkIn: KeptCheckIn, val pain: KeptPain)
+
 /**
  * Keeps the last check-in (#1134, #1135). It belongs to the runner: nothing here knows a plan. Demo mode has its own
  * copy, or an answer tried out there would stop the real training.
@@ -97,6 +100,9 @@ interface CheckInStore {
 
     /** Keeps [kept] and the [days] before it, in place of all that was kept of pain, as [write]. */
     suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays> = emptyList(), onlyIfSaved: Boolean = false)
+
+    /** The answers without what could not be saved and holds only until the app closes. What cannot be read is unreadable. */
+    suspend fun saved(demo: Boolean): SavedAnswers
 
     /** Forgets the days of earlier answers that no recovery block can count on [today] any more, real and demo. */
     suspend fun forgetOldDays(today: String)
@@ -141,6 +147,9 @@ class InMemoryCheckInStore : CheckInStore {
         painDays.update { it + (demo to days) }
         pains.update { it + (demo to kept) }
     }
+
+    override suspend fun saved(demo: Boolean) =
+        SavedAnswers(answers.value[demo] ?: KeptCheckIn.None, pains.value[demo] ?: KeptPain.None)
 
     override suspend fun forgetOldDays(today: String) {
         sick.update { it.mapValues { (_, days) -> days.inReach(today) } }
@@ -207,6 +216,11 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         unsavedPain.update { it - demo }
         unsavedPainDays.update { it - demo }
     }
+
+    override suspend fun saved(demo: Boolean): SavedAnswers =
+        read(SavedAnswers(KeptCheckIn.Unreadable, KeptPain.Unreadable)) {
+            SavedAnswers(decode(it[key(demo)]), decodePain(it[painKey(demo)]))
+        }.first()
 
     /** The file through [decode], [unreadable] while it cannot be read at all. */
     private fun <T> read(unreadable: T, decode: (Preferences) -> T): Flow<T> = file.data.map(decode).retryWhen { e, _ ->

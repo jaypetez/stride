@@ -325,6 +325,11 @@ class PlanAdaptation @Inject constructor(
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
 
+    /** Training is stopped by an answer that could not be saved: it goes on once the app was closed, unless the runner answers again. */
+    suspend fun stopUnsaved(): Boolean = withContext(dispatcher) {
+        mutex.withLock { holdNow().stopped && !holds.stopSaved() && !pains.stopSaved() }
+    }
+
     /**
      * [stored], the saved plan or one about to be saved, as every screen draws it once it is saved: the kept check-ins over
      * it, and today as the readiness and break rules leave it. Without [painToo] the kept pain answer is left out, never what

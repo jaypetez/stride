@@ -87,6 +87,7 @@
     <string name="run_feel_save">Save</string>
     <string name="run_feel_remove">Remove</string>
     <string name="run_feel_failed">This could not be saved. Tap to try again.</string>
+    <string name="run_note_unsaved">Your answer could not be saved. A stop or rest counts until you close Stride. Please check in again.</string>
     <string name="run_shoe_title">Shoes</string>
     <string name="run_shoe_empty">None chosen</string>
     <string name="run_shoe_choose">Which shoes did you wear?</string>

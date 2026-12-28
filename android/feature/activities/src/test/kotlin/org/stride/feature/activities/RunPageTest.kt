@@ -44,6 +44,8 @@ import org.stride.core.navigation.SessionRoute
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.plan.StepStatus
 import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.TestTags
 
@@ -179,6 +181,26 @@ class RunPageTest {
         compose.onNodeWithText("call your local emergency number", substring = true).assertExists()
         compose.onNodeWithTag(RUN_NOTE_ACTION_TAG).assertTextContains("Open Today").performClick()
         assertEquals(listOf("close", "check-in", "close", "today"), opened)
+    }
+
+    /** #1322: under the question and with the notice; an older run's note stopped nothing. */
+    @Test
+    fun `a stop that is not saved says so`() {
+        val asking = signQuestion("I fainted", SignSource.NOTE)
+        var state by mutableStateOf(FeelState(asking = asking, stopUnsaved = true))
+        compose.setContent { StrideTheme { RunNoteContent(state, RunDetailActions()) } }
+        val unsaved = compose.onNodeWithTag(RUN_NOTE_UNSAVED_TAG, useUnmergedTree = true)
+        unsaved.assertTextContains("until you close Stride", substring = true)
+        state = FeelState(notice = RunNoteNotice.STOPPED, stopUnsaved = true)
+        unsaved.assertTextContains("check in again", substring = true)
+        for (other in listOf(
+            FeelState(asking = asking),
+            FeelState(notice = RunNoteNotice.STOPPED),
+            FeelState(notice = RunNoteNotice.OLDER, stopUnsaved = true)
+        )) {
+            state = other
+            unsaved.assertDoesNotExist()
+        }
     }
 
     @Test

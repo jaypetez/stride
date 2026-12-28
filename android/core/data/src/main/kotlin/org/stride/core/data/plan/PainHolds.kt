@@ -68,6 +68,9 @@ internal class PainHolds(
     /** The kept answer as it would stand with [stored] as the saved plan. */
     suspend fun on(stored: StoredPlan): PainToday? = stateOf(store.keptPain(holder.isDemo).first(), stored)
 
+    /** The answer in the file stops training, as [CheckInHolds.stopSaved]. */
+    suspend fun stopSaved(): Boolean = stateOf(store.saved(holder.isDemo).pain, plans.current())?.stopped == true
+
     /** [report], answered now, stops, rests or eases today. */
     fun holdsToday(report: PainReport): Boolean = DayPain.of(report, clock.today().toString()).holds
 

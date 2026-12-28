@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
+import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.repository.RunFeelCheckIn
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.database.toEntity
@@ -136,12 +137,14 @@ class RunFeelCheckInTest : PainAppCase() {
         app.disk.full = true
         val failed = app.feels().save(RUN, null, sign)
         assertFalse(failed.saved)
+        assertTrue(failed.stopUnsaved, "it ends when the app is closed")
         assertEquals(RunNoteScreen.STOPS, failed.screen)
         assertTrue(app.hold().stopped)
         assertNull(app.note(), "a note without its stop would not be screened again")
         app.disk.full = false
         val again = app.feels().save(RUN, null, sign)
         assertTrue(again.saved)
+        assertFalse(again.stopUnsaved)
         val question = assertNotNull(again.question, "it was never asked")
         assertNull(app.feels().save(RUN, 5, "$sign. Windy").question, "asked once")
         assertTrue(app.feels().denySign(question))
@@ -154,6 +157,27 @@ class RunFeelCheckInTest : PainAppCase() {
         app.restart()
         assertTrue(app.hold().stopped, "saved the second time")
         assertEquals("short of breath", app.note())
+    }
+
+    /** #1322: said only when no stop is on file, whichever answer it is, and never without a stop. */
+    @Test
+    fun aStopOnFileIsASavedStop() = test { app ->
+        app.run()
+        assertFalse(app.feels().save(RUN, null, "Windy").stopUnsaved, "no stop at all")
+        app.disk.full = true
+        assertTrue(app.feels().save(RUN, null, "severe pain in my shin").stopUnsaved, "pain")
+        app.restart()
+        assertFalse(app.hold().stopped, "gone, as it said")
+
+        val question = assertNotNull(app.feels().save(RUN, null, sign).question)
+        app.disk.full = true
+        app.feels().confirmSign(question)
+        assertFalse(app.feels().save(RUN, null, "severe pain in my shin").stopUnsaved, "the sign's stop is on file")
+        app.restart()
+        assertTrue(app.hold().stopped)
+
+        app.store.write(KeptCheckIn.Unreadable, demo = false)
+        assertFalse(app.feels().stopUnsaved(), "an answer that cannot be read is a stop")
     }
 
     /** Left before the "no" is written: the question cannot be asked again, so the answer has to arrive. */

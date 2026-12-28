@@ -5,12 +5,34 @@ import kotlinx.coroutines.CompletableDeferred
 import org.stride.core.data.plan.CheckInStore
 import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.KeptPain
+import org.stride.core.data.plan.SavedAnswers
 import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.today.SickDays
 
 /** [store] on a disk that fails for the next [failures] answers that count only once they are saved. */
 class FlakyCheckInStore(private val store: CheckInStore) : CheckInStore by store {
     var failures = 0
+
+    /** While set, nothing reaches the disk: an answer that adds a hold counts in memory only, as with the saved file. */
+    var full = false
+
+    /** What was on the disk when it filled up; null while everything is on it. */
+    private var onDisk: SavedAnswers? = null
+
+    override suspend fun saved(demo: Boolean): SavedAnswers = onDisk ?: store.saved(demo)
+
+    private suspend fun hold(demo: Boolean, onlyIfSaved: Boolean, write: suspend () -> Unit) {
+        if (full) {
+            val before = saved(demo)
+            if (!onlyIfSaved) {
+                write()
+                onDisk = before
+            }
+            throw IOException("full")
+        }
+        write()
+        onDisk = null
+    }
 
     /** While set, every write waits for it. */
     var gate: CompletableDeferred<Unit>? = null
@@ -21,7 +43,7 @@ class FlakyCheckInStore(private val store: CheckInStore) : CheckInStore by store
             failures--
             throw IOException("disk")
         }
-        store.write(kept, demo, cleared, sick, onlyIfSaved)
+        hold(demo, onlyIfSaved) { store.write(kept, demo, cleared, sick, onlyIfSaved) }
     }
 
     override suspend fun writePain(kept: KeptPain, demo: Boolean, days: List<PainDays>, onlyIfSaved: Boolean) {
@@ -29,6 +51,6 @@ class FlakyCheckInStore(private val store: CheckInStore) : CheckInStore by store
             failures--
             throw IOException("disk")
         }
-        store.writePain(kept, demo, days, onlyIfSaved)
+        hold(demo, onlyIfSaved) { store.writePain(kept, demo, days, onlyIfSaved) }
     }
 }

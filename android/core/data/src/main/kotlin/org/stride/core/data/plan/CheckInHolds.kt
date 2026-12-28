@@ -93,6 +93,9 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         stateOf(store.kept(demo).first(), store.sickDays(demo).first(), demo)
     }
 
+    /** The stop is in the file too, so it is still there once the app was closed. An answer that cannot be read is a stop. */
+    suspend fun stopSaved(): Boolean = store.saved(holder.isDemo).checkIn.with().state(clock.today().toString()).stopped
+
     /** Keeps [next]. What ends or eases the hold in force counts only once it is saved; anything else holds at once. */
     private suspend fun write(next: IllnessAnswers, demo: Boolean, cleared: Boolean = false) {
         val eases = kept(demo).easedBy(next, clock.today().toString())
