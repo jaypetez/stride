@@ -5239,13 +5239,13 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (47 min), 8.4 km",
             "before": "Rest",
             "date": "2026-03-28",
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (58 min), 10.4 km",
+            "after": "Long run (80 min), 14.3 km",
             "before": "Long run (92 min), 16.5 km",
             "date": "2026-03-29",
             "reason": "Rebuilt for your change."
@@ -5599,18 +5599,18 @@
             },
             {
               "danielsPhase": "I",
-              "phase": "recovery",
+              "phase": "base",
               "sessions": [
                 [1, "easy", null, 8366, 2794, 36],
-                [2, "rest", null, null, 0, 0],
-                [3, "long", null, 10432, 3484, 47],
+                [2, "easy", null, 8366, 2794, 36],
+                [3, "long", null, 14336, 4788, 65],
                 [4, "rest", null, null, 0, 0],
                 [5, "easy", null, 8366, 2794, 36],
                 [6, "easy", null, 8366, 2794, 36],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 35.5,
-              "targetTss": 155,
+              "targetDistanceKm": 47.8,
+              "targetTss": 209,
               "weekNumber": 5
             },
             {
@@ -5733,7 +5733,7 @@
         "weeks": [
           {"afterKm": 26.3, "beforeKm": 50, "weekNumber": 1},
           {"afterKm": 54.1, "beforeKm": 58, "weekNumber": 4},
-          {"afterKm": 35.5, "beforeKm": 58, "weekNumber": 5},
+          {"afterKm": 47.8, "beforeKm": 58, "weekNumber": 5},
           {"afterKm": 47.8, "beforeKm": 58, "weekNumber": 6},
           {"afterKm": 47.8, "beforeKm": 65, "weekNumber": 7},
           {"afterKm": 55.8, "beforeKm": 65, "weekNumber": 8},
@@ -8130,13 +8130,13 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Rest",
+            "after": "Easy run (47 min), 8.4 km",
             "before": "Rest",
             "date": "2026-03-28",
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Long run (58 min), 10.4 km",
+            "after": "Long run (80 min), 14.3 km",
             "before": "Long run (92 min), 16.5 km",
             "date": "2026-03-29",
             "reason": "Rebuilt for your change."
@@ -8510,18 +8510,18 @@
             },
             {
               "danielsPhase": "I",
-              "phase": "recovery",
+              "phase": "base",
               "sessions": [
                 [1, "easy", null, 8366, 2794, 36],
                 [2, "easy", null, 8366, 2794, 36],
                 [3, "easy", null, 8366, 2794, 36],
-                [4, "rest", null, null, 0, 0],
-                [5, "long", null, 10432, 3484, 47],
+                [4, "easy", null, 8366, 2794, 36],
+                [5, "long", null, 14336, 4788, 65],
                 [6, "rest", null, null, 0, 0],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 35.5,
-              "targetTss": 155,
+              "targetDistanceKm": 47.8,
+              "targetTss": 209,
               "weekNumber": 5
             },
             {
@@ -8660,7 +8660,7 @@
         "weeks": [
           {"afterKm": 8.8, "beforeKm": 50, "weekNumber": 1},
           {"afterKm": 51.1, "beforeKm": 58, "weekNumber": 4},
-          {"afterKm": 35.5, "beforeKm": 58, "weekNumber": 5},
+          {"afterKm": 47.8, "beforeKm": 58, "weekNumber": 5},
           {"afterKm": 47.8, "beforeKm": 41.7, "weekNumber": 6},
           {"afterKm": 38.5, "beforeKm": 63.1, "weekNumber": 7},
           {"afterKm": 55.8, "beforeKm": 0, "weekNumber": 8},

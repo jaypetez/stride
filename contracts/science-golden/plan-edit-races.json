@@ -5044,7 +5044,7 @@
         "broken": [],
         "changes": [
           {
-            "after": "Rest",
+            "after": "Easy run (26 min), 4.7 km",
             "before": "Rest",
             "date": "2026-03-28",
             "reason": "Rebuilt for your change."
@@ -5056,7 +5056,7 @@
             "reason": "Rebuilt for your change."
           },
           {
-            "after": "Threshold session (34 min), 7.8 km",
+            "after": "Race-week Q: 3 × 1 mile T w/2 min, 10.8 km",
             "before": "Rest",
             "date": "2026-03-30",
             "reason": "Rebuilt for your change."
@@ -5166,16 +5166,16 @@
               "danielsPhase": "I",
               "phase": "taper",
               "sessions": [
-                [1, "rest", null, null, 0, 0],
+                [1, "easy", null, 4680, 1563, 20],
                 [2, "rest", null, null, 0, 0],
-                [3, "threshold", null, 7815, 2056, 44],
+                [3, "threshold", null, 10798, 3111, 67],
                 [4, "easy", null, 3743, 1250, 16],
                 [5, "easy", null, 2808, 938, 12],
                 [6, "easy", null, 1871, 625, 8],
                 [7, "race", null, 10000, 2400, 67]
               ],
-              "targetDistanceKm": 26.2,
-              "targetTss": 147,
+              "targetDistanceKm": 33.9,
+              "targetTss": 190,
               "weekNumber": 5
             }
           ]
@@ -5186,7 +5186,7 @@
         "weeks": [
           {"afterKm": 35, "beforeKm": 50, "weekNumber": 1},
           {"afterKm": 56.5, "beforeKm": 58, "weekNumber": 4},
-          {"afterKm": 26.2, "beforeKm": 58, "weekNumber": 5},
+          {"afterKm": 33.9, "beforeKm": 58, "weekNumber": 5},
           {"afterKm": null, "beforeKm": 58, "weekNumber": 6},
           {"afterKm": null, "beforeKm": 65, "weekNumber": 7},
           {"afterKm": null, "beforeKm": 65, "weekNumber": 8},
@@ -14854,18 +14854,18 @@
           },
           {
             "danielsPhase": "I",
-            "phase": "recovery",
+            "phase": "base",
             "sessions": [
               [1, "threshold", "T-B1", 11869, 3540, 60],
               [2, "easy", null, 10883, 3884, 50],
-              [3, "rest", null, null, 0, 0],
+              [3, "easy", null, 10883, 3884, 50],
               [4, "long", null, 1715, 612, 8],
               [5, "rest", null, null, 0, 0],
               [6, "easy", null, 10883, 3884, 50],
               [7, "rest", null, null, 0, 0]
             ],
-            "targetDistanceKm": 35.4,
-            "targetTss": 168,
+            "targetDistanceKm": 46.2,
+            "targetTss": 218,
             "weekNumber": 6
           },
           {

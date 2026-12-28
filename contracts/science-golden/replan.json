@@ -3237,7 +3237,7 @@
               "danielsPhase": "II",
               "phase": "recovery",
               "sessions": [
-                [1, "rest", null, null, 0, 0],
+                [1, "easy", null, 8038, 2919, 37],
                 [2, "rest", null, null, 0, 0],
                 [3, "repetition", "R-A1", 7506, 2368, 34],
                 [4, "easy", null, 8038, 2919, 37],
@@ -3245,8 +3245,8 @@
                 [6, "easy", null, 8038, 2919, 37],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 32.2,
-              "targetTss": 153,
+              "targetDistanceKm": 40.2,
+              "targetTss": 190,
               "weekNumber": 7
             },
             {
@@ -3418,11 +3418,11 @@
                 [3, "rest", null, null, 0, 0],
                 [4, "threshold", "T-A1", 8623, 2640, 45],
                 [5, "easy", null, 10048, 3649, 47],
-                [6, "rest", null, null, 0, 0],
+                [6, "repetition", "R-B1", 8306, 2621, 43],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 28.7,
-              "targetTss": 139,
+              "targetDistanceKm": 37,
+              "targetTss": 182,
               "weekNumber": 5
             },
             {
@@ -3515,7 +3515,7 @@
         "validation": {
           "repaired": true,
           "valid": true,
-          "violations": ["warning load.two_week_volume@8: Weeks 7-8 total 117.2 km, 41% over weeks 5-6 (83.3 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 50% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 50% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },

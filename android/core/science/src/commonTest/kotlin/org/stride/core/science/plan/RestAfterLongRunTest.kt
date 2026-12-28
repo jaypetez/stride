@@ -163,20 +163,24 @@ class RestAfterLongRunTest {
         }
         for (r in all) assertNotNull(acceptedFindings(r.next, r.progress, r.asOf, r.ctx, r.plan), r.how)
         // Every run that stays has one of the named reasons, and the reason is true.
-        val stays = all.flatMap { r ->
+        val stays = all.map { r ->
             val days = runDays(r.next)
             r.rests.filter { days[it] == true }.map { reason(r, it) }
         }
         assertTrue(all.sumOf { it.rests.size } > 200)
-        assertTrue(stays.count { it == RunStays.NOT_HEAVY } > 20, "${stays.groupingBy { it }.eachCount()}")
-        val late = all.filter { it.late == 1 }
+        assertTrue(stays.flatten().count { it == RunStays.NOT_HEAVY } > 20, "${stays.flatten().groupingBy { it }.eachCount()}")
+        assertTrue(all.count { it.late == 1 } > 100)
         // As much as the plan had already is not the change's.
-        val heavy = late.count { r ->
+        val tooHeavy = all.zip(stays).filter { (r, _) ->
             val now = load(r.next, r.runs, r.asOf)
-            now > 1.2 && now > load(r.plan, r.runs, r.asOf) + 0.02
+            r.late == 1 && now > 1.2 && now > load(r.plan, r.runs, r.asOf) + 0.02
         }
-        assertTrue(late.size > 100, "${late.size}")
-        assertTrue(heavy < late.size * 0.03, "$heavy of ${late.size}")
+        // Only where a day has to keep its run, or where the runs lie after the 7 days.
+        for ((r, kept) in tooHeavy) {
+            assertTrue(kept.isEmpty() || RunStays.OTHER_WEEK in kept || RunStays.WEEK_WITHOUT_RUN in kept, "$kept: ${r.how}")
+        }
+        // 45 without the rule.
+        assertTrue(tooHeavy.size <= 11, "${tooHeavy.size}")
     }
 
     /** What [restOneDay] does with [day] of [plan], a plan of [c], when half of it was run: the days ahead are heavy. */

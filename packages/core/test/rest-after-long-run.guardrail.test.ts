@@ -68,14 +68,7 @@ function build({ km, runDays, longDay, longer }: Case): TrainingPlan {
 }
 
 /** `plan` run up to `asOf`, a share `f` of it, with its long run of `long` done `late` days after its day. */
-function lived(
-  plan: TrainingPlan,
-  km: number,
-  asOf: string,
-  long: string,
-  late: number,
-  f = 1,
-) {
+function lived(plan: TrainingPlan, km: number, asOf: string, long: string, late: number, f = 1) {
   const runs: PlanHistoryRun[] = history(km);
   const entries: PlanProgressEntry[] = [];
   for (const s of planSessions(plan)) {
@@ -188,32 +181,33 @@ describe('a rest day after a long run (#1314)', () => {
     const stays: Record<string, number> = {};
     let all = 0;
     let plans = 0;
-    let tooHeavy = 0;
+    const tooHeavy: string[] = [];
     const moves = [-6, -3, 1, 2].map((d) => ({ kind: 'goal' as const, date: addDays(RACE, d) }));
     for (const r of changed(CASES, moves)) {
       const days = dayMap(r.next);
       all += r.rests.length;
-      if (r.late) {
-        plans++;
-        // As much as the plan had already is not the change's.
-        const saved = load(r.plan, r.done, r.asOf, next7(r.asOf));
-        const now = load(r.next, r.done, r.asOf, next7(r.asOf));
-        if (now > 1.2 && now > saved + 0.02) tooHeavy++;
-      }
+      if (r.late) plans++;
       const ctx = {
         recentRuns: r.done.map((x) => ({ date: x.date, distanceM: Math.round(x.distanceM) })),
       };
       expect(acceptedFindings(r.next, r.progress, r.asOf, ctx, r.plan), r.how).not.toBeNull();
+      const kept: string[] = [];
       // Every run that stays has one of the named reasons, and the reason is true.
       for (const day of r.rests.filter((d) => runs(days.get(d)))) {
         const rested = restOneDay(r.next, day, r.progress, r.asOf, ctx);
         const at = `${day}: ${r.how}`;
         const why = rested?.stays ?? 'none';
         stays[why] = (stays[why] ?? 0) + 1;
+        kept.push(why);
         if (why === 'not-heavy') {
-          expect(load(r.next, r.done, r.asOf, next7(day)), at).toBeLessThan(REPLAN_REST_OVER + 1e-4);
+          expect(load(r.next, r.done, r.asOf, next7(day)), at).toBeLessThan(
+            REPLAN_REST_OVER + 1e-4,
+          );
         } else if (why === 'long-run') {
-          expect(days.get(day)?.sessions.some((s) => s.type === 'long'), at).toBe(true);
+          expect(
+            days.get(day)?.sessions.some((s) => s.type === 'long'),
+            at,
+          ).toBe(true);
         } else if (why === 'week-without-run') {
           expect(longestRest(rested?.plan as TrainingPlan, r.asOf), at).toBeGreaterThanOrEqual(7);
         } else {
@@ -221,11 +215,20 @@ describe('a rest day after a long run (#1314)', () => {
           expect(shorterElsewhere(r.next, rested?.plan as TrainingPlan, day), at).not.toEqual([]);
         }
       }
+      // As much as the plan had already is not the change's.
+      const saved = load(r.plan, r.done, r.asOf, next7(r.asOf));
+      const now = load(r.next, r.done, r.asOf, next7(r.asOf));
+      if (!r.late || now <= 1.2 || now <= saved + 0.02) continue;
+      tooHeavy.push(r.how);
+      // Only where a day has to keep its run, or where the runs lie after the 7 days.
+      const has = kept.includes('other-week') || kept.includes('week-without-run');
+      expect(has || kept.length === 0, `${now.toFixed(2)}: ${r.how}`).toBe(true);
     }
     expect(all).toBeGreaterThan(200);
     expect(stays['not-heavy']).toBeGreaterThan(20);
     expect(plans).toBeGreaterThan(100);
-    expect(tooHeavy / plans, `${tooHeavy} of ${plans}`).toBeLessThan(0.03);
+    // 45 without the rule.
+    expect(tooHeavy.length, tooHeavy.join('\n')).toBeLessThanOrEqual(11);
   });
 
   it('takes nothing from another week, no long run and nothing close to the race', () => {

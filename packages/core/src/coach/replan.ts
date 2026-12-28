@@ -1214,12 +1214,7 @@ export const REPLAN_REST_BEFORE_RACE_DAYS = 7;
  * days in a row without a run, or makes another week shorter.
  */
 export type RunStays =
-  | 'race-week'
-  | 'long-run'
-  | 'not-heavy'
-  | 'limit'
-  | 'week-without-run'
-  | 'other-week';
+  'race-week' | 'long-run' | 'not-heavy' | 'limit' | 'week-without-run' | 'other-week';
 
 /** True when some 7 days that hold `day` are over {@link REPLAN_REST_OVER} times what was run lately. */
 function heavyAround(
@@ -1234,9 +1229,7 @@ function heavyAround(
   const dayM = (date: string) =>
     date < asOf
       ? (past.get(date) ?? 0)
-      : (ahead.get(date) ?? [])
-          .filter(kit.isRun)
-          .reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
+      : (ahead.get(date) ?? []).filter(kit.isRun).reduce((t, s) => t + (s.targetDistanceM ?? 0), 0);
   /** The metres of the 7 days up to `last`. */
   const sevenM = (last: string) =>
     [0, 1, 2, 3, 4, 5, 6].reduce((t, k) => t + dayM(addDays(last, -k)), 0);
@@ -1290,7 +1283,12 @@ export function restOneDay(
   const as = (stays: RunStays) => ({ plan, validation: null, stays });
   const race = plan.goal.date ? daysBetween(day, toDateKey(plan.goal.date)) : Infinity;
   if (race >= 0 && race <= REPLAN_REST_BEFORE_RACE_DAYS) return as('race-week');
-  if (sessionsByDate(plan).get(day)?.some((s) => s.type === 'long')) return as('long-run');
+  if (
+    sessionsByDate(plan)
+      .get(day)
+      ?.some((s) => s.type === 'long')
+  )
+    return as('long-run');
   if (!heavyAround(plan, day, progress, asOf, ctx.recentRuns ?? [])) return as('not-heavy');
   const { plan: next, validation } = kit.finalize(plan, rested, progress, asOf, ctx);
   const done = { plan: next, validation };
