@@ -98,7 +98,13 @@ class RestAfterLongRunTest {
             val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
                 .filter { it >= asOf && saved[it] == false }
             all += rests.size
-            taken += rests.count { days[it] == true }
+            // A day keeps its run for two reasons only.
+            for (day in rests.filter { days[it] == true }) {
+                val stays = restOneDay(next, day, progress, asOf, ctx)?.stays
+                val named = stays == RunStays.WEEK_WITHOUT_RUN || stays == RunStays.OTHER_RUNS
+                assertTrue(named || request !is PlanEditRequest.Goal, "$day $stays: $c long $long + $late, on $asOf, $request")
+                taken++
+            }
         }
         return all to taken
     }
@@ -110,8 +116,7 @@ class RestAfterLongRunTest {
         }
         val all = counts.sumOf { it.first }
         assertTrue(all > 200, "$all")
-        // A day keeps its run only where the week without it breaks a limit.
-        assertTrue(counts.sumOf { it.second } < all * 0.03, "$counts")
+        assertTrue(counts.sumOf { it.second } < all / 2, "$counts")
     }
 
     @Test

@@ -1045,7 +1045,9 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   run stays a rest day (Stride's own choice): moving the race moves the weeks
   to other days, and a run could land there. That running goes to no other
   day, and a long run that is then too big a share of its week gets shorter.
-  The day keeps its run only when the week without it breaks a limit, or when
+  The day keeps its run when the week without it breaks a limit, when it would
+  leave 7 days in a row without a run, when it would cost more than that run (another
+  week or an easy run gets shorter, or another run goes), or when
   you chose other running days yourself. When no re-plan passes like that,
   close to a race on low volume, the taper shrinks with the join: its easy runs
   first, and when half of them is not enough its quality goes easy too.

@@ -1,7 +1,8 @@
 /**
  * Guardrail test (#1314, AGENTS.md rule 2): when the race moves, the rebuilt weeks lie on other days, and
  * a rest day the plan had in the 7 days after a long run could become a run. It stays a rest day, its
- * running goes nowhere else, and the plan can be saved. Not when the runner chose other days.
+ * running goes nowhere else, and the plan can be saved. Not when the runner chose other days, and not when
+ * it would leave a week without a run or cost more than the run of that day.
  * Twin: RestAfterLongRunTest.kt.
  */
 import type {
@@ -22,6 +23,7 @@ import {
   planDayDate,
   planSessions,
   REPLAN_REST_AFTER_LONG_DAYS,
+  restOneDay,
 } from '../src/coach/index';
 import { addDays, daysBetween } from '../src/science/index';
 import { history, PROFILE, START } from './disruptions.fixtures';
@@ -95,6 +97,37 @@ const dayMap = (p: TrainingPlan): Map<string, PlanDay> =>
 const runs = (d: PlanDay | undefined) =>
   (d?.sessions ?? []).some((s) => s.type !== 'rest' && s.type !== 'race');
 
+const metres = (d: PlanDay | undefined) =>
+  (d?.sessions ?? []).reduce((t, s) => t + (s.type === 'race' ? 0 : (s.targetDistanceM ?? 0)), 0);
+
+/** The most days in a row without a run from `asOf` to the race of `p`. */
+function longestRest(p: TrainingPlan, asOf: string): number {
+  let row = 0;
+  let most = 0;
+  for (const [date, d] of [...dayMap(p)].sort(([a], [b]) => a.localeCompare(b))) {
+    if (date < asOf || date >= (p.goal.date as string)) continue;
+    row = metres(d) >= 100 ? 0 : row + 1;
+    most = Math.max(most, row);
+  }
+  return most;
+}
+
+/** The dates on which `next` has less running than `plan`, but for `day`: in its own week and in the others. */
+function shorter(plan: TrainingPlan, next: TrainingPlan, day: string) {
+  const now = dayMap(next);
+  const own: PlanDay[] = [];
+  const others: PlanDay[] = [];
+  for (const w of plan.weeks) {
+    const dates = w.days.map((d) => planDayDate(plan, w, d));
+    w.days.forEach((d, i) => {
+      const date = dates[i] as string;
+      if (date === day || metres(now.get(date)) >= metres(d) - 1) return;
+      (dates.includes(day) ? own : others).push(d);
+    });
+  }
+  return { own, others };
+}
+
 /** Every plan of `cases` with a long run just done, changed by each of `requests`. */
 function* changed(cases: readonly Case[], requests: readonly PlanEditRequest[]) {
   for (const c of cases) {
@@ -140,7 +173,6 @@ describe('a rest day after a long run (#1314)', () => {
     for (const r of changed(CASES, moves)) {
       const days = dayMap(r.next);
       all += r.rests.length;
-      taken += r.rests.filter((d) => runs(days.get(d))).length;
       const ctx = {
         recentRuns: r.done.map((x) => ({
           date: x.date,
@@ -148,10 +180,43 @@ describe('a rest day after a long run (#1314)', () => {
         })),
       };
       expect(acceptedFindings(r.next, r.progress, r.asOf, ctx, r.plan), r.how).not.toBeNull();
+      // A day keeps its run for two reasons only.
+      for (const day of r.rests.filter((d) => runs(days.get(d)))) {
+        const rested = restOneDay(r.next, day, r.progress, r.asOf, ctx);
+        const at = `${day}: ${r.how}`;
+        if (rested?.stays === 'week-without-run') {
+          expect(longestRest(rested.plan, r.asOf), at).toBeGreaterThanOrEqual(7);
+        } else {
+          expect(rested?.stays, at).toBe('other-runs');
+          const less = shorter(r.next, rested?.plan as TrainingPlan, day);
+          expect(less.others.length + less.own.length, at).toBeGreaterThan(0);
+        }
+        taken++;
+      }
     }
     expect(all).toBeGreaterThan(200);
-    // A day keeps its run only where the week without it breaks a limit.
-    expect(taken / all).toBeLessThan(0.03);
+    expect(taken).toBeLessThan(all / 2);
+  });
+
+  it('costs its own run and the shares of its week, never another week or an easy run', () => {
+    let rested = 0;
+    for (const c of CASES) {
+      const plan = build(c);
+      for (const [day, d] of dayMap(plan)) {
+        const asOf = addDays(day, -2);
+        if (asOf < START || daysBetween(day, RACE) < 28 || !runs(d)) continue;
+        const { runs: done, progress } = lived(plan, c.km, asOf, '', 0);
+        const ctx = { recentRuns: done.map((x) => ({ ...x, distanceM: Math.round(x.distanceM) })) };
+        const next = restOneDay(plan, day, progress, asOf, ctx);
+        if (!next || next.stays) continue;
+        const less = shorter(plan, next.plan, day);
+        const at = `${JSON.stringify(c)} ${day}`;
+        expect(less.others, at).toEqual([]);
+        expect(less.own.flatMap((x) => x.sessions).filter((s) => s.type === 'easy'), at).toEqual([]);
+        rested++;
+      }
+    }
+    expect(rested).toBeGreaterThan(20);
   });
 
   it('may become a run when the runner chose other days', () => {
