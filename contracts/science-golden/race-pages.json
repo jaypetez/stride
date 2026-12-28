@@ -2860,7 +2860,16 @@
             "paceText": "5:43 /km",
             "gainM": 0.0,
             "lossM": 0.0
-          }
+          },
+          "stopSigns": [
+            "Chest pain or tightness",
+            "Trouble breathing",
+            "Fainting",
+            "Dizziness",
+            "A heart problem or an uneven heartbeat",
+            "Pain or numbness in an arm",
+            "Coughing up blood"
+          ]
         }
       }
     },
@@ -3757,7 +3766,16 @@
             "paceText": "9:11 /mi",
             "gainM": 0.0,
             "lossM": 0.0
-          }
+          },
+          "stopSigns": [
+            "Chest pain or tightness",
+            "Trouble breathing",
+            "Fainting",
+            "Dizziness",
+            "A heart problem or an uneven heartbeat",
+            "Pain or numbness in an arm",
+            "Coughing up blood"
+          ]
         }
       }
     },
@@ -4714,7 +4732,16 @@
             "paceText": "5:43 /km",
             "gainM": 0.0,
             "lossM": 0.0
-          }
+          },
+          "stopSigns": [
+            "Chest pain or tightness",
+            "Trouble breathing",
+            "Fainting",
+            "Dizziness",
+            "A heart problem or an uneven heartbeat",
+            "Pain or numbness in an arm",
+            "Coughing up blood"
+          ]
         }
       }
     },
@@ -5682,7 +5709,16 @@
             "paceText": "5:43 /km",
             "gainM": 0.0,
             "lossM": 0.0
-          }
+          },
+          "stopSigns": [
+            "Chest pain or tightness",
+            "Trouble breathing",
+            "Fainting",
+            "Dizziness",
+            "A heart problem or an uneven heartbeat",
+            "Pain or numbness in an arm",
+            "Coughing up blood"
+          ]
         }
       }
     },
