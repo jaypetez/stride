@@ -182,7 +182,7 @@ struct CheckInStoreTests {
         let clock = Self.clock()
         let writes: [() throws -> Void] = [
             { try store.answer(.systemic, .real, clock: clock) }, { try store.takeBack(.real, clock: clock) },
-            { try store.answer(Self.knee(.mild), in: plans, clock: clock) }, { try store.deletePain(in: plans) },
+            { try store.answer(Self.knee(.mild), in: plans, clock: clock) }, { try store.deletePain(in: plans, clock: clock) },
             { try store.deleteIllness(in: plans, clock: clock) }, { try store.deleteAnswers(in: plans, clock: clock) },
             { try store.clinicianCleared(.real, clock: clock) }, { store.endDemo() }, { try store.removeAll() },
         ]
@@ -261,7 +261,7 @@ struct CheckInStoreTests {
         await model.applyPain()
         #expect(model.checkIn.pain.applied)
         let saved = try #require(try store.savedPlan())
-        try context.checkIns.deletePain(in: store)
+        try context.checkIns.deletePain(in: store, clock: context.clock)
         let reworded = try #require(try store.savedPlan())
         #expect(reworded.planId == saved.planId && reworded != saved)
         for record in [reworded, try #require(try store.previousPlan())] {

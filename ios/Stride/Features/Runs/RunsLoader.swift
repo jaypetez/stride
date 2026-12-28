@@ -25,7 +25,7 @@ enum RunsLoader {
                     .map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) },
                 progress: progress, zone: context.zone.identifier, imperial: units == .imperial)
         }
-        let list = try engine.runsList(request, plan: plan)
+        let list = try engine.runsList(request, plan: plan, past: context.past(store.mode))
         let lines = try store.routePolylines()
         let trimMetres = context.trimMetres()
         var rows: [Int64: RunRowModel] = [:]

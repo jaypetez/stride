@@ -84,12 +84,15 @@ struct FitnessSource: Sendable {
     let checkIns: @Sendable (StoreMode) -> KeptCheckIns
     let clock: StrideClock
     var engine: StrideEngine = .shared
+    /// The log of the days they held or tired readings eased (#1311), for the pages about the past.
+    var planDays: @Sendable (StoreMode) -> PlanDayLog = { _ in PlanDayLog(stored: nil) }
 
     /// The app's one database (``AppServices/holder``), the runner's profile and the launch's clock.
     static var live: FitnessSource {
         FitnessSource(
             store: { AppServices.holder?.current }, profile: { SyncPreferences().profile },
-            checkIns: { CheckInStore.app.kept($0) }, clock: AppServices.clock)
+            checkIns: { CheckInStore.app.kept($0) }, clock: AppServices.clock,
+            planDays: { CheckInStore.app.days($0) })
     }
 
     /// The answers to keep to now.

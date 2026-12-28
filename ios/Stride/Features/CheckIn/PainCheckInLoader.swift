@@ -68,6 +68,7 @@ enum PainCheckInLoader {
     private static func save(
         _ next: KeptPlan, replacing record: SavedPlanRecord, store: StrideStore, context: PlanContext
     ) throws -> Bool {
+        context.checkIns.keepPastDays(store, clock: context.clock)
         let saved = try store.savePlan(
             id: next.plan.id, json: next.plan.json, state: next.stateJson, replacing: record)
         guard saved else { return false }

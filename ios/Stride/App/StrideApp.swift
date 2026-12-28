@@ -56,6 +56,12 @@ struct StrideApp: App {
     /// Days of an illness or pain too old to count are not kept (IOS-121).
     private static func forgetOldCheckIns() async {
         let clock = AppServices.clock
-        await Task.detached { try? CheckInStore.app.forgetOldDays(clock: clock) }.value
+        let holder = AppServices.holder
+        await Task.detached {
+            try? CheckInStore.app.forgetOldDays(clock: clock)
+            try? CheckInStore.app.forgetOldPlanDays(clock: clock) {
+                try holder?.withReal { try $0.planDayInput(clock) } ?? .bare(clock)
+            }
+        }.value
     }
 }

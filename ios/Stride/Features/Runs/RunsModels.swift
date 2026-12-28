@@ -12,12 +12,15 @@ struct RunsContext: Sendable {
     /// The phone's zone: an activity recorded without one is shown in it.
     var zone: TimeZone
     var locale: Locale = .autoupdatingCurrent
+    /// The days no run is held against the runner; nil without check-ins.
+    var past: @Sendable (StoreMode) -> PlanPast? = { _ in nil }
 
     static let live = RunsContext(
         store: { AppServices.holder?.current },
         units: { UnitsSetting().units },
         trimMetres: { RouteTrimSetting().metres },
-        zone: AppServices.clock.zone)
+        zone: AppServices.clock.zone,
+        past: { CheckInStore.app.past($0, clock: AppServices.clock) })
 }
 
 extension EnvironmentValues {

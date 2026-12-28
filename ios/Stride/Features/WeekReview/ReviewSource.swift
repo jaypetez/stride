@@ -78,7 +78,6 @@ extension FitnessSource {
             rows = try PlanAdaptLoader.rows(store, planId: saved?.planId, preferences: SyncPreferences())
         }
         rows.profile = profile
-        // Days eased by tired readings, or held by an answer deleted since, are not kept here yet (#1311).
         let request = ReviewRequest(
             day: DayRequest(
                 stateJson: saved?.stateJson, rows: rows, today: clock.today, now: clock.nowLocalISO,
@@ -86,7 +85,7 @@ extension FitnessSource {
             efforts: try store?.bestEfforts() ?? [], conditions: try store?.runWeather() ?? [:])
         let session = try engine.reviewSession(
             request, plan: try saved.map { try TrainingPlan(json: $0.planJson) },
-            kept: checkIns(store?.mode ?? .real),
+            kept: checkIns(store?.mode ?? .real), log: planDays(store?.mode ?? .real),
             units: profile.unitSystem == "IMPERIAL" ? .imperial : .metric)
         return ReviewSnapshot(session: session, store: store)
     }

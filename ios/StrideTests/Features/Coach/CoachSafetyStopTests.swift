@@ -123,7 +123,7 @@ struct CoachSafetyStopTests {
         #expect(source.safetyStop()?.unreadable == false)
         #expect(source.safetyStop()?.messages.contains { $0.contains("stairs") } == false)
         try checkIns.clinicianCleared(.real, clock: clock)
-        try checkIns.deletePain(in: holder.current)
+        try checkIns.deletePain(in: holder.current, clock: clock)
         #expect(source.safetyStop() == nil)
 
         let lost = directory.appending(component: "lost", directoryHint: .isDirectory)
