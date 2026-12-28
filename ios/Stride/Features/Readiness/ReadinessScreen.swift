@@ -84,7 +84,7 @@ enum ReadinessShown {
     case loading
     case error
     case stop(TodayPage)
-    case readiness(ReadinessScreenModel, on: TodayPage)
+    case readiness(ReadinessScreenModel, page: TodayPage)
 
     init(_ state: TodayState) {
         switch state {
@@ -94,7 +94,7 @@ enum ReadinessShown {
             if page.report.answer.kind == .halted {
                 self = .stop(page)
             } else if let model = page.report.readiness {
-                self = .readiness(model, on: page)
+                self = .readiness(model, page: page)
             } else {
                 self = .error
             }
