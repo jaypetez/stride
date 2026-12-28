@@ -365,7 +365,10 @@ extension CheckInStore {
         guard mode == .real, hasUnsaved else { return UnsavedAnswers() }
         let now = summary(mode, clock: clock)
         let stored = storedSummary(clock)
-        let isSameIllness = now.symptom == stored.symptom && now.phase == stored.phase && now.since == stored.since
+        // Also the same symptom with a later end: a fever answered again the next day.
+        let isSameIllness =
+            now.symptom == stored.symptom && now.phase == stored.phase && now.since == stored.since
+            && now.restUntil == stored.restUntil && now.until == stored.until
         return UnsavedAnswers(
             illness: now.holdsIllness && !isSameIllness,
             pain: (now.pain != nil && now.pain != stored.pain)
