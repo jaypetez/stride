@@ -35,7 +35,8 @@ struct StrideCommands: Commands {
                 Task { _ = await sync.syncNow() }
             }
             .keyboardShortcut("r", modifiers: .command)
-            .disabled(sync == nil || sync?.progress.isRunning == true)
+            // No window to act on is also the first start, which syncs only from its own buttons (IOS-135).
+            .disabled(navigation == nil || sync == nil || sync?.progress.isRunning == true)
         }
     }
 }

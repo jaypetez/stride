@@ -64,7 +64,8 @@ struct AppRoot: View {
         // "Delete all data" leads back to onboarding: the next runner starts on Today, not on the page it was tapped on.
         .onChange(of: onboardingComplete) { _, isComplete in
             if isComplete {
-                sync?.scheduleDaily()
+                // As at a launch, which did nothing before this: a key that is there syncs at once.
+                Task { await sync?.appLaunched() }
             } else {
                 navigation.restore(NavigationState())
             }

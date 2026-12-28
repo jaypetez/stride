@@ -69,6 +69,25 @@ struct OnboardingImportTests {
         #expect(harness.store.maySync(drafts: drafts))
     }
 
+    @Test("A key an earlier install left counts once Connect Garmin was tapped, so the button is there")
+    func leftoverKey() async throws {
+        let secrets = InMemorySecretStore()
+        let harness = try OnboardingHarness(secrets: secrets)
+        defer { harness.remove() }
+        let key = try #require(Secret("gpk-test"))
+        try GarminConnectionStore(secrets: secrets, preferences: harness.services.you.syncPreferences)
+            .save(key: key, expiry: "2027-01-09")
+        harness.walk(to: .finish, source: .garmin)
+        await harness.model.refresh()
+        #expect(!harness.model.facts.garminConnected && harness.importState() == .notConnected)
+        await harness.model.connect()
+        await harness.model.refresh()
+        #expect(harness.model.facts.garminConnected && harness.importState() == .starting)
+        harness.relaunch()
+        await harness.model.refresh()
+        #expect(harness.importState() == .starting, "after Stride was opened again")
+    }
+
     @Test("Apple Health asks for reading once its button is tapped, reads, and says what it found")
     func connectAppleHealth() async throws {
         let harness = try OnboardingHarness(health: FakeHealthStore(workouts: [HealthFixtures.run()]))

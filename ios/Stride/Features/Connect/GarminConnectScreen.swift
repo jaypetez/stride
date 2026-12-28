@@ -21,6 +21,9 @@ enum GarminConnectID {
 /// The `connectGarmin` route (IOS-033): Connect Garmin on the app's live services, the Keychain and the app's clock.
 /// After a key is saved, the shared sync controller schedules the daily sync and runs the first one.
 struct GarminConnectRoute: View {
+    /// Syncs a key that is there already (the first start's Connect button).
+    var syncsKeyFound = false
+
     @Environment(SyncController.self) private var sync: SyncController?
     @State private var model: GarminConnectModel?
 
@@ -39,7 +42,7 @@ struct GarminConnectRoute: View {
             model = GarminConnectModel(
                 client: URLSessionGarminClient(secrets: secrets),
                 store: GarminConnectionStore(secrets: secrets, preferences: SyncPreferences()),
-                clock: AppServices.clock,
+                clock: AppServices.clock, syncsKeyFound: syncsKeyFound,
                 startSync: {
                     // Not tied to this screen: the first sync keeps going when the user leaves it.
                     Task { _ = await sync?.syncOnLaunch() }
