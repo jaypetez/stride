@@ -88,6 +88,8 @@ private struct CheckInAgainCard: View {
             StrideButton(PlanAdaptText.checkInSubmit, kind: .tonal, action: onAgain)
                 .accessibilityIdentifier(CheckInID.again)
         }
+        // Its title says that training is paused, so it is never cut.
+        .ownHeight()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(CheckInID.hold)
     }
@@ -185,6 +187,8 @@ struct PainHoldCard: View {
                 .accessibilityIdentifier(CheckInID.painHoldDelete)
             CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
         }
+        // Its title says that training is paused, so it is never cut.
+        .ownHeight()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(CheckInID.painHold)
         .confirmationDialog(PlanAdaptText.deleteTitle, isPresented: $asking, titleVisibility: .visible) {
