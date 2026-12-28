@@ -146,7 +146,7 @@ enum CheckInText {
             case .recoveryChanges:
                 text(
                     """
-                    Stride forgets your saved answers and their dates. Easier days after a race are then counted again \
+                    Stride forgets your saved answers. Easier days after a race are then counted again \
                     without them, so what Stride shows for today can change.
                     """)
             case .savedPlan:
@@ -156,8 +156,19 @@ enum CheckInText {
                     the rest or easier days. Days that are already changed in your saved plan stay as they are.
                     """)
             }
-        guard deleting.strengthReturns else { return today }
-        return today + "\n\n" + text("Strength sessions that wait because of your answer about pain can come back.")
+        let strength =
+            deleting.strengthReturns
+            ? text("Strength sessions that wait because of your answer about pain can come back.") : nil
+        return [today, strength, datesThatStay].compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    /// What is not deleted yet (ADR 0011): the week is only judged once it is over and synced.
+    static var datesThatStay: String {
+        text(
+            """
+            The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up \
+            to eight weeks, without the reason, so that nothing counts as missed.
+            """)
     }
 
     static var withoutPlan: String {

@@ -36,6 +36,7 @@ import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.metrics.whileStopped
 
 /*
  * The Fitness screen's insights (MVP-016, RACE-020, RACE-024), shared by Android's InsightsRepository and the iOS
@@ -177,6 +178,10 @@ data class FitnessData(
     /** The VDOT card's numbers (IOS-045); null when the session was given none. */
     val vdot: FitnessVdot? = null
 )
+
+/** What was measured, without a pace or a race time: what the screen shows while a check-in stops training. */
+fun FitnessData.whileStopped(): FitnessData =
+    copy(paceZones = emptyList(), vdot = vdot?.copy(predictions = emptyList(), history = vdot.history.whileStopped()))
 
 /** [FitnessData] for [today]; [streams] gives a run's streams for the weekly split. */
 @Suppress("LongParameterList") // the stored rows the screen reads, one argument each

@@ -9,7 +9,7 @@
 
 import type { Units } from '@stride/schemas';
 import { DANIELS_DOCS_URL } from '../coach/paces';
-import { METERS_PER_MILE } from '../science/pacing';
+import { METERS_PER_MILE, raceLengthText } from '../science/pacing';
 import { standardDistanceLabel } from '../science/race';
 import { formatFinishTime, formatPace } from '../science/util';
 import {
@@ -24,6 +24,8 @@ import {
 } from './catalogue';
 import { METRIC_DEFAULT_PREDICTION_M } from './input';
 import {
+  changeDirectionOf,
+  type MetricChange,
   type MetricDetail,
   type MetricSeriesPoint,
   type MetricTile,
@@ -141,16 +143,26 @@ function paceText(secPerKm: number, units: Units): string {
   return units === 'imperial' ? text.replace('/km', '/mi') : text;
 }
 
-/** The race prediction's name: its distance's label (`"10k"`, `"Half marathon"`), else `"<km> km"`. */
-export function predictionName(distanceM: number): string {
-  const label = standardDistanceLabel(distanceM);
-  const name = label ?? `${numberText(distanceM / 1000, 1)} km`;
+const distanceUnit = (units: Units): string => (units === 'imperial' ? 'mi' : 'km');
+
+/** A race distance in words: its label (`"10k"`, `"half marathon"`), else its length (`"12.0 km"`, `"7.5 mi"`). */
+function raceDistanceText(distanceM: number, units: Units): string {
+  return standardDistanceLabel(distanceM) ?? raceLengthText(distanceM, units);
+}
+
+/** The race prediction's name: {@link raceDistanceText} with a capital (`"Half marathon"`). */
+export function predictionName(distanceM: number, units: Units = 'metric'): string {
+  const name = raceDistanceText(distanceM, units);
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** A metric's display name; the prediction is named after `predictionDistanceM`. */
-export function metricName(id: MetricId, predictionDistanceM: number): string {
-  return id === 'racePrediction' ? predictionName(predictionDistanceM) : METRIC_NAMES[id];
+export function metricName(
+  id: MetricId,
+  predictionDistanceM: number,
+  units: Units = 'metric',
+): string {
+  return id === 'racePrediction' ? predictionName(predictionDistanceM, units) : METRIC_NAMES[id];
 }
 
 interface ValueText {
@@ -229,7 +241,17 @@ function sinceText(days: number): string {
   return days <= 7 ? 'since last week' : 'since last month';
 }
 
-/** The change's size in display units (no sign: the direction carries it). */
+/**
+ * A pace's change as the runner reads it: the two paces as they are printed in `units`, in whole seconds, and the
+ * difference between those. So the line agrees with the paces beside it.
+ */
+export function paceChangeIn(change: MetricChange, units: Units): MetricChange {
+  const from = Math.round(paceToUnits(change.from, units));
+  const to = Math.round(paceToUnits(change.to, units));
+  return { ...change, from, to, delta: to - from, direction: changeDirectionOf(to - from) };
+}
+
+/** The change's size in display units (no sign: the direction carries it). A pace's delta is in `units` already. */
 function changeSize(id: MetricId, delta: number, units: Units): ValueText {
   const def = metricDefinition(id);
   const abs = Math.abs(delta);
@@ -237,11 +259,10 @@ function changeSize(id: MetricId, delta: number, units: Units): ValueText {
     return { text: formatFinishTime(abs), unit: null, spoken: clockSpoken(abs) };
   }
   if (def.unit === 'secPerKm') {
-    const per = paceToUnits(abs, units);
     return {
-      text: `${Math.round(per)} s${units === 'imperial' ? '/mi' : '/km'}`,
+      text: `${abs} s${units === 'imperial' ? '/mi' : '/km'}`,
       unit: null,
-      spoken: `${Math.round(per)} seconds per ${units === 'imperial' ? 'mile' : 'kilometre'}`,
+      spoken: `${abs} seconds per ${units === 'imperial' ? 'mile' : 'kilometre'}`,
     };
   }
   // Same units as the value, without the form's sign.
@@ -256,7 +277,7 @@ export function metricTileView(
   units: Units,
   predictionDistanceM: number = METRIC_DEFAULT_PREDICTION_M,
 ): MetricTileView {
-  const name = metricName(tile.id, predictionDistanceM);
+  const name = metricName(tile.id, predictionDistanceM, units);
   const base = { id: tile.id, name, tone: tile.tone, sparkline: tile.sparkline };
   if (tile.emptyReason || tile.value === null) {
     const emptyText = tile.emptyReason ? METRIC_EMPTY_TEXT[tile.emptyReason] : 'No data yet.';
@@ -277,15 +298,17 @@ export function metricTileView(
     : null;
   let changeText: string | null = null;
   let changeSpoken: string | null = null;
-  if (tile.change) {
-    const since = sinceText(tile.change.days);
-    if (tile.change.direction === 'flat') {
+  const change =
+    tile.change && tile.unit === 'secPerKm' ? paceChangeIn(tile.change, units) : tile.change;
+  if (change) {
+    const since = sinceText(change.days);
+    if (change.direction === 'flat') {
       changeText = `No change ${since}`;
       changeSpoken = changeText;
     } else {
-      const size = changeSize(tile.id, tile.change.delta, units);
+      const size = changeSize(tile.id, change.delta, units);
       changeText = `${size.text} ${since}`;
-      changeSpoken = `${tile.change.direction} ${size.spoken} ${since}`;
+      changeSpoken = `${change.direction} ${size.spoken} ${since}`;
     }
   }
   return {
@@ -294,7 +317,7 @@ export function metricTileView(
     unitText: value.unit,
     statusWord,
     changeText,
-    changeDirection: tile.change?.direction ?? null,
+    changeDirection: change?.direction ?? null,
     emptyText: null,
     label: [name, value.spoken, statusWord, changeSpoken].filter(Boolean).join(', '),
   };
@@ -325,6 +348,42 @@ function seriesValue(id: MetricId, value: number | null, units: Units): number |
   if (unit === 'km') return Number(kmToUnits(value, units).toFixed(metricDefinition(id).decimals));
   if (unit === 'secPerKm') return Math.round(paceToUnits(value, units));
   return value;
+}
+
+/** One explanation value as its template prints it: times and paces as a clock, distances in the runner's unit. */
+function explanationText(name: string, value: number, units: Units): string | number {
+  if (name.endsWith('SecPerKm')) return formatFinishTime(paceToUnits(value, units));
+  switch (name) {
+    case 'medianSec':
+    case 'lowSec':
+    case 'highSec':
+      return formatFinishTime(value);
+    case 'distanceM':
+      return raceDistanceText(value, units);
+    case 'km':
+    case 'previousKm':
+      return metricValueText('weeklyVolume', value, units).text;
+    default:
+      return value;
+  }
+}
+
+/** "What it means": `key`'s template with `values` in `units`; null without a key or for an unknown one. */
+export function metricExplanation(
+  key: string | null,
+  values: Readonly<Record<string, number>>,
+  units: Units,
+): string | null {
+  const template = key === null ? undefined : METRIC_EXPLANATIONS[key];
+  if (template === undefined) return null;
+  const texts: Record<string, string | number> = {
+    perUnit: `/${distanceUnit(units)}`,
+    distanceUnit: distanceUnit(units),
+  };
+  for (const [name, value] of Object.entries(values)) {
+    texts[name] = explanationText(name, value, units);
+  }
+  return renderMetricText(template, texts);
 }
 
 /** A detail page as text: headline, series in display units, chart summary, explanation, Methods link, related tiles. */
@@ -363,13 +422,7 @@ export function metricDetailView(
     headline,
     series,
     chartSummary,
-    explanation:
-      detail.explanationKey && METRIC_EXPLANATIONS[detail.explanationKey]
-        ? renderMetricText(
-            METRIC_EXPLANATIONS[detail.explanationKey] as string,
-            detail.explanationValues,
-          )
-        : null,
+    explanation: metricExplanation(detail.explanationKey, detail.explanationValues, units),
     method: metricMethodText(detail),
     methodsUrl: detail.methodsAnchor ? `${DANIELS_DOCS_URL}#${detail.methodsAnchor}` : null,
     related: related.map((t) => metricTileView(t, units, predictionDistanceM)),

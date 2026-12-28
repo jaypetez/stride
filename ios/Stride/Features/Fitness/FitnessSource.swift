@@ -58,8 +58,12 @@ extension StrideStore {
 struct ProgressSnapshot: Sendable {
     let metrics: MetricTilesSession
     let fitness: FitnessSession
-    /// Every tile as of today, in catalogue (hub) order.
-    let tiles: MetricTiles
+    /// Every tile as of today, in catalogue (hub) order, with its line, and the hero's days; under ``kept``.
+    let hub: ProgressHub
+    /// The kept check-ins the hub and the pages are under.
+    let kept: KeptCheckIns
+    /// The day all of it is as of.
+    let today: String
     /// The catalogue: each metric's decimals and unit for the value text.
     let catalogue: [MetricId: MetricDefinition]
     /// Runs are stored but their daily loads are not computed yet (a sync in flight).
@@ -75,18 +79,39 @@ struct FitnessSource: Sendable {
     let store: @Sendable () throws -> StrideStore?
     /// The runner's profile: its overrides feed the zones, its race goal the race estimate.
     let profile: @Sendable () -> RunnerProfile
+    /// Everything kept of the check-ins, illness and pain. The one place Progress gets it from: a stop leaves no pace and
+    /// no race time.
+    let checkIns: @Sendable (StoreMode) -> KeptCheckIns
     let clock: StrideClock
     var engine: StrideEngine = .shared
+    /// The log of the days they held or tired readings eased (#1311), for the pages about the past.
+    var planDays: @Sendable (StoreMode) -> PlanDayLog = { _ in PlanDayLog(stored: nil) }
 
     /// The app's one database (``AppServices/holder``), the runner's profile and the launch's clock.
     static var live: FitnessSource {
         FitnessSource(
-            store: { AppServices.holder?.current }, profile: { SyncPreferences().profile }, clock: AppServices.clock)
+            store: { AppServices.holder?.current }, profile: { SyncPreferences().profile },
+            checkIns: { CheckInStore.app.kept($0) }, clock: AppServices.clock,
+            planDays: { CheckInStore.app.days($0) })
+    }
+
+    /// The answers to keep to now.
+    func keptCheckIns() throws -> KeptCheckIns {
+        checkIns(try store()?.mode ?? .real)
+    }
+
+    /// What a load that starts now reads under.
+    func revision() -> LoadRevision {
+        let store = try? store()
+        return LoadRevision(
+            store: store, writes: store?.writes ?? 0, day: clock.today, zone: clock.zone.identifier, profile: profile(),
+            kept: checkIns(store?.mode ?? .real))
     }
 
     /// Reads the rows and builds the engine's sessions. Blocking: call it off the main thread.
     func snapshot() throws -> ProgressSnapshot {
         let profile = profile()
+        let kept = try keptCheckIns()
         let rows = try store().map { try StoredRows($0) } ?? StoredRows()
         let units: Units = profile.unitSystem == "IMPERIAL" ? .imperial : .metric
         let metrics = try engine.metricTilesSession(
@@ -107,6 +132,8 @@ struct FitnessSource: Sendable {
         let fitnessIds = Set(fitness.zoneRunIds)
         let metricIds = Set(metrics.streamIds)
         for activityId in fitnessIds.union(metricIds).sorted() {
+            // The slow part: a load that a newer one replaced stops here.
+            try Task.checkCancellation()
             guard let streams = try rows.store?.streams(of: activityId) else { continue }
             if metricIds.contains(activityId) {
                 metrics.addStreams(streams)
@@ -118,7 +145,8 @@ struct FitnessSource: Sendable {
         let catalogue = Dictionary(
             try engine.metricCatalogue().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ProgressSnapshot(
-            metrics: metrics, fitness: fitness, tiles: try metrics.tiles(), catalogue: catalogue,
+            metrics: metrics, fitness: fitness, hub: try metrics.hub(kept: kept), kept: kept,
+            today: clock.today, catalogue: catalogue,
             calculating: !rows.activities.isEmpty && rows.dailyLoads.isEmpty,
             importingHistory: rows.importingHistory, units: units)
     }

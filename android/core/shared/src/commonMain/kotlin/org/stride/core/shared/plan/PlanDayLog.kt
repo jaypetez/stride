@@ -94,8 +94,8 @@ data class PlanDayLog(
 
     /**
      * This without the days from before [oldest], or with [all] those of every week that is over by [today]: of those weeks,
-     * only [outcomes] stay. A week that waits for a sync keeps its days, unless they are from before [oldest]. What was
-     * noted of days and weeks still to come goes too: the clock was wrong then.
+     * only [outcomes] stay. A week that waits for a sync keeps its days, unless they are from before [oldest] or, with [all],
+     * nothing was ever synced. What was noted of days and weeks still to come goes too: the clock was wrong then.
      */
     private fun settling(outcomes: List<PlanWeekOutcome>, today: String, oldest: String, all: Boolean): PlanDayLog {
         val thisWeek = weekStartOf(today)
@@ -103,7 +103,10 @@ data class PlanDayLog(
         val settled = weeks.filter { it.weekStart < thisWeek }
         val known = settled.mapTo(mutableSetOf()) { it.weekStart }
         val over = outcomes.filter { it.weekStart < until }
-        val waiting = over.filter { it.state == PlanWeekState.WAITING && it.weekStart >= oldest }.mapTo(mutableSetOf()) { it.weekStart }
+        // Without any sync so far there is none to wait for: the runs come in as files, or not at all.
+        val waits = !all || syncedOn != null
+        val waiting = over.filter { waits && it.state == PlanWeekState.WAITING && it.weekStart >= oldest }
+            .mapTo(mutableSetOf()) { it.weekStart }
         val judged = over.filter { it.weekStart !in waiting && it.weekStart !in known }
             .map { if (it.state == PlanWeekState.WAITING) it.copy(state = PlanWeekState.NOT_COUNTED) else it }
         fun stays(date: String) = date in oldest..today && weekStartOf(date).let { it >= until || it in waiting }

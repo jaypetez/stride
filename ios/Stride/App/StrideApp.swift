@@ -20,6 +20,8 @@ struct StrideApp: App {
     init() {
         // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
         OnboardingStore().moveLegacyProfile()
+        // The picture of a week whose share sheet was open when the app was closed.
+        try? WeekPictureFile.remove()
         // A tap on the morning report opens Today (IOS-105); set before launch finishes, so a cold launch from the
         // notification still hears about the tap.
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
@@ -63,6 +65,12 @@ struct StrideApp: App {
     /// Days of an illness or pain too old to count are not kept (IOS-121).
     private static func forgetOldCheckIns() async {
         let clock = AppServices.clock
-        await Task.detached { try? CheckInStore.app.forgetOldDays(clock: clock) }.value
+        let holder = AppServices.holder
+        await Task.detached {
+            try? CheckInStore.app.forgetOldDays(clock: clock)
+            try? CheckInStore.app.forgetOldPlanDays(clock: clock) {
+                try holder?.withReal { try $0.planDayInput(clock) } ?? .bare(clock)
+            }
+        }.value
     }
 }

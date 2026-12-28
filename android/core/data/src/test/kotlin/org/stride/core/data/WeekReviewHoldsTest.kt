@@ -28,17 +28,22 @@ import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.database.toEntity
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.DailyWellness
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.AcceptedFinding
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.StepStatus
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.plannedIntensityLevel
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.shared.plan.SessionState
 import org.stride.core.shared.review.WeekReviewModel
+import org.stride.core.shared.runs.RunPlanLinks
 import org.stride.core.shared.today.NO_RACE_ASK_FIRST
 import org.stride.core.shared.today.NO_RACE_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
@@ -164,6 +169,125 @@ class WeekReviewHoldsTest : PainAppCase() {
                 val row = review.keySessions.firstOrNull { it.key == hard.key }
                 assertEquals(ill, row == null, why)
                 assertNoWords(review)
+            }
+        }
+    }
+
+    /** #1320: a run cut short counts against nobody on an eased day, nor once its week is too old to know: Plan, runs, run page. */
+    @Test
+    fun aRunCutShortIsNotJudgedOnAnEasedDayOrLongAfter() = test { app ->
+        app.plan()
+        val easy = planSessions(app.saved()).first { plannedIntensityLevel(it.session) < 1 }
+        val day = LocalDate.parse(easy.date)
+        val run = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${easy.key}" }
+        val short = run.copy(
+            distanceM = run.distanceM * CUT_SHORT,
+            durationSec = run.durationSec * CUT_SHORT,
+            movingTimeSec = run.movingTimeSec * CUT_SHORT
+        )
+        app.env.db.activityDao().upsert(listOf(short.toEntity(ZoneOffset.UTC)))
+        app.at(day.plusDays(1))
+        app.env.progress.refresh()
+        suspend fun state() = assertNotNull(app.editing.session(easy.key).first()).also { assertEquals("${run.id}", it.matchedRunId) }.state
+        suspend fun mark() = RunPlanLinks.sessions(app.saved(), app.env.progress.judged.first())[run.id]?.statusText
+        suspend fun page() = assertNotNull(reviews(app).observeRunDetail(run.id).first()).session?.key
+        assertEquals(listOf(SessionState.PARTLY_DONE, "Partly done", easy.key), listOf(state(), mark(), page()))
+        val km = assertNotNull(app.editing.week(1).first()).totals
+
+        app.at(day.plusDays(70))
+        assertEquals(listOf(SessionState.PLANNED, null, null), listOf(state(), mark(), page()), "ten weeks later")
+        assertEquals(km, assertNotNull(app.editing.week(1).first()).totals, "what was run still counts")
+
+        app.at(day.plusDays(1))
+        app.env.plans.noteDays { it.copy(excused = it.excused + easy.date) }
+        assertEquals(listOf(SessionState.DONE, null, null), listOf(state(), mark(), page()), "an eased day")
+    }
+
+    /** #1320: the runner did today's shorter run and opens it at once: it is not held against the longer one that is saved. */
+    @Test
+    fun aRunOfTodayIsNotJudgedOnceTodayWasEased() {
+        for (why in listOf("an ordinary day", "readings", "a check-in")) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                val hard = planSessions(app.saved()).first { plannedIntensityLevel(it.session) >= 1 }
+                val day = LocalDate.parse(hard.date)
+                app.at(day)
+                when (why) {
+                    "readings" -> app.env.db.wellnessDao()
+                        .upsert(listOf(DailyWellness(hard.date, restingHr = 70, hrvLastNightMs = 22.0, sleepSec = 14_400).toEntity()))
+
+                    "a check-in" -> app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+                }
+                app.adaptation.afterSync()
+                val run = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${hard.key}" }
+                val short = run.copy(
+                    distanceM = run.distanceM * CUT_SHORT,
+                    durationSec = run.durationSec * CUT_SHORT,
+                    movingTimeSec = run.durationSec * CUT_SHORT
+                )
+                app.env.db.activityDao().upsert(listOf(short.toEntity(ZoneOffset.UTC)))
+                app.env.progress.refresh()
+                app.adaptation.afterSync()
+
+                val shown = assertNotNull(app.env.progress.shown.first().all).entries.single { it.key == hard.key }.status
+                val mark = RunPlanLinks.sessions(app.saved(), app.env.progress.judged.first())[run.id]?.statusText
+                val page = assertNotNull(reviews(app).observeRunDetail(run.id).first())
+                val seen = listOf(shown, mark, page.session?.statusText, page.execution == null)
+                val judged = listOf(PlanSessionStatus.PARTIAL, "Partly done", "Partly done", false)
+                val open = listOf(PlanSessionStatus.COMPLETED, null, null, true)
+                val ordinary = why == "an ordinary day"
+                assertEquals(if (ordinary) judged else open, seen, why)
+                val row = reviews(app).week(day.plusDays(7L - day.dayOfWeek.value)).keySessions.firstOrNull { it.key == hard.key }
+                if (ordinary) {
+                    assertEquals("Partly done", row?.stateText)
+                } else {
+                    assertTrue(row == null || row.stateText == "Done", "$why: $row")
+                    assertNull(row?.resultText, why)
+                }
+            }
+        }
+    }
+
+    /** #1320: long after a run done as planned its page still compares it, unless a word of that is against the runner. */
+    @Test
+    fun anOldRunKeepsAComparisonThatSaysNothingAgainstTheRunner() {
+        for (fast in listOf(false, true)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                val easy = planSessions(app.saved()).first { plannedIntensityLevel(it.session) < 1 }
+                val day = LocalDate.parse(easy.date)
+                val asked = planRuns(app.saved(), before = day.plusDays(1)).single { it.name == "Run ${easy.key}" }
+                val pace = if (fast) TOO_FAST else 1.0
+                val run = asked.copy(durationSec = asked.durationSec * pace, movingTimeSec = asked.durationSec * pace)
+                app.env.db.activityDao().upsert(listOf(run.toEntity(ZoneOffset.UTC)))
+                app.at(day.plusDays(1))
+                app.env.progress.refresh()
+                suspend fun page() = assertNotNull(reviews(app).observeRunDetail(run.id).first())
+                val recent = page()
+                assertEquals(if (fast) StepStatus.A_LITTLE_FAST else StepStatus.ON_TARGET, recent.execution?.status)
+
+                app.at(day.plusDays(70))
+                assertEquals(if (fast) recent.copy(execution = null) else recent, page(), "fast $fast")
+            }
+        }
+    }
+
+    /** #1320: the app stayed closed after severe pain, and the next answer ends or replaces it before Today was opened. */
+    @Test
+    fun theRestDaysOfAPainAnswerAreKeptWhenItIsReplaced() {
+        for (next in listOf(PainSeverity.NONE, PainSeverity.MODERATE, PainSeverity.SEVERE)) {
+            tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            test { app ->
+                app.plan()
+                app.adaptation.checkInPain(pain(PainSeverity.SEVERE))
+                val day = DAY.plusDays(4)
+                app.at(day)
+                app.adaptation.checkInPain(pain(next).copy(since = day.toString()))
+                val rested = (0L..3L).map { DAY.plusDays(it).toString() }
+                val excused = app.env.plans.dayLog.first().excused
+                assertTrue(excused.containsAll(rested), "$next: $excused")
             }
         }
     }
@@ -363,6 +487,8 @@ class WeekReviewHoldsTest : PainAppCase() {
 
     private companion object {
         const val LONGER = 1.5
+        const val CUT_SHORT = 0.6
+        const val TOO_FAST = 0.7
         const val JOG = 9_000L
         val ADVICE = Regex("carries on|next easy day|Slower is fine|good answer|just starting|steps up to|of the plan\\b")
         val HEALTH_WORDS = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")

@@ -6,6 +6,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.FormBand
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.streaks
 import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.model.AcwrFlag
@@ -61,9 +62,32 @@ enum class MetricDirection {
     FLAT
 }
 
-/** The tile's change against [days] earlier: `delta = to - from`, rounded like the value. */
+/**
+ * The tile's change against [days] earlier. [from] and [to] are rounded as the value is, so a pace keeps its decimals; [delta]
+ * is the difference of the two as they are printed in metric units. In miles a pace's is worked out again ([paceIn]).
+ */
 @Serializable
 data class MetricChange(val days: Int, val from: Double, val to: Double, val delta: Double, val direction: MetricDirection)
+
+/**
+ * A pace's change as the runner reads it: the two paces as they are printed in [units], in whole seconds, and the difference
+ * between those. So the line agrees with the paces beside it. Mirrors view.ts#paceChangeIn.
+ */
+fun MetricChange.paceIn(units: UnitSystem): MetricChange {
+    fun printed(secPerKm: Double) = jsMathRound(if (units == UnitSystem.IMPERIAL) secPerKm * METRES_PER_MILE / METRES_PER_KM else secPerKm)
+    val was = printed(from)
+    val now = printed(to)
+    return copy(from = was, to = now, delta = now - was, direction = directionOf(now - was))
+}
+
+private const val METRES_PER_MILE = 1609.344
+private const val METRES_PER_KM = 1000.0
+
+private fun directionOf(delta: Double): MetricDirection = when {
+    delta > 0 -> MetricDirection.UP
+    delta < 0 -> MetricDirection.DOWN
+    else -> MetricDirection.FLAT
+}
 
 /** One Progress tile. With [emptyReason] set, value, status and change are null. */
 @Serializable
@@ -396,9 +420,9 @@ private fun trainingPacesEngine(c: Context): MetricEngine {
                 c.input.vdotNow?.source?.let { VdotSource.serializer().wire(it) },
                 defined(
                     "vdot" to r1(vdot),
-                    "thresholdSecPerKm" to jsMathRound(paces.threshold.secPerKm),
-                    "easyFastSecPerKm" to jsMathRound(paces.easy.fast.secPerKm),
-                    "easySlowSecPerKm" to jsMathRound(paces.easy.slow.secPerKm)
+                    "thresholdSecPerKm" to round(paces.threshold.secPerKm, PACE_DECIMALS),
+                    "easyFastSecPerKm" to round(paces.easy.fast.secPerKm, PACE_DECIMALS),
+                    "easySlowSecPerKm" to round(paces.easy.slow.secPerKm, PACE_DECIMALS)
                 )
             )
         }
@@ -550,10 +574,19 @@ private fun engineFor(id: MetricId, c: Context): MetricEngine = when (id) {
 
 // --- assembling tiles and details ------------------------------------------
 
-/** A rounded point, null before the metric's first data. */
-private fun pointOf(def: MetricDefinition, e: MetricEngine, day: String): MetricSeriesPoint {
+/**
+ * Decimals a pace keeps until it is printed. A pace is rounded once, after the change to the runner's unit, as the pace
+ * ladder does: whole seconds per km turned into miles can be a second off it.
+ */
+private const val PACE_DECIMALS = 6
+
+/** Decimals of a metric's value and its page's series. */
+private val MetricDefinition.valueDecimals: Int get() = if (unit == MetricUnit.SEC_PER_KM) PACE_DECIMALS else decimals
+
+/** A point rounded to [decimals], null before the metric's first data. */
+private fun pointOf(e: MetricEngine, day: String, decimals: Int): MetricSeriesPoint {
     val v = if (e.start != null && day >= e.start) e.point(day) else null
-    return MetricSeriesPoint(day, v?.let { round(it, def.decimals) })
+    return MetricSeriesPoint(day, v?.let { round(it, decimals) })
 }
 
 /** The point days ending on [asOf], oldest first: daily, or 7 days apart. */
@@ -574,7 +607,7 @@ private fun sparklineOf(def: MetricDefinition, e: MetricEngine, asOf: String): L
     } else {
         METRIC_WEEK_DAYS * (METRIC_SPARKLINE_WEEKLY_POINTS - 1)
     }
-    return pointDays(def.cadence, DateKeys.addDays(asOf, -span), asOf).map { pointOf(def, e, it) }
+    return pointDays(def.cadence, DateKeys.addDays(asOf, -span), asOf).map { pointOf(e, it, def.decimals) }
 }
 
 private fun changeOf(def: MetricDefinition, e: MetricEngine, asOf: String): MetricChange? {
@@ -582,15 +615,14 @@ private fun changeOf(def: MetricDefinition, e: MetricEngine, asOf: String): Metr
     if (e.start == null || earlier < e.start) return null
     val toRaw = e.trend(asOf) ?: return null
     val fromRaw = e.trend(earlier) ?: return null
-    val to = round(toRaw, def.decimals)
-    val from = round(fromRaw, def.decimals)
-    val delta = round(to - from, def.decimals)
-    val direction = when {
-        delta > 0 -> MetricDirection.UP
-        delta < 0 -> MetricDirection.DOWN
-        else -> MetricDirection.FLAT
-    }
-    return MetricChange(def.changeDays, from, to, delta, direction)
+    val delta = round(round(toRaw, def.decimals) - round(fromRaw, def.decimals), def.decimals)
+    return MetricChange(
+        days = def.changeDays,
+        from = round(fromRaw, def.valueDecimals),
+        to = round(toRaw, def.valueDecimals),
+        delta = delta,
+        direction = directionOf(delta)
+    )
 }
 
 private fun tileOf(def: MetricDefinition, e: MetricEngine, c: Context): MetricTile {
@@ -605,7 +637,7 @@ private fun tileOf(def: MetricDefinition, e: MetricEngine, c: Context): MetricTi
         id = def.id,
         group = def.group,
         unit = def.unit,
-        value = v?.let { round(it, def.decimals) },
+        value = v?.let { round(it, def.valueDecimals) },
         statusKey = statusKey,
         tone = metricTone(def.id, statusKey),
         change = changeOf(def, e, c.asOf),
@@ -634,7 +666,7 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
         val rangeStart = range.days?.let { DateKeys.addDays(c.asOf, -(it - 1)) } ?: start
         if (DateKeys.daysBetween(start, rangeStart) > 0) rangeStart else start
     }
-    val series = from?.let { f -> pointDays(def.cadence, f, c.asOf).map { pointOf(def, e, it) } }.orEmpty()
+    val series = from?.let { f -> pointDays(def.cadence, f, c.asOf).map { pointOf(e, it, def.valueDecimals) } }.orEmpty()
     val status = if (headline.emptyReason != null) null else e.status()
     return MetricDetail(
         id = id,
@@ -652,10 +684,6 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
         related = def.related
     )
 }
-
-/** The explanation of a detail, its template filled in; null when the detail has none. */
-fun metricExplanation(detail: MetricDetail): String? =
-    detail.explanationKey?.let { METRIC_EXPLANATIONS[it] }?.let { renderMetricText(it, detail.explanationValues) }
 
 /** A detail's "How Stride works it out" sentence, its numbers filled in (NAV-004). Mirrors tiles.ts#metricMethodText. */
 fun metricMethod(detail: MetricDetail): String = renderMetricText(METRIC_METHODS.getValue(detail.methodKey), detail.methodValues)

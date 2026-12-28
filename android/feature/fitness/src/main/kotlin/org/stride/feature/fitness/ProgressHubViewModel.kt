@@ -21,10 +21,8 @@ import kotlinx.coroutines.flow.stateIn
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.InsightsRepository
-import org.stride.core.data.insights.MetricSpark
 import org.stride.core.data.insights.ProgressOverview
 import org.stride.core.data.insights.ProgressRepository
-import org.stride.core.data.insights.SeasonPoint
 import org.stride.core.data.insights.dates
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.datastore.UserPreferences
@@ -35,7 +33,9 @@ import org.stride.core.science.pmc.LoadOverview
 import org.stride.core.science.run.DurabilityTrend
 import org.stride.core.shared.metrics.MetricGroup
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.metrics.MetricSpark
 import org.stride.core.shared.metrics.MetricTile
+import org.stride.core.shared.metrics.SeasonPoint
 import org.stride.core.shared.metrics.WeekLoadSplit
 import org.stride.core.shared.review.WeekReviewModel
 

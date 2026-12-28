@@ -153,7 +153,7 @@ extension PlanModel {
                 Task { await self.changeCheckIn(staysOpen: true) { try $0.takeBack($1.mode, clock: $2) } }
             },
             onDelete: { Task { await self.changeCheckIn { try $0.deleteIllness(in: $1, clock: $2) } } },
-            onDeletePain: { Task { await self.changeCheckIn { store, plans, _ in try store.deletePain(in: plans) } } },
+            onDeletePain: { Task { await self.changeCheckIn { try $0.deletePain(in: $1, clock: $2) } } },
             onDeleteAll: { Task { await self.changeCheckIn { try $0.deleteAnswers(in: $1, clock: $2) } } },
             onApplyPain: { Task { await self.applyKeptPain() } })
     }

@@ -2,19 +2,23 @@ import UIKit
 import XCTest
 
 /// Fitness as the Progress hub (NAV-031) on the simulator the scheme runs on, in demo mode with the clock pinned to the
-/// goldens' day: every metric tile appears with one spoken label, a tile opens its metric's page (pushed on iPhone,
-/// beside the hub on a wide iPad window) whose range switch and related tiles work, and the accessibility audit passes
-/// on the hub and on a page (iPhone and iPad runs). The audit of the hub's screenfuls below the first is quarantined
-/// (#838).
+/// goldens' day: every metric appears with one spoken label, picking a day on the hero moves its numbers, a tile opens
+/// its metric's page (pushed on iPhone, beside the hub on a wide iPad window) whose range switch and related tiles
+/// work, and the accessibility audit passes on the hub and on a page (iPhone and iPad runs). The audit of the hub's
+/// screenfuls below the first is quarantined (#838).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
 
-    /// Every tile's identifier, in hub order.
-    private static let tiles = [
-        "form", "fitness", "fatigue", "loadRatio", "restingHr", "hrv", "sleep", "vdot", "racePrediction",
-        "trainingPaces", "weeklyVolume", "intensity", "streak",
-    ]
+    /// The hero's three numbers, in its order.
+    private static let heroNumbers = ["fitness", "fatigue", "form"]
+
+    /// Every metric's identifier, in hub order: the hero's, then the tiles under it.
+    private static let tiles =
+        heroNumbers + [
+            "loadRatio", "restingHr", "hrv", "sleep", "vdot", "racePrediction", "trainingPaces", "weeklyVolume",
+            "intensity", "streak",
+        ]
 
     @MainActor
     private func launchFitness() -> XCUIApplication {
@@ -74,6 +78,27 @@ final class FitnessUITests: XCTestCase {
         }
     }
 
+    /// A tap on the hero's chart moves all three numbers to that day; a tap on the same day again brings today back.
+    @MainActor
+    func testPickingADayOnTheHeroMovesItsNumbers() {
+        let app = launchFitness()
+        XCTAssertTrue(hubTile("form", in: app).waitForExistence(timeout: Self.timeout))
+        let chart = element("progress.hero.chart", in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        settle()
+        func labels() -> [String] { Self.heroNumbers.map { hubTile($0, in: app).label } }
+        let today = labels()
+        let earlier = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+        earlier.tap()
+        settle()
+        for (before, now) in zip(today, labels()) {
+            XCTAssertNotEqual(before, now)
+        }
+        earlier.tap()
+        settle()
+        XCTAssertEqual(labels(), today)
+    }
+
     /// A tile opens its page; the range switch marks the chosen range; a related tile opens its own page.
     @MainActor
     func testTileOpensItsPageWithRangesAndRelatedTiles() {
@@ -103,13 +128,14 @@ final class FitnessUITests: XCTestCase {
         try AuditRules.audit(app, for: .dynamicType)
     }
 
-    /// A metric page's top screenful: the headline, the range switch and the chart.
+    /// A metric page's top screenful: the headline, the range switch and the chart. Contrast reports are measured: the
+    /// audit failed the axis label "1.5" on the iPad, which its screenshot shows at 6.8:1 (run 52240229667).
     @MainActor
     func testMetricPagePassesTheAccessibilityAudit() throws {
         let app = launchFitness()
         _ = openPage("loadRatio", in: app)
         settle()
-        try auditScreenful(app, skipUnattributedText: Self.isPad)
+        try auditScreenful(app, skipUnattributedText: Self.isPad, measuresContrast: true)
     }
 
     /// Each screenful below the first, down to the last group of tiles, with the checks that hold on a scrolled page
@@ -157,8 +183,12 @@ final class FitnessUITests: XCTestCase {
     /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
     /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
     @MainActor
-    private func auditScreenful(_ app: XCUIApplication, skipUnattributedText: Bool = false) throws {
-        try AuditRules.audit(app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText)
+    private func auditScreenful(
+        _ app: XCUIApplication, skipUnattributedText: Bool = false, measuresContrast: Bool = false
+    ) throws {
+        try AuditRules.audit(
+            app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText,
+            measuresContrast: measuresContrast)
         try AuditRules.audit(app, for: .textClipped)
     }
 
@@ -187,6 +217,13 @@ final class FitnessUITests: XCTestCase {
         XCTAssertEqual(toggle.label, "Hide table")
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
+        // On the iPhone the page's own chart had almost left the screen: only its dates showed, blurred behind the
+        // clock, and the audit reported a text without an element (run 52240229667). The chart is one element, with
+        // its middle above the screen by then, so it leaves the screen whole. Another test audits a chart at rest.
+        let chart = element("metric.vdot.chart", in: app)
+        for _ in 0..<8 where !Self.isPad && chart.exists && chart.frame.maxY > 0 {
+            app.nudgePage()
+        }
         settle()
         auditEachType(app, skipUnattributedText: Self.isPad)
     }

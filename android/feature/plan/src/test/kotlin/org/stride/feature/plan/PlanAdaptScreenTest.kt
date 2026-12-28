@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
@@ -140,6 +141,19 @@ class PlanAdaptScreenTest {
         show(PlanActions())
         assertEquals(1, compose.onAllNodesWithText("Missed").fetchSemanticsNodes().size)
         assertTrue(compose.onAllNodesWithText("Not matched yet").fetchSemanticsNodes().isEmpty())
+    }
+
+    /** #1320: a run cut short in a week nothing is known of any more has no mark, not even "Not matched yet". */
+    @Test
+    fun aRunOfAWeekLongAgoHasNoMark() {
+        val done = AdaptSamples.progress.entries.map {
+            if (it.status == PlanSessionStatus.PARTIAL) it.copy(activityId = "7", unmarked = true) else it
+        }
+        show(PlanActions(), screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress.copy(entries = done)))
+        for (word in listOf("Partly done", "Not matched yet")) {
+            assertTrue(compose.onAllNodesWithText(word).fetchSemanticsNodes().isEmpty(), word)
+        }
+        assertEquals(1, compose.onAllNodesWithText("Done").fetchSemanticsNodes().size)
     }
 
     /** A rebuild does not keep moved runs, so it asks first when there are some. */

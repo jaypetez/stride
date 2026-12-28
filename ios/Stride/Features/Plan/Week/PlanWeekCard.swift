@@ -278,14 +278,14 @@ private struct PlanSessionRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var state: some View {
-        HStack(spacing: FloodlitSpacing.xSmall) {
-            PlanStatusGlyph(status: status)
-                .frame(width: Spacing.step4, height: Spacing.step4)
-                .accessibilityHidden(true)
-            PlanRowLine(
-                PlanPageText.state(session.state, isPast: day.isPast), day: day,
-                weight: session.state == .today ? .bold : .semiBold)
+    @ViewBuilder private var state: some View {
+        if let word = PlanPageText.state(session.state, isPast: day.isPast, wasRun: session.matchedRunId != nil) {
+            HStack(spacing: FloodlitSpacing.xSmall) {
+                PlanStatusGlyph(status: status)
+                    .frame(width: Spacing.step4, height: Spacing.step4)
+                    .accessibilityHidden(true)
+                PlanRowLine(word, day: day, weight: session.state == .today ? .bold : .semiBold)
+            }
         }
     }
 

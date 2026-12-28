@@ -78,48 +78,17 @@ class DayParityTest : PainAppCase() {
     /** The next case is a new install. */
     private fun startOver() = tmp.root.listFiles().orEmpty().forEach { it.deleteRecursively() }
 
-    /** Every row the loop and Today read, as an app hands them over. */
-    private suspend fun PainApp.rows(): AdaptRows {
-        val db = env.db
-        val planId = env.plans.current()?.plan?.id.orEmpty()
-        val wellness = db.wellnessDao().between("0000-01-01", "9999-12-31").map { it.toModel() }
-        return AdaptRows(
-            activities = db.activityDao().allChronological().map { it.toModel() },
-            profile = env.prefs.current().profile,
-            entries = db.planProgressDao().entries(planId).map {
-                PlanProgressRow(
-                    it.planId, it.sessionKey, it.date, it.sessionIndex, it.status, it.activityId, it.actualDistanceM,
-                    it.actualDurationSec, it.actualPaceSecPerKm, it.matchedAt, it.overridden
-                )
-            },
-            overrides = db.planProgressDao().overrides(planId).map { PlanOverrideRow(it.planId, it.sessionKey, it.action, it.setAt) },
-            races = db.raceDao().allResults().map {
-                RaceResultValues(
-                    it.activityId, it.date, it.startDate, it.startEpochSec, it.name, it.sport, it.distanceM, it.movingTimeSec,
-                    it.elapsedTimeSec, it.vdot, it.score, it.isRace, it.reasons, it.detectedAt
-                )
-            },
-            wellness = wellness.mapNotNull { w -> w.restingHr?.let { AdaptWellnessRow(w.date, it) } },
-            dailyLoads = db.metricsDao().allDailyLoads().map { it.toAdaptRow() },
-            recovery = wellness,
-            loads = db.metricsDao().allActivityMetrics().map { AdaptActivityLoad(it.activityId, it.load, it.loadMethod) },
-            selfReports = db.selfReportDao().between("0000-01-01", "9999-12-31").map { it.toScience() }
-        )
-    }
-
-    private fun state(stored: StoredPlan?) = AdaptState(stored?.context, stored?.adaptation)
-
     private suspend fun PainApp.shared(kept: CheckInAnswers): DayPicture {
         val stored = env.plans.current()
         val request = DayRequest(
             stateJson = null,
-            rows = rows(),
+            rows = adaptRows(),
             today = env.clock.today().toString(),
             now = env.clock.nowLocalIso(),
             zone = "UTC"
         )
         // From the texts, as an app that was closed in between has them.
-        val session = DaySession(request, state(stored), stored?.plan, CheckInAnswers.read(kept.stored), imperial = false)
+        val session = DaySession(request, adaptState(stored), stored?.plan, CheckInAnswers.read(kept.stored), imperial = false)
         session.streamIds.forEach { id -> env.db.streamDao().get(id)?.toModel()?.let(session::addStreams) }
         return session.picture
     }
@@ -200,7 +169,7 @@ class DayParityTest : PainAppCase() {
                     val room = app.adaptation.inputs(stored.plan)
                     val today = day.toString()
                     val now = "${today}T09:00:00Z"
-                    val sources = app.rows().sources(stored.plan, today, kotlinx.datetime.TimeZone.UTC)
+                    val sources = app.adaptRows().sources(stored.plan, today, kotlinx.datetime.TimeZone.UTC)
                     val rows = PlanAdapt.inputs(stored.plan, sources, today, now)
                     val at = "$name on $day"
                     assertEquals(PlanAdapt.view(stored, room, null, today, now), PlanAdapt.view(stored, rows, null, today, now), at)
@@ -215,3 +184,34 @@ class DayParityTest : PainAppCase() {
         }
     }
 }
+
+/** Every row the loop and Today read, as an app hands them over. */
+internal suspend fun PainApp.adaptRows(): AdaptRows {
+    val db = env.db
+    val planId = env.plans.current()?.plan?.id.orEmpty()
+    val wellness = db.wellnessDao().between("0000-01-01", "9999-12-31").map { it.toModel() }
+    return AdaptRows(
+        activities = db.activityDao().allChronological().map { it.toModel() },
+        profile = env.prefs.current().profile,
+        entries = db.planProgressDao().entries(planId).map {
+            PlanProgressRow(
+                it.planId, it.sessionKey, it.date, it.sessionIndex, it.status, it.activityId, it.actualDistanceM,
+                it.actualDurationSec, it.actualPaceSecPerKm, it.matchedAt, it.overridden
+            )
+        },
+        overrides = db.planProgressDao().overrides(planId).map { PlanOverrideRow(it.planId, it.sessionKey, it.action, it.setAt) },
+        races = db.raceDao().allResults().map {
+            RaceResultValues(
+                it.activityId, it.date, it.startDate, it.startEpochSec, it.name, it.sport, it.distanceM, it.movingTimeSec,
+                it.elapsedTimeSec, it.vdot, it.score, it.isRace, it.reasons, it.detectedAt
+            )
+        },
+        wellness = wellness.mapNotNull { w -> w.restingHr?.let { AdaptWellnessRow(w.date, it) } },
+        dailyLoads = db.metricsDao().allDailyLoads().map { it.toAdaptRow() },
+        recovery = wellness,
+        loads = db.metricsDao().allActivityMetrics().map { AdaptActivityLoad(it.activityId, it.load, it.loadMethod) },
+        selfReports = db.selfReportDao().between("0000-01-01", "9999-12-31").map { it.toScience() }
+    )
+}
+
+internal fun adaptState(stored: StoredPlan?) = AdaptState(stored?.context, stored?.adaptation)

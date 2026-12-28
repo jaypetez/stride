@@ -16,12 +16,15 @@ struct RunsContext: Sendable {
     var preferences = SyncPreferences()
     var clock = AppServices.clock
     var checkIns = CheckInStore()
+    /// The days no run is held against the runner; nil without check-ins.
+    var past: @Sendable (StoreMode) -> PlanPast? = { _ in nil }
 
     static let live = RunsContext(
         store: { AppServices.holder?.current },
         units: { UnitsSetting().units },
         trimMetres: { RouteTrimSetting().metres },
-        zone: AppServices.clock.zone, checkIns: .app)
+        zone: AppServices.clock.zone, checkIns: .app,
+        past: { CheckInStore.app.past($0, clock: AppServices.clock) })
 }
 
 extension EnvironmentValues {

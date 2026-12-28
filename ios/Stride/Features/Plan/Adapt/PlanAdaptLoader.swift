@@ -100,6 +100,7 @@ enum PlanAdaptLoader {
         let decision = try engine.adaptPlan(plan, request: request)
         guard store.mode == .real else { return decision }
         if let next = decision.plan {
+            checkIns?.keepPastDays(store, clock: clock)
             try store.savePlan(id: next.id, json: next.json, state: decision.stateJson, keepingPrevious: true)
             try refreshProgress(store, preferences: preferences, clock: clock)
         } else if decision.logChanged {
@@ -131,6 +132,7 @@ enum PlanAdaptLoader {
             store, record: record, preferences: preferences, clock: clock, checkIns: checkIns)
         switch try engine.replanNow(plan, request: request, reason: nil) {
         case .replanned(let next, let state, _):
+            checkIns?.keepPastDays(store, clock: clock)
             try store.savePlan(id: next.id, json: next.json, state: state, keepingPrevious: true)
             try refreshProgress(store, preferences: preferences, clock: clock)
             return .replanned(from: next.replannedFrom)
@@ -169,6 +171,7 @@ enum PlanAdaptLoader {
         case .stays(let reasons):
             return .stays(message: PlanAdaptText.undoStays(reasons.joined(separator: " ")))
         case .restored(let plan, let state, let reasons):
+            checkIns?.keepPastDays(store, clock: clock)
             // Unchanged, it comes back exactly as it was stored.
             try store.restorePreviousPlan(json: plan.json == before.json ? nil : plan.json, state: state)
             try refreshProgress(store, preferences: preferences, clock: clock)
@@ -228,6 +231,13 @@ struct PlanAdaptationRunner: PlanAdapting {
     var checkIns: CheckInStore?
 
     func afterSync(store: StrideStore) throws {
+        // Also when the plan could not be worked out: the runs are in all the same.
+        defer {
+            checkIns?.changeDays(store.mode) { StrideEngine.shared.planDaysSynced($0, today: clock.today) }
+        }
+        if store.mode == .real {
+            try? checkIns?.forgetOldPlanDays(clock: clock) { try store.planDayInput(clock) }
+        }
         try PlanAdaptLoader.adapt(store, preferences: preferences, clock: clock, checkIns: checkIns)
     }
 }

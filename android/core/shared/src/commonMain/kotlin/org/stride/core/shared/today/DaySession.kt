@@ -8,6 +8,7 @@ import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.RaceGoal
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
@@ -39,6 +40,7 @@ import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.plan.FitnessSource
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.PlanCalendar
+import org.stride.core.shared.plan.PlanDayLog
 import org.stride.core.shared.plan.PlanPaces
 import org.stride.core.shared.plan.PlanPage
 import org.stride.core.shared.plan.PlanSeason
@@ -49,6 +51,7 @@ import org.stride.core.shared.plan.WatchSession
 import org.stride.core.shared.plan.WatchWorkouts
 import org.stride.core.shared.plan.currentVdot
 import org.stride.core.shared.plan.datedIn
+import org.stride.core.shared.plan.fair
 import org.stride.core.shared.plan.fitnessSource
 import org.stride.core.shared.plan.recoverySources
 import org.stride.core.shared.plan.sources
@@ -212,13 +215,17 @@ data class SessionPage(
  * Today over [request], the saved [plan] and what is [kept] of the check-ins, put together by the rules Android's screens use
  * ([dayPicture]). Add the streams of [streamIds], then read [picture]. What cannot be read, is half filled or is about two days
  * throws: [DayReader] turns that into a stop.
+ *
+ * With a [dayLog], what is shown of the plan until today counts nothing against the runner on a day that a check-in or tired readings
+ * eased ([fair]). An app that keeps no log gives none.
  */
 class DaySession(
     private val request: DayRequest,
     state: AdaptState,
     plan: TrainingPlan?,
     private val kept: CheckInAnswers,
-    private val imperial: Boolean
+    private val imperial: Boolean,
+    private val dayLog: PlanDayLog? = null
 ) {
     private val today: LocalDate = LocalDate.parse(request.today)
     private val zone: TimeZone = requireNotNull(zoneOrNull(request.zone)) { "unknown zone" }
@@ -250,6 +257,9 @@ class DaySession(
 
     /** What the adaptation loop has done to the plan. */
     internal val log: AdaptationLog? get() = stored?.log
+
+    /** The saved plan's progress as it is stored, and what was really run of it. */
+    internal val done: PlanDone get() = PlanDone(inputs?.progress, inputs?.ran)
 
     /** What was changed to keep the plan safe as it was built; null when that is not known. */
     internal val safety: List<SafetyChange>? get() = stored?.safety
@@ -283,7 +293,7 @@ class DaySession(
                 hasPlan = stored != null,
                 view = view?.getOrNull(),
                 viewFailed = view?.isFailure == true,
-                done = PlanDone(inputs?.progress, inputs?.ran),
+                done = PlanDone(shownProgress(), inputs?.ran),
                 hold = hold,
                 imperial = imperial,
                 stillToDoFor = request.stillToDoFor
@@ -305,6 +315,26 @@ class DaySession(
         zone = zone,
         streams = streams::get
     )
+
+    /** [log] with what this day asks of the runner, to keep in its place; unchanged without a plan. */
+    internal fun noted(log: PlanDayLog): PlanDayLog {
+        val plan = stored ?: return log
+        return kept.noted(log.begunOn(request.today), plan, inputs ?: return log, request.today, request.now)
+    }
+
+    /** [log] with today when this day eases, rests or stops it: it may not be noted yet. Unchanged when that is not known. */
+    internal fun withToday(log: PlanDayLog): PlanDayLog {
+        val eased = runCatching { request.today in noted(log).excused }.getOrDefault(false)
+        return if (eased) log.copy(excused = log.excused + request.today) else log
+    }
+
+    /** The plan's progress for showing. */
+    private fun shownProgress(): PlanProgress? {
+        val all = inputs?.progress ?: return null
+        val log = dayLog ?: return all
+        val now = withToday(log)
+        return all.fair(kept.notJudged(now, request.today, rows.activities, zone), now, request.today, stored?.plan)
+    }
 
     /** Today in the recovery block after the plan's race; null before it, without one, and when the runner has no block. */
     private fun recoveryDay(hold: CheckInHoldState): RecoveryDay? {
@@ -385,6 +415,12 @@ class DayReader(
         raceRun = day.raceRun,
         beside = if (unread) TodayBeside.NOTHING else day.beside(session?.profileGoal)
     )
+
+    /**
+     * The app's [log] of the plan's days with this one noted, whenever it was worked out; unchanged when it could not be. For
+     * the app to store and nothing else: it shows which days were held (ADR 0011).
+     */
+    fun noted(log: PlanDayLog): PlanDayLog = runCatching { if (worked == null) log else session?.noted(log) }.getOrNull() ?: log
 
     /** The page of session [index] on [date]. */
     fun session(date: String, index: Int): SessionPage = of { SessionPage.of(it.session(date, index), it.watchWeek) }

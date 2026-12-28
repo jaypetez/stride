@@ -81,7 +81,8 @@ public struct MetricSeriesPoint: Codable, Sendable, Equatable {
     public let value: Double?
 }
 
-/// The tile's change against `days` earlier.
+/// The tile's change against `days` earlier. A pace's `from` and `to` keep decimals: ``StrideEngine/paceChange(_:units:)``
+/// has it as it is shown.
 public struct MetricChange: Codable, Sendable, Equatable {
     public let days: Int
     public let from: Double
@@ -125,7 +126,7 @@ public struct MetricDetail: Codable, Sendable, Equatable {
     public let headline: MetricTile
     /// `<id>.<statusKey>`; nil when empty or without a status.
     public let explanationKey: String?
-    /// The numbers the explanation reads (``MetricTilesSession/explanation(of:)`` fills them in).
+    /// The numbers the explanation reads (``MetricTilesSession/explanation(of:units:)`` fills them in).
     public let explanationValues: [String: Double]
     /// "How Stride works it out": the metric's method template (``MetricTilesSession/method(of:)`` fills it in).
     public let methodKey: MetricId
@@ -239,11 +240,15 @@ public struct MetricTilesSession: Sendable {
         }
     }
 
-    /// The detail's explanation with its numbers filled in; nil when the detail has none.
-    public func explanation(of detail: MetricDetail) throws -> String? {
+    /// The detail's explanation with its numbers filled in, distances and paces in `units`; nil when the detail
+    /// has none.
+    public func explanation(of detail: MetricDetail, units: Units) throws -> String? {
         guard let key = detail.explanationKey else { return nil }
         let values = try Bridge.json(detail.explanationValues)
-        return try Bridge.call { try MetricsBridge.shared.explanation(explanationKey: key, valuesJson: values) }
+        return try Bridge.call {
+            try MetricsBridge.shared.explanation(
+                explanationKey: key, valuesJson: values, imperial: units == .imperial)
+        }
     }
 
     /// The detail's "How Stride works it out" sentence with its numbers filled in (NAV-004).
@@ -282,6 +287,16 @@ extension StrideEngine {
     public func metricCatalogue() throws -> [MetricDefinition] {
         let json = try Bridge.call { try MetricsBridge.shared.catalogue() }
         return try MetricsJSON.decode([MetricDefinition].self, json, "metric catalogue")
+    }
+
+    /// A pace's change as the runner reads it: both paces in whole seconds per km or mile, as they are printed, and the
+    /// difference between those, so that the line agrees with the paces beside it.
+    public func paceChange(_ change: MetricChange, units: Units) throws -> MetricChange {
+        let json = try Bridge.json(change)
+        let shown = try Bridge.call {
+            try MetricsBridge.shared.paceChange(changeJson: json, imperial: units == .imperial)
+        }
+        return try MetricsJSON.decode(MetricChange.self, shown, "pace change")
     }
 
     /// The tile's status word ("Building", "Too few readings"); nil without a status.

@@ -34,6 +34,10 @@ import org.stride.core.science.run.runDurability
 import org.stride.core.science.run.runSplits
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.metrics.toScience
+import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.PlanDayLog
+import org.stride.core.shared.plan.forRuns
+import org.stride.core.shared.plan.forgottenIn
 
 /** One headline number, e.g. "Distance", "26.10", "km". */
 @Serializable
@@ -135,8 +139,24 @@ data class RunDetailRows(
     val conditions: RunConditions? = null,
     val feel: RunFeel? = null,
     /** A check-in rests today or stops training: what is said of the run has no advice for the next ones. */
-    val resting: Boolean = false
+    val resting: Boolean = false,
+    /** The days nothing is known of any more: a comparison with a session of one is only there without a word against the runner. */
+    val forgotten: Set<String> = emptySet()
 )
+
+/**
+ * These rows for the page of one run, on both apps: without the session of a day that is [not] judged, also when that is today,
+ * and in a week the [log] no longer tells of ([forgottenIn]) without the one the run was too short for. Such a week's other
+ * comparisons stay when they say nothing against the runner ([saysNothingAgainst]).
+ */
+fun RunDetailRows.fair(not: NotJudged, log: PlanDayLog, today: String): RunDetailRows = copy(
+    progress = progress?.forRuns(not, log, today),
+    forgotten = progress?.let { log.forgottenIn(it, today).days }.orEmpty()
+)
+
+/** Neither the session nor a step was too short, too slow, too fast or left out. What could not be compared says nothing. */
+val ExecutionReport.saysNothingAgainst: Boolean
+    get() = (steps.map { it.status } + status).all { it == StepStatus.ON_TARGET || it == StepStatus.COULD_NOT_COMPARE }
 
 object RunDetails {
     private const val METRES_PER_KM = 1000.0
@@ -153,7 +173,11 @@ object RunDetails {
         val run = science(rows)
         val laps = rows.laps.map(::runLap)
         val match = RunPlanLinks.match(rows.activity.id, rows.plan, rows.progress)
-        val report = match?.let { (_, session) -> executionReport(session, run, ExecutionOptions(laps, rows.conditions, rows.resting)) }
+        val report = match?.let { (link, session) ->
+            executionReport(session, run, ExecutionOptions(laps, rows.conditions, rows.resting))
+                ?.takeIf { link.date !in rows.forgotten || it.saysNothingAgainst }
+        }
+        val session = RunPlanLinks.matched(rows.activity.id, rows.plan, rows.progress)?.second?.session
         val splits = if (rows.activity.sport.isRun) runSplits(run, laps, splitMetres(units)) else emptyList()
         return RunDetailModel(
             activityId = rows.activity.id,
@@ -162,7 +186,7 @@ object RunDetails {
             execution = report?.let { execution(it, units) },
             splitUnit = RunsFormat.distanceUnit(units),
             splits = splits.map { splitRow(it, units) },
-            fade = fade(durability(run, match?.second, rows.conditions), units),
+            fade = fade(durability(run, session, rows.conditions), units),
             feel = rows.feel?.let(RunFeelView::of)
         )
     }

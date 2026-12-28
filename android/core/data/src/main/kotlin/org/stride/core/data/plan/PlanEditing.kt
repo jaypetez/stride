@@ -90,7 +90,7 @@ class PlanEditing @Inject constructor(
 
     /** The plan as the kept check-in leaves it; none while training is stopped. */
     private val shown: Flow<Shown> =
-        combine(plans.plan, progress.done, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
+        combine(plans.plan, progress.shown, prefs.settings, hold, clock.dates()) { plan, done, settings, now, _ ->
             val today = clock.today().toString()
             val held = plan?.let { now.over(it, done.ran, today) }
             Shown(held?.takeIf { !it.stopped }?.plan, done.all, today, settings.unitSystem == UnitSystem.IMPERIAL)

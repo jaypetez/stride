@@ -29,8 +29,7 @@ import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
 import org.stride.core.science.plan.RUN_SPIKE_EVIDENCE
 import org.stride.core.science.pmc.LoadOverview
-import org.stride.core.science.pmc.RUNNING_LOAD_TEXT
-import org.stride.core.science.pmc.TOTAL_LOAD_TEXT
+import org.stride.core.shared.load.RUNNING_LOAD_METHOD
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricId
@@ -97,7 +96,7 @@ fun RunningLoadScreen(
                 Text(text = overview.sentence, style = MaterialTheme.typography.bodyLarge)
                 RatioText(overview)
                 SpikeCard(load)
-                MethodSection("$TOTAL_LOAD_TEXT $RUNNING_LOAD_TEXT", LOAD_SERIES_ANCHOR, onOpenMethods)
+                MethodSection(RUNNING_LOAD_METHOD, LOAD_SERIES_ANCHOR, onOpenMethods)
                 Text(text = stringResource(R.string.running_load_not_converted), style = MaterialTheme.typography.bodyLarge)
                 AskCoachButton(onAskCoach)
             }
@@ -157,7 +156,7 @@ private fun RatioText(overview: LoadOverview) {
     Text(text = text, style = MaterialTheme.typography.bodyLarge)
 }
 
-/** The longest-run check of the last week: what jumped, or that nothing did, and what the evidence is worth. */
+/** The longest-run check of the last week: what jumped, that nothing did, or that it is too early to say, and what the evidence is worth. */
 @Composable
 private fun SpikeCard(load: RunningLoadInsights) {
     StrideCard(title = stringResource(R.string.running_load_spike_title)) {
@@ -165,7 +164,7 @@ private fun SpikeCard(load: RunningLoadInsights) {
         Text(
             text = spike?.word ?: stringResource(R.string.running_load_no_spike),
             style = MaterialTheme.typography.titleSmall,
-            color = if (spike != null) StrideTheme.colors.warning else MaterialTheme.colorScheme.onSurface
+            color = if (spike?.status?.isSpike == true) StrideTheme.colors.warning else MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = spike?.sentence ?: stringResource(R.string.running_load_no_spike_means),

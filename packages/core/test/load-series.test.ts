@@ -1,6 +1,6 @@
 import { Activity, AthleteProfile } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
-import { recentRunSpike, runSpike } from '../src/coach/run-spike';
+import { longestRunCheck, recentRunSpike, runSpike } from '../src/coach/run-spike';
 import { addDays } from '../src/science/dates';
 import { buildLoadSeries, loadOverview, splitLoads } from '../src/science/load-series';
 import { toDailyLoads } from '../src/science/pmc';
@@ -86,6 +86,21 @@ describe('single-run spike', () => {
     const runs = [...history, { date: '2026-06-18', distanceM: 24000 }];
     expect(recentRunSpike(runs, '2026-06-20')?.distanceM).toBe(24000);
     expect(recentRunSpike(runs, '2026-06-30')).toBeNull();
+  });
+
+  it('never takes a run with nothing to compare it with for a usual one', () => {
+    const few = [
+      { date: '2026-06-01', distanceM: 5000 },
+      { date: '2026-06-08', distanceM: 5000 },
+      { date: '2026-06-18', distanceM: 18000 },
+    ];
+    expect(recentRunSpike(few, '2026-06-20')).toBeNull();
+    const check = longestRunCheck(few, '2026-06-20');
+    expect(check).toMatchObject({ status: 'no_data', word: 'Not enough data yet', runs: 2 });
+    // With enough runs before it, the same check finds the jump, or nothing.
+    expect(longestRunCheck([...history, ...few], '2026-06-20')?.status).toBe('longer');
+    const usual = [...history, { date: '2026-06-18', distanceM: 5000 }];
+    expect(longestRunCheck(usual, '2026-06-20')).toBeNull();
   });
 
   it('says nothing about the next days while a check-in rests today', () => {

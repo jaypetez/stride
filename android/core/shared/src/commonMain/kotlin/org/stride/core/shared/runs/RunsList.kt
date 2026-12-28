@@ -136,13 +136,13 @@ data class RunsListRow(
     val session: String? = null
 )
 
-/** The list for [request], beside the saved [plan]. */
-fun runsList(request: RunsListRequest, plan: TrainingPlan?): RunsList {
+/** The list for [request], beside the saved [plan]. [judged] leaves out of its progress what is held against nobody. */
+fun runsList(request: RunsListRequest, plan: TrainingPlan?, judged: (PlanProgress) -> PlanProgress = { it }): RunsList {
     if (request.activities.isEmpty()) return RunsList(emptyList(), emptyList())
     val units = if (request.imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
     val raceIds = RunsView.raceActivityIds(request.results, request.overrides)
     val progress = plan?.let { p ->
-        PlanProgress(p.id, "", request.progress.filter { it.planId == p.id }.map { it.toModel() }, emptyList())
+        PlanProgress(p.id, "", request.progress.filter { it.planId == p.id }.map { it.toModel() }, emptyList()).let(judged)
     }
     val sessions = RunPlanLinks.sessions(plan, progress)
     val newest = request.activities.sortedByDescending { it.startEpochSec }

@@ -728,13 +728,13 @@
         }
       }
     },
-    "Stride forgets your saved answers and their dates. Easier days after a race are then counted again without them, so what Stride shows for today can change.": {
+    "Stride forgets your saved answers. Easier days after a race are then counted again without them, so what Stride shows for today can change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stride forgets your saved answers and their dates. Easier days after a race are then counted again without them, so what Stride shows for today can change."
+            "value": "Stride forgets your saved answers. Easier days after a race are then counted again without them, so what Stride shows for today can change."
           }
         }
       }
@@ -757,6 +757,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "That did not work, so nothing changed. Please try again."
+          }
+        }
+      }
+    },
+    "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up to eight weeks, without the reason, so that nothing counts as missed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The dates of this week's rest and easier days, and of weeks that wait for a sync, stay on this phone for up to eight weeks, without the reason, so that nothing counts as missed."
           }
         }
       }
