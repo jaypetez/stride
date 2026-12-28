@@ -18,7 +18,8 @@ struct ReadinessSnapshotTests {
         case stopped, unreadable
         case loading, error
         case runFeelEmpty, runFeelAnswered, runFeelForm, runFeelFormAnswered
-        case runNoteStopped, runNoteOlder
+        case runNoteStopped, runNoteOlder, runNoteNotSaved
+        case stopNotSaved, painNotSaved
 
         @MainActor @ViewBuilder
         func view() throws -> some View {
@@ -33,11 +34,22 @@ struct ReadinessSnapshotTests {
                 ) { _, _ in }
             case .runNoteStopped: NoticeSample(notice: .stopped)
             case .runNoteOlder: NoticeSample(notice: .older)
+            case .runNoteNotSaved: NoticeSample(notice: .stopped, stopUnsaved: true)
+            case .stopNotSaved, .painNotSaved: try notSavedCards()
             default:
                 ReadinessContent(
                     state: try state(), problem: self == .notSaved ? CheckInText.notChanged : nil,
                     feelFailed: self == .notSaved)
             }
+        }
+
+        /// The cards of Today and the plan, for an answer the phone could not save.
+        private func notSavedCards() throws -> CheckInCards {
+            let isPain = self == .painNotSaved
+            let page = try TodayFixture.page(isPain ? "severe pain" : "a cardiac sign")
+            return CheckInCards(
+                checkIn: page.report.checkIn,
+                actions: CheckInHoldActions(unsaved: UnsavedAnswers(illness: !isPain, pain: isPain)))
         }
 
         private static func runFeel() throws -> RunFeelView {
@@ -73,13 +85,17 @@ struct ReadinessSnapshotTests {
 
     private struct NoticeSample: View {
         let notice: RunNoteNotice
+        let stopUnsaved: Bool
         @AccessibilityFocusState private var focus: CheckInCard?
 
-        init(notice: RunNoteNotice) {
+        init(notice: RunNoteNotice, stopUnsaved: Bool = false) {
             self.notice = notice
+            self.stopUnsaved = stopUnsaved
         }
 
-        var body: some View { RunNoteNoticeCard(notice: notice, focus: $focus, onAction: {}) }
+        var body: some View {
+            RunNoteNoticeCard(notice: notice, stopUnsaved: stopUnsaved, focus: $focus, onAction: {})
+        }
     }
 
     private static func assertPage(

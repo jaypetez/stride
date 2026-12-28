@@ -292,7 +292,7 @@ class RacePagesGoldenTest {
     @Test
     fun aHeldRaceHasNoNumbersAnywhere() {
         val all = pages.cases.filterValues { pages.read(it).racePage(it.entries).kind in setOf(RacePage.Kind.HELD, RacePage.Kind.HALTED) }
-        assertEquals(5, all.size)
+        assertEquals(6, all.size)
         for ((name, was) in all) {
             val c = was.copy(racePlan = planned { it.copy(targetSec = 3_600.0, startTime = "09:30") }, entries = fuelled)
             val day = pages.read(c)

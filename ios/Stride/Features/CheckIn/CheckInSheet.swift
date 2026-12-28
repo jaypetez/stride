@@ -297,7 +297,7 @@ private struct IllnessForm: View {
             if state.failed {
                 CheckInProblem(PlanAdaptText.checkInFailed)
             }
-            CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
+            CheckInLine(CheckInText.keptHere, isQuiet: true)
         }
         // A swipe or a tap beside the sheet must not throw away an answer that was not sent; Close still does.
         .interactiveDismissDisabled(state.hasUnsent(illness: choice))

@@ -55,7 +55,7 @@ private struct PainFormCard: View {
             if state.failed {
                 CheckInProblem(PlanAdaptText.checkInFailed)
             }
-            CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
+            CheckInLine(CheckInText.keptHere, isQuiet: true)
         }
     }
 
