@@ -62,7 +62,7 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `buildPlan(_: PlanRequest)` → `PlanBuild` | `danielsPlanInputs` + `buildAthletePlan` | build, validate, JSON round trip |
 | `matchPlan(_:request:prior:)` → `PlanProgress` | `matchPlan` | a run on a planned day is matched |
 | `progressSummary(_:progress:asOf:)` → `PlanProgressSummary` | `summarizeProgress` | 〃 |
-| `replan(plan:progress:options:)` → `ReplanResult` (throws `ReplanError`) | `replan` | every case of `replan.json` |
+| `replan(plan:progress:options:)` → `ReplanResult` (throws `ReplanError`) | `replan` | every `replan` case of `replan.json` |
 | `replanWeekStart(plan:asOf:)`, `replanEntryOptions(pastWeeks:)`, `replanProgress(plan:progress:regenerated:)`, `planDayDate(plan:week:day:)` | the same | 〃 |
 | `TrainingPlan(json:)` / `.json`, `PlanProgress(json:)` / `.json`, `PlanWeek.list(json:)`, `PlanDay(json:)`, `RacePredictions(json:)` | the engine's serializers | used by every plan and prediction test; bad JSON throws |
 | `demoSeason(today:seed:)` → `DemoSeason` | `DemoDataGenerator.generate` | `demo-season.json`: every activity, its laps and streams, every wellness day |
