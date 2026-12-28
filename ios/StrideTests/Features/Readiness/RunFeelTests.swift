@@ -97,7 +97,8 @@ struct RunFeelTests {
         let store = holder.current
         try DemoMode.load(into: store, today: PlanFixture.today, fallbackZone: .gmt)
         let run = try RunsFixture.routedRun(in: store).id
-        let progress = FitnessSource(store: { store }, profile: { RunnerProfile() }, clock: Self.clock)
+        let progress = FitnessSource(store: { store }, profile: { RunnerProfile() }, checkIns: { _ in KeptCheckIns(stored: nil) },
+            clock: Self.clock)
         let coach = StoreCoachFactsSource(holder: holder, clock: Self.clock, progress: progress)
         let before = try #require(try await coach.facts(for: .activity, activityId: run)).json
 

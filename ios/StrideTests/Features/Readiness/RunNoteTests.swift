@@ -106,7 +106,7 @@ struct RunNoteTests {
         let model = RunFeelModel(store: feels)
         _ = await model.save(kept.run, effort: nil, note: "severe pain in my shin")
         #expect(model.asking == nil && model.notice == .stopped && Self.isStopped(feels))
-        try feels.checkIns.deletePain(in: kept.rows)
+        try feels.checkIns.deletePain(in: kept.rows, clock: feels.clock)
         #expect(!Self.isStopped(feels))
 
         _ = await model.save(kept.run, effort: nil, note: "severe pain and dizzy")
