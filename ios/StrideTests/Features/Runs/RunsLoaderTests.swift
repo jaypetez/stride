@@ -112,7 +112,7 @@ struct RunsLoaderTests {
         let records = RacesFixture.context(store)
         let before = (try RunsLoader.list(context: context), try RacesLoader.load(context: records))
         try plan.checkIns.answer(.cardiac, store.mode, clock: plan.clock)
-        #expect(plan.checkIns.state(store.mode, clock: plan.clock).stopped)
+        #expect(plan.checkIns.summary(store.mode, clock: plan.clock).stopped)
         let list = try RunsLoader.list(context: context)
         #expect(list == before.0)
         #expect(try RacesLoader.load(context: records) == before.1)

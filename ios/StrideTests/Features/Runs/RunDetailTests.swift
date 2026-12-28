@@ -128,7 +128,7 @@ struct RunDetailTests {
         let before = try runs.map { try #require(try page($0, store, plan: plan)) }
         #expect(before.contains { ($0.page.detail.execution?.summary ?? "").localizedStandardContains("next") })
         try plan.checkIns.answer(.cardiac, store.mode, clock: plan.clock)
-        #expect(plan.checkIns.state(store.mode, clock: plan.clock).stopped)
+        #expect(plan.checkIns.summary(store.mode, clock: plan.clock).stopped)
 
         for (id, was) in zip(runs, before) {
             let now = try #require(try page(id, store, plan: plan))
