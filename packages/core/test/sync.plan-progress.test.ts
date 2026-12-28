@@ -252,6 +252,26 @@ describe('sync: plan progress', () => {
     ]);
   });
 
+  it('a race marked done too early leaves the saved mark as it is (#1280)', async () => {
+    for (const action of ['skipped', 'unlink'] as const) {
+      const store = await seededStore();
+      const plan = testPlan();
+      const saturday = plan.weeks[0]?.days[5];
+      if (saturday) saturday.sessions = [{ ...easy8('2026-07-11'), type: 'race' }];
+      await store.savePlan(plan);
+      const key = '2026-07-11.0';
+      expect(await markPlanSession(store, key, action, '2026-07-09T08:00:00Z')).toHaveProperty(
+        'view',
+      );
+      const before = await store.loadPlanProgress();
+      expect(before?.overrides).toEqual([{ key, action, setAt: '2026-07-09T08:00:00Z' }]);
+      expect(await markPlanSession(store, key, 'done', '2026-07-10T08:00:00Z')).toEqual({
+        error: 'too_early',
+      });
+      expect(await store.loadPlanProgress()).toEqual(before);
+    }
+  });
+
   it('refuses an override for a session the plan does not have, or with no plan', async () => {
     const store = await seededStore();
     expect(await markPlanSession(store, '2026-07-08.0', 'done', 'x')).toEqual({

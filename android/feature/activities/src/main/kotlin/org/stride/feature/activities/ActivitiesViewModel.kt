@@ -84,7 +84,7 @@ class ActivitiesViewModel @Inject constructor(
         buildMap { for ((id, line) in lines) thumbnailRoute(line, trim)?.let { put(id, it) } }
     }
 
-    private val sessions = combine(plans.stored, progress.progress) { stored, done -> RunPlanLinks.sessions(stored?.plan, done) }
+    private val sessions = combine(plans.stored, progress.judged) { stored, done -> RunPlanLinks.sessions(stored?.plan, done) }
 
     private val stored = combine(
         activities.observeActivities(),

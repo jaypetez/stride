@@ -15,6 +15,7 @@ import org.stride.core.model.SportType
 import org.stride.core.science.Science
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanProgressOverride
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.planSessions
 
 class MetricsPassTest {
@@ -154,6 +155,22 @@ class MetricsPassTest {
         val unknownZone = run(2, 0, zone = "Mars/Olympus").copy(startEpochSec = 1_796_886_045L)
         assertEquals("2026-12-10T07:00:45Z", unknownZone.toScience(null, utc).startDateLocal)
         assertNull(zoneOrNull("Mars/Olympus"))
+    }
+
+    /** #1280: the early "done" is refused, and what the runner said before stays. */
+    @Test
+    fun anEarlyDoneOnARaceKeepsTheStoredMark() {
+        val plan = SyncRecomputeGolden.plan
+        val race = planSessions(plan).single { it.session.type == WorkoutType.RACE }
+        assertTrue(race.date > "$today")
+        val matcher = PlanMatcher(plan, emptyList(), AppProfile(), today, utc)
+        val now = "${today}T12:00:00Z"
+        for (action in listOf(PlanProgressAction.SKIPPED, PlanProgressAction.UNLINK)) {
+            val stored = matcher.match(emptyList(), emptyList(), now, PlanProgressOverride(race.key, action, now))
+            assertEquals(listOf(action.name.lowercase()), stored.overrides.map { it.action })
+            val early = PlanProgressOverride(race.key, PlanProgressAction.DONE, now)
+            assertEquals(stored, matcher.match(stored.entries, stored.overrides, now, early))
+        }
     }
 
     @Test

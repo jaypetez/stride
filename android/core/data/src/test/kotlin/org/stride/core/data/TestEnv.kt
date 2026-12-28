@@ -19,7 +19,6 @@ import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.race.RecoveryRepository
-import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
@@ -133,7 +132,6 @@ class TestEnv(
             adaptation,
             plans,
             progress,
-            ReadinessRepository(holder, clock, recoveries, adaptation, dispatcher),
             editing,
             dispatcher
         )

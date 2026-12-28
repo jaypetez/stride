@@ -79,6 +79,12 @@ export interface WeekReviewInput {
   execution?: Readonly<Record<string, Pick<ExecutionReport, 'status' | 'summary'>>>;
   /** A check-in rests today or stops training: the review keeps its facts and gives no advice for the next runs. */
   resting?: boolean;
+  /**
+   * Dates (YYYY-MM-DD) a check-in held or eased, or on which the runner was told to do less for another reason. What
+   * they were asked to do instead is not known, so once such a day is over its session is left out of the review: it
+   * is not compared with the harder session of the plan (#1269).
+   */
+  notJudged?: readonly string[];
 }
 
 /** How a planned session stands in the review. */
@@ -259,7 +265,11 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   const runningLoads = week.map((a) => a.runningLoad).filter((v): v is number => v !== undefined);
 
   const all = plan ? planSessions(plan) : [];
-  const planned = all.filter((s) => inRange(s.date, weekStart, weekEnd));
+  const inWeek = all.filter((s) => inRange(s.date, weekStart, weekEnd));
+  const notJudged = new Set(input.notJudged ?? []);
+  // Today's session is already the eased one in the plan given here.
+  const planned = inWeek.filter((s) => !(s.date < asOf && notJudged.has(s.date)));
+  const allJudged = planned.length === inWeek.length;
   const entries = new Map(
     (plan && input.progress?.planId === plan.id ? input.progress.entries : []).map((e) => [
       e.key,
@@ -291,10 +301,10 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   const partlyDone = stateCount('partly_done');
   const notDone = stateCount('not_done');
   const skipped = stateCount('skipped');
-  const kept = {
-    done: done + partlyDone,
-    of: done + partlyDone + notDone + skipped,
-  };
+  // "2 of 3 runs" next to five runs would be about some of the days only: with a day not judged nothing is said.
+  const kept = allJudged
+    ? { done: done + partlyDone, of: done + partlyDone + notDone + skipped }
+    : { done: 0, of: 0 };
 
   const keySessions = states
     .filter((s) => whyOf(s.session) !== 'easy_running')
@@ -372,8 +382,10 @@ export function weekReview(input: WeekReviewInput): WeekReview {
         }
       : undefined;
 
-  const plannedDistanceM = planned.reduce((m, s) => m + (s.session.targetDistanceM ?? 0), 0);
-  const plannedDurationSec = planned.reduce((m, s) => m + (s.session.targetDurationSec ?? 0), 0);
+  // The runs of a day that is not judged count, so there is nothing to hold the week's total against.
+  const asked = allJudged ? planned : [];
+  const plannedDistanceM = asked.reduce((m, s) => m + (s.session.targetDistanceM ?? 0), 0);
+  const plannedDurationSec = asked.reduce((m, s) => m + (s.session.targetDurationSec ?? 0), 0);
 
   // The matcher gives every past session a status: one without is a sync that has not caught up.
   const unmatched = states.some((s) => s.state === 'to_come' && s.date < asOf);
@@ -385,7 +397,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
       runs.length > 0
         ? `${count(runs.length, 'run', 'runs')} ${inProgress ? 'so far this week' : 'this week'}.`
         : inProgress
-          ? resting
+          ? resting || !allJudged
             ? 'No runs so far this week.'
             : 'Your week is just starting.'
           : 'A week without running. Rest counts too.';
@@ -421,7 +433,7 @@ export function weekReview(input: WeekReviewInput): WeekReview {
     weekStart,
     weekEnd,
     inProgress,
-    hasPlan: planned.length > 0 || restDays.length > 0,
+    hasPlan: inWeek.length > 0 || restDays.length > 0,
     running: {
       count: runs.length,
       distanceM: Math.round(total(runs, (a) => a.distanceM)),

@@ -16,12 +16,20 @@ public struct MorningReport: Codable, Sendable, Equatable {
     public let title: String
     /// Last night's sleep and today's session, e.g. "7h 12m sleep. Today: Easy run (45 min)."
     public let body: String
+    /// The plan has a session to run today, so the notification may offer to open it; never when `halted`.
+    public let planSession: Bool
+    /// Training is stopped: the notification offers no workout.
+    public let halted: Bool
 
-    public init(date: String, sleepArrived: Bool, title: String, body: String) {
+    public init(
+        date: String, sleepArrived: Bool, title: String, body: String, planSession: Bool = false, halted: Bool = false
+    ) {
         self.date = date
         self.sleepArrived = sleepArrived
         self.title = title
         self.body = body
+        self.planSession = planSession
+        self.halted = halted
     }
 }
 
@@ -40,6 +48,8 @@ extension TodayEngineSession {
 
 extension MorningReport {
     init(_ k: StrideEngineKt.MorningReport) {
-        self.init(date: k.date, sleepArrived: k.sleepArrived, title: k.title, body: k.body)
+        self.init(
+            date: k.date, sleepArrived: k.sleepArrived, title: k.title, body: k.body, planSession: k.planSession,
+            halted: k.halted)
     }
 }

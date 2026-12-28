@@ -40,7 +40,6 @@ import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
-import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.plan.CheckpointEvaluation
@@ -52,9 +51,7 @@ import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.plan.WeeksOnPlanInput
 import org.stride.core.science.plan.comebackDates
-import org.stride.core.science.plan.holdOn
 import org.stride.core.science.util.DateKeys
-import org.stride.core.shared.fuel.PainDays
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
 import org.stride.core.shared.plan.AdaptPlan
@@ -68,12 +65,15 @@ import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.plan.withoutBreak
 import org.stride.core.shared.readiness.RecoveryReadiness
-import org.stride.core.shared.today.CHECK_IN_UNREADABLE
-import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.IllnessSpell
 import org.stride.core.shared.today.PainRedFlag
-import org.stride.core.shared.today.inHold
+import org.stride.core.shared.today.adaptedToday
+import org.stride.core.shared.today.andPain
+import org.stride.core.shared.today.heldDays
 import org.stride.core.shared.today.redFlag
+import org.stride.core.shared.today.signals
+import org.stride.core.shared.today.spell
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */
 fun interface PlanAdapter {
@@ -198,7 +198,7 @@ class PlanAdaptation @Inject constructor(
             plans.namesPain.flowOn(dispatcher),
             clock.dates()
         ) { ill, (pain, hurt), stored, named, _ ->
-            ill.with(pain, hurt, stored, named)
+            ill.andPain(pain, hurt, stored?.plan, named, today())
         }.distinctUntilChanged()
 
     /**
@@ -248,7 +248,7 @@ class PlanAdaptation @Inject constructor(
      * before it. Easing for a break excuses by its own rule only (docs/science/daniels.md#weeks-on-plan): the easy days once
      * the runner is back, in a week with a session done. Those saved in the plan are read from its log, the others noted here.
      */
-    private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: Spell, view: TodayAdaptation) {
+    private suspend fun noteToday(db: StrideDatabase, stored: StoredPlan, inputs: AdaptInputs, spell: IllnessSpell, view: TodayAdaptation) {
         val unbroken = stored.copy(adaptation = stored.adaptation.withoutBreak(view.gap))
         val asked = if (view.gap.band == GapBand.NONE) view else view(unbroken, inputs, spell)
         val hold = holdNow()
@@ -306,16 +306,7 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
-    private suspend fun spell(given: String?): Spell {
-        val kept = holds.now()
-        return when {
-            kept.unreadable -> Spell(checkInNote(CheckInSymptom.CARDIAC), unreadable = true)
-            kept.hold == null || classifyIllness(given) == IllnessKind.CARDIAC -> Spell(given)
-            else -> Spell(checkInNote(CheckInSymptom.valueOf(kept.hold.symptom.name)), kept.hold)
-        }
-    }
-
-    private class Spell(val note: String?, val hold: CheckInHold? = null, val unreadable: Boolean = false)
+    private suspend fun spell(given: String?): IllnessSpell = holds.now().spell(given)
 
     /** The kept [checkIn]'s hold today, as [hold], read once. */
     suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holdNow() } }
@@ -328,7 +319,7 @@ class PlanAdaptation @Inject constructor(
     internal suspend fun shownAs(stored: StoredPlan, painToo: Boolean = true): HeldPlan = withContext(dispatcher) {
         mutex.withLock {
             val pain = if (painToo) pains.on(stored) else null
-            val hold = holds.now().with(pain, pains.days.first(), stored, plans.namesPain.first())
+            val hold = holds.now().andPain(pain, pains.days.first(), stored.plan, plans.namesPain.first(), today())
             val inputs = inputs(stored.plan)
             val view = bestEffort { view(stored, inputs, spell(given = null)) { hold.painPhase } }
             hold.over(stored.plan, progress.done.first().ran, clock.today().toString(), view?.plan)
@@ -336,14 +327,9 @@ class PlanAdaptation @Inject constructor(
     }
 
     private suspend fun holdNow(): CheckInHoldState =
-        holds.now().with(pains.now(), pains.days.first(), plans.current(), plans.namesPain.first())
+        holds.now().andPain(pains.now(), pains.days.first(), plans.current()?.plan, plans.namesPain.first(), today())
 
-    private fun CheckInHoldState.with(pain: PainToday?, hurt: List<PainDays>, stored: StoredPlan?, named: Boolean): CheckInHoldState {
-        val today = clock.today().toString()
-        val inPlan = holdOn(stored?.plan?.painStages(), today)
-        val sore = pain?.copy(planHold = inPlan)
-        return copy(pain = sore, painInPlan = inPlan?.phase, painInTexts = named, hurt = hurt).inRecovery(stored?.plan, today)
-    }
+    private fun today(): String = clock.today().toString()
 
     /** What the kept [checkIn] for an illness means today, with or without a plan. Surfaces that show a workout must keep to it. */
     suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
@@ -356,10 +342,13 @@ class PlanAdaptation @Inject constructor(
      * flag halts with the safety message and no plan. The answer is kept on this phone for as long as [hold] says,
      * whatever happens to the plan. A milder answer never lifts a cardiac or a fever hold. Null without a plan.
      */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? =
+        checkIn(symptom) { holds.answer(classifyIllness(checkInNote(symptom))) }
+
+    private suspend fun checkIn(symptom: CheckInSymptom, keep: suspend () -> Unit): CheckInOutcome? = withContext(dispatcher) {
         mutex.withLock {
             try {
-                holds.answer(classifyIllness(checkInNote(symptom)))
+                keep()
             } finally {
                 // An answer that could not be saved still holds until the app closes. The view from before it must not.
                 lastToday.value = null
@@ -374,10 +363,10 @@ class PlanAdaptation @Inject constructor(
      * The pain check-in, kept on this phone in place of the last one until the runner answers again, deletes it
      * ([deletePain]) or the engine's stages end. The saved plan is not changed: [CheckInHoldState.pain] eases what is
      * shown. A warning sign of the heart, breathing or fainting in the note is a cardiac [checkIn] too, which only a
-     * clinician's clearance ends. The note itself is never kept.
+     * clinician's clearance ends: [takeBackCheckIn] does not. The note itself is never kept.
      */
     suspend fun checkInPain(report: PainReport) {
-        if (report.redFlag() == PainRedFlag.CARDIAC) checkIn(CheckInSymptom.CARDIAC)
+        if (report.redFlag() == PainRedFlag.CARDIAC) checkIn(CheckInSymptom.CARDIAC) { holds.stopFromPainNote() }
         withContext(dispatcher) {
             mutex.withLock {
                 try {
@@ -491,10 +480,7 @@ class PlanAdaptation @Inject constructor(
     /** The days the kept check-ins hold that the saved plan does not know of: no rebuild adds running to them. */
     internal suspend fun heldDays(): List<HeldDays> = withContext(dispatcher) { mutex.withLock { heldNow() } }
 
-    private suspend fun heldNow(): List<HeldDays> {
-        val ill = spell(given = null)
-        return PlanAdapt.heldDays(ill.note, ill.hold, clock.today().toString()) + pains.now()?.unsavedDays.orEmpty()
-    }
+    private suspend fun heldNow(): List<HeldDays> = holds.now().copy(pain = pains.now()).heldDays(today())
 
     private suspend fun manualReplan(reason: String?): ManualReplanResult {
         if (holdNow().stopped) return ManualReplanResult.Paused
@@ -572,18 +558,10 @@ class PlanAdaptation @Inject constructor(
     private suspend fun view(
         stored: StoredPlan,
         inputs: AdaptInputs,
-        spell: Spell,
+        spell: IllnessSpell,
         pain: suspend () -> CheckInPhase? = { holdNow().painPhase }
-    ): TodayAdaptation {
-        val ran = progress.done.first().ran?.wholeRaces(stored.plan)
-        return PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.nowLocalIso(), spell.hold)
-            .inHold(spell.hold, ran)
-            .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
-            .let { if (inputs.lowOn(it.date) && pain() == CheckInPhase.EASY) it.easedOnLowReadiness(stored.plan, ran) else it }
-    }
-
-    /** Readiness is low on [day]: on a day a pain stage leaves for easy running it shortens the run further. */
-    private fun AdaptInputs.lowOn(day: String): Boolean = readiness[day]?.level == ReadinessLevel.LOW
+    ): TodayAdaptation =
+        adaptedToday(stored.toAdapt(), inputs, spell, progress.done.first().ran, clock.today().toString(), clock.nowLocalIso()) { pain() }
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
         lastToday.value = TodayView(plan, view)

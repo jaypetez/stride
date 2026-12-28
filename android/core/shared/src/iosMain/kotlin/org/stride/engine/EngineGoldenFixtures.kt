@@ -7,9 +7,17 @@ import org.stride.core.science.plan.ReplanScenario
 import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.plan.livedPlan
 import org.stride.core.science.plan.scenarioOptions
+import org.stride.core.shared.today.TodayAnswer
+import org.stride.core.shared.today.TodayAnswerScenarios
+import org.stride.core.shared.today.TodayWeekProgress
+import org.stride.core.shared.today.todayAnswer
+import org.stride.core.shared.today.todayWeek
 
 /** A replan.json scenario, lived up to its asOf: the facade's replan inputs, as engine JSON. */
 class EngineReplanFixture(val planJson: String, val progressJson: String, val optionsJson: String)
+
+/** One day of today-answer.json: a [TodayAnswer] and its [TodayWeekProgress]. */
+class EngineAnswerFixture(val answerJson: String, val weekJson: String)
 
 /**
  * Golden-replay support for the Swift bridge tests (IOS-014), never for the app: the `StrideEngine` Swift package
@@ -47,5 +55,16 @@ object EngineGoldenFixtures {
     fun danielsPlanJson(paramsJson: String, legacy: Boolean): String {
         val plan = buildDanielsPlan(wireJson.decodeFromString(DanielsPlanParams.serializer(), paramsJson)).plan
         return wireJson.encodeToString(TrainingPlan.serializer(), if (legacy) plan.copy(methodology = null) else plan)
+    }
+
+    /** The answer and the week of the made-up day [name] of today-answer.json, as [DayBridge.reportJson] writes them. */
+    @Throws(Throwable::class)
+    fun todayAnswer(name: String, imperial: Boolean): EngineAnswerFixture {
+        val d = TodayAnswerScenarios.days().first { it.name == name }
+        val answer = todayAnswer(d.data, d.progress, d.change, imperial)
+        return EngineAnswerFixture(
+            wireJson.encodeToString(TodayAnswer.serializer(), answer),
+            wireJson.encodeToString(TodayWeekProgress.serializer(), todayWeek(d.data, answer, d.plan, d.progress, imperial))
+        )
     }
 }

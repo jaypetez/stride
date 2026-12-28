@@ -1,10 +1,16 @@
 package org.stride.core.shared.load
 
+import kotlinx.datetime.TimeZone
+import org.stride.core.model.Activity
+import org.stride.core.model.LoadMethod
 import org.stride.core.science.model.DailyLoad
+import org.stride.core.science.model.LoadMethod as ScienceLoadMethod
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.splitLoads
+import org.stride.core.shared.metrics.localDate
+import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.plan.AdaptLoadRow
 
 /**
@@ -18,3 +24,18 @@ fun runningLoadRows(loads: List<SportLoad>, today: String): List<AdaptLoadRow> {
     return buildPmcSeries(running, PmcOptions(throughDate = today))
         .map { AdaptLoadRow(it.date, byDate[it.date]?.tss ?: 0.0, it.ctl, it.atl, it.tsb) }
 }
+
+/** This activity's stored [load] with its sport: what total and running load are split from. */
+fun Activity.sportLoad(load: Double, method: LoadMethod, zone: TimeZone): SportLoad = SportLoad(
+    id = id.toString(),
+    date = localDate(zone),
+    sportType = sport.toScience(),
+    tss = load,
+    durationSec = movingTimeSec ?: durationSec,
+    distanceM = distanceM,
+    method = when (method) {
+        LoadMethod.RTSS -> ScienceLoadMethod.RTSS
+        LoadMethod.TRIMP -> ScienceLoadMethod.TRIMP
+        LoadMethod.DURATION -> ScienceLoadMethod.DURATION
+    }
+)
