@@ -173,9 +173,9 @@ extension PlanModel {
         if changed {
             setCheckInOpen(staysOpen && checkIn.open)
         } else if checkIn.open {
-            checkIn.message = PlanAdaptText.checkInChangeFailed
+            checkIn.message = CheckInText.notChanged
         }
-        adaptMessage = changed ? nil : PlanAdaptText.checkInChangeFailed
+        adaptMessage = changed ? nil : CheckInText.notChanged
         await checkInChanged()
         // An open sheet says its own message.
         if let message = adaptMessage, !checkIn.open { announce(message) }

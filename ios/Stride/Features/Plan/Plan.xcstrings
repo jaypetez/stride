@@ -1191,17 +1191,6 @@
         }
       }
     },
-    "Your answer could not be changed. Try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answer could not be changed. Try again."
-          }
-        }
-      }
-    },
     "Your answer could not be saved. It counts until you close Stride. Please check in again.": {
       "extractionState": "manual",
       "localizations": {
