@@ -77,7 +77,8 @@ class RacePagesGoldenTest {
     private fun of(vararg names: String) = names.associateWith { pages.cases.getValue(it) }
 
     private val pacingCases =
-        pacing + of("weeks before the race", "a fever that ends before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
+        pacing +
+            of("weeks before the race", "a fever that ends before the race", held, "after a finish", "no plan", *stopped.toTypedArray())
 
     private val weekCases = mapOf(
         "two days before, with the runner's own list" to soon { it.copy(startTime = "09:30") },

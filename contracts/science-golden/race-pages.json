@@ -412,8 +412,144 @@
           ],
           "perMile": true,
           "negativeSplit": true,
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
           "hasCourse": true,
           "courseName": "Race.gpx",
+          "coursePicture": {
+            "hills": [
+              {
+                "x": 0.0,
+                "height": 0.0
+              },
+              {
+                "x": 0.09999999999999999,
+                "height": 0.75
+              },
+              {
+                "x": 0.19999999999999998,
+                "height": 0.0
+              },
+              {
+                "x": 0.30000000000000004,
+                "height": 0.75
+              },
+              {
+                "x": 0.39999999999999997,
+                "height": 0.0
+              },
+              {
+                "x": 0.5,
+                "height": 0.75
+              },
+              {
+                "x": 0.6000000000000001,
+                "height": 0.0
+              },
+              {
+                "x": 0.7,
+                "height": 0.75
+              },
+              {
+                "x": 0.7999999999999999,
+                "height": 0.0
+              },
+              {
+                "x": 0.8999999999999999,
+                "height": 0.75
+              },
+              {
+                "x": 1.0,
+                "height": 0.0
+              }
+            ],
+            "pace": [
+              {
+                "end": 0.07628307342276153,
+                "height": 0.0
+              },
+              {
+                "end": 0.15256614684552305,
+                "height": 0.6099999999999983
+              },
+              {
+                "end": 0.2288492202682846,
+                "height": 0.5599999999999979
+              },
+              {
+                "end": 0.3051322936910461,
+                "height": 0.09999999999999991
+              },
+              {
+                "end": 0.38141536711380764,
+                "height": 0.8999999999999974
+              },
+              {
+                "end": 0.4576984405365692,
+                "height": 0.2799999999999994
+              },
+              {
+                "end": 0.5339815139593307,
+                "height": 0.4599999999999953
+              },
+              {
+                "end": 0.6102645873820922,
+                "height": 0.8300000000000003
+              },
+              {
+                "end": 0.6865476608048537,
+                "height": 0.10999999999999606
+              },
+              {
+                "end": 0.7628307342276153,
+                "height": 0.8100000000000008
+              },
+              {
+                "end": 0.8391138076503768,
+                "height": 0.5499999999999955
+              },
+              {
+                "end": 0.9153968810731384,
+                "height": 0.3200000000000027
+              },
+              {
+                "end": 0.9916799544959,
+                "height": 1.0
+              },
+              {
+                "end": 1.0,
+                "height": 0.9772763319811735
+              }
+            ],
+            "lowText": "10 m",
+            "highText": "40 m",
+            "slowestText": "10:02 /mi",
+            "fastestText": "8:22 /mi"
+          },
+          "band": {
+            "title": "Half marathon 2:00:28",
+            "strategyText": "Start easy, finish faster, 9:11 /mi",
+            "rows": [
+              {
+                "label": "5 mi",
+                "timeText": "46:33"
+              },
+              {
+                "label": "Half",
+                "timeText": "1:01:35"
+              },
+              {
+                "label": "10 mi",
+                "timeText": "1:32:34"
+              },
+              {
+                "label": "Finish",
+                "timeText": "2:00:28"
+              }
+            ]
+          },
           "ready": true,
           "toGoal": {
             "targetSec": 6300.0,
@@ -907,7 +1043,61 @@
             "tempC": 22.0,
             "dewPointC": 15.0
           },
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
+          "weather": {
+            "tempText": "22 °C",
+            "dewText": "15 °C",
+            "cooler": {
+              "tempC": 21.0,
+              "dewPointC": 15.0
+            },
+            "warmer": {
+              "tempC": 23.0,
+              "dewPointC": 15.0
+            },
+            "drier": {
+              "tempC": 22.0,
+              "dewPointC": 14.0
+            },
+            "moreHumid": {
+              "tempC": 22.0,
+              "dewPointC": 16.0
+            }
+          },
           "hasCourse": false,
+          "band": {
+            "title": "Half marathon 1:01:16",
+            "strategyText": "Even effort, 2:54 /km",
+            "rows": [
+              {
+                "label": "5 km",
+                "timeText": "14:31"
+              },
+              {
+                "label": "10 km",
+                "timeText": "29:02"
+              },
+              {
+                "label": "Half",
+                "timeText": "30:38"
+              },
+              {
+                "label": "15 km",
+                "timeText": "43:34"
+              },
+              {
+                "label": "20 km",
+                "timeText": "58:05"
+              },
+              {
+                "label": "Finish",
+                "timeText": "1:01:16"
+              }
+            ]
+          },
           "ready": false,
           "toGoal": {
             "targetSec": 6300.0,
@@ -1021,6 +1211,10 @@
           "problem": "Target time gives a pace outside 2:00-20:00 per km.",
           "perMile": false,
           "negativeSplit": false,
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
           "hasCourse": false,
           "ready": false,
           "toGoal": {
@@ -1135,6 +1329,10 @@
           "problem": "Target time gives a pace outside 2:00-20:00 per km.",
           "perMile": false,
           "negativeSplit": false,
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
           "hasCourse": false,
           "ready": false,
           "toGoal": {
@@ -1292,6 +1490,30 @@
           "conditions": {
             "tempC": 36.0,
             "dewPointC": 30.0
+          },
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
+          "weather": {
+            "tempText": "36 °C",
+            "dewText": "30 °C",
+            "cooler": {
+              "tempC": 35.0,
+              "dewPointC": 30.0
+            },
+            "warmer": {
+              "tempC": 37.0,
+              "dewPointC": 30.0
+            },
+            "drier": {
+              "tempC": 36.0,
+              "dewPointC": 29.0
+            },
+            "moreHumid": {
+              "tempC": 36.0,
+              "dewPointC": 31.0
+            }
           },
           "hasCourse": false,
           "ready": false,
@@ -1714,7 +1936,506 @@
           ],
           "perMile": false,
           "negativeSplit": false,
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
           "hasCourse": false,
+          "band": {
+            "title": "Half marathon 2:00:28",
+            "strategyText": "Even effort, 5:43 /km",
+            "rows": [
+              {
+                "label": "5 km",
+                "timeText": "28:33"
+              },
+              {
+                "label": "10 km",
+                "timeText": "57:06"
+              },
+              {
+                "label": "Half",
+                "timeText": "1:00:14"
+              },
+              {
+                "label": "15 km",
+                "timeText": "1:25:39"
+              },
+              {
+                "label": "20 km",
+                "timeText": "1:54:12"
+              },
+              {
+                "label": "Finish",
+                "timeText": "2:00:28"
+              }
+            ]
+          },
+          "ready": false,
+          "toGoal": {
+            "targetSec": 6300.0,
+            "ask": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a fever that ends before the race",
+      "fn": "pacingPage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "state": {
+          "kind": "ahead",
+          "hasPlan": true,
+          "messages": [],
+          "hold": {
+            "until": "2026-12-13",
+            "painToo": false
+          }
+        },
+        "ahead": {
+          "raceDate": "2027-01-31",
+          "distanceM": 21097.0,
+          "goal": {
+            "timeSec": 6300.0,
+            "timeText": "1:45:00",
+            "paceText": "4:59 /km",
+            "rating": "unrealistic",
+            "ratingText": "Too fast for now",
+            "summary": "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day.",
+            "gapSec": 928.0,
+            "gapText": "15:28 faster than your prediction"
+          },
+          "prediction": {
+            "medianSec": 7228.0,
+            "lowSec": 6960.0,
+            "highSec": 7507.0,
+            "medianText": "2:00:28",
+            "rangeText": "1:56:00 to 2:05:07",
+            "paceText": "5:43 /km",
+            "basisText": "An estimate from Riverside Half Marathon on 15 November. 8 times out of 10 you should finish in this range."
+          },
+          "target": {
+            "sec": 7228.0,
+            "source": "prediction",
+            "goalTooFast": true
+          },
+          "splits": {
+            "raceName": "Half marathon",
+            "distanceM": 21097.0,
+            "distanceText": "21.1 km",
+            "strategy": "even",
+            "strategyText": "Even effort",
+            "goalSec": 7228.0,
+            "goalText": "2:00:28",
+            "targetSec": 7228.0,
+            "targetText": "2:00:28",
+            "averagePaceText": "5:43 /km",
+            "byEffort": false,
+            "halves": {
+              "firstSec": 3614.0,
+              "secondSec": 3614.0,
+              "text": "First half 1:00:14, second half 1:00:14"
+            },
+            "splits": [
+              {
+                "index": 1,
+                "label": "1",
+                "endM": 1000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 343.0,
+                "cumulativeText": "5:43",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 2,
+                "label": "2",
+                "endM": 2000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 685.0,
+                "cumulativeText": "11:25",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 3,
+                "label": "3",
+                "endM": 3000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 1028.0,
+                "cumulativeText": "17:08",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 4,
+                "label": "4",
+                "endM": 4000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 1370.0,
+                "cumulativeText": "22:50",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 5,
+                "label": "5",
+                "endM": 5000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 1713.0,
+                "cumulativeText": "28:33",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 6,
+                "label": "6",
+                "endM": 6000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 2056.0,
+                "cumulativeText": "34:16",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 7,
+                "label": "7",
+                "endM": 7000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 2398.0,
+                "cumulativeText": "39:58",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 8,
+                "label": "8",
+                "endM": 8000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 2741.0,
+                "cumulativeText": "45:41",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 9,
+                "label": "9",
+                "endM": 9000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 3083.0,
+                "cumulativeText": "51:23",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 10,
+                "label": "10",
+                "endM": 10000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 3426.0,
+                "cumulativeText": "57:06",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 11,
+                "label": "11",
+                "endM": 11000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 3769.0,
+                "cumulativeText": "1:02:49",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 12,
+                "label": "12",
+                "endM": 12000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 4111.0,
+                "cumulativeText": "1:08:31",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 13,
+                "label": "13",
+                "endM": 13000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 4454.0,
+                "cumulativeText": "1:14:14",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 14,
+                "label": "14",
+                "endM": 14000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 4797.0,
+                "cumulativeText": "1:19:57",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 15,
+                "label": "15",
+                "endM": 15000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 5139.0,
+                "cumulativeText": "1:25:39",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 16,
+                "label": "16",
+                "endM": 16000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 5482.0,
+                "cumulativeText": "1:31:22",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 17,
+                "label": "17",
+                "endM": 17000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 5824.0,
+                "cumulativeText": "1:37:04",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 18,
+                "label": "18",
+                "endM": 18000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 6167.0,
+                "cumulativeText": "1:42:47",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 19,
+                "label": "19",
+                "endM": 19000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 6510.0,
+                "cumulativeText": "1:48:30",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 20,
+                "label": "20",
+                "endM": 20000.0,
+                "timeSec": 342.0,
+                "timeText": "5:42",
+                "cumulativeSec": 6852.0,
+                "cumulativeText": "1:54:12",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 21,
+                "label": "21",
+                "endM": 21000.0,
+                "timeSec": 343.0,
+                "timeText": "5:43",
+                "cumulativeSec": 7195.0,
+                "cumulativeText": "1:59:55",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              },
+              {
+                "index": 22,
+                "label": "21.1",
+                "endM": 21097.0,
+                "timeSec": 33.0,
+                "timeText": "0:33",
+                "cumulativeSec": 7228.0,
+                "cumulativeText": "2:00:28",
+                "paceText": "5:43 /km",
+                "gainM": 0.0,
+                "lossM": 0.0
+              }
+            ],
+            "form": {
+              "status": "ready",
+              "statusText": "Fresh and ready",
+              "form": 12.8,
+              "formText": "+13",
+              "note": "Follow the plan and you should be rested on race morning."
+            },
+            "notes": [
+              {
+                "id": "general",
+                "text": "General information, not medical advice. Slow down or stop if you feel unwell."
+              }
+            ],
+            "bandText": "Half marathon 2:00:28\nEven effort, 5:43 /km\n5 km  28:33\n10 km  57:06\nHalf  1:00:14\n15 km  1:25:39\n20 km  1:54:12\nFinish  2:00:28"
+          },
+          "brief": [
+            {
+              "index": 5,
+              "label": "5",
+              "endM": 5000.0,
+              "timeSec": 1713.0,
+              "timeText": "28:33",
+              "cumulativeSec": 1713.0,
+              "cumulativeText": "28:33",
+              "paceText": "5:43 /km",
+              "gainM": 0.0,
+              "lossM": 0.0
+            },
+            {
+              "index": 10,
+              "label": "10",
+              "endM": 10000.0,
+              "timeSec": 1713.0,
+              "timeText": "28:33",
+              "cumulativeSec": 3426.0,
+              "cumulativeText": "57:06",
+              "paceText": "5:43 /km",
+              "gainM": 0.0,
+              "lossM": 0.0
+            },
+            {
+              "index": 15,
+              "label": "15",
+              "endM": 15000.0,
+              "timeSec": 1713.0,
+              "timeText": "28:33",
+              "cumulativeSec": 5139.0,
+              "cumulativeText": "1:25:39",
+              "paceText": "5:43 /km",
+              "gainM": 0.0,
+              "lossM": 0.0
+            },
+            {
+              "index": 20,
+              "label": "20",
+              "endM": 20000.0,
+              "timeSec": 1713.0,
+              "timeText": "28:33",
+              "cumulativeSec": 6852.0,
+              "cumulativeText": "1:54:12",
+              "paceText": "5:43 /km",
+              "gainM": 0.0,
+              "lossM": 0.0
+            },
+            {
+              "index": 22,
+              "label": "21.1",
+              "endM": 21097.0,
+              "timeSec": 376.0,
+              "timeText": "6:16",
+              "cumulativeSec": 7228.0,
+              "cumulativeText": "2:00:28",
+              "paceText": "5:43 /km",
+              "gainM": 0.0,
+              "lossM": 0.0
+            }
+          ],
+          "perMile": false,
+          "negativeSplit": false,
+          "firstConditions": {
+            "tempC": 12.0,
+            "dewPointC": 7.0
+          },
+          "hasCourse": false,
+          "band": {
+            "title": "Half marathon 2:00:28",
+            "strategyText": "Even effort, 5:43 /km",
+            "rows": [
+              {
+                "label": "5 km",
+                "timeText": "28:33"
+              },
+              {
+                "label": "10 km",
+                "timeText": "57:06"
+              },
+              {
+                "label": "Half",
+                "timeText": "1:00:14"
+              },
+              {
+                "label": "15 km",
+                "timeText": "1:25:39"
+              },
+              {
+                "label": "20 km",
+                "timeText": "1:54:12"
+              },
+              {
+                "label": "Finish",
+                "timeText": "2:00:28"
+              }
+            ]
+          },
           "ready": false,
           "toGoal": {
             "targetSec": 6300.0,
