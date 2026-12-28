@@ -27,17 +27,17 @@ struct EndsOrStacked: Layout {
             let line = baseline(subviews)
             for (index, view) in subviews.enumerated() {
                 let own = view.dimensions(in: .unspecified)
-                let x = index == 0 ? bounds.minX : bounds.maxX - own.width
+                let left = index == 0 ? bounds.minX : bounds.maxX - own.width
                 view.place(
-                    at: CGPoint(x: x, y: bounds.minY + line - own[.firstTextBaseline]), proposal: .unspecified)
+                    at: CGPoint(x: left, y: bounds.minY + line - own[.firstTextBaseline]), proposal: .unspecified)
             }
             return
         }
-        var y = bounds.minY
+        var top = bounds.minY
         let width = ProposedViewSize(width: bounds.width, height: nil)
         for view in subviews {
-            view.place(at: CGPoint(x: bounds.minX, y: y), proposal: width)
-            y += view.sizeThatFits(width).height + lineSpacing
+            view.place(at: CGPoint(x: bounds.minX, y: top), proposal: width)
+            top += view.sizeThatFits(width).height + lineSpacing
         }
     }
 
