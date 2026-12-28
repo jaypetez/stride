@@ -73,6 +73,7 @@ import {
   DANIELS_CAP_POLICY,
   danielsVolumeCaps,
   LOAD_GUARDRAIL_POLICY,
+  type RecentRun,
   repairDanielsCaps,
   sessionCapFindings,
   sessionHardZone,
@@ -151,6 +152,7 @@ import {
 } from '../packages/core/src/coach/recovery.ts';
 import {
   extraLongRunsReplaced,
+  metresRunByDay,
   planDayDate,
   ReplanError,
   type ReplanGap,
@@ -9214,6 +9216,8 @@ const LONGER_GOAL: RaceGoal = RaceGoal.parse({
   preferences: { runDaysPerWeek: 5, longRunDay: 7, extraLongRuns: true },
 });
 
+const ranOn = ([date, distanceM]: readonly [string, number]): RecentRun => ({ date, distanceM });
+
 type ReplanPast =
   | 'done'
   | 'third-missed'
@@ -9720,6 +9724,58 @@ function replanFile(): GoldenFile {
     );
   }
 
+  // Every run counts once, on the day it was run, whatever day its session was planned on (#1219).
+  const twoRuns: TrainingPlan = shell([
+    {
+      ...phaseWeek(1),
+      days: [6, 7].map((day) => ({
+        day,
+        date: `2026-03-0${day + 1}`,
+        sessions: [makeSession(day === 7 ? 'long' : 'easy', 60, 3)],
+      })),
+    },
+  ]);
+  const [SAT, SUN] = ['2026-03-07', '2026-03-08'];
+  const long = { key: `${SUN}.0`, date: SUN, index: 0, activityId: 'b', actualDistanceM: 25_000 };
+  const easy = { key: `${SAT}.0`, date: SAT, index: 0, activityId: 'a', actualDistanceM: 10_000 };
+  type Ran = typeof long | { key: string; date: string; index: number };
+  const ranCases: Array<[string, Ran[], RecentRun[]]> = [
+    ['on their days', [easy, long], [[SAT, 10_000] as const, [SUN, 25_000] as const].map(ranOn)],
+    ['the long run a day late', [long], [ranOn(['2026-03-09', 25_000])]],
+    ['the long run a day early, on the day of a missed one', [long], [ranOn([SAT, 25_000])]],
+    ['rounded another way', [long], [ranOn(['2026-03-09', 25_001])]],
+    ['two days late is another run', [long], [ranOn(['2026-03-10', 25_000])]],
+    ['another run the day after', [long], [ranOn(['2026-03-09', 8000])]],
+    ['its run is not known', [long], []],
+    ['marked done by hand', [{ key: long.key, date: SUN, index: 0 }], []],
+    [
+      'one run never does two sessions',
+      [{ ...easy, actualDistanceM: 25_000 }, long],
+      [ranOn([SUN, 25_000])],
+    ],
+  ];
+  for (const [name, ran, runs] of ranCases) {
+    const done: PlanProgress = {
+      planId: 'g',
+      updatedAt: '2026-03-10',
+      entries: ran.map((e) => ({ ...e, status: 'completed', source: 'matcher' })),
+      overrides: [],
+    };
+    run(
+      cases,
+      `run by day: ${name}`,
+      'metresRunByDay',
+      { plan: twoRuns, progress: done, runs },
+      (i) => {
+        const r = metresRunByDay(i.plan, i.progress, i.runs);
+        return {
+          byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
+          doneElsewhere: [...r.doneElsewhere].sort(),
+        };
+      },
+    );
+  }
+
   return {
     file: 'replan.json',
     description:
@@ -9729,6 +9785,7 @@ function replanFile(): GoldenFile {
       replanWeekStart: 'packages/core/src/coach/replan.ts',
       replanEntryOptions: 'packages/core/src/coach/replan.ts',
       replanProgress: 'packages/core/src/coach/replan.ts',
+      metresRunByDay: 'packages/core/src/coach/replan.ts',
       planDayDate: 'packages/core/src/coach/replan.ts',
     },
     notes: [
