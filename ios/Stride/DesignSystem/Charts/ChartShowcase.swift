@@ -234,7 +234,9 @@ struct LineChartSamples: View {
                         ValueLine(name: "Goal", value: 320, color: ChartColors.formBandNeutral, valueText: "5:20 /km")
                     ],
                     marks: [SampleMark(index: 25, name: "Hill", color: ChartColors.formBandOverreaching)],
-                    isInverted: true, moment: Self.distance)
+                    isInverted: true, moment: Self.distance
+                )
+                .accessibilityIdentifier("floodlit.chart.pace")
             }
             FloodlitCard(title: "One value") {
                 LineChart(

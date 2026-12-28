@@ -123,7 +123,13 @@ final class FloodlitUITests: XCTestCase {
 
         // The iPhone simulator has no hardware keyboard that moves the focus.
         guard Self.isPad else { return }
-        let number = try XCTUnwrap(Int(tapped.filter(\.isNumber)))
+        // The first key connects the simulator's keyboard; a tap moves the focus only once there is one. It stays
+        // connected for the tests after this one, with the keyboard on screen put away.
+        app.typeKey(.escape, modifierFlags: [])
+        heartRate.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4)).tap()
+        let next = moment(of: heartRate)
+        XCTAssertNotEqual(next, tapped)
+        let number = try XCTUnwrap(Int(next.filter(\.isNumber)))
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertEqual(moment(of: heartRate), "Point \(number + 1)", "the arrow keys go on from the tap")
         XCTAssertEqual(moment(of: pace), "Point \(number + 1)")
@@ -134,13 +140,18 @@ final class FloodlitUITests: XCTestCase {
         // On the iPad the page fits its window, so there is nothing to scroll.
         try XCTSkipIf(Self.isPad)
         let app = launch()
-        try visit(upTo: "lineCharts", in: app) { _ in }
-        let chart = app.descendants(matching: .any)["floodlit.chart.form"].firstMatch
+        // Taller than the phone's window: the page before it fits, and would not move whatever the chart does.
+        try visit(upTo: "lineChartStates", in: app) { _ in }
+        let chart = app.descendants(matching: .any)["floodlit.chart.pace"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
         let top = chart.frame.minY
         let picked = chart.value as? String
         chart.swipeUp()
-        XCTAssertLessThan(chart.frame.minY, top - 40, "the page scrolled")
+        let scrolled = chart.frame.minY
+        XCTAssertLessThan(scrolled, top - 40, "a quick swipe scrolls the page")
+        let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 200)))
+        XCTAssertGreaterThan(chart.frame.minY, scrolled + 40, "and so does a slower drag, back down")
         XCTAssertEqual(chart.value as? String, picked, "and the scrubber stayed")
     }
 
