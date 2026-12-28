@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.stride.core.designsystem.component.TabularNumber
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.shared.race.PaceBand
 
 /** The only cache folder this feature shares; `res/xml/pace_band_paths.xml` names it. */
 const val PACE_BAND_DIR = "pacebands"
@@ -69,11 +70,10 @@ private val Rule = Color(0xFFCBD5E1)
 
 /**
  * The band to print or keep on the lock screen: dark on white in both themes, at a fixed text size, so the shared
- * picture is always the same. [text] is the engine's: name, strategy, then "distance  time" lines.
+ * picture is always the same.
  */
 @Composable
-internal fun PaceBand(text: String, footer: String, layer: GraphicsLayer, modifier: Modifier = Modifier) {
-    val lines = text.lines()
+internal fun PaceBandPicture(band: PaceBand, footer: String, layer: GraphicsLayer, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
         Column(
@@ -88,17 +88,13 @@ internal fun PaceBand(text: String, footer: String, layer: GraphicsLayer, modifi
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(text = lines.first(), style = StrideTheme.numerals.stat, color = Ink)
-            lines.drop(1).forEachIndexed { i, line ->
-                val cells = line.split("  ", limit = 2)
-                if (cells.size < 2) {
-                    Text(text = line, style = MaterialTheme.typography.bodySmall, color = Ink)
-                } else {
-                    if (i > 0) HorizontalDivider(color = Rule)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Text(text = cells[0], style = MaterialTheme.typography.bodyMedium, color = Ink, modifier = Modifier.weight(1f))
-                        TabularNumber(cells[1], StrideTheme.numerals.row.copy(fontWeight = FontWeight.Bold), color = Ink)
-                    }
+            Text(text = band.title, style = StrideTheme.numerals.stat, color = Ink)
+            Text(text = band.strategyText, style = MaterialTheme.typography.bodySmall, color = Ink)
+            band.rows.forEach { row ->
+                HorizontalDivider(color = Rule)
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(text = row.label, style = MaterialTheme.typography.bodyMedium, color = Ink, modifier = Modifier.weight(1f))
+                    TabularNumber(row.timeText, StrideTheme.numerals.row.copy(fontWeight = FontWeight.Bold), color = Ink)
                 }
             }
             Text(text = footer, style = MaterialTheme.typography.labelSmall, color = Ink)

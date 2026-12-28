@@ -286,20 +286,30 @@ one. The start is the phone's local time; a start that was tapped is an instant.
 `RaceWeekSheets` in `AppNavigation` holds what is typed. A stop, and a hold that
 reaches race day, take the place of both screens, on race morning too.
 
+`Pacing/` is the target and how to run it (IOS-142): the splits, the hills of a
+GPX course, the forecast and the pace band. `CourseReader` reads a picked file
+only up to the engine's limit and keeps the points, not the file; nothing is
+uploaded. The band is shared as text or as a picture that is drawn when it is
+taken and never written to a file. A plan that gives the race day another
+distance forgets the target, the course and the saved splits
+(`RaceDistanceStore`). A stop or a hold that reaches race day leaves no split
+and no band.
+
 `After/` is the days after it (IOS-144): the page asks how the race went, or
 reads it from the run, then shows the gentle days with today as Today has it, and
 the next goal (`afterRace`, core:shared's `AfterRacePage`). An answer can always
 be taken back; on race day the race and its clock are then back. Under a stop the
 result is only a record.
 
-Not there yet: pacing (IOS-142) and fuel (IOS-145). Their rows have no link until `Route.hasScreen`
+Not there yet: fuel (IOS-145). Its row has no link until `Route.hasScreen`
 says so (`BuiltPage`).
 
 `RacePageTests` check the words, the stops, a held race and the links,
 `RaceSnapshotTests` every state, and `RaceUITests` run the accessibility audit.
 `RaceWeekTests`, `RaceClockTests`, `RaceWeekSnapshotTests` and `RaceWeekUITests`
-do the same for race week, and `AfterRaceTests`, `AfterRaceSnapshotTests` and
-`RaceRecoveryUITests` for the days after. The demo starts again on every new day,
+do the same for race week, `PacingTests`, `PacingStopTests`, `PacingSnapshotTests`
+and `RacePacingUITests` for pacing, and `AfterRaceTests`, `AfterRaceSnapshotTests`
+and `RaceRecoveryUITests` for the days after. The demo starts again on every new day,
 so `RaceRecoveryUITests` reaches race day with the runner's own database and a
 later pinned day.
 

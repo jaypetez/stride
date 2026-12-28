@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,9 +62,11 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.shared.race.CockpitGoal
+import org.stride.core.shared.race.CoursePicture
 import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.shared.race.HeatStatus
 import org.stride.core.shared.race.HeatView
+import org.stride.core.shared.race.PaceBand
 import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceDaySplit
@@ -71,9 +74,9 @@ import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceSplits
 import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource
+import org.stride.core.shared.race.WeatherSteps
 import org.stride.core.shared.race.toGoal
 import org.stride.core.shared.race.toPrediction
-import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.UiText
@@ -197,10 +200,8 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
     }
     CourseCard(hub, model, state, actions)
     WeatherCard(hub.inputs.conditions, model.heat, actions.onConditions)
-    if (!model.byEffort) {
-        SplitsCard(hub, model, actions)
-        BandCard(model, actions)
-    }
+    if (!model.byEffort) SplitsCard(hub, model, actions)
+    PaceBand.of(model)?.let { BandCard(it, model.bandText, actions) }
     model.form?.let { form ->
         StrideCard(title = stringResource(R.string.pacing_form_title), subtitle = stringResource(R.string.pacing_form_estimate)) {
             Text(
@@ -358,7 +359,9 @@ private fun CourseCard(hub: RaceHub.Ahead, model: RaceDayModel, state: PacingUiS
         if (course == null) {
             BodyText(stringResource(R.string.pacing_course_help))
         } else {
-            CourseChart(course, model.splits.takeUnless { model.byEffort }.orEmpty())
+            val imperial = LocalUnitSystem.current == UnitSystem.IMPERIAL
+            val picture = remember(course, model, imperial) { CoursePicture.of(course, model, imperial) }
+            picture?.let { CourseChart(it) }
         }
         CourseProblem(state.courseError)
         StrideOutlinedButton(
@@ -384,9 +387,6 @@ private fun CourseCard(hub: RaceHub.Ahead, model: RaceDayModel, state: PacingUiS
     }
 }
 
-/** Where the steppers start, an ordinary cool spring morning; the runner then sets the forecast. */
-private val FIRST_CONDITIONS = ExpectedConditions(tempC = 12.0, dewPointC = 7.0)
-
 @Composable
 private fun WeatherCard(conditions: ExpectedConditions?, heat: HeatView?, onChange: (ExpectedConditions?) -> Unit) {
     StrideCard(title = stringResource(R.string.pacing_weather), modifier = Modifier.testTag(RaceTags.PACING_WEATHER)) {
@@ -394,31 +394,32 @@ private fun WeatherCard(conditions: ExpectedConditions?, heat: HeatView?, onChan
             BodyText(stringResource(R.string.pacing_weather_help))
             StrideOutlinedButton(
                 text = stringResource(R.string.pacing_weather_add),
-                onClick = { onChange(FIRST_CONDITIONS) },
+                onClick = { onChange(WeatherSteps.FIRST) },
                 modifier = Modifier.testTag("pacing.weather.add")
             )
             return@StrideCard
         }
-        val temp = conditions.tempC
-        val dew = conditions.dewPointC
+        val steps = WeatherSteps.of(conditions)
         Stepper(
             label = stringResource(R.string.pacing_temp),
-            value = stringResource(R.string.pacing_degrees, Format.number(temp, 0)),
+            value = steps.tempText,
             lessLabel = stringResource(R.string.pacing_temp_less),
             moreLabel = stringResource(R.string.pacing_temp_more),
-            // The dew point can never be above the temperature.
-            onLess = { onChange(ExpectedConditions(temp - 1, minOf(dew, temp - 1))) },
-            onMore = { onChange(ExpectedConditions(temp + 1, dew)) },
+            onLess = { steps.cooler?.let(onChange) },
+            onMore = { steps.warmer?.let(onChange) },
+            lessEnabled = steps.cooler != null,
+            moreEnabled = steps.warmer != null,
             tag = "pacing.temp"
         )
         Stepper(
             label = stringResource(R.string.pacing_dew),
-            value = stringResource(R.string.pacing_degrees, Format.number(dew, 0)),
+            value = steps.dewText,
             lessLabel = stringResource(R.string.pacing_dew_less),
             moreLabel = stringResource(R.string.pacing_dew_more),
-            onLess = { onChange(ExpectedConditions(temp, dew - 1)) },
-            onMore = { onChange(ExpectedConditions(temp, dew + 1)) },
-            moreEnabled = dew + 1 <= temp,
+            onLess = { steps.drier?.let(onChange) },
+            onMore = { steps.moreHumid?.let(onChange) },
+            lessEnabled = steps.drier != null,
+            moreEnabled = steps.moreHumid != null,
             tag = "pacing.dew"
         )
         if (heat != null) {
@@ -516,13 +517,13 @@ private fun SplitCells(cells: List<String>, header: Boolean = false) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BandCard(model: RaceDayModel, actions: PacingActions) {
+private fun BandCard(band: PaceBand, text: String, actions: PacingActions) {
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
     val estimate = stringResource(R.string.pacing_band_estimate)
     StrideCard(title = stringResource(R.string.pacing_band), subtitle = stringResource(R.string.pacing_band_help)) {
-        PaceBand(
-            text = model.bandText,
+        PaceBandPicture(
+            band = band,
             footer = estimate,
             layer = layer,
             modifier = Modifier.align(Alignment.CenterHorizontally).testTag(RaceTags.PACING_BAND)
@@ -537,7 +538,7 @@ private fun BandCard(model: RaceDayModel, actions: PacingActions) {
             StrideOutlinedButton(
                 text = stringResource(R.string.pacing_share_text),
                 leadingIcon = Icons.Outlined.Share,
-                onClick = { actions.onShareText("${model.bandText}\n$estimate") },
+                onClick = { actions.onShareText("$text\n$estimate") },
                 modifier = Modifier.testTag(RaceTags.PACING_SHARE_TEXT)
             )
         }

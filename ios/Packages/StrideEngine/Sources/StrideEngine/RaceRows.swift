@@ -10,6 +10,17 @@ extension TrainingPlan {
 }
 
 extension StrideEngine {
+    /// Saving `next` gives the race on its day another distance: the target, the course and the saved splits were for the
+    /// old one. `before` is the plan it replaces, else the one just deleted; `profile` is nil when the runner's own race
+    /// stays out of it, as in the demo.
+    public func raceDistanceChanged(
+        to next: TrainingPlan, from before: TrainingPlan?, profile: RunnerProfile?
+    ) throws -> Bool {
+        let stored = try profile.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+        return RaceRowsBridge.shared.distanceChanged(
+            next: next.ref.value, before: before?.ref.value, profileJson: stored)
+    }
+
     /// What is stored about the race itself, for ``DayRequest/racePlan``; nil when nothing is. `rows` encode to
     /// `StoredRaceRows`' names: `racePlan`, `raceChecklist`, `fuelProducts`, `fuelLog` and `fuelSettings`.
     public func racePlanInputs(_ rows: some Encodable) throws -> RacePlanInputs? {

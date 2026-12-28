@@ -83,7 +83,7 @@ final class RaceUITests: XCTestCase {
         XCTAssertTrue(element("race.hero", in: app).waitForExistence(timeout: Self.timeout))
         let prediction = element("race.prediction", in: app)
         XCTAssertTrue(prediction.label.hasPrefix("You could finish in"), prediction.label)
-        // Its page is in the app; those of pacing and fuel are not yet.
+        // Its page is in the app; that of fuel is not yet.
         let races = element("race.todo.fitness_check", in: app)
         tapOnPage(races, in: app)
         XCTAssertTrue(element("screen.races", in: app).waitForExistence(timeout: Self.timeout))

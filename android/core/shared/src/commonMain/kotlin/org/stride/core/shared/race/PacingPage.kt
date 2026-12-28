@@ -53,8 +53,16 @@ data class PacingAhead(
     val perMile: Boolean,
     val negativeSplit: Boolean,
     val conditions: ExpectedConditions?,
+    /** What to store when the runner adds a forecast. */
+    val firstConditions: ExpectedConditions,
+    /** Null without [conditions]. */
+    val weather: WeatherSteps?,
     val hasCourse: Boolean,
     val courseName: String?,
+    /** Null without a course. */
+    val coursePicture: CoursePicture?,
+    /** The band to share or print; null without splits. */
+    val band: PaceBand?,
     /** The runner saved their splits. */
     val ready: Boolean,
     /** Back to the goal time; null when it is the one in use, or there is none. */
@@ -78,8 +86,12 @@ data class PacingAhead(
                 perMile = perMile,
                 negativeSplit = hub.inputs.negativeSplit,
                 conditions = hub.inputs.conditions,
+                firstConditions = WeatherSteps.FIRST,
+                weather = hub.inputs.conditions?.let(WeatherSteps::of),
                 hasCourse = hub.inputs.course != null,
                 courseName = hub.inputs.courseName,
+                coursePicture = hub.inputs.course?.let { CoursePicture.of(it, splits, imperial) },
+                band = splits?.let(PaceBand::of),
                 ready = hub.inputs.splitsReady,
                 toGoal = hub.toGoal,
                 toPrediction = hub.toPrediction
