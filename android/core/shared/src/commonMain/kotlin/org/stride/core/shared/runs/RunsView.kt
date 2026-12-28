@@ -6,7 +6,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.stride.core.model.SportType
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.ProjectedRoute
 import org.stride.core.science.route.Route
@@ -19,8 +18,8 @@ import org.stride.core.science.vdot.danielsPaces
 
 /*
  * What the Runs screens show besides formatted numbers (IOS-042): the month groups of the list, the race
- * medals, the downsampled HR and pace charts, the HR-zone bars and the offline route drawing. Each mirrors the
- * Android code that does the same for its screens (feature:activities `groupByMonth` and `streamCharts`,
+ * medals, the downsampled streams, the HR-zone bars and the route's layers. Each mirrors the
+ * Android code that does the same for its screens (feature:activities `groupByMonth` and `routeMapLayers`,
  * core:data `zoneShares` and `paceSecPerKm`, core:designsystem `ChartMath.downsample`); Android's
  * `RunsParityTest` holds them to the same values on the demo season. The iOS app draws these values and does no
  * maths of its own (ADR 0012).
@@ -43,25 +42,6 @@ data class RaceFlag(val activityId: Long, val isRace: Boolean)
 /** The user's verdict for one activity (`race_override.verdict`: "confirmed" or "rejected"). */
 @Serializable
 data class RaceVerdictRow(val activityId: Long, val verdict: String)
-
-/** The smallest and largest finite value of a series. */
-data class ChartRange(val min: Double, val max: Double)
-
-/** A labelled point on the time axis: the drawn point's index and its elapsed time as text. */
-data class AxisTick(val index: Int, val label: String)
-
-/** Streams reduced to at most [RunsView.MAX_CHART_POINTS] points for drawing; NaN = gap. */
-data class RunCharts(
-    /** Elapsed seconds at the start of each drawn point. */
-    val timeSec: List<Double>,
-    val heartRate: List<Double>?,
-    /** Seconds per km. */
-    val paceSecPerKm: List<Double>?,
-    /** Where to label the time axis (start, a third, two thirds, end). */
-    val ticks: List<AxisTick>,
-    val heartRateRange: ChartRange?,
-    val paceRange: ChartRange?
-)
 
 /**
  * What the full-screen route map draws (MAP-022, Android's feature:activities `RouteMapLayers`): the line with the
@@ -97,14 +77,10 @@ data class RunRouteLayersDrawing(
 data class ZoneBar(val zoneNumber: Int, val share: Double, val fraction: Double, val seconds: Double)
 
 object RunsView {
-    /** The most points a chart draws. */
-    const val MAX_CHART_POINTS = 240
-
     /** Below this a speed sample counts as standing still (a 33 min/km "pace" would wreck the chart scale). */
     const val MIN_MOVING_MPS = 0.5
 
     private const val METRES_PER_KM = 1000.0
-    private const val TICK_PARTS = 3
 
     /** Whether [sport] (a `SportType` name) is a run: only runs show a pace in the list. */
     fun isRun(sport: String): Boolean = sportType(sport).isRun
@@ -144,27 +120,9 @@ object RunsView {
     private const val CONFIRMED = "confirmed"
     private const val REJECTED = "rejected"
 
-    /** Downsamples streams for the HR and pace charts (speed is averaged before it becomes pace); null: no chart. */
-    fun charts(timeSec: List<Double>, heartRate: List<Double>?, speedMps: List<Double>?): RunCharts? {
-        if (timeSec.size < 2) return null
-        val stride = downsampleStride(timeSec.size, MAX_CHART_POINTS)
-        val time = timeSec.indices.step(stride).map { timeSec[it] }
-        val hr = heartRate?.takeIf { arr -> arr.any { !it.isNaN() } }?.let { downsample(it, MAX_CHART_POINTS) }
-        val pace = speedMps?.takeIf { arr -> arr.any { !it.isNaN() } }
-            ?.let { downsample(it, MAX_CHART_POINTS).map(::paceSecPerKm) }
-        if (hr == null && pace == null) return null
-        return RunCharts(time, hr, pace, ticks(time), hr?.let(::range), pace?.let(::range))
-    }
-
     /** Pace (seconds per km) for a speed sample; NaN for gaps and standing still. */
     fun paceSecPerKm(speedMps: Double): Double =
         if (speedMps.isNaN() || speedMps < MIN_MOVING_MPS) Double.NaN else METRES_PER_KM / speedMps
-
-    /** The smallest and largest finite value, or null when there is none. */
-    fun range(values: List<Double>): ChartRange? {
-        val finite = values.filter { it.isFinite() }
-        return if (finite.isEmpty()) null else ChartRange(finite.min(), finite.max())
-    }
 
     /** Number of source points per drawn point so at most [maxPoints] are drawn. */
     fun downsampleStride(size: Int, maxPoints: Int): Int =
@@ -188,13 +146,6 @@ object RunsView {
         }
     }
 
-    private fun ticks(timeSec: List<Double>): List<AxisTick> {
-        if (timeSec.size < 2) return emptyList()
-        val last = timeSec.lastIndex
-        return listOf(0, last / TICK_PARTS, 2 * last / TICK_PARTS, last).distinct()
-            .map { AxisTick(it, RunsFormat.duration(timeSec[it])) }
-    }
-
     /** Share of each HR zone in [zoneSeconds] (0..1, sums to 1), or empty when there is no time. */
     fun zoneShares(zoneSeconds: List<Double>): List<Double> {
         val total = zoneSeconds.sum()
@@ -211,17 +162,6 @@ object RunsView {
         val widest = shares.maxOrNull()?.takeIf { it > 0 } ?: 1.0
         return shares.mapIndexed { i, share -> ZoneBar(i + 1, share, share / widest, seconds.getOrElse(i) { 0.0 }) }
     }
-
-    /**
-     * The offline route drawing (RACE-006, Android's `RouteCard`): the stored line decoded, the "Hide start and
-     * finish" trim ([trimMetres], MAP-003) applied, projected into a [width] x [height] box with [padding]. Null
-     * when there is no route or the trim leaves nothing to draw.
-     */
-    fun routeDrawing(polyline: String?, trimMetres: Int, width: Float, height: Float, padding: Float): ProjectedRoute? =
-        routeMap(polyline, trimMetres)?.let { Polyline.project(it, width, height, padding) }
-
-    /** Whether a stored route still has something to draw after the trim (the card is hidden otherwise). */
-    fun hasRouteDrawing(polyline: String?, trimMetres: Int): Boolean = routeMap(polyline, trimMetres) != null
 
     /**
      * The tiled route map (MAP-021, Android's `RouteTileMap`): the stored line decoded and the "Hide start and
@@ -285,11 +225,4 @@ object RunsView {
                 ?.let { m -> Polyline.project(Route(m.map { it.position }, bounds), width, height, padding) }
         )
     }
-
-    /**
-     * The VDOT a saved plan paces its sessions at (the plan screen's pace ladder, `PlanViews`): the first session
-     * that carries one; null on a legacy plan.
-     */
-    fun planVdot(plan: TrainingPlan): Double? =
-        plan.weeks.asSequence().flatMap { it.days }.flatMap { it.sessions }.firstNotNullOfOrNull { it.vdot }
 }

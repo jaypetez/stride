@@ -197,7 +197,11 @@ describe('metricTiles on the demo season', () => {
       expect(t.tone).toBe(METRIC_STATUS_TONES[`${id}.${t.statusKey}`]);
       expect(t.change).not.toBeNull();
       expect(t.change?.days).toBe(def.changeDays);
-      expect(t.change?.delta).toBeCloseTo((t.change?.to ?? 0) - (t.change?.from ?? 0), 6);
+      // A pace keeps its decimals; its delta is the difference of the paces in whole seconds.
+      const [from, to] = [t.change?.from ?? 0, t.change?.to ?? 0].map((v) =>
+        def.unit === 'secPerKm' ? Math.round(v) : v,
+      );
+      expect(t.change?.delta).toBeCloseTo((to ?? 0) - (from ?? 0), 6);
       expect(t.unit).toBe(def.unit);
       expect(t.group).toBe(def.group);
       const n =

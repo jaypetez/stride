@@ -6,6 +6,8 @@ import SwiftUI
 struct PlanDayLane: View {
     let day: PlanDayView
     let paceUnit: String
+    /// How the day's sessions stand, by key; one that is missing goes by the plan view's own status.
+    var standings: [String: PlanSessionStanding] = [:]
     /// Whether the session with this key may be marked done.
     var canBeDone: (String) -> Bool = { _ in true }
     var onMark: ((String, PlanMarkAction) -> Void)?
@@ -33,6 +35,7 @@ struct PlanDayLane: View {
                 ForEach(runs, id: \.index) { session in
                     PlanSessionLane(
                         session: session, paceUnit: paceUnit, date: day.date,
+                        known: session.progressKey.flatMap { standings[$0] },
                         canBeDone: session.progressKey.map(canBeDone) ?? true, onMark: onMark)
                 }
             }
@@ -58,22 +61,24 @@ struct PlanSessionLane: View {
     let session: PlanSessionView
     let paceUnit: String
     var date: String?
+    var known: PlanSessionStanding?
     var canBeDone = true
     var onMark: ((String, PlanMarkAction) -> Void)?
 
-    private var status: PlanSessionStatus { PlanSessionStatus(wire: session.status) }
+    private var standing: PlanSessionStanding { known ?? PlanSessionStanding(wire: session.status) }
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.step2) {
             page
                 .contextMenu {
                     if let mark = markAction {
-                        PlanSessionMarks(status: status, canBeDone: canBeDone, onMark: mark)
+                        PlanSessionMarks(canUnlink: standing.canUnlink, canBeDone: canBeDone, onMark: mark)
                     }
                 }
             if let mark = markAction, let date, let key = session.progressKey {
                 PlanSessionMenu(
-                    title: session.title, date: date, key: key, status: status, canBeDone: canBeDone, onMark: mark)
+                    title: session.title, date: date, key: key, canUnlink: standing.canUnlink, canBeDone: canBeDone,
+                    onMark: mark)
             }
         }
     }
@@ -114,7 +119,9 @@ struct PlanSessionLane: View {
                     .foregroundStyle(BrandColors.text.color)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            PlanStatusMark(status: status)
+            if standing.hasMark {
+                PlanStatusMark(status: standing.status)
+            }
             if let details = session.detailsText {
                 PlanBodyText(details, muted: true)
             }

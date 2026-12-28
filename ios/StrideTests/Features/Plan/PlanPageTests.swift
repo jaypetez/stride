@@ -111,9 +111,42 @@ struct PlanPageTests {
     @Test("A day without a run matched yet says so once it is over")
     func states() {
         #expect(PlanPageText.state(.planned, isPast: true) == "Not matched yet")
+        #expect(PlanPageText.state(.planned, isPast: true, wasRun: true) == nil)
         #expect(PlanPageText.state(.planned, isPast: false) == "Planned")
         #expect(PlanPageText.state(.today, isPast: false) == "Today")
         #expect(PlanPageText.state(.partlyDone, isPast: true) == "Partly done")
+    }
+
+    @Test("A run can be unlinked whenever there is one, also when it has no mark, in the week and beside the agenda")
+    func unlink() async throws {
+        func standing(_ state: String, run: String?) throws -> PlanSessionStanding {
+            var session: [String: Any] = [
+                "key": "2026-09-01.0", "type": "easy", "title": "Easy run", "state": state, "bars": [Any](),
+                "lengthFraction": 1, "isHard": false,
+            ]
+            session["matchedRunId"] = run
+            let data = try JSONSerialization.data(withJSONObject: session)
+            return PlanSessionStanding(try JSONDecoder().decode(PlanWeekSession.self, from: data), isPast: true)
+        }
+        let unmarked = try standing("planned", run: "7")
+        #expect(!unmarked.hasMark && unmarked.canUnlink)
+        let waiting = try standing("planned", run: nil)
+        #expect(waiting.hasMark && !waiting.canUnlink)
+        #expect(try standing("partly_done", run: "7") == PlanSessionStanding(wire: "partial"))
+        #expect(PlanSessionStanding(wire: "pending").canUnlink == false)
+
+        // The day beside the iPad's agenda goes by the week's page, which leaves out verdicts on held days.
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let page = try #require(await Self.model(fixture).snapshot?.saved?.page)
+        for week in page.weeks.map(\.week) {
+            let standings = PlanSelectedDay.standings(week)
+            for day in week.days {
+                for session in day.sessions {
+                    #expect(standings[session.key] == PlanSessionStanding(session, isPast: day.isPast))
+                }
+            }
+        }
     }
 
     // MARK: - Check-ins

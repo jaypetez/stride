@@ -170,7 +170,7 @@ class PlanViewModel @Inject constructor(
     // The date ticker moves "today" and the current week on at midnight while the screen is open (AUD-031).
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         // The plan never waits for its progress: the weeks fill in when the stored progress arrives (PLAN-062).
-        val done = progress.done.onStart { emit(PlanDone(null, null)) }
+        val done = progress.shown.onStart { emit(PlanDone(null, null)) }
         val now = adaptation.state.onStart { emit(null) }
         // The check-in is always known before the plan is drawn: a hard session never shows on a held day, even briefly.
         val content = combine(plans.saved, done, prefs.settings, clock.dates(), adaptation.held) { saved, p, settings, day, (kept, view) ->

@@ -77,6 +77,7 @@ extension PlanLoader {
             guard let store = context.store() else {
                 return .notSaved(reasons: [PlanBuilderText.nowhereToSave])
             }
+            context.checkIns.keepPastDays(store, clock: context.clock)
             try store.savePlan(id: plan.id, json: plan.json, state: state, keepingPrevious: false)
             return .created(
                 repairs: repairs.map(\.message),

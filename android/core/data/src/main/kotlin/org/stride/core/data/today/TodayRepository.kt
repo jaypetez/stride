@@ -152,7 +152,7 @@ class TodayRepository @Inject constructor(
     }.onStart { emit(ViewNow(null)) }
 
     private val planNow: Flow<PlanNow> =
-        combine(plans.saved, adaptedToday, progress.done, adaptation.hold, ::PlanNow)
+        combine(plans.saved, adaptedToday, progress.shown, adaptation.hold, ::PlanNow)
 
     /** Today, again whenever the data, the plan, a check-in, the settings or the date changes. */
     fun observe(): Flow<TodaySnapshot> = combine(

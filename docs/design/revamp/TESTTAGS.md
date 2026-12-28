@@ -189,6 +189,13 @@ Changing the plan (`PlanEditRoute`):
 | `progress.overview`, `progress.runs`, `progress.records` | Each view's scrolling content |
 | `progress.tile.<metric>` | A metric tile, by its wire name (`weeklyVolume`) |
 | `metric.<metric>` | A metric's page, once it has loaded |
+| `progress.week` | This week in one line; opens the week review |
+| `progress.tile.runningLoad`, `progress.tile.durability` | The tiles that are not metrics; they open `metric.runningLoad` and `metric.durability` |
+| `week.screen` | The week review |
+| `week.previous`, `week.next` | Turn the week |
+| `week.session.<date>.<index>` | A key session of the week, or one of next week |
+| `week.next.note` | What is said about next week while a check-in leaves no session of it |
+| `week.share`, `week.share.sheet`, `week.share.send` | Share the week: the button, the sheet with the picture, the button that sends it |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
 | `run.feel`, `run.feel.sheet`, `run.feel.effort.<1-10>`, `run.feel.note`, `run.feel.save`, `run.feel.remove`, `run.feel.failed` | How the run felt: the card, its sheet with the effort, the note and the buttons (`run.feel.close` on iOS), and that it could not be saved |

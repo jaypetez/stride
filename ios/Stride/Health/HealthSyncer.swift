@@ -17,7 +17,8 @@ enum HealthSyncOutcome: Equatable, Sendable {
 }
 
 /// Reads running workouts and resting heart rate from Apple Health into the rows Garmin sync writes (IOS-090), then
-/// runs the same recompute and plan matching. Nothing is written to Apple Health and nothing leaves the device.
+/// runs the same recompute, plan matching and adaptive plan as a sync. Nothing is written to Apple Health and nothing
+/// leaves the device.
 ///
 /// - **First read** (or after Apple Health was turned off and on, or the sync window was made longer): the whole sync
 ///   window. A read that finds no workouts does not count: HealthKit never says that access was refused, and the
@@ -42,6 +43,8 @@ struct HealthSyncer: Sendable {
     let clock: StrideClock
     /// The app's one lock for writes to synced data (``AppServices/syncLock``).
     let lock: SyncLock
+    /// The adaptive plan's loop, which also notes the sync in the log of held days, as after a Garmin sync.
+    let adapter: any PlanAdapting
     var engine: StrideEngine = .shared
 
     private static var log: Logger { Logger(subsystem: "org.stride.app", category: "health") }
@@ -119,10 +122,11 @@ struct HealthSyncer: Sendable {
                 value: $0.bpm, sourceId: $0.sourceId)
         }
         try store.saveHealthRestingHr(try engine.healthRestingHr(readings))
-        if let earliest {
-            recompute(store, changed: changed, from: earliest)
+        // Refused access reads the same as no workouts, so an empty list is no sync: no week was missed because of it.
+        if !listed.isEmpty {
+            compute(store, changed: changed, from: earliest)
+            remember(readFrom: from, to: now)
         }
-        if !listed.isEmpty { remember(readFrom: from, to: now) }
         return added.count
     }
 
@@ -147,15 +151,28 @@ struct HealthSyncer: Sendable {
         setting.lastReadEpochSec = Int64(now.timeIntervalSince1970)
     }
 
-    /// The sync's recompute and plan matching. Best effort, as after a sync: the runs are stored either way, and the
-    /// next sync computes what failed here.
-    private func recompute(_ store: StrideStore, changed: Set<Int64>, from: String) {
+    /// The sync's recompute, from the first day that changed, then plan matching and the adaptive plan, also without a
+    /// change (Android `HealthConnectSyncer`): the days without a run are known now. Best effort, as after a sync: the
+    /// runs are stored either way, and the next sync computes what failed here.
+    private func compute(_ store: StrideStore, changed: Set<Int64>, from: String?) {
         do {
-            try MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
-                .recompute(changed: changed, from: from)
-            try PlanProgressRefresher(store: store, preferences: preferences, clock: clock, engine: engine).refresh()
+            if let from {
+                try MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
+                    .recompute(changed: changed, from: from)
+            }
         } catch {
             Self.log.warning("recompute after an apple health read failed")
+        }
+        do {
+            try PlanProgressRefresher(store: store, preferences: preferences, clock: clock, engine: engine).refresh()
+        } catch {
+            Self.log.warning("plan progress refresh after an apple health read failed")
+        }
+        // Also with a plan that cannot be read: it notes that the runs are in.
+        do {
+            try adapter.afterSync(store: store)
+        } catch {
+            Self.log.warning("plan adaptation after an apple health read failed; the plan is unchanged")
         }
     }
 }

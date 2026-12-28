@@ -47,16 +47,16 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Route
-import org.stride.core.science.route.RouteSplitUnit
-import org.stride.core.science.route.RouteTracks
-import org.stride.core.science.run.RunLap
-import org.stride.core.science.run.runSplits
-import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.RunFuel
-import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.runs.RunDetailModel
+import org.stride.core.shared.runs.RunDetailRows
+import org.stride.core.shared.runs.StreamCharts
+import org.stride.core.shared.runs.routePositions
+import org.stride.core.shared.runs.routeWithTimes
+import org.stride.core.shared.runs.splitPaceBands
+import org.stride.core.shared.runs.streamCharts
 import org.stride.core.shared.today.RunNoteNotice
 import org.stride.core.shared.today.RunNoteScreen
 import org.stride.core.shared.today.SignQuestionWords
@@ -328,12 +328,7 @@ internal fun splitViews(
     zone: TimeZone
 ): List<SplitView> {
     val rows = model?.splits.orEmpty()
-    if (detail == null || vdot == null || rows.isEmpty()) return rows.map { SplitView(it) }
-    val limits = RouteTracks.routePaceBandLimits(danielsPaces(vdot))
-    val run = detail.activity.toScience(detail.streams, zone)
-    val laps = detail.laps.map { RunLap(it.startOffsetSec, it.durationSec, it.distanceM, it.avgHr) }
-    val splits = runSplits(run, laps, if (units == UnitSystem.IMPERIAL) RouteSplitUnit.MI.metres else RouteSplitUnit.KM.metres)
-    return rows.mapIndexed { i, row ->
-        SplitView(row, splits.getOrNull(i)?.let { RouteTracks.routePaceBand(it.paceSecPerKm, limits) })
-    }
+    if (detail == null || rows.isEmpty()) return rows.map { SplitView(it) }
+    val bands = splitPaceBands(RunDetailRows(detail.activity, zone, detail.streams, detail.laps), units, vdot)
+    return rows.mapIndexed { i, row -> SplitView(row, bands.getOrNull(i)) }
 }

@@ -61,7 +61,9 @@ struct FitnessSnapshotTests {
     }
 
     private static func hub(imperial: Bool = false) throws -> FitnessScreen {
-        FitnessScreen(model: try FitnessFixture.syncedModel(imperial: imperial))
+        FitnessScreen(
+            model: try FitnessFixture.syncedModel(imperial: imperial), review: try ReviewFixture.hub(imperial: imperial)
+        )
     }
 
     @Test("Hub, iPhone, light")
@@ -88,7 +90,7 @@ struct FitnessSnapshotTests {
     func hubIPadDark() throws {
         let model = try FitnessFixture.syncedModel()
         model.selected = .vdot
-        Self.assertView(FitnessScreen(model: model), on: Self.pad, style: .dark)
+        Self.assertView(FitnessScreen(model: model, review: try ReviewFixture.hub()), on: Self.pad, style: .dark)
     }
 
     @Test("Hub beside the Form page, iPad, largest accessibility text size")
@@ -129,7 +131,8 @@ struct FitnessSnapshotTests {
     @Test("Hub while a check-in stops training, iPhone, light")
     func hubIPhoneStopped() throws {
         let model = try FitnessFixture.syncedModel(checkIn: .cardiac)
-        Self.assertView(FitnessScreen(model: model), on: Self.phone, style: .light)
+        let review = try ReviewFixture.hub(checkIn: .cardiac)
+        Self.assertView(FitnessScreen(model: model, review: review), on: Self.phone, style: .light)
     }
 
     @Test("Training paces while a check-in stops training, iPhone, dark")
@@ -169,7 +172,9 @@ struct FitnessSnapshotTests {
     func hubIPhoneEmpty() {
         let model = ProgressModel(source: FitnessFixture.source(nil))
         model.loadNow()
-        Self.assertView(FitnessScreen(model: model), on: Self.phone, style: .light)
+        let review = HubReviews.loader(FitnessFixture.source(nil))
+        review.loadNow()
+        Self.assertView(FitnessScreen(model: model, review: review), on: Self.phone, style: .light)
     }
 
     @Test("HRV page of an empty database, iPhone")

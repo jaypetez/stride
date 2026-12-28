@@ -40,6 +40,19 @@ struct SessionPageTests {
 
         #expect(SessionHeroContent(try SessionFixture.marked("partial")).tag == SessionText.tagPartial)
 
+        // Cut short in a week too long ago to know more: run, without a verdict, and its run can be taken off.
+        let unmarked = try SessionFixture.model { model in
+            model["isToday"] = false
+            model["isPast"] = true
+            var session = try #require(model["session"] as? [String: Any])
+            session["done"] = true
+            session["runId"] = 7
+            model["session"] = session
+        }
+        let run = SessionHeroContent(unmarked)
+        #expect(unmarked.status == nil && run.tag == SessionText.tagRun && run.run == 7 && !run.marks)
+        #expect(unmarked.canClear && !unmarked.skipsAhead)
+
         let ahead = try SessionFixture.model { $0["isToday"] = false }
         #expect(SessionHeroContent(ahead).tag == SessionText.tagPlanned)
         #expect(!SessionHeroContent(ahead).marks && ahead.skipsAhead)

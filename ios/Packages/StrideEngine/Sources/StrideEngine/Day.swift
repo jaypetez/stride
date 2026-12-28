@@ -488,6 +488,12 @@ public struct EngineDay: Sendable {
         Self.bridge.addStreams(day: ref.value, streams: streams.kotlin)
     }
 
+    /// The `log` with this day noted, to store in its place: after the first read of the day. Unchanged without a plan, and
+    /// when the day could not be worked out.
+    public func noted(_ log: PlanDayLog) -> PlanDayLog {
+        PlanDayLog(stored: Self.bridge.noted(day: ref.value, log: log.stored))
+    }
+
     public var report: DayReport {
         (try? Self.decode(DayReport.self, Self.bridge.reportJson(day: ref.value))) ?? .stopped(today)
     }
@@ -581,12 +587,15 @@ extension DayReport {
 
 extension StrideEngine {
     /// Today over `request`, the saved `plan` (nil: none) and what is `kept` of the check-ins. It never fails: what cannot
-    /// be read is a stop. Read it again after every answer, sync, change of the plan, and at midnight.
-    public func day(_ request: DayRequest, plan: TrainingPlan?, kept: KeptCheckIns, units: Units) -> EngineDay {
+    /// be read is a stop. Read it again after every answer, sync, change of the plan, and at midnight. With the `log` of
+    /// the plan's days, no page counts a day it names against the runner.
+    public func day(
+        _ request: DayRequest, plan: TrainingPlan?, kept: KeptCheckIns, log: PlanDayLog? = nil, units: Units
+    ) -> EngineDay {
         // An empty request does not read, which is a stop too.
         let json = (try? Bridge.json(request)) ?? ""
         let day = DayBridge.shared.day(
-            kept: kept.kotlin, plan: plan?.ref.value, requestJson: json, today: request.today,
+            kept: kept.kotlin, log: log?.text, plan: plan?.ref.value, requestJson: json, today: request.today,
             imperial: units == .imperial)
         return EngineDay(day, today: request.today)
     }

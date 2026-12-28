@@ -16,6 +16,9 @@ struct YouServices: @unchecked Sendable {
     var clock: StrideClock
     var scheduler: any BackgroundTaskSubmitting
     var lock: SyncLock
+    /// The kept check-in answers: an Apple Health read keeps the plan to them and notes the sync with them, and the goal
+    /// race is kept to them. You never shows them.
+    var checkIns: CheckInStore
     /// The morning report's notifications (IOS-105).
     var notifier: any MorningNotifying = SystemMorningNotifier()
     /// Removes the Today widget's snapshot (IOS-092).
@@ -23,8 +26,6 @@ struct YouServices: @unchecked Sendable {
     var engine: StrideEngine = .shared
     /// HealthKit (IOS-090); tests pass a fake.
     var health: any HealthStoreReading = HealthKitStore.shared
-    /// The kept "How do you feel?" answer: You never shows it, only keeps the goal race to it.
-    var checkIns: CheckInStore = .app
     /// What a first start that was cut off has kept (IOS-135).
     var drafts: OnboardingDraftStore = .app
     /// Where the database files are, for "Delete all data" without an open database.
@@ -46,7 +47,7 @@ struct YouServices: @unchecked Sendable {
         YouServices(
             holder: holder, defaults: .standard, defaultsDomain: Bundle.main.bundleIdentifier,
             secrets: KeychainSecretStore(), clock: AppServices.clock, scheduler: SystemBackgroundScheduler(),
-            lock: AppServices.syncLock)
+            lock: AppServices.syncLock, checkIns: .app)
     }
 
     var syncPreferences: SyncPreferences { SyncPreferences(defaults: defaults) }
@@ -64,7 +65,9 @@ struct YouServices: @unchecked Sendable {
         holder.map {
             HealthSyncer(
                 source: health, holder: $0, preferences: syncPreferences, setting: healthSetting, clock: clock,
-                lock: lock, engine: engine)
+                lock: lock,
+                adapter: PlanAdaptationRunner(preferences: syncPreferences, clock: clock, checkIns: checkIns),
+                engine: engine)
         }
     }
 

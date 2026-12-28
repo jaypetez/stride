@@ -13,12 +13,18 @@ enum ProgressID {
     static func tile(_ id: MetricId) -> String { "progress.tile.\(id.rawValue)" }
     static func group(_ group: MetricGroup) -> String { "progress.group.\(group.rawValue)" }
     static func page(_ id: MetricId) -> String { "metric.\(id.rawValue)" }
-    static func range(_ id: MetricId, _ range: MetricRange) -> String {
-        "metric.\(id.rawValue).range.\(range.rawValue)"
-    }
+    static func range(_ page: String, _ range: MetricRange) -> String { "metric.\(page).range.\(range.rawValue)" }
     static func chart(_ id: MetricId) -> String { "metric.\(id.rawValue).chart" }
     static func methods(_ id: MetricId) -> String { "metric.\(id.rawValue).methods" }
     static func askCoach(_ id: MetricId) -> String { "metric.\(id.rawValue).askCoach" }
+    static func seeRunningLoad(_ id: MetricId) -> String { "metric.\(id.rawValue).runningLoad" }
+    static let week = "progress.week"
+
+    static func tile(_ page: ExtraPage) -> String { "progress.tile.\(page.rawValue)" }
+    static func page(_ page: ExtraPage) -> String { "metric.\(page.rawValue)" }
+    static func chart(_ page: ExtraPage) -> String { "metric.\(page.rawValue).chart" }
+    static func methods(_ page: ExtraPage) -> String { "metric.\(page.rawValue).methods" }
+    static func askCoach(_ page: ExtraPage) -> String { "metric.\(page.rawValue).askCoach" }
     static func related(_ id: MetricId) -> String { "metric.\(id.rawValue).related" }
 }
 
@@ -92,9 +98,7 @@ struct MetricControl<Face: View>: View {
     }
 }
 
-/// One Progress tile (docs/design/progress.md §1): the name, the value with its unit, the status word in its tone, the
-/// change in words, and the small line over the runner's normal range; or why there is nothing to show. A wide tile has
-/// the line beside the words.
+/// One metric's tile.
 struct MetricTileView: View {
     let tile: MetricTile
     let text: MetricTileText
@@ -102,25 +106,59 @@ struct MetricTileView: View {
     var isWide = false
     var isSelected = false
 
-    private var hasLine: Bool {
-        text.empty == nil && line?.values.contains { $0 != nil } == true
+    var body: some View {
+        // For a pace or a race time less is better, so up is faster.
+        TileFace(
+            words: TileWords(
+                name: text.name, value: text.value?.text, unit: text.value?.unit, status: text.status,
+                tone: tile.tone, detail: text.change?.shown, empty: text.empty),
+            values: line?.values ?? [], normal: line?.normal,
+            isInverted: tile.id == .racePrediction || tile.id == .trainingPaces, isWide: isWide,
+            isSelected: isSelected)
     }
+}
 
-    /// For a pace or a race time less is better, so up is faster.
-    private var isInverted: Bool { tile.id == .racePrediction || tile.id == .trainingPaces }
+/// What a tile says.
+struct TileWords: Equatable {
+    let name: String
+    var value: String?
+    var unit: String?
+    var status: String?
+    var tone: MetricTone = .neutral
+    /// The change, or what the value is part of.
+    var detail: String?
+    /// Why there is nothing to show, in place of all of it.
+    var empty: String?
+}
+
+/// One Progress tile (docs/design/progress.md §1): the name, the value with its unit, the status word in its tone, the
+/// change in words, and the small line over the runner's normal range; or why there is nothing to show. A wide tile has
+/// the line beside the words.
+struct TileFace: View {
+    let words: TileWords
+    let values: [Double?]
+    var normal: ClosedRange<Double>?
+    /// Less is better, so up is better.
+    var isInverted = false
+    var isWide = false
+    var isSelected = false
+
+    private var hasLine: Bool {
+        words.empty == nil && values.contains { $0 != nil }
+    }
 
     var body: some View {
         Group {
             if isWide {
                 HStack(spacing: FloodlitSpacing.large) {
-                    words
+                    text
                     if hasLine {
                         sparkline(height: 56)
                     }
                 }
             } else {
                 VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
-                    words
+                    text
                     // The lines of a row sit on one level, however many lines of words are above them.
                     Spacer(minLength: 0)
                     if hasLine {
@@ -141,27 +179,27 @@ struct MetricTileView: View {
         }
     }
 
-    private var words: some View {
+    private var text: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
-            Text(text.name)
+            Text(words.name)
                 .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                 .foregroundStyle(FloodlitColors.textMuted.color)
                 .padding(.bottom, FloodlitSpacing.xxSmall)
-            if let empty = text.empty {
+            if let empty = words.empty {
                 Text(empty)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             } else {
-                if let value = text.value {
-                    HeroNumber(value: value.text, unit: value.unit, size: .metric, animatesChanges: false)
+                if let value = words.value {
+                    HeroNumber(value: value, unit: words.unit, size: .metric, animatesChanges: false)
                 }
-                if let status = text.status {
+                if let status = words.status {
                     Text(status)
                         .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                        .foregroundStyle(tile.tone.textColor.color)
+                        .foregroundStyle(words.tone.textColor.color)
                 }
-                if let change = text.change {
-                    Text(change.shown)
+                if let detail = words.detail {
+                    Text(detail)
                         .font(StrideFont.body(TypeScale.xSmall))
                         .foregroundStyle(FloodlitColors.textMuted.color)
                 }
@@ -173,8 +211,7 @@ struct MetricTileView: View {
 
     private func sparkline(height: CGFloat) -> some View {
         Sparkline(
-            values: line?.values ?? [], color: tile.tone.lineColor, normal: line?.normal, isInverted: isInverted,
-            height: height)
+            values: values, color: words.tone.lineColor, normal: normal, isInverted: isInverted, height: height)
     }
 }
 

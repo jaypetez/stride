@@ -141,6 +141,7 @@ data class PlanWeekSession(
     val title: String,
     /** "52m · 9.6 km"; null on a rest day. */
     val totalsText: String?,
+    /** A past session that is [SessionState.PLANNED] and has a [matchedRunId] was run, and nothing says how it went. */
     val state: SessionState,
     /** The session's shape; empty on a rest day. */
     val bars: List<StepBar>,
@@ -436,6 +437,7 @@ object PlanModels {
     private fun stateOf(s: WorkoutSuggestion, entry: PlanProgressEntry?, date: String, today: String): SessionState = when {
         s.type == WorkoutType.REST -> SessionState.REST
         entry?.status == PlanSessionStatus.COMPLETED -> SessionState.DONE
+        entry?.unmarked == true -> SessionState.PLANNED
         entry?.status == PlanSessionStatus.PARTIAL -> SessionState.PARTLY_DONE
         entry?.status == PlanSessionStatus.SKIPPED -> SessionState.SKIPPED
         date == today -> SessionState.TODAY

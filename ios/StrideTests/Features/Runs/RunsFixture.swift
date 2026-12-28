@@ -19,10 +19,37 @@ enum RunsFixture {
         return store
     }
 
-    /// A context reading `store` with the given settings.
-    static func context(_ store: StrideStore?, units: Units = .metric, trimMetres: Int = 0) -> RunsContext {
-        RunsContext(
-            store: { store }, units: { units }, trimMetres: { trimMetres }, zone: zone, locale: locale)
+    /// A context reading `store` with the given settings, on the pinned day; or on `plan`'s day with its profile and
+    /// check-ins.
+    static func context(
+        _ store: StrideStore?, units: Units = .metric, trimMetres: Int = 0, plan: PlanContext? = nil
+    ) -> RunsContext {
+        let preferences =
+            plan?.preferences ?? SyncPreferences(defaults: UserDefaults(suiteName: "RunsFixture") ?? .standard)
+        return RunsContext(
+            store: { store }, units: { units }, trimMetres: { trimMetres }, zone: zone, locale: locale,
+            preferences: preferences, clock: plan?.clock ?? .pinned(at: PlanFixture.now, zone: zone),
+            checkIns: plan?.checkIns ?? CheckInStore())
+    }
+
+    struct Planned {
+        let store: StrideStore
+        let plan: PlanContext
+        /// A matched run with a route.
+        let run: Int64
+    }
+
+    /// The season with a plan whose sessions a sync matched, every run's metrics worked out.
+    static func planned(_ name: String) throws -> Planned {
+        let (store, plan) = try PlanFixture.adaptStore("runs-page-\(name)")
+        try MetricsRecomputer(store: store, preferences: plan.preferences, clock: plan.clock)
+            .recompute(changed: nil, from: nil)
+        try PlanProgressRefresher(store: store, preferences: plan.preferences, clock: plan.clock).refresh()
+        let saved = try store.savedPlan().map(\.planId) ?? ""
+        let matched = try store.planProgress(planId: saved).entries.compactMap { $0.activityId.flatMap { Int64($0) } }
+        let routed = try store.read { db in Set(try RouteRecord.fetchAll(db).map(\.activityId)) }
+        guard let run = matched.first(where: { routed.contains($0) }) else { throw FixtureError.noRoutedRun }
+        return Planned(store: store, plan: plan, run: run)
     }
 
     /// The newest outdoor run with streams and a route: the one the detail snapshots show.

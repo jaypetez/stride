@@ -251,7 +251,7 @@ private struct PlanSessionRow: View {
                 .accessibilityIdentifier(PlanID.session(session.key))
             if let onMark {
                 PlanSessionMenu(
-                    title: session.title, date: day.date, key: session.key, status: status,
+                    title: session.title, date: day.date, key: session.key, canUnlink: standing.canUnlink,
                     canBeDone: day.canBeDone(session, change: change)
                 ) { action in
                     onMark(session.key, action)
@@ -303,14 +303,14 @@ private struct PlanSessionRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var state: some View {
-        HStack(spacing: FloodlitSpacing.xSmall) {
-            PlanStatusGlyph(status: status)
-                .frame(width: Spacing.step4, height: Spacing.step4)
-                .accessibilityHidden(true)
-            PlanRowLine(
-                PlanPageText.state(session.state, isPast: day.isPast), day: day,
-                weight: session.state == .today ? .bold : .semiBold)
+    @ViewBuilder private var state: some View {
+        if let word = PlanPageText.state(session.state, isPast: day.isPast, wasRun: session.matchedRunId != nil) {
+            HStack(spacing: FloodlitSpacing.xSmall) {
+                PlanStatusGlyph(status: standing.status)
+                    .frame(width: Spacing.step4, height: Spacing.step4)
+                    .accessibilityHidden(true)
+                PlanRowLine(word, day: day, weight: session.state == .today ? .bold : .semiBold)
+            }
         }
     }
 
@@ -332,13 +332,5 @@ private struct PlanSessionRow: View {
         }
     }
 
-    private var status: PlanSessionStatus {
-        switch session.state {
-        case .done: .completed
-        case .partlyDone: .partial
-        case .missed: .missed
-        case .skipped: .skipped
-        case .today, .planned, .rest: .pending
-        }
-    }
+    private var standing: PlanSessionStanding { PlanSessionStanding(session, isPast: day.isPast) }
 }

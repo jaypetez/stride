@@ -168,7 +168,9 @@ enum PlanLoader {
 
     /// Deletes the plan; it can be brought back until another one is made.
     static func delete(context: PlanContext) throws {
-        try context.store()?.deletePlanForUndo()
+        guard let store = context.store() else { return }
+        context.checkIns.keepPastDays(store, clock: context.clock)
+        try store.deletePlanForUndo()
     }
 
     /// Brings the deleted plan back and matches the runs since. False when there is none to bring back. No longer long
@@ -182,8 +184,12 @@ enum PlanLoader {
         let request = PlanAdaptRequest(
             stateJson: deleted.stateJson, rows: rows, today: context.clock.today, now: context.clock.nowLocalISO,
             zone: context.clock.zone.identifier, kept: context.checkIns.kept(store.mode))
-        let back = try engine.broughtBack(try TrainingPlan(json: deleted.planJson), request: request)
+        let plan = try TrainingPlan(json: deleted.planJson)
+        let back = try engine.broughtBack(plan, request: request)
         guard try store.restoreDeletedPlan(json: back?.plan.json, state: back?.stateJson) else { return false }
+        context.checkIns.changeDays(store.mode) {
+            try engine.planDaysRestored($0, plan: back?.plan ?? plan, today: context.clock.today)
+        }
         try PlanAdaptLoader.refreshProgress(store, preferences: context.preferences, clock: context.clock)
         return true
     }

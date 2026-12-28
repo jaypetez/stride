@@ -34,6 +34,29 @@ enum EngineFixtures {
         try PlanEditGoldenFixtures.shared.brokenLimits(plan: plan, stateJson: stateJson)
     }
 
+    /// The faster session of run-detail-screen.json over the season's `plan`, as the app stores a run.
+    static func fasterSession(planJson: String, zone: String) throws -> FasterSession {
+        let plan = try EngineBridge.shared.planFromJson(json: planJson)
+        let session = try RunPageGoldenFixtures.shared.fasterSession(plan: plan, zone: zone)
+        return FasterSession(
+            activityJson: session.activityJson, streamsJson: session.streamsJson,
+            progressJson: session.progressJson, feelJson: session.feelJson)
+    }
+
+    /// A stored run as engine JSON.
+    struct FasterSession {
+        let activityJson: String
+        let streamsJson: String
+        let progressJson: String
+        let feelJson: String
+    }
+
+    /// The engine's step by step result for a case of execution.json, which the app only gets worded; nil without one.
+    static func executionReport(session: String, activity: String, options: String) throws -> String? {
+        try RunPageGoldenFixtures.shared.executionReport(
+            sessionJson: session, activityJson: activity, optionsJson: options)
+    }
+
     /// The engine's output for a case of pacing.json, race-week.json, recovery.json or fuelling.json. The app has no call
     /// for them: its pages come whole from the day, which asks the check-ins first.
     static func raceOutput(_ fn: String, _ inputJson: String) throws -> String {

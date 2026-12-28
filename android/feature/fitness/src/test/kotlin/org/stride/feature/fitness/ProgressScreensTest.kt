@@ -155,6 +155,22 @@ class ProgressScreensTest {
         }
     }
 
+    /** 4:52 to 4:50 per km is 7:49 to 7:46 per mile. */
+    @Test
+    fun aPacesChangeIsBetweenThePacesShown() {
+        val texts = mutableListOf<String>()
+        compose.setContent {
+            val change = MetricChange(days = 28, from = 291.6, to = 289.5, delta = -3.0, direction = MetricDirection.DOWN)
+            for (units in listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL)) {
+                texts += metricChangeText(MetricId.TRAINING_PACES, change, units)!!.first
+            }
+            val same = change.copy(from = 290.4, to = 289.6)
+            texts += metricChangeText(MetricId.TRAINING_PACES, same, UnitSystem.METRIC)!!.first
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("↓ 0:02 since last month", "↓ 0:03 since last month", "No change since last month"), texts.take(3))
+    }
+
     @Test
     fun aMetricWithoutDataShowsTheEngineEmptyReason() {
         val metrics = metrics(demo = false)

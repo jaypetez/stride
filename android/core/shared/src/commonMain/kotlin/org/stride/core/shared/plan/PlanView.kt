@@ -274,7 +274,8 @@ object PlanViews {
     }
 
     private fun statusOf(entries: List<PlanProgressEntry>?, date: String?, index: Int): String {
-        val entry = date?.let { d -> entries?.firstOrNull { it.date == d && it.index == index } } ?: return "pending"
+        val entry = date?.let { d -> entries?.firstOrNull { it.date == d && it.index == index } }
+        if (entry == null || entry.unmarked) return "pending"
         return when (entry.status) {
             PlanSessionStatus.COMPLETED -> "completed"
             PlanSessionStatus.PARTIAL -> "partial"

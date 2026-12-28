@@ -18,6 +18,7 @@ import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.fitness.VdotSources
+import org.stride.core.shared.fitness.currentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.load.sportLoad
@@ -151,6 +152,15 @@ private fun AdaptRows.formSources(today: String, zone: TimeZone): VdotSources = 
     races = resolveRaceResults(races.map { it.toScience() }, raceOverrides.mapNotNull { it.toScience() }),
     plan = null,
     profileGoal = null,
+    asOf = today,
+    user = vdotInputs
+)
+
+/** The runner's VDOT on the Fitness screen as of [today], with or without a plan: what pace colours are judged by. */
+fun AdaptRows.currentVdot(today: String, zone: TimeZone): Double? = currentVdot(
+    activities = activities.map { it.toScience(null, zone) },
+    profile = resolveAthleteProfile(profile, activities, LocalDate.parse(today), zone),
+    races = resolveRaceResults(races.map { it.toScience() }, raceOverrides.mapNotNull { it.toScience() }),
     asOf = today,
     user = vdotInputs
 )

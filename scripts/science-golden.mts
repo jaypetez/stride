@@ -163,7 +163,12 @@ import {
   replanWeekStart,
   restoreLongRuns,
 } from '../packages/core/src/coach/replan.ts';
-import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
+import {
+  longestRunCheck,
+  type RunDistance,
+  recentRunSpike,
+  runSpike,
+} from '../packages/core/src/coach/run-spike.ts';
 import {
   classifierWarnings,
   classifyIllness,
@@ -510,7 +515,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, ProgressScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest, RunFeelGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, ProgressScreenGoldenTest, ReviewPagesGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest, CheckInAnswersGoldenTest, PlanModelsGoldenTest, RunFeelGoldenTest and DataExportGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * The check cases of `coach-facts.json`, `coach-number-check.json` and `coach-hold-check.json` do have a TypeScript twin,
  * which only replays them (`packages/core/test/number-check.test.ts`, #1144, and `hold-check.test.ts`, #1195); Kotlin stays their owner.
  * `--check` leaves them alone instead of reporting them as unexpected.
@@ -519,7 +524,9 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'after-race.json',
   'run-detail-screen.json',
   'run-feel.json',
+  'run-page.json',
   'week-review-screen.json',
+  'review-pages.json',
   'check-in-answers.json',
   'coach-facts.json',
   'coach-hold-check.json',
@@ -548,6 +555,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'today-screen.json',
   'today-widget.json',
   'warning-sign-question.json',
+  'runs-list.json',
   'watch-workouts.json',
 ]);
 /** Reference clock used when STRIDE_NOW is unset (matches scripts/smoke.mjs). */
@@ -3469,6 +3477,31 @@ function loadSeriesFile(): GoldenFile {
     { runs: week, asOf: '2026-06-25', units: 'metric', resting: true },
     (i) => recentRunSpike(i.runs, i.asOf, i.units as Units, 7, i.resting),
   );
+  const few = [
+    { date: '2026-06-03', distanceM: 5000 },
+    { date: '2026-06-10', distanceM: 5000 },
+    { date: '2026-06-22', distanceM: 18000 },
+    { date: '2026-06-24', distanceM: 5000 },
+  ];
+  const checks: Array<[string, RunDistance[], string, boolean]> = [
+    ['a spike comes first', week, '2026-06-25', false],
+    ['a spike on a day of rest', week, '2026-06-25', true],
+    ['every run as long as usual', runs, '2026-06-20', false],
+    ['no run in the last 7 days', week, '2026-07-05', false],
+    ['a long run after only two short ones is no all-clear', few, '2026-06-25', false],
+    ['the first run ever', few, '2026-06-05', false],
+    [
+      'a run without a distance is not checked',
+      [{ date: '2026-06-24', distanceM: 0 }],
+      '2026-06-25',
+      false,
+    ],
+  ];
+  for (const [name, checked, asOf, resting] of checks) {
+    run(cases, name, 'longestRunCheck', { runs: checked, asOf, units: 'metric', resting }, (i) =>
+      longestRunCheck(i.runs, i.asOf, i.units as Units, 7, i.resting),
+    );
+  }
 
   return {
     file: 'load-series.json',
@@ -3478,10 +3511,12 @@ function loadSeriesFile(): GoldenFile {
       loadOverview: 'packages/core/src/science/load-series.ts',
       runSpike: 'packages/core/src/coach/run-spike.ts',
       recentRunSpike: 'packages/core/src/coach/run-spike.ts',
+      longestRunCheck: 'packages/core/src/coach/run-spike.ts',
     },
     notes: [
       'splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.',
       'runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.',
+      'longestRunCheck: the biggest spike of the last 7 days, else the longest run with status no_data, which is no all-clear; null when every run was usual.',
     ],
     cases,
   };

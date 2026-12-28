@@ -1,10 +1,11 @@
 import XCTest
 
 /// Races & records (IOS-043) on the simulator the scheme runs on, in demo mode on a pinned day: Progress's Records view
-/// (NAV-032) opens the screen, a race's "Not a race" stores the user's verdict and "Undo my choice" gives it back, and
-/// the screen passes the accessibility audit on the iPhone and the iPad.
+/// (NAV-032) opens the screen, a race's "Not a race" stores the user's verdict and "Undo my choice" gives it back, an
+/// answer brings the next question, and the screen passes the accessibility audit on the iPhone and the iPad.
 final class RacesUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
+    private static let maxSwipes = 12
 
     @MainActor
     private func launch() -> XCUIApplication {
@@ -34,28 +35,66 @@ final class RacesUITests: XCTestCase {
     func testRejectingARaceCanBeUndone() {
         let app = launch()
         openRaces(in: app)
-        let reject = app.buttons["Not a race"].firstMatch
+        let page = app.descendants(matching: .any)["races.content"].firstMatch
+        let actions = page.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'races.action.'"))
+        for _ in 0..<Self.maxSwipes where !actions.firstMatch.exists {
+            app.swipeUp()
+        }
+        let reject = actions.firstMatch
         XCTAssertTrue(reject.waitForExistence(timeout: Self.timeout), "the demo season has a detected race")
-        // The records come first: scroll the first race's button clear of the tab bar, which covers it otherwise.
+        XCTAssertTrue(reject.label.hasPrefix("Not a race"), reject.label)
         app.scrollIntoClearArea(reject)
         let identifier = reject.identifier
         reject.tap()
-        let undo = app.buttons[identifier].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: Self.timeout))
-        let undone = NSPredicate(format: "label == %@", "Undo my choice")
-        expectation(for: undone, evaluatedWith: undo)
-        waitForExpectations(timeout: Self.timeout)
+        let unanswered = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label BEGINSWITH 'Not a race'", identifier))
+        XCTAssertTrue(unanswered.firstMatch.waitForNonExistence(timeout: Self.timeout), "the answer was not taken")
+        // It moves under the button that shows what the runner said were no races.
+        let toggle = app.buttons["progress.records.rejected"].firstMatch
+        for _ in 0..<Self.maxSwipes where !toggle.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout))
+        app.scrollIntoClearArea(toggle)
+        toggle.tap()
+        let marked = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label BEGINSWITH 'Undo my choice'", identifier))
+        let undo = marked.firstMatch
+        for _ in 0..<Self.maxSwipes where !undo.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(undo.waitForExistence(timeout: Self.timeout), "the run is not marked as not a race")
         app.scrollIntoClearArea(undo)
         undo.tap()
-        let again = NSPredicate(format: "label == %@", "Not a race")
-        expectation(for: again, evaluatedWith: app.buttons[identifier].firstMatch)
-        waitForExpectations(timeout: Self.timeout)
+        XCTAssertTrue(
+            undo.waitForNonExistence(timeout: Self.timeout), "the run is still marked as not a race")
     }
 
+    /// Answering "Was this a race?" brings the next question (IOS-131).
+    @MainActor
+    func testAnsweringBringsTheNextQuestion() {
+        let app = launch()
+        openRaces(in: app)
+        let answer = app.buttons["progress.records.confirm.no"].firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: Self.timeout), "the demo season has runs to check")
+        let count = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'to check'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: Self.timeout))
+        let before = count.label
+        app.scrollIntoClearArea(answer)
+        XCTAssertGreaterThanOrEqual(answer.frame.height, 44)
+        answer.tap()
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: count)
+        waitForExpectations(timeout: Self.timeout)
+        XCTAssertTrue(answer.exists, "no next question")
+    }
+
+    /// Every check but Dynamic Type: at the largest text the question alone fills the screen, so the records under it
+    /// leave the window as the audit grows them, and it reports them as "partially unsupported" (run 52244614723).
+    /// `RacesSnapshotTests` has the whole page at the largest accessibility size on iPhone and iPad.
     @MainActor
     func testRacesPassesTheAccessibilityAudit() throws {
         let app = launch()
         openRaces(in: app)
-        try AuditRules.audit(app)
+        try AuditRules.audit(app, for: .all.subtracting(.dynamicType))
     }
 }

@@ -11,7 +11,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.stride.core.model.RunFeel
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.plan.StepStatus
 import org.stride.core.science.run.DurabilityReason
@@ -27,11 +26,9 @@ class RunDetailGoldenTest {
         encodeDefaults = true
     }
 
-    private val feel = RunFeel(1, effort = 7, note = "Heavy legs", updatedAt = "2026-11-10T08:00:00Z")
-
     @Test
     fun runDetailScreenGolden() {
-        val faster = ReviewSamples.fasterSessionRows().copy(feel = feel)
+        val faster = ReviewSamples.fasterSessionRows().copy(feel = RunDetailScenarios.feel)
         val cases = listOf(
             Triple("a faster session run step by step, with how it felt", faster, UnitSystem.METRIC),
             Triple("the same session in miles", faster, UnitSystem.IMPERIAL),

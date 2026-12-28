@@ -116,11 +116,17 @@ struct MetricFormatter: Sendable {
     }
 
     /// The change line; its size has no sign, as the arrow and the words carry the direction.
-    func change(_ id: MetricId, _ change: MetricChange) -> (shown: String, spoken: String) {
+    func change(_ id: MetricId, _ stored: MetricChange) -> (shown: String, spoken: String) {
+        let isPace = catalogue[id]?.unit == .secPerKm
+        // A pace's change is between the two paces as they are printed.
+        let change = isPace ? (try? engine.paceChange(stored, units: units)) ?? stored : stored
         let parts = size(id, abs(change.delta))
         let sizeText: String
         switch catalogue[id]?.unit {
-        case .seconds?, .secPerKm?, .km?:
+        case .secPerKm?:
+            // In the runner's units already.
+            sizeText = engine.duration(abs(change.delta))
+        case .seconds?, .km?:
             sizeText = parts.text
         default:
             sizeText = [parts.text, parts.unit].compactMap { $0 }.joined(separator: " ")

@@ -55,6 +55,19 @@ struct ProgressModelTests {
         #expect(form.spoken.hasSuffix("down 1.9 since last week"))
     }
 
+    /// 4:52 to 4:50 per km is 7:49 to 7:46 per mile.
+    @Test("A pace's change is between the two paces as they are shown, in miles too")
+    func paceChange() throws {
+        func shown(_ before: Double, _ after: Double, imperial: Bool) throws -> String {
+            let json = #"{"days":28,"from":\#(before),"to":\#(after),"delta":-3,"direction":"down"}"#
+            let change = try JSONDecoder().decode(MetricChange.self, from: Data(json.utf8))
+            return try FitnessFixture.syncedModel(imperial: imperial).formatter.change(.trainingPaces, change).shown
+        }
+        #expect(try shown(291.6, 289.5, imperial: false) == "↓ 0:02 since last month")
+        #expect(try shown(291.6, 289.5, imperial: true) == "↓ 0:03 since last month")
+        #expect(try shown(290.4, 289.6, imperial: false) == "No change since last month")
+    }
+
     @Test("Values print with the engine's formatters and their units spoken in full")
     func valueText() throws {
         let model = try FitnessFixture.syncedModel()
@@ -166,7 +179,7 @@ struct ProgressModelTests {
         let model = ProgressModel(
             source: FitnessSource(
                 store: { throw FixtureError(message: "disk on fire") }, profile: { RunnerProfile() },
-                kept: { _ in KeptCheckIns(stored: nil) }, clock: FitnessFixture.clock))
+                kept: { _ in .nothing }, clock: FitnessFixture.clock))
         model.loadNow()
         #expect(model.phase == .failed)
         #expect(model.tiles.isEmpty && model.page(.form) == nil)
@@ -215,7 +228,7 @@ struct ProgressModelTests {
         #expect(ProgressTileGrid.columns(width: 840, oneColumn: false) == 4)
         #expect(ProgressTileGrid.columns(width: 1_200, oneColumn: true) == 1)
         #expect(ProgressID.tile(.loadRatio) == "progress.tile.loadRatio")
-        #expect(ProgressID.range(.form, .fourWeeks) == "metric.form.range.4w")
+        #expect(ProgressID.range("form", .fourWeeks) == "metric.form.range.4w")
     }
 
     @Test("Dates are the reader's calendar text for the engine's keys")

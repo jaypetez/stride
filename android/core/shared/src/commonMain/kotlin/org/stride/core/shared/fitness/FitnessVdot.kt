@@ -4,6 +4,7 @@ import org.stride.core.model.RaceGoal as ProfileRaceGoal
 import org.stride.core.science.anchors.estimateAnchors
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.fitnessSeed
@@ -79,6 +80,37 @@ data class VdotSources(
     val history: VdotHistory
 )
 
+/** What the resolver reads as of [asOf], from the same rows as [vdotSources]. */
+@Suppress("LongParameterList") // the stored rows, one argument each
+private fun resolverInputs(
+    activities: List<Activity>,
+    profile: AthleteProfile,
+    races: List<ResolvedRaceResult>,
+    dailyLoads: List<DailyLoad>,
+    asOf: String,
+    user: VdotUserInputs
+) = ResolveVdotInput(
+    asOf = asOf,
+    races = races.map { it.toVdotInput(user) },
+    timeTrials = user.timeTrials,
+    profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
+    trainingVdot = fitnessSeed(activities, asOf)?.vdot,
+    dailyLoads = dailyLoads.map { it.toTrainingDay() }
+)
+
+/** The resolver's VDOT, else the profile's, else an estimate from training; null with nothing to go on. */
+private fun currentVdot(inputs: ResolveVdotInput, activities: List<Activity>, profile: AthleteProfile): Double? =
+    resolveCurrentVdot(inputs).vdot ?: profile.vdot ?: estimateAnchors(activities).vdot
+
+/** [FitnessVdot.currentVdot] alone, for a page that shows no prediction and no history. */
+fun currentVdot(
+    activities: List<Activity>,
+    profile: AthleteProfile,
+    races: List<ResolvedRaceResult>,
+    asOf: String,
+    user: VdotUserInputs = VdotUserInputs()
+): Double? = currentVdot(resolverInputs(activities, profile, races, toDailyLoads(activities, profile), asOf, user), activities, profile)
+
 /**
  * [VdotSources] as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the resolved
  * profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
@@ -98,14 +130,7 @@ fun vdotSources(
     user: VdotUserInputs = VdotUserInputs()
 ): VdotSources {
     val dailyLoads = toDailyLoads(activities, profile)
-    val inputs = ResolveVdotInput(
-        asOf = asOf,
-        races = races.map { it.toVdotInput(user) },
-        timeTrials = user.timeTrials,
-        profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
-        trainingVdot = fitnessSeed(activities, asOf)?.vdot,
-        dailyLoads = dailyLoads.map { it.toTrainingDay() }
-    )
+    val inputs = resolverInputs(activities, profile, races, dailyLoads, asOf, user)
     val predictions = predictRaces(
         PredictionContext(
             profile = profile,
@@ -150,6 +175,5 @@ fun fitnessVdot(
     val rows = sources.predictions.predictions.map { p ->
         FitnessRacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
     }
-    val current = resolveCurrentVdot(sources.inputs).vdot ?: profile.vdot ?: estimateAnchors(activities).vdot
-    return FitnessVdot(current, rows, sources.history)
+    return FitnessVdot(currentVdot(sources.inputs, activities, profile), rows, sources.history)
 }

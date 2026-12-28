@@ -41,7 +41,8 @@ enum AppServices {
         holder.map {
             HealthSyncer(
                 source: HealthKitStore.shared, holder: $0, preferences: SyncPreferences(), setting: setting,
-                clock: clock, lock: syncLock)
+                clock: clock, lock: syncLock,
+                adapter: PlanAdaptationRunner(preferences: SyncPreferences(), clock: clock, checkIns: .app))
         }
     }
 

@@ -8,6 +8,11 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.model.ActivityStreams
 import org.stride.core.science.route.Polyline
+import org.stride.core.shared.runs.MAX_CHART_POINTS
+import org.stride.core.shared.runs.routePositions
+import org.stride.core.shared.runs.routeWithTimes
+import org.stride.core.shared.runs.streamCharts
+import org.stride.core.shared.runs.traceRange
 import org.stride.feature.activities.RouteMapTest.Companion.timedRoute
 
 /** RVP-040: long streams become a few hundred points, and one index reads the charts and the route alike. */

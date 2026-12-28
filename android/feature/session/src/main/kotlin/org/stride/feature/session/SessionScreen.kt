@@ -239,7 +239,7 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
     val heldRace = model.isHeldRace
     if (!heldRace) item(key = "why") { WhyCard(model) }
     // Only for a run still to come: heat after the fact changes nothing.
-    val open = model.status == null || model.status == PlanSessionStatus.MISSED
+    val open = !model.session.done && (model.status == null || model.status == PlanSessionStatus.MISSED)
     if (open && !model.isPast && model.session.session.targetPaceSecPerKm != null) {
         item(key = "heat") { HeatCard(model.session.session, imperial) }
     }
@@ -300,10 +300,17 @@ private fun tag(model: SessionScreenModel): Int = when (model.status) {
     PlanSessionStatus.MISSED -> R.string.session_tag_missed
 
     null -> when {
+        // Run in a week too long ago to know more: "Planned" would be wrong, and "Done" or "Partly done" a guess.
+        model.session.done -> R.string.session_tag_run
+
         model.change != null -> R.string.session_tag_changed
+
         model.session.session.type == WorkoutType.RACE -> R.string.session_tag_race
+
         model.source == SessionSource.SUGGESTION -> R.string.session_tag_suggested
+
         model.isToday -> R.string.session_tag_today
+
         else -> R.string.session_tag_planned
     }
 }
@@ -400,7 +407,8 @@ private fun SecondActions(model: SessionScreenModel, actions: SessionActions) {
                 modifier = Modifier.testTag(SKIP_TAG)
             )
         }
-        if (key != null && model.status != null && model.status != PlanSessionStatus.MISSED) {
+        val marked = model.status != null && model.status != PlanSessionStatus.MISSED
+        if (key != null && (marked || model.session.runId != null)) {
             StrideOutlinedButton(
                 text = stringResource(R.string.session_clear),
                 onClick = { actions.onMark(key, PlanProgressAction.UNLINK) },

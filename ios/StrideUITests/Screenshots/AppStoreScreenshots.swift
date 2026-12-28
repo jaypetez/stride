@@ -187,7 +187,7 @@ final class AppStoreScreenshots: XCTestCase {
         XCTAssertTrue(form.waitForExistence(timeout: Self.timeout))
     }
 
-    /// Progress → Runs, then the first of the newest runs that has a route card, scrolled to it.
+    /// Progress → Runs, then the first of the newest runs that has a route, which is at the top of its page.
     @MainActor
     private func openRunWithRoute(in app: XCUIApplication) throws {
         app.open(try XCTUnwrap(URL(string: "stride://progress/runs")))
@@ -198,7 +198,6 @@ final class AppStoreScreenshots: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no run row \(index)")
             row.tap()
             XCTAssertTrue(element("run.askCoach", in: app).waitForExistence(timeout: Self.timeout))
-            scroll(to: route, in: app, swipes: 4)
             if route.exists {
                 return
             }
@@ -206,7 +205,7 @@ final class AppStoreScreenshots: XCTestCase {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
         }
-        XCTFail("none of the three newest demo runs has a route card")
+        XCTFail("none of the three newest demo runs has a route")
     }
 
     /// Swipes up until `target` is on screen and hittable, at most `swipes` times.

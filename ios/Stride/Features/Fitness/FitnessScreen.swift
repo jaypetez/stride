@@ -17,16 +17,22 @@ enum FitnessID {
 struct FitnessRoute: View {
     let title: String
     private let model = ProgressModel.live
+    private let review = HubReviews.live
 
     init(title: String = Route.fitness.title) {
         self.title = title
     }
 
     var body: some View {
-        FitnessScreen(model: model, title: title)
+        FitnessScreen(model: model, review: review, title: title)
             .task { await model.load() }
-            .refreshable { await model.load() }
+            .task { await review.loadIfOld() }
+            .refreshable {
+                await model.load()
+                await review.load()
+            }
             .reloadsOnDataChange { await model.load() }
+            .reloadsOnDataChange { await review.load() }
     }
 }
 
@@ -36,6 +42,7 @@ struct FitnessRoute: View {
 /// NAV-032. Every value, status, change and point comes from the engine; this only lays it out.
 struct FitnessScreen: View {
     let model: ProgressModel
+    let review: ReviewLoader<HubReview>
     var title = Route.fitness.title
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -74,14 +81,14 @@ struct FitnessScreen: View {
             GeometryReader { proxy in
                 if sideBySide(proxy.size.width) {
                     HStack(spacing: 0) {
-                        ProgressHubView(model: model, action: select, showsSelection: true)
+                        ProgressHubView(model: model, review: review, action: select, showsSelection: true)
                             .frame(width: proxy.size.width * FitnessLayout.hubShare)
                         Divider()
                         MetricDetailView(model: model, id: model.selected, showsName: true, tileAction: select)
                             .id(model.selected)
                     }
                 } else {
-                    ProgressHubView(model: model, action: .push)
+                    ProgressHubView(model: model, review: review, action: .push)
                 }
             }
         }

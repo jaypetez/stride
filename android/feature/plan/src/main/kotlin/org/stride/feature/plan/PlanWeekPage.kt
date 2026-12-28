@@ -477,7 +477,10 @@ private fun SessionRow(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = isolated(s.totalsText.orEmpty()), style = MaterialTheme.typography.bodyMedium, color = muted)
-                StateMark(s.state, day.isPast, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
+                // A past session that was run and that nothing else is known of any more has no mark.
+                if (!day.isPast || s.state != SessionState.PLANNED || s.matchedRunId == null) {
+                    StateMark(s.state, day.isPast, Modifier.testTag(TestTags.sessionStatus(day.date, s.state.status.name)))
+                }
             }
             if (s.bars.isNotEmpty()) {
                 StepBars(
@@ -499,7 +502,7 @@ private fun SessionRow(
         SessionActions(
             title = s.title,
             date = day.date,
-            status = s.state.status,
+            canUnlink = s.matchedRunId != null || s.state.status != SessionStatus.PENDING,
             expanded = menu,
             onExpanded = { menu = it },
             onMark = { action: PlanProgressAction -> actions.onMark(s.key, action) },

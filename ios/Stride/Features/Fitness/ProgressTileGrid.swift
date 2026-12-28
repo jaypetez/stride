@@ -12,6 +12,20 @@ struct ProgressTileGrid: View {
     let width: CGFloat
     /// Marks the tile whose page is shown beside the hub.
     var showsSelection = false
+    /// The tile of a page beside the metrics, after them.
+    var extra: ExtraTile?
+
+    private enum Item: Identifiable {
+        case metric(MetricTile)
+        case extra(ExtraTile)
+
+        var id: String {
+            switch self {
+            case .metric(let tile): tile.id.rawValue
+            case .extra(let tile): tile.page.rawValue
+            }
+        }
+    }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -42,28 +56,36 @@ struct ProgressTileGrid: View {
 
     var body: some View {
         let available = Self.columns(width: width, oneColumn: dynamicTypeSize.isAccessibilitySize)
-        let perRow = Self.groupColumns(tiles.count, available: available)
+        let items = tiles.map(Item.metric) + [extra].compactMap { $0 }.map(Item.extra)
+        let perRow = Self.groupColumns(items.count, available: available)
         VStack(alignment: .leading, spacing: Self.spacing) {
-            ForEach(Array(stride(from: 0, to: tiles.count, by: perRow)), id: \.self) { start in
-                row(tiles[start..<min(start + perRow, tiles.count)], perRow: perRow, available: available)
+            ForEach(Array(stride(from: 0, to: items.count, by: perRow)), id: \.self) { start in
+                row(items[start..<min(start + perRow, items.count)], perRow: perRow, available: available)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// One row; its last tile takes what is left of it.
-    private func row(_ members: ArraySlice<MetricTile>, perRow: Int, available: Int) -> some View {
+    private func row(_ members: ArraySlice<Item>, perRow: Int, available: Int) -> some View {
         let cell = max((width - Self.spacing * CGFloat(perRow - 1)) / CGFloat(perRow), 0)
         return HStack(spacing: Self.spacing) {
-            ForEach(members, id: \.id) { tile in
-                let isLast = tile.id == members.last?.id
+            ForEach(members) { item in
+                let isLast = item.id == members.last?.id
                 // It has more than one column to itself.
                 let isWide = isLast && (members.count < perRow || (perRow == 1 && available > 1))
-                control(tile, isWide: isWide)
+                control(item, isWide: isWide)
                     .frame(minWidth: isLast ? 0 : cell, maxWidth: isLast ? .infinity : cell)
             }
         }
         .ownHeight()
+    }
+
+    @ViewBuilder private func control(_ item: Item, isWide: Bool) -> some View {
+        switch item {
+        case .metric(let tile): control(tile, isWide: isWide)
+        case .extra(let tile): ExtraTileLink(tile: tile, isWide: isWide)
+        }
     }
 
     private func control(_ tile: MetricTile, isWide: Bool) -> some View {

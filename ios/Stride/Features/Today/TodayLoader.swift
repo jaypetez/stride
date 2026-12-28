@@ -127,14 +127,17 @@ struct TodayLoader: Sendable {
             zone: clock.zone.identifier, racePlan: try store.racePlanInputs(of: plan, engine: engine),
             stillToDoFor: preferences.stillToDoFor)
         // With or without a plan: the check-in is the runner's, not the plan's.
+        let kept = checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil)
         let day = engine.day(
-            request, plan: plan, kept: checkIns?.kept(store.mode) ?? KeptCheckIns(stored: nil),
+            request, plan: plan, kept: kept, log: checkIns?.days(store.mode),
             units: imperial ? .imperial : .metric)
         for id in day.streamIds {
             if let streams = try store.streams(of: id) {
                 day.addStreams(streams)
             }
         }
+        // A run of today is not held against a day that was eased, once today is over (#1311).
+        checkIns?.noteDay(store.mode, under: kept) { day.noted($0) }
         return (day, planUnreadable)
     }
 

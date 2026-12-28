@@ -37,6 +37,14 @@ enum FitnessFixture {
         return SyncedSeason(store: store, profile: preferences.profile)
     }
 
+    /// What is kept once the runner answered `symptom` on `day`; nothing for nil.
+    static func kept(_ symptom: CheckInSymptom?, on day: String = today) throws -> KeptCheckIns {
+        let nothing = KeptCheckIns(stored: nil)
+        return try symptom.map {
+            try StrideEngine.shared.illnessAnswered(nothing, symptom: $0, today: day, at: 0)
+        } ?? nothing
+    }
+
     /// A source over `store` with `profile` and the check-ins `kept` gives.
     static func source(
         _ store: StrideStore?, profile: RunnerProfile = RunnerProfile(),

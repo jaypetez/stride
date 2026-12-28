@@ -61,6 +61,8 @@ struct SessionHeroContent: Equatable {
         case .missed: return SessionText.tagMissed
         case nil: break
         }
+        // Run in a week too long ago to know more: "Planned" would be wrong, and "Done" or "Partly done" a guess.
+        if model.session.done { return SessionText.tagRun }
         if model.change != nil { return SessionText.tagChanged }
         if model.isRace { return SessionText.tagRace }
         if model.source == .suggestion { return SessionText.tagSuggested }
@@ -95,5 +97,8 @@ extension SessionPage.Model {
     var skipsAhead: Bool { key != nil && isAhead && !isToday }
 
     /// A mark, or a matched run, can be taken off.
-    var canClear: Bool { key != nil && status != nil && status != .missed }
+    var canClear: Bool {
+        guard key != nil else { return false }
+        return session.runId != nil || (status != nil && status != .missed)
+    }
 }

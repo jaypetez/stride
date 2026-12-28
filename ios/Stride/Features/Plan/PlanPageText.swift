@@ -66,13 +66,16 @@ enum PlanPageText {
     static var openSession: String { text("Open the session") }
 
     /// Where a session stands. One whose day is over waits for the next sync to find its run or mark it missed.
-    static func state(_ state: SessionState, isPast: Bool) -> String {
+    /// Nil for a past session that was run and that nothing else is known of any more: it has no mark
+    /// (`PlanProgress.unmarked`).
+    static func state(_ state: SessionState, isPast: Bool, wasRun: Bool = false) -> String? {
         switch state {
         case .done: text("Done")
         case .partlyDone: text("Partly done")
         case .missed: text("Missed")
         case .skipped: text("Skipped")
         case .today: today
+        case .planned where isPast && wasRun: nil
         case .planned where isPast, .rest where isPast: text("Not matched yet")
         case .planned, .rest: text("Planned")
         }

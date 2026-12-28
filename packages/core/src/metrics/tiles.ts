@@ -56,7 +56,11 @@ export interface MetricSeriesPoint {
   value: number | null;
 }
 
-/** The tile's change against `days` earlier: `delta = to - from`, rounded like the value. */
+/**
+ * The tile's change against `days` earlier. `from` and `to` are rounded as the value is, so a pace keeps its decimals;
+ * `delta` is the difference of the two as they are printed in metric units. In miles a pace's is worked out again
+ * (`paceChangeIn`).
+ */
 export interface MetricChange {
   days: number;
   from: number;
@@ -657,21 +661,22 @@ function sparklineOf(def: MetricDefinition, e: MetricEngine, asOf: string): Metr
   return pointDays(def.cadence, addDays(asOf, -span), asOf).map((d) => pointOf(e, d, def.decimals));
 }
 
+export const changeDirectionOf = (delta: number): MetricChange['direction'] =>
+  delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+
 function changeOf(def: MetricDefinition, e: MetricEngine, asOf: string): MetricChange | null {
   const earlier = addDays(asOf, -def.changeDays);
   if (e.start === null || earlier < e.start) return null;
   const toRaw = e.trend(asOf);
   const fromRaw = e.trend(earlier);
   if (toRaw === null || fromRaw === null) return null;
-  const to = round(toRaw, def.decimals);
-  const from = round(fromRaw, def.decimals);
-  const delta = round(to - from, def.decimals);
+  const delta = round(round(toRaw, def.decimals) - round(fromRaw, def.decimals), def.decimals);
   return {
     days: def.changeDays,
-    from,
-    to,
+    from: round(fromRaw, valueDecimals(def)),
+    to: round(toRaw, valueDecimals(def)),
     delta,
-    direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat',
+    direction: changeDirectionOf(delta),
   };
 }
 

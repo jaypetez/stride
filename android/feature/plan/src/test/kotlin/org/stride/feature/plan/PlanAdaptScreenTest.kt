@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
@@ -140,6 +141,26 @@ class PlanAdaptScreenTest {
         show(PlanActions())
         assertEquals(1, compose.onAllNodesWithText("Missed").fetchSemanticsNodes().size)
         assertTrue(compose.onAllNodesWithText("Not matched yet").fetchSemanticsNodes().isEmpty())
+    }
+
+    /** #1320: a run cut short in a week nothing is known of any more has no mark, not even "Not matched yet". */
+    @Test
+    fun aRunOfAWeekLongAgoHasNoMark() {
+        val done = AdaptSamples.progress.entries.map {
+            if (it.status == PlanSessionStatus.PARTIAL) it.copy(activityId = "7", unmarked = true) else it
+        }
+        val marks = mutableListOf<Pair<String, PlanProgressAction>>()
+        val screen = screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress.copy(entries = done))
+        show(PlanActions(onMark = { k, a -> marks += k to a }), screen)
+        for (word in listOf("Partly done", "Not matched yet")) {
+            assertTrue(compose.onAllNodesWithText(word).fetchSemanticsNodes().isEmpty(), word)
+        }
+        assertEquals(1, compose.onAllNodesWithText("Done").fetchSemanticsNodes().size)
+        // The run may be the wrong one all the same.
+        val old = done.first { it.unmarked }
+        compose.onNodeWithTag(TestTags.sessionActions(old.date)).performScrollTo().performClick()
+        compose.onNodeWithText("Not this run").performClick()
+        assertEquals(listOf(old.key to PlanProgressAction.UNLINK), marks)
     }
 
     /** A rebuild does not keep moved runs, so it asks first when there are some. */

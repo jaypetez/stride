@@ -51,8 +51,8 @@ struct YouHarness {
         let clock = StrideClock.pinned(at: Date(timeIntervalSince1970: 1_796_904_000), zone: .gmt)
         var services = YouServices(
             holder: holder, defaults: defaults, defaultsDomain: suiteName, secrets: secrets, clock: clock,
-            scheduler: scheduler, lock: SyncLock(), databaseDirectory: { folder }, temporaryDirectory: temporary,
-            watch: watch)
+            scheduler: scheduler, lock: SyncLock(), checkIns: CheckInStore(), databaseDirectory: { folder },
+            temporaryDirectory: temporary, watch: watch)
         services.drafts = OnboardingDraftStore(directory: directory)
         self.services = services
     }

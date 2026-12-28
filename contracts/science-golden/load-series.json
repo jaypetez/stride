@@ -2712,20 +2712,184 @@
         "status": "much_longer",
         "word": "Much longer than usual"
       }
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-25",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "a spike comes first",
+      "output": {
+        "date": "2026-06-24",
+        "distanceM": 27000,
+        "limitM": 19800,
+        "longestDate": "2026-06-22",
+        "longestM": 18000,
+        "percentLonger": 50,
+        "runs": 6,
+        "sentence": "This run of 27.0 km is 50% longer than your longest of the 30 days before (18.0 km). Runs like this were followed by more injuries in a large study, so keep the next days easy.",
+        "status": "much_longer",
+        "word": "Much longer than usual"
+      }
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-25",
+        "resting": true,
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "a spike on a day of rest",
+      "output": {
+        "date": "2026-06-24",
+        "distanceM": 27000,
+        "limitM": 19800,
+        "longestDate": "2026-06-22",
+        "longestM": 18000,
+        "percentLonger": 50,
+        "runs": 6,
+        "sentence": "This run of 27.0 km is 50% longer than your longest of the 30 days before (18.0 km). Runs like this were followed by more injuries in a large study.",
+        "status": "much_longer",
+        "word": "Much longer than usual"
+      }
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-20",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000}
+        ],
+        "units": "metric"
+      },
+      "name": "every run as long as usual",
+      "output": null
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-07-05",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-01", "distanceM": 12000},
+          {"date": "2026-06-05", "distanceM": 8000},
+          {"date": "2026-06-10", "distanceM": 16000},
+          {"date": "2026-06-14", "distanceM": 16000},
+          {"date": "2026-06-20", "distanceM": 6000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 27000}
+        ],
+        "units": "metric"
+      },
+      "name": "no run in the last 7 days",
+      "output": null
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-25",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-03", "distanceM": 5000},
+          {"date": "2026-06-10", "distanceM": 5000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 5000}
+        ],
+        "units": "metric"
+      },
+      "name": "a long run after only two short ones is no all-clear",
+      "output": {
+        "date": "2026-06-22",
+        "distanceM": 18000,
+        "limitM": null,
+        "longestDate": null,
+        "longestM": null,
+        "percentLonger": null,
+        "runs": 2,
+        "sentence": "Only 2 runs in the 30 days before (needs 3), so there is nothing to compare this run with yet.",
+        "status": "no_data",
+        "word": "Not enough data yet"
+      }
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-05",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-03", "distanceM": 5000},
+          {"date": "2026-06-10", "distanceM": 5000},
+          {"date": "2026-06-22", "distanceM": 18000},
+          {"date": "2026-06-24", "distanceM": 5000}
+        ],
+        "units": "metric"
+      },
+      "name": "the first run ever",
+      "output": {
+        "date": "2026-06-03",
+        "distanceM": 5000,
+        "limitM": null,
+        "longestDate": null,
+        "longestM": null,
+        "percentLonger": null,
+        "runs": 0,
+        "sentence": "Only 0 runs in the 30 days before (needs 3), so there is nothing to compare this run with yet.",
+        "status": "no_data",
+        "word": "Not enough data yet"
+      }
+    },
+    {
+      "fn": "longestRunCheck",
+      "input": {
+        "asOf": "2026-06-25",
+        "resting": false,
+        "runs": [
+          {"date": "2026-06-24", "distanceM": 0}
+        ],
+        "units": "metric"
+      },
+      "name": "a run without a distance is not checked",
+      "output": null
     }
   ],
   "meta": {
-    "caseCount": 21,
+    "caseCount": 28,
     "description": "Total and running load series, their overview, and the single-run spike check.",
     "formatVersion": 1,
     "functions": {
       "loadOverview": "packages/core/src/science/load-series.ts",
+      "longestRunCheck": "packages/core/src/coach/run-spike.ts",
       "recentRunSpike": "packages/core/src/coach/run-spike.ts",
       "runSpike": "packages/core/src/coach/run-spike.ts",
       "splitLoads": "packages/core/src/science/load-series.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.", "runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps."],
+    "notes": ["splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.", "runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.", "longestRunCheck: the biggest spike of the last 7 days, else the longest run with status no_data, which is no all-clear; null when every run was usual."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

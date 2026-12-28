@@ -273,8 +273,10 @@ struct LineChartSamples: View {
 /// Weekly bars, a trend over the days it is made of, and the small lines of tiles.
 struct TrendSamples: View {
     @State private var week = ChartScrubber(index: 4)
+    @State private var coveredWeek = ChartScrubber(index: 5)
 
     private static let load: [Double?] = [42, 38, 0, 45, 51, 47, nil, 55]
+    private static let running: [Double?] = [30, 38, 0, 20, 36, 47, nil, 41]
     private static let days: [Double?] = [49, 52, 47, 50, 46, 48, 51, 45, 47, 44, 46, 43]
     private static let trend: [Double?] = [nil, nil, nil, 49.5, 49, 48.5, 48, 47.5, 47, 46.5, 46, 45.5]
 
@@ -294,6 +296,20 @@ struct TrendSamples: View {
                 summary: "Weekly distance over 8 weeks", valueLabels: Self.ticks,
                 sampleLabels: [SampleLabel(index: 0, text: "1 Nov"), SampleLabel(index: 7, text: "20 Dec")],
                 hasBars: true, showsPickedWords: false, height: 120, scrubber: week
+            ) { "Week \($0 + 1)" }
+        }
+        FloodlitCard(title: "A part of the whole", subtitle: "The picked week, 6, has nothing but its part") {
+            LineChart(
+                series: [
+                    LineSeries(
+                        name: "All sports", values: Self.load, color: ChartColors.formBandNeutral,
+                        text: Self.text(Self.load)),
+                    LineSeries(
+                        name: "Running", values: Self.running, color: ChartColors.fitness, text: Self.text(Self.running)
+                    ),
+                ],
+                summary: "Load over 8 weeks", valueLabels: Self.ticks, hasBars: true, showsPickedWords: false,
+                height: 120, scrubber: coveredWeek
             ) { "Week \($0 + 1)" }
         }
         FloodlitCard(title: "A trend over its days") {

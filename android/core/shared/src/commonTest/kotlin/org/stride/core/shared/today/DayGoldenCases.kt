@@ -241,6 +241,7 @@ internal open class DayGoldenCases {
         assertTrue(day.watchWeek().isEmpty(), at)
         assertNull(day.coachPlanFacts(), at)
         assertNull(day.coachReadiness(), at)
+        assertTrue(day.resting, at)
         assertTrue(day.widget().sessions.isEmpty(), at)
         val ahead = day.plan?.let(golden::sessions).orEmpty().filterKeys { it > today }.values.flatten()
         assertTrue(ahead.all { it.type == WorkoutType.REST || (it.type == WorkoutType.RACE && it.targetDurationSec == null) }, at)

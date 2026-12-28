@@ -22,6 +22,8 @@ import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
+import org.stride.core.shared.runs.MAX_CHART_POINTS
+import org.stride.core.shared.runs.streamCharts
 import org.stride.core.testing.MainDispatcherRule
 
 @RunWith(RobolectricTestRunner::class)

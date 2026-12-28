@@ -15,13 +15,22 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.model.ActivityDetail
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Polyline
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
+import org.stride.core.shared.runs.RunFigureKind
+import org.stride.core.shared.runs.RunPage
+import org.stride.core.shared.runs.RunPageMetrics
+import org.stride.core.shared.runs.RunPageRequest
 import org.stride.core.shared.runs.RunStart
 import org.stride.core.shared.runs.RunsFormat
+import org.stride.core.shared.runs.RunsListRequest
 import org.stride.core.shared.runs.RunsView
+import org.stride.core.shared.runs.matches
+import org.stride.core.shared.runs.runsFilters
+import org.stride.core.shared.runs.runsList
 import org.stride.core.ui.Format
 
 /**
@@ -73,21 +82,52 @@ class RunsParityTest {
         assertEquals(android, shared)
     }
 
+    /** IOS-131: every filter's months and totals, and every row, as this app's list draws them. */
     @Test
-    fun theDetailChartsZonesAndSplitsMatch() = runTest {
+    fun theWholeListMatches() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
-        var charted = 0
+        val list = fx.activities.observeActivities().first()
+        val results = fx.holder.db.raceDao().allResults().map { RaceFlag(it.activityId, it.isRace) }
+        val raceIds = fx.races.observeRaceIds().first()
+        val filters = runsFilters(list.map { it.activity }, raceIds)
+        for (units in UnitSystem.entries) {
+            val request = RunsListRequest(
+                list.map { it.activity },
+                results,
+                zone = ZoneId.systemDefault().id,
+                imperial = units == UnitSystem.IMPERIAL
+            )
+            val shared = runsList(request, plan = null)
+            assertEquals(filters.map { it.key }, shared.filters.map { it.key })
+            assertTrue(filters.size > 2, "the demo season has races and other sports")
+            for ((filter, months) in filters.zip(shared.filters.map { it.months })) {
+                val android = groupByMonth(list.filter { filter.matches(it.activity, raceIds) })
+                assertEquals(android.map { m -> m.key to m.activities.map { it.activity.id } }, months.map { it.key to it.activityIds })
+                for ((a, s) in android.map { it.totals }.zip(months)) {
+                    assertEquals(a.count to a.ofRuns, s.count to s.ofRuns)
+                    assertEquals(if (a.distanceM > 0) Format.distanceWithUnit(a.distanceM, units, decimals = 1) else null, s.distance)
+                    assertEquals(Format.durationShort(a.timeSec), s.time)
+                }
+            }
+            val rows = shared.rows.associateBy { it.id }
+            for (a in list.map { it.activity }) {
+                val row = rows.getValue(a.id)
+                assertEquals(Format.distanceWithUnit(a.distanceM, units), "${row.lead} ${row.leadUnit}")
+                assertEquals(Format.duration(a.movingTimeSec ?: a.durationSec), row.time)
+                assertEquals(if (a.sport.isRun) a.avgSpeedMps?.let { Format.paceWithUnit(it, units) } else null, row.pace)
+                assertEquals(a.id in raceIds, row.isRace)
+            }
+        }
+    }
+
+    @Test
+    fun theDetailFiguresZonesAndSplitsMatch() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
         for (item in fx.activities.observeActivities().first()) {
             val detail = assertNotNull(fx.activities.observeDetail(item.activity.id).first())
-            detail.streams?.let { s ->
-                val android = streamCharts(s)
-                val shared = RunsView.charts(s.timeSec.toList(), s.heartRate?.toList(), s.speedMps?.toList())
-                assertEquals(android?.timeSec, shared?.timeSec)
-                assertEquals(android?.heartRate, shared?.heartRate)
-                assertEquals(android?.paceSecPerKm, shared?.paceSecPerKm)
-                if (android != null) charted++
-            }
+            for (units in UnitSystem.entries) theFiguresMatch(detail, units)
             detail.metrics?.hrZoneSeconds?.let { seconds ->
                 val bars = RunsView.zoneBars(seconds.joinToString(","))
                 assertEquals(zoneShares(seconds), bars.map { it.share })
@@ -102,7 +142,23 @@ class RunsParityTest {
                 }
             }
         }
-        assertTrue(charted > 0, "the demo season has charted runs")
+    }
+
+    /** The numbers under the hero of the shared run page (iOS) are the ones this app's page formats. */
+    private fun theFiguresMatch(detail: ActivityDetail, units: UnitSystem) {
+        val a = detail.activity
+        val metrics = detail.metrics?.let { RunPageMetrics(it.load, it.loadMethod.name) }
+        val page = RunPage.build(RunPageRequest(a, metrics, zone = "UTC", imperial = units == UnitSystem.IMPERIAL), null, detail.streams)
+        assertEquals(Format.distance(a.distanceM, units) to Format.distanceUnit(units), page.lead.value to page.lead.unit)
+        val expected = listOfNotNull(
+            RunFigureKind.TIME to Format.duration(a.movingTimeSec ?: a.durationSec),
+            a.avgSpeedMps?.takeIf { a.sport.isRun }?.let { RunFigureKind.PACE to Format.paceWithUnit(it, units) },
+            a.avgHr?.let { RunFigureKind.HEART_RATE to "${Format.number(it, 0)} bpm" },
+            a.elevationGainM?.let { RunFigureKind.CLIMB to Format.elevation(it, units) },
+            a.avgCadenceSpm?.let { RunFigureKind.CADENCE to "${Format.number(it, 0)} spm" },
+            detail.metrics?.let { RunFigureKind.LOAD to Format.number(it.load, 0) }
+        )
+        assertEquals(expected, page.figures.map { it.kind to listOfNotNull(it.value, it.unit).joinToString(" ") })
     }
 
     @Test

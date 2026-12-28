@@ -178,7 +178,7 @@ object SessionScreens {
             val shown = planned?.with(date, index, s) ?: only(s)
             val key = "$date.$index"
             val detail = PlanModels.session(shown, progress, key, today, imperial) ?: return SessionScreenState.None(date)
-            val status = progress?.entries?.firstOrNull { it.key == key }?.status.takeIf { planned != null }
+            val status = progress?.entries?.firstOrNull { it.key == key && !it.unmarked }?.status.takeIf { planned != null }
             if (heldDay?.race == true && s.type == WorkoutType.RACE && !view.done) {
                 return SessionScreenState.Session(heldRace(view, detail, change, key, status))
             }

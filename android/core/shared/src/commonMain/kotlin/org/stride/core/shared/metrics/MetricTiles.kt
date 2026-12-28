@@ -6,6 +6,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.model.FormBand
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.calendar.streaks
 import org.stride.core.science.calendar.weekStartOf
 import org.stride.core.science.model.AcwrFlag
@@ -61,9 +62,32 @@ enum class MetricDirection {
     FLAT
 }
 
-/** The tile's change against [days] earlier: `delta = to - from`, rounded like the value. */
+/**
+ * The tile's change against [days] earlier. [from] and [to] are rounded as the value is, so a pace keeps its decimals; [delta]
+ * is the difference of the two as they are printed in metric units. In miles a pace's is worked out again ([paceIn]).
+ */
 @Serializable
 data class MetricChange(val days: Int, val from: Double, val to: Double, val delta: Double, val direction: MetricDirection)
+
+/**
+ * A pace's change as the runner reads it: the two paces as they are printed in [units], in whole seconds, and the difference
+ * between those. So the line agrees with the paces beside it. Mirrors view.ts#paceChangeIn.
+ */
+fun MetricChange.paceIn(units: UnitSystem): MetricChange {
+    fun printed(secPerKm: Double) = jsMathRound(if (units == UnitSystem.IMPERIAL) secPerKm * METRES_PER_MILE / METRES_PER_KM else secPerKm)
+    val was = printed(from)
+    val now = printed(to)
+    return copy(from = was, to = now, delta = now - was, direction = directionOf(now - was))
+}
+
+private const val METRES_PER_MILE = 1609.344
+private const val METRES_PER_KM = 1000.0
+
+private fun directionOf(delta: Double): MetricDirection = when {
+    delta > 0 -> MetricDirection.UP
+    delta < 0 -> MetricDirection.DOWN
+    else -> MetricDirection.FLAT
+}
 
 /** One Progress tile. With [emptyReason] set, value, status and change are null. */
 @Serializable
@@ -591,15 +615,14 @@ private fun changeOf(def: MetricDefinition, e: MetricEngine, asOf: String): Metr
     if (e.start == null || earlier < e.start) return null
     val toRaw = e.trend(asOf) ?: return null
     val fromRaw = e.trend(earlier) ?: return null
-    val to = round(toRaw, def.decimals)
-    val from = round(fromRaw, def.decimals)
-    val delta = round(to - from, def.decimals)
-    val direction = when {
-        delta > 0 -> MetricDirection.UP
-        delta < 0 -> MetricDirection.DOWN
-        else -> MetricDirection.FLAT
-    }
-    return MetricChange(def.changeDays, from, to, delta, direction)
+    val delta = round(round(toRaw, def.decimals) - round(fromRaw, def.decimals), def.decimals)
+    return MetricChange(
+        days = def.changeDays,
+        from = round(fromRaw, def.valueDecimals),
+        to = round(toRaw, def.valueDecimals),
+        delta = delta,
+        direction = directionOf(delta)
+    )
 }
 
 private fun tileOf(def: MetricDefinition, e: MetricEngine, c: Context): MetricTile {

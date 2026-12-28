@@ -2,19 +2,16 @@ package org.stride.engine
 
 import kotlinx.serialization.builtins.ListSerializer
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.ProjectedRoute
 import org.stride.core.science.route.Route
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
-import org.stride.core.shared.runs.RunCharts
 import org.stride.core.shared.runs.RunMonth
 import org.stride.core.shared.runs.RunRouteLayers
 import org.stride.core.shared.runs.RunStart
 import org.stride.core.shared.runs.RunsFormat
 import org.stride.core.shared.runs.RunsView
-import org.stride.core.shared.runs.ZoneBar
 
 /** A pace segment of the full-screen map: its band's id ("slow", "E" ... "R") and its points (MAP-022). */
 class EngineRouteSegment(val band: String, val points: List<LatLng>)
@@ -108,50 +105,10 @@ object RunsBridge {
         wireJson.decodeFromString(ListSerializer(RaceVerdictRow.serializer()), overridesJson)
     ).sorted()
 
-    /** The downsampled HR and pace charts of an activity's streams; null when there is nothing to chart. */
-    @Throws(Throwable::class)
-    fun charts(timeSec: DoubleArray, heartRate: DoubleArray?, speedMps: DoubleArray?): RunCharts? =
-        RunsView.charts(timeSec.toList(), heartRate?.toList(), speedMps?.toList())
-
-    /** The HR-zone bars of a stored `hr_zone_seconds` column (a bar's zone is `zoneNumber`: `zone` clashes with NSObject). */
-    fun zoneBars(storedZoneSeconds: String?): List<ZoneBar> = RunsView.zoneBars(storedZoneSeconds)
-
-    /** The offline route drawing in a [width] x [height] box, trimmed by [trimMetres]; null: nothing to draw. */
-    @Throws(Throwable::class)
-    fun routeDrawing(
-        polyline: String?,
-        trimMetres: Int,
-        width: Double,
-        height: Double,
-        padding: Double
-    ): ProjectedRoute? =
-        RunsView.routeDrawing(polyline, trimMetres, width.toFloat(), height.toFloat(), padding.toFloat())
-
-    /** Whether a stored route still has something to draw after the trim. */
-    @Throws(Throwable::class)
-    fun hasRouteDrawing(polyline: String?, trimMetres: Int): Boolean = RunsView.hasRouteDrawing(polyline, trimMetres)
-
-    /** The tiled route map's line, trimmed by [trimMetres], with its bounds; null: nothing to draw (MAP-021). */
-    @Throws(Throwable::class)
-    fun routeMap(polyline: String?, trimMetres: Int): Route? = RunsView.routeMap(polyline, trimMetres)
-
     /** The runs-list thumbnail in a [width] x [height] box, trimmed by [trimMetres]; null: nothing to draw (MAP-022). */
     @Throws(Throwable::class)
     fun routeThumbnail(polyline: String?, trimMetres: Int, width: Double, height: Double, padding: Double): ProjectedRoute? =
         RunsView.routeThumbnail(polyline, trimMetres, width.toFloat(), height.toFloat(), padding.toFloat())
-
-    /** The full-screen map's layers; [distanceM] and [timeSec] are the stored route channels (MAP-022). */
-    @Throws(Throwable::class)
-    fun routeLayers(
-        polyline: String?,
-        distanceM: DoubleArray?,
-        timeSec: DoubleArray?,
-        trimMetres: Int,
-        imperial: Boolean,
-        vdot: Double?
-    ): EngineRouteLayers? =
-        RunsView.routeLayers(polyline, distanceM?.toList(), timeSec?.toList(), trimMetres, imperial, vdot)
-            ?.let(::EngineRouteLayers)
 
     /** [layers] projected into a [width] x [height] box with [padding] (the offline drawing, MAP-022). */
     @Throws(Throwable::class)
@@ -164,9 +121,6 @@ object RunsBridge {
             markers = drawing.markers
         )
     }
-
-    /** The VDOT a saved plan paces its sessions at; null on a legacy plan (MAP-022's pace colours). */
-    fun planVdot(plan: TrainingPlan): Double? = RunsView.planVdot(plan)
 
     private fun units(imperial: Boolean) = if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
 }

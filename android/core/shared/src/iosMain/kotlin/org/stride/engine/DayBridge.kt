@@ -27,17 +27,30 @@ import org.stride.core.shared.widget.TodayWidget
  */
 @Suppress("TooManyFunctions") // one entry point per engine call, by design
 object DayBridge {
-    /** Today over the [DayRequest] in [requestJson], the saved [plan] (null: none) and what is [kept] of the check-ins. */
-    fun day(kept: EngineKeptCheckIns, plan: TrainingPlan?, requestJson: String, today: String, imperial: Boolean): DayReader {
+    /**
+     * Today over the [DayRequest] in [requestJson], the saved [plan] (null: none), what is [kept] of the check-ins and the [log] of
+     * the plan's days as [PlanEditBridge] writes it: with one, what is shown counts nothing against the runner on a day it names.
+     */
+    fun day(
+        kept: EngineKeptCheckIns,
+        log: String?,
+        plan: TrainingPlan?,
+        requestJson: String,
+        today: String,
+        imperial: Boolean
+    ): DayReader {
         val answers = CheckInAnswersBridge.read(kept)
         return DayReader(today, plan, answers, imperial) {
             val request = wireJson.decodeFromString(DayRequest.serializer(), requestJson)
-            DaySession(request, PlanAdaptBridge.decodeState(request.stateJson), plan, answers, imperial)
+            DaySession(request, PlanAdaptBridge.decodeState(request.stateJson), plan, answers, imperial, log?.let(PlanEditBridge::read))
         }
     }
 
     /** Adds one activity's streams (built with [EngineBridge.activityStreams]). */
     fun addStreams(day: DayReader, streams: ActivityStreams) = day.addStreams(streams)
+
+    /** The [log] with this day noted, to store in its place: whenever the day was worked out. */
+    fun noted(day: DayReader, log: String?): String = PlanEditBridge.write(day.noted(PlanEditBridge.read(log)))
 
     /** The [DayReport]. For the app's own screens only: it says what was answered. */
     fun reportJson(day: DayReader): String = json(DayReport.serializer(), day.report())

@@ -46,6 +46,9 @@ import org.stride.core.science.plan.planSessions
 import org.stride.core.science.plan.summarizeProgress
 import org.stride.core.science.plan.weeksOnPlan
 import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.plan.NotJudged
+import org.stride.core.shared.plan.fair
+import org.stride.core.shared.plan.forRuns
 
 /** Re-matches the saved plan's progress after a sync (PLAN-062). */
 fun interface PlanProgressRefresher {
@@ -65,15 +68,6 @@ sealed interface MarkResult {
 
     /** A race can be marked done from its own day on, not before (#1280). */
     data object TooEarly : MarkResult
-}
-
-/**
- * What nothing may be held against the plan (#1269): the [days] that are over and on which a check-in, or tired readings, asked
- * for less than the plan, and the [runs] (activity ids) that started on them.
- */
-data class NotJudged(val days: Set<String> = emptySet(), val runs: Set<String> = emptySet()) {
-    /** Also a run of such a day that the matcher gave to a session of the day before or after. */
-    operator fun contains(entry: PlanProgressEntry): Boolean = entry.date in days || entry.activityId in runs
 }
 
 /**
@@ -124,19 +118,26 @@ class PlanProgressRepository @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val notJudged: Flow<NotJudged> = combine(holder.current, plans.dayLog, clock.dates()) { db, log, today ->
-        db to log.excused.filterTo(mutableSetOf()) { it < today.toString() }.toSet()
-    }.distinctUntilChanged().flatMapLatest { (db, days) ->
+        Triple(db, today.toString(), log.excused.filterTo(mutableSetOf()) { it <= today.toString() }.toSet())
+    }.distinctUntilChanged().flatMapLatest { (db, today, days) ->
         if (days.isEmpty()) {
             flowOf(NotJudged())
         } else {
             db.activityDao().observeBetween(days.min(), days.max()).map { rows ->
-                NotJudged(days, rows.filter { it.localDate in days }.mapTo(mutableSetOf()) { it.id.toString() })
+                NotJudged.of(days, today, rows.associate { it.id.toString() to it.localDate })
             }
         }
     }.distinctUntilChanged()
 
-    /** [progress] without what is [notJudged]: a run is held against its session only by this. */
-    val judged: Flow<PlanProgress?> = combine(progress, notJudged) { all, not -> all?.without(not) }.distinctUntilChanged()
+    /** [done] as every page of the plan shows it: nothing on a held day, today too, or in a week long ago, counts against the runner. */
+    val shown: Flow<PlanDone> = combine(done, notJudged, plans.dayLog, clock.dates(), plans.plan) { done, not, log, today, plan ->
+        done.copy(all = done.all?.fair(not, log, today.toString(), plan))
+    }.distinctUntilChanged()
+
+    /** [progress] for the marks of the runs list, by the same rule. */
+    val judged: Flow<PlanProgress?> = combine(progress, notJudged, plans.dayLog, clock.dates()) { all, not, log, today ->
+        all?.forRuns(not, log, today.toString())
+    }.distinctUntilChanged()
 
     private fun StrideDatabase.stored(plan: TrainingPlan): Flow<PlanProgress> =
         planProgressDao().observeEntries(plan.id).map { rows ->
@@ -241,9 +242,6 @@ class PlanProgressRepository @Inject constructor(
             }
     }
 }
-
-/** This without what is [not] judged. */
-internal fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })
 
 /** The slice of plan progress the season strip reads (PLAN-043): completed km per week. */
 fun PlanProgress.stripEntries(): List<StripProgressEntry> =

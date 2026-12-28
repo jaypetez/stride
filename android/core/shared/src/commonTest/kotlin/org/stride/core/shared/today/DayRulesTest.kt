@@ -199,6 +199,8 @@ internal class DayRulesTest : DayGoldenCases() {
             DaySession(DayRequest(null, rows, DAY, NOW, "UTC"), state, broken, CheckInAnswers(), imperial = false)
         }
         assertEquals(TodayAnswerKind.HALTED, none.report().answer.kind)
+        // The rows were read, only the plan's view of today fails: a page of a past run gives no advice either.
+        assertTrue(none.streamIds.isNotEmpty())
         assertStopped(none, "a plan that cannot be read")
     }
 

@@ -24,6 +24,8 @@ import {
 } from './catalogue';
 import { METRIC_DEFAULT_PREDICTION_M } from './input';
 import {
+  changeDirectionOf,
+  type MetricChange,
   type MetricDetail,
   type MetricSeriesPoint,
   type MetricTile,
@@ -239,7 +241,17 @@ function sinceText(days: number): string {
   return days <= 7 ? 'since last week' : 'since last month';
 }
 
-/** The change's size in display units (no sign: the direction carries it). */
+/**
+ * A pace's change as the runner reads it: the two paces as they are printed in `units`, in whole seconds, and the
+ * difference between those. So the line agrees with the paces beside it.
+ */
+export function paceChangeIn(change: MetricChange, units: Units): MetricChange {
+  const from = Math.round(paceToUnits(change.from, units));
+  const to = Math.round(paceToUnits(change.to, units));
+  return { ...change, from, to, delta: to - from, direction: changeDirectionOf(to - from) };
+}
+
+/** The change's size in display units (no sign: the direction carries it). A pace's delta is in `units` already. */
 function changeSize(id: MetricId, delta: number, units: Units): ValueText {
   const def = metricDefinition(id);
   const abs = Math.abs(delta);
@@ -247,11 +259,10 @@ function changeSize(id: MetricId, delta: number, units: Units): ValueText {
     return { text: formatFinishTime(abs), unit: null, spoken: clockSpoken(abs) };
   }
   if (def.unit === 'secPerKm') {
-    const per = paceToUnits(abs, units);
     return {
-      text: `${Math.round(per)} s${units === 'imperial' ? '/mi' : '/km'}`,
+      text: `${abs} s${units === 'imperial' ? '/mi' : '/km'}`,
       unit: null,
-      spoken: `${Math.round(per)} seconds per ${units === 'imperial' ? 'mile' : 'kilometre'}`,
+      spoken: `${abs} seconds per ${units === 'imperial' ? 'mile' : 'kilometre'}`,
     };
   }
   // Same units as the value, without the form's sign.
@@ -287,15 +298,17 @@ export function metricTileView(
     : null;
   let changeText: string | null = null;
   let changeSpoken: string | null = null;
-  if (tile.change) {
-    const since = sinceText(tile.change.days);
-    if (tile.change.direction === 'flat') {
+  const change =
+    tile.change && tile.unit === 'secPerKm' ? paceChangeIn(tile.change, units) : tile.change;
+  if (change) {
+    const since = sinceText(change.days);
+    if (change.direction === 'flat') {
       changeText = `No change ${since}`;
       changeSpoken = changeText;
     } else {
-      const size = changeSize(tile.id, tile.change.delta, units);
+      const size = changeSize(tile.id, change.delta, units);
       changeText = `${size.text} ${since}`;
-      changeSpoken = `${tile.change.direction} ${size.spoken} ${since}`;
+      changeSpoken = `${change.direction} ${size.spoken} ${since}`;
     }
   }
   return {
@@ -304,7 +317,7 @@ export function metricTileView(
     unitText: value.unit,
     statusWord,
     changeText,
-    changeDirection: tile.change?.direction ?? null,
+    changeDirection: change?.direction ?? null,
     emptyText: null,
     label: [name, value.spoken, statusWord, changeSpoken].filter(Boolean).join(', '),
   };

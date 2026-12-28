@@ -73,7 +73,8 @@ table (Android keeps the saved plan in a DataStore).
 - **What the runner enters** (IOS-113): fuel, race checklists and plans, a
   morning's energy, soreness and stress, time trials, how runs felt, strength
   and shoes (`EnteredRecords.swift`, `EnteredStore.swift`). A pain or illness
-  answer has no table: it stays in `CheckInStore`'s file.
+  answer has no table: it stays in `CheckInStore`'s file, and the days it held in
+  the log beside it.
 - **Export and delete:** `YouDataExporter` hands the rows to core:shared's
   `DataExport`, which leaves out what a pain answer was about, the same for
   both apps (`contracts/science-golden/data-export.json`). List a new table in
@@ -190,6 +191,16 @@ worked out. A warning sign in a pain note therefore stops training first, then
 the sheet asks about it, and only a "no" that was saved ends the stop. The note
 itself is never stored. The saved plan is eased for pain only when the runner
 says so, with one undo.
+
+A run on a day that a check-in held or tired readings eased is not held against
+the runner (#1311). `CheckInStore` also keeps the log of those days
+(`PlanDayLogs`), in a protected file next to the answers that is in no backup
+and no export. core:shared's `PlanDayLog` has every rule; Swift only stores the
+text. Today is noted whenever it is worked out, and every change of the plan and
+every sync goes into the log too. The Plan, the runs list and the week review
+read it. The days go after eight weeks, with the answers the runner deletes, and
+with "Delete all data"; the demo has a log of its own in memory. A week whose
+days are gone is not compared with the plan. `PlanDayLogTests` cover this.
 
 While training is stopped only the stop and its check-in are on the page. A
 saved plan that cannot be read is a stop too, never a suggestion in its place.
@@ -610,10 +621,16 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
-                       charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
-                       and the full-screen map that pans, zooms and rotates with markers and pace colours: a
-                       cover on iPhone, beside the stats on iPad where both fit (MAP-022)
+  Features/Runs/       Runs (IOS-042, IOS-131): the list by month with its totals, the filters, the plan mark and offline
+                       route thumbnails (the window keeps the filter; words in Runs.xcstrings)
+  Features/Runs/Detail/  a run's page (IOS-130, core:shared's RunPage; words in RunPage.xcstrings): the route from
+                       edge to edge on a still MapKit map with the offline drawing as fallback (MAP-021), the planned
+                       session and how each step went, how it felt (Features/Readiness), the traces that share one
+                       scrubber with both routes, splits, laps, fade, zones and load; and the full-screen map that
+                       pans, zooms and rotates with markers and pace colours: a cover on iPhone, beside the page on
+                       iPad where both fit (MAP-022)
+  Features/Races/      Records (IOS-043, IOS-131): the runs that may have been races, the personal records and the races
+                       with the runner's verdicts, all from the engine's RecordsPage; words in Races.xcstrings
   Features/Plan/       Plan (IOS-046, IOS-124): the plan builder form, and the saved plan as This week,
                        Season and Paces behind one switch; the engine builds the plan and every page
     Builder/           the cards of the form and what its plan would be, before it is made (IOS-128)
@@ -645,7 +662,13 @@ Stride/                the app target
                        its words in Progress.xcstrings. FitnessSource reads the kept check-ins, pain too: while they stop
                        training no pace or race time is shown. The pages reuse cards (intensity split, calendar
                        heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
-                       chart, its table and the race estimates; Vdot.xcstrings
+                       chart, its table and the race estimates; Vdot.xcstrings. DurabilityScreen (IOS-133) compares
+                       how the long runs held up; Durability.xcstrings. ExtraTile holds the hub's week card and the
+                       tiles of the pages that are not metrics
+  Features/Load/       running load beside total load (IOS-133); Load.xcstrings
+  Features/WeekReview/ the week review and its picture for the system share sheet (IOS-133), which holds nothing about
+                       the body; WeekReview.xcstrings. ReviewSource and ReviewLoader read the engine's ReviewSession for
+                       this page, running load and durability
   Features/Today/      Today (IOS-120): loader, model, hero, cards and the `Today` String Catalog
   Features/Race/       the race page (IOS-141): loader, model, hero, range, cards and the `Race` String Catalog
   Features/Session/    the session page (IOS-122): loader, model, hero, cards and the `Session` String Catalog
@@ -685,7 +708,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
   Features/Onboarding/ the steps, the draft, the source and its import, and snapshots in __Snapshots__/
-  Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
+  Features/Runs/       RunsLoaderTests and RunDetailTests (the demo season through the engine), Runs and run page snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanBuilderTests,

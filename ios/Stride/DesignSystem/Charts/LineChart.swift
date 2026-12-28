@@ -26,7 +26,8 @@ struct LineChart: View {
     var hasZeroLine = false
     /// Draws larger values lower, for paces: faster is higher.
     var isInverted = false
-    /// Bars instead of a line, for amounts such as weekly distance. For one series, with 0 among its `valueLabels`.
+    /// Bars instead of a line, for amounts such as weekly distance, with 0 among the `valueLabels`. A second series
+    /// stands in front of the first, so it must be a part of it: running load in all load.
     var hasBars = false
     /// False when the screen itself shows the picked moment, e.g. in its headline.
     var showsPickedWords = true
@@ -45,7 +46,7 @@ struct LineChart: View {
     private var hasRoomInPlot: Bool { dynamicTypeSize < .xxxLarge }
     private var count: Int { series.map(\.values.count).max() ?? 0 }
     private var strong: [LineSeries] { series.filter { !$0.isFaint } }
-    private var namesAtEnds: Bool { hasRoomInPlot && (2...3).contains(strong.count) }
+    private var namesAtEnds: Bool { !hasBars && hasRoomInPlot && (2...3).contains(strong.count) }
 
     var body: some View {
         let scale = scale
@@ -148,7 +149,9 @@ struct LineChart: View {
             for (line, drawn) in zip(series, model.lines) where line.isFaint || !namesAtEnds {
                 let text = [line.name, line.latest].compactMap { $0 }.joined(separator: " ")
                 items.append(
-                    ChartKeyItem(text: text, color: line.color, swatch: .line(dash: drawn.dash, isFaint: line.isFaint)))
+                    ChartKeyItem(
+                        text: text, color: line.color,
+                        swatch: hasBars ? .bar : .line(dash: drawn.dash, isFaint: line.isFaint)))
             }
         }
         for (band, drawn) in zip(bands, model.bands) where drawn.name == nil {
