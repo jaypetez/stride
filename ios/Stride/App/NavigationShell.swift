@@ -21,6 +21,8 @@ struct NavigationShell: View {
                 sidebar
             }
         }
+        // Above the tab bar and the sidebar, so that turning a large iPhone keeps an open sheet and what is typed in it.
+        .runFeelSheets(navigation.runFeel) { navigation.open(.home) }
         .environment(navigation)
     }
 

@@ -224,8 +224,10 @@ holds the engine's headline says so first, and while training is stopped only
 the stop is there.
 
 `RunFeelCard(activityId:)` asks how a run felt: an effort from 1 to 10, a note,
-or both. It reads and stores its own answer, so a run's page only has to place
-it. The note is in the export the runner makes and is never logged or sent.
+or both. It reads its own answer, so a run's page only has to place it. Its
+sheet, what is typed and an open question about a warning sign are in
+`AppNavigation.runFeel` (`RunFeelSheets`), one per window, and shown by the
+shell: turning an iPhone or resizing an iPad window loses nothing. The note is in the export the runner makes and is never logged or sent.
 
 `ReadinessPageTests` and `RunFeelTests` check the words, the answers and where
 they go, `ReadinessSnapshotTests` every state, and `ReadinessUITests` run the

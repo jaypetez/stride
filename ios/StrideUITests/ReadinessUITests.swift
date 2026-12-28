@@ -160,6 +160,33 @@ final class ReadinessUITests: XCTestCase {
         XCTAssertFalse(card.label.contains("of 10"), card.label)
     }
 
+    /// Turning the phone, or an iPad whose Runs split changes, keeps the sheet and what is typed in it.
+    @MainActor
+    func testATypedNoteOutlivesARotation() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launchToday()
+        let run = element("today.lastrun", in: app)
+        scroll(to: run, in: app)
+        run.tap()
+        let card = element("run.feel", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: Self.timeout))
+        scroll(to: card, in: app)
+        card.tap()
+        let note = element("run.feel.note", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 30))
+        scroll(to: note, in: app)
+        note.tap()
+        note.typeText("Windy by the river")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            settle()
+            XCTAssertTrue(note.waitForExistence(timeout: 30))
+            XCTAssertTrue("\(note.value ?? "")".contains("Windy by the river"), "\(note.value ?? "")")
+        }
+        element("run.feel.close", in: app).tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 30))
+    }
+
     /// A warning sign in a run's note (#1313) is asked about with training stopped already; "yes" leads to Today.
     @MainActor
     func testAWarningSignInARunsNoteStopsTraining() throws {

@@ -15,9 +15,12 @@ final class FakeWatchScheduler: WatchWorkoutScheduling, @unchecked Sendable {
     private var scheduled: [ScheduledWorkoutPlan] = []
     private var removals = 0
     let isSupported: Bool
+    /// How long each look at the schedule and each change takes.
+    private let pause: Duration
 
-    init(_ state: WatchAuthorization, grants: Bool = true, supported: Bool = true) {
+    init(_ state: WatchAuthorization, grants: Bool = true, supported: Bool = true, pause: Duration = .zero) {
         self.state = state
+        self.pause = pause
         self.grants = grants
         isSupported = supported
     }
@@ -36,13 +39,18 @@ final class FakeWatchScheduler: WatchWorkoutScheduling, @unchecked Sendable {
         }
     }
 
-    func scheduledWorkouts() async -> [ScheduledWorkoutPlan] { lock.withLock { scheduled } }
+    func scheduledWorkouts() async -> [ScheduledWorkoutPlan] {
+        try? await Task.sleep(for: pause)
+        return lock.withLock { scheduled }
+    }
 
     func schedule(_ plan: WorkoutPlan, at date: DateComponents) async {
+        try? await Task.sleep(for: pause)
         lock.withLock { scheduled.append(ScheduledWorkoutPlan(plan, date: date)) }
     }
 
     func remove(_ plan: WorkoutPlan, at date: DateComponents) async {
+        try? await Task.sleep(for: pause)
         lock.withLock {
             removals += 1
             scheduled.removeAll { $0.plan == plan && $0.date == date }

@@ -144,6 +144,8 @@ final class AppNavigation {
     /// The Progress tab's view (Overview, Runs or Records), kept while the other tabs are shown.
     var progressSection: ProgressSection
     private var paths: [TopLevelDestination: [Route]]
+    /// "How did it feel?" of this window's runs. It is not part of ``state``: nothing typed there is stored.
+    let runFeel = RunFeelSheets()
 
     init(state: NavigationState = NavigationState()) {
         selected = state.selected

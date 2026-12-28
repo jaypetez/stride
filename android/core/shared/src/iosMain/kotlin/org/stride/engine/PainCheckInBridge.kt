@@ -15,9 +15,12 @@ import org.stride.core.shared.today.withoutSign
  * no answer leaves it; only a clear "no" that was saved ends it. Nothing here logs, sends or quotes the note (ADR 0011).
  */
 object PainCheckInBridge {
-    /** The question about the [note] just given; null when there is none to ask: the stop, if any, then stays as it is. */
+    /**
+     * The question about the [note] just given; null when there is none to ask: the stop, if any, then stays as it is. One that
+     * was asked before and is still open is not asked again.
+     */
     fun question(kept: EngineKeptCheckIns, note: String): SignQuestionWords? =
-        kept.asked?.let { runCatching { signQuestion(note, SignSource.NOTE) }.getOrNull() }
+        kept.asked?.takeIf { it.isNew }?.let { runCatching { signQuestion(note, SignSource.NOTE) }.getOrNull() }
 
     /**
      * What to keep after the "no" to the question about the [PainReport] in [reportJson], the answer just given. The same, stop

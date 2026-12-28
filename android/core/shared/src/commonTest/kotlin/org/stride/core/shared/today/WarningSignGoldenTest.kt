@@ -127,6 +127,7 @@ class WarningSignGoldenTest {
         "it cannot be taken back" to listOf(Act.NOTE, Act.TAKE_BACK),
         "a fever is back after a no" to listOf(Act.FEVER, Act.NOTE, Act.NO),
         "a stop already kept is not asked about" to listOf(Act.NOTE, Act.CLOSED, Act.NOTE, Act.NO),
+        "the same again leaves its question open" to listOf(Act.NOTE, Act.NOTE, Act.NO),
         "another answer in between closes the question" to listOf(Act.NOTE, Act.FEVER, Act.NO),
         "clearance ends the stop" to listOf(Act.NOTE, Act.CLOSED, Act.CLEARED)
     )
@@ -233,7 +234,7 @@ class WarningSignGoldenTest {
                             kept = kept.after(act)
                             addJsonObject {
                                 put("do", act.name.lowercase())
-                                put("asked", kept.asked != null)
+                                put("asked", kept.asked?.isNew == true)
                                 put("stopped", kept.state(DAY).stopped)
                                 put("canTakeBack", kept.takeBackLeft(1) != null)
                                 put("kept", kept.stored?.let { json.parseToJsonElement(it) } ?: JsonNull)
@@ -283,6 +284,7 @@ class WarningSignGoldenTest {
             val ended = name in setOf(
                 "a no ends the stop and the pain still holds",
                 "a fever is back after a no",
+                "the same again leaves its question open",
                 "clearance ends the stop"
             )
             assertEquals(!ended, play(name).state(DAY).stopped, name)

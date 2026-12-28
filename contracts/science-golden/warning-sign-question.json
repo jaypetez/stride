@@ -762,6 +762,50 @@
       ]
     },
     {
+      "name": "the same again leaves its question open",
+      "steps": [
+        {
+          "do": "note",
+          "asked": true,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "note",
+          "asked": false,
+          "stopped": true,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": "{\"symptom\":\"cardiac\",\"answeredOn\":\"2026-11-02\",\"since\":\"2026-11-02\"}",
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        },
+        {
+          "do": "no",
+          "asked": false,
+          "stopped": false,
+          "canTakeBack": false,
+          "kept": {
+            "checkIn": null,
+            "sickDays": null,
+            "pain": "{\"date\":\"2026-11-02\",\"report\":{\"area\":\"knee\",\"severity\":\"mild\",\"changesStride\":false}}",
+            "painDays": null,
+            "version": 1
+          }
+        }
+      ]
+    },
+    {
       "name": "another answer in between closes the question",
       "steps": [
         {

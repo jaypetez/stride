@@ -60,10 +60,31 @@ struct ReadinessPageTests {
         ])
     func stopped(name: String) throws {
         let page = try TodayFixture.page(name)
-        #expect(ReadinessContent.isStopped(page.report))
+        guard case .stop(let shown) = ReadinessShown(.loaded(page)) else {
+            Issue.record("the page shows more than the stop")
+            return
+        }
+        #expect(shown.report.answer == page.report.answer)
         let hero = TodayHeroContent(page)
         #expect(hero.tone == .stop && !hero.lines.isEmpty)
         #expect(hero.number == nil && hero.steps.isEmpty && hero.details == nil)
+    }
+
+    @Test("Loading, a failure, a day without readiness, a stop and a normal day each have a page of their own")
+    func shown() throws {
+        func name(_ state: TodayState) -> String {
+            switch ReadinessShown(state) {
+            case .loading: "loading"
+            case .error: "error"
+            case .stop: "stop"
+            case .readiness: "readiness"
+            }
+        }
+        #expect(name(.loading) == "loading")
+        #expect(name(.failed) == "error")
+        #expect(name(.loaded(try TodayFixture.page("a normal day") { $0["readiness"] = nil })) == "error")
+        #expect(name(.loaded(try TodayFixture.page("a cardiac sign"))) == "stop")
+        #expect(name(.loaded(try TodayFixture.page("a normal day"))) == "readiness")
     }
 
     @Test(
@@ -76,7 +97,7 @@ struct ReadinessPageTests {
         ])
     func held(name: String, headline: String) throws {
         let page = try TodayFixture.page(name)
-        #expect(!ReadinessContent.isStopped(page.report))
+        #expect(page.report.answer.kind != .halted)
         let model = try #require(page.report.readiness)
         #expect(model.headline == headline && !model.waitingForToday)
         #expect(ReadinessContent.tone(model.verdict) == .caution)
@@ -127,7 +148,7 @@ struct ReadinessPageTests {
         let after = try loader.load().report
         #expect(after.answer == before.answer && after.checkIn == before.checkIn)
         #expect(after.readiness?.headline == before.readiness?.headline)
-        #expect(ReadinessContent.isStopped(after) == (symptom == .cardiac))
+        #expect((after.answer.kind == .halted) == (symptom == .cardiac))
     }
 
     @Test("Answers that cannot be removed say so and stay")
