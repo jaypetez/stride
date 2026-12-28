@@ -150,10 +150,10 @@ struct RunNoteTests {
             defer { kept.remove() }
             let feels = kept.feels()
             let model = RunFeelModel(store: feels)
-            let taps = [(7, "I fainted"), (8, second)].map { effort, note in
-                Task { await model.save(kept.run, effort: effort, note: note) }
-            }
-            for tap in taps { _ = await tap.value }
+            let first = Task<Void, Never> { _ = await model.save(kept.run, effort: 7, note: "I fainted") }
+            let last = Task<Void, Never> { _ = await model.save(kept.run, effort: 8, note: second) }
+            await first.value
+            await last.value
             #expect(model.asking != nil && model.feel?.effort == 8 && model.feel?.note == second)
             #expect(await model.answerSign(had: false))
             #expect(!Self.isStopped(feels), "\(second)")
