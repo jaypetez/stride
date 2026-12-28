@@ -29,19 +29,30 @@ struct YouHarness {
     let defaults: UserDefaults
     let holder: StoreHolder
     let scheduler = YouCancellingScheduler()
+    /// Stands in for the app's temporary directory, which other tests use.
+    let temporary: URL
+    let watch: FakeWatchScheduler
     let services: YouServices
 
-    init(secrets: any SecretStore = InMemorySecretStore()) throws {
+    init(
+        secrets: any SecretStore = InMemorySecretStore(),
+        watch: FakeWatchScheduler = FakeWatchScheduler(.notDetermined),
+        opensNew: @escaping @Sendable (URL) throws -> StrideStore = { try StrideStore.open(.real, in: $0) }
+    ) throws {
         directory = FileManager.default.temporaryDirectory.appending(
             component: "YouTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         suiteName = "YouTests-\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else { throw YouFixtureError.noDefaults }
         self.defaults = defaults
-        holder = try StoreHolder(mode: .real, directory: directory)
+        holder = try StoreHolder(mode: .real, directory: directory, opensNew: opensNew)
+        temporary = directory.appendingPathExtension("tmp")
+        self.watch = watch
+        let folder = directory
         let clock = StrideClock.pinned(at: Date(timeIntervalSince1970: 1_796_904_000), zone: .gmt)
         services = YouServices(
             holder: holder, defaults: defaults, defaultsDomain: suiteName, secrets: secrets, clock: clock,
-            scheduler: scheduler, lock: SyncLock())
+            scheduler: scheduler, lock: SyncLock(), databaseDirectory: { folder }, temporaryDirectory: temporary,
+            watch: watch)
     }
 
     /// The demo season's rows in the real database, as a sync would have stored them.
@@ -76,6 +87,7 @@ struct YouHarness {
     func remove() {
         defaults.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.removeItem(at: temporary)
     }
 }
 

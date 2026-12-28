@@ -1,7 +1,7 @@
 # Delete all data (IOS-070, the iOS twin of android/maestro/wipe.yaml): demo → You
-# → "Delete all data" → cancel once, then confirm → the app is back at onboarding,
-# and stays there after a relaunch. Needs the You screen (IOS-050). Nightly on an
-# iPhone (ios-e2e.yml).
+# → Data and privacy → "Exit demo" → "Delete all data" → cancel once, then confirm → the app is
+# back at onboarding, and stays there after a relaunch. Nightly on an iPhone
+# (ios-e2e.yml).
 # Run: maestro test ios/maestro/wipe.yaml   (simulator build installed, offline)
 appId: org.stride.app
 name: Delete all data
@@ -13,12 +13,21 @@ tags:
 - runFlow:
     file: common/open.yaml
     env:
-      LINK: you
-      SCREEN: screen.you
+      LINK: you/data
+      SCREEN: screen.dataPrivacy
+# In the demo the way out stands in the place of "Delete all data": the runner's own data is behind it.
 - scrollUntilVisible:
     element:
-      id: "you.delete"
+      id: "you.data.exitDemo"
     centerElement: true
+    timeout: 30000
+- assertNotVisible:
+    id: "you.delete"
+- tapOn:
+    id: "you.data.exitDemo"
+- extendedWaitUntil:
+    visible:
+      id: "you.delete"
     timeout: 30000
 
 # Cancel keeps everything.
@@ -26,13 +35,13 @@ tags:
     id: "you.delete"
 - extendedWaitUntil:
     visible:
-      id: "you.deleteCancel"
+      id: "you.delete.cancel"
     timeout: 10000
 - tapOn:
-    id: "you.deleteCancel"
+    id: "you.delete.cancel"
 - extendedWaitUntil:
     notVisible:
-      id: "you.deleteConfirm"
+      id: "you.delete.confirm"
     timeout: 10000
 - assertVisible:
     id: "you.delete"
@@ -42,10 +51,10 @@ tags:
     id: "you.delete"
 - extendedWaitUntil:
     visible:
-      id: "you.deleteConfirm"
+      id: "you.delete.confirm"
     timeout: 10000
 - tapOn:
-    id: "you.deleteConfirm"
+    id: "you.delete.confirm"
 - extendedWaitUntil:
     visible:
       id: "onboarding.getStarted"

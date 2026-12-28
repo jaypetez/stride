@@ -3,7 +3,7 @@
 > **Template, not legal advice.** The maintainer fills in the values in angle
 > brackets before this policy is used for TestFlight or the App Store.
 
-- **Version:** 1.2
+- **Version:** 1.3
 - **Effective date:** `<effective date>`
 - **Who runs Stride:** `<developer name>` ("we")
 - **Contact:** `<contact email>`
@@ -66,7 +66,8 @@ account.
 
 ### Apple Health (only if you turn it on)
 
-Apple Health is **off by default**. When you turn it on in You, iOS asks you
+Apple Health is **off by default**. When you turn it on (You → Connections →
+Apple Health), iOS asks you
 which of these the app may **read**; you can allow any of them, or none:
 
 - **Workouts:** your running workouts (start, end, duration, distance and
@@ -84,7 +85,7 @@ deleted here at the next read. Nothing read from Apple Health leaves your
 device, nothing is stored in iCloud, and none of it is used for advertising or
 marketing. The app **never writes** to Apple Health.
 
-You can turn Apple Health off in You at any time: the app stops reading, and
+You can turn Apple Health off in the same place at any time: the app stops reading, and
 the runs it already read stay until you delete them with "Delete all data".
 You can also change what the app may read in the Health app (Sharing → Apps →
 Stride) or in Settings → Privacy & Security → Health.
@@ -133,7 +134,7 @@ terms of your own Anthropic account. We never see the request or the answer.
 The answer is shown to you and is not stored by the app.
 
 You can withdraw the permission at any time on the coach screen or in the
-coach settings in You. Turning the coach off also deletes your Anthropic key
+coach's part of You → Data and privacy. Turning the coach off also deletes your Anthropic key
 from the device. Withdrawing stops a request that is in flight and discards
 its answer.
 
@@ -172,9 +173,14 @@ do not sell or share your data, and we cannot see it.
 
 ## How to delete everything
 
-- **Delete all data in the app** (You → Delete all data, where available)
-  removes the databases, your illness check-in, the preferences and every Keychain item the app
-  stores.
+- **Delete all data in the app** (You → Data and privacy → Delete all data)
+  removes the databases, your illness check-in, the preferences, every Keychain
+  item the app stores, its temporary files, and the workouts Stride scheduled on
+  your Apple Watch. If the app is closed before it is done, it deletes the rest
+  the next time it opens. If Stride may no longer change the workouts on your
+  Apple Watch, it tells you that some may still be there. In demo mode, exit the
+  demo first. Events you added to your own calendar stay there, and so do files
+  you exported or shared; you can delete them yourself.
 - **Delete the app:** iOS removes the app's database, preferences and cache.
   iOS may keep Keychain items after an app is deleted, so also revoke the keys
   below if you want them gone for good.

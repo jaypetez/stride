@@ -3,16 +3,17 @@ import Observation
 import StrideEngine
 import SwiftUI
 
-/// The You screen's state and actions (IOS-050, Android `SettingsViewModel`). Every change is written at once and
-/// read back, so it takes effect without a relaunch: the other screens read the same preferences and the same
-/// database holder on their next load. Database and Keychain work runs off the main actor.
+/// The state and actions of You and its pages (IOS-050, Android `SettingsViewModel`); each page has its own, except
+/// beside the first page on iPad, where the two share one. Every change is written at once and read back, so it takes
+/// effect without a relaunch: the other screens read the same preferences and the same database holder on their next
+/// load. Database and Keychain work runs off the main actor.
 @MainActor
 @Observable
 final class YouModel {
     private(set) var state: YouState?
     /// An action is running; the buttons that start another wait.
     private(set) var busy = false
-    /// The last action's result, shown under the header and read by VoiceOver.
+    /// The last action's result, shown on its page and read by VoiceOver.
     private(set) var message: String?
     /// The export, once built.
     private(set) var exportDocument: YouExportDocument?
@@ -38,6 +39,17 @@ final class YouModel {
         self.state = state
     }
 
+    /// Something changed while the page stayed on screen: a sync, the day, or the phone's settings. Only what the
+    /// runner cannot change here is read again, so a setting changed meanwhile is never undone.
+    func refresh() async {
+        let services = services
+        let fresh = await Task.detached { services.state() }.value
+        state?.goal = fresh.goal
+        state?.garminConnected = fresh.garminConnected
+        state?.attention = fresh.attention
+        await refreshNotificationAccess()
+    }
+
     /// Back in front, perhaps from Settings: whether notifications are still refused, while the card shows it or the
     /// morning report is on. Only that flag changes, so a setting changed meanwhile is never undone.
     func refreshNotificationAccess() async {
@@ -61,6 +73,12 @@ final class YouModel {
         preferences.profile = profile
         state?.units = units
         state?.profile = profile
+    }
+
+    /// The theme changes at once: every window follows the stored choice (``WindowTheme``).
+    func setTheme(_ theme: ThemeChoice) {
+        services.theme.theme = theme
+        state?.theme = theme
     }
 
     func setRouteTrim(_ metres: Int) {
@@ -109,9 +127,27 @@ final class YouModel {
         Task { await readWindow(sync: sync) }
     }
 
+    /// "Sync now", which needs a source and no other action running.
+    func syncNow(sync: SyncController?) async {
+        guard !busy, let state, state.canSyncNow else { return }
+        guard !state.garminConnected else {
+            // The page shows the progress, and what went wrong.
+            await sync?.syncNow()
+            return
+        }
+        busy = true
+        let outcome = await services.healthSyncer()?.sync()
+        busy = false
+        if case .success? = outcome {
+            show(YouText.healthRead)
+        } else {
+            show(outcome == .busy ? YouText.syncRunning : YouText.failed)
+        }
+    }
+
     /// Syncs Garmin when it is connected, then Apple Health; without Garmin only Apple Health is read (#1157).
     func readWindow(sync: SyncController?) async {
-        if state?.canSyncNow == true, let sync {
+        if let state, state.garminConnected, !state.demoOn, let sync {
             await sync.syncNow()
         } else {
             await services.healthSyncer()?.sync()
@@ -155,11 +191,13 @@ final class YouModel {
         await syncer.sync()
     }
 
+    /// As the coach screen's own switch: off, the permission withdrawn, then the key deleted. A coach screen that is
+    /// open cancels its request. Not in the demo: the key is the runner's own.
     func turnOffCoach() async {
-        let services = services
-        try? await Task.detached { try services.secrets.removeSecret(for: .anthropicAPIKey) }.value
-        services.coach.isOn = false
-        state?.coachOn = false
+        await run(success: nil) { services in
+            guard !services.isInDemo else { throw YouError.demoOn }
+            try CoachPreferences(defaults: services.defaults).turnOff(secrets: services.secrets)
+        }
     }
 
     func enterDemo() async {
@@ -175,7 +213,14 @@ final class YouModel {
 
     func exitDemo() async {
         await run(success: YouText.demoRemoved) { services in
-            guard let holder = services.holder else { throw YouError.noDatabase }
+            guard let holder = services.holder else {
+                // No database could be opened at launch: leave the demo all the same, or nothing could be deleted.
+                try StoreFiles.remove(.demo, in: try services.databaseDirectory())
+                services.checkIns.endDemo()
+                services.demoPreferences.isOn = false
+                services.demoPreferences.seasonDay = nil
+                return
+            }
             try DemoMode(holder: holder, preferences: services.demoPreferences, clock: services.clock).exit()
         }
     }
@@ -212,19 +257,23 @@ final class YouModel {
     /// Deletes everything. Without preferences the app is back on onboarding, as on Android.
     func deleteEverything() async {
         confirmDelete = false
-        await run(success: nil) { services in try YouDataEraser.wipeEverything(services: services) }
+        await run(success: nil) { services in try await YouDataEraser.wipeEverything(services: services) }
     }
 
-    private func run(success: String?, _ body: @escaping @Sendable (YouServices) throws -> Void) async {
+    private func run(success: String?, _ body: @escaping @Sendable (YouServices) async throws -> Void) async {
         guard !busy else { return }
         busy = true
         let services = services
         let failure = await Task.detached { () -> String? in
             do {
-                try body(services)
+                try await body(services)
                 return nil
             } catch YouError.syncRunning {
                 return YouText.syncRunning
+            } catch YouError.demoOn {
+                return YouText.demoLocked
+            } catch YouError.notDeleted {
+                return YouText.notDeleted
             } catch {
                 return YouText.failed
             }
@@ -237,6 +286,9 @@ final class YouModel {
             show(success)
         }
     }
+
+    /// Another page shows beside the first one.
+    func clearMessage() { message = nil }
 
     private func show(_ text: String) {
         message = text

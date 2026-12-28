@@ -162,22 +162,49 @@ struct RouteParityTests {
         #expect(day.path.allSatisfy { $0.hasScreen })
     }
 
+    /// The navigation's own files, which list every route.
+    private static let navigationFiles: Set<String> = ["DestinationScreen.swift", "PlaceholderScreen.swift"]
+
+    /// The unbuilt pages `text` opens: `Route.race`, `path: [.race]`, `NavigationLink(value: .race)`, or
+    /// `path: [.progress, .race]` on several lines.
+    private static func opens(_ text: String, _ unbuilt: Set<String>) -> [String] {
+        let named = text.matches(of: #/\bRoute\.(\w+)/#).map { String($0.output.1) }
+        let direct = text.matches(of: #/(?:value|route):\s*\.(\w+)/#).map { String($0.output.1) }
+        let paths = text.matches(of: #/(?:path:\s*|setPath\(\s*)\[([^\]]*)\]/#).flatMap { path in
+            String(path.output.1).matches(of: #/(?:^|[\s,])\.(\w+)/#).map { String($0.output.1) }
+        }
+        return (named + direct + paths).filter(unbuilt.contains)
+    }
+
     @Test("Nothing in the app names a page without a screen outside the navigation itself")
     func noLinksToUnbuiltPages() throws {
         let unbuilt = Set(RouteTests.oneOfEach.filter { !$0.hasScreen }.map(Self.name)).subtracting(["onboarding"])
-        let folders = ["ios/Stride/Features", "ios/Stride/Import", "ios/Stride/Sync", "ios/StrideWidgets"]
+        let folders = [
+            "ios/Stride/App", "ios/Stride/Features", "ios/Stride/Import", "ios/Stride/Sync", "ios/Stride/Intents",
+            "ios/StrideWidgets",
+        ]
         var read = 0
         for folder in folders {
             let files = FileManager.default.enumerator(at: Self.repo(folder), includingPropertiesForKeys: nil)
             for case let file as URL in try #require(files) where file.pathExtension == "swift" {
+                guard !Self.navigationFiles.contains(file.lastPathComponent) else { continue }
                 let text = try String(contentsOf: file, encoding: .utf8)
                 read += 1
-                for match in text.matches(of: #/Route\.(\w+)/#) {
-                    #expect(!unbuilt.contains(String(match.output.1)), "\(file.lastPathComponent)")
-                }
+                #expect(Self.opens(text, unbuilt).isEmpty, "\(file.lastPathComponent)")
             }
         }
         #expect(read > 50)
+    }
+
+    @Test("The search for such links finds each way to write one")
+    func findsEveryWayToWriteALink() {
+        let unbuilt: Set<String> = ["race", "shoes"]
+        #expect(Self.opens("NavigationLink(value: Route.race)", unbuilt) == ["race"])
+        #expect(Self.opens("NavigationTarget(destination: .plan, path: [.race])", unbuilt) == ["race"])
+        #expect(Self.opens("open(path: [\n    .methods(anchor: nil),\n    .shoes,\n])", unbuilt) == ["shoes"])
+        #expect(Self.opens("navigation.setPath([.race], for: .plan)", unbuilt) == ["race"])
+        #expect(Self.opens("NavigationLink(value: .shoes)", unbuilt) == ["shoes"])
+        #expect(Self.opens("label.race; Tab(value: destination); path: [.plan]", unbuilt).isEmpty)
     }
 }
 
