@@ -9733,7 +9733,7 @@ function replanFile(): GoldenFile {
         const r = metresRunByDay(i.plan, i.progress, i.runs);
         return {
           byDay: Object.fromEntries([...r.byDay].sort(([a], [b]) => a.localeCompare(b))),
-          doneElsewhere: [...r.doneElsewhere].sort(),
+          doneElsewhere: [...r.doneElsewhere.keys()].sort(),
         };
       },
     );

@@ -726,7 +726,7 @@ private fun checked(
         ?.let { stayedDays(before, chosen.plan, it.plan) }.orEmpty()
     val regenerated = chosen.regenerated - stayed
     return ReplanResult(
-        plan = finished(kept?.plan ?: chosen.plan, before, progress, asOf, chosen.fromWeek, limits),
+        plan = finished(kept?.plan ?: chosen.plan, before, progress, asOf, chosen, limits),
         progress = replanProgress(chosen.plan, progress, regenerated),
         validation = (kept?.validation ?: chosen.validation).copy(repaired = chosen.repairs.isNotEmpty()),
         inputs = chosen.inputs,
@@ -746,11 +746,76 @@ private fun finished(
     before: TrainingPlan,
     progress: PlanProgress?,
     asOf: String,
-    fromWeek: Int,
+    chosen: Attempt,
     ctx: PlanGuardrailContext
 ): TrainingPlan {
-    val free = restNewDaysOff(plan, before, progress, asOf, fromWeek, ctx)
-    return restOwnDays(restGoneRuns(free, progress, asOf), progress, asOf)
+    val free = restNewDaysOff(plan, before, progress, asOf, chosen.fromWeek, ctx)
+    val rested = restAfterLongRun(free, before, progress, asOf, ctx, chosen.overHistory)
+    return restOwnDays(restGoneRuns(rested, progress, asOf), progress, asOf)
+}
+
+/** Engineering default: the days after a long run on which a rest day of the saved plan stays one (#1314). */
+const val REPLAN_REST_AFTER_LONG_DAYS = 7
+
+/**
+ * The day of the last long run of [plan] that was run, on that day or one near it, up to [asOf]. Mirrors
+ * replan.ts#lastLongRunDone.
+ */
+private fun lastLongRunDone(plan: TrainingPlan, progress: PlanProgress?, runs: List<RecentRun>, asOf: String): String? {
+    val ran = ranKeys(plan, progress)
+    val done = metresRunByDay(plan, progress, runs)
+    fun dayOf(date: String, i: Int, s: WorkoutSuggestion): String? {
+        val key = sessionKey(date, i)
+        if (key in ran) return done.doneElsewhere[key] ?: date
+        // Not matched to its session: the longest run of its day or the days beside it, when that is long enough.
+        val near = (-MATCH_WINDOW_DAYS..MATCH_WINDOW_DAYS).map { DateKeys.addDays(date, it) }.maxBy { done.byDay[it] ?: 0.0 }
+        return near.takeIf { (done.byDay[it] ?: 0.0) >= (s.targetDistanceM ?: Double.POSITIVE_INFINITY) / 2 }
+    }
+    return sessionsByDate(plan)
+        .flatMap { (date, ss) -> ss.mapIndexedNotNull { i, s -> if (s.type == WorkoutType.LONG) dayOf(date, i, s) else null } }
+        .filter { it <= asOf }
+        .maxOrNull()
+}
+
+/**
+ * True when [next] runs on other days than [goal]: another number of them, long-run day or days off. Mirrors
+ * replan.ts#choseOtherDays.
+ */
+private fun choseOtherDays(goal: RaceGoal, next: RaceGoal): Boolean {
+    fun days(g: RaceGoal) = (g.preferences ?: PlanPreferences())
+        .let { Triple(it.runDaysPerWeek, it.longRunDay, it.unavailableDays.orEmpty().sorted()) }
+    return days(goal) != days(next)
+}
+
+/**
+ * [plan] with the rest days of [before], the plan the athlete had, in the [REPLAN_REST_AFTER_LONG_DAYS] days after the long
+ * run they did last (#1314): a rebuilt week lies on other days and could take them. Their running goes nowhere else, and what
+ * is then too big a share of its week gets shorter. A day keeps its run when the week without it breaks a limit, or when it
+ * would leave [REPLAN_LONG_REST_DAYS] days in a row without one; all do when the athlete chose other days. Mirrors
+ * replan.ts#restAfterLongRun.
+ */
+@Suppress("LongParameterList") // the state of the rebuild, passed explicitly
+private fun restAfterLongRun(
+    plan: TrainingPlan,
+    before: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext,
+    overHistory: (TrainingPlan) -> List<GuardrailViolation>
+): TrainingPlan {
+    if (choseOtherDays(before.goal, plan.goal)) return plan
+    val last = lastLongRunDone(before, progress, ctx.recentRuns.orEmpty(), asOf) ?: return plan
+    val was = sessionsByDate(before)
+    fun rests(day: String) = day >= asOf && was[day]?.none { isAdaptableRun(it) || it.type == WorkoutType.RACE } == true
+    val days = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(last, it) }.filter(::rests)
+    return days.fold(plan) { out, day ->
+        val why = "Rest: your plan had a rest day here, after your long run."
+        val rested = restRuns(out, progress, asOf, why) { _, date, _ -> date == day }
+        val next = if (rested == out) null else finalize(out, rested, progress, asOf, ctx).takeIf { it.validation.valid }?.plan
+        val fits = next != null && overHistory(next).size <= overHistory(out).size &&
+            longestRest(next, asOf).let { it < REPLAN_LONG_REST_DAYS || it <= longestRest(out, asOf) }
+        if (next != null && fits) next else out
+    }
 }
 
 /** [plan] with rest in place of the runs ahead that [which] picks, none on a day already run. Mirrors replan.ts#restRuns. */
@@ -1184,8 +1249,8 @@ private fun sessionsByDate(plan: TrainingPlan): Map<String, List<WorkoutSuggesti
 /** Rounding between the distance of a run and the one saved with the session it did. */
 private const val SAME_RUN_M = 1.0
 
-/** What was run on each day (m), and the keys of the sessions done on another day than planned. */
-internal class MetresRun(val byDay: Map<String, Double>, val doneElsewhere: Set<String>)
+/** What was run on each day (m), and the keys of the sessions done on another day than planned, with that day. */
+internal class MetresRun(val byDay: Map<String, Double>, val doneElsewhere: Map<String, String>)
 
 /** A session of a plan that was run: [doneM] is the distance of its run, when known. */
 private class DoneSession(val key: String, val date: String, val doneM: Double?, val plannedM: Double)
@@ -1210,20 +1275,20 @@ internal fun metresRunByDay(plan: TrainingPlan, progress: PlanProgress?, runs: L
     val free = runs.toMutableList()
 
     /** Takes the run that did [s], at most [days] from its day, so no other session has it too. */
-    fun take(s: DoneSession, days: Int): Boolean {
-        val doneM = s.doneM ?: return false
+    fun take(s: DoneSession, days: Int): RecentRun? {
+        val doneM = s.doneM ?: return null
         val at = free.indexOfFirst {
             abs(DateKeys.daysBetween(s.date, it.date)) <= days && abs(it.distanceM - doneM) <= SAME_RUN_M
         }
-        if (at >= 0) free.removeAt(at)
-        return at >= 0
+        return if (at < 0) null else free.removeAt(at)
     }
     for (s in sessions) take(s, 0)
-    val doneElsewhere = HashSet<String>()
+    val doneElsewhere = HashMap<String, String>()
     for (s in sessions) {
         if (s.date in daysWithRun) continue
-        if (take(s, MATCH_WINDOW_DAYS)) {
-            doneElsewhere += s.key
+        val run = take(s, MATCH_WINDOW_DAYS)
+        if (run != null) {
+            doneElsewhere[s.key] = run.date
         } else {
             byDay[s.date] = (byDay[s.date] ?: 0.0) + (s.doneM ?: s.plannedM)
         }
