@@ -143,7 +143,8 @@ enum TodayText {
         case .partial: text("partly done")
         case .missed: text("missed")
         case .skipped: text("skipped")
-        case .planned: day.isHard ? text("hard session planned") : text("planned")
+        case .planned where day.isHard: text("hard session planned")
+        case .planned: text("planned")
         case .rest: text("rest")
         }
     }
