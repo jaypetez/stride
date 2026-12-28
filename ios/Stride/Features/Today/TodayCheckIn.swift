@@ -1,6 +1,20 @@
 import Foundation
+import Observation
 import StrideEngine
 import Synchronization
+
+/// Counts the changes to the kept answer. A view that reads ``revision`` runs again after each one, in every window.
+@MainActor
+@Observable
+final class CheckInChanges {
+    private(set) var revision = 0
+
+    nonisolated init() {}
+
+    fileprivate func add() {
+        revision += 1
+    }
+}
 
 /// The "How do you feel?" answer the runner gave last (#1134, #1135; Android `CheckInStore`): it belongs to the runner,
 /// not to a plan, and holds until the engine says it is over, or for a cardiac answer until the runner confirms that a
@@ -26,6 +40,7 @@ final class CheckInStore: Sendable {
         /// ``real`` is newer than the file.
         var unsaved = false
         var last: Given?
+        var writes = 0
     }
 
     /// The answer just given and what it replaced.
@@ -35,6 +50,10 @@ final class CheckInStore: Sendable {
         let wrote: String
         let epochSec: Int64
     }
+
+    /// Goes up after every write, whichever window made it: what a screen shows was built under the answer before it
+    /// (`reloadsOnDataChange` listens).
+    let changes = CheckInChanges()
 
     private let file: URL?
     private let engine: StrideEngine
@@ -51,6 +70,11 @@ final class CheckInStore: Sendable {
         kept.withLock { read(mode, $0) }
     }
 
+    /// Goes up with every write, before ``changes`` announces it.
+    var writes: Int {
+        kept.withLock { $0.writes }
+    }
+
     /// What the kept answer means on the clock's today.
     func state(_ mode: StoreMode, clock: StrideClock) -> CheckInState {
         kept.withLock { kept in
@@ -64,6 +88,7 @@ final class CheckInStore: Sendable {
     /// Keeps `symptom` as the engine's rule allows: a milder answer changes nothing while a stricter hold is on. An
     /// answer that cannot be saved still holds until the app closes, and throws.
     func answer(_ symptom: CheckInSymptom, _ mode: StoreMode, clock: StrideClock) throws {
+        defer { announce() }
         try kept.withLock { kept in
             let before = read(mode, kept)
             let next = try engine.checkInAnswered(before, symptom: symptom, today: clock.today)
@@ -77,6 +102,7 @@ final class CheckInStore: Sendable {
 
     /// "I tapped this by mistake": puts back what the last answer replaced, while the engine still allows it.
     func takeBack(_ mode: StoreMode, clock: StrideClock) throws {
+        defer { announce() }
         try kept.withLock { kept in
             guard let last = takeBack(mode, text: read(mode, kept), clock: clock, kept) else { return }
             try write(last.before, mode, &kept)
@@ -96,6 +122,7 @@ final class CheckInStore: Sendable {
 
     /// Forgets the demo's answer.
     func endDemo() {
+        defer { announce() }
         kept.withLock { kept in
             kept.demo = nil
             if kept.last?.mode == .demo { kept.last = nil }
@@ -104,13 +131,21 @@ final class CheckInStore: Sendable {
 
     /// Deletes every answer ("Delete all data").
     func removeAll() throws {
+        defer { announce() }
         try kept.withLock { kept in
             if let file { try Self.removeFile(file) }
             kept = Kept()
         }
     }
 
+    /// Also after a write that failed: a stop that could not be saved holds all the same.
+    private func announce() {
+        kept.withLock { $0.writes += 1 }
+        Task { @MainActor [changes] in changes.add() }
+    }
+
     private func remove(_ mode: StoreMode, clock: StrideClock, when allowed: (CheckInState) -> Bool) throws {
+        defer { announce() }
         try kept.withLock { kept in
             guard allowed(engine.checkInState(read(mode, kept), today: clock.today)) else { return }
             try write(nil, mode, &kept)

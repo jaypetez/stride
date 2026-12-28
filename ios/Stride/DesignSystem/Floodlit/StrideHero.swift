@@ -81,12 +81,12 @@ struct StrideHero<Content: View, Actions: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xSmall) {
             number
             if let title {
-                Text(title)
+                UnitText(title)
                     .font(StrideFont.body(TypeScale.xLarge, weight: .semiBold))
                     .accessibilityAddTraits(.isHeader)
             }
             if let supporting {
-                Text(supporting)
+                UnitText(supporting)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(FloodlitColors.onHeroMuted.color)
             }
