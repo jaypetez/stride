@@ -489,15 +489,16 @@ says so.
   Body, Race fitness and Consistency. The training calendar is the streak tile.
   A group never leaves a hole in its last row. iOS has no week review card, and
   keeps the streak tile.
-- **Weeks on plan (Android, #1114).** The main streak is the weeks in a row in
+- **Weeks on plan (#1114, on iOS #1247).** The main streak is the weeks in a row in
   which the runner did what the plan asked
   ([the rule](../science/daniels.md#weeks-on-plan)). It leads the training
-  calendar on the hub and has the streak's page: the number, the rule in
+  calendar on the hub (on iOS it is the streak's tile) and has the streak's page: the number, the rule in
   words, the calendar and the related tiles; no chart, status word, target or
   coach button. This week is "in progress" and never shown as broken. After a
   week that did not count the card says "This week, in progress", not zero, with
-  every week kept so far in all on the page. Without a plan nothing is said about
-  one, and the page counts the weeks with a run. The day streak is gone. Words
+  every week kept so far in all on the page. Without a plan Android says nothing
+  about one, and the page counts the weeks with a run; iOS keeps the tile and the
+  page, which say that there is no plan. The day streak is gone. Words
   state facts: no loss, no warning, no notification, no reason to run.
 - **Lines.** A metric that jumps from day to day (form, fatigue, load ratio,
   resting HR, HRV, sleep) shows the engine's 7-day average (`metricTrend`), over
