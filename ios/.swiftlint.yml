@@ -39,10 +39,11 @@ opt_in_rules:
   - vertical_whitespace_closing_braces
   - yoda_condition
 
-# `db` is GRDB's idiomatic name for the Database handle (IOS-024).
+# `db` is GRDB's idiomatic name for the Database handle (IOS-024). `go` is a hero's tone, as on Android (IOS-110).
 identifier_name:
   excluded:
     - id
     - db
+    - go
 
 reporter: xcode

@@ -59,7 +59,7 @@ struct PlanAdaptBannerCard: View {
     }
 
     private var actions: some View {
-        PlanFlow(spacing: Spacing.step3) {
+        FlowRows(spacing: Spacing.step3) {
             if content.snapshot.canReplan && !stopped {
                 Button(PlanAdaptText.replanNow, action: content.onReplan)
                     .buttonStyle(.strideOutlined)
