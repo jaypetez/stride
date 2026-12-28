@@ -50,7 +50,7 @@ tags:
       SCREEN: screen.plan
 - extendedWaitUntil:
     visible:
-      id: "plan\\.(kind|delete)"
+      id: "plan\\.(kind|export)"
     timeout: 30000
 - takeScreenshot: dark-plan
 

@@ -199,7 +199,7 @@ struct AppNavigationTests {
         navigation.setPath([.methods(anchor: "caps")], for: .plan)
         navigation.open(url: dayLink)
         #expect(navigation.selected == .plan)
-        #expect(navigation.path(for: .plan).isEmpty)
+        #expect(navigation.path(for: .plan) == [.session(date: "2026-12-14", index: 0)])
         #expect(navigation.path(for: .progress) == [.activityDetail(activityId: 4)])
 
         navigation.open(NavigationTarget(destination: .plan, path: [.methods(anchor: "vdot")]))
