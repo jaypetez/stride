@@ -40,10 +40,10 @@ final class RaceWeekUITests: XCTestCase {
         }
         XCTAssertTrue(form.waitForExistence(timeout: Self.timeout))
         let half = element("plan.goal.half", in: app)
-        scroll(to: half, in: app)
-        half.tap()
+        tapOnPage(half, in: app)
         let create = element("plan.create", in: app)
         scroll(to: create, in: app)
+        app.scrollIntoClearArea(create)
         app.tapWhenEnabled(create, timeout: Self.timeout)
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout))
     }
@@ -62,6 +62,14 @@ final class RaceWeekUITests: XCTestCase {
         }
     }
 
+    /// Taps something on a page, clear of the tab bar. A sheet has no bar under it: ``scroll(to:in:)`` is enough there.
+    @MainActor
+    private func tapOnPage(_ target: XCUIElement, in app: XCUIApplication) {
+        scroll(to: target, in: app)
+        app.scrollIntoClearArea(target)
+        target.tap()
+    }
+
     /// Lets a scroll or a push come to rest: an audit started before that measures moving text.
     @MainActor
     private func settle() {
@@ -78,7 +86,7 @@ final class RaceWeekUITests: XCTestCase {
     func testTheStartTimeAndTheListAreKept() throws {
         let app = launchPlan()
         try openWeek(in: app)
-        element("raceday.startTime", in: app).tap()
+        tapOnPage(element("raceday.startTime", in: app), in: app)
         let save = element("raceday.startTime.save", in: app)
         XCTAssertTrue(save.waitForExistence(timeout: 30))
         settle()
@@ -92,16 +100,14 @@ final class RaceWeekUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [isShown], timeout: Self.timeout), .completed, start.label)
 
         let item = element("raceday.item.race_details", in: app)
-        scroll(to: item, in: app)
         let before = item.value as? String
-        item.tap()
+        tapOnPage(item, in: app)
         let ticked = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value != %@", before ?? ""), object: item)
         XCTAssertEqual(XCTWaiter.wait(for: [ticked], timeout: Self.timeout), .completed)
 
         let add = element("raceday.add", in: app)
-        scroll(to: add, in: app)
-        add.tap()
+        tapOnPage(add, in: app)
         let field = element("raceday.item.text", in: app)
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
@@ -131,8 +137,7 @@ final class RaceWeekUITests: XCTestCase {
         app.openDestination("Today", id: "today", timeout: Self.timeout)
         let open = element("today.checkin", in: app)
         XCTAssertTrue(open.waitForExistence(timeout: Self.timeout))
-        scroll(to: open, in: app)
-        open.tap()
+        tapOnPage(open, in: app)
         let cardiac = element("checkin.option.cardiac", in: app)
         XCTAssertTrue(cardiac.waitForExistence(timeout: 30))
         cardiac.tap()
