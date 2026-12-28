@@ -26,8 +26,8 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | Tag | Where |
 |---|---|
 | `onboarding.step.welcome`, `.source`, `.profile`, `.parq`, `.disclaimer`, `.goal`, `.finish` | The step's content |
-| `onboarding.source.garmin`, `.health_connect`, `.demo`, `.none` | Where the runs come from |
-| `onboarding.back` | The arrow back, on every step but the first |
+| `onboarding.source.garmin`, `.health_connect`, `.demo`, `.none` | Where the runs come from. On iPhone and iPad `.apple_health` and `.files` in place of `.health_connect` |
+| `onboarding.back` | The arrow back, on every step but the first (Android; iOS has the system's) |
 | `onboarding.next` | The button that goes on, on every step; disabled until the step is answered |
 | `onboarding.accept` | The disclaimer's checkbox row |
 | `onboarding.connect`, `onboarding.retry` | On the last step: connect the chosen source, or try its import again |

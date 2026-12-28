@@ -57,7 +57,7 @@ tags:
     id: "you.delete.confirm"
 - extendedWaitUntil:
     visible:
-      id: "onboarding.getStarted"
+      id: "onboarding.step.welcome"
     timeout: 30000
 - takeScreenshot: wiped
 
@@ -68,7 +68,7 @@ tags:
       "-StrideNow": "2026-12-10T12:00:00Z"
 - extendedWaitUntil:
     visible:
-      id: "onboarding.getStarted"
+      id: "onboarding.step.welcome"
     timeout: 30000
 - assertNotVisible:
     id: "screen.today"

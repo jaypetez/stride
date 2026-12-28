@@ -35,7 +35,6 @@ final class YouProfileModel {
     private(set) var errors: [ProfileError] = []
     private(set) var saveFailed = false
     private(set) var loaded = false
-    private var base = RunnerProfile()
     let services: YouServices
     /// The race-goal distances the engine offers, in order.
     let raceDistances: [ProfileRaceDistance]
@@ -48,11 +47,18 @@ final class YouProfileModel {
         raceDistances = services.engine.profileRaceDistances
     }
 
+    /// The first start's form (IOS-135): what was typed so far, and no stored profile.
+    convenience init(services: YouServices, form: ProfileEntry) {
+        self.init(services: services)
+        self.form = form
+        loaded = true
+    }
+
     /// Reads the profile. For the goal page (`forGoal`) a race that has been run is no goal any more: it starts without
     /// one, so the day it shows is the day it saves.
     func load(forGoal: Bool = false) {
         guard !loaded else { return }
-        base = services.syncPreferences.profile
+        var base = services.syncPreferences.profile
         base.unitSystem = (services.units.units == .imperial ? ProfileUnits.imperial : .metric).rawValue
         form = (try? services.engine.profileEntry(stored: Self.stored(base))) ?? ProfileEntry()
         if forGoal, let date = form.raceDate, date < services.clock.today { selectRace(nil) }
@@ -99,6 +105,17 @@ final class YouProfileModel {
         errors = (try? check().errors) ?? errors
     }
 
+    /// Checks the form without storing it and shows what is wrong.
+    func validate() -> [ProfileError] {
+        // The engine only throws on input it cannot read: the name's error keeps the form on screen.
+        errors = (try? check().errors) ?? [ProfileError(field: .name, problem: .nameEmpty)]
+        return errors
+    }
+
+    func clearErrors() {
+        errors = []
+    }
+
     /// Checks and stores the profile; true when it was saved.
     func save() -> Bool {
         saveFailed = false
@@ -122,8 +139,11 @@ final class YouProfileModel {
         return true
     }
 
-    private func check() throws -> ProfileCheck {
-        try services.engine.checkProfile(form, today: services.clock.today, base: Self.stored(base))
+    /// The form by the engine's rules. What it does not edit (the threshold pace, the VDOT) is taken from the profile as
+    /// it is stored now: a sync may have worked it out since the form was opened.
+    func check() throws -> ProfileCheck {
+        try services.engine.checkProfile(
+            form, today: services.clock.today, base: Self.stored(services.syncPreferences.profile))
     }
 
     /// The profile in the stored format the engine reads (Android's `AthleteProfile` JSON).
@@ -194,6 +214,19 @@ struct YouProfileForm: View {
 
     var body: some View {
         FloodlitPage {
+            YouAboutFields(model: model)
+            YouHeartRateFields(model: model)
+            YouProfileSave(model: model, note: YouProfileText.saveNote, onSave: onSave)
+        }
+    }
+}
+
+/// Who the runner is: name, birth year, sex and units. Also on the first start's profile step (IOS-135).
+struct YouAboutFields: View {
+    @Bindable var model: YouProfileModel
+
+    var body: some View {
+        Group {
             YouProfileField(
                 label: YouProfileText.name, text: $model.form.name, error: model.error(.name),
                 field: .name, numeric: false)
@@ -211,23 +244,28 @@ struct YouProfileForm: View {
                     SwitchSegment(value: $0, label: $0.label, id: "profile.units.\($0.rawValue)")
                 }, selected: model.form.unitSystem, groupLabel: YouText.units,
                 onTap: { model.form.unitSystem = $0 })
-            heartRate
-            YouProfileSave(model: model, note: YouProfileText.saveNote, onSave: onSave)
         }
     }
+}
 
-    @ViewBuilder private var heartRate: some View {
-        SectionHeader(YouProfileText.heartRate)
-        YouHint(text: YouProfileText.heartRateHint)
-        YouProfileField(
-            label: YouProfileText.maxHr, text: $model.form.maxHr, error: model.error(.maxHr),
-            field: .maxHr, numeric: true)
-        YouProfileField(
-            label: YouProfileText.restingHr, text: $model.form.restingHr, error: model.error(.restingHr),
-            field: .restingHr, numeric: true)
-        YouProfileField(
-            label: YouProfileText.thresholdHr, text: $model.form.thresholdHr,
-            error: model.error(.thresholdHr), field: .thresholdHr, numeric: true)
+/// The heart rates Stride works from, all optional.
+struct YouHeartRateFields: View {
+    @Bindable var model: YouProfileModel
+
+    var body: some View {
+        Group {
+            SectionHeader(YouProfileText.heartRate)
+            YouHint(text: YouProfileText.heartRateHint)
+            YouProfileField(
+                label: YouProfileText.maxHr, text: $model.form.maxHr, error: model.error(.maxHr),
+                field: .maxHr, numeric: true)
+            YouProfileField(
+                label: YouProfileText.restingHr, text: $model.form.restingHr, error: model.error(.restingHr),
+                field: .restingHr, numeric: true)
+            YouProfileField(
+                label: YouProfileText.thresholdHr, text: $model.form.thresholdHr,
+                error: model.error(.thresholdHr), field: .thresholdHr, numeric: true)
+        }
     }
 }
 

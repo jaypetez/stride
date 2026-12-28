@@ -25,6 +25,8 @@ struct YouServices: @unchecked Sendable {
     var health: any HealthStoreReading = HealthKitStore.shared
     /// The kept "How do you feel?" answer: You never shows it, only keeps the goal race to it.
     var checkIns: CheckInStore = .app
+    /// What a first start that was cut off has kept (IOS-135).
+    var drafts: OnboardingDraftStore = .app
     /// Where the database files are, for "Delete all data" without an open database.
     var databaseDirectory: @Sendable () throws -> URL = { try StoreFiles.defaultDirectory() }
 
@@ -65,6 +67,17 @@ struct YouServices: @unchecked Sendable {
                 lock: lock, engine: engine)
         }
     }
+
+    /// Turns Apple Health on: shows HealthKit's permission sheet, then watches for new workouts. Returns the reader for
+    /// the first read; nil without a database. Throws when the sheet could not be shown.
+    func turnOnHealth() async throws -> HealthSyncer? {
+        try await health.requestReadAccess(to: HealthReadType.all)
+        healthSetting.isOn = true
+        guard let syncer = healthSyncer() else { return nil }
+        health.startObserving { _ = await syncer.sync() }
+        return syncer
+    }
+
     var morningReport: MorningReportSetting { MorningReportSetting(defaults: defaults) }
 
     /// The app's version, as `Info.plist` reports it.

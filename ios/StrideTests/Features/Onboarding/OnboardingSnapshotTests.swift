@@ -6,129 +6,191 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of onboarding (IOS-040): every step on iPhone and iPad, light and dark, and the largest accessibility
-/// Dynamic Type size, on a pinned clock.
+/// Snapshots of the first start (IOS-135): every step on iPhone in light, dark and at the largest accessibility text
+/// size, and on iPad in light and dark, as high as the page is. Each page is a fixed state on a pinned day.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
-/// `record-snapshots` input), never by hand.
+/// `record-snapshots` input), never by hand. The iPhone's are compared on the iPhone simulator and the iPad's on the
+/// iPad: each draws text a little differently.
 @MainActor
 @Suite("Onboarding snapshots", .serialized)
 struct OnboardingSnapshotTests {
+    /// Every snapshot renders at 2x, whatever the simulator's own screen scale.
     private static let displayScale: CGFloat = 2
 
-    /// A model on the pinned day, walked to `step` with a valid profile (or none, for the errors).
-    private static func model(
-        at step: OnboardingStep, validProfile: Bool = true, parqYes: Bool = false
-    ) throws -> OnboardingModel {
-        let suiteName = "OnboardingSnapshotTests"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.removePersistentDomain(forName: suiteName)
-        let instant = try #require(ISO8601DateFormatter().date(from: "2026-12-10T12:00:00Z"))
-        let services = OnboardingServices(
-            store: OnboardingStore(defaults: defaults), clock: .pinned(at: instant, zone: .gmt)
-        ) {}
-        let model = OnboardingModel(services: services)
-        if validProfile {
-            var entry = ProfileEntry()
-            entry.name = "Ada"
-            entry.birthYear = "1990"
-            entry.sex = .female
-            entry.maxHr = "190"
-            entry.raceDistance = "half"
-            entry.raceDate = "2027-03-14"
-            model.profile = entry
-        }
-        for _ in OnboardingStep.allCases where model.step != step {
-            if model.step == .parq {
-                for index in model.questions.indices {
-                    model.answer(index, yes: parqYes && index == 1)
-                }
-            }
-            if model.step == .disclaimer {
-                model.disclaimerAccepted = true
-            }
-            model.next()
-        }
-        return model
+    /// How a picture is taken.
+    private struct Look {
+        let style: UIUserInterfaceStyle
+        var text = DynamicTypeSize.large
+        var name: String
+
+        static let dark = Look(style: .dark, name: "dark")
+        static let light = Look(style: .light, name: "light")
+        static let largest = Look(style: .light, text: .accessibility5, name: "accessibility5")
     }
 
-    private static func assertStep(
-        _ model: OnboardingModel,
-        on config: ViewImageConfig,
-        style: UIUserInterfaceStyle,
-        size: DynamicTypeSize = .large,
-        testName: String = #function
-    ) {
-        // Each configuration is compared on its own simulator only, as the shell's snapshots are.
-        if config.traits.userInterfaceIdiom != UIDevice.current.userInterfaceIdiom {
-            return
+    // MARK: - States
+
+    /// What the runner filled in, as a first start that was cut off would hand it over.
+    private static func draft(
+        _ step: OnboardingStep, source: OnboardingSource = .garmin, yes: Set<Int> = []
+    ) -> OnboardingDraft {
+        var profile = ProfileEntry()
+        profile.name = "Ada"
+        profile.birthYear = "1990"
+        profile.sex = .female
+        profile.raceDistance = "half"
+        profile.raceDate = "2027-03-14"
+        return OnboardingDraft(
+            step: step, source: source, profile: profile, parqAnswers: (0..<7).map { yes.contains($0) },
+            disclaimerAccepted: true)
+    }
+
+    /// The model going on from `draft`, on 10 December 2026.
+    private static func model(_ draft: OnboardingDraft) throws -> OnboardingModel {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.services.you.drafts.save(draft)
+        harness.relaunch()
+        return harness.model
+    }
+
+    private static func page(
+        _ model: OnboardingModel, _ state: OnboardingImport = .notConnected
+    ) -> some View {
+        OnboardingStepPage(step: model.step, model: model) {
+            OnboardingFinish(model: model, state: state, locale: Locale(identifier: "en_GB"))
         }
+    }
+
+    // MARK: - Drawing
+
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private static func assertPicture(_ content: some View, size: CGSize, look: Look, name: String, testName: String) {
+        let idiom = UIDevice.current.userInterfaceIdiom
+        let sizeClass: UserInterfaceSizeClass = isPad ? .regular : .compact
         let traits = UITraitCollection { traits in
-            traits.userInterfaceStyle = style
-            traits.preferredContentSizeCategory = UIContentSizeCategory(size)
+            traits.userInterfaceIdiom = idiom
+            traits.userInterfaceStyle = look.style
+            traits.preferredContentSizeCategory = UIContentSizeCategory(look.text)
             traits.displayScale = displayScale
+            traits.horizontalSizeClass = UIUserInterfaceSizeClass(sizeClass)
         }
-        let view = OnboardingView(model: model) { _ in }
-            .environment(\.colorScheme, style == .dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, size)
+        let config = ViewImageConfig(safeArea: .zero, size: size, traits: UITraitCollection(userInterfaceIdiom: idiom))
+        let view = content.environment(\.colorScheme, look.style == .dark ? .dark : .light)
+            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.dynamicTypeSize, look.text)
+            .environment(\.reduceMotionOverride, true)
+            .ignoresSafeArea()
         assertSnapshot(
             of: UIHostingController(rootView: view),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
-            testName: testName
-        )
+            named: "\(name)-\(isPad ? "iPad" : "iPhone")-\(look.name)",
+            testName: testName)
     }
 
-    @Test("iPhone welcome, light")
-    func iPhoneWelcomeLight() throws {
-        Self.assertStep(try Self.model(at: .welcome), on: .iPhone13Pro, style: .light)
+    /// Room for the navigation bar, which keeps its place above a page while hidden. More than it needs: the end of the
+    /// page has to be in the picture.
+    private static let barHeight: CGFloat = 120
+
+    /// How high the page is when nothing scrolls: a scroll view's ideal height is its content's.
+    private static func height(_ page: some View, width: CGFloat, look: Look) -> CGFloat {
+        let whole = page.fixedSize(horizontal: false, vertical: true)
+            .environment(\.horizontalSizeClass, isPad ? .regular : .compact)
+            .environment(\.dynamicTypeSize, look.text)
+            .ignoresSafeArea()
+        let size = UIHostingController(rootView: whole)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        return min(max(size.height.rounded(.up), 200), 8_000)
     }
 
-    @Test("iPhone profile with errors, dark")
-    func iPhoneProfileErrorsDark() throws {
-        let model = try Self.model(at: .profile, validProfile: false)
-        model.next()
-        Self.assertStep(model, on: .iPhone13Pro, style: .dark)
-    }
-
-    @Test("iPhone PAR-Q with a yes, light")
-    func iPhoneParqFlaggedLight() throws {
-        let model = try Self.model(at: .finish, parqYes: true)
-        // Back from the finish step, so the PAR-Q answers (and the flag) are on screen.
-        for _ in OnboardingStep.allCases where model.step != .parq {
-            model.back()
+    /// The page in this device's looks, as high as it needs to be, or `height` high.
+    private static func assertPage(
+        _ page: some View, _ name: String, height: CGFloat? = nil, largest: Bool = false, testName: String = #function
+    ) {
+        let width: CGFloat = isPad ? 678 : 390
+        // A navigation stack, so the links are drawn as in the app; its bar is the system's.
+        let screen = NavigationStack { page.toolbar(.hidden, for: .navigationBar) }
+        for look in [Look.light, .dark] + (largest && !isPad ? [Look.largest] : []) {
+            let size = CGSize(width: width, height: height ?? Self.height(page, width: width, look: look) + barHeight)
+            assertPicture(screen, size: size, look: look, name: name, testName: testName)
         }
-        Self.assertStep(model, on: .iPhone13Pro, style: .light)
     }
 
-    @Test("iPhone disclaimer, largest accessibility text size")
-    func iPhoneDisclaimerAccessibility5() throws {
-        Self.assertStep(
-            try Self.model(at: .disclaimer), on: .iPhone13Pro, style: .light, size: .accessibility5)
+    // MARK: - The steps
+
+    @Test("Welcome")
+    func welcome() {
+        Self.assertPage(OnboardingWelcome {}, "welcome", largest: true)
     }
 
-    @Test("iPhone finish, dark")
-    func iPhoneFinishDark() throws {
-        Self.assertStep(try Self.model(at: .finish), on: .iPhone13Pro, style: .dark)
+    @Test("About you: as it opens, with everything wrong, and with the heart rates")
+    func profile() throws {
+        Self.assertPage(Self.page(try Self.model(OnboardingDraft(step: .profile))), "empty", largest: true)
+        let wrong = try Self.model(OnboardingDraft(step: .profile))
+        wrong.next(from: .profile)
+        Self.assertPage(Self.page(wrong), "errors")
+        var draft = Self.draft(.profile)
+        draft.profile.maxHr = "190"
+        Self.assertPage(Self.page(try Self.model(draft)), "heartRates", largest: true)
     }
 
-    @Test("iPad profile, light")
-    func iPadProfileLight() throws {
-        Self.assertStep(try Self.model(at: .profile), on: .iPadPro12_9(.landscape), style: .light)
+    @Test("Health check: open, and with a yes")
+    func healthCheck() throws {
+        var open = Self.draft(.parq)
+        open.parqAnswers = [false, false, nil, nil, nil, nil, nil]
+        Self.assertPage(Self.page(try Self.model(open)), "open")
+        Self.assertPage(Self.page(try Self.model(Self.draft(.parq, yes: [1]))), "flagged", largest: true)
     }
 
-    @Test("iPad PAR-Q, dark")
-    func iPadParqDark() throws {
-        Self.assertStep(try Self.model(at: .parq), on: .iPadPro12_9(.landscape), style: .dark)
+    @Test("Before you start")
+    func disclaimer() throws {
+        var draft = Self.draft(.disclaimer)
+        Self.assertPage(Self.page(try Self.model(draft)), "accepted", largest: true)
+        draft.disclaimerAccepted = false
+        Self.assertPage(Self.page(try Self.model(draft)), "open")
     }
 
-    @Test("iPad welcome, largest accessibility text size")
-    func iPadWelcomeAccessibility5() throws {
-        Self.assertStep(
-            try Self.model(at: .welcome), on: .iPadPro12_9(.landscape), style: .light, size: .accessibility5)
+    @Test("The source")
+    func source() throws {
+        Self.assertPage(Self.page(try Self.model(Self.draft(.source, source: .appleHealth))), "source", largest: true)
     }
 
-    @Test("iPad finish, light")
-    func iPadFinishLight() throws {
-        Self.assertStep(try Self.model(at: .finish), on: .iPadPro12_9(.landscape), style: .light)
+    @Test("The goal: a race, and none")
+    func goal() throws {
+        Self.assertPage(Self.page(try Self.model(Self.draft(.goal))), "race", largest: true)
+        var none = Self.draft(.goal)
+        none.profile.raceDistance = nil
+        none.profile.raceDate = nil
+        Self.assertPage(Self.page(try Self.model(none)), "none")
+    }
+
+    // MARK: - The last step
+
+    @Test("The last step before anything is connected", arguments: OnboardingSource.allCases)
+    func connect(source: OnboardingSource) throws {
+        let model = try Self.model(Self.draft(.finish, source: source))
+        Self.assertPage(Self.page(model), source.rawValue, largest: source == .appleHealth)
+    }
+
+    @Test("The last step with a health question answered yes")
+    func finishFlagged() throws {
+        let model = try Self.model(Self.draft(.finish, source: .later, yes: [1, 4]))
+        Self.assertPage(Self.page(model), "flagged", largest: true)
+    }
+
+    @Test("The import: waiting, under way, stopped, and what it found")
+    func importing() throws {
+        let model = try Self.model(Self.draft(.finish))
+        let found = ImportedRuns(runs: 103, since: "2026-06-09", longest: "20.5", distanceUnit: "km", races: 2)
+        let running = OnboardingImport.running(
+            label: SyncPhase.details.label, share: .init(done: 24, total: 96), runs: 24)
+        Self.assertPage(Self.page(model, .starting), "starting")
+        Self.assertPage(Self.page(model, running), "running", largest: true)
+        Self.assertPage(
+            Self.page(model, .failed(message: SyncFailure.offline.message, reconnect: false)), "failed", largest: true)
+        Self.assertPage(Self.page(model, .done(found)), "found", largest: true)
+        Self.assertPage(Self.page(model, .done(ImportedRuns())), "nothing")
     }
 }

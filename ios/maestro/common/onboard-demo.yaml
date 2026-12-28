@@ -1,4 +1,4 @@
-# Shared subflow (IOS-070): fresh install → onboarding → "Try demo" → Today, the
+# Shared subflow (IOS-070): fresh install → onboarding → the demo as the source → Today, the
 # iOS twin of android/maestro/common/onboard-demo.yaml. Used by the flows in
 # ios/maestro/ through runFlow; it is in a subfolder so `maestro test ios/maestro/`
 # does not run it on its own. Every selector is an accessibility identifier
@@ -8,7 +8,7 @@
 # on every run. `clearState` reinstalls the app on iOS: preferences, the databases
 # and the saved navigation start empty.
 #
-# No `centerElement` here: Continue and "Try demo" end their pages, so they can never
+# No `centerElement` here: Continue and "Open the demo" end their pages, so they can never
 # reach the middle of the screen, and Maestro would swipe until its timeout. Onboarding
 # has no tab bar to hide a fully visible button.
 appId: org.stride.app
@@ -22,31 +22,31 @@ appId: org.stride.app
 - runFlow: dismiss-link-prompt.yaml
 - extendedWaitUntil:
     visible:
-      id: "onboarding.getStarted"
+      id: "onboarding.step.welcome"
     timeout: 30000
 - tapOn:
-    id: "onboarding.getStarted"
+    id: "onboarding.next"
 
 # Profile: the birth year first (a number pad, which has no Return key), then the
 # name, whose Return key puts the keyboard away. On an iPad the keyboard would
 # otherwise cover Continue.
 - extendedWaitUntil:
     visible:
-      id: "onboarding.profile.birthYear"
+      id: "profile.birthYear"
     timeout: 10000
 - tapOn:
-    id: "onboarding.profile.birthYear"
+    id: "profile.birthYear"
 - inputText: "1990"
 - tapOn:
-    id: "onboarding.profile.name"
+    id: "profile.name"
 - inputText: "Maestro"
 - pressKey: Enter
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "onboarding.continue"
+      id: "onboarding.next"
 - tapOn:
-    id: "onboarding.continue"
+    id: "onboarding.next"
 
 # PAR-Q: answer "No" to all seven questions; Continue waits for every answer.
 - extendedWaitUntil:
@@ -90,38 +90,63 @@ appId: org.stride.app
     id: "onboarding.parq.no.6"
 - scrollUntilVisible:
     element:
-      id: "onboarding.continue"
+      id: "onboarding.next"
 - tapOn:
-    id: "onboarding.continue"
+    id: "onboarding.next"
 
-# Disclaimer: the switch sits at the trailing end of its row, and a tap on the
-# row's label does not toggle it (as in OnboardingUITests), so tap near the end.
+# Disclaimer: Continue waits until it is accepted.
 - extendedWaitUntil:
     visible:
-      id: "onboarding.disclaimer"
+      id: "onboarding.step.disclaimer"
     timeout: 10000
 - scrollUntilVisible:
     element:
-      id: "onboarding.disclaimer"
+      id: "onboarding.accept"
 - tapOn:
-    id: "onboarding.disclaimer"
-    point: "95%,50%"
+    id: "onboarding.accept"
 - scrollUntilVisible:
     element:
-      id: "onboarding.continue"
+      id: "onboarding.next"
 - tapOn:
-    id: "onboarding.continue"
+    id: "onboarding.next"
 
-# Finish: try the demo. The demo season goes through the real pipeline.
+# The source: look around with the demo.
 - extendedWaitUntil:
     visible:
-      id: "onboarding.tryDemo"
+      id: "onboarding.step.source"
     timeout: 10000
 - scrollUntilVisible:
     element:
-      id: "onboarding.tryDemo"
+      id: "onboarding.source.demo"
 - tapOn:
-    id: "onboarding.tryDemo"
+    id: "onboarding.source.demo"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.next"
+- tapOn:
+    id: "onboarding.next"
+
+# No goal race.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.goal"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.next"
+- tapOn:
+    id: "onboarding.next"
+
+# The last step opens the demo. The demo season goes through the real pipeline.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.finish"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.demo"
+- tapOn:
+    id: "onboarding.demo"
 - extendedWaitUntil:
     visible:
       id: "screen.today"

@@ -25,9 +25,9 @@ final class AppShellUITests: XCTestCase {
     private static let navigationKey = "navigation"
 
     /// Demo mode is off whatever an earlier suite saved (`DemoPreferences`' key): the shell is tested on the real
-    /// store, which is empty, so no test depends on the suites before it (#975).
+    /// store, which is empty, so no test depends on the suites before it (#975). A first start opens at its first page.
     private static func arguments(onboardingComplete: Bool) -> [String] {
-        ["-onboardingComplete", onboardingComplete ? "YES" : "NO", "-demoMode", "NO"]
+        ["-onboardingComplete", onboardingComplete ? "YES" : "NO", "-demoMode", "NO", "-StrideFreshStart"]
     }
 
     @MainActor
@@ -180,7 +180,7 @@ final class AppShellUITests: XCTestCase {
     func testOnboardingComesBeforeTheShell() {
         let app = launch(onboardingComplete: false)
         XCTAssertTrue(screen("onboarding", in: app).waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["onboarding.getStarted"].exists)
+        XCTAssertTrue(app.buttons["onboarding.next"].exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any)["nav.today"].exists)
     }

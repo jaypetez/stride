@@ -49,10 +49,12 @@ struct YouHarness {
         self.watch = watch
         let folder = directory
         let clock = StrideClock.pinned(at: Date(timeIntervalSince1970: 1_796_904_000), zone: .gmt)
-        services = YouServices(
+        var services = YouServices(
             holder: holder, defaults: defaults, defaultsDomain: suiteName, secrets: secrets, clock: clock,
             scheduler: scheduler, lock: SyncLock(), databaseDirectory: { folder }, temporaryDirectory: temporary,
             watch: watch)
+        services.drafts = OnboardingDraftStore(directory: directory)
+        self.services = services
     }
 
     /// The demo season's rows in the real database, as a sync would have stored them.

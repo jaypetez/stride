@@ -97,8 +97,7 @@ final class PlanModel {
         }
         if !formStarted {
             formStarted = true
-            form.raceDate = result.defaults.defaultRaceDate
-            form.buildWeeks = result.defaults.defaultBuildWeeks
+            form.start(with: result.defaults, profile: context.preferences.profile, engine: engine)
         }
         phase = .loaded(result)
         // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).

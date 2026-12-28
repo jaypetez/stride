@@ -36,12 +36,14 @@ struct StrideClock: Sendable {
 /// - `-StrideTimeZone <IANA id or offset>` sets its zone; a pinned clock
 ///   without one uses UTC, so the day does not depend on the simulator's zone.
 /// - `-StrideDemo` starts the app in demo mode.
+/// - `-StrideFreshStart` opens the first start at its first page, whatever an earlier launch left of it.
 ///
 /// A value that does not parse is ignored rather than guessed at.
 struct LaunchOptions: Sendable {
     static let nowArgument = "-StrideNow"
     static let timeZoneArgument = "-StrideTimeZone"
     static let demoArgument = "-StrideDemo"
+    static let freshStartArgument = "-StrideFreshStart"
 
     /// The pinned instant, if any.
     let now: Date?
@@ -49,6 +51,8 @@ struct LaunchOptions: Sendable {
     let timeZone: TimeZone?
     /// Whether to start in demo mode.
     let demo: Bool
+    /// Whether to drop the draft of a first start that was cut off.
+    let freshStart: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         func value(after flag: String) -> String? {
@@ -60,6 +64,7 @@ struct LaunchOptions: Sendable {
         now = value(after: Self.nowArgument).flatMap(Self.instant)
         timeZone = value(after: Self.timeZoneArgument).flatMap(StoreDates.zone)
         demo = arguments.contains(Self.demoArgument)
+        freshStart = arguments.contains(Self.freshStartArgument)
     }
 
     /// The clock these options ask for: pinned when `-StrideNow` is set,

@@ -215,7 +215,8 @@ relaunch.
   and first deletes both database files (`StoreHolder.wipe`, or
   `StoreFiles.removeAll` when the database could not be opened at launch). If
   one cannot be deleted it says so and leaves everything else alone. Then it
-  cancels background sync and removes the kept health answer, every Keychain
+  cancels background sync and removes the kept health answer, what a first start
+  that was cut off has kept (`OnboardingDraftStore`), every Keychain
   item, the temporary files and every preference, which puts the app back on
   onboarding, and last the workouts scheduled on the Apple Watch. Without a new
   database it
@@ -232,6 +233,29 @@ relaunch.
   linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
 - Its strings are in `Stride/Features/You/You.xcstrings`; words it shares with
   onboarding are in `Stride/Localizable.xcstrings`.
+
+## The first start (IOS-135)
+
+`Features/Onboarding` runs before the four destinations: Welcome, then About
+you, Health check, Before you start, the source, the goal race and the last
+step. It is one `NavigationStack`, so the system's back button and swipe work.
+
+- **Nothing is asked for before it was chosen.** The Apple Health sheet, the
+  file picker and the Garmin key page open only from the last step's button for
+  the chosen source. It never asks for notifications, and the coach stays off.
+- **The health questions and the disclaimer cannot be skipped**
+  (`OnboardingModel.canContinue`, checked again before anything is connected or
+  saved). The questions, their screening and the disclaimer come from the engine.
+- **It goes on where it was cut off.** Every change is saved in `onboarding.json`
+  next to the databases (`OnboardingDraftStore`): protected, out of backups, and
+  deleted when the first start is finished or with "Delete all data". The answers
+  are never in the preferences; those keep only whether any was "yes".
+- **What the import found** is counted by core:shared's `ImportedRuns`
+  (`ImportedRunsBridge.kt`, `ImportedRuns.swift`), as on Android.
+- The profile and goal fields are You's (`YouAboutFields`, `YouHeartRateFields`,
+  `YouGoalFields`). Its strings are in `Onboarding.xcstrings`; the names of the
+  sexes, units, races and profile errors (`ProfileLabels.swift`) are shared.
+- `-StrideFreshStart` drops what an earlier launch left (UI tests).
 
 ## Commands
 
@@ -478,8 +502,8 @@ Stride/                the app target
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
                        keys, Today's expiry banner; its words in Connect.xcstrings
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
-  Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
-                       disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
+  Features/Onboarding/ the first start (IOS-040, IOS-135): welcome, profile, PAR-Q, disclaimer, source, goal and
+                       the import; its rules come from the engine, its words are in Onboarding.xcstrings
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Widgets/             TodayWidgetPublisher (IOS-092): writes the engine's Today widget snapshot to the app group
@@ -524,7 +548,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
-  Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
+  Features/Onboarding/ the steps, the draft, the source and its import, and snapshots in __Snapshots__/
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots

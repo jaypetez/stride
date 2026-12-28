@@ -174,21 +174,19 @@ final class YouModel {
             return
         }
         busy = true
+        let syncer: HealthSyncer?
         do {
-            try await services.health.requestReadAccess(to: HealthReadType.all)
+            syncer = try await services.turnOnHealth()
         } catch {
             busy = false
             state?.healthOn = false
             show(YouText.healthNotAllowed)
             return
         }
-        setting.isOn = true
         state?.healthOn = true
         busy = false
         show(YouText.healthTurnedOn)
-        guard let syncer = services.healthSyncer() else { return }
-        services.health.startObserving { _ = await syncer.sync() }
-        await syncer.sync()
+        await syncer?.sync()
     }
 
     /// As the coach screen's own switch: off, the permission withdrawn, then the key deleted. A coach screen that is

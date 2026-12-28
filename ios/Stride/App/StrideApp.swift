@@ -23,6 +23,8 @@ struct StrideApp: App {
         _ = AppServices.holder
         // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
         OnboardingStore().moveLegacyProfile()
+        // What the first start kept goes with its end, also when Stride was closed in between (IOS-135).
+        if OnboardingStore().onboardingComplete { try? OnboardingDraftStore.app.remove() }
         // A tap on the morning report opens Today (IOS-105); set before launch finishes, so a cold launch from the
         // notification still hears about the tap.
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared

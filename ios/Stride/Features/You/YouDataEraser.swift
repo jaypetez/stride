@@ -3,8 +3,8 @@ import Foundation
 /// You → Data and privacy → Delete all data (IOS-050, Android `DataEraser.wipeEverything`): holding the sync lock so no
 /// sync can write rows back, deletes both databases first, then cancels background sync and the morning report's
 /// notification, and removes the workouts sent to the Apple Watch, the Today widget's snapshot, the check-in answer,
-/// every Keychain item, the temporary files and every preference. With the preferences gone the app is back on
-/// onboarding.
+/// what a first start has kept, every Keychain item, the temporary files and every preference. With the preferences
+/// gone the app is back on onboarding.
 ///
 /// Nothing is touched while a demo is on (``YouError/demoOn``: the runs and keys behind it are the runner's own) or a
 /// sync runs (``YouError/syncRunning``, #924). When the databases cannot be deleted it throws ``YouError/notDeleted``
@@ -121,9 +121,11 @@ enum YouDataEraser {
         URLCache.shared.removeAllCachedResponses()
         // The kept check-in answer is a file of its own (#1134).
         let isCheckInGone = (try? services.checkIns.removeAll()) != nil
+        // So is what a first start that was cut off has kept, health answers among it (IOS-135).
+        let isDraftGone = (try? services.drafts.remove()) != nil
         let areSecretsGone = (try? services.secrets.removeAll()) != nil
         removeTemporaryFiles(in: services.temporaryDirectory)
-        return isCheckInGone && areSecretsGone
+        return isCheckInGone && isDraftGone && areSecretsGone
     }
 
     /// What the app wrote to share, the plan's calendar file among it. One that will not go does not hold up the rest,

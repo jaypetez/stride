@@ -19,7 +19,7 @@ struct YouGoalScreen: View {
     }
 }
 
-/// The goal form: a distance or none, then its day. What snapshots render.
+/// The goal form. What snapshots render.
 struct YouGoalForm: View {
     @Bindable var model: YouProfileModel
     let planHasRace: Bool
@@ -27,6 +27,25 @@ struct YouGoalForm: View {
 
     var body: some View {
         FloodlitPage {
+            YouGoalFields(model: model)
+            if model.missesProfile {
+                Text(YouText.goalNeedsProfile)
+                    .font(StrideFont.body(TypeScale.medium))
+                    .foregroundStyle(StrideTone.critical.textColor.color)
+                    .accessibilityIdentifier(YouID.message)
+            }
+            YouProfileSave(
+                model: model, note: planHasRace ? YouText.goalPlanNote : YouText.goalNote, onSave: onSave)
+        }
+    }
+}
+
+/// A distance or none, then its day. Also on the first start's goal step (IOS-135).
+struct YouGoalFields: View {
+    @Bindable var model: YouProfileModel
+
+    var body: some View {
+        Group {
             SectionHeader(YouProfileText.raceGoal)
             ChoiceChips(
                 choices.map { key in
@@ -38,14 +57,6 @@ struct YouGoalForm: View {
             if model.form.raceDistance != nil {
                 raceDay
             }
-            if model.missesProfile {
-                Text(YouText.goalNeedsProfile)
-                    .font(StrideFont.body(TypeScale.medium))
-                    .foregroundStyle(StrideTone.critical.textColor.color)
-                    .accessibilityIdentifier(YouID.message)
-            }
-            YouProfileSave(
-                model: model, note: planHasRace ? YouText.goalPlanNote : YouText.goalNote, onSave: onSave)
         }
     }
 

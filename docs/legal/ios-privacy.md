@@ -35,6 +35,7 @@ be updated first and the app will tell you before anything changes.
 | Your Garmin Personal API key, its expiry date and the short-lived access token Garmin returns, and your Anthropic API key if you add one | The iOS Keychain, "this device only" | Not synced to iCloud Keychain and never restored to a different device. |
 | Your profile (name, birth year, sex, units, and the maximum and resting heart rate you enter), whether any health-screening (PAR-Q) answer was "yes", that you accepted the health disclaimer, and settings such as units, sync window, demo mode, the Apple Health switch and the AI coach switches | The app's preferences (iOS `UserDefaults`) | **Yes.** iOS includes app preferences in your device backup (and in iCloud Backup if you use it). |
 | Your last illness check-in ("How do you feel?"): which group of symptoms you chose, the day you last chose it and the day it started | A small file next to the database, protected by iOS Data Protection | **No.** It is excluded from iCloud Backup and from device backups, like the database. |
+| What you have entered in a first start you have not finished yet: your profile, each health-screening (PAR-Q) answer, the disclaimer, and the source and goal race you chose | A small file next to the database, protected by iOS Data Protection | **No.** It is excluded from iCloud Backup and from device backups. The app deletes it when the first start is finished. |
 | The demo season, if you try the demo | A separate demo database | No. It is deleted when you leave demo mode. |
 
 The app may also keep a temporary network cache of Garmin responses, which iOS
@@ -66,9 +67,8 @@ account.
 
 ### Apple Health (only if you turn it on)
 
-Apple Health is **off by default**. When you turn it on (You → Connections →
-Apple Health), iOS asks you
-which of these the app may **read**; you can allow any of them, or none:
+Apple Health is **off by default**. When you turn it on (at the end of the
+first start, or in You → Connections → Apple Health), iOS asks you which of these the app may **read**; you can allow any of them, or none:
 
 - **Workouts:** your running workouts (start, end, duration, distance and
   whether it was indoors), so they show up as runs.
@@ -166,6 +166,10 @@ do not sell or share your data, and we cannot see it.
 - Data read from Apple Health is never shared with anyone, never used for
   advertising, marketing or data mining, and never written back to Apple
   Health.
+- Your answers to the single health-screening (PAR-Q) questions are kept only
+  until the first start is finished, so that you can go on after closing the
+  app. They never leave the device. After that the app only knows whether any
+  answer was "yes".
 - The maximum and resting heart rate you type into your profile, and whether a
   PAR-Q answer was "yes", are kept in the app's preferences, which iOS includes
   in device backups (see the table above).
@@ -174,7 +178,8 @@ do not sell or share your data, and we cannot see it.
 ## How to delete everything
 
 - **Delete all data in the app** (You → Data and privacy → Delete all data)
-  removes the databases, your illness check-in, the preferences, every Keychain
+  removes the databases, your illness check-in, what an unfinished first start
+  has kept, the preferences, every Keychain
   item the app stores, its temporary files, and the workouts Stride scheduled on
   your Apple Watch. If the app is closed before it is done, it deletes the rest
   the next time it opens. If Stride may no longer change the workouts on your

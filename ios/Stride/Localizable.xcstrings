@@ -273,17 +273,6 @@
         }
       }
     },
-    "Answer each question honestly (PAR-Q). Your answers stay on this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answer each question honestly (PAR-Q). Your answers stay on this device."
-          }
-        }
-      }
-    },
     "Anthropic API key": {
       "extractionState": "manual",
       "localizations": {
@@ -362,17 +351,6 @@
         }
       }
     },
-    "Back": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back"
-          }
-        }
-      }
-    },
     "Before you start": {
       "extractionState": "manual",
       "localizations": {
@@ -380,17 +358,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Before you start"
-          }
-        }
-      }
-    },
-    "Birth year": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Birth year"
           }
         }
       }
@@ -439,17 +406,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue"
-          }
-        }
-      }
-    },
-    "Couldn't finish setting up. Please try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't finish setting up. Please try again."
           }
         }
       }
@@ -636,17 +592,6 @@
         }
       }
     },
-    "Explore Stride with synthetic runs. You can connect Garmin later in You → Garmin.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explore Stride with synthetic runs. You can connect Garmin later in You → Garmin."
-          }
-        }
-      }
-    },
     "Fatigue (ATL)": {
       "extractionState": "manual",
       "localizations": {
@@ -714,17 +659,6 @@
         }
       }
     },
-    "Get started": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get started"
-          }
-        }
-      }
-    },
     "HR zone minutes": {
       "extractionState": "manual",
       "localizations": {
@@ -758,17 +692,6 @@
         }
       }
     },
-    "Heart rate (optional)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heart rate (optional)"
-          }
-        }
-      }
-    },
     "Hide key": {
       "extractionState": "manual",
       "localizations": {
@@ -776,17 +699,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide key"
-          }
-        }
-      }
-    },
-    "I have read and accept this": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I have read and accept this"
           }
         }
       }
@@ -858,17 +770,6 @@
       }
     },
     "Max HR %lld": {},
-    "Max HR (bpm)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max HR (bpm)"
-          }
-        }
-      }
-    },
     "Methods": {
       "extractionState": "manual",
       "localizations": {
@@ -925,28 +826,6 @@
         }
       }
     },
-    "Name": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name"
-          }
-        }
-      }
-    },
-    "No": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No"
-          }
-        }
-      }
-    },
     "No value": {
       "comment": "What Stride sends: why the metric has no value (Android coach_fact_metric_no_data).",
       "extractionState": "manual",
@@ -955,17 +834,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No value"
-          }
-        }
-      }
-    },
-    "None": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None"
           }
         }
       }
@@ -1070,17 +938,6 @@
         }
       }
     },
-    "Pick race date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick race date"
-          }
-        }
-      }
-    },
     "Pick the race date": {
       "extractionState": "manual",
       "localizations": {
@@ -1136,17 +993,6 @@
         }
       }
     },
-    "Private by design": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Private by design"
-          }
-        }
-      }
-    },
     "Race %@": {},
     "Race day": {
       "extractionState": "manual",
@@ -1155,17 +1001,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Race day"
-          }
-        }
-      }
-    },
-    "Race goal (optional)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Race goal (optional)"
           }
         }
       }
@@ -1189,17 +1024,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read and accept the note above first."
-          }
-        }
-      }
-    },
-    "Resting HR (bpm)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resting HR (bpm)"
           }
         }
       }
@@ -1238,39 +1062,6 @@
         }
       }
     },
-    "Setup progress": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup progress"
-          }
-        }
-      }
-    },
-    "Setup takes about two minutes: a short profile, a health check and a disclaimer.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup takes about two minutes: a short profile, a health check and a disclaimer."
-          }
-        }
-      }
-    },
-    "Sex": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sex"
-          }
-        }
-      }
-    },
     "Show key": {
       "extractionState": "manual",
       "localizations": {
@@ -1305,18 +1096,6 @@
         }
       }
     },
-    "Step %@ of %@": {
-      "comment": "VoiceOver value of the onboarding progress bar.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step %@ of %@"
-          }
-        }
-      }
-    },
     "Stride %@": {},
     "Stride asks again because the coach can now also send your resting heart rate, heart-rate variability (HRV) and sleep.": {
       "extractionState": "manual",
@@ -1347,17 +1126,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stride never sends GPS, streams, laps, FIT files, your name, raw Garmin data or what you answered to \"How do you feel?\". Anthropic handles what it receives under its privacy policy. You can withdraw this permission at any time in You or on the coach screen."
-          }
-        }
-      }
-    },
-    "Stride uses this to set your heart-rate zones and training load. It stays on this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stride uses this to set your heart-rate zones and training load. It stays on this device."
           }
         }
       }
@@ -1450,17 +1218,6 @@
         }
       }
     },
-    "There is no Stride account and no server.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no Stride account and no server."
-          }
-        }
-      }
-    },
     "This activity": {
       "extractionState": "manual",
       "localizations": {
@@ -1491,17 +1248,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This week"
-          }
-        }
-      }
-    },
-    "Threshold HR (bpm)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Threshold HR (bpm)"
           }
         }
       }
@@ -1605,17 +1351,6 @@
         }
       }
     },
-    "Units": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Units"
-          }
-        }
-      }
-    },
     "Use at most %@ characters": {
       "comment": "Profile error: the longest name, from the shared engine.",
       "extractionState": "manual",
@@ -1624,17 +1359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use at most %@ characters"
-          }
-        }
-      }
-    },
-    "Use your own Garmin Personal API key. Runs and health data sync to this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use your own Garmin Personal API key. Runs and health data sync to this device."
           }
         }
       }
@@ -1707,17 +1431,6 @@
         }
       }
     },
-    "Where should your runs come from?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where should your runs come from?"
-          }
-        }
-      }
-    },
     "Withdraw permission": {
       "extractionState": "manual",
       "localizations": {
@@ -1725,17 +1438,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Withdraw permission"
-          }
-        }
-      }
-    },
-    "Yes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes"
           }
         }
       }
@@ -1748,41 +1450,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You allowed Stride to send these facts to Anthropic."
-          }
-        }
-      }
-    },
-    "You flagged: %@.": {
-      "comment": "PAR-Q: the health flags the answers raised, joined with commas.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You flagged: %@."
-          }
-        }
-      }
-    },
-    "You're all set": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're all set"
-          }
-        }
-      }
-    },
-    "You're all set, %@": {
-      "comment": "Onboarding finish title with the runner's name.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're all set, %@"
           }
         }
       }
@@ -1839,39 +1506,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your weeks: distance, time, load, number of runs, easy and hard running, and your streak"
-          }
-        }
-      }
-    },
-    "onboarding.parq.guidance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You answered yes to at least one question. Please talk to a doctor or another qualified health professional before you start training or make it harder. You can still use Stride to look at your data."
-          }
-        }
-      }
-    },
-    "onboarding.privacy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach."
-          }
-        }
-      }
-    },
-    "onboarding.welcome.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your running data, understood. Stride computes your training load, fitness, form and zones on this device from your own Garmin data."
           }
         }
       }

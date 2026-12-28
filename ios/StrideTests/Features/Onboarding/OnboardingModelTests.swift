@@ -1,208 +1,180 @@
 import Foundation
 import StrideEngine
-import Synchronization
 import Testing
 
 @testable import Stride
 
-/// Onboarding's model (IOS-040), as Android's `OnboardingViewModelTest`: the five steps with back navigation, the
-/// profile check from the engine, the PAR-Q flag and disclaimer gates, and what finishing saves.
+/// The first start's model (IOS-040, IOS-135), as Android's `OnboardingViewModelTest`: the steps and the way back, the
+/// profile check from the engine, the health questions and the disclaimer nobody can skip, and what finishing saves.
 @MainActor
 @Suite("Onboarding model")
 struct OnboardingModelTests {
-    /// The day every test runs on.
-    static let today = "2026-12-10"
-
-    /// Counts the calls to the demo switch.
-    final class DemoCalls: Sendable {
-        private let count = Mutex(0)
-
-        func record() {
-            count.withLock { $0 += 1 }
-        }
-
-        var value: Int { count.withLock { $0 } }
-    }
-
-    /// A model on a pinned clock and its own preferences, with a demo switch that records each call.
-    @MainActor
-    final class Harness {
-        let suiteName: String
-        let defaults: UserDefaults
-        let store: OnboardingStore
-        let demoCalls: DemoCalls
-        let model: OnboardingModel
-
-        init(demoFails: Bool = false) throws {
-            let name = "OnboardingModelTests-\(UUID().uuidString)"
-            suiteName = name
-            let suite = try #require(UserDefaults(suiteName: name))
-            defaults = suite
-            let saved = OnboardingStore(defaults: suite)
-            store = saved
-            let instant = try #require(ISO8601DateFormatter().date(from: "\(OnboardingModelTests.today)T12:00:00Z"))
-            let calls = DemoCalls()
-            demoCalls = calls
-            let services = OnboardingServices(store: saved, clock: .pinned(at: instant, zone: .gmt)) {
-                calls.record()
-                if demoFails {
-                    throw CocoaError(.fileWriteUnknown)
-                }
-            }
-            model = OnboardingModel(services: services)
-        }
-
-        deinit {
-            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
-        }
-
-        /// Fills in a valid profile and walks to `step`.
-        func walk(to step: OnboardingStep, answers: [Bool]? = nil) {
-            var entry = ProfileEntry()
-            entry.name = " Ada "
-            entry.birthYear = "1990"
-            entry.sex = .female
-            model.profile = entry
-            for _ in OnboardingStep.allCases where model.step != step {
-                if model.step == .parq {
-                    for (index, yes) in (answers ?? model.questions.map { _ in false }).enumerated() {
-                        model.answer(index, yes: yes)
-                    }
-                }
-                if model.step == .disclaimer {
-                    model.disclaimerAccepted = true
-                }
-                model.next()
-            }
-        }
-    }
-
-    @Test("The five steps run in Android's order, and Back returns through them")
+    @Test("The steps run in order, and the system's back takes them off one by one")
     func stepsAndBack() throws {
-        let harness = try Harness()
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
         let model = harness.model
-        #expect(model.step == .welcome)
-        #expect(!model.back(), "nothing before Welcome")
+        #expect(model.step == .welcome && model.path.isEmpty)
         harness.walk(to: .finish)
         #expect(model.step == .finish)
-        for expected in [OnboardingStep.disclaimer, .parq, .profile, .welcome] {
-            #expect(model.back())
+        #expect(model.path == OnboardingPage.path(to: .finish) && model.path.count == OnboardingStep.count)
+        for expected in [OnboardingStep.goal, .source, .disclaimer, .parq, .profile, .welcome] {
+            model.path.removeLast()
             #expect(model.step == expected)
         }
-        #expect(model.step.number == 1)
-        #expect(OnboardingStep.finish.number == OnboardingStep.allCases.count)
+        #expect(OnboardingStep.allCases.map(\.number) == Array(0...6))
+        #expect(OnboardingStep.finish.next == nil)
+    }
+
+    @Test("A second tap on a page that is already leaving does nothing")
+    func doubleTap() throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .goal)
+        harness.model.next(from: .goal)
+        harness.model.next(from: .goal)
+        #expect(harness.model.path == OnboardingPage.path(to: .finish))
     }
 
     @Test("An invalid profile stays on its step with the engine's errors, which clear as they are fixed")
     func profileErrors() throws {
-        let model = try Harness().model
-        model.next()
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        let model = harness.model
+        model.next(from: .welcome)
+        model.next(from: .profile)
         #expect(model.step == .profile)
-        model.next()
-        #expect(model.step == .profile)
-        #expect(model.error(for: .name) == ProfileError(field: .name, problem: .nameEmpty))
-        #expect(model.error(for: .birthYear) == ProfileError(field: .birthYear, problem: .birthYearEmpty))
+        #expect(model.profile.error(.name) == "Enter your name")
+        #expect(model.profile.error(.birthYear) == "Enter your birth year")
 
-        var entry = model.profile
-        entry.name = "Ada"
-        entry.birthYear = "2020"
-        model.profile = entry
-        #expect(model.error(for: .name) == nil, "re-checked as the user types")
-        #expect(
-            model.error(for: .birthYear)
-                == ProfileError(field: .birthYear, problem: .birthYearRange, min: 1926, max: 2013))
-        #expect(model.error(for: .birthYear)?.message == "Enter a year between 1926 and 2013")
+        model.profile.form.name = "Ada"
+        model.profile.form.birthYear = "20a20"
+        model.profileChanged()
+        #expect(model.profile.form.birthYear == "2020", "digits only")
+        #expect(model.profile.error(.name) == nil, "re-checked as the user types")
+        #expect(model.profile.error(.birthYear) == "Enter a year between 1926 and 2013")
 
-        entry.birthYear = "1990"
-        model.profile = entry
-        model.next()
-        #expect(model.step == .parq)
-        #expect(model.profileErrors.isEmpty)
+        model.profile.form.birthYear = "1990"
+        model.next(from: .profile)
+        #expect(model.step == .parq && model.profile.errors.isEmpty)
     }
 
-    @Test("Number fields keep only the digits the engine allows")
-    func digits() throws {
-        let model = try Harness().model
-        #expect(model.digits("19a90 7", for: .birthYear) == "1990")
-        #expect(model.digits("1857", for: .maxHr) == "185")
-    }
-
-    @Test("PAR-Q needs every answer; a yes flags the screening")
+    @Test("The health questions cannot be skipped, not even with one left; a yes flags the screening")
     func parq() throws {
-        let harness = try Harness()
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
         let model = harness.model
         harness.walk(to: .parq)
-        #expect(model.questions.count == 7)
-        #expect(!model.canContinue)
+        #expect(model.questions == StrideEngine.shared.parqQuestions && model.questions.count == 7)
         for index in model.questions.indices {
+            #expect(!model.canContinue(.parq) && model.questionsLeft == 7 - index)
+            model.next(from: .parq)
+            #expect(model.step == .parq)
             model.answer(index, yes: false)
         }
-        #expect(model.canContinue)
-        #expect(model.screening.cleared)
+        #expect(model.canContinue(.parq) && model.screening.cleared)
         model.answer(1, yes: true)
         model.answer(99, yes: true)
         #expect(!model.screening.cleared)
         #expect(model.screening.healthFlags == ["chest pain on exertion"])
+        #expect(OnboardingText.questionsLeft(1) == "1 question left to answer")
+        #expect(OnboardingText.questionsLeft(3) == "3 questions left to answer")
     }
 
-    @Test("The disclaimer must be accepted, and it is the engine's text")
+    @Test("The disclaimer is the engine's and must be accepted")
     func disclaimer() throws {
-        let harness = try Harness()
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
         let model = harness.model
         harness.walk(to: .disclaimer)
-        #expect(model.disclaimer.hasPrefix("Stride is for informational and educational purposes only"))
-        #expect(!model.canContinue)
-        model.next()
+        #expect(model.disclaimer == StrideEngine.shared.healthDisclaimer)
+        #expect(!model.canContinue(.disclaimer))
+        model.next(from: .disclaimer)
         #expect(model.step == .disclaimer)
         model.disclaimerAccepted = true
-        model.next()
-        #expect(model.step == .finish)
+        model.next(from: .disclaimer)
+        #expect(model.step == .source && !model.canContinue(.source), "and a source must be picked")
     }
 
-    @Test("Connect Garmin saves the profile and the PAR-Q flag, without the demo")
-    func finishConnectGarmin() async throws {
-        let harness = try Harness()
+    @Test("Whatever page is on top, nothing is saved or connected while a health question or the disclaimer is open")
+    func cannotLeaveEarly() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        let model = harness.model
+        model.source = .appleHealth
+        model.path = OnboardingPage.path(to: .finish)
+        #expect(await model.finish(.today) == nil)
+        #expect(model.step == .parq)
+        for index in model.questions.indices { model.answer(index, yes: false) }
+        model.path = OnboardingPage.path(to: .finish)
+        await model.connect()
+        #expect(model.step == .disclaimer)
+        #expect(!harness.store.onboardingComplete && harness.health.requested.isEmpty)
+        #expect(!harness.services.you.syncPreferences.hasProfile)
+    }
+
+    @Test("A race day that passes while the first start is open goes back to the goal")
+    func passedRaceDay() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .finish)
+        harness.model.profile.selectRace("half")
+        harness.model.profile.form.raceDate = "2026-12-09"
+        #expect(await harness.model.finish(.today) == nil)
+        #expect(harness.model.step == .goal)
+        #expect(harness.model.profile.error(.raceDate) == "The race date must be today or later")
+        #expect(!harness.store.onboardingComplete)
+        // The profile step does not stop on it.
+        harness.model.path = OnboardingPage.path(to: .profile)
+        harness.model.next(from: .profile)
+        #expect(harness.model.step == .parq)
+    }
+
+    @Test("Create your plan saves the profile, the goal race and a cleared screening")
+    func finishWithPlan() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .goal)
+        harness.model.profile.selectRace("half")
+        harness.model.profile.form.raceDate = "2027-03-14"
+        harness.model.next(from: .goal)
+        let destination = await harness.model.finish(.plan)
+        #expect(destination?.target == NavigationTarget(destination: .plan))
+        #expect(harness.store.onboardingComplete && harness.store.disclaimerAccepted && !harness.store.parqFlagged)
+        let saved = harness.services.you.syncPreferences.profile
+        #expect(saved.name == "Ada" && saved.birthYear == 1990 && saved.sex == "FEMALE")
+        #expect(saved.raceGoal?.date == "2027-03-14")
+        #expect(harness.demoCalls.value == 0 && !harness.model.working)
+        #expect(!harness.services.you.coach.isOn, "the coach stays off")
+    }
+
+    @Test("A yes to a health question is kept as a flag, and only that")
+    func finishFlagged() async throws {
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
         harness.walk(to: .finish, answers: [false, false, true, false, false, false, false])
-        let destination = await harness.model.finish(.connectGarmin)
-        #expect(destination == .connectGarmin)
-        #expect(destination?.target == NavigationTarget(destination: .you, path: [.connectGarmin]))
-        #expect(harness.demoCalls.value == 0)
-        #expect(harness.store.onboardingComplete)
+        #expect(await harness.model.finish(.today) == .today)
         #expect(harness.store.parqFlagged)
-        #expect(harness.store.disclaimerAccepted)
-        #expect(harness.store.profileJSON == #"{"name":"Ada","birthYear":1990,"sex":"FEMALE"}"#)
+        #expect(harness.draft == nil, "the answers themselves are gone")
     }
 
-    @Test("Try the demo loads it first and opens Today; a cleared screening is not flagged")
+    @Test("The demo is loaded first and opens Today; one that fails leaves the first start open and says so")
     func finishDemo() async throws {
-        let harness = try Harness()
-        harness.walk(to: .finish)
+        let harness = try OnboardingHarness()
+        defer { harness.remove() }
+        harness.walk(to: .finish, source: .demo)
         let destination = await harness.model.finish(.demo)
-        #expect(destination == .demo)
         #expect(destination?.target == .home)
-        #expect(harness.demoCalls.value == 1)
-        #expect(harness.store.onboardingComplete)
-        #expect(!harness.store.parqFlagged)
-        #expect(!harness.model.working)
-    }
+        #expect(harness.demoCalls.value == 1 && harness.store.onboardingComplete)
 
-    @Test("A demo that fails to load leaves onboarding open and says so")
-    func finishDemoFails() async throws {
-        let harness = try Harness(demoFails: true)
-        harness.walk(to: .finish)
-        #expect(await harness.model.finish(.demo) == nil)
-        #expect(harness.model.finishFailed)
-        #expect(!harness.store.onboardingComplete)
-        #expect(harness.store.profileJSON == nil)
-        #expect(harness.model.back())
-        #expect(!harness.model.finishFailed)
-    }
-
-    @Test("Finishing needs the disclaimer")
-    func finishNeedsDisclaimer() async throws {
-        let harness = try Harness()
-        #expect(await harness.model.finish(.connectGarmin) == nil)
-        #expect(!harness.store.onboardingComplete)
+        let failing = try OnboardingHarness(demoFails: true)
+        defer { failing.remove() }
+        failing.walk(to: .finish, source: .demo)
+        #expect(await failing.model.finish(.demo) == nil)
+        #expect(failing.model.failure == OnboardingText.finishFailed)
+        #expect(!failing.store.onboardingComplete && failing.store.profileJSON == nil)
+        failing.model.path.removeLast()
+        #expect(failing.model.failure == nil)
     }
 
     @Test("Every profile error has a message, with the engine's bounds")
@@ -228,23 +200,6 @@ struct OnboardingModelTests {
         #expect(races == ["5K", "10K", "Half marathon", "Marathon", "other"])
         #expect(ProfileSex.allCases.map(\.label) == ["Female", "Male", "Prefer not to say"])
         #expect(ProfileUnits.allCases.map(\.label) == ["Kilometres", "Miles"])
-    }
-
-    @Test("A race goal takes the engine's distances and a picked day; none clears the date")
-    func raceGoal() throws {
-        let model = try Harness().model
-        #expect(model.raceDistances.map(\.key) == ["5k", "10k", "half", "marathon"])
-        model.setRaceDistance("half")
-        #expect(model.profile.raceDate == nil)
-        model.raceDay = model.earliestRaceDay
-        #expect(model.profile.raceDate == Self.today)
-        let later = try #require(ISO8601DateFormatter().date(from: "2027-03-14T00:00:00Z"))
-        model.raceDay = later
-        #expect(model.profile.raceDate == "2027-03-14")
-        #expect(model.raceDay == later)
-        model.setRaceDistance(nil)
-        #expect(model.profile.raceDistance == nil)
-        #expect(model.profile.raceDate == nil)
     }
 
     @Test("The entry's number fields read and write by field")
