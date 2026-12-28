@@ -1,11 +1,13 @@
+import StrideEngine
 import SwiftUI
 
-/// The stop on a page other than Today, in Today's own words, so that the two say the same. It offers Today's way to
-/// answer again only with `onCheckIn`; without it the answer is changed on Today.
+/// The stop on a page other than Today, in Today's own words and with its way to answer again, so that all of them say
+/// the same.
 struct SafetyStopHero: View {
     /// Nil when only `messages` are known.
     let today: TodayPage?
     let messages: [String]
+    /// Opens the check-in at a topic; without it the page has no button, and the answer is given on Today.
     var onCheckIn: ((CheckInTopic) -> Void)?
 
     var body: some View {

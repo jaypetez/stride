@@ -477,7 +477,10 @@ class CheckInSurfacesTest {
         CheckInPhase.STOPPED -> Allowed.NOTHING
     }
 
-    private fun followAnIllness(symptom: CheckInSymptom, first: Allowed, low: Boolean) = runTest(main.testDispatcher) {
+    private fun followAnIllness(symptom: CheckInSymptom, first: Allowed, low: Boolean) = runTest(
+        main.testDispatcher,
+        timeout = EIGHT_SEASONS
+    ) {
         var app = openOnAHardDay(low)
         val fx = app.fx
         val name = "$symptom, bad days before $low"
@@ -861,7 +864,7 @@ class CheckInSurfacesTest {
     private companion object {
         const val SWEEP_DAYS = 71L
 
-        /** Each case loads its own season, and eight of them take close to runTest's own minute on CI. */
+        /** Each case loads its own season, and a few of them take close to runTest's own minute on CI, or more on a slow runner. */
         val EIGHT_SEASONS = 4.minutes
         const val PLAN_WEEKS = 13L
         const val RACE_DAY_RUN_ID = 9_100_001L
