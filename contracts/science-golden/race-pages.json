@@ -6512,7 +6512,8 @@
               "activityId": 9000000113,
               "sessionKey": "2026-12-06.0"
             },
-            "plannedG": 50.0
+            "plannedG": 50.0,
+            "plannedHidden": false
           },
           "practice": {
             "done": 2,
@@ -6974,7 +6975,8 @@
               "activityId": 9000000113,
               "sessionKey": "2026-12-06.0"
             },
-            "plannedG": 50.0
+            "plannedG": 50.0,
+            "plannedHidden": false
           },
           "practice": {
             "done": 2,
@@ -7300,7 +7302,8 @@
               "durationMin": 115.0,
               "activityId": 9000000113
             },
-            "plannedG": 0.0
+            "plannedG": 0.0,
+            "plannedHidden": false
           },
           "startsLowerAfterUpset": false,
           "products": [
@@ -7333,6 +7336,193 @@
           }
         ],
         "ceilingMlPerHour": 700.0
+      }
+    },
+    {
+      "name": "with a race too long to predict, and no goal time",
+      "fn": "fuelPage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [
+            {
+              "itemId": "race_details",
+              "hidden": false,
+              "doneAt": "2027-01-20T09:00:00Z"
+            },
+            {
+              "itemId": "travel",
+              "hidden": true
+            },
+            {
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift",
+              "daysBefore": 3,
+              "hidden": false
+            }
+          ],
+          "products": [
+            {
+              "id": "gel",
+              "name": "Gel",
+              "carbsG": 25.0
+            }
+          ],
+          "fuelLog": [
+            {
+              "id": "run-7",
+              "date": "2026-12-06",
+              "durationMin": 100.0,
+              "plannedG": 50.0,
+              "takenG": 25.0,
+              "comfort": "bad",
+              "note": "Too sweet",
+              "activityId": 7
+            },
+            {
+              "id": "b",
+              "date": "2026-11-29",
+              "durationMin": 90.0,
+              "plannedG": 45.0,
+              "takenG": 45.0,
+              "comfort": "good",
+              "sweatLossMlPerHour": 700
+            }
+          ],
+          "gPerHour": 45.0
+        },
+        "imperial": false,
+        "plan": true,
+        "goal": {
+          "distance": "custom",
+          "customDistanceM": 100000.0,
+          "date": "2027-01-31"
+        },
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "no_time",
+        "messages": [],
+        "amounts": {
+          "draft": {
+            "run": {
+              "date": "2026-12-06",
+              "durationMin": 115.0,
+              "activityId": 9000000113,
+              "sessionKey": "2026-12-06.0"
+            },
+            "plannedG": 0.0,
+            "plannedHidden": false
+          },
+          "startsLowerAfterUpset": false,
+          "products": [
+            {
+              "id": "gel",
+              "name": "Gel",
+              "carbsG": 25.0
+            }
+          ]
+        },
+        "log": [
+          {
+            "id": "run-7",
+            "date": "2026-12-06",
+            "durationMin": 100.0,
+            "plannedG": 50.0,
+            "takenG": 25.0,
+            "comfort": "bad",
+            "note": "Too sweet",
+            "activityId": 7
+          },
+          {
+            "id": "b",
+            "date": "2026-11-29",
+            "durationMin": 90.0,
+            "plannedG": 45.0,
+            "takenG": 45.0,
+            "comfort": "good",
+            "sweatLossMlPerHour": 700
+          }
+        ],
+        "ceilingMlPerHour": 700.0
+      }
+    },
+    {
+      "name": "with a warning sign and no plan",
+      "fn": "fuelPage",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [
+            {
+              "itemId": "race_details",
+              "hidden": false,
+              "doneAt": "2027-01-20T09:00:00Z"
+            },
+            {
+              "itemId": "travel",
+              "hidden": true
+            },
+            {
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift",
+              "daysBefore": 3,
+              "hidden": false
+            }
+          ],
+          "products": [
+            {
+              "id": "gel",
+              "name": "Gel",
+              "carbsG": 25.0
+            }
+          ],
+          "fuelLog": [
+            {
+              "id": "run-7",
+              "date": "2026-12-06",
+              "durationMin": 100.0,
+              "plannedG": 50.0,
+              "takenG": 25.0,
+              "comfort": "bad",
+              "note": "Too sweet",
+              "activityId": 7
+            },
+            {
+              "id": "b",
+              "date": "2026-11-29",
+              "durationMin": 90.0,
+              "plannedG": 45.0,
+              "takenG": 45.0,
+              "comfort": "good",
+              "sweatLossMlPerHour": 700
+            }
+          ],
+          "gPerHour": 45.0
+        },
+        "imperial": false,
+        "plan": false,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z"
+      },
+      "output": {
+        "kind": "halted",
+        "messages": [
+          "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "No return-to-running plan is made until a clinician has cleared you."
+        ],
+        "log": []
       }
     },
     {
@@ -7878,6 +8068,165 @@
       }
     },
     {
+      "name": "with a race too long to predict, and no goal time",
+      "fn": "runFuel",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [
+            {
+              "itemId": "race_details",
+              "hidden": false,
+              "doneAt": "2027-01-20T09:00:00Z"
+            },
+            {
+              "itemId": "travel",
+              "hidden": true
+            },
+            {
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift",
+              "daysBefore": 3,
+              "hidden": false
+            }
+          ],
+          "products": [
+            {
+              "id": "gel",
+              "name": "Gel",
+              "carbsG": 25.0
+            }
+          ],
+          "fuelLog": [
+            {
+              "id": "run-7",
+              "date": "2026-12-06",
+              "durationMin": 100.0,
+              "plannedG": 50.0,
+              "takenG": 25.0,
+              "comfort": "bad",
+              "note": "Too sweet",
+              "activityId": 7
+            },
+            {
+              "id": "b",
+              "date": "2026-11-29",
+              "durationMin": 90.0,
+              "plannedG": 45.0,
+              "takenG": 45.0,
+              "comfort": "good",
+              "sweatLossMlPerHour": 700
+            }
+          ],
+          "gPerHour": 45.0
+        },
+        "imperial": false,
+        "plan": true,
+        "goal": {
+          "distance": "custom",
+          "customDistanceM": 100000.0,
+          "date": "2027-01-31"
+        },
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z",
+        "activityId": 7
+      },
+      "output": {
+        "logged": {
+          "id": "run-7",
+          "date": "2026-12-06",
+          "durationMin": 100.0,
+          "plannedG": 50.0,
+          "takenG": 25.0,
+          "comfort": "bad",
+          "note": "Too sweet",
+          "activityId": 7
+        }
+      }
+    },
+    {
+      "name": "with a warning sign and no plan",
+      "fn": "runFuel",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [
+            {
+              "itemId": "race_details",
+              "hidden": false,
+              "doneAt": "2027-01-20T09:00:00Z"
+            },
+            {
+              "itemId": "travel",
+              "hidden": true
+            },
+            {
+              "itemId": "own-1",
+              "text": "Ask Sam for a lift",
+              "daysBefore": 3,
+              "hidden": false
+            }
+          ],
+          "products": [
+            {
+              "id": "gel",
+              "name": "Gel",
+              "carbsG": 25.0
+            }
+          ],
+          "fuelLog": [
+            {
+              "id": "run-7",
+              "date": "2026-12-06",
+              "durationMin": 100.0,
+              "plannedG": 50.0,
+              "takenG": 25.0,
+              "comfort": "bad",
+              "note": "Too sweet",
+              "activityId": 7
+            },
+            {
+              "id": "b",
+              "date": "2026-11-29",
+              "durationMin": 90.0,
+              "plannedG": 45.0,
+              "takenG": 45.0,
+              "comfort": "good",
+              "sweatLossMlPerHour": 700
+            }
+          ],
+          "gPerHour": 45.0
+        },
+        "imperial": false,
+        "plan": false,
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z",
+        "activityId": 7
+      },
+      "output": {
+        "logged": {
+          "id": "run-7",
+          "date": "2026-12-06",
+          "durationMin": 100.0,
+          "plannedG": 50.0,
+          "takenG": 25.0,
+          "comfort": "bad",
+          "note": "Too sweet",
+          "activityId": 7
+        }
+      }
+    },
+    {
       "name": "a long run to log",
       "fn": "runFuel",
       "input": {
@@ -7903,7 +8252,50 @@
             "activityId": 9000000113,
             "sessionKey": "2026-12-06.0"
           },
-          "plannedG": 57.0
+          "plannedG": 57.0,
+          "plannedHidden": false
+        }
+      }
+    },
+    {
+      "name": "a long run to log, with a fever that reaches a race in two days",
+      "fn": "runFuel",
+      "input": {
+        "today": "2026-12-10",
+        "steps": [
+          {
+            "today": "2026-12-10",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "goal": {
+          "distance": "half",
+          "date": "2026-12-12",
+          "goalTimeSec": 6300.0
+        },
+        "zone": "UTC",
+        "now": "2026-12-10T07:00:00Z",
+        "activityId": 9000000113
+      },
+      "output": {
+        "draft": {
+          "run": {
+            "date": "2026-12-06",
+            "durationMin": 115.0,
+            "activityId": 9000000113,
+            "sessionKey": "2026-12-06.0"
+          },
+          "plannedG": 57.0,
+          "plannedHidden": true
         }
       }
     },
@@ -8619,7 +9011,8 @@
             "activityId": 7,
             "sessionKey": "2026-12-06.0"
           },
-          "plannedG": 50.0
+          "plannedG": 50.0,
+          "plannedHidden": false
         },
         "comfort": "mild",
         "takenG": null
@@ -8646,7 +9039,8 @@
             "activityId": 7,
             "sessionKey": "2026-12-06.0"
           },
-          "plannedG": 50.0
+          "plannedG": 50.0,
+          "plannedHidden": false
         },
         "comfort": "mild",
         "takenG": 25.0
