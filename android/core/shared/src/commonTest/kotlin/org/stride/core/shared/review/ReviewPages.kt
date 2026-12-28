@@ -33,6 +33,8 @@ internal data class PageCase(
     val steps: List<CheckInStep> = emptyList(),
     /** The app's own log of the plan's days, as stored; null: none yet. */
     val log: String? = null,
+    /** Another day than [ReviewPages.TODAY] to open the page on. */
+    val today: String? = null,
     val plan: Boolean = true,
     /** Nothing is stored at all. */
     val empty: Boolean = false,
@@ -68,8 +70,8 @@ internal object ReviewPages {
                 c.newest != null -> rows.copy(activities = rows.activities.sortedBy { it.startEpochSec }.takeLast(c.newest))
                 else -> rows
             },
-            today = TODAY,
-            now = SyncRecomputeGolden.NOW,
+            today = c.today ?: TODAY,
+            now = SyncRecomputeGolden.NOW.replace(TODAY, c.today ?: TODAY),
             zone = SyncRecomputeGolden.ZONE
         ),
         efforts = if (c.empty) {

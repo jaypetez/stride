@@ -133,8 +133,12 @@ struct ReviewLoaderTests {
             #expect(!String(describing: held).contains(#/(?i)\b(pain|knee|ill|illness|sick|clinician|symptoms?)\b/#))
         }
         // The days are kept for eight weeks: what an older week asked for in the end is not known.
-        let old = try #require(try ReviewFixture.week("2026-10-12").page?.page.review)
-        #expect(old.keptText == nil && old.keySessions.isEmpty)
+        let later = StrideClock.pinned(at: FitnessFixture.clock.now.addingTimeInterval(28 * 86_400), zone: .gmt)
+        let source = try FitnessFixture.syncedSource(clock: later)
+        for (monday, compared) in [("2026-11-16", true), ("2026-11-09", false)] {
+            let old = try #require(ReviewFixture.loaded(source, WeekPage.of(monday)).page?.page.review)
+            #expect((old.keptText != nil) == compared, "\(monday)")
+        }
     }
 
     @Test("Other units and other rows reach a page that was left open")
