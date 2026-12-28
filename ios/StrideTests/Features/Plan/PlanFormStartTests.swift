@@ -11,6 +11,12 @@ struct PlanFormStartTests {
         try StrideEngine.shared.planFormDefaults(today: PlanFixture.today)
     }
 
+    /// A half marathon on `date`.
+    private static func half(on date: String) throws -> ProfileRaceGoal {
+        let race = try #require(StrideEngine.shared.profileRaceDistances.first { $0.key == "half" })
+        return ProfileRaceGoal(distanceM: race.metres, date: date)
+    }
+
     private static func form(_ goal: ProfileRaceGoal?) throws -> PlanFormState {
         var profile = RunnerProfile()
         profile.raceGoal = goal
@@ -27,16 +33,16 @@ struct PlanFormStartTests {
 
     @Test("A goal race fills in its distance and its day")
     func goalRace() throws {
-        let form = try Self.form(ProfileRaceGoal(distanceM: 21_097.5, date: "2027-04-11"))
+        let form = try Self.form(Self.half(on: "2027-04-11"))
         #expect(form.distance == .half && form.raceDate == "2027-04-11")
         #expect(form.goalTime.isEmpty)
     }
 
     @Test("A race too soon for a plan keeps the default day")
     func tooSoon() throws {
-        let form = try Self.form(ProfileRaceGoal(distanceM: 21_097.5, date: "2026-12-19"))
+        let form = try Self.form(Self.half(on: "2026-12-19"))
         #expect(form.distance == .half && form.raceDate == "2027-03-04")
-        let first = try Self.form(ProfileRaceGoal(distanceM: 21_097.5, date: "2026-12-20"))
+        let first = try Self.form(Self.half(on: "2026-12-20"))
         #expect(first.raceDate == "2026-12-20")
     }
 }
