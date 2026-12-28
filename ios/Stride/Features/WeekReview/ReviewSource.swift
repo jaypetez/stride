@@ -85,7 +85,7 @@ extension FitnessSource {
             efforts: try store?.bestEfforts() ?? [], conditions: try store?.runWeather() ?? [:])
         let session = try engine.reviewSession(
             request, plan: try saved.map { try TrainingPlan(json: $0.planJson) },
-            kept: checkIns(store?.mode ?? .real), log: planDays(store?.mode ?? .real),
+            kept: kept(store?.mode ?? .real), log: planDays(store?.mode ?? .real),
             units: profile.unitSystem == "IMPERIAL" ? .imperial : .metric)
         return ReviewSnapshot(session: session, store: store)
     }

@@ -53,6 +53,7 @@ import {
 import type { ExtraLongRuns } from './extra-long-runs';
 import { KEPT_HISTORY, validatePlan } from './guardrail';
 import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep';
+import { planAsShown } from './plan-shown';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
 import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
@@ -241,7 +242,15 @@ interface Ctx {
   asOf: string;
   ran: ReturnType<typeof kit.ranEntries>;
   days: ReturnType<typeof kit.daysByDate>;
+  /** {@link days} as the screens show them ({@link planAsShown}): for words only. */
+  shown: ReturnType<typeof kit.daysByDate>;
 }
+
+/** The runs of `date` in words, as the screens name them. */
+const nameOf = (c: Ctx, date: string) => {
+  const day = c.shown.get(date)?.day;
+  return (day && titleOf(day)) || 'the run';
+};
 
 /** Limits `edited` breaks that `plan` did not, in weeks that are not over. */
 function newlyBroken(c: Ctx, edited: TrainingPlan): BrokenRule[] {
@@ -403,13 +412,13 @@ function nearestDay(c: Ctx, from: string, wanted: string): string | null {
 
 function exchange(c: Ctx, a: string, b: string, kind: 'move' | 'swap'): PlanEditResult {
   const [da, db] = [c.days.get(a)?.day, c.days.get(b)?.day];
-  const name = (day: PlanDay | undefined) => (day && titleOf(day)) || 'the run';
+  const name = (date: string) => nameOf(c, date);
   const summary =
     kind === 'swap'
-      ? `Swap ${name(da)} on ${plainDate(a)} with ${name(db)} on ${plainDate(b)}`
+      ? `Swap ${name(a)} on ${plainDate(a)} with ${name(b)} on ${plainDate(b)}`
       : isRestDay(db)
-        ? `Move ${name(da)} from ${plainDate(a)} to ${plainDate(b)}`
-        : `Move ${name(da)} from ${plainDate(a)} to ${plainDate(b)}, and ${name(db)} to ${plainDate(a)}`;
+        ? `Move ${name(a)} from ${plainDate(a)} to ${plainDate(b)}`
+        : `Move ${name(a)} from ${plainDate(a)} to ${plainDate(b)}, and ${name(b)} to ${plainDate(a)}`;
   if (a === b) return refused(summary, 'That is the same day.');
   if (da && isRestDay(da)) return refused(summary, `There is no run on ${plainDate(a)}.`);
   const near = () => {
@@ -526,7 +535,7 @@ function shorten(c: Ctx, date: string, minutes: number): PlanEditResult {
 
 function skip(c: Ctx, date: string): PlanEditResult {
   const day = c.days.get(date)?.day;
-  const summary = `Skip ${(day && titleOf(day)) || 'the run'} on ${plainDate(date)}`;
+  const summary = `Skip ${nameOf(c, date)} on ${plainDate(date)}`;
   const lock = locked(c, date);
   if (lock) return refused(summary, lock);
   if (isRestDay(day)) return refused(summary, `There is no run on ${plainDate(date)}.`);
@@ -1336,7 +1345,12 @@ function moveTuneUp(c: Ctx, from: string, to: string): PlanEditResult {
   if (lock) return refused(summary, lock);
   const off = removeTuneUp(c, from);
   if (!off.plan) return refused(summary, off.reason ?? 'It would break a training limit.');
-  const without: Ctx = { ...c, plan: off.plan, days: kit.daysByDate(off.plan) };
+  const without: Ctx = {
+    ...c,
+    plan: off.plan,
+    days: kit.daysByDate(off.plan),
+    shown: kit.daysByDate(planAsShown(off.plan, c.progress)),
+  };
 
   const attempt = (date: string): { result: PlanEditResult; fix?: string } => {
     const title = `${words} to ${plainDate(date)}`;
@@ -1396,6 +1410,7 @@ export function editPlan(
     asOf,
     ran: kit.ranEntries(plan, progress),
     days: kit.daysByDate(plan),
+    shown: kit.daysByDate(planAsShown(plan, progress)),
   };
   switch (request.kind) {
     case 'move':

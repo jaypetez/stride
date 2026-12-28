@@ -81,7 +81,7 @@ enum TodayText {
     static var notWorkedOutTitle: String { text("No training shown today") }
     static var planUnreadableTitle: String { text("Your plan can't be read") }
     static var planUnreadableMessage: String {
-        text("It is kept safe on this phone. Stride shows no training until it can read the plan again.")
+        text("It is kept safe on this device. Stride shows no training until it can read the plan again.")
     }
 
     // MARK: Adjust

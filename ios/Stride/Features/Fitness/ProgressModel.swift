@@ -170,7 +170,7 @@ final class ProgressModel {
     }
 
     private func isOutdated(_ snapshot: ProgressSnapshot) -> Bool {
-        (try? source.keptCheckIns()) != snapshot.kept
+        (try? source.keptNow()) != snapshot.kept
     }
 
     private func forget() {
@@ -223,7 +223,7 @@ final class ProgressModel {
         _ id: MetricId, range: MetricRange, snapshot: ProgressSnapshot
     ) throws -> MetricPageState {
         let page = try snapshot.metrics.page(
-            id, range: range, kept: snapshot.kept, units: snapshot.units)
+            id, range: range, hold: snapshot.hold, units: snapshot.units)
         let cards = try Self.cardsRange(id, range).map {
             try snapshot.fitness.cards(range: $0, stopped: snapshot.hub.stopped, units: snapshot.units)
         }

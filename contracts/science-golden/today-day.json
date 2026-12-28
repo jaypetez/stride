@@ -31755,8 +31755,6 @@
             "session": {
               "index": 0,
               "title": "Race",
-              "number": "21.1",
-              "unit": "km",
               "description": "Do not race while you are recovering.",
               "steps": [],
               "isHard": true,
@@ -31772,37 +31770,25 @@
               "type": "race",
               "title": "Race",
               "purpose": "Race day. Start controlled and run your pace.",
-              "totalsText": "21.1 km",
               "state": "today",
-              "bars": [
-                {
-                  "zone": "E",
-                  "zoneIndex": 0,
-                  "start": 0.0,
-                  "width": 1.0,
-                  "height": 0.3333333333333333
-                }
-              ],
+              "bars": [],
               "steps": [],
               "why": "Do not race while you are recovering.",
               "notation": "Do not race while you are recovering.",
-              "actions": [
-                "mark_done"
-              ]
+              "actions": []
             },
-            "key": "2027-01-31.0",
             "isToday": true,
             "isPast": false,
             "change": {
-              "kind": "eased",
-              "word": "Made easier",
+              "kind": "rest",
+              "word": "No racing today",
               "sentence": "Do not race while you are recovering.",
               "planned": "Race",
               "byReadiness": false
             },
             "moveDays": [],
             "shorterMinutes": [],
-            "needsFuel": true,
+            "needsFuel": false,
             "canSend": false
           },
           "messages": [],

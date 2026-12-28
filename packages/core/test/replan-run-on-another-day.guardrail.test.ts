@@ -44,7 +44,7 @@ describe('what was run on each day', () => {
       { date: ran, distanceM: 12_000 },
     ]);
     expect([...r.byDay]).toEqual([[ran, 12_000]]);
-    expect([...r.doneElsewhere]).toEqual(shift === 0 ? [] : [first.key]);
+    expect([...r.doneElsewhere]).toEqual(shift === 0 ? [] : [[first.key, ran]]);
   });
 
   it('a session whose run is not known counts as saved, one marked by hand as planned', () => {

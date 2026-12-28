@@ -693,14 +693,17 @@ private const val TRIM_WEEK_PASSES = 5
 private const val EXCESS_ROUNDS = 3
 
 /** The fixes of one repair, with the repaired weeks updated in place. */
-private class CapRepair(val weeks: MutableList<PlanWeek>, val units: Units) {
+private class CapRepair(val weeks: MutableList<PlanWeek>, val units: Units, private val free: FreeDays) {
     val fixed = mutableListOf<GuardrailViolation>()
 
     fun fix(rule: String, weekNumber: Int, message: String) {
         fixed += capViolation(rule, ERROR, weekNumber, "Repaired: $message")
     }
 
-    /** The runs a cap may change: a race is never trimmed. */
+    /** Whether the day of [slot] may change: a day that is over stays as it is (#1306). */
+    fun open(slot: Slot): Boolean = free(slot.week, slot.day)
+
+    /** The runs of a week but its race, which is never trimmed. */
     fun slotsOf(wi: Int): List<Slot> = timeline(listOf(weeks[wi]), wiOffset = wi).filter { it.session.type != WorkoutType.RACE }
 }
 
@@ -708,7 +711,7 @@ private class CapRepair(val weeks: MutableList<PlanWeek>, val units: Units) {
 private fun CapRepair.tooManyI(wi: Int) {
     var iCount = 0
     for (slot in slotsOf(wi)) {
-        if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK) continue
+        if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK || !open(slot)) continue
         val easy = downgradeSessionToEasy(
             slot.session,
             "Downgraded to easy: at most $I_MAX_SESSIONS_PER_WEEK I sessions a week (DRF4 ch. 4)."
@@ -722,7 +725,7 @@ private fun CapRepair.tooManyI(wi: Int) {
 private fun CapRepair.trimSessions(wi: Int) {
     repeat(TRIM_WEEK_PASSES) {
         var changed = false
-        for (slot in slotsOf(wi)) {
+        for (slot in slotsOf(wi).filter(::open)) {
             val t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units)
             if (t.fixed.isEmpty()) continue
             replaceSession(weeks, slot, t.session)
@@ -739,7 +742,7 @@ private fun slotKey(s: Slot) = "${s.di}:${s.si}"
 private fun CapRepair.capLongRuns(wi: Int, extraOn: (PlanDay) -> Boolean) {
     val n = weeks[wi].weekNumber
     val original = slotsOf(wi)
-        .filter { it.session.type == WorkoutType.EASY || it.session.type == WorkoutType.RECOVERY }
+        .filter { (it.session.type == WorkoutType.EASY || it.session.type == WorkoutType.RECOVERY) && open(it) }
         .associate { slotKey(it) to sessionDistanceM(it.session) }
     val reported = mutableSetOf<String>()
     fun fixOnce(rule: String, slot: Slot, message: String) {
@@ -747,7 +750,7 @@ private fun CapRepair.capLongRuns(wi: Int, extraOn: (PlanDay) -> Boolean) {
     }
     repeat(LONG_CAP_ITERS) {
         var changed = false
-        for (slot in slotsOf(wi).filter { it.session.type == WorkoutType.LONG }) {
+        for (slot in slotsOf(wi).filter { it.session.type == WorkoutType.LONG && open(it) }) {
             val weeklyM = weekVolumeM(weeks[wi])
             val before = sessionDistanceM(slot.session)
             val extra = extraOn(slot.day)
@@ -786,21 +789,26 @@ private fun CapRepair.capLongRuns(wi: Int, extraOn: (PlanDay) -> Boolean) {
     }
 }
 
-/** Spreads [excessM] over the week's easy and recovery runs, each growing at most 25% over its [original] distance. */
+/**
+ * Spreads [excessM] over the week's easy and recovery runs, each growing at most 25% over its [original] distance, and
+ * never past the time limit of a long run (#1319).
+ */
 private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, excessM: Double) {
+    fun roomOf(s: Slot): Double {
+        val d = sessionDistanceM(s.session)
+        val grown = (original[slotKey(s)] ?: d) * (1 + LONG_EXCESS_MAX_GROWTH)
+        val inTime = d * LONG_RUN_MAX_SEC / max(1.0, sessionDurationSec(s.session))
+        return min(grown, inTime - LONG_CAP_MARGIN_M) - d
+    }
     var left = excessM
     var round = 0
     while (round++ < EXCESS_ROUNDS && left > CAP_TOLERANCE_M) {
-        val open = slotsOf(wi).filter { s ->
-            val orig = original[slotKey(s)]
-            orig != null && orig * (1 + LONG_EXCESS_MAX_GROWTH) - sessionDistanceM(s.session) > CAP_TOLERANCE_M
-        }
-        if (open.isEmpty()) return
-        val share = left / open.size
-        for (e in open) {
+        val takers = slotsOf(wi).filter { slotKey(it) in original && roomOf(it) > CAP_TOLERANCE_M }
+        if (takers.isEmpty()) return
+        val share = left / takers.size
+        for (e in takers) {
             val d = sessionDistanceM(e.session)
-            val room = (original[slotKey(e)] ?: d) * (1 + LONG_EXCESS_MAX_GROWTH) - d
-            val add = min(share, room)
+            val add = min(share, roomOf(e))
             val note = "from the capped long run"
             val rationale = if (e.session.rationale.contains(note)) {
                 e.session.rationale
@@ -816,14 +824,15 @@ private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, exces
 /**
  * Repairs Daniels' cap errors week by week: (1) the 3rd and later I sessions become easy runs; (2) structured sessions
  * are trimmed to their caps; (3) for Daniels plans the long run is capped at 150 min and its share of the week, the
- * excess spread over the week's easy and recovery runs. Returns the input plan when nothing is over a cap; week totals
- * are not recomputed. [free]: the days the easier week after a longer long run may change. Mirrors
+ * excess spread over the week's easy and recovery runs (each to 150 min at most). Returns the input plan when nothing is
+ * over a cap; week totals
+ * are not recomputed. [free]: the days that may change. Mirrors
  * guardrail-daniels.ts#repairDanielsCaps.
  */
-fun repairDanielsCaps(plan: TrainingPlan, free: (PlanWeek, PlanDay) -> Boolean = { _, _ -> true }): RepairResult {
+fun repairDanielsCaps(plan: TrainingPlan, free: FreeDays = ALL_DAYS): RepairResult {
     if (validateDanielsCaps(plan).none { it.severity == ERROR }) return RepairResult(plan, emptyList())
     val daniels = plan.methodology == PlanMethodology.DANIELS
-    val repair = CapRepair(sortedWeeks(plan).toMutableList(), planDisplayUnits(plan))
+    val repair = CapRepair(sortedWeeks(plan).toMutableList(), planDisplayUnits(plan), free)
     for (wi in repair.weeks.indices) {
         repair.tooManyI(wi)
         repair.trimSessions(wi)

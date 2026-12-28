@@ -8,6 +8,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.vdot.formatRaceTime
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.SelfReport
@@ -162,6 +168,42 @@ class ChatFactsTest {
 
         val long = SessionFacts(type = "easy", title = "Easy run (97 min)", zone = "E", distance = 16.0, durationMin = 97.0)
         assertEquals(SessionFacts(type = "easy", title = "Easy run"), long.withoutLength())
+    }
+
+    /** #1223: a long run cut under an easy run says what it was, in every fact about its day, unless it was run as one. */
+    @Test
+    fun aShortLongRunSaysWhatItWas() {
+        val saved = Samples.danielsPlan
+        val long = WorkoutSuggestion(
+            date = PLAN_TODAY,
+            type = WorkoutType.LONG,
+            title = "Long run (5 min)",
+            description = "Run easy.",
+            rationale = "The long run builds endurance.",
+            targetDurationSec = 300.0
+        )
+        val plan = saved.copy(
+            weeks = saved.weeks.map { w ->
+                w.copy(days = w.days.map { if (it.date == PLAN_TODAY) it.copy(sessions = listOf(long)) else it })
+            }
+        )
+        val entry = PlanProgressEntry("$PLAN_TODAY.0", PLAN_TODAY, 0, PlanSessionStatus.COMPLETED, source = PlanProgressSource.MATCHER)
+        val done = PlanProgress(plan.id, "", listOf(entry))
+        fun all(progress: PlanProgress?): List<SessionFacts> = listOf(
+            buildPlanFacts(plan, PLAN_TODAY, metric, progress = progress).plan!!.today,
+            planDayFacts(plan, PLAN_TODAY, metric, progress).sessions,
+            planWeekFacts(plan, PLAN_TODAY, metric, progress = progress)!!.days.single { it.date == PLAN_TODAY }.sessions,
+            todayFacts(plan, null, PLAN_TODAY, metric, progress).sessions
+        ).map { it.single() }
+        for (s in all(null)) {
+            assertEquals("easy", s.type)
+            assertEquals("Easy run (5 min)", s.title)
+            assertEquals("was the week's long run, made shorter", s.note)
+            assertNull(s.withoutLength().note)
+        }
+        for (s in all(done)) assertEquals(listOf("long", "Long run (5 min)", null), listOf(s.type, s.title, s.note))
+        val asIs = buildPlanFacts(saved, PLAN_TODAY, metric).toJson()
+        assertFalse("\"note\"" in asIs, "nothing new is sent about any other plan")
     }
 
     /** The prompt names the longest easy run, so an answer may. Nothing else becomes a fact. */
