@@ -17,6 +17,7 @@ import org.stride.core.science.plan.SeasonStrip
 import org.stride.core.science.plan.StripProgressEntry
 import org.stride.core.science.plan.WeekIntensityVsCaps
 import org.stride.core.science.plan.WorkoutGlyph
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.capPositions
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.longCapPositions
@@ -215,7 +216,8 @@ object PlanViews {
      * The plan screen as of [today] (YYYY-MM-DD) in [imperial] or metric units. [progress] is the stored plan progress
      * (PLAN-062): it fills the strip's completed distance and each session's status; null shows nothing done.
      */
-    fun build(plan: TrainingPlan, today: String, imperial: Boolean, progress: PlanProgress? = null): PlanView {
+    fun build(stored: TrainingPlan, today: String, imperial: Boolean, progress: PlanProgress? = null): PlanView {
+        val plan = stored.asShown(progress)
         val units = if (imperial) Units.IMPERIAL else Units.METRIC
         val entries = progress?.takeIf { it.planId == plan.id }?.entries
         val stripEntries = entries?.map { StripProgressEntry(it.date, it.status.name.lowercase(), it.actualDistanceM) }

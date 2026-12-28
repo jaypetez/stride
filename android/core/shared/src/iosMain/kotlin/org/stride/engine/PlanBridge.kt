@@ -36,8 +36,12 @@ import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFormRequest
 import org.stride.core.shared.plan.PlanView
 import org.stride.core.shared.plan.PlanViews
+import org.stride.core.shared.plan.ReplacedPlan
+import org.stride.core.shared.plan.adaptationLogOrNull
 import org.stride.core.shared.plan.easedOn
+import org.stride.core.shared.plan.longerLongRunsOnly
 import org.stride.core.shared.today.CheckInAnswers
+import org.stride.core.shared.today.lastHeldDay
 
 /** The plan form's dates and limits as of a day (YYYY-MM-DD keys). */
 class EnginePlanFormDefaults(
@@ -124,15 +128,29 @@ object PlanBridge {
 
     /**
      * Builds a Daniels plan for the form; [requestJson] is a PlanFormRequest, [contextJson] a PlanBuildContext. The days a
-     * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them.
+     * [kept] check-ins hold are eased, and get no more than [before], the plan it replaces, had on them. Longer long runs wait
+     * for what they, [before], its [beforeState] (an AdaptState) and its [progress] know of a break, an illness or pain (#1219).
+     * Without a plan to replace, [deleted] is what [longerLongRunsOnly] kept of the one deleted last.
      */
+    @Suppress("LongParameterList") // the form, the history and the plan it replaces, passed explicitly
     @Throws(Throwable::class)
-    fun buildFormPlan(requestJson: String, contextJson: String, kept: EngineKeptCheckIns, before: TrainingPlan?): EngineFormPlanBuild {
+    fun buildFormPlan(
+        requestJson: String,
+        contextJson: String,
+        kept: EngineKeptCheckIns,
+        before: TrainingPlan?,
+        beforeState: String?,
+        progress: PlanProgress?,
+        deleted: TrainingPlan?
+    ): EngineFormPlanBuild {
         val context = decode(PlanBuildContext.serializer(), contextJson)
-        val held = CheckInAnswers.read(kept.stored).heldDays(context.today, before)
-        return when (
-            val o = PlanBuilder.build(decode(PlanFormRequest.serializer(), requestJson), context).easedOn(held, before, context.today)
-        ) {
+        val answers = CheckInAnswers.read(kept.stored)
+        val held = answers.heldDays(context.today, before)
+        val known = listOfNotNull(answers.lastHeldDay(context.today), adaptationLogOrNull(beforeState)?.easedUntil)
+        val easedUntil = (held.map { it.to } + known).maxOrNull()
+        val replaces = ReplacedPlan(before, progress, easedUntil, longRuns = deleted)
+        val built = PlanBuilder.build(decode(PlanFormRequest.serializer(), requestJson), context, replaces)
+        return when (val o = built.easedOn(held, before, context.today, easedUntil)) {
             is PlanBuildOutcome.Built -> EngineFormPlanBuild(
                 "built",
                 o.plan,
@@ -147,6 +165,9 @@ object PlanBridge {
             is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.message)
         }
     }
+
+    /** What to keep of a [plan] that is deleted, for the one built next: the weeks of its longer long runs; null without any. */
+    fun longerLongRunsOnly(plan: TrainingPlan): TrainingPlan? = plan.longerLongRunsOnly()
 
     // ---- The plan view ---------------------------------------------------------------------------------------------
 

@@ -4,6 +4,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -37,7 +38,9 @@ data class PlanToIcsOptions(
     /** Units of the event text; defaults to the plan's own ([planDisplayUnits]). */
     val units: Units? = null,
     /** Android only: the dates whose rest is an event anyway, so it replaces a run exported before. */
-    val restOn: Set<String> = emptySet()
+    val restOn: Set<String> = emptySet(),
+    /** What was done: a run that is done keeps its name ([asShown]). */
+    val progress: PlanProgress? = null
 )
 
 private const val CRLF = "\r\n"
@@ -168,7 +171,7 @@ fun planToIcs(plan: TrainingPlan, opts: PlanToIcsOptions = PlanToIcsOptions()): 
     )
     opts.tz?.takeIf { it.isNotEmpty() }?.let { lines += "X-WR-TIMEZONE:${escapeIcsText(it)}" }
 
-    for (week in plan.weeks) {
+    for (week in plan.asShown(opts.progress).weeks) {
         for (day in week.days) {
             day.sessions.forEachIndexed { index, session ->
                 val date = sessionDateKey(plan, week, day, session)

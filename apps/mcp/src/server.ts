@@ -133,7 +133,7 @@ export function buildServer(state: McpState): McpServer {
           'Race distance in meters; only with race "custom"',
         ),
         preferences: PlanPreferencesRequest.optional().describe(
-          'Availability for this plan: runDaysPerWeek 3-7, longRunDay 1-7 (1 = Monday), qualityDays, unavailableDays, units km|mi',
+          'Availability for this plan: runDaysPerWeek 3-7, longRunDay 1-7 (1 = Monday), qualityDays, unavailableDays, units km|mi; extraLongRuns true asks for marathon long runs of 28-32 km (the answer says when they are not safe)',
         ),
         weeks: z.number().int().min(1).max(52).optional(),
         start: IsoDate.optional().describe('Plan start date (YYYY-MM-DD)'),

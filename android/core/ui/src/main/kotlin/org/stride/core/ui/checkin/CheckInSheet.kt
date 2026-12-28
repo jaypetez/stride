@@ -91,7 +91,7 @@ fun CheckInSheet(
  * The answer is kept on this phone for as long as it counts ([CheckInHoldCard] shows it). With [body] the sheet also
  * asks about pain and energy; a red flag in either check-in leaves only its message. While an earlier answer still holds,
  * [hold] says so and how it ends; one that stopped training is all there is, so a new answer cannot seem to end it.
- * [saved] deletes what is kept, in force or not.
+ * [saved] deletes what is kept, in force or not. A warning sign in the pain note is asked about first, alone.
  */
 @Composable
 fun CheckInContent(
@@ -118,6 +118,11 @@ fun CheckInContent(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() }
         )
+        val asking = body?.pain?.asking
+        if (asking != null) {
+            SignQuestionCard(asking, onAnswer = body.onSign, busy = body.pain.running, failed = body.pain.signFailed)
+            return@Column
+        }
         val stop = outcome?.takeIf { it.halted }?.reasons ?: body?.takeIf { it.halted }?.pain?.advice?.messages
         if (stop != null || hold?.stopped == true) {
             stop?.let { SafetyMessage(it) }

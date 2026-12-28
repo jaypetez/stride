@@ -23,6 +23,7 @@ import org.stride.core.science.plan.PlanEditOptions
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditResult
 import org.stride.core.science.plan.PlanEditStatus
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.editPlan
 import org.stride.core.science.plan.evaluateCheckpoint
@@ -227,7 +228,8 @@ object PlanEditor {
             profile = inputs.profile,
             runs = inputs.runs,
             currentVdot = current,
-            athleteContext = PlanAdapt.athleteContext(stored.plan, inputs, today)
+            athleteContext = PlanAdapt.athleteContext(stored.plan, inputs, today),
+            easedUntil = stored.log?.easedUntil
         )
     }
 
@@ -305,7 +307,7 @@ object PlanEditor {
     }
 
     /** Each day of [plan] in words, by date. */
-    internal fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.weeks.flatMap { w ->
+    internal fun dayWords(plan: TrainingPlan, imperial: Boolean): Map<String, String> = plan.asShown(null).weeks.flatMap { w ->
         w.days.map { d ->
             val runs = d.sessions.filter { it.type != WorkoutType.REST }
             planDayDate(plan, w, d) to runs.joinToString(" and ") { s ->

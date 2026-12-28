@@ -31,10 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideButton
@@ -46,19 +48,32 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.model.RunFeel
 import org.stride.core.shared.runs.RunFeelView
+import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.ui.checkin.Emergency
+import org.stride.core.ui.checkin.SignQuestionCard
 
 const val RUN_FEEL_TAG = "run.feel"
 const val RUN_FEEL_SHEET_TAG = "run.feel.sheet"
 const val RUN_FEEL_SAVE_TAG = "run.feel.save"
 const val RUN_FEEL_REMOVE_TAG = "run.feel.remove"
 const val RUN_FEEL_NOTE_TAG = "run.feel.note"
+const val RUN_FEEL_FAILED_TAG = "run.feel.failed"
+
+/** What a warning sign in the note led to; the question's own tags are the check-in's. */
+const val RUN_NOTE_SHEET_TAG = "run.note.sheet"
+const val RUN_NOTE_ACTION_TAG = "run.note.action"
 
 /** The tag of one effort choice: `run.feel.effort.7`. */
 fun runFeelEffortTag(effort: Int): String = "run.feel.effort.$effort"
 
 /** How the run felt (RVP-041): an invitation while empty, then the runner's own words. It changes no number. */
 @Composable
-internal fun FeelCard(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modifier: Modifier = Modifier) {
+internal fun FeelCard(
+    feel: RunFeelView?,
+    onSave: (Int?, String?) -> Unit,
+    modifier: Modifier = Modifier,
+    state: FeelState = FeelState()
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     val empty = feel?.effortText == null && feel?.note == null
     Surface(
@@ -90,12 +105,21 @@ internal fun FeelCard(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modif
                 if (empty) {
                     Text(text = stringResource(R.string.run_feel_empty), style = MaterialTheme.typography.bodyMedium, color = muted)
                 }
+                if (state.unsaved != null) {
+                    Text(
+                        text = stringResource(R.string.run_feel_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag(RUN_FEEL_FAILED_TAG).semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
             }
         }
     }
     if (open) {
         FeelSheet(
             feel = feel,
+            unsaved = state.unsaved,
             onSave = { effort, note ->
                 open = false
                 onSave(effort, note)
@@ -106,22 +130,79 @@ internal fun FeelCard(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modif
 }
 
 @Composable
-private fun FeelSheet(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, onDismiss: () -> Unit) {
+private fun FeelSheet(feel: RunFeelView?, unsaved: FeelDraft?, onSave: (Int?, String?) -> Unit, onDismiss: () -> Unit) {
     StrideSheet(
         onDismiss = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.testTag(RUN_FEEL_SHEET_TAG)
     ) {
-        FeelForm(feel, onSave)
+        FeelForm(feel, onSave, unsaved = unsaved)
+    }
+}
+
+/**
+ * What the note on the run led to: the question about a warning sign, with training stopped already, or what to do now. Alone
+ * in its sheet; closing it without an answer leaves the stop.
+ */
+@Composable
+internal fun RunNoteSheet(state: FeelState, actions: RunDetailActions) {
+    if (state.asking == null && state.notice == null) return
+    StrideSheet(onDismiss = actions.onCloseFeel, modifier = Modifier.testTag(RUN_NOTE_SHEET_TAG)) {
+        RunNoteContent(state, actions)
+    }
+}
+
+@Composable
+internal fun RunNoteContent(state: FeelState, actions: RunDetailActions, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        val asking = state.asking
+        val notice = state.notice
+        if (asking != null) {
+            SignQuestionCard(asking, onAnswer = actions.onSign, busy = state.answering, failed = state.answerFailed)
+        } else if (notice != null) {
+            Column(
+                modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = notice.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Emergency()
+                Text(text = notice.text, style = MaterialTheme.typography.bodyLarge)
+            }
+            StrideButton(
+                text = notice.action,
+                onClick = {
+                    actions.onCloseFeel()
+                    when (notice) {
+                        RunNoteNotice.STOPPED -> actions.onOpenToday()
+                        RunNoteNotice.OLDER -> actions.onOpenCheckIn()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().testTag(RUN_NOTE_ACTION_TAG)
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FeelForm(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modifier: Modifier = Modifier) {
+internal fun FeelForm(
+    feel: RunFeelView?,
+    onSave: (Int?, String?) -> Unit,
+    modifier: Modifier = Modifier,
+    /** What the last try could not save, to go on from. */
+    unsaved: FeelDraft? = null
+) {
     val haptics = rememberStrideHaptics()
-    var effort by rememberSaveable { mutableStateOf(feel?.effort) }
-    var note by rememberSaveable { mutableStateOf(feel?.note.orEmpty()) }
+    val start = unsaved ?: FeelDraft(feel?.effort, feel?.note)
+    var effort by rememberSaveable { mutableStateOf(start.effort) }
+    var note by rememberSaveable { mutableStateOf(start.note.orEmpty()) }
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)

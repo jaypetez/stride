@@ -2,7 +2,7 @@ import Foundation
 import StrideEngine
 import Testing
 
-/// replan.json, every case, through the facade (IOS-014). The scenario cases build their lived plan with the engine's
+/// replan.json, every case of the functions the app uses, through the facade (IOS-014). The scenario cases build their lived plan with the engine's
 /// own golden fixtures (see EngineFixtures.swift); the re-plan itself is the facade's.
 @Suite struct ReplanBridgeTests {
     let engine = StrideEngine.shared
@@ -33,7 +33,8 @@ import Testing
                     return try engine.planDayDate(
                         plan: TrainingPlan(json: c.json("plan")), week: week, day: PlanDay(json: c.json("day")))
                 },
-            ])
+                // `metresRunByDay` is the engine's own step inside `replan`; the facade does not offer it.
+            ], only: ["replan", "replanWeekStart", "replanEntryOptions", "replanProgress", "planDayDate"])
     }
 
     /// Runs a scenario and projects the result as scripts/science-golden.mts (replanPlanView / violationRow) does.
@@ -62,6 +63,7 @@ import Testing
                 "replannedFrom": r.replannedFrom,
                 "fromWeek": r.fromWeek,
                 "savedPlanEased": r.savedPlanEased,
+                "extraLongRuns": r.extraLongRuns.map(longRunsView) ?? NSNull(),
                 "keptDays": r.keptDays,
                 "regeneratedDays": r.regeneratedDays,
                 "repairs": r.repairs.map { "\($0.rule)@\($0.weekNumber.map(String.init) ?? "-")" },
@@ -73,6 +75,10 @@ import Testing
 
     private func violationRow(_ v: GuardrailViolation) -> String {
         "\(v.severity) \(v.rule)@\(v.weekNumber.map(String.init) ?? "-"): \(v.message)"
+    }
+
+    private func longRunsView(_ r: ExtraLongRuns) -> Any {
+        ["on": r.on, "refusal": r.refusal ?? NSNull(), "reason": r.reason ?? NSNull()] as [String: Any]
     }
 
     private func planView(_ p: TrainingPlan) -> [String: Any] {
@@ -93,6 +99,7 @@ import Testing
                     "danielsPhase": value(w.danielsPhase),
                     "targetDistanceKm": value(w.targetDistanceKm),
                     "targetTss": value(w.targetTss),
+                    "extraLongRun": value(w.extraLongRun),
                     "sessions": w.days.flatMap { d in
                         d.sessions.map { s -> [Any] in
                             [

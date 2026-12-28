@@ -229,6 +229,12 @@ export const PlanWeek = z.object({
    * `methodology: 'daniels'` plan. Optional and additive.
    */
   allowBackToBackQ: z.boolean().optional(),
+  /**
+   * #1219: this week's long run may go past the normal limits, up to those of
+   * the option for longer marathon long runs. Set by the plan builder only;
+   * absent means the normal limits. Optional and additive.
+   */
+  extraLongRun: z.boolean().optional(),
   days: z.array(PlanDay),
 });
 export type PlanWeek = z.infer<typeof PlanWeek>;
@@ -331,6 +337,13 @@ export const TrainingPlan = z.object({
    * Optional and additive: absent = `goal.date`.
    */
   raceBuiltFor: z.string().optional(),
+  /**
+   * The last day (YYYY-MM-DD) without a longer long run (#1219), after a break,
+   * an illness, an injury or pain, or after a longer long run of the plan it
+   * replaced. Only for a plan that asks for them.
+   * Optional and additive: absent = no such day.
+   */
+  longRunsNotUntil: z.string().optional(),
 });
 export type TrainingPlan = z.infer<typeof TrainingPlan>;
 
@@ -441,6 +454,13 @@ export const PlanResult = z.object({
   flags: z.array(z.string()).default([]),
   /** The recent training the plan was seeded from; absent for an unseeded plan. */
   seed: FitnessSeed.optional(),
+  /**
+   * #1219: whether the plan has the longer marathon long runs the runner asked
+   * for, and why not. Absent when they did not ask.
+   */
+  extraLongRuns: z
+    .object({ on: z.boolean(), refusal: z.string().optional(), reason: z.string().optional() })
+    .optional(),
   /** A STOP flag: `plan` is a week of rest to show, never to save over a stored plan. */
   halted: z.literal(true).optional(),
 });

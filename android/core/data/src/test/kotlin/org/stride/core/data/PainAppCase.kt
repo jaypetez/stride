@@ -1,6 +1,9 @@
 package org.stride.core.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertIs
@@ -8,6 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +46,7 @@ import org.stride.core.shared.today.CheckInPhase
 /** The app: [restart] is a new process over the same files. */
 class PainApp(val env: TestEnv, private val file: File, private val dispatcher: CoroutineDispatcher) {
     private var process = Job()
+    lateinit var disk: FullDisk
     lateinit var store: SavedCheckInStore
     lateinit var adaptation: PlanAdaptation
     lateinit var editing: PlanEditing
@@ -51,7 +56,8 @@ class PainApp(val env: TestEnv, private val file: File, private val dispatcher: 
     }
 
     private fun start() {
-        store = SavedCheckInStore(checkInDataStore(CoroutineScope(dispatcher + process)) { file })
+        disk = FullDisk(checkInDataStore(CoroutineScope(dispatcher + process)) { file })
+        store = SavedCheckInStore(disk)
         adaptation = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, env.recomputer, dispatcher, store)
         editing = PlanEditing(env.plans, adaptation, env.progress, env.prefs, env.clock, dispatcher)
     }
@@ -81,6 +87,25 @@ class PainApp(val env: TestEnv, private val file: File, private val dispatcher: 
     suspend fun shown(): HeldPlan = hold().over(saved(), env.progress.done.first().ran, env.clock.today().toString())
 
     suspend fun today(): TodaySnapshot = env.today(adaptation).current()
+}
+
+/** [disk], while it is not [full]. */
+class FullDisk(private val disk: DataStore<Preferences>) : DataStore<Preferences> by disk {
+    var full = false
+
+    /** While set, every write waits for it. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    /** Done once a write waits at the [gate]. */
+    val reached = CompletableDeferred<Unit>()
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        gate?.let {
+            reached.complete(Unit)
+            it.await()
+        }
+        return if (full) throw IOException("full") else disk.updateData(transform)
+    }
 }
 
 /** Tests of a kept pain answer over the demo season, on [DAY]. */

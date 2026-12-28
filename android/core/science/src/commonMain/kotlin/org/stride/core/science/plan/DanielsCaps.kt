@@ -6,7 +6,10 @@ import kotlin.math.min
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.rescaleSession
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RepeatStep
@@ -14,9 +17,11 @@ import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepIntensity
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.jsString
 
@@ -146,6 +151,7 @@ val DANIELS_CAP_POLICY = DanielsCapPolicy(
 /** Stable rule codes of the Daniels session caps. Mirrors guardrail-daniels.ts#CAP_RULES. */
 object CapRules {
     const val LONG_CAP = "daniels.long_cap"
+    const val LONG_RECOVERY = "daniels.long_recovery"
     const val LONG_TIME = "daniels.long_time"
     const val M_CAP = "daniels.m_cap"
     const val M_TIME = "daniels.m_time"
@@ -531,9 +537,9 @@ private const val TRIM_PASSES = 10
  * Trims a structured session to Daniels' caps in a week of [weeklyM] metres (this session included): bout lengths and
  * recoveries first, then each intensity's volume, by fewer reps and then shorter reps; paces never change. The week
  * shrinks with the session, so the caps are re-derived until it fits. Returns the session unchanged and no rules when
- * nothing is over a cap. Mirrors guardrail-daniels.ts#trimSessionToCaps.
+ * nothing is over a cap; a trimmed one is described in [units]. Mirrors guardrail-daniels.ts#trimSessionToCaps.
  */
-fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double): TrimResult {
+fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double, units: Units = Units.METRIC): TrimResult {
     val original = session.steps
     if (original.isNullOrEmpty() || !isRun(session)) return TrimResult(session, emptyList())
     val otherM = max(0.0, weeklyM - sessionDistanceM(session))
@@ -556,7 +562,7 @@ fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double): TrimResult {
     if (fixed.isEmpty()) return TrimResult(session, emptyList())
     return TrimResult(
         withSteps(session, steps).copy(
-            description = describeSteps(steps),
+            description = describeSteps(steps, units),
             rationale = "${session.rationale} Trimmed to Daniels' per-session caps (DRF4 ch. 4)."
         ),
         fixed.sorted()
@@ -565,7 +571,7 @@ fun trimSessionToCaps(session: WorkoutSuggestion, weeklyM: Double): TrimResult {
 
 // --- Plan level ---
 
-private fun sessionDurationSec(s: WorkoutSuggestion): Double = s.targetDurationSec ?: s.steps?.let { sessionTotals(it).durationSec } ?: 0.0
+internal fun sessionDurationSec(s: WorkoutSuggestion): Double = s.targetDurationSec ?: s.steps?.let { sessionTotals(it).durationSec } ?: 0.0
 
 private fun hasIWork(s: WorkoutSuggestion): Boolean {
     val steps = s.steps ?: return false
@@ -577,38 +583,87 @@ private fun longPct(weeklyM: Double) = if (isLowVolume(weeklyM)) 30 else 25
 private fun capViolation(rule: String, severity: String, weekNumber: Int, message: String) =
     GuardrailViolation(rule = rule, message = message, severity = severity, weekNumber = weekNumber)
 
-private fun longRunFindings(s: WorkoutSuggestion, weeklyM: Double, at: String): List<Pair<String, String>> = buildList {
+/** The limits of one week's long run; [over] is what [maxM] comes from. Mirrors guardrail-daniels.ts#LongRunLimits. */
+data class LongRunLimits(val maxM: Double, val maxSec: Double, val over: String)
+
+/**
+ * A long run's limits in a week of [weeklyM] metres: Daniels' share and 150 min, or with [extra] (a week marked for a
+ * longer marathon long run, #1219) 40% of the week, 32 km and 180 min. Mirrors guardrail-daniels.ts#longRunLimits.
+ */
+fun longRunLimits(weeklyM: Double, extra: Boolean = false): LongRunLimits {
+    if (!extra) {
+        return LongRunLimits(danielsVolumeCaps(weeklyM).longM, LONG_RUN_MAX_SEC, "${longPct(weeklyM)}% of the ${km(weeklyM)} km week")
+    }
+    val share = weeklyM * EXTRA_LONG_RUN_FRACTION
+    val over = if (EXTRA_LONG_RUN_MAX_M < share) "the limit for any week" else "$EXTRA_LONG_RUN_PCT% of the ${km(weeklyM)} km week"
+    return LongRunLimits(min(EXTRA_LONG_RUN_MAX_M, share), EXTRA_LONG_RUN_MAX_SEC, over)
+}
+
+/** Races longer than this get the marathon programme (guardrail-daniels.ts#MARATHON_PLAN_FROM_M). */
+private const val MARATHON_PLAN_FROM_M = 30_000.0
+
+/**
+ * Whether the week's long run has the longer limits (#1219): the builder marked it, in a Daniels plan for a marathon. A
+ * mark in any other plan counts for nothing. Mirrors guardrail-daniels.ts#isExtraLongRunWeek.
+ */
+fun isExtraLongRunWeek(plan: TrainingPlan, week: PlanWeek): Boolean = week.extraLongRun == true &&
+    plan.methodology == PlanMethodology.DANIELS && plan.kind != PlanKind.BUILD && resolveRaceDistanceM(plan.goal) > MARATHON_PLAN_FROM_M
+
+/**
+ * Whether the longer limits hold for a long run on [day] of [week]: the week is marked ([isExtraLongRunWeek]) and the race is
+ * at least [EXTRA_LONG_RUN_MIN_DAYS_OUT] days later (#1219). Mirrors guardrail-daniels.ts#isExtraLongRunDay.
+ */
+fun isExtraLongRunDay(plan: TrainingPlan, week: PlanWeek, day: PlanDay): Boolean {
+    val race = (plan.goal.date ?: plan.endDate)?.let(DateKeys::toDateKey)
+    return isExtraLongRunWeek(plan, week) &&
+        (race == null || DateKeys.daysBetween(planDayDate(plan, week, day), race) >= EXTRA_LONG_RUN_MIN_DAYS_OUT)
+}
+
+private fun longRunFindings(s: WorkoutSuggestion, limits: LongRunLimits, at: String): List<Pair<String, String>> = buildList {
     val d = sessionDistanceM(s)
-    val limit = danielsVolumeCaps(weeklyM).longM
-    if (d > limit + CAP_TOLERANCE_M) {
-        val message = "$at: a ${km(d)} km long run is over ${longPct(weeklyM)}% of the ${km(weeklyM)} km week (${km(limit)} km)."
+    if (d > limits.maxM + CAP_TOLERANCE_M) {
+        val message = "$at: a ${km(d)} km long run is over ${limits.over} (${km(limits.maxM)} km)."
         add(CapRules.LONG_CAP to message)
     }
     val sec = sessionDurationSec(s)
-    if (sec > LONG_RUN_MAX_SEC) {
-        add(CapRules.LONG_TIME to "$at: a ${mins(sec)} min long run is over the ${mins(LONG_RUN_MAX_SEC)} min ceiling.")
+    if (sec > limits.maxSec) {
+        add(CapRules.LONG_TIME to "$at: a ${mins(sec)} min long run is over the ${mins(limits.maxSec)} min ceiling.")
     }
+}
+
+/** The finding when [week] is not easier than [before] with its longer long run. */
+private fun recoveryFinding(plan: TrainingPlan, before: PlanWeek, week: PlanWeek): GuardrailViolation? {
+    val maxM = overRecoveryWeek(plan, before, week) ?: return null
+    val message = "Week ${week.weekNumber} has ${km(weekVolumeM(week))} km. After the longer long run in week ${before.weekNumber} " +
+        "it can have at most ${km(maxM)} km."
+    return capViolation(CapRules.LONG_RECOVERY, ERROR, week.weekNumber, message)
 }
 
 /**
  * Daniels' per-session caps over a plan: each structured session's [sessionCapFindings] against its week's distance,
  * at most 2 sessions with I work a week and, for Daniels plans, the long-run cap (30% of the week under 64 km, else
- * 25%; never over 150 min). Mirrors guardrail-daniels.ts#validateDanielsCaps.
+ * 25%; never over 150 min; see [longRunLimits] for a week marked for a longer one). Mirrors guardrail-daniels.ts#validateDanielsCaps.
  */
 fun validateDanielsCaps(plan: TrainingPlan): List<GuardrailViolation> {
     val daniels = plan.methodology == PlanMethodology.DANIELS
     val out = mutableListOf<GuardrailViolation>()
+    var before: PlanWeek? = null
     for (week in sortedWeeks(plan)) {
         val weeklyM = weekVolumeM(week)
         val n = week.weekNumber
+        before?.let { out += listOfNotNull(recoveryFinding(plan, it, week)) }
+        before = week
         var iSessions = 0
-        val runs = week.days.flatMap { d -> d.sessions.filter(::isRun).map { d.day to it } }
+        val runs = week.days.flatMap { d -> d.sessions.filter(::isRun).map { d to it } }
         for ((day, s) in runs) {
-            val at = "Week $n day $day"
+            val at = "Week $n day ${day.day}"
             sessionCapFindings(s, weeklyM).forEach { out += capViolation(it.rule, it.severity, n, "$at: ${it.message}") }
             if (hasIWork(s)) iSessions++
             if (daniels && s.type == WorkoutType.LONG) {
-                longRunFindings(s, weeklyM, at).forEach { (rule, message) -> out += capViolation(rule, ERROR, n, message) }
+                longRunFindings(s, longRunLimits(weeklyM, isExtraLongRunDay(plan, week, day)), at).forEach { (rule, message) ->
+                    out +=
+                        capViolation(rule, ERROR, n, message)
+                }
             }
         }
         if (iSessions > I_MAX_SESSIONS_PER_WEEK) {
@@ -620,7 +675,7 @@ fun validateDanielsCaps(plan: TrainingPlan): List<GuardrailViolation> {
 }
 
 /** Resizes a session to about [targetM] metres at its own re-derived pace (drops steps). */
-private fun resizeToDistance(s: WorkoutSuggestion, targetM: Double): WorkoutSuggestion {
+internal fun resizeToDistance(s: WorkoutSuggestion, targetM: Double): WorkoutSuggestion {
     val speed = rescaledSpeed(s)
     if (speed <= 0) return s.copy(steps = null, targetDistanceM = jsRound(targetM))
     return rescaleSession(s, targetM / speed / 60)
@@ -638,14 +693,17 @@ private const val TRIM_WEEK_PASSES = 5
 private const val EXCESS_ROUNDS = 3
 
 /** The fixes of one repair, with the repaired weeks updated in place. */
-private class CapRepair(val weeks: MutableList<PlanWeek>) {
+private class CapRepair(val weeks: MutableList<PlanWeek>, val units: Units, private val free: FreeDays) {
     val fixed = mutableListOf<GuardrailViolation>()
 
     fun fix(rule: String, weekNumber: Int, message: String) {
         fixed += capViolation(rule, ERROR, weekNumber, "Repaired: $message")
     }
 
-    /** The runs a cap may change: a race is never trimmed. */
+    /** Whether the day of [slot] may change: a day that is over stays as it is (#1306). */
+    fun open(slot: Slot): Boolean = free(slot.week, slot.day)
+
+    /** The runs of a week but its race, which is never trimmed. */
     fun slotsOf(wi: Int): List<Slot> = timeline(listOf(weeks[wi]), wiOffset = wi).filter { it.session.type != WorkoutType.RACE }
 }
 
@@ -653,7 +711,7 @@ private class CapRepair(val weeks: MutableList<PlanWeek>) {
 private fun CapRepair.tooManyI(wi: Int) {
     var iCount = 0
     for (slot in slotsOf(wi)) {
-        if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK) continue
+        if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK || !open(slot)) continue
         val easy = downgradeSessionToEasy(
             slot.session,
             "Downgraded to easy: at most $I_MAX_SESSIONS_PER_WEEK I sessions a week (DRF4 ch. 4)."
@@ -667,8 +725,8 @@ private fun CapRepair.tooManyI(wi: Int) {
 private fun CapRepair.trimSessions(wi: Int) {
     repeat(TRIM_WEEK_PASSES) {
         var changed = false
-        for (slot in slotsOf(wi)) {
-            val t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]))
+        for (slot in slotsOf(wi).filter(::open)) {
+            val t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]), units)
             if (t.fixed.isEmpty()) continue
             replaceSession(weeks, slot, t.session)
             changed = true
@@ -681,10 +739,10 @@ private fun CapRepair.trimSessions(wi: Int) {
 private fun slotKey(s: Slot) = "${s.di}:${s.si}"
 
 /** (3) Long-run cap (Daniels plans), the excess moved to easy runs; repeats while capping shrinks the week. */
-private fun CapRepair.capLongRuns(wi: Int) {
+private fun CapRepair.capLongRuns(wi: Int, extraOn: (PlanDay) -> Boolean) {
     val n = weeks[wi].weekNumber
     val original = slotsOf(wi)
-        .filter { it.session.type == WorkoutType.EASY || it.session.type == WorkoutType.RECOVERY }
+        .filter { (it.session.type == WorkoutType.EASY || it.session.type == WorkoutType.RECOVERY) && open(it) }
         .associate { slotKey(it) to sessionDistanceM(it.session) }
     val reported = mutableSetOf<String>()
     fun fixOnce(rule: String, slot: Slot, message: String) {
@@ -692,19 +750,23 @@ private fun CapRepair.capLongRuns(wi: Int) {
     }
     repeat(LONG_CAP_ITERS) {
         var changed = false
-        for (slot in slotsOf(wi).filter { it.session.type == WorkoutType.LONG }) {
+        for (slot in slotsOf(wi).filter { it.session.type == WorkoutType.LONG && open(it) }) {
             val weeklyM = weekVolumeM(weeks[wi])
             val before = sessionDistanceM(slot.session)
+            val extra = extraOn(slot.day)
             // A few metres under the cap, so the easy runs' rounding cannot tip it over.
-            val limit = danielsVolumeCaps(weeklyM).longM - LONG_CAP_MARGIN_M
+            val limits = longRunLimits(weeklyM, extra)
+            val limit = limits.maxM - LONG_CAP_MARGIN_M
+            val share = if (extra) limits.over else "${longPct(weeklyM)}% of the week"
+            val whose = if (extra) "the" else "Daniels'"
             var session = slot.session
             var touched = false
-            if (sessionDurationSec(session) > LONG_RUN_MAX_SEC) {
-                session = rescaleSession(session, LONG_RUN_MAX_SEC / 60).copy(
-                    rationale = "${session.rationale} Capped at ${mins(LONG_RUN_MAX_SEC)} min, Daniels' long-run ceiling."
+            if (sessionDurationSec(session) > limits.maxSec) {
+                session = rescaleSession(session, limits.maxSec / 60).copy(
+                    rationale = "${session.rationale} Capped at ${mins(limits.maxSec)} min, $whose long-run ceiling."
                 )
                 touched = true
-                fixOnce(CapRules.LONG_TIME, slot, "capped the ${where(slot)} long run at ${mins(LONG_RUN_MAX_SEC)} min.")
+                fixOnce(CapRules.LONG_TIME, slot, "capped the ${where(slot)} long run at ${mins(limits.maxSec)} min.")
             }
             // Only a run over its cap is touched; it is reported even when the 150 min cap already brought it within its share.
             if (before > limit + LONG_CAP_MARGIN_M + CAP_TOLERANCE_M) {
@@ -712,11 +774,11 @@ private fun CapRepair.capLongRuns(wi: Int) {
                     session = capSessionDistance(
                         session,
                         limit,
-                        "to stay within ${longPct(weeklyM)}% of the week (Daniels' long-run cap)"
+                        "to stay within $share ($whose long-run cap)"
                     )
                     touched = true
                 }
-                fixOnce(CapRules.LONG_CAP, slot, "capped the ${where(slot)} long run to ${longPct(weeklyM)}% of the week.")
+                fixOnce(CapRules.LONG_CAP, slot, "capped the ${where(slot)} long run to $share.")
             }
             if (!touched) continue
             changed = true
@@ -727,21 +789,26 @@ private fun CapRepair.capLongRuns(wi: Int) {
     }
 }
 
-/** Spreads [excessM] over the week's easy and recovery runs, each growing at most 25% over its [original] distance. */
+/**
+ * Spreads [excessM] over the week's easy and recovery runs, each growing at most 25% over its [original] distance, and
+ * never past the time limit of a long run (#1319).
+ */
 private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, excessM: Double) {
+    fun roomOf(s: Slot): Double {
+        val d = sessionDistanceM(s.session)
+        val grown = (original[slotKey(s)] ?: d) * (1 + LONG_EXCESS_MAX_GROWTH)
+        val inTime = d * LONG_RUN_MAX_SEC / max(1.0, sessionDurationSec(s.session))
+        return min(grown, inTime - LONG_CAP_MARGIN_M) - d
+    }
     var left = excessM
     var round = 0
     while (round++ < EXCESS_ROUNDS && left > CAP_TOLERANCE_M) {
-        val open = slotsOf(wi).filter { s ->
-            val orig = original[slotKey(s)]
-            orig != null && orig * (1 + LONG_EXCESS_MAX_GROWTH) - sessionDistanceM(s.session) > CAP_TOLERANCE_M
-        }
-        if (open.isEmpty()) return
-        val share = left / open.size
-        for (e in open) {
+        val takers = slotsOf(wi).filter { slotKey(it) in original && roomOf(it) > CAP_TOLERANCE_M }
+        if (takers.isEmpty()) return
+        val share = left / takers.size
+        for (e in takers) {
             val d = sessionDistanceM(e.session)
-            val room = (original[slotKey(e)] ?: d) * (1 + LONG_EXCESS_MAX_GROWTH) - d
-            val add = min(share, room)
+            val add = min(share, roomOf(e))
             val note = "from the capped long run"
             val rationale = if (e.session.rationale.contains(note)) {
                 e.session.rationale
@@ -757,17 +824,20 @@ private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, exces
 /**
  * Repairs Daniels' cap errors week by week: (1) the 3rd and later I sessions become easy runs; (2) structured sessions
  * are trimmed to their caps; (3) for Daniels plans the long run is capped at 150 min and its share of the week, the
- * excess spread over the week's easy and recovery runs. Returns the input plan when nothing is over a cap; week totals
- * are not recomputed. Mirrors guardrail-daniels.ts#repairDanielsCaps.
+ * excess spread over the week's easy and recovery runs (each to 150 min at most). Returns the input plan when nothing is
+ * over a cap; week totals
+ * are not recomputed. [free]: the days that may change. Mirrors
+ * guardrail-daniels.ts#repairDanielsCaps.
  */
-fun repairDanielsCaps(plan: TrainingPlan): RepairResult {
+fun repairDanielsCaps(plan: TrainingPlan, free: FreeDays = ALL_DAYS): RepairResult {
     if (validateDanielsCaps(plan).none { it.severity == ERROR }) return RepairResult(plan, emptyList())
     val daniels = plan.methodology == PlanMethodology.DANIELS
-    val repair = CapRepair(sortedWeeks(plan).toMutableList())
+    val repair = CapRepair(sortedWeeks(plan).toMutableList(), planDisplayUnits(plan), free)
     for (wi in repair.weeks.indices) {
         repair.tooManyI(wi)
         repair.trimSessions(wi)
-        if (daniels) repair.capLongRuns(wi)
+        if (daniels) repair.capLongRuns(wi) { isExtraLongRunDay(plan, repair.weeks[wi], it) }
     }
-    return RepairResult(plan.copy(weeks = repair.weeks), repair.fixed)
+    val eased = easeWeeksAfterLongRuns(plan.copy(weeks = repair.weeks), free)
+    return RepairResult(eased.plan, repair.fixed + eased.fixed)
 }

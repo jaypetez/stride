@@ -22,7 +22,9 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.EXTRA_LONG_RUN_STOP
 import org.stride.core.science.plan.GlyphOptions
+import org.stride.core.science.plan.asShown
 import org.stride.core.science.plan.canEditDay
 import org.stride.core.science.plan.formatStepPace
 import org.stride.core.science.plan.holdOn
@@ -146,7 +148,9 @@ data class PlanWeekSession(
     val lengthFraction: Double,
     val isHard: Boolean,
     /** The run that fulfilled it. */
-    val matchedRunId: String?
+    val matchedRunId: String?,
+    /** When to stop a longer long run (#1219) that is still to come; null for every other session. */
+    val stopText: String? = null
 )
 
 /** What the athlete can do with a session. The screen shows only these. */
@@ -242,7 +246,8 @@ object PlanModels {
      * Week [weekNumber] of [plan] as of [today] (YYYY-MM-DD); without a number the week holding today, else the first
      * (before the plan) or last (after it). Null when the plan has no such week.
      */
-    fun week(plan: TrainingPlan, progress: PlanProgress?, today: String, imperial: Boolean, weekNumber: Int? = null): PlanWeekModel? {
+    fun week(stored: TrainingPlan, progress: PlanProgress?, today: String, imperial: Boolean, weekNumber: Int? = null): PlanWeekModel? {
+        val plan = stored.asShown(progress)
         val current = plan.weeks.firstOrNull { w -> w.days.any { planDayDate(plan, w, it) == today } }
         val week = when {
             weekNumber != null -> plan.weeks.firstOrNull { it.weekNumber == weekNumber }
@@ -263,16 +268,19 @@ object PlanModels {
                 note = holdOn(plan.holds, date)?.let(::holdWords),
                 sessions = day.sessions.mapIndexed { i, s ->
                     val entry = entries[sessionKey(date, i)]
+                    val state = stateOf(s, entry, date, today)
+                    val toCome = date >= today && (state == SessionState.TODAY || state == SessionState.PLANNED)
                     PlanWeekSession(
                         key = sessionKey(date, i),
                         type = wire(s.type),
                         title = titleOf(s),
                         totalsText = totalsText(s, imperial),
-                        state = stateOf(s, entry, date, today),
+                        state = state,
                         bars = barsOf(s),
                         lengthFraction = if (longest > 0) (s.targetDurationSec ?: 0.0) / longest else 0.0,
                         isHard = isPlannedQuality(s),
-                        matchedRunId = entry?.activityId
+                        matchedRunId = entry?.activityId,
+                        stopText = EXTRA_LONG_RUN_STOP.takeIf { toCome && isLongerLongRun(s) }
                     )
                 }
             )
@@ -298,13 +306,14 @@ object PlanModels {
      * the fuel engine; it is not asked about a rest day.
      */
     fun session(
-        plan: TrainingPlan,
+        stored: TrainingPlan,
         progress: PlanProgress?,
         key: String,
         today: String,
         imperial: Boolean,
         fuelHint: (WorkoutSuggestion) -> String? = { null }
     ): SessionModel? {
+        val plan = stored.asShown(progress)
         val at = plan.weeks.firstNotNullOfOrNull { w ->
             w.days.firstNotNullOfOrNull { d ->
                 val date = planDayDate(plan, w, d)
@@ -345,7 +354,11 @@ object PlanModels {
     // ---- Words ---------------------------------------------------------------------------------------------------
 
     /** "Threshold run": the session in plain words. */
-    fun titleOf(s: WorkoutSuggestion): String = sessionWords(s).replaceFirstChar { it.uppercaseChar() }
+    fun titleOf(s: WorkoutSuggestion): String =
+        if (isLongerLongRun(s)) "Longer long run" else sessionWords(s).replaceFirstChar { it.uppercaseChar() }
+
+    /** Whether [s] is a longer long run (#1219). Every one says when to stop, and one that was eased back does not. */
+    fun isLongerLongRun(s: WorkoutSuggestion): Boolean = s.type == WorkoutType.LONG && EXTRA_LONG_RUN_STOP in s.rationale
 
     /** "52m · 9.6 km"; null on a rest day. */
     fun totalsText(s: WorkoutSuggestion, imperial: Boolean): String? = if (s.type == WorkoutType.REST) {

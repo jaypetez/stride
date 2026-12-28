@@ -4,6 +4,7 @@ import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.shared.plan.NEUTRAL_CHECK_IN
+import org.stride.core.shared.plan.withoutLongRunCause
 
 /** Said to the coach instead of why a check-in stopped or changed today. */
 const val COACH_PAUSED = "Training is paused today. Open Today in Stride to see why."
@@ -20,16 +21,20 @@ private val PAIN_WORDS = Regex("""\bpain\b""", RegexOption.IGNORE_CASE)
 
 /** This plan without the note its last revision got from a pain check-in ("Knee pain check-in"), deleted since or not. */
 fun TrainingPlan.withoutPainNote(): TrainingPlan {
-    val note = replanReason ?: return this
-    return if (note == NEUTRAL_CHECK_IN || PAIN_WORDS.containsMatchIn(note)) copy(replanReason = null) else this
+    val note = replanReason?.withoutLongRunCause() ?: return this
+    return copy(replanReason = note.takeUnless { it == NEUTRAL_CHECK_IN || PAIN_WORDS.containsMatchIn(it) })
 }
 
 /**
  * Today without the runner's health answers (#1134): the coach's facts go to Anthropic, the answer stays on this
  * phone. The sessions stay as Today shows them, so the coach still explains the right day.
  */
-fun TodayAdaptation.withoutHealthAnswer(): TodayAdaptation = when {
-    halted -> copy(reasons = listOf(COACH_PAUSED))
-    illness == IllnessKind.NONE && reasons.none(PAIN_WORDS::containsMatchIn) -> this
-    else -> copy(reasons = reasons.filterNot(HEALTH_WORDS::containsMatchIn) + COACH_EASED)
+fun TodayAdaptation.withoutHealthAnswer(): TodayAdaptation {
+    // The words for a longer long run that went name an illness and pain, whatever it was.
+    val said = reasons.map { it.withoutLongRunCause() }
+    return when {
+        halted -> copy(reasons = listOf(COACH_PAUSED))
+        illness == IllnessKind.NONE && said.none(PAIN_WORDS::containsMatchIn) -> copy(reasons = said)
+        else -> copy(reasons = said.filterNot(HEALTH_WORDS::containsMatchIn) + COACH_EASED)
+    }
 }

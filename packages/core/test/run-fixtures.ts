@@ -241,6 +241,29 @@ export const REVIEW_PLAN: TrainingPlan = {
   ],
 } as TrainingPlan;
 
+/** {@link REVIEW_PLAN} with its long run on 5 July cut to 20 minutes, shorter than that week's easy runs (#1223). */
+export const SHORT_LONG_PLAN: TrainingPlan = {
+  ...REVIEW_PLAN,
+  weeks: REVIEW_PLAN.weeks.map((w) => ({
+    ...w,
+    days: w.days.map((d) => ({
+      ...d,
+      sessions: d.sessions.map((s) =>
+        s.type === 'long'
+          ? {
+              ...s,
+              title: 'Long run (20 min)',
+              description: 'Run easy for 20 minutes.',
+              rationale: 'The long run builds endurance.',
+              targetDistanceM: 3500,
+              targetDurationSec: 1200,
+            }
+          : s,
+      ),
+    })),
+  })),
+};
+
 /** Progress of {@link REVIEW_PLAN}: `statuses` by date; a done session is matched to the activity `a-<date>`. */
 export function reviewProgress(statuses: Record<string, PlanSessionStatus>): PlanProgress {
   return {

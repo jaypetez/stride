@@ -12,6 +12,9 @@ import type {
 } from '@stride/schemas';
 import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
 import {
+  type FreeDays,
+  hasFreeDay,
+  LOAD_GUARDRAIL_POLICY,
   type LoadGuardrailContext,
   repairDanielsCaps,
   repairDanielsLoad,
@@ -386,8 +389,13 @@ function withWeekTotals(week: PlanWeek): PlanWeek {
   };
 }
 
-/** Cap the week's longest session so it is ≤ LONG_RUN_MAX_FRACTION of volume. */
-function capLongRun(days: PlanDay[], weekNumber: number, fixed: GuardrailViolation[]): PlanDay[] {
+/** Cap the week's longest session of the `open` days so it is ≤ LONG_RUN_MAX_FRACTION of volume. */
+function capLongRun(
+  days: PlanDay[],
+  weekNumber: number,
+  fixed: GuardrailViolation[],
+  open: (day: PlanDay) => boolean,
+): PlanDay[] {
   const totalSec = cappedDurationSec(days);
   if (totalSec <= 0) return days;
 
@@ -396,6 +404,7 @@ function capLongRun(days: PlanDay[], weekNumber: number, fixed: GuardrailViolati
   let si = -1;
   for (let dIdx = 0; dIdx < days.length; dIdx++) {
     const { sessions } = days[dIdx];
+    if (!open(days[dIdx])) continue;
     for (let sIdx = 0; sIdx < sessions.length; sIdx++) {
       if (!isCappedSession(sessions[sIdx])) continue;
       const dur = sessions[sIdx].targetDurationSec ?? 0;
@@ -428,12 +437,18 @@ function capLongRun(days: PlanDay[], weekNumber: number, fixed: GuardrailViolati
  * With `allRuns` (Daniels plans only) every run scales, for a week whose load
  * is all easy running. A race never does: its distance is what it is.
  */
-function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): PlanWeek | null {
+function scaleWeekQualityLong(
+  week: PlanWeek,
+  factor: number,
+  open: (day: PlanDay) => boolean,
+  allRuns = false,
+): PlanWeek | null {
   let changed = false;
   const days = week.days.map((d) => ({
     ...d,
     sessions: d.sessions.map((s) => {
       const scalable =
+        open(d) &&
         s.type !== 'race' &&
         (allRuns
           ? s.type !== 'rest' && s.type !== 'cross_training'
@@ -469,22 +484,27 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
  * Daniels' per-session caps (PLAN-012, `repairDanielsCaps`: trim structured
  * sessions, cap the long run) run first, in every pass for a Daniels plan and
  * once before the legacy repairs otherwise (a no-op for a plan without steps).
+ *
+ * `free`: the days a repair may change, all of them when left out. The others are
+ * over: they count as they are, for the ramp and the share of the weeks after them,
+ * so a week that is over never pulls the weeks ahead down (#1219, #1306).
  */
 export function repairPlan(
   plan: TrainingPlan,
   ctx: PlanGuardrailContext = {},
+  free?: FreeDays,
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
   if (!isDaniels(plan)) {
-    const caps = repairDanielsCaps(plan);
-    const legacy = repairLegacy(caps.plan, ctx, false);
+    const caps = repairDanielsCaps(plan, free);
+    const legacy = repairLegacy(caps.plan, ctx, false, free);
     return { plan: legacy.plan, fixed: [...caps.fixed, ...legacy.fixed] };
   }
   const fixed: GuardrailViolation[] = [];
   let current = plan;
   for (let pass = 0; pass < MAX_DANIELS_REPAIR_PASSES; pass++) {
-    const caps = repairDanielsCaps(current);
-    const load = repairDanielsLoad(caps.plan, ctx);
-    const legacy = repairLegacy(load.plan, ctx, true);
+    const caps = repairDanielsCaps(current, free);
+    const load = repairDanielsLoad(caps.plan, ctx, LOAD_GUARDRAIL_POLICY, free);
+    const legacy = repairLegacy(load.plan, ctx, true, free);
     fixed.push(...caps.fixed, ...load.fixed, ...legacy.fixed);
     current = legacy.plan;
     if (validatePlan(current, ctx).valid) break;
@@ -502,6 +522,7 @@ function repairLegacy(
   plan: TrainingPlan,
   ctx: PlanGuardrailContext,
   daniels: boolean,
+  free: FreeDays = () => true,
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
   const backToBack = !daniels;
   const fixed: GuardrailViolation[] = [];
@@ -516,7 +537,7 @@ function repairLegacy(
     const at = isRaceDay(first) ? wi - 1 : wi;
     const week = weeks[at];
     const hard = at === wi ? first : (dayOf(week, 7) as PlanDay);
-    if (isRaceDay(hard)) continue;
+    if (isRaceDay(hard) || !free(week, hard)) continue;
     weeks[at] = { ...week, days: week.days.map((d) => (d === hard ? downgradeToEasy(d) : d)) };
     fixed.push({
       rule: 'back_to_back_hard',
@@ -528,13 +549,14 @@ function repairLegacy(
 
   // Per-week structural repairs (independent of load projection).
   weeks = weeks.map((week) => {
+    if (!hasFreeDay(week, free)) return week;
     let days = [...week.days].sort((a, b) => a.day - b.day);
 
     // (1) Back-to-back hard: downgrade the later day to easy.
     for (let i = 1; i < days.length && backToBack; i++) {
       if (days[i].day === days[i - 1].day + 1 && isHardDay(days[i]) && isHardDay(days[i - 1])) {
         const k = isRaceDay(days[i]) ? i - 1 : i;
-        if (isRaceDay(days[k])) continue;
+        if (isRaceDay(days[k]) || !free(week, days[k])) continue;
         days[k] = downgradeToEasy(days[k]);
         fixed.push({
           rule: 'back_to_back_hard',
@@ -550,7 +572,7 @@ function repairLegacy(
     if (restCount < MIN_REST_DAYS) {
       const candidates = days
         .map((d, idx) => ({ idx, day: d, load: dayTss(d) }))
-        .filter((c) => !isRestDay(c.day) && !isHardDay(c.day))
+        .filter((c) => !isRestDay(c.day) && !isHardDay(c.day) && free(week, c.day))
         .sort((a, b) => a.load - b.load);
       const needed = MIN_REST_DAYS - restCount;
       for (let k = 0; k < needed && k < candidates.length; k++) {
@@ -574,7 +596,7 @@ function repairLegacy(
     }
 
     // (3) Long-run cap.
-    days = capLongRun(days, week.weekNumber, fixed);
+    days = capLongRun(days, week.weekNumber, fixed, (d) => free(week, d));
 
     return withWeekTotals({ ...week, days });
   });
@@ -592,6 +614,7 @@ function repairLegacy(
   for (const weekNumber of loadingOrder) {
     let idx = weeks.findIndex((w) => w.weekNumber === weekNumber);
     let scaled = false;
+    const open = (d: PlanDay) => free(weeks[idx], d);
 
     if (useCtlRamp) {
       for (let iter = 0; iter < MAX_REPAIR_ITERS; iter++) {
@@ -600,8 +623,8 @@ function repairLegacy(
         )?.rise;
         if (rise === undefined || rise <= rampCap) break;
         const next =
-          scaleWeekQualityLong(weeks[idx], 0.85) ??
-          (daniels ? scaleWeekQualityLong(weeks[idx], 0.85, true) : null);
+          scaleWeekQualityLong(weeks[idx], 0.85, open) ??
+          (daniels ? scaleWeekQualityLong(weeks[idx], 0.85, open, true) : null);
         if (!next) break;
         weeks[idx] = withWeekTotals(next);
         scaled = true;
@@ -614,8 +637,8 @@ function repairLegacy(
       for (let iter = 0; iter < MAX_REPAIR_ITERS; iter++) {
         if (weekTss(weeks[idx]) <= prevLoadTss * MAX_WEEKLY_RAMP) break;
         const next =
-          scaleWeekQualityLong(weeks[idx], 0.9) ??
-          (daniels ? scaleWeekQualityLong(weeks[idx], 0.9, true) : null);
+          scaleWeekQualityLong(weeks[idx], 0.9, open) ??
+          (daniels ? scaleWeekQualityLong(weeks[idx], 0.9, open, true) : null);
         if (!next) break;
         weeks[idx] = withWeekTotals(next);
         scaled = true;
