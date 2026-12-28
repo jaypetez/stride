@@ -7,6 +7,8 @@ import Testing
 @Suite struct DayBridgeTests {
     struct Fixture {
         let plan: TrainingPlan
+        /// The same plan for a race without a goal time.
+        let predictedPlan: TrainingPlan
         let stateJson: String
         let rows: PlanAdaptRows
 
@@ -15,9 +17,14 @@ import Testing
             let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
             let fixture = try #require(root["fixture"] as? [String: Any])
             plan = try TrainingPlan(json: try Golden.text(try #require(fixture["plan"])))
+            predictedPlan = try TrainingPlan(json: try Golden.text(try #require(fixture["predictedPlan"])))
             stateJson = try #require(fixture["stateJson"] as? String)
             rows = try JSONDecoder().decode(
                 PlanAdaptRows.self, from: Data(try Golden.text(try #require(fixture["rows"])).utf8))
+        }
+
+        func plan(of c: GoldenCase) -> TrainingPlan {
+            c.input["predictedRace"] as? Bool == true ? predictedPlan : plan
         }
 
         func request(_ today: String) -> DayRequest {
@@ -73,7 +80,7 @@ import Testing
         if c.input["damagedState"] as? Bool == true { request.stateJson = "{" }
         let imperial = c.input["imperial"] as? Bool == true
         let kept = KeptCheckIns(stored: try self.kept(try c.decode([Step].self, "steps")).stored)
-        let plan = c.input["plan"] as? Bool == true ? fixture.plan : nil
+        let plan = c.input["plan"] as? Bool == true ? fixture.plan(of: c) : nil
         return engine.day(request, plan: plan, kept: kept, units: imperial ? .imperial : .metric)
     }
 
@@ -140,7 +147,7 @@ import Testing
                     return [
                         "report": try Golden.tree(day.report),
                         "session": try Golden.tree(day.session(date: today, index: 0)),
-                        "plan": changed(fixture.plan, day.plan),
+                        "plan": changed(fixture.plan(of: c), day.plan),
                         "planWeek": try tree(day.planWeek()),
                         "planPage": try planPage(day.planPage()),
                         "planSeason": try season(day.planSeason(), c),
@@ -148,7 +155,7 @@ import Testing
                         "fitnessSource": try tree(day.fitnessScore()),
                         "widget": try Golden.tree(try day.widget()),
                         "morningReport": try Golden.tree(try day.morningReport()),
-                        "exportedPlan": changed(fixture.plan, day.exportedPlan),
+                        "exportedPlan": changed(fixture.plan(of: c), day.exportedPlan),
                         "watchWeek": try Golden.tree(try day.watchWeek()),
                         "coachPlanFacts": try day.coachPlanFacts.map { try Golden.parse($0) } ?? NSNull(),
                         "coachReadiness": try day.coachReadiness.map { try Golden.parse($0) } ?? NSNull(),

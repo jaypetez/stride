@@ -11,11 +11,14 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.GoalRaceOptions
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.plan.goalRaceSession
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.plan.sessionDistanceM
 import org.stride.core.science.util.DateKeys
@@ -58,7 +61,9 @@ internal open class DayGoldenCases {
         /** What was changed to keep the plan safe as it was built. */
         val safety: List<SafetyChange>? = null,
         /** The runner's own time trials. */
-        val trials: List<VdotTimeTrial> = emptyList()
+        val trials: List<VdotTimeTrial> = emptyList(),
+        /** The plan's race has no goal time: its pace is the one the runner's fitness predicts. */
+        val predictedRace: Boolean = false
     )
 
     val json = Json {
@@ -66,6 +71,19 @@ internal open class DayGoldenCases {
         encodeDefaults = true
     }
     val plan: TrainingPlan = SyncRecomputeGolden.plan
+
+    /** The same plan for a race without a goal time. */
+    val predictedPlan: TrainingPlan = plan.copy(
+        goal = plan.goal.copy(goalTimeSec = null),
+        weeks = plan.weeks.map { w -> w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map(::predicted)) }) }
+    )
+
+    fun predicted(s: WorkoutSuggestion): WorkoutSuggestion {
+        if (s.type != WorkoutType.RACE) return s
+        return goalRaceSession(GoalRaceOptions(assertNotNull(s.targetDistanceM), vdot = assertNotNull(s.vdot), date = s.date))
+    }
+
+    fun planOf(c: Case) = if (c.predictedRace) predictedPlan else plan
     val golden = DayGoldenOutput(json)
     val stateJson = json.encodeToString(AdaptState.serializer(), AdaptState())
 
@@ -157,6 +175,7 @@ internal open class DayGoldenCases {
         "a plan state that cannot be read" to Case(DAY, damagedState = true),
         "a plan state that cannot be read, after a fever" to Case(DAY, listOf(ill(IllnessKind.SYSTEMIC)), damagedState = true),
         "race day" to Case(raceDay),
+        "race day at the predicted pace" to Case(raceDay, predictedRace = true),
         "race day with a head cold" to Case(raceDay, listOf(ill(IllnessKind.ABOVE_NECK).copy(today = raceDay))),
         "a plan that was just changed" to Case(DAY, log = log(changedOn = day(-1))),
         "a plan that was changed three weeks ago" to Case(DAY, log = log(changedOn = day(-21))),
@@ -204,7 +223,7 @@ internal open class DayGoldenCases {
     }
 
     /** Through the texts, as an app that was closed in between does. */
-    fun read(c: Case, saved: TrainingPlan? = plan.takeIf { c.plan }): DayReader {
+    fun read(c: Case, saved: TrainingPlan? = planOf(c).takeIf { c.plan }): DayReader {
         val answers = CheckInAnswers.read(kept(c.steps).stored)
         return DayReader(c.today, saved, answers, c.imperial) {
             if (c.damagedState) error("knee pain")

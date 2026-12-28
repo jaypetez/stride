@@ -63,6 +63,7 @@ internal class DayGoldenTest : DayGoldenCases() {
                     "fixture",
                     buildJsonObject {
                         put("plan", json.encodeToJsonElement(TrainingPlan.serializer(), plan))
+                        put("predictedPlan", json.encodeToJsonElement(TrainingPlan.serializer(), predictedPlan))
                         put("stateJson", stateJson)
                         put("rows", json.encodeToJsonElement(AdaptRows.serializer(), rows))
                     }
@@ -82,7 +83,7 @@ internal class DayGoldenTest : DayGoldenCases() {
                                 put("name", name)
                                 put("fn", "day")
                                 put("input", json.encodeToJsonElement(Case.serializer(), c))
-                                put("output", golden.output(read(c), c, plan))
+                                put("output", golden.output(read(c), c, planOf(c)))
                             }
                         }
                     )
@@ -113,6 +114,7 @@ internal class DayGoldenTest : DayGoldenCases() {
             }
         }
         assertTrue(sent > cases.size)
+        assertTrue(read(cases.getValue("race day at the predicted pace")).session(raceDay, 0).onWatch)
         // Readiness moved today's session to tomorrow and nothing saved that: the week still has tomorrow's own.
         val moved = read(cases.getValue("a hard day eased by the readings")).session(DateKeys.addDays(DAY, 1), 0)
         assertNotNull(moved.model)
@@ -131,6 +133,22 @@ internal class DayGoldenTest : DayGoldenCases() {
         assertEquals(null, page.model?.change)
         assertTrue(page.onWatch)
         assertEquals(listOf(raceDay), day.watchWeek().map { it.date })
+    }
+
+    /** Without a goal time the race has the pace the fitness of now predicts, on every screen, in the calendar and on the watch. */
+    @Test
+    fun aRaceAfterABreakIsAsSlowEverywhere() {
+        fun race(p: TrainingPlan?) = golden.sessions(assertNotNull(p)).getValue(raceDay).single()
+        val day = read(cases.getValue("race day at the predicted pace"))
+        val saved = race(predictedPlan)
+        val shown = assertNotNull(day.report().answer.session).session
+        assertTrue(assertNotNull(shown.targetPaceSecPerKm) > assertNotNull(saved.targetPaceSecPerKm))
+        assertEquals(saved.targetDistanceM, shown.targetDistanceM)
+        assertEquals("Race, but slower than planned.", day.report().readiness?.change?.sentence)
+        for (plan in listOf(day.plan, day.exportedPlan())) assertEquals(shown, race(plan))
+        assertEquals(shown, assertNotNull(day.session(raceDay, 0).model).session.session)
+        assertEquals(WatchWorkouts.workout(shown), day.watchWeek().single().workout)
+        assertEquals(false, day.planPage()?.weeks?.any { it.held.isNotEmpty() || it.showsHold }, "nothing holds it")
     }
 
     private fun kind(name: String) = read(cases.getValue(name)).report().answer.kind

@@ -149,13 +149,33 @@ internal class DayRulesTest : DayGoldenCases() {
     @Test
     fun noDayIsHarderThanThePlan() {
         for ((name, c) in cases.filter { it.value.plan }) {
-            val planned = golden.sessions(plan)
-            val shown = read(c).plan ?: continue
-            for ((date, now) in golden.sessions(shown)) {
+            val planned = golden.sessions(planOf(c))
+            val day = read(c)
+            val held = day.report().raceHeld || day.report().answer.kind == TodayAnswerKind.HALTED
+            for ((date, now) in golden.sessions(day.plan ?: continue)) {
                 val was = planned.getValue(date)
                 val at = "$name: $date"
-                assertTrue(now.sumOf { it.targetDurationSec ?: 0.0 } <= was.sumOf { it.targetDurationSec ?: 0.0 }, at)
+                assertTrue(runSeconds(now) <= runSeconds(was), at)
                 assertTrue(now.count(::isPlannedQuality) <= was.count(::isPlannedQuality), at)
+                if (was.any { it.type == WorkoutType.RACE }) assertRaceNoHarder(now, was, held, at)
+            }
+        }
+    }
+
+    /** Without a race's own time: a slower race takes longer, so [assertRaceNoHarder] compares its pace. */
+    private fun runSeconds(sessions: List<WorkoutSuggestion>) =
+        sessions.filter { it.type != WorkoutType.RACE }.sumOf { it.targetDurationSec ?: 0.0 }
+
+    /** The same sessions, with the race over its distance and at no faster pace; without one only while a check-in or a stop holds it. */
+    private fun assertRaceNoHarder(now: List<WorkoutSuggestion>, was: List<WorkoutSuggestion>, held: Boolean, at: String) {
+        assertEquals(was.map { it.type }, now.map { it.type }, at)
+        for ((race, saved) in now.zip(was).filter { (s, _) -> s.type == WorkoutType.RACE }) {
+            val pace = race.targetPaceSecPerKm
+            if (pace == null) {
+                assertTrue(held, "$at: the race lost its pace")
+            } else {
+                assertEquals(saved.targetDistanceM, race.targetDistanceM, at)
+                assertTrue(pace >= assertNotNull(saved.targetPaceSecPerKm), at)
             }
         }
     }

@@ -103,11 +103,13 @@ fun heldPlan(
 
 /**
  * No check-in holds [today], and [view] still made its run easier (low readiness, a return after a break): that is the run
- * to show, so the Plan tab, the watch and the coach give the one Today does. The saved plan stays as it is.
+ * to show, so the Plan tab, the calendar, the watch and the coach give the one Today does. A race the break leaves at a
+ * slower pace is eased too. The saved plan stays as it is.
  */
 private fun HeldPlan.withEasedToday(saved: TrainingPlan, today: String, view: TrainingPlan?): HeldPlan {
     val planned = saved.byDate()[today] ?: return this
-    val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)?.takeIf { !it.runsAs(planned) && it.easesOn(planned) } ?: return this
+    val now = view?.takeIf { it.id == saved.id }?.byDate()?.get(today)
+        ?.takeIf { !it.runsAs(planned) && it.easesOn(planned, slowerRace = true) } ?: return this
     val day = HeldDay(today, planned, planned.zip(now) { was, s -> words(was, s, maxMin = null) }, byCheckIn = false)
     return copy(plan = saved.withDays(mapOf(today to day)), days = mapOf(today to day))
 }
@@ -228,13 +230,26 @@ internal fun List<WorkoutSuggestion>.runsAs(planned: List<WorkoutSuggestion>): B
         s == was || (was.type == WorkoutType.RACE && s == was.copy(vdot = s.vdot, thresholdSpeedMps = s.thresholdSpeedMps))
     }
 
-/** Every session is the [rule]'s own, a rest, or an easy run that is provably no longer. */
-private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Boolean = size == rule.size && zip(rule).all { (s, r) ->
-    val time = s.targetDurationSec
-    val most = r.targetDurationSec
-    val rests = s.type == WorkoutType.REST && r.type != WorkoutType.RACE
-    val shorter = r.type != WorkoutType.REST && !hasHardWork(s) && time != null && most != null && time <= most
-    s == r || rests || shorter
+/**
+ * Every session runs as the [rule]'s own, is a rest, or an easy run that is provably no longer. With [slowerRace] also the
+ * same race at a slower pace. A shorter time never eases a race: that is a faster one.
+ */
+private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>, slowerRace: Boolean = false): Boolean =
+    size == rule.size && zip(rule).all { (s, r) ->
+        val time = s.targetDurationSec
+        val most = r.targetDurationSec
+        val rests = s.type == WorkoutType.REST && r.type != WorkoutType.RACE
+        val isRun = s.type != WorkoutType.RACE && r.type != WorkoutType.REST
+        val shorter = isRun && !hasHardWork(s) && time != null && most != null && time <= most
+        listOf(s).runsAs(listOf(r)) || rests || shorter || (slowerRace && s.isSlowerRaceThan(r))
+    }
+
+/** The race of [planned] over the same distance, at a slower pace. */
+private fun WorkoutSuggestion.isSlowerRaceThan(planned: WorkoutSuggestion): Boolean {
+    val pace = targetPaceSecPerKm ?: return false
+    val was = planned.targetPaceSecPerKm ?: return false
+    val sameRace = type == WorkoutType.RACE && planned.type == WorkoutType.RACE && targetDistanceM == planned.targetDistanceM
+    return sameRace && pace > was && (targetDurationSec ?: 0.0) >= (planned.targetDurationSec ?: 0.0)
 }
 
 private fun cutFrom(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int?): Int? =
