@@ -1,0 +1,19 @@
+// Downloads the jars the unit tests run with, and nothing else: only published modules, no task of ours runs.
+// Used by resolve.sh in the temporary revamp lane workflow.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+allprojects {
+    tasks.register('resolveTestClasspaths') {
+        doLast {
+            ['debugUnitTestRuntimeClasspath', 'releaseUnitTestRuntimeClasspath', 'testRuntimeClasspath', 'jvmTestRuntimeClasspath'].each { name ->
+                def classpath = project.configurations.findByName(name)
+                if (classpath?.canBeResolved) {
+                    def jars = classpath.incoming.artifactView { view ->
+                        view.componentFilter { it instanceof ModuleComponentIdentifier }
+                    }.files.files
+                    println "${project.path} $name: ${jars.size()} files"
+                }
+            }
+        }
+    }
+}
