@@ -27,6 +27,9 @@ enum class WarningSign(internal val words: String, stems: String) {
     companion object {
         /** The signs [text] names; empty when none of the names fits. */
         fun namedIn(text: String): List<WarningSign> = entries.filter { it.stems.containsMatchIn(text) }
+
+        /** Every sign to stop for, as the lines of a list. */
+        val list: List<String> get() = entries.map { sign -> sign.words.replaceFirstChar { it.uppercase() } }
     }
 }
 

@@ -57,17 +57,32 @@ extension StrideStore {
     }
 }
 
+/// Today, what the runner entered for the race, and Today's own page: what every page about the race is made of.
+struct RaceToday {
+    let day: EngineDay
+    let entries: RaceEntries
+    let page: TodayPage
+}
+
 /// Reads the race page from the day every screen shares, so that a check-in holds and stops it as it does Today.
 /// Blocking.
 enum RaceLoader {
     static func load(_ context: PlanContext, engine: StrideEngine = .shared) throws -> RaceContent {
+        let today = try today(context, clock: context.clock.stopped, engine: engine)
+        return RaceContent(page: today.day.racePage(today.entries), today: today.page)
+    }
+
+    /// At the stopped `clock`.
+    static func today(
+        _ context: PlanContext, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> RaceToday {
         guard let store = context.store() else { throw TodayLoader.NoDatabase() }
         let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
         let entries = try store.raceEntries(of: plan, hasHealthFlags: context.asksForDoctor(), engine: engine)
-        let today = try TodayLoader(store, context: context, engine: engine).day(context.clock.stopped)
-        return RaceContent(
-            page: today.day.racePage(entries),
-            today: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable))
+        let today = try TodayLoader(store, context: context, engine: engine).day(clock)
+        return RaceToday(
+            day: today.day, entries: entries,
+            page: TodayPage(report: today.day.report, planUnreadable: today.planUnreadable))
     }
 }
 

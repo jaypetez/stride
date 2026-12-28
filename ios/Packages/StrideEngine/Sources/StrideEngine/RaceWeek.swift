@@ -95,6 +95,8 @@ public struct RaceWeekPage: Codable, Sendable, Equatable {
         public let pacing: RaceDayModel?
         /// The split to look at first.
         public let firstMark: RaceDaySplit?
+        /// The warning signs to stop for, one line each.
+        public let stopSigns: [String]
     }
 
     public let state: RaceState

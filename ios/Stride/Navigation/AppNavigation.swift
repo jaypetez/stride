@@ -146,6 +146,8 @@ final class AppNavigation {
     private var paths: [TopLevelDestination: [Route]]
     /// "How did it feel?" of this window's runs. It is not part of ``state``: nothing typed there is stored.
     let runFeel = RunFeelSheets()
+    /// The forms of race week, for the same reason.
+    let raceWeek = RaceWeekSheets()
 
     init(state: NavigationState = NavigationState()) {
         selected = state.selected

@@ -59,7 +59,10 @@ struct AppRoot: View {
         .onAppear(perform: restoreOnce)
         // "Delete all data" ends here: no window keeps a note that was typed before.
         .onChange(of: onboardingComplete) { _, isComplete in
-            if !isComplete { navigation.runFeel.forgetAll() }
+            if !isComplete {
+                navigation.runFeel.forgetAll()
+                navigation.raceWeek.close()
+            }
         }
         .onChange(of: navigation.state) { _, state in
             restoreOnce()

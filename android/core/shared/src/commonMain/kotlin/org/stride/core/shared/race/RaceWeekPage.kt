@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.shared.fuel.RaceWeekModel
 import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.today.WarningSign
 
 /** Race week and race day, for the app's own screens only. */
 @Serializable
@@ -48,7 +49,9 @@ data class RaceWeekAhead(
     val target: RaceTarget?,
     val pacing: RaceDayModel?,
     /** The split to look at first. */
-    val firstMark: RaceDaySplit?
+    val firstMark: RaceDaySplit?,
+    /** The warning signs to stop for, one tap away on race day. */
+    val stopSigns: List<String>
 ) {
     companion object {
         fun of(hub: RaceHub.Ahead, zone: TimeZone) = RaceWeekAhead(
@@ -65,7 +68,8 @@ data class RaceWeekAhead(
             startEpochSec = RaceClocks.startOf(hub.inputs, zone),
             target = hub.target,
             pacing = hub.pacing,
-            firstMark = hub.pacing?.let { RaceSplits.firstMark(it.splits) }
+            firstMark = hub.pacing?.let { RaceSplits.firstMark(it.splits) },
+            stopSigns = WarningSign.list
         )
     }
 }

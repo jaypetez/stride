@@ -266,12 +266,24 @@ still needs doing.
 While training is stopped only the stop is there, also after the race. A race a
 check-in holds shows until when, and no goal, prediction or target.
 
-Not there yet: pacing (IOS-142), race week (IOS-143), how the race went and the
+`RaceWeek/` is race week and race day (IOS-143), opened from the race page and
+`stride://plan/race/day`: the countdown, the start time, each day's run and the
+checklist, and on race day `RaceDayView`, black with very large numbers in both
+themes. `RaceWeekPageModel` asks the engine for the race clock while race day is
+on screen, and reads everything again when the day or the time zone is another
+one. The start is the phone's local time; a start that was tapped is an instant.
+`RaceWeekSheets` in `AppNavigation` holds what is typed. A stop, and a hold that
+reaches race day, take the place of both screens, on race morning too.
+
+Not there yet: pacing (IOS-142), how the race went and the
 gentle days after it (IOS-144), and fuel (IOS-145). Their rows have no link until
 `Route.hasScreen` says so (`BuiltPage`).
 
 `RacePageTests` check the words, the stops, a held race and the links,
 `RaceSnapshotTests` every state, and `RaceUITests` run the accessibility audit.
+`RaceWeekTests`, `RaceClockTests`, `RaceWeekSnapshotTests` and `RaceWeekUITests`
+do the same for race week. The demo starts again on every new day, so no UI test
+reaches race day.
 
 ## You (settings)
 

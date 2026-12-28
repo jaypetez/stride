@@ -135,11 +135,19 @@ struct RacePageContent: View {
         }
     }
 
-    private func none(hasPlan: Bool) -> some View {
+    private func none(hasPlan: Bool) -> some View { RaceNone(hasPlan: hasPlan, onOpenPlan: actions.onOpenPlan) }
+}
+
+/// There is no race: how to get one.
+struct RaceNone: View {
+    let hasPlan: Bool
+    let onOpenPlan: () -> Void
+
+    var body: some View {
         EmptyState(
             title: RaceText.noneTitle, message: hasPlan ? RaceText.noneBuild : RaceText.noneMessage,
             icon: .brand(.flagCheckered), actionLabel: hasPlan ? RaceText.openPlan : RaceText.makePlan,
-            action: actions.onOpenPlan
+            action: onOpenPlan
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(RaceID.createPlan)
@@ -163,6 +171,20 @@ struct RaceHeldHero: View {
     }
 }
 
+/// On top of the page while a hold runs out before race day.
+struct RaceHoldNotice: View {
+    let hold: RacePage.Hold
+
+    var body: some View {
+        NoticeCard(
+            title: RaceText.holdNoticeTitle(PlanDates.day(hold.until)), text: RaceText.holdNotice,
+            icon: .system("bed.double")
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(RaceID.holdNotice)
+    }
+}
+
 /// The page before the race.
 struct RaceAheadView: View {
     let ahead: RacePage.Ahead
@@ -172,14 +194,7 @@ struct RaceAheadView: View {
     private var cockpit: RaceCockpit { ahead.cockpit }
 
     var body: some View {
-        if let hold {
-            NoticeCard(
-                title: RaceText.holdNoticeTitle(PlanDates.day(hold.until)), text: RaceText.holdNotice,
-                icon: .system("bed.double")
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(RaceID.holdNotice)
-        }
+        if let hold { RaceHoldNotice(hold: hold) }
         RaceHero(ahead: ahead)
         RaceGoalCard(goal: cockpit.goal, basis: cockpit.prediction?.basisText)
         RaceBuildCard(ahead: ahead)
