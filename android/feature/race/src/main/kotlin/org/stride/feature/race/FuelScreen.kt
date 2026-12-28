@@ -175,7 +175,7 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
         val held = hub.hold?.takeIf { it.coversRace && model.visibility != FuelVisibility.STOP }
         if (held == null && model.visibility != FuelVisibility.STOP) hub.hold?.let { HoldNotice(it) }
         when {
-            model.visibility == FuelVisibility.STOP -> HealthStop()
+            model.visibility == FuelVisibility.STOP -> HealthStop(hasRace = hub.hasRace)
 
             held != null -> HoldStop(held)
 

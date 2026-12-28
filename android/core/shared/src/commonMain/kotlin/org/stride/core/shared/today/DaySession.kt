@@ -425,7 +425,7 @@ class DayReader(
     /** The fuel log on the page of run [activityId]; what was logged stays when nothing else can be worked out. */
     fun runFuel(entries: RaceEntries, activityId: Long): RunFuelPage =
         race({ RunFuelPage(logged = entries.fuelLog.firstOrNull { it.activityId == activityId }) }) { day, _ ->
-            RunFuelPage.of(day.runFuel(entries, activityId), held = day.fuelHub(entries).hold?.coversRace == true)
+            RunFuelPage.of(day.runFuel(entries, activityId))
         }
 
     fun report(): DayReport = of { reportOf(it, unread = worked == null) }

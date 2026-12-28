@@ -126,6 +126,25 @@ class RunPageTest {
         assertEquals(listOf(45.0), saved)
     }
 
+    /** #1252: while a check-in holds the race, what was planned for the run is not shown and not logged without being typed. */
+    @Test
+    fun `a planned amount that is hidden is asked for`() {
+        val saved = mutableListOf<Double>()
+        compose.setContent {
+            StrideTheme {
+                RunFuelCard(RunFuel(null, FUEL_DRAFT.copy(plannedHidden = true)), onLog = { _, taken -> saved += taken }, onOpenFuel = {})
+            }
+        }
+        compose.onNodeWithText("60 g", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag(RUN_FUEL_LOG_TAG).performClick()
+        compose.onNodeWithText("60", substring = true).assertDoesNotExist()
+        val fine = compose.onNodeWithTag(runFuelComfortTag(StomachComfort.GOOD))
+        fine.assertIsNotEnabled()
+        compose.onNodeWithTag(RUN_FUEL_AMOUNT_TAG).performTextInput("20")
+        fine.assertIsEnabled().performClick()
+        assertEquals(listOf(20.0), saved)
+    }
+
     @Test
     fun `a run with nothing to log has no fuel card`() {
         compose.setContent { StrideTheme { RunFuelCard(RunFuel(null, null), onLog = { _, _ -> }, onOpenFuel = {}) } }
