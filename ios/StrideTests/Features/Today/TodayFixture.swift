@@ -114,10 +114,23 @@ enum TodayFixture {
     /// The demo plan's race day (2027-01-31).
     static let daysToRace = 52
 
-    /// Takes today's run off its session, which then is still to do.
+    /// Takes today's run off its session, which then is still to do. The matcher gives the run to a day beside it.
     static func unlinkToday(_ fixture: Synced) throws {
+        try unlink(fixture.clock.today, fixture)
+    }
+
+    /// Takes today's run off every session it could be, so it belongs to none.
+    static func freeTodaysRun(_ fixture: Synced) throws {
+        for days in -1...1 {
+            let date = StrideClock.pinned(
+                at: fixture.clock.now.addingTimeInterval(Double(days) * 86_400), zone: .gmt)
+            try unlink(date.today, fixture)
+        }
+    }
+
+    private static func unlink(_ date: String, _ fixture: Synced) throws {
         try PlanAdaptLoader.mark(
-            "\(fixture.clock.today).0", action: .unlink, store: fixture.store, preferences: fixture.preferences,
+            "\(date).0", action: .unlink, store: fixture.store, preferences: fixture.preferences,
             clock: fixture.clock)
     }
 }

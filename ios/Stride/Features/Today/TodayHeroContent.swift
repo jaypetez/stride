@@ -115,9 +115,8 @@ struct TodayHeroContent: Equatable {
         var hero = TodayHeroContent(title: session.title)
         hero.tag = TodayText.tagSkipped
         hero.supporting = TodayText.skippedMessage
-        let open = Route.session(date: report.answer.date, index: session.index)
-        hero.actions =
-            open.hasScreen ? [.openSession(date: report.answer.date, index: session.index)] : plan(report)
+        let page = BuiltPage.session(date: report.answer.date, index: session.index)
+        hero.actions = page == nil ? plan(report) : [.openSession(date: report.answer.date, index: session.index)]
         return hero
     }
 
@@ -139,7 +138,7 @@ struct TodayHeroContent: Equatable {
         if session.done, let run = session.runId {
             hero.actions = [.openRun(run)]
         } else {
-            if Route.session(date: answer.date, index: session.index).hasScreen {
+            if BuiltPage.session(date: answer.date, index: session.index) != nil {
                 hero.actions = [.openSession(date: answer.date, index: session.index)]
             }
             if report.beside.hasPlan {

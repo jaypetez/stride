@@ -67,8 +67,10 @@ struct TodayParityTests {
         let screen = try #require(output[units] as? [String: Any])
         let beside = try #require(report["beside"] as? [String: Any])
         for (android, ios) in [("lastRun", "lastRun"), ("wellness", "body")] {
-            let differences = SyncGolden.diff(
-                try #require(screen[android] as? [String: Any]), try #require(beside[ios] as? [String: Any]))
+            var shown = try #require(screen[android] as? [String: Any])
+            // The package's name for the run's load.
+            if let load = shown.removeValue(forKey: "load") { shown["runLoad"] = load }
+            let differences = SyncGolden.diff(shown, try #require(beside[ios] as? [String: Any]))
             #expect(differences.isEmpty, "\(ios): \(differences.prefix(20))")
         }
     }

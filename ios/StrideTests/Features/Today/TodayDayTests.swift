@@ -12,7 +12,7 @@ struct TodayDayTests {
     func ranSomethingElse() async throws {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
-        try TodayFixture.unlinkToday(fixture)
+        try TodayFixture.freeTodaysRun(fixture)
         let loader = TodayFixture.loader(fixture, CheckInStore())
         let page = try loader.load()
         #expect(page.report.askIfDone)

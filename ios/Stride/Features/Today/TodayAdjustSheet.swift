@@ -9,7 +9,7 @@ struct TodayAdjustSheet: View {
         case plan
     }
 
-    /// The session's page; nil for a day without one.
+    /// The session's page; nil for a day without one, and until the app has that page.
     let session: Route?
     let onChoose: (Choice) -> Void
     let onClose: () -> Void
@@ -18,7 +18,7 @@ struct TodayAdjustSheet: View {
         NavigationStack {
             FloodlitPage {
                 RowGroup {
-                    if let session, session.hasScreen {
+                    if let session {
                         LinkRow(
                             TodayText.adjustSession, subtitle: TodayText.adjustSessionHint,
                             icon: .brand(.personSimpleRun)
@@ -29,9 +29,9 @@ struct TodayAdjustSheet: View {
                         onChoose(.checkIn)
                     }
                     .accessibilityIdentifier(TodayID.adjustCheckIn)
-                    if Route.planEdit.hasScreen {
+                    if let edit = BuiltPage.planEdit {
                         LinkRow(TodayText.adjustPlan, subtitle: TodayText.adjustPlanHint, icon: .brand(.calendar)) {
-                            onChoose(.page(.planEdit))
+                            onChoose(.page(edit))
                         }
                         .accessibilityIdentifier(TodayID.adjustPlan)
                     } else {

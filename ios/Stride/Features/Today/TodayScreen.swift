@@ -170,8 +170,8 @@ struct TodayScreen: View {
         }
         .sheet(isPresented: $isAdjusting, onDismiss: choose) {
             TodayAdjustSheet(
-                session: page?.report.answer.session.map {
-                    Route.session(date: page?.report.answer.date ?? "", index: $0.index)
+                session: page?.report.answer.session.flatMap {
+                    BuiltPage.session(date: page?.report.answer.date ?? "", index: $0.index)
                 },
                 onChoose: {
                     choice = $0

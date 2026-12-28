@@ -53,7 +53,7 @@ struct TodayHeroTests {
     @Test("Race day, and a race a check-in holds")
     func race() throws {
         let race = TodayHeroContent(try TodayFixture.page("race day"))
-        #expect(race.title == "Race")
+        #expect(race.title == "Race" && race.tone == .go)
         let page = try TodayFixture.page("race day with a head cold")
         let held = TodayHeroContent(page)
         #expect(held.tone == .calm && held.title == TodayText.noRacing && held.number == TodayText.rest)
@@ -215,7 +215,8 @@ struct TodayHeroTests {
 
     @Test("Only buttons whose page exists are offered")
     func onlyBuiltPages() throws {
-        #expect(Route.session(date: TodayFixture.day, index: 0).hasScreen)
+        #expect(BuiltPage.session(date: TodayFixture.day, index: 0) != nil)
+        #expect(BuiltPage.planEdit == nil && BuiltPage.readiness == nil)
         #expect(TodayScreen.coach(try TodayFixture.page("a normal day").report).hasScreen)
         #expect(Route.metric(id: "restingHr").hasScreen && Route.metric(id: "sleep").hasScreen)
     }

@@ -95,9 +95,11 @@ struct TodayHero: View {
                     .buttonStyle(.floodlit(.hero))
                     .accessibilityIdentifier(TodayID.openRun)
             case .openSession(let date, let index):
-                NavigationLink(TodayText.openSession, value: Route.session(date: date, index: index))
-                    .buttonStyle(.floodlit(isQuiet ? .heroQuiet : .hero))
-                    .accessibilityIdentifier(TodayID.openSession)
+                if let page = BuiltPage.session(date: date, index: index) {
+                    NavigationLink(TodayText.openSession, value: page)
+                        .buttonStyle(.floodlit(isQuiet ? .heroQuiet : .hero))
+                        .accessibilityIdentifier(TodayID.openSession)
+                }
             case .adjust:
                 HeroButton(TodayText.adjust, isQuiet: isQuiet, action: onAdjust)
                     .accessibilityIdentifier(TodayID.adjust)
