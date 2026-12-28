@@ -212,7 +212,10 @@ describe('a rest day after a long run (#1314)', () => {
         const less = shorter(plan, next.plan, day);
         const at = `${JSON.stringify(c)} ${day}`;
         expect(less.others, at).toEqual([]);
-        expect(less.own.flatMap((x) => x.sessions).filter((s) => s.type === 'easy'), at).toEqual([]);
+        expect(
+          less.own.flatMap((x) => x.sessions).filter((s) => s.type === 'easy'),
+          at,
+        ).toEqual([]);
         rested++;
       }
     }

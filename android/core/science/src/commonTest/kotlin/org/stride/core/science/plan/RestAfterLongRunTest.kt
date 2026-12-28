@@ -86,24 +86,29 @@ class RestAfterLongRunTest {
         val longs = planSessions(plan).filter { it.session.type == WorkoutType.LONG }.map { it.date }.filterIndexed { i, _ -> i % 3 == 1 }
         var all = 0
         var taken = 0
-        for (long in longs) for (late in 0..1) for (k in listOf(1, 2, 4)) {
-            val ran = DateKeys.addDays(long, late)
-            val asOf = DateKeys.addDays(ran, k)
-            if (DateKeys.daysBetween(asOf, race) < 28) continue
-            val (runs, progress) = lived(plan, c.km, asOf, long, late)
-            val next = editPlan(plan, progress, request, PlanEditOptions(asOf, AthleteProfile(), runs, vdot)).plan ?: continue
-            val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
-            assertNotNull(acceptedFindings(next, progress, asOf, ctx, plan), "$c long $long + $late, on $asOf, $request")
-            val days = runDays(next)
-            val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
-                .filter { it >= asOf && saved[it] == false }
-            all += rests.size
-            // A day keeps its run for two reasons only.
-            for (day in rests.filter { days[it] == true }) {
-                val stays = restOneDay(next, day, progress, asOf, ctx)?.stays
-                val named = stays == RunStays.WEEK_WITHOUT_RUN || stays == RunStays.OTHER_RUNS
-                assertTrue(named || request !is PlanEditRequest.Goal, "$day $stays: $c long $long + $late, on $asOf, $request")
-                taken++
+        for (long in longs) {
+            for (late in 0..1) {
+                for (k in listOf(1, 2, 4)) {
+                    val ran = DateKeys.addDays(long, late)
+                    val asOf = DateKeys.addDays(ran, k)
+                    val (runs, progress) = lived(plan, c.km, asOf, long, late)
+                    val far = DateKeys.daysBetween(asOf, race) >= 28
+                    val opts = PlanEditOptions(asOf, AthleteProfile(), runs, vdot)
+                    val next = (if (far) editPlan(plan, progress, request, opts).plan else null) ?: continue
+                    val ctx = PlanGuardrailContext(recentRuns = runs.map { RecentRun(it.date, jsRound(it.distanceM)) })
+                    assertNotNull(acceptedFindings(next, progress, asOf, ctx, plan), "$c long $long + $late, on $asOf, $request")
+                    val days = runDays(next)
+                    val rests = (1..REPLAN_REST_AFTER_LONG_DAYS).map { DateKeys.addDays(ran, it) }
+                        .filter { it >= asOf && saved[it] == false }
+                    all += rests.size
+                    // A day keeps its run for two reasons only.
+                    for (day in rests.filter { days[it] == true }) {
+                        val stays = restOneDay(next, day, progress, asOf, ctx)?.stays
+                        val named = stays == RunStays.WEEK_WITHOUT_RUN || stays == RunStays.OTHER_RUNS
+                        assertTrue(named || request !is PlanEditRequest.Goal, "$day $stays: $c long $long + $late, on $asOf, $request")
+                        taken++
+                    }
+                }
             }
         }
         return all to taken

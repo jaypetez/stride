@@ -3239,14 +3239,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 6520, 2368, 30],
+                [3, "repetition", "R-A1", 7506, 2368, 34],
                 [4, "easy", null, 8038, 2919, 37],
                 [5, "threshold", "T-A1", 8623, 2640, 45],
-                [6, "rest", null, null, 0, 0],
+                [6, "easy", null, 8038, 2919, 37],
                 [7, "rest", null, null, 0, 0]
               ],
-              "targetDistanceKm": 23.2,
-              "targetTss": 112,
+              "targetDistanceKm": 32.2,
+              "targetTss": 153,
               "weekNumber": 7
             },
             {
@@ -3515,7 +3515,7 @@
         "validation": {
           "repaired": true,
           "valid": true,
-          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 50% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning load.two_week_volume@8: Weeks 7-8 total 117.2 km, 41% over weeks 5-6 (83.3 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 50% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },
