@@ -6,7 +6,7 @@ import SwiftUI
 enum ProgressID {
     static let hub = "progress.hub"
     static let loading = "progress.loading"
-    static let retry = "progress.retry"
+    static let heroChart = "progress.hero.chart"
     /// The Overview / Runs / Records switch (NAV-032); its segments are `ProgressSection.segmentID`.
     static let progressSwitch = "progress.switch"
 
@@ -23,21 +23,23 @@ enum ProgressID {
 }
 
 extension MetricTone {
-    /// The status word's colour (docs/design/progress.md, Tones).
-    var textColor: ColorToken {
+    private var tone: StrideTone {
         switch self {
-        case .neutral: BrandColors.text
-        case .accent: BrandColors.accentText
-        case .accent2: BrandColors.accent2Text
-        case .warn: BrandColors.warnText
-        case .danger: BrandColors.dangerText
+        case .neutral: .neutral
+        case .accent: .accent
+        case .accent2: .positive
+        case .warn: .caution
+        case .danger: .critical
         }
     }
 
-    /// The sparkline's colour: the word's, but muted for the neutral tone.
-    var lineColor: ColorToken {
-        self == .neutral ? BrandColors.textMuted : textColor
+    /// The status word's colour. "Fresh" is plain text: cyan words are for what can be pressed.
+    var textColor: ColorToken {
+        self == .neutral || self == .accent ? FloodlitColors.text : tone.textColor
     }
+
+    /// The small line's colour.
+    var lineColor: ColorToken { tone.markColor }
 }
 
 /// How a tile opens its metric: pushed on the stack (iPhone, a narrow iPad window), or shown beside the hub.
@@ -46,82 +48,113 @@ enum MetricTileAction {
     case select((MetricId) -> Void)
 }
 
-/// One Progress tile as a control (docs/design/progress.md §1): a single button with one spoken label (name, value,
-/// status, change) that opens the metric's page; nothing inside it is focusable on its own.
-struct MetricTileControl: View {
-    let tile: MetricTile
-    let formatter: MetricFormatter
+/// What opens a metric's page, a tile or one of the hero's numbers: a single button with one spoken label; nothing
+/// inside it is focusable on its own.
+struct MetricControl<Face: View>: View {
+    let id: MetricId
+    let spoken: String
     let action: MetricTileAction
-    var isSelected = false
+    let isSelected: Bool
+    private let face: Face
+
+    init(
+        id: MetricId, spoken: String, action: MetricTileAction, isSelected: Bool,
+        @ViewBuilder face: () -> Face
+    ) {
+        self.id = id
+        self.spoken = spoken
+        self.action = action
+        self.isSelected = isSelected
+        self.face = face()
+    }
 
     var body: some View {
-        let text = formatter.tileText(tile)
         control
-            .buttonStyle(MetricTileButtonStyle())
+            .buttonStyle(.floodlitPress)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text.spoken)
+            .accessibilityLabel(spoken)
             .accessibilityHint(ProgressText.opensDetails)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-            .accessibilityIdentifier(ProgressID.tile(tile.id))
+            .accessibilityIdentifier(ProgressID.tile(id))
     }
 
     @ViewBuilder private var control: some View {
         switch action {
         case .push:
-            NavigationLink(value: Route.metric(id: tile.id.rawValue)) {
-                MetricTileView(tile: tile, formatter: formatter, isSelected: isSelected)
-            }
+            NavigationLink(value: Route.metric(id: id.rawValue)) { face }
         case .select(let select):
             Button {
-                select(tile.id)
+                select(id)
             } label: {
-                MetricTileView(tile: tile, formatter: formatter, isSelected: isSelected)
+                face
             }
         }
     }
 }
 
-/// The tile's press feedback: the resting background stays `surface`; the content dims while pressed.
-private struct MetricTileButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? MetricTileStyle.pressedOpacity : 1)
-    }
-}
-
-/// Tile styling (points and opacity, not training numbers).
-enum MetricTileStyle {
-    static let pressedOpacity = 0.7
-    static let selectedBorder: CGFloat = 2
-    static let chevron = "›"
-}
-
-/// A tile's face: name and ›, the value with its unit, the status word in its tone, the change in words and the
-/// sparkline; or the engine's empty reason in their place.
+/// One Progress tile (docs/design/progress.md §1): the name, the value with its unit, the status word in its tone, the
+/// change in words, and the small line over the runner's normal range; or why there is nothing to show. A wide tile has
+/// the line beside the words.
 struct MetricTileView: View {
     let tile: MetricTile
-    let formatter: MetricFormatter
+    let text: MetricTileText
+    let line: MetricLine?
+    var isWide = false
     var isSelected = false
 
+    private var hasLine: Bool {
+        text.empty == nil && line?.values.contains { $0 != nil } == true
+    }
+
+    /// For a pace or a race time less is better, so up is faster.
+    private var isInverted: Bool { tile.id == .racePrediction || tile.id == .trainingPaces }
+
     var body: some View {
-        let text = formatter.tileText(tile)
-        VStack(alignment: .leading, spacing: Spacing.step1) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.step2) {
-                Text(text.name)
-                    .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                    .foregroundStyle(BrandColors.textMuted.color)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(MetricTileStyle.chevron)
-                    .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                    .foregroundStyle(BrandColors.textMuted.color)
+        Group {
+            if isWide {
+                HStack(spacing: FloodlitSpacing.large) {
+                    words
+                    if hasLine {
+                        sparkline(height: 56)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
+                    words
+                    // The lines of a row sit on one level, however many lines of words are above them.
+                    Spacer(minLength: 0)
+                    if hasLine {
+                        sparkline(height: 36)
+                    }
+                }
             }
-            .padding(.bottom, Spacing.step1)
+        }
+        .multilineTextAlignment(.leading)
+        .padding(FloodlitSpacing.large)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(FloodlitColors.surface.color, in: RoundedRectangle(cornerRadius: FloodlitRadius.xLarge))
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: FloodlitRadius.xLarge)
+                    .strokeBorder(BrandColors.focus.color, lineWidth: 2)
+            }
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
+            Text(text.name)
+                .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                .foregroundStyle(FloodlitColors.textMuted.color)
+                .padding(.bottom, FloodlitSpacing.xxSmall)
             if let empty = text.empty {
                 Text(empty)
                     .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.textMuted.color)
+                    .foregroundStyle(FloodlitColors.textMuted.color)
             } else {
-                MetricValueLine(value: text.value, valueFont: StrideFont.display(TypeScale.xxxLarge))
+                if let value = text.value {
+                    HeroNumber(value: value.text, unit: value.unit, size: .metric, animatesChanges: false)
+                }
                 if let status = text.status {
                     Text(status)
                         .font(StrideFont.body(TypeScale.small, weight: .semiBold))
@@ -130,49 +163,25 @@ struct MetricTileView: View {
                 if let change = text.change {
                     Text(change.shown)
                         .font(StrideFont.body(TypeScale.xSmall))
-                        .foregroundStyle(BrandColors.textMuted.color)
-                }
-                if tile.sparkline.contains(where: { $0.value != nil }) {
-                    MetricSparkline(points: tile.sparkline, color: tile.tone.lineColor.color)
-                        .padding(.top, Spacing.step3)
+                        .foregroundStyle(FloodlitColors.textMuted.color)
                 }
             }
         }
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(Spacing.step5)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(BrandColors.surface.color, in: RoundedRectangle(cornerRadius: Radius.large))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.large)
-                .strokeBorder(
-                    (isSelected ? BrandColors.focus : BrandColors.border).color,
-                    lineWidth: isSelected ? MetricTileStyle.selectedBorder : 1)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: Radius.large))
-        // A pointer over the tile lifts it (IOS-060, as the range chips did).
-        .hoverEffect(.highlight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ownHeight()
+    }
+
+    private func sparkline(height: CGFloat) -> some View {
+        Sparkline(
+            values: line?.values ?? [], color: tile.tone.lineColor, normal: line?.normal, isInverted: isInverted,
+            height: height)
     }
 }
 
-/// The value in the display face with its unit after it in the muted body face; it wraps rather than truncates.
-struct MetricValueLine: View {
-    let value: MetricValueText?
-    let valueFont: StrideFontStyle
-    var unitFont = StrideFont.body(TypeScale.small)
-
-    var body: some View {
-        if let value {
-            HStack(alignment: .lastTextBaseline, spacing: Spacing.step2) {
-                Text(value.text)
-                    .font(valueFont)
-                    .foregroundStyle(BrandColors.text.color)
-                if let unit = value.unit {
-                    Text(unit)
-                        .font(unitFont)
-                        .foregroundStyle(BrandColors.textMuted.color)
-                }
-            }
-        }
+extension MetricLine {
+    /// The runner's normal range, when there is one.
+    var normal: ClosedRange<Double>? {
+        guard let normalLow, let normalHigh, normalLow <= normalHigh else { return nil }
+        return normalLow...normalHigh
     }
 }

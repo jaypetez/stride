@@ -27,20 +27,22 @@ final class ChartScrubber {
     }
 
     /// Picks the sample under a finger that is `share` of the way along the chart.
-    func pick(at share: CGFloat, of count: Int) {
+    func pick(at share: CGFloat, of count: Int, inSlots: Bool = false) {
         guard count > 0 else { return }
-        let nearest = SamplePlaces.nearest(to: share, of: count)
+        let nearest = SamplePlaces.nearest(to: share, of: count, inSlots: inSlots)
         if index != nearest {
             index = nearest
         }
     }
 
     /// Picks the sample under a tap, or lets go of it if the tap is within `reach` (a share of the chart) of it.
-    func tap(at share: CGFloat, of count: Int, reach: CGFloat) {
-        if let picked = picked(of: count), abs(SamplePlaces.along(picked, of: count) - share) <= reach {
+    /// With `inSlots` a tap anywhere on the picked bar lets go of it.
+    func tap(at share: CGFloat, of count: Int, reach: CGFloat, inSlots: Bool = false) {
+        let place = picked(of: count).map { SamplePlaces.along($0, of: count, inSlots: inSlots) }
+        if let place, abs(place - share) <= (inSlots ? max(reach, 0.5 / CGFloat(count)) : reach) {
             index = nil
         } else {
-            pick(at: share, of: count)
+            pick(at: share, of: count, inSlots: inSlots)
         }
     }
 
@@ -72,6 +74,8 @@ struct ScrubSurface: View {
     let latest: Int
     /// The samples a step does not pass.
     let stops: [Int]
+    /// The samples are bars, each in the middle of its slot.
+    var inSlots = false
 
     /// Tapping this near to the picked sample lets it go, in points.
     private static let reach: CGFloat = 12
@@ -93,7 +97,7 @@ struct ScrubSurface: View {
                 width = max(newWidth, 1)
             }
             .onTapGesture { location in
-                scrubber.tap(at: location.x / width, of: count, reach: Self.reach / width)
+                scrubber.tap(at: location.x / width, of: count, reach: Self.reach / width, inSlots: inSlots)
                 ticks += 1
                 // With a keyboard at hand, the arrow keys go on from where you tapped.
                 isFocusedByTouch = true
@@ -122,7 +126,7 @@ struct ScrubSurface: View {
     }
 
     private func drag(to share: CGFloat) {
-        scrubber.pick(at: share, of: count)
+        scrubber.pick(at: share, of: count, inSlots: inSlots)
         guard let index = scrubber.index else { return }
         if abs(index - (lastTick ?? -count)) >= max(count / Self.mostTicks, 1) {
             lastTick = index

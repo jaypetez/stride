@@ -1,4 +1,4 @@
-import type { HeatAdjustment, PmcPoint, TrainingPlan } from '@stride/schemas';
+import type { HeatAdjustment, PmcPoint, TrainingPlan, Units } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from './dates';
 import { heatAdjustmentPct, heatConditionsError } from './heat';
 import { buildPmcSeries } from './pmc';
@@ -53,6 +53,13 @@ export const PACING_MAX_ELEVATION_M = 9000;
 export const PACING_MAX_PROFILE_POINTS = 50_000;
 /** One statute mile, m. */
 export const METERS_PER_MILE = 1609.344;
+
+/** A race's length in the runner's units, one decimal: "12.0 km", "7.5 mi". */
+export function raceLengthText(distanceM: number, units: Units): string {
+  return units === 'imperial'
+    ? `${(distanceM / METERS_PER_MILE).toFixed(1)} mi`
+    : `${(distanceM / 1000).toFixed(1)} km`;
+}
 
 /** Race-day TSB window (form) for a well-timed taper: +5 .. +25. */
 export const TAPER_TSB_MIN = 5;
