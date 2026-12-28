@@ -138,7 +138,7 @@ struct SessionPageTests {
         return (model, session.workout)
     }
 
-    @Test("The race goes to the watch the day before, and not when a check-in holds it")
+    @Test("The race goes to the watch the day before, and not when a check-in holds it that morning")
     func heldRaceIsNotSent() throws {
         let fixture = try TodayFixture.demoAfterSync()
         defer { fixture.cleanUp() }
@@ -152,8 +152,13 @@ struct SessionPageTests {
         let healthy = try SessionLoader.load(date: raceDay, index: 0, context: context)
         #expect(healthy.watch != nil && healthy.page.model?.isHeldRace == false)
 
+        // A head cold eases the day it is answered on: the day before the race it does not reach the race.
         try checkIns.answer(.aboveNeck, .real, clock: context.clock)
-        let held = try SessionLoader.load(date: raceDay, index: 0, context: context)
+        #expect(try SessionLoader.load(date: raceDay, index: 0, context: context).watch != nil)
+
+        let morning = SessionFixture.context(fixture, checkIns, days: TodayFixture.daysToRace)
+        try checkIns.answer(.aboveNeck, .real, clock: morning.clock)
+        let held = try SessionLoader.load(date: raceDay, index: 0, context: morning)
         #expect(held.watch == nil && held.page.model?.isHeldRace == true)
         #expect(held.page.model?.detail.steps.isEmpty == true)
     }

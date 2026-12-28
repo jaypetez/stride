@@ -27,8 +27,10 @@ struct CheckInNotSavedTests {
         defer { folder.remove() }
         let plans = try StrideStore.inMemory(.real)
         let store = CheckInStore(directory: folder.url)
-        // A file where the folder should be: nothing can be written.
-        try Data().write(to: folder.url)
+        // Nothing can be written.
+        try FileManager.default.createDirectory(
+            at: folder.url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
         #expect(throws: CheckInNotSaved(counts: true)) { try store.answer(.systemic, .real, clock: Self.clock()) }
         #expect(throws: CheckInNotSaved(counts: true)) {
             try store.answer(Self.knee(.severe), in: plans, clock: Self.clock())

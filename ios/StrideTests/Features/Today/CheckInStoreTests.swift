@@ -36,6 +36,11 @@ struct CheckInStoreTests {
 
         try store.clinicianCleared(.real, clock: later)
         #expect(store.summary(.real, clock: later).phase == nil)
+        // The days it held stay, as dates alone, for the way back to training: no answer, and nothing that stops.
+        let after = CheckInStore(directory: folder.url)
+        #expect(after.summary(.real, clock: later).symptom == nil && !after.summary(.real, clock: later).stopped)
+        #expect(after.kept(.real).stored?.contains("cardiac") == false)
+        try after.deleteIllness(in: .inMemory(.real), clock: later)
         #expect(!FileManager.default.fileExists(atPath: folder.file.path(percentEncoded: false)))
         #expect(CheckInStore(directory: folder.url).kept(.real).stored == nil)
     }
@@ -238,13 +243,14 @@ struct CheckInStoreTests {
 
         // A "no" that cannot be saved ends nothing, and is asked again.
         try FileManager.default.removeItem(at: folder.file)
-        try FileManager.default.createDirectory(at: folder.file, withIntermediateDirectories: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.url.path())
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path()) }
         let unsaved = CheckInStore(directory: folder.url)
         #expect(throws: (any Error).self) { try unsaved.answer(report, in: plans, clock: Self.clock()) }
         #expect(throws: (any Error).self) { try unsaved.deny(report, in: plans, clock: Self.clock()) }
         #expect(unsaved.summary(.real, clock: Self.clock()).needsClearance)
         #expect(unsaved.question(note: "I fainted on Tuesday", .real) != nil)
-        try FileManager.default.removeItem(at: folder.file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.url.path())
         try unsaved.deny(report, in: plans, clock: Self.clock())
         #expect(!unsaved.summary(.real, clock: Self.clock()).stopped)
         #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).painPhase != nil)
@@ -276,7 +282,11 @@ struct CheckInStoreTests {
     func oldDays() throws {
         let folder = Folder()
         defer { folder.remove() }
-        try CheckInStore(directory: folder.url).answer(.aboveNeck, .real, clock: Self.clock())
+        let sick = CheckInStore(directory: folder.url)
+        try sick.answer(.aboveNeck, .real, clock: Self.clock())
+        // The last answer stays until another one or a delete; the days before it are what grows old.
+        try sick.answer(.none, .real, clock: Self.clock(day: 1))
+        #expect(sick.summary(.real, clock: Self.clock(day: 1)).deleting != nil)
         let store = CheckInStore(directory: folder.url)
         try store.forgetOldDays(clock: Self.clock(day: 400))
         #expect(store.summary(.real, clock: Self.clock(day: 400)).deleting == nil)
