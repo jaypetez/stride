@@ -73,7 +73,8 @@ struct CheckInSheet: View {
                 }
                 if let asking = state.pain.asking {
                     SignQuestionCard(
-                        asking: asking, isSaving: state.pain.running, failed: state.pain.signFailed, focus: $focus,
+                        asking: asking, isSaving: state.pain.running, failed: state.pain.signFailed,
+                        stopUnsaved: actions.hold.unsaved.any, focus: $focus, onSave: actions.hold.onSave,
                         onAnswer: actions.onSign)
                 } else if state.isStopped {
                     stop
@@ -120,6 +121,10 @@ struct CheckInSheet: View {
         if let kept = state.kept, kept.holdsIllness {
             CheckInCards(
                 checkIn: kept, canTakeBack: state.canTakeBack, actions: actions.hold, underStop: true)
+        }
+        // The advice of an answer just given has no card of its own to say it.
+        if state.pain.advice != nil, state.kept?.holdsIllness != true, actions.hold.unsaved.any {
+            NotSavedYet(onSave: actions.hold.onSave)
         }
         // The way to the form that ends it. The advice of an answer just given stands alone.
         if state.stoppedForPain, state.kept?.needsClearance != true, state.pain.advice == nil {
@@ -228,7 +233,9 @@ struct SignQuestionCard: View {
     var failed = false
     /// The stop could not be saved, so it holds only until the app closes.
     var stopUnsaved = false
+    var isSavingStop = false
     let focus: AccessibilityFocusState<CheckInCard?>.Binding
+    var onSave: () -> Void = {}
     let onAnswer: (Bool) -> Void
     /// A second tap on the button that opened this must not land on the "no".
     @State private var isReady = false
@@ -241,8 +248,9 @@ struct SignQuestionCard: View {
             CheckInLine(asking.unanswered, isQuiet: true)
             if failed {
                 CheckInProblem(CheckInText.signFailed)
-            } else if stopUnsaved {
-                CheckInProblem(CheckInText.notSaved)
+            }
+            if stopUnsaved {
+                NotSavedYet(isSaving: isSavingStop, onSave: onSave)
             }
             StrideButton(asking.yes) { onAnswer(true) }
                 .disabled(isSaving)

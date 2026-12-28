@@ -96,18 +96,21 @@ struct RunFeelSheet: View {
     /// Neither an effort nor a note: remove the answer.
     let onSave: (_ effort: Int?, _ note: String?) -> Void
     let onAnswer: (_ had: Bool) -> Void
+    /// "Try again" for a stop that could not be saved.
+    let onSaveStop: () -> Void
     let onAction: (RunNoteNotice) -> Void
     let onClose: () -> Void
     @AccessibilityFocusState private var focus: CheckInCard?
 
     init(
         model: RunFeelModel, onSave: @escaping (_ effort: Int?, _ note: String?) -> Void,
-        onAnswer: @escaping (_ had: Bool) -> Void, onAction: @escaping (RunNoteNotice) -> Void,
-        onClose: @escaping () -> Void
+        onAnswer: @escaping (_ had: Bool) -> Void, onSaveStop: @escaping () -> Void,
+        onAction: @escaping (RunNoteNotice) -> Void, onClose: @escaping () -> Void
     ) {
         _model = Bindable(model)
         self.onSave = onSave
         self.onAnswer = onAnswer
+        self.onSaveStop = onSaveStop
         self.onAction = onAction
         self.onClose = onClose
     }
@@ -124,11 +127,12 @@ struct RunFeelSheet: View {
                 if let asking = model.asking {
                     SignQuestionCard(
                         asking: asking, isSaving: model.isAnswering, failed: model.signFailed,
-                        stopUnsaved: model.stopUnsaved, focus: $focus, onAnswer: onAnswer)
+                        stopUnsaved: model.stopUnsaved, isSavingStop: model.isSavingStop, focus: $focus,
+                        onSave: onSaveStop, onAnswer: onAnswer)
                 } else if let notice = model.notice {
-                    RunNoteNoticeCard(notice: notice, stopUnsaved: model.stopUnsaved, focus: $focus) {
-                        onAction(notice)
-                    }
+                    RunNoteNoticeCard(
+                        notice: notice, stopUnsaved: model.stopUnsaved, isSavingStop: model.isSavingStop,
+                        focus: $focus, onSave: onSaveStop, onAction: { onAction(notice) })
                 } else {
                     RunFeelForm(feel: model.feel, draft: $model.draft, failed: model.failed, onSave: onSave)
                 }
@@ -158,6 +162,11 @@ struct RunFeelSheet: View {
         .onChange(of: model.signFailed) { _, failed in
             if failed { AccessibilityNotification.Announcement(CheckInText.signFailed).post() }
         }
+        .onChange(of: model.isSavingStop) { _, isSaving in
+            // A failure is said by the window.
+            guard !isSaving, !model.stopUnsaved else { return }
+            AccessibilityNotification.Announcement(CheckInText.savedNow).post()
+        }
     }
 }
 
@@ -166,7 +175,9 @@ struct RunNoteNoticeCard: View {
     let notice: RunNoteNotice
     /// The stop could not be saved, so it holds only until the app closes.
     var stopUnsaved = false
+    var isSavingStop = false
     let focus: AccessibilityFocusState<CheckInCard?>.Binding
+    var onSave: () -> Void = {}
     let onAction: () -> Void
 
     var body: some View {
@@ -175,7 +186,7 @@ struct RunNoteNoticeCard: View {
                 .accessibilityFocused(focus, equals: .stop)
             CheckInLine(notice.text)
             if stopUnsaved {
-                CheckInProblem(CheckInText.notSaved)
+                NotSavedYet(isSaving: isSavingStop, onSave: onSave)
             }
             StrideButton(notice.action, action: onAction)
                 .accessibilityIdentifier(RunFeelID.noteAction)
