@@ -159,15 +159,23 @@ struct AfterRaceTests {
         for day in 4...8 {
             let well = try #require(try Self.read(fixture, days: day).content.after)
             let ill = try #require(try Self.read(fixture, checkIns, days: day).content.after)
-            let free = Dictionary(
-                uniqueKeysWithValues: try #require(well.block).days.map { ($0.date, $0.maxMinutes ?? 0) })
-            for shown in try #require(ill.block).days {
-                if let most = free[shown.date] { #expect(shown.maxMinutes ?? 0 <= most, "\(shown.date) on day \(day)") }
+            let free = try #require(well.block)
+            let held = try #require(ill.block)
+            // A held day moves the days after it back, so by any date there is no more running and no longer run.
+            for shown in held.days {
+                let left = Self.minutes(held, until: shown.date)
+                let all = Self.minutes(free, until: shown.date)
+                #expect(left.reduce(0, +) <= all.reduce(0, +), "\(shown.date) on day \(day)")
+                #expect(left.max() ?? 0 <= all.max() ?? 0, "\(shown.date) on day \(day)")
             }
             let before = try #require(well.nextGoal?.hardFrom)
             let now = try #require(ill.nextGoal?.hardFrom)
             #expect(now >= before, "day \(day)")
         }
+    }
+
+    private static func minutes(_ block: AfterRacePage.Block, until date: String) -> [Int] {
+        block.days.filter { $0.date <= date }.map { $0.maxMinutes ?? 0 }
     }
 
     @Test("Before the answers are deleted the runner reads that the easier days are counted again")

@@ -104,7 +104,10 @@ class AfterRaceGoldenTest {
         for (name in cases.keys - stopped.toSet()) assertFalse(page(name).stopped, name)
     }
 
-    /** A check-in only ever takes from the days, never adds to one, and never brings hard training nearer. */
+    /**
+     * A check-in only makes the return slower. A held day moves the days after it back, so a run can land on a date that was a
+     * rest day; but by any date there is no more running in all, no longer run, and hard training is no nearer.
+     */
     @Test
     fun aCheckInOnlySlowsTheReturn() {
         val answers = listOf(IllnessKind.ABOVE_NECK, IllnessKind.SYSTEMIC).map { s -> { n: Int -> ill(s, n) } } +
@@ -116,9 +119,14 @@ class AfterRaceGoldenTest {
                     val well = assertNotNull(page(after(n)))
                     val held = assertNotNull(page(after(n, answer(given))))
                     if (held.stopped) continue
-                    val free = assertNotNull(well.block, name).days.associate { it.date to (it.maxMinutes ?: 0) }
-                    val days = assertNotNull(held.block, name).days
-                    for (day in days) assertTrue((day.maxMinutes ?: 0) <= (free[day.date] ?: LAST_DAY_MINUTES), "$name: ${day.date}")
+                    val free = assertNotNull(well.block, name)
+                    val block = assertNotNull(held.block, name)
+                    for (day in block.days) {
+                        val left = block.minutesUntil(day.date)
+                        val all = free.minutesUntil(day.date)
+                        assertTrue(left.sum() <= all.sum(), "$name: ${day.date} in all")
+                        assertTrue(left.max() <= all.max(), "$name: ${day.date} at most")
+                    }
                     val before = well.nextGoal?.hardFrom.orEmpty()
                     assertTrue(held.nextGoal?.hardFrom.orEmpty() >= before, name)
                 }
@@ -158,10 +166,10 @@ class AfterRaceGoldenTest {
             val run = answer.session?.session
             if (advice.kind != Kind.EASY) {
                 assertTrue(answer.kind == TodayAnswerKind.REST || answer.kind == TodayAnswerKind.NONE, "$name: ${answer.kind}")
-                continue
+            } else if (run != null) {
+                assertTrue(run.type == WorkoutType.EASY || run.type == WorkoutType.RECOVERY, name)
+                assertTrue(advice.maxMinutes * 60.0 <= assertNotNull(run.targetDurationSec) + 60, name)
             }
-            assertTrue(run == null || run.type == WorkoutType.EASY || run.type == WorkoutType.RECOVERY, name)
-            if (run != null) assertTrue(advice.maxMinutes * 60.0 <= assertNotNull(run.targetDurationSec) + 60, name)
         }
     }
 
@@ -188,11 +196,10 @@ class AfterRaceGoldenTest {
         }
     }
 
+    private fun AfterRaceBlock.minutesUntil(date: String): List<Int> = days.filter { it.date <= date }.map { it.maxMinutes ?: 0 }
+
     private companion object {
         /** The gentle days after the fixture's race. */
         const val BLOCK_DAYS = 14
-
-        /** A block made longer repeats no more than its last days: no day of it has more minutes than an hour. */
-        const val LAST_DAY_MINUTES = 60
     }
 }
