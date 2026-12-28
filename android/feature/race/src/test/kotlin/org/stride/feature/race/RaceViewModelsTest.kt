@@ -174,6 +174,27 @@ class RaceViewModelsTest {
         vm.state.until { it.shoes.isEmpty() }
     }
 
+    /** #1325: the runner who puts the start right after midnight is still racing, and the clock counts from the new time. */
+    @Test
+    fun aStartPutRightAfterMidnightKeepsTheClock() = test { s ->
+        s.marathon()
+        s.until(RACE_DATE)
+        s.data.racePlans.update(RACE_DATE) { it.copy(startTime = "22:00", startedAt = "${RACE_DATE}T22:30:00Z") }
+        s.data.clock.instant = Instant.parse("${RACE_DATE}T22:30:00Z").plusSeconds(2 * 3_600)
+        fun open() = main.closing(RaceDayViewModel(s.data.raceHub, s.data.racePlans, s.data.fuel, s.data.shoes, s.data.clock))
+            .also { backgroundScope.keep(it.state) }
+        val page = open()
+        assertEquals("2:00:00", page.state.until { !it.race.isLoading }.clock.elapsedText)
+        page.setStartTime(LocalTime.of(22, 25))
+        s.data.racePlans.observe(RACE_DATE).first { it.startTime != "22:00" || it.startedAt != "${RACE_DATE}T22:30:00Z" }
+        // Opened again: the open page shows the new time for a moment also when it then ends the race.
+        val again = open()
+        val put = again.state.until { !it.race.isLoading }
+        assertEquals(true to "2:05:00", put.isRaceDay to put.clock.elapsedText)
+        again.undoStart()
+        again.state.until { it.race.hub is RaceHub.Passed }
+    }
+
     @Test
     fun raceDayTicksStartsAndFinishes() = test { s ->
         s.marathon()
@@ -190,7 +211,9 @@ class RaceViewModelsTest {
         vm.start()
         vm.state.until { it.clock.phase == RaceClockPhase.RUNNING }
         vm.setStartTime(LocalTime.of(6, 30))
-        assertEquals("30:00", vm.state.until { it.race.ahead?.inputs?.startTime == "06:30" }.clock.elapsedText, "typed beats tapped")
+        assertEquals("30:00", vm.state.until { it.clock.elapsedText != "0:00" }.clock.elapsedText, "typed beats tapped")
+        val inputs = assertNotNull(vm.state.value.race.ahead?.inputs)
+        assertEquals("09:30" to "${RACE_DATE}T06:30:00Z", inputs.startTime to inputs.startedAt, "it stays a start that was made")
         vm.setStartTime(LocalTime.of(9, 30))
         vm.state.until { it.clock.phase == RaceClockPhase.BEFORE }
 

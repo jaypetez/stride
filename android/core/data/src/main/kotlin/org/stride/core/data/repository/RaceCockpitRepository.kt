@@ -59,16 +59,17 @@ class RaceCockpitRepository @Inject constructor(
 ) {
     /**
      * The saved plan's cockpit, kept up to date; null without a race ahead. [conditions] is the forecast the athlete
-     * entered and [hasPacingPlan] whether they have made their splits (the screen keeps both).
+     * entered and [hasPacingPlan] whether they have made their splits (the screen keeps both). As of [day], a race day that
+     * goes on past midnight; null for today.
      */
-    fun observe(conditions: ExpectedConditions? = null, hasPacingPlan: Boolean = false): Flow<RaceCockpit?> =
-        recomputed { cockpit(conditions, hasPacingPlan) }
+    fun observe(conditions: ExpectedConditions? = null, hasPacingPlan: Boolean = false, day: String? = null): Flow<RaceCockpit?> =
+        recomputed { cockpit(conditions, hasPacingPlan, day) }
 
     /** What to pace and fuel for, kept up to date: the runner's [chosenSec], else [RaceTargets.choose]'s default. */
-    fun observeTarget(chosenSec: Double?): Flow<RaceTarget?> = recomputed { basis()?.target(chosenSec) }
+    fun observeTarget(chosenSec: Double?, day: String? = null): Flow<RaceTarget?> = recomputed { basis(day)?.target(chosenSec) }
 
-    /** The splits for what the runner entered, kept up to date; null without a race or a time to pace for. */
-    fun observePacing(inputs: RacePlanInputs): Flow<PacedRace?> = recomputed { pace(inputs) }
+    /** The splits for what the runner entered, as of [day] or today, kept up to date; null without a race or a time to pace for. */
+    fun observePacing(inputs: RacePlanInputs, day: String? = null): Flow<PacedRace?> = recomputed { pace(inputs, day) }
 
     /** [compute] again whenever the training data, the plan, the settings or the day change. */
     private fun <T> recomputed(compute: suspend () -> T): Flow<T> = holder.current.flatMapLatest { db ->
@@ -83,16 +84,21 @@ class RaceCockpitRepository @Inject constructor(
         settledRecompute(triggers, InsightsRepository.SETTLE_MS, compute)
     }.flowOn(dispatcher)
 
-    suspend fun cockpit(conditions: ExpectedConditions? = null, hasPacingPlan: Boolean = false): RaceCockpit? = withContext(dispatcher) {
+    suspend fun cockpit(
+        conditions: ExpectedConditions? = null,
+        hasPacingPlan: Boolean = false,
+        day: String? = null
+    ): RaceCockpit? = withContext(dispatcher) {
+        val today = day ?: clock.today().toString()
         val db = holder.db
         val stored = plans.current() ?: return@withContext null
         val activities = activities(db)
         RaceCockpits.build(
             RaceCockpitRequest(
                 plan = stored.plan,
-                today = clock.today().toString(),
+                today = today,
                 imperial = imperial(),
-                predictions = predictions(db, activities, stored),
+                predictions = predictions(db, activities, stored, today),
                 runs = planHistoryRuns(activities),
                 progress = progress.progress.first(),
                 marathon = stored.marathon,
@@ -125,17 +131,17 @@ class RaceCockpitRepository @Inject constructor(
         )
     )?.outcome
 
-    private suspend fun pace(inputs: RacePlanInputs): PacedRace? = withContext(dispatcher) {
-        val basis = basis() ?: return@withContext null
-        val today = clock.today().toString()
+    private suspend fun pace(inputs: RacePlanInputs, day: String? = null): PacedRace? = withContext(dispatcher) {
+        val today = day ?: clock.today().toString()
+        val basis = basis(today) ?: return@withContext null
         val latest = holder.db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }
         basis.pace(inputs, latest?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }, imperial())
     }
 
-    private suspend fun basis(): RaceBasis? = withContext(dispatcher) {
+    private suspend fun basis(day: String?): RaceBasis? = withContext(dispatcher) {
         val db = holder.db
         val stored = plans.current() ?: return@withContext null
-        RaceBasis.of(stored.plan, predictions(db, activities(db), stored))
+        RaceBasis.of(stored.plan, predictions(db, activities(db), stored, day ?: clock.today().toString()))
     }
 
     private suspend fun imperial(): Boolean = prefs.current().unitSystem == UnitSystem.IMPERIAL
@@ -143,13 +149,18 @@ class RaceCockpitRepository @Inject constructor(
     private suspend fun activities(db: StrideDatabase): List<Activity> =
         db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }
 
-    private suspend fun predictions(db: StrideDatabase, activities: List<Activity>, stored: StoredPlan): RacePredictions = vdotSources(
+    private suspend fun predictions(
+        db: StrideDatabase,
+        activities: List<Activity>,
+        stored: StoredPlan,
+        today: String
+    ): RacePredictions = vdotSources(
         activities = activities,
         profile = recomputer.resolvedProfile(),
         races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
         plan = stored.plan,
         profileGoal = null,
-        asOf = clock.today().toString(),
+        asOf = today,
         user = db.vdotUserInputs()
     ).predictions
 }

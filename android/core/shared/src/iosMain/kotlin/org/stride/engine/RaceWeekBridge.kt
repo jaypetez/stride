@@ -1,8 +1,11 @@
 package org.stride.engine
 
+import kotlinx.datetime.TimeZone
 import org.stride.core.science.plan.RaceChecklistEdit
 import org.stride.core.shared.race.RaceClock
+import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceEdits
+import org.stride.core.shared.race.RacePlanInputs
 import org.stride.core.shared.race.RaceState
 import org.stride.core.shared.race.RaceWeekPage
 import org.stride.core.shared.today.DayReader
@@ -21,6 +24,16 @@ object RaceWeekBridge {
     /** The [RaceClock] of [page] at [nowEpochSec]. */
     fun clockJson(page: RaceWeekPage, nowEpochSec: Long): String =
         wireJson.encodeToString(RaceClock.serializer(), page.clockAt(nowEpochSec))
+
+    /** The [RacePlanInputs] of [inputsJson] with the start put at [time], HH:mm in [zone], as typed at [nowEpochSec]. */
+    @Throws(Throwable::class)
+    fun startingAtJson(inputsJson: String, time: String, nowEpochSec: Long, zone: String): String {
+        val inputs = wireJson.decodeFromString(RacePlanInputs.serializer(), inputsJson)
+        return wireJson.encodeToString(
+            RacePlanInputs.serializer(),
+            RaceClocks.startingAt(inputs, time, nowEpochSec, TimeZone.of(zone))
+        )
+    }
 
     fun isOwnItem(itemId: String): Boolean = RaceEdits.isOwnItem(itemId)
 

@@ -250,9 +250,12 @@ class RaceDayViewModel @Inject constructor(
         if (own) fuel.removeItem(it, itemId) else fuel.setHidden(it, itemId, hidden = true)
     }
 
-    /** The typed time is the truth: it replaces a start that was tapped. */
-    fun setStartTime(time: LocalTime) = checklist { date ->
-        racePlans.update(date) { it.copy(startTime = time.toString(), startedAt = null) }
+    /** The planned start, or the right time of one that was tapped. */
+    fun setStartTime(time: LocalTime) {
+        val now = clock.now().epochSecond
+        checklist { date ->
+            racePlans.update(date) { RaceClocks.startingAt(it, time.toString(), now, clock.zone().toKotlinTimeZone()) }
+        }
     }
 
     fun start() {

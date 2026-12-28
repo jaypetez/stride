@@ -75,7 +75,7 @@ enum RaceWeekEdit: Sendable, Equatable {
     case add(text: String, daysBefore: Int)
     /// An own item is deleted, one of the app's is hidden.
     case remove(item: String)
-    /// HH:mm. The typed time is the truth: it replaces a start that was tapped.
+    /// HH:mm. The planned start, or the right time of one that was tapped.
     case startTime(String)
     case start
     /// Back to the planned start.
@@ -88,7 +88,17 @@ enum RaceWeekEdit: Sendable, Equatable {
         let now = context.clock.now.formatted(.iso8601)
         switch self {
         case .tick, .reword, .add, .remove: try saveItem(raceDate, in: store, now: now, engine: engine)
-        case .startTime, .start, .undoStart, .over:
+        case .startTime(let time):
+            try store.updateRacePlan(raceDate: raceDate) { row in
+                var inputs = RacePlanInputs(raceDate: raceDate)
+                inputs.startTime = row.startTime
+                inputs.startedAt = row.startedAt
+                let clock = context.clock
+                let put = try engine.starting(inputs, at: time, epochSec: clock.epochSec, zone: clock.zone)
+                row.startTime = put.startTime
+                row.startedAt = put.startedAt
+            }
+        case .start, .undoStart, .over:
             try store.updateRacePlan(raceDate: raceDate) { change(&$0, now: now) }
         }
         // Every page about the race reads it again, in every window.
@@ -124,13 +134,10 @@ enum RaceWeekEdit: Sendable, Equatable {
 
     private func change(_ row: inout RacePlanRecord, now: String) {
         switch self {
-        case .startTime(let time):
-            row.startTime = time
-            row.startedAt = nil
         case .start: row.startedAt = now
         case .undoStart: row.startedAt = nil
         case .over(let outcome): row.outcome = outcome.rawValue
-        case .tick, .reword, .add, .remove: break
+        case .tick, .reword, .add, .remove, .startTime: break
         }
     }
 }
@@ -189,7 +196,8 @@ final class RaceWeekPageModel {
         await load()
     }
 
-    /// The race clock now. At midnight and in another zone everything is read again first.
+    /// The race clock now. At midnight and in another zone everything is read again first, and once the clock has stopped:
+    /// after midnight the race is then over (#1325).
     func tick() async {
         guard let reading else { return }
         let clock = now()
@@ -198,7 +206,9 @@ final class RaceWeekPageModel {
             return
         }
         let shown = reading.clock(clock.epochSec)
-        if shown != raceClock {
+        if shown.phase == .over, raceClock?.phase == .running {
+            await load()
+        } else if shown != raceClock {
             raceClock = shown
         }
     }
