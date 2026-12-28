@@ -1388,7 +1388,10 @@ function finalize(
   }
   for (let pass = 0; pass < DISRUPTION_REPAIR_PASSES; pass++) {
     if (actionable(plan).length === 0) break;
-    const repaired = repairPlan(plan, ctx).plan;
+    const current = plan;
+    const repaired = repairPlan(plan, ctx, (w, d) =>
+      editable(planDayDate(current, w, d), d, asOf, ran),
+    ).plan;
     const fixed = new Map<string, PlanDay>();
     for (const w of repaired.weeks) {
       for (const d of w.days) fixed.set(planDayDate(repaired, w, d), d);

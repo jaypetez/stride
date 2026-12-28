@@ -893,7 +893,8 @@ internal fun finalize(
     pass = 0
     while (pass++ < DISRUPTION_REPAIR_PASSES) {
         if (actionable(plan).isEmpty()) break
-        val repaired = repairPlan(plan, ctx).plan
+        val current = plan
+        val repaired = repairPlan(plan, ctx) { w, d -> editable(planDayDate(current, w, d), d, asOf, ran) }.plan
         val fixed = HashMap<String, PlanDay>()
         for (w in repaired.weeks) for (d in w.days) fixed[planDayDate(repaired, w, d)] = d
         val edits = LinkedHashMap<String, Edit>()

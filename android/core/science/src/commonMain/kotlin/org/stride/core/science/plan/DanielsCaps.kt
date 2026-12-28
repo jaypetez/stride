@@ -816,9 +816,10 @@ private fun CapRepair.spreadExcess(wi: Int, original: Map<String, Double>, exces
  * Repairs Daniels' cap errors week by week: (1) the 3rd and later I sessions become easy runs; (2) structured sessions
  * are trimmed to their caps; (3) for Daniels plans the long run is capped at 150 min and its share of the week, the
  * excess spread over the week's easy and recovery runs. Returns the input plan when nothing is over a cap; week totals
- * are not recomputed. Mirrors guardrail-daniels.ts#repairDanielsCaps.
+ * are not recomputed. [free]: the days the easier week after a longer long run may change. Mirrors
+ * guardrail-daniels.ts#repairDanielsCaps.
  */
-fun repairDanielsCaps(plan: TrainingPlan): RepairResult {
+fun repairDanielsCaps(plan: TrainingPlan, free: (PlanWeek, PlanDay) -> Boolean = { _, _ -> true }): RepairResult {
     if (validateDanielsCaps(plan).none { it.severity == ERROR }) return RepairResult(plan, emptyList())
     val daniels = plan.methodology == PlanMethodology.DANIELS
     val repair = CapRepair(sortedWeeks(plan).toMutableList())
@@ -827,6 +828,6 @@ fun repairDanielsCaps(plan: TrainingPlan): RepairResult {
         repair.trimSessions(wi)
         if (daniels) repair.capLongRuns(wi) { isExtraLongRunDay(plan, repair.weeks[wi], it) }
     }
-    val eased = easeWeeksAfterLongRuns(plan.copy(weeks = repair.weeks))
+    val eased = easeWeeksAfterLongRuns(plan.copy(weeks = repair.weeks), free)
     return RepairResult(eased.plan, repair.fixed + eased.fixed)
 }

@@ -1764,6 +1764,9 @@ function attemptReplan(
   };
 
   const repairs: GuardrailViolation[] = [];
+  /** The days of `p` that are rebuilt. */
+  const freeIn = (p: TrainingPlan) => (w: PlanWeek, d: PlanDay) =>
+    regenerated.has(planDayDate(p, w, d));
   ease();
   let state = check();
   for (let pass = 0; pass < REPLAN_REPAIR_PASSES; pass++) {
@@ -1771,13 +1774,13 @@ function attemptReplan(
     if (e.whole.length + e.tail.length + e.real.length === 0) break;
     const was = JSON.stringify(joined.weeks);
     if (e.whole.length > 0) {
-      const r = repairPlan(joined, joinedCtx);
+      const r = repairPlan(joined, joinedCtx, freeIn(joined));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
     const tail = slice(joined, from, 'season');
     if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).length > 0) {
-      const r = repairPlan(tail, tailCtx);
+      const r = repairPlan(tail, tailCtx, freeIn(tail));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }
@@ -1791,7 +1794,7 @@ function attemptReplan(
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     } else if (real.length > 0) {
-      const r = repairPlan(view, viewCtx);
+      const r = repairPlan(view, viewCtx, freeIn(view));
       repairs.push(...r.fixed);
       joined = takeRegenerated(r.plan);
     }

@@ -1644,9 +1644,13 @@ const LONG_CAP_ITERS = 12;
  * and recovery runs (each up to +25%), so the week keeps its distance when
  * they have room; whatever they cannot take is dropped and the cap re-derived.
  * Returns the input plan (same object) when nothing is over a cap. Week totals
- * are not recomputed here (`repairPlan` does that).
+ * are not recomputed here (`repairPlan` does that). `free`: the days that (4),
+ * the easier week after a longer long run, may change.
  */
-export function repairDanielsCaps(plan: TrainingPlan): {
+export function repairDanielsCaps(
+  plan: TrainingPlan,
+  free?: (week: PlanWeek, day: PlanDay) => boolean,
+): {
   plan: TrainingPlan;
   fixed: GuardrailViolation[];
 } {
@@ -1776,6 +1780,6 @@ export function repairDanielsCaps(plan: TrainingPlan): {
     }
   }
   // (4) The easier week after a longer long run.
-  const eased = easeWeeksAfterLongRuns({ ...plan, weeks });
+  const eased = easeWeeksAfterLongRuns({ ...plan, weeks }, free);
   return { plan: eased.plan, fixed: [...fixed, ...eased.fixed] };
 }

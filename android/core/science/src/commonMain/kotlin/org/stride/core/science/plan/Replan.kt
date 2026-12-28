@@ -1547,6 +1547,9 @@ private fun attemptReplan(
     }
 
     val repairs = mutableListOf<GuardrailViolation>()
+
+    /** The days of [p] that are rebuilt. */
+    fun freeIn(p: TrainingPlan) = { w: PlanWeek, d: PlanDay -> planDayDate(p, w, d) in regenerated }
     ease()
     var state = check()
     var pass = 0
@@ -1554,13 +1557,13 @@ private fun attemptReplan(
     while (moved && pass++ < REPLAN_REPAIR_PASSES && state.count > 0) {
         val was = joined
         if (state.wholeErrors.isNotEmpty()) {
-            val r = repairPlan(joined, joinedCtx)
+            val r = repairPlan(joined, joinedCtx, freeIn(joined))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
         val tail = slice(joined, from, real = false)
         if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).isNotEmpty()) {
-            val r = repairPlan(tail, tailCtx)
+            val r = repairPlan(tail, tailCtx, freeIn(tail))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
@@ -1573,7 +1576,7 @@ private fun attemptReplan(
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         } else if (real.isNotEmpty()) {
-            val r = repairPlan(view, viewCtx)
+            val r = repairPlan(view, viewCtx, freeIn(view))
             repairs += r.fixed
             joined = takeRegenerated(r.plan)
         }
