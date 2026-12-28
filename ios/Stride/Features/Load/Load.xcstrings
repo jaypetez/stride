@@ -1,0 +1,171 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ – %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
+        }
+      }
+    },
+    "All sports": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All sports"
+          }
+        }
+      }
+    },
+    "Longest run this week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest run this week"
+          }
+        }
+      }
+    },
+    "No big jump": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No big jump"
+          }
+        }
+      }
+    },
+    "No run of the last 7 days was much longer than your longest of the 30 days before it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No run of the last 7 days was much longer than your longest of the 30 days before it."
+          }
+        }
+      }
+    },
+    "No running load yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No running load yet"
+          }
+        }
+      }
+    },
+    "Not enough weeks of running yet to compare this week with your usual.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough weeks of running yet to compare this week with your usual."
+          }
+        }
+      }
+    },
+    "Running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        }
+      }
+    },
+    "Running load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running load"
+          }
+        }
+      }
+    },
+    "Sports are never converted into each other: no ride counts as some kilometres of running. Three or more days of other sports instead of running count as a break from running, so your plan eases you back in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sports are never converted into each other: no ride counts as some kilometres of running. Three or more days of other sports instead of running count as a break from running, so your plan eases you back in."
+          }
+        }
+      }
+    },
+    "Training load of 1 week, running and all sports.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training load of 1 week, running and all sports."
+          }
+        }
+      }
+    },
+    "Training load of the last %lld weeks, running and all sports.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training load of the last %lld weeks, running and all sports."
+          }
+        }
+      }
+    },
+    "Your running this week is %@ times what you have been used to: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your running this week is %@ times what you have been used to: %@."
+          }
+        }
+      }
+    },
+    "of %@ total in 7 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@ total in 7 days"
+          }
+        }
+      }
+    },
+    "of %@ total that week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@ total that week"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

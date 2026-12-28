@@ -25,6 +25,7 @@ enum ProgressText {
     static var relatedHeading: String { text("Related") }
     static var readMethod: String { text("Read the method") }
     static var askCoach: String { text("Ask the coach about this") }
+    static var seeRunningLoad: String { text("See running load beside total load") }
     static var notFound: String { text("This metric does not exist.") }
     /// The Progress switch's group label (NAV-032).
     static var switchLabel: String { text("Progress view") }

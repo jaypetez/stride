@@ -215,7 +215,7 @@ struct ProgressModelTests {
         #expect(ProgressTileGrid.columns(width: 840, oneColumn: false) == 4)
         #expect(ProgressTileGrid.columns(width: 1_200, oneColumn: true) == 1)
         #expect(ProgressID.tile(.loadRatio) == "progress.tile.loadRatio")
-        #expect(ProgressID.range(.form, .fourWeeks) == "metric.form.range.4w")
+        #expect(ProgressID.range("form", .fourWeeks) == "metric.form.range.4w")
     }
 
     @Test("Dates are the reader's calendar text for the engine's keys")

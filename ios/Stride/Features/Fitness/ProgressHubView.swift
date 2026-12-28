@@ -2,10 +2,12 @@ import StrideEngine
 import SwiftUI
 
 /// The Progress hub (docs/design/progress.md §2; Android `ProgressHubScreen`): the importing note while the history
-/// backfill is running, the hero with fitness, fatigue and form, then the other metrics in four groups, each a heading
-/// over its tiles. Groups and tiles never reorder or hide: a metric without data shows its empty tile.
+/// backfill is running, the hero with fitness, fatigue and form, then this week in one line and the other metrics
+/// in four groups, each a heading over its tiles. Groups and tiles never reorder or hide: a metric without data shows its empty tile.
 struct ProgressHubView: View {
     let model: ProgressModel
+    /// This week, running load and durability, which load beside the metrics.
+    let review: ReviewLoader<HubReview>
     let action: MetricTileAction
     /// Marks the metric whose page is shown beside the hub.
     var showsSelection = false
@@ -26,13 +28,14 @@ struct ProgressHubView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
             FitnessHero(model: model, action: action, showsSelection: showsSelection)
+            WeekCard(text: review.weekText)
             ForEach(model.groups) { group in
                 VStack(alignment: .leading, spacing: FloodlitSpacing.medium) {
                     SectionHeader(ProgressText.group(group.group))
                         .accessibilityIdentifier(ProgressID.group(group.group))
                     ProgressTileGrid(
                         tiles: group.tiles, model: model, action: action, width: width,
-                        showsSelection: showsSelection)
+                        showsSelection: showsSelection, extra: review.tile(in: group.group))
                 }
             }
         }

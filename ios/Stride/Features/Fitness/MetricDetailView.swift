@@ -12,6 +12,11 @@ struct MetricDetailRoute: View {
             MetricDetailScreen(model: model, id: metric)
                 .task { await model.loadIfOld() }
                 .reloadsOnDataChange { await model.load() }
+        } else if let extra = ExtraPage(rawValue: id) {
+            switch extra {
+            case .runningLoad: RunningLoadRoute()
+            case .durability: DurabilityRoute()
+            }
         } else {
             ErrorState(message: ProgressText.notFound)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -97,7 +102,7 @@ struct MetricDetailView: View {
             MetricHeadline(page: page, name: name, formatter: model.formatter, scrubber: scrubber)
             // Nothing to look back over while the headline says that training is stopped.
             if !page.isStopped {
-                MetricRangeSwitch(id: id, selected: page.range) { range in
+                MetricRangeSwitch(page: id.rawValue, selected: page.range) { range in
                     model.select(range, for: id)
                 }
             }
@@ -108,6 +113,13 @@ struct MetricDetailView: View {
             }
             if let explanation = page.page.explanation {
                 MetricSection(title: ProgressText.meansHeading, text: explanation)
+            }
+            if id == .loadRatio || id == .fatigue {
+                NavigationLink(value: Route.metric(id: ExtraPage.runningLoad.rawValue)) {
+                    Text(ProgressText.seeRunningLoad)
+                }
+                .buttonStyle(.floodlit(.text))
+                .accessibilityIdentifier(ProgressID.seeRunningLoad(id))
             }
             if let cards = page.cards {
                 MetricFitnessCards(id: id, cards: cards, isStopped: model.isStopped)
@@ -189,20 +201,38 @@ struct MetricHeadline: View {
     var body: some View {
         let picked = scrubber.picked(of: page.detail.series.count)
         let words = MetricHeadlineWords(page: page, name: name, day: picked, formatter: formatter)
+        PageHeadline(
+            value: words.value, unit: words.unit, status: words.status,
+            tone: picked == nil ? page.detail.headline.tone : .neutral, detail: words.detail, empty: words.empty,
+            spoken: words.spoken)
+    }
+}
+
+/// The answer at the top of a page under Progress: the value, its word and a line under it, read as one.
+struct PageHeadline: View {
+    let value: String
+    var unit: String?
+    var status: String?
+    var tone: MetricTone = .neutral
+    var detail: String?
+    /// Stands in place of all of it.
+    var empty: String?
+    let spoken: String
+
+    var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.xxSmall) {
-            if let empty = words.empty {
+            if let empty {
                 Text(empty)
                     .font(StrideFont.body(TypeScale.medium))
                     .foregroundStyle(FloodlitColors.textMuted.color)
             } else {
-                HeroNumber(value: words.value, unit: words.unit, size: .display, animatesChanges: false)
-                if let status = words.status {
+                HeroNumber(value: value, unit: unit, size: .display, animatesChanges: false)
+                if let status {
                     Text(status)
                         .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                        .foregroundStyle(
-                            picked == nil ? page.detail.headline.tone.textColor.color : FloodlitColors.text.color)
+                        .foregroundStyle(tone.textColor.color)
                 }
-                if let detail = words.detail {
+                if let detail {
                     Text(detail)
                         .font(StrideFont.body(TypeScale.small))
                         .foregroundStyle(FloodlitColors.textMuted.color)
@@ -212,12 +242,12 @@ struct MetricHeadline: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(words.spoken)
+        .accessibilityLabel(spoken)
     }
 }
 
 /// A heading of the page over a paragraph.
-private struct MetricSection: View {
+struct MetricSection: View {
     let title: String
     let text: String
 
@@ -234,8 +264,9 @@ private struct MetricSection: View {
 }
 
 /// The range switch (docs/design/progress.md §4): it filters the page, so it is a group of buttons labelled "Range".
-private struct MetricRangeSwitch: View {
-    let id: MetricId
+struct MetricRangeSwitch: View {
+    /// The page's id, for the test identifiers.
+    let page: String
     let selected: MetricRange
     let onSelect: (MetricRange) -> Void
 
@@ -244,7 +275,7 @@ private struct MetricRangeSwitch: View {
             segments: MetricRange.allCases.map { range -> SwitchSegment<MetricRange> in
                 let words = ProgressText.range(range)
                 return SwitchSegment(
-                    value: range, label: words.label, spoken: words.spoken, id: ProgressID.range(id, range))
+                    value: range, label: words.label, spoken: words.spoken, id: ProgressID.range(page, range))
             },
             selected: selected, groupLabel: ProgressText.rangeLabel, onSelect: onSelect)
     }

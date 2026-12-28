@@ -22,7 +22,9 @@ import org.stride.core.shared.metrics.METRIC_WEEK_DAYS
 import org.stride.core.shared.metrics.MetricEmptyReason
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.MetricTone
 import org.stride.core.shared.metrics.metricStatusWord
+import org.stride.core.shared.metrics.metricTone
 import org.stride.core.shared.metrics.weeklyLoadSplit
 
 /** Weeks of running load the Progress hub's tile draws. */
@@ -38,9 +40,9 @@ const val RUNNING_LOAD_METHOD = "$TOTAL_LOAD_TEXT $RUNNING_LOAD_TEXT"
 data class RunningLoadHeadline(
     val valueText: String,
     val totalText: String,
-    /** A status key of the load ratio, for its colour, and its word. */
-    val statusKey: String? = null,
-    val statusWord: String? = null
+    /** The load ratio's status word and its tone. */
+    val statusWord: String? = null,
+    val tone: MetricTone = MetricTone.NEUTRAL
 )
 
 /** The load of the 7 days [from]..[to]: a bar of [running] and [other], and its numbers as text. */
@@ -132,6 +134,6 @@ object RunningLoads {
     private fun headline(overview: LoadOverview): RunningLoadHeadline {
         val key = overview.runningRatio?.flag?.name?.lowercase()
         val word = metricStatusWord(MetricId.LOAD_RATIO, key)
-        return RunningLoadHeadline(whole(overview.running7), whole(overview.total7), key.takeIf { word != null }, word)
+        return RunningLoadHeadline(whole(overview.running7), whole(overview.total7), word, metricTone(MetricId.LOAD_RATIO, key))
     }
 }

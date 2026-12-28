@@ -461,7 +461,13 @@ Stride/                the app target
                        its words in Progress.xcstrings. FitnessSource reads the kept check-in answer: while it stops
                        training no pace or race time is shown. The pages reuse cards (intensity split, calendar
                        heatmap, zones) over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT progression
-                       chart, its table and the race estimates; Vdot.xcstrings
+                       chart, its table and the race estimates; Vdot.xcstrings. DurabilityScreen (IOS-133) compares
+                       how the long runs held up; Durability.xcstrings. ExtraTile holds the hub's week card and the
+                       tiles of the pages that are not metrics
+  Features/Load/       running load beside total load (IOS-133); Load.xcstrings
+  Features/WeekReview/ the week review and its picture for the system share sheet (IOS-133), which holds nothing about
+                       the body; WeekReview.xcstrings. ReviewSource and ReviewLoader read the engine's ReviewSession for
+                       this page, running load and durability
   Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)

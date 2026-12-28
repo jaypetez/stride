@@ -67,7 +67,14 @@ class ReviewParityTest : PainAppCase() {
             day = DayRequest(null, adaptRows(), env.clock.today().toString(), env.clock.nowLocalIso(), "UTC"),
             efforts = db.bestEffortDao().observeAll().first().map {
                 StoredBestEffort(
-                    it.activityId, it.distance, it.meters, it.timeSec, it.activityName, it.date, it.startDate, it.startOffsetSec
+                    it.activityId,
+                    it.distance,
+                    it.meters,
+                    it.timeSec,
+                    it.activityName,
+                    it.date,
+                    it.startDate,
+                    it.startOffsetSec
                 )
             },
             conditions = db.raceInputDao().allConditions().associate { it.activityId.toString() to it.toConditions() },

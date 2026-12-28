@@ -69,7 +69,14 @@ internal object ReviewPages {
         } else {
             tables.bestEfforts.map {
                 StoredBestEffort(
-                    it.activityId, it.distance, it.meters, it.timeSec, it.activityName, it.date, it.startDate, it.startOffsetSec
+                    it.activityId,
+                    it.distance,
+                    it.meters,
+                    it.timeSec,
+                    it.activityName,
+                    it.date,
+                    it.startDate,
+                    it.startOffsetSec
                 )
             }
         },

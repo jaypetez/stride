@@ -94,9 +94,7 @@ extension Route {
     var hasScreen: Bool {
         switch self {
         case .coach(_, _, _, let sessionDate, let plan): sessionDate == nil && plan != true
-        case .metric(let id): !Self.extraMetricPages.contains(id)
         case .session: false
-        case .week: false
         case .race: false
         case .raceDay: false
         case .racePacing: false
@@ -146,7 +144,7 @@ extension Route {
         case .planDay: "Plan day"
         case .metric: "Metric"
         case .session: "Session"
-        case .week: "Week"
+        case .week: "Week review"
         case .race: "Race"
         case .raceDay: "Race day"
         case .racePacing: "Race pacing"
@@ -186,7 +184,7 @@ extension Route {
         case .planDay: "screen.planDay"
         case .metric: "screen.metric"
         case .session: "session.page"
-        case .week: "screen.week"
+        case .week: "week.screen"
         case .race: "screen.race"
         case .raceDay: "screen.raceDay"
         case .racePacing: "screen.racePacing"

@@ -1,0 +1,314 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@%% gained late on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%% gained late on"
+          }
+        }
+      }
+    },
+    "%@%% lost late on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%% lost late on"
+          }
+        }
+      }
+    },
+    "%@. %lld more steady long runs for a trend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %lld more steady long runs for a trend"
+          }
+        }
+      }
+    },
+    "%@. 1 more steady long run for a trend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. 1 more steady long run for a trend"
+          }
+        }
+      }
+    },
+    "%lld long runs could not be compared fairly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld long runs could not be compared fairly"
+          }
+        }
+      }
+    },
+    "1 long run could not be compared fairly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 long run could not be compared fairly"
+          }
+        }
+      }
+    },
+    "Faded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faded"
+          }
+        }
+      }
+    },
+    "Faded a little": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faded a little"
+          }
+        }
+      }
+    },
+    "Fading a little more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fading a little more"
+          }
+        }
+      }
+    },
+    "For each steady run of 75 minutes or more in the last %lld weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with the pace corrected for hills where height was recorded. The first 10 minutes are left out as a warm-up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each steady run of 75 minutes or more in the last %lld weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with the pace corrected for hills where height was recorded. The first 10 minutes are left out as a warm-up."
+          }
+        }
+      }
+    },
+    "Held steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Held steady"
+          }
+        }
+      }
+    },
+    "Hills and heat still change this number, and so does how rested you were, so one run says little. Very hilly runs are left out, and so are hot ones when Stride knows the weather. It does not change your plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hills and heat still change this number, and so does how rested you were, so one run says little. Very hilly runs are left out, and so are hot ones when Stride knows the weather. It does not change your plan."
+          }
+        }
+      }
+    },
+    "Holding on better": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding on better"
+          }
+        }
+      }
+    },
+    "Long-run durability": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long-run durability"
+          }
+        }
+      }
+    },
+    "Lost late in the run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lost late in the run"
+          }
+        }
+      }
+    },
+    "No long runs to compare yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No long runs to compare yet"
+          }
+        }
+      }
+    },
+    "No trend yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No trend yet"
+          }
+        }
+      }
+    },
+    "Open the run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the run"
+          }
+        }
+      }
+    },
+    "Pace per heartbeat lost late in %lld long runs, in percent. Less is better.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pace per heartbeat lost late in %lld long runs, in percent. Less is better."
+          }
+        }
+      }
+    },
+    "Pace per heartbeat lost late in 1 long run, in percent. Less is better.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pace per heartbeat lost late in 1 long run, in percent. Less is better."
+          }
+        }
+      }
+    },
+    "Reading your long runs…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your long runs…"
+          }
+        }
+      }
+    },
+    "Runs compared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs compared"
+          }
+        }
+      }
+    },
+    "Runs left out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs left out"
+          }
+        }
+      }
+    },
+    "Steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady"
+          }
+        }
+      }
+    },
+    "gained late in your last long run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gained late in your last long run"
+          }
+        }
+      }
+    },
+    "gained late in your long run on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gained late in your long run on %@"
+          }
+        }
+      }
+    },
+    "lost late in your last long run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lost late in your last long run"
+          }
+        }
+      }
+    },
+    "lost late in your long run on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lost late in your long run on %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

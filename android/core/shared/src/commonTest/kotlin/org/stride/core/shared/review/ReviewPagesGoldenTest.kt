@@ -20,6 +20,7 @@ import org.stride.core.shared.load.RunningLoadPage
 import org.stride.core.shared.load.RunningLoadTile
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.plan.plainReason
 import org.stride.core.shared.runs.DurabilityPage
 import org.stride.core.shared.today.NO_RUNNING_FOR_NOW
 import org.stride.core.shared.today.PAUSED_FOR_NOW
@@ -111,6 +112,13 @@ class ReviewPagesGoldenTest {
             } + others.map { (name, c) ->
                 val page = ReviewPages.session(c).durability()
                 case(name, "durabilityPage", c, json.encodeToJsonElement(DurabilityPage.serializer(), page))
+            } + REASONS.map { reason ->
+                buildJsonObject {
+                    put("name", reason)
+                    put("fn", "plainReason")
+                    put("input", buildJsonObject { put("reason", reason) })
+                    put("output", plainReason(reason))
+                }
             }
         )
     }
@@ -195,5 +203,16 @@ class ReviewPagesGoldenTest {
         val empty = ReviewPages.session(PageCase(plan = false, empty = true)).durability()
         assertEquals(DurabilityDirection.NOT_ENOUGH, empty.direction)
         assertTrue(empty.runsMissing > 0 && "${empty.runsMissing}" in empty.text, empty.text)
+    }
+
+    private companion object {
+        val REASONS = listOf(
+            "A 5 km race on 2026-11-14 proved VDOT 46.3.",
+            "Low readiness on 2026-11-14: moved (deferral 1 of 2).",
+            "The plan steps up to 47 (DRF4 ch. 2).",
+            "VDOT waits for now.",
+            "Take a deload week.",
+            "Your training VDOT stays within the plan's guardrails."
+        )
     }
 }

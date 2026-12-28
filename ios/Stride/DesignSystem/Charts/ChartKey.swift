@@ -4,6 +4,7 @@ import SwiftUI
 struct ChartKeyItem: Hashable, Sendable {
     enum Swatch: Hashable, Sendable {
         case line(dash: [CGFloat], isFaint: Bool)
+        case bar
         case band
         case limit
         case mark
@@ -41,6 +42,8 @@ struct ChartKey: View {
             HorizontalLines(places: [0.5])
                 .stroke(
                     item.color.color.opacity(isFaint ? 0.5 : 1), style: PlotStroke.line(dash: dash, isFaint: isFaint))
+        case .bar:
+            RoundedRectangle(cornerRadius: FloodlitRadius.small / 2).fill(item.color.color)
         case .band:
             RoundedRectangle(cornerRadius: FloodlitRadius.small / 2)
                 .fill(item.color.color.opacity(PlotStroke.bandOpacity * 2))

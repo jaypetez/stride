@@ -111,7 +111,7 @@ struct WideLayoutSnapshotTests {
     }
 
     private static func fitness() throws -> some View {
-        FitnessScreen(model: try FitnessFixture.syncedModel())
+        FitnessScreen(model: try FitnessFixture.syncedModel(), review: try ReviewFixture.hub())
     }
 
     // MARK: - Runs

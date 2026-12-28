@@ -20,6 +20,7 @@ import org.stride.core.science.run.runSplits as splits
 import org.stride.core.shared.load.RunningLoadPage
 import org.stride.core.shared.load.RunningLoadTile
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.plan.plainReason as inPlainWords
 import org.stride.core.shared.review.ReviewRequest
 import org.stride.core.shared.review.ReviewSession
 import org.stride.core.shared.review.WeekReviewPage
@@ -69,6 +70,9 @@ object ReviewBridge {
     /** The [DurabilityPage] of the long runs that were added. */
     @Throws(Throwable::class)
     fun durabilityJson(session: ReviewSession): String = json(DurabilityPage.serializer(), session.durability())
+
+    /** core:shared `plainReason`: a stored reason of the plan in the app's own words; its dates stay YYYY-MM-DD. */
+    fun plainReason(reason: String): String = inPlainWords(reason)
 
     /** core:science `runDurability` of one run, for durability.json. */
     @Throws(Throwable::class)

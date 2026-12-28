@@ -155,8 +155,8 @@ public struct RunningLoadHeadline: Codable, Sendable, Equatable {
     public let valueText: String
     public let totalText: String
     /// How running compares with usual; nil while that is not known.
-    public let statusKey: String?
     public let statusWord: String?
+    public let tone: MetricTone
 }
 
 /// The load of the 7 days `from` to `to`.
@@ -321,6 +321,11 @@ extension StrideEngine {
                 try ReviewBridge.shared.session(
                     kept: kept.kotlin, plan: plan?.ref.value, requestJson: json, imperial: units == .imperial)
             })
+    }
+
+    /// A stored reason of the plan in the app's own words. Its dates stay YYYY-MM-DD.
+    public func plainReason(_ reason: String) -> String {
+        ReviewBridge.shared.plainReason(reason: reason)
     }
 
     /// How one run held up, as engine JSON (`runDurability`).
