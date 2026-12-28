@@ -12,7 +12,6 @@
       "input": {
         "range": "4w",
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": false
@@ -88,7 +87,6 @@
       "input": {
         "range": "3m",
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": false
@@ -236,7 +234,6 @@
       "input": {
         "range": "3m",
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": true
@@ -390,7 +387,6 @@
             "symptom": "systemic"
           }
         ],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": false
@@ -650,7 +646,6 @@
       "input": {
         "range": "4w",
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "newest": 3,
@@ -704,7 +699,6 @@
       "input": {
         "range": "3m",
         "steps": [],
-        "excused": [],
         "plan": false,
         "empty": true,
         "imperial": false
@@ -722,7 +716,6 @@
       "fn": "runningLoadTile",
       "input": {
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": false
@@ -755,7 +748,6 @@
       "fn": "runningLoadTile",
       "input": {
         "steps": [],
-        "excused": [],
         "plan": false,
         "empty": true,
         "imperial": false
@@ -770,7 +762,6 @@
       "fn": "durabilityPage",
       "input": {
         "steps": [],
-        "excused": [],
         "plan": true,
         "empty": false,
         "imperial": false
@@ -908,7 +899,6 @@
       "fn": "durabilityPage",
       "input": {
         "steps": [],
-        "excused": [],
         "plan": false,
         "empty": true,
         "imperial": false
