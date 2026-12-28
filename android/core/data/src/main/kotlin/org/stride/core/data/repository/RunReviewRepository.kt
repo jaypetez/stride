@@ -52,6 +52,7 @@ import org.stride.core.shared.runs.RunDetailModel
 import org.stride.core.shared.runs.RunDetailRows
 import org.stride.core.shared.runs.RunDetails
 import org.stride.core.shared.runs.RunPlanLinks
+import org.stride.core.shared.runs.fair
 import org.stride.core.shared.runs.isLongRun
 
 /**
