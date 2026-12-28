@@ -37,19 +37,10 @@ final class CheckInUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// The iPad's sheet ends half way down the screen, and a target with only its top above that edge still counts as
-    /// hittable: the tap in its middle lands on the page behind, which closes the sheet.
-    @MainActor
-    private func canTap(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
-        guard target.exists, target.isHittable else { return false }
-        let sheet = element("checkin.sheet", in: app)
-        return !sheet.exists || target.frame.midY <= sheet.frame.maxY - 24
-    }
-
     @MainActor
     private func scroll(to target: XCUIElement, in app: XCUIApplication, upwards: Bool = false) {
         var swipes = 0
-        while !canTap(target, in: app) && swipes < 12 {
+        while !app.canTap(target) && swipes < 12 {
             if upwards { app.swipeDown() } else { app.swipeUp() }
             swipes += 1
         }
@@ -246,7 +237,7 @@ final class CheckInUITests: XCTestCase {
             // Today's own card, behind the sheet, has the same bars.
             let bar = element("checkin.sheet", in: app).buttons[id].firstMatch
             scroll(to: bar, in: app)
-            XCTAssertTrue(canTap(bar, in: app), id)
+            XCTAssertTrue(app.canTap(bar), id)
             bar.tap()
         }
         XCTAssertTrue(app.staticTexts["Saved for today"].firstMatch.waitForExistence(timeout: Self.timeout))

@@ -180,9 +180,7 @@ enum AuditRules {
 
         /// Notes the element and then everything in it, in the order XCTest's own queries find them.
         @MainActor
-        private mutating func collect(
-            _ element: any XCUIElementSnapshot, inNavigationBar: Bool, visible: CGRect
-        ) {
+        private mutating func collect(_ element: any XCUIElementSnapshot, inNavigationBar: Bool, visible: CGRect) {
             let frame = element.frame
             let identifier = element.identifier
             framesBefore[Self.key(element), default: []].append(frame)
@@ -224,8 +222,9 @@ enum AuditRules {
             }
             let frame = element.frame
             if titles.contains(frame) { return nil }
-            let isCutOff = cutOff[Self.key(element), default: []].contains { $0.insetBy(dx: -1, dy: -1).contains(frame) }
-            let before = framesBefore[Self.key(element)] ?? []
+            let key = Self.key(element)
+            let isCutOff = cutOff[key, default: []].contains { $0.insetBy(dx: -1, dy: -1).contains(frame) }
+            let before = framesBefore[key] ?? []
             // Clear both where the element was when the audit began and where it is now.
             let measuredAgainstGlass = issue.auditType == .contrast || issue.auditType == .dynamicType
             if measuredAgainstGlass, isCutOff { return nil }
@@ -257,11 +256,11 @@ enum AuditRules {
             return frame.minY >= top && frame.maxY <= bottom
         }
 
-        /// The page stands beside the iPad's sidebar, on its own or behind a sheet. There the audit reports "Potentially
-        /// inaccessible text" that names no element: a false alarm wherever a page of several columns rests (#842's
-        /// probes, runs 49810676681 and 49878108650), and behind a sheet the dimmed page is not meant to be reached.
-        /// The pictures of run 52252008610 show nothing else on Today, the plan and the check-in. The iPhone, which has
-        /// no sidebar, still reports it, and so does every issue that names its element.
+        /// The page stands beside the iPad's sidebar, on its own or behind a sheet. There the audit reports
+        /// "Potentially inaccessible text" that names no element: a false alarm wherever a page of several columns
+        /// rests (#842's probes, runs 49810676681 and 49878108650), and behind a sheet the dimmed page is not meant to
+        /// be reached. The pictures of run 52252008610 show nothing else on Today, the plan and the check-in. The
+        /// iPhone, which has no sidebar, still reports it, and so does every issue that names its element.
         var isBesideSidebar: Bool { sidebarEdge != nil }
 
         /// The trailing edge of the shell's sidebar rows (`nav.*`), when the sidebar is on screen.
