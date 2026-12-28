@@ -38,7 +38,7 @@ struct WatchStopTests {
     }
 
     /// #1313: the run's page knows nothing of the watch or the notification, and every answer is followed once.
-    @Test("The note on a run is followed like a check-in, also when its stop cannot be saved", arguments: [true, false])
+    @Test("The note on a run is followed like a check-in, also when it cannot be saved", arguments: [true, false])
     func aRunsNoteIsFollowed(saves: Bool) async throws {
         let name = "watch-run-note-\(saves)"
         let (store, made) = try PlanFixture.adaptStore(name)
