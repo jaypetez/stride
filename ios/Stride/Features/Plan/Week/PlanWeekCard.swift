@@ -122,6 +122,28 @@ struct PlanWeekTotalsView: View {
     }
 }
 
+extension PlanWeekDay {
+    /// The matcher takes no race as done before its day (#1280), and one a check-in holds is not to be run (Android
+    /// `canBeDone`): a run is matched by itself.
+    func canBeDone(_ session: PlanWeekSession, change: HeldChange?) -> Bool {
+        session.type != "race" || ((isPast || isToday) && change?.kind != .race)
+    }
+}
+
+extension PlanPage {
+    /// The same for the session with `key`, for the iPad's selected day.
+    func canBeDone(_ key: String) -> Bool {
+        for week in weeks {
+            for day in week.week.days {
+                if let session = day.sessions.first(where: { $0.key == key }) {
+                    return day.canBeDone(session, change: week.held[key])
+                }
+            }
+        }
+        return true
+    }
+}
+
 /// One day: its date, then each session with its shape, distance and status. A session opens its page; a rest day is a
 /// quiet line. Today is filled and says so.
 struct PlanDayRows: View {
@@ -229,7 +251,8 @@ private struct PlanSessionRow: View {
                 .accessibilityIdentifier(PlanID.session(session.key))
             if let onMark {
                 PlanSessionMenu(
-                    title: session.title, date: day.date, key: session.key, canUnlink: standing.canUnlink
+                    title: session.title, date: day.date, key: session.key, canUnlink: standing.canUnlink,
+                    canBeDone: day.canBeDone(session, change: change)
                 ) { action in
                     onMark(session.key, action)
                 }

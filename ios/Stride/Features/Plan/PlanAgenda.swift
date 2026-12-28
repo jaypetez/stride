@@ -8,6 +8,8 @@ struct PlanDayLane: View {
     let paceUnit: String
     /// How the day's sessions stand, by key; one that is missing goes by the plan view's own status.
     var standings: [String: PlanSessionStanding] = [:]
+    /// Whether the session with this key may be marked done.
+    var canBeDone: (String) -> Bool = { _ in true }
     var onMark: ((String, PlanMarkAction) -> Void)?
 
     var body: some View {
@@ -33,7 +35,8 @@ struct PlanDayLane: View {
                 ForEach(runs, id: \.index) { session in
                     PlanSessionLane(
                         session: session, paceUnit: paceUnit, date: day.date,
-                        known: session.progressKey.flatMap { standings[$0] }, onMark: onMark)
+                        known: session.progressKey.flatMap { standings[$0] },
+                        canBeDone: session.progressKey.map(canBeDone) ?? true, onMark: onMark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,6 +62,7 @@ struct PlanSessionLane: View {
     let paceUnit: String
     var date: String?
     var known: PlanSessionStanding?
+    var canBeDone = true
     var onMark: ((String, PlanMarkAction) -> Void)?
 
     private var standing: PlanSessionStanding { known ?? PlanSessionStanding(wire: session.status) }
@@ -68,12 +72,13 @@ struct PlanSessionLane: View {
             page
                 .contextMenu {
                     if let mark = markAction {
-                        PlanSessionMarks(canUnlink: standing.canUnlink, onMark: mark)
+                        PlanSessionMarks(canUnlink: standing.canUnlink, canBeDone: canBeDone, onMark: mark)
                     }
                 }
             if let mark = markAction, let date, let key = session.progressKey {
                 PlanSessionMenu(
-                    title: session.title, date: date, key: key, canUnlink: standing.canUnlink, onMark: mark)
+                    title: session.title, date: date, key: key, canUnlink: standing.canUnlink, canBeDone: canBeDone,
+                    onMark: mark)
             }
         }
     }
