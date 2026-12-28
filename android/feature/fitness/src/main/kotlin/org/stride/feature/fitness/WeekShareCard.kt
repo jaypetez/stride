@@ -148,7 +148,7 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
         ) {
             figures.firstOrNull()?.let { HeroNumber(value = it.valueText, size = HeroNumberSize.Hero, animateChanges = false) }
             Text(text = share.headline, style = MaterialTheme.typography.titleLarge)
-            ShareFigures(share.keptText, figures.drop(1).map { it.label to it.valueText })
+            ShareFigures(figures.drop(1).map { it.label to it.valueText })
             if (records.isNotEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxWidth().background(
@@ -173,10 +173,9 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun ColumnScope.ShareFigures(keptText: String?, figures: List<Pair<String, String>>) {
-    val kept = keptText?.let { stringResource(R.string.week_kept_label) to it }
+private fun ColumnScope.ShareFigures(figures: List<Pair<String, String>>) {
     Row(modifier = Modifier.align(Alignment.Start).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        (figures + listOfNotNull(kept)).forEach { (label, value) ->
+        figures.forEach { (label, value) ->
             Column {
                 Text(text = label, style = MaterialTheme.typography.labelMedium, color = StrideTheme.colors.onHeroMuted)
                 HeroNumber(value = value, size = HeroNumberSize.Metric, animateChanges = false)

@@ -2,6 +2,7 @@ package org.stride.core.shared.review
 
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.PersonalRecordsTable
@@ -77,7 +78,9 @@ data class WeekReviewModel(
     /** At most three, in date order. */
     val nextSessions: List<ReviewNextRow>,
     /** Said in place of [nextSessions] when a check-in leaves none of them; null otherwise. It names no reason. */
-    val nextWeekNote: String? = null
+    val nextWeekNote: String? = null,
+    /** The number of runs, for the headline of the shared picture ([WeekShare]). */
+    @Transient val runs: Int = 0
 )
 
 /** What the app has stored for the week; [WeekReviews.input] turns it into the engine's input. */
@@ -244,7 +247,8 @@ object WeekReviews {
             nextSessions = review.nextWeek?.sessions.orEmpty().map { s ->
                 val detail = listOfNotNull(s.distanceM?.let(::distance), s.durationSec?.let(RunsFormat::durationShort))
                 ReviewNextRow(s.key, s.date, s.title, s.why.text, detail.joinToString(" · ").ifEmpty { null })
-            }
+            },
+            runs = review.running.count
         )
     }
 

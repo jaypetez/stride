@@ -18,9 +18,8 @@ data class WeekShareFigure(val label: String, val valueText: String)
 data class WeekShare(
     val weekStart: String,
     val weekEnd: String,
+    /** "5 runs this week.", with nothing of the plan, in every week: a count that is missing now and then would tell of a held day. */
     val headline: String,
-    /** "4 of 5 runs"; null when nothing was asked, or when some of the week is not held against the plan. */
-    val keptText: String?,
     val figures: List<WeekShareFigure>,
     /** At most three records set this week, with their times. */
     val records: List<WeekShareFigure>,
@@ -31,8 +30,7 @@ data class WeekShare(
         fun of(review: WeekReviewModel) = WeekShare(
             weekStart = review.weekStart,
             weekEnd = review.weekEnd,
-            headline = review.headline,
-            keptText = review.keptText,
+            headline = runsHeadline(review.runs, review.inProgress),
             figures = review.tiles.take(SHARED_FIGURES).map { WeekShareFigure(it.label, it.valueText) },
             records = review.records.take(SHARED_RECORDS).map { WeekShareFigure(it.label, it.timeText) }
         )

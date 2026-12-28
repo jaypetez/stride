@@ -111,6 +111,7 @@ struct PlanPageTests {
     @Test("A day without a run matched yet says so once it is over")
     func states() {
         #expect(PlanPageText.state(.planned, isPast: true) == "Not matched yet")
+        #expect(PlanPageText.state(.planned, isPast: true, wasRun: true) == nil)
         #expect(PlanPageText.state(.planned, isPast: false) == "Planned")
         #expect(PlanPageText.state(.today, isPast: false) == "Today")
         #expect(PlanPageText.state(.partlyDone, isPast: true) == "Partly done")

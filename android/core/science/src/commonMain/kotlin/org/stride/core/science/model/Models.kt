@@ -6,6 +6,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -453,7 +454,9 @@ data class PlanProgressEntry(
     val actualPaceSecPerKm: Double? = null,
     /** When the activity was first matched to this session (ISO). */
     val matchedAt: String? = null,
-    val source: PlanProgressSource
+    val source: PlanProgressSource,
+    /** For showing alone, never stored: what was run counts, and nothing says how the session went. */
+    @Transient val unmarked: Boolean = false
 )
 
 /** A user override of one session. Mirrors packages/schemas/src/coach.ts#PlanProgressOverride. */

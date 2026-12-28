@@ -184,7 +184,7 @@ object SessionScreens {
                     session = view,
                     detail = detail.copy(actions = actions),
                     key = key.takeIf { planned != null },
-                    status = progress?.entries?.firstOrNull { it.key == key }?.status.takeIf { planned != null },
+                    status = progress?.entries?.firstOrNull { it.key == key && !it.unmarked }?.status.takeIf { planned != null },
                     isToday = date == today,
                     isPast = date < today,
                     change = change,

@@ -73,8 +73,8 @@ struct ReviewLoaderTests {
 
         try store.answer(.cardiac, .real, clock: clock)
         let loading = Task { await loader.load() }
-        while loader.page?.page.review.nextSessions.isEmpty == false { await Task.yield() }
-        #expect(loader.page?.page.review.nextSessions.first == nil, "nothing of before the answer")
+        while loader.reads < 2 { await Task.yield() }
+        #expect(loader.page == nil && loader.phase == .loading, "nothing of before the answer while it reads")
         await loading.value
         // Nor does deleting the answer, or a restart, bring the sessions back.
         try store.deleteIllness(in: try StrideStore.inMemory(.real), clock: clock)
@@ -109,8 +109,8 @@ struct ReviewLoaderTests {
         let plain = try #require(try ReviewFixture.week().page?.page)
         let held = try #require(try ReviewFixture.week(checkIn: .systemic, on: "2026-12-01").page?.page)
         #expect(plain.review.keptText != nil)
-        #expect(held.review.keptText == nil && held.share.keptText == nil)
-        #expect(held.share.figures == plain.share.figures)
+        #expect(held.review.keptText == nil)
+        #expect(held.share == plain.share, "the picture is the same in every week")
         let words = String(describing: held)
         #expect(!words.contains(#/(?i)\b(pain|ill|illness|sick|fever|injur\w*|symptoms?)\b/#))
     }
@@ -127,9 +127,8 @@ struct ReviewLoaderTests {
         for kept in [cleared, try sore(.severe), try sore(.mild, note: "severe pain at night")] {
             // From the text, as after a restart.
             let held = try #require(try ReviewFixture.week(under: KeptCheckIns(stored: kept.stored)))
-            #expect(
-                held.review.keptText == nil && held.share.keptText == nil && !held.review.headline.contains("did not"))
-            #expect(held.share.figures == plain.share.figures)
+            #expect(held.review.keptText == nil && !held.review.headline.contains("did not"))
+            #expect(held.share == plain.share)
             #expect(!String(describing: held).contains(#/(?i)\b(pain|knee|ill|illness|sick|clinician|symptoms?)\b/#))
         }
         // The days are kept for eight weeks: what an older week asked for in the end is not known.

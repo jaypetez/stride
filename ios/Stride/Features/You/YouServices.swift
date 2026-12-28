@@ -16,6 +16,8 @@ struct YouServices: @unchecked Sendable {
     var clock: StrideClock
     var scheduler: any BackgroundTaskSubmitting
     var lock: SyncLock
+    /// The answers an Apple Health read keeps the plan to, and notes the sync with.
+    var checkIns: CheckInStore
     /// The morning report's notifications (IOS-105).
     var notifier: any MorningNotifying = SystemMorningNotifier()
     /// Removes the Today widget's snapshot (IOS-092).
@@ -28,7 +30,7 @@ struct YouServices: @unchecked Sendable {
         YouServices(
             holder: AppServices.holder, defaults: .standard, defaultsDomain: Bundle.main.bundleIdentifier,
             secrets: KeychainSecretStore(), clock: AppServices.clock, scheduler: SystemBackgroundScheduler(),
-            lock: AppServices.syncLock)
+            lock: AppServices.syncLock, checkIns: .app)
     }
 
     var syncPreferences: SyncPreferences { SyncPreferences(defaults: defaults) }
@@ -43,7 +45,9 @@ struct YouServices: @unchecked Sendable {
         holder.map {
             HealthSyncer(
                 source: health, holder: $0, preferences: syncPreferences, setting: healthSetting, clock: clock,
-                lock: lock, engine: engine)
+                lock: lock,
+                adapter: PlanAdaptationRunner(preferences: syncPreferences, clock: clock, checkIns: checkIns),
+                engine: engine)
         }
     }
     var morningReport: MorningReportSetting { MorningReportSetting(defaults: defaults) }

@@ -110,7 +110,8 @@ public struct WeekReview: Codable, Sendable, Equatable {
 }
 
 /// Everything on the shared picture of a week. It leaves the phone: nothing about the body, a check-in, a change of the
-/// plan or a place is in it (ADR 0011).
+/// plan or a place is in it (ADR 0011). Nor is what was kept of the plan: a count that is missing now and then would tell
+/// of a held day.
 public struct WeekShare: Codable, Sendable, Equatable {
     public struct Figure: Codable, Sendable, Equatable {
         public let label: String
@@ -120,7 +121,6 @@ public struct WeekShare: Codable, Sendable, Equatable {
     public let weekStart: String
     public let weekEnd: String
     public let headline: String
-    public let keptText: String?
     public let figures: [Figure]
     public let records: [Figure]
     public let fileName: String
