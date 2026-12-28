@@ -401,18 +401,19 @@ object PlanAdapt {
         // Pain days saved in the plan by that change: the kept answer eases them again by itself, and twice is too much.
         val savedPain = stored.plan.holds.orEmpty() - previous.plan.holds.orEmpty().toSet()
         val still = savedPain.any { it.cause == PlanHoldCause.PAIN && it.unnamed != true }
+        val changed = previous.plan.changedFrom(stored.plan)
         val before = when {
             stored.log?.lastChange?.rebuilt == true -> previous.easedOn(held, stored.plan, inputs.progress, today)
 
             still -> previous
 
-            else -> held.on(previous.plan.changedFrom(stored.plan)).let { days ->
+            else -> held.on(changed).let { days ->
                 if (days.isEmpty()) previous else previous.easedOn(days, stored.plan, inputs.progress, today)
             }
         }
         return when {
             before == null -> UndoDecision(null)
-            before != previous && before.plan.asksAs(stored.plan) -> UndoDecision(null, listOf(DAYS_HELD))
+            before != previous && before.plan.asksAs(stored.plan, changed) -> UndoDecision(null, listOf(DAYS_HELD))
             else -> withoutLongRuns(stored, before, inputs, today, held)
         }
     }
@@ -458,9 +459,9 @@ object PlanAdapt {
         return weeks.flatMap { it.days }.filter { theirs[it.date] != it.sessions }.mapNotNull { it.date }
     }
 
-    /** Nothing but words is different in [other]: the same runs, goal, races and holds. */
-    private fun TrainingPlan.asksAs(other: TrainingPlan): Boolean {
-        fun TrainingPlan.runs() = weeks.flatMap { it.days }.map { d ->
+    /** Nothing but words is different in [other] on [dates]: the same runs there, and the same goal, races and holds. */
+    private fun TrainingPlan.asksAs(other: TrainingPlan, dates: List<String>): Boolean {
+        fun TrainingPlan.runs() = weeks.flatMap { it.days }.filter { it.date in dates }.map { d ->
             d.date to d.sessions.filter { it.type != WorkoutType.REST }.map { Triple(it.type, it.targetDurationSec, it.targetDistanceM) }
         }
         return goal == other.goal && tuneUps.orEmpty() == other.tuneUps.orEmpty() && holds.orEmpty() == other.holds.orEmpty() &&
