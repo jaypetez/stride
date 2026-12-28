@@ -169,7 +169,8 @@ struct YouEraserTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data("plan".utf8).write(to: folder.appending(component: "stride-plan.ics"))
         try await YouDataEraser.wipeEverything(services: harness.services)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: harness.temporary.path(percentEncoded: false)) == [])
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: harness.temporary.path(percentEncoded: false)) == [])
     }
 
     @Test("Leaving the demo works without an open database, so that everything can be deleted")

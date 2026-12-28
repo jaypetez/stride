@@ -186,7 +186,9 @@ struct YouTests {
         #expect(harness.services.lock.tryAcquire())
         defer { harness.services.lock.release() }
 
-        await #expect(throws: YouError.syncRunning) { try await YouDataEraser.wipeEverything(services: harness.services) }
+        await #expect(throws: YouError.syncRunning) {
+            try await YouDataEraser.wipeEverything(services: harness.services)
+        }
         #expect((try harness.rowCounts()["activity"] ?? 0) > 0)
         // Nothing was deleted, so background sync stays scheduled (#924).
         #expect(harness.scheduler.cancelCount == 0)

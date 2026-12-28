@@ -35,7 +35,8 @@ struct YouHarness {
     let services: YouServices
 
     init(
-        secrets: any SecretStore = InMemorySecretStore(), watch: FakeWatchScheduler = FakeWatchScheduler(.notDetermined),
+        secrets: any SecretStore = InMemorySecretStore(),
+        watch: FakeWatchScheduler = FakeWatchScheduler(.notDetermined),
         opensNew: @escaping @Sendable (URL) throws -> StrideStore = { try StrideStore.open(.real, in: $0) }
     ) throws {
         directory = FileManager.default.temporaryDirectory.appending(
