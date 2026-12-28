@@ -82,16 +82,41 @@ class SavedFirstTest {
         }
     }
 
-    /** A stop that could not be saved is asked about again when the same is saved once more; one that is kept is not. */
+    /**
+     * A stop that could not be saved is asked about again when the same is saved once more. One that is kept is not, but its
+     * question stays open until it is answered.
+     */
     @Test
     fun aStopThatWasNotSavedIsAskedAboutAgain() {
         val note = "I fainted"
         val failed = CheckInAnswers().let { it.withUnsaved(it.stoppedByRun(note, today), today) }
         val again = failed.stoppedByRun("$note, windy", today)
+        assertEquals(true, again.asked?.isNew)
         assertFalse(again.deniedOnRun().state(today).stopped)
-        assertNull(again.stoppedByRun(note, today).asked, "saved by now")
+        assertEquals(false, again.stoppedByRun(note, today).asked?.isNew, "saved by now")
         assertNull(failed.stoppedByRun("chest pain", today).asked, "a no to that says nothing of the fainting")
-        assertNull(CheckInAnswers().stoppedByRun(note, today).stoppedByRun(note, today).asked)
+    }
+
+    @Test
+    fun theSameSignOnceMoreLeavesTheQuestionOpen() {
+        val first = CheckInAnswers().stoppedByRun("I fainted", today)
+        val second = first.stoppedByRun("I fainted. Windy", today)
+        assertEquals(listOf(true, false), listOf(first, second).map { it.asked?.isNew })
+        assertFalse(second.deniedOnRun().state(today).stopped)
+        // A second save that failed asks nothing new either.
+        val failed = first.withUnsaved(second, today).stoppedByRun("I fainted", today)
+        assertEquals(false, failed.asked?.isNew)
+        assertFalse(failed.deniedOnRun().state(today).stopped)
+        // Another sign: a "no" about the first says nothing of it.
+        assertTrue(second.stoppedByRun("chest pain", today).deniedOnRun().state(today).stopped)
+    }
+
+    @Test
+    fun aYesClosesTheQuestion() {
+        val yes = CheckInAnswers().stoppedByRun("I fainted", today).confirmedOnRun("I fainted", today)
+        assertNull(yes.asked)
+        assertTrue(yes.deniedOnRun().state(today).stopped)
+        assertTrue(CheckInAnswers().confirmedOnRun("I fainted", today).state(today).stopped, "something ended it meanwhile")
     }
 
     @Test

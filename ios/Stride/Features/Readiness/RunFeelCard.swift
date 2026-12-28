@@ -16,74 +16,25 @@ enum RunFeelID {
     static func effort(_ effort: Int) -> String { "run.feel.effort.\(effort)" }
 }
 
-/// "How did it feel?" for one run, with its sheet (IOS-123; Android `FeelCard`): put it on the run's page. It reads and
-/// stores its own answer, and is not there for an activity that is not a run. A warning sign in the note is asked about
-/// in the same sheet, with training stopped already (#1313).
+/// "How did it feel?" for one run (IOS-123; Android `FeelCard`): put it on the run's page. It reads its own answer, is not
+/// there for an activity that is not a run, and opens the window's sheet (``RunFeelSheets``), which lives above every
+/// layout. A warning sign in the note is asked about in the same sheet, with training stopped already (#1313).
 struct RunFeelCard: View {
     let activityId: Int64
-    @State private var model: RunFeelModel
-    @State private var isOpen = false
-    @State private var saves = 0
-    /// The check-in, which the notice about an older run leads to.
-    @State private var plan = PlanModel(context: .live)
-    @State private var opensCheckIn = false
+    /// Without a window's navigation, in previews and snapshots, there is no card.
     @Environment(AppNavigation.self) private var navigation: AppNavigation?
 
-    init(
-        activityId: Int64, store: RunFeelStore = RunFeelStore(store: RunsContext.live.store, clock: AppServices.clock)
-    ) {
-        self.activityId = activityId
-        _model = State(initialValue: RunFeelModel(store: store))
-    }
+    private var sheets: RunFeelSheets? { navigation?.runFeel }
 
     var body: some View {
         // Empty until the answer is read, and still there for the task below.
         VStack(spacing: 0) {
-            if model.isReady {
-                RunFeelSummary(feel: model.feel, failed: model.unsaved != nil) {
-                    model.opened()
-                    isOpen = true
-                }
+            if let sheets, sheets.model(activityId).isReady {
+                let model = sheets.model(activityId)
+                RunFeelSummary(feel: model.feel, failed: model.unsaved != nil) { sheets.open(activityId) }
             }
         }
-        .task { await model.load(activityId) }
-        .strideHaptic(.confirm, trigger: saves)
-        .sheet(isPresented: $isOpen, onDismiss: afterSheet) {
-            RunFeelSheet(
-                model: model,
-                onSave: { effort, note in
-                    Task {
-                        guard await model.save(activityId, effort: effort, note: note) else { return }
-                        saves += 1
-                        isOpen = false
-                    }
-                },
-                onAnswer: { had in
-                    Task {
-                        if await model.answerSign(had: had) { isOpen = false }
-                    }
-                },
-                onAction: act,
-                onClose: { isOpen = false })
-        }
-        .checkInSheet(plan)
-        .onChange(of: model.failed) { _, failed in
-            if failed { AccessibilityNotification.Announcement(ReadinessText.notSaved).post() }
-        }
-    }
-
-    private func act(on notice: RunNoteNotice) {
-        opensCheckIn = notice == .older
-        isOpen = false
-        if notice == .stopped { navigation?.open(.home) }
-    }
-
-    /// One sheet at a time: the check-in opens once this one is gone.
-    private func afterSheet() {
-        model.closed()
-        guard opensCheckIn else { return }
-        opensCheckIn = false
-        plan.setCheckInOpen(true)
+        .task(id: activityId) { await sheets?.model(activityId).load(activityId) }
     }
 }
 
@@ -141,7 +92,7 @@ struct RunFeelSummary: View {
 /// The sheet: an effort from 1 to 10, a note, or both; then the question about a warning sign in the note, or what to do
 /// now, alone. Closing it leaves the stop.
 struct RunFeelSheet: View {
-    let model: RunFeelModel
+    @Bindable var model: RunFeelModel
     /// Neither an effort nor a note: remove the answer.
     let onSave: (_ effort: Int?, _ note: String?) -> Void
     let onAnswer: (_ had: Bool) -> Void
@@ -154,7 +105,7 @@ struct RunFeelSheet: View {
         onAnswer: @escaping (_ had: Bool) -> Void, onAction: @escaping (RunNoteNotice) -> Void,
         onClose: @escaping () -> Void
     ) {
-        self.model = model
+        _model = Bindable(model)
         self.onSave = onSave
         self.onAnswer = onAnswer
         self.onAction = onAction
@@ -172,12 +123,14 @@ struct RunFeelSheet: View {
             FloodlitPage {
                 if let asking = model.asking {
                     SignQuestionCard(
-                        asking: asking, isSaving: model.isAnswering, failed: model.signFailed, focus: $focus,
-                        onAnswer: onAnswer)
+                        asking: asking, isSaving: model.isAnswering, failed: model.signFailed,
+                        stopUnsaved: model.stopUnsaved, focus: $focus, onAnswer: onAnswer)
                 } else if let notice = model.notice {
-                    RunNoteNoticeCard(notice: notice, focus: $focus) { onAction(notice) }
+                    RunNoteNoticeCard(notice: notice, stopUnsaved: model.stopUnsaved, focus: $focus) {
+                        onAction(notice)
+                    }
                 } else {
-                    RunFeelForm(feel: model.feel, unsaved: model.unsaved, failed: model.failed, onSave: onSave)
+                    RunFeelForm(feel: model.feel, draft: $model.draft, failed: model.failed, onSave: onSave)
                 }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -193,7 +146,8 @@ struct RunFeelSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .onChange(of: card) { _, card in
+        // Also when the sheet opens on it: what came after it had closed.
+        .onChange(of: card, initial: true) { _, card in
             guard let card else { return }
             Task {
                 // The card has to be there first.
@@ -210,6 +164,8 @@ struct RunFeelSheet: View {
 /// What a warning sign in the note led to, when there is nothing to ask: when to call for help first, then one way on.
 struct RunNoteNoticeCard: View {
     let notice: RunNoteNotice
+    /// The stop could not be saved, so it holds only until the app closes.
+    var stopUnsaved = false
     let focus: AccessibilityFocusState<CheckInCard?>.Binding
     let onAction: () -> Void
 
@@ -218,6 +174,9 @@ struct RunNoteNoticeCard: View {
             CheckInLine(PlanAdaptText.emergency, weight: .bold)
                 .accessibilityFocused(focus, equals: .stop)
             CheckInLine(notice.text)
+            if stopUnsaved {
+                CheckInProblem(CheckInText.notSaved)
+            }
             StrideButton(notice.action, action: onAction)
                 .accessibilityIdentifier(RunFeelID.noteAction)
         }
@@ -230,24 +189,14 @@ struct RunFeelForm: View {
 
     /// The stored answer; nil before.
     let feel: RunFeelView?
-    let failed: Bool
+    /// What is typed. The model has it, so that no change of the layout loses it.
+    @Binding var draft: RunFeelDraft
+    var failed = false
     let onSave: (_ effort: Int?, _ note: String?) -> Void
-    @State private var effort: Int?
-    @State private var note: String
     @State private var taps = 0
 
-    /// `unsaved` is what the last try could not save, to go on from.
-    init(
-        feel: RunFeelView?, unsaved: RunFeelDraft? = nil, failed: Bool = false,
-        onSave: @escaping (_ effort: Int?, _ note: String?) -> Void
-    ) {
-        self.feel = feel
-        self.failed = failed
-        self.onSave = onSave
-        let start = unsaved ?? RunFeelDraft(effort: feel?.effort, note: feel?.note)
-        _effort = State(initialValue: start.effort)
-        _note = State(initialValue: start.note ?? "")
-    }
+    private var effort: Int? { draft.effort }
+    private var note: String { draft.note ?? "" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: FloodlitSpacing.large) {
@@ -294,7 +243,7 @@ struct RunFeelForm: View {
         let isSelected = effort == value
         return Button {
             taps += 1
-            effort = isSelected ? nil : value
+            draft.effort = isSelected ? nil : value
         } label: {
             Text(String(value))
                 .font(StrideFont.display(NumeralScale.stat, weight: .semiBold))
@@ -322,7 +271,7 @@ struct RunFeelForm: View {
                 .accessibilityHidden(true)
             TextField(
                 ReadinessText.note,
-                text: Binding(get: { note }, set: { note = RunFeel.limited($0) }),
+                text: Binding(get: { note }, set: { draft.note = RunFeel.limited($0) }),
                 axis: .vertical
             )
             .labelsHidden()

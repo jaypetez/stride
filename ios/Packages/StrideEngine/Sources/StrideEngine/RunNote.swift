@@ -48,6 +48,13 @@ extension StrideEngine {
             try Bridge.call { try RunNoteBridge.shared.stopped(kept: kept.kotlin, note: note, today: today) })
     }
 
+    /// What to store once the runner says "yes" to that question: training is stopped, also when something ended the stop
+    /// since, and no "no" can end it any more.
+    public func confirmedOnRun(_ kept: KeptCheckIns, note: String, today: String) throws -> KeptCheckIns {
+        KeptCheckIns(
+            try Bridge.call { try RunNoteBridge.shared.confirmed(kept: kept.kotlin, note: note, today: today) })
+    }
+
     /// What to store once the runner says "no" to that question. The same when no question is open any more. It counts
     /// only once it is saved: until then the stop and its question stay.
     public func deniedOnRun(_ kept: KeptCheckIns) throws -> KeptCheckIns {

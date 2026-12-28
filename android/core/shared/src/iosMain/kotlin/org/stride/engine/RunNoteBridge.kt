@@ -19,6 +19,11 @@ object RunNoteBridge {
     fun stopped(kept: EngineKeptCheckIns, note: String, today: String): EngineKeptCheckIns =
         with(CheckInAnswersBridge) { quietly { write(read(kept).stoppedByRun(note, today)) } }
 
+    /** What to keep after the "yes" to the question about that note. */
+    @Throws(Throwable::class)
+    fun confirmed(kept: EngineKeptCheckIns, note: String, today: String): EngineKeptCheckIns =
+        with(CheckInAnswersBridge) { quietly { write(read(kept).confirmedOnRun(note, today)) } }
+
     /** What to keep after the "no" to the question about that note. The same, stop and all, when no question is open any more. */
     @Throws(Throwable::class)
     fun denied(kept: EngineKeptCheckIns): EngineKeptCheckIns =

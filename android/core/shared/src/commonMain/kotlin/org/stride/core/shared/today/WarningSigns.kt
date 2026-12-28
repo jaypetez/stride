@@ -98,6 +98,8 @@ class AskedSign private constructor(
     private val stop: IllnessAnswers,
     /** What is asked; null when the caller keeps it. */
     private val words: String?,
+    /** To be asked now; false when it was asked before, is still open and the same was written again. */
+    val isNew: Boolean = true,
     private val unsaved: Boolean = false
 ) {
     /** What to keep after a clear "no": what the stop replaced; null when [kept] is no longer that stop. */
@@ -105,12 +107,12 @@ class AskedSign private constructor(
         before.takeIf { kept.answer == stop.answer && kept.unreadable == stop.unreadable }
 
     /** This for a stop that could not be saved: the next try with the same question asks it again ([again]). */
-    internal fun notSaved(): AskedSign = AskedSign(before, stop, words, unsaved = true)
+    internal fun notSaved(): AskedSign = AskedSign(before, stop, words, isNew, unsaved = isNew)
 
-    /** The question once more, for the same [words] beside a stop that is [kept] already; null when that stop had been saved. */
+    /** This, still open, for the same [words] beside a stop that is [kept] already, and new when that stop had not been saved. */
     internal fun again(words: String?, kept: IllnessAnswers): AskedSign? {
         val sameWords = words != null && words == this.words
-        return if (unsaved && sameWords && denied(kept) != null) AskedSign(before, stop, words) else null
+        return if (sameWords && denied(kept) != null) AskedSign(before, stop, words, isNew = unsaved) else null
     }
 
     companion object {

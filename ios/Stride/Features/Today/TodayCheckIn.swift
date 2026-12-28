@@ -120,6 +120,11 @@ final class CheckInStore: Sendable {
         try hold(mode, clock) { try engine.stoppedByRun($0, note: note, today: clock.today) }
     }
 
+    /// The "yes" to the question about that note: training is stopped, and the question is closed. Throws as above.
+    func confirm(runNote note: String, _ mode: StoreMode, clock: StrideClock) throws {
+        try hold(mode, clock) { try engine.confirmedOnRun($0, note: note, today: clock.today) }
+    }
+
     private func hold(
         _ mode: StoreMode, _ clock: StrideClock, _ change: (KeptCheckIns) throws -> KeptCheckIns
     ) throws {

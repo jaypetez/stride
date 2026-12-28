@@ -218,6 +218,8 @@ struct SignQuestionCard: View {
     let asking: SignQuestion
     var isSaving = false
     var failed = false
+    /// The stop could not be saved, so it holds only until the app closes.
+    var stopUnsaved = false
     let focus: AccessibilityFocusState<CheckInCard?>.Binding
     let onAnswer: (Bool) -> Void
     /// A second tap on the button that opened this must not land on the "no".
@@ -231,6 +233,8 @@ struct SignQuestionCard: View {
             CheckInLine(asking.unanswered, isQuiet: true)
             if failed {
                 CheckInProblem(CheckInText.signFailed)
+            } else if stopUnsaved {
+                CheckInProblem(CheckInText.notSaved)
             }
             StrideButton(asking.yes) { onAnswer(true) }
                 .disabled(isSaving)

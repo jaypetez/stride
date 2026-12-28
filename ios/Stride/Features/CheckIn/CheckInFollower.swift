@@ -31,7 +31,19 @@ final class CheckInFollower {
         context.checkIns.changes.onAnswer = { [weak self] in self?.answered() }
     }
 
-    /// One at a time, or two could replace the watch's workouts at once; answers in between are followed together.
+    /// At launch and back in front: a stop whose answer was never followed, as the app ended in between, or one that is
+    /// there because the answers cannot be read any more. Anything else is left alone, so a normal start sends nothing.
+    func checkForStop() async {
+        let context = context
+        let isStopped = await Task.detached { () -> Bool in
+            guard let store = context.store(), store.mode == .real else { return false }
+            return context.checkIns.summary(store.mode, clock: context.clock).stopped
+        }.value
+        if isStopped { answered() }
+    }
+
+    /// One at a time; answers in between are followed together. The watch's workouts have a queue of their own
+    /// (``WatchTurns``), as the plan's page sends them too.
     private func answered() {
         isStale = true
         guard !isRunning else { return }
@@ -57,7 +69,8 @@ final class CheckInFollower {
         let context = context
         let engine = engine
         return await Task.detached { () -> Kept? in
-            guard let store = context.store() else { return nil }
+            // The watch and the notification are the runner's own; the demo's answers are not.
+            guard let store = context.store(), store.mode == .real else { return nil }
             guard let day = try? TodayLoader(store, context: context, engine: engine).day() else {
                 return Kept(summary: context.checkIns.summary(store.mode, clock: context.clock))
             }
@@ -78,13 +91,12 @@ final class CheckInFollower {
         if now.stopped || now.phase != nil || now.painPhase != nil {
             context.notifier.cancel()
         }
-        memory.expire()
-        let watch = WatchSendModel(context: context, scheduler: scheduler, memory: memory)
-        if let week = kept.week {
-            await watch.resendIfNeeded(key: week)
-        } else if now.stopped {
-            // A plan that cannot be read gives no week to send, but no workout may stay there.
-            await watch.clear()
+        // A plan that cannot be read gives no week to send, but no workout may stay there during a stop.
+        if kept.week != nil || now.stopped {
+            let watch = WatchSendModel(context: context, scheduler: scheduler, memory: memory)
+            await watch.resendAfterAnswer(key: kept.week)
+        } else {
+            memory.expire()
         }
     }
 }
