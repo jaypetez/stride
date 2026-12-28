@@ -24,13 +24,13 @@ import {
 } from './catalogue';
 import { METRIC_DEFAULT_PREDICTION_M } from './input';
 import {
+  changeDirectionOf,
+  type MetricChange,
   type MetricDetail,
   type MetricSeriesPoint,
   type MetricTile,
   type MetricTiles,
   metricMethodText,
-  type MetricChange,
-  changeDirectionOf,
 } from './tiles';
 
 /** Display names, in catalogue order. `racePrediction` is named after its distance ({@link metricName}). */

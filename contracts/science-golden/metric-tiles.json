@@ -1055,7 +1055,7 @@
           },
           {
             "cadence": "weekly",
-            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300, "to": 262},
+            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300.131396, "to": 262.003488},
             "emptyReason": null,
             "group": "performance",
             "id": "trainingPaces",
@@ -4569,7 +4569,7 @@
           "from": "2026-06-18",
           "headline": {
             "cadence": "weekly",
-            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300, "to": 262},
+            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300.131396, "to": 262.003488},
             "emptyReason": null,
             "group": "performance",
             "id": "trainingPaces",
@@ -4614,7 +4614,7 @@
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
-            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300, "to": 262},
+            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300.131396, "to": 262.003488},
             "emptyReason": null,
             "group": "performance",
             "id": "trainingPaces",
@@ -4662,7 +4662,7 @@
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
-            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300, "to": 262},
+            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300.131396, "to": 262.003488},
             "emptyReason": null,
             "group": "performance",
             "id": "trainingPaces",
@@ -4710,7 +4710,7 @@
           "from": "2026-05-28",
           "headline": {
             "cadence": "weekly",
-            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300, "to": 262},
+            "change": {"days": 28, "delta": -38, "direction": "down", "from": 300.131396, "to": 262.003488},
             "emptyReason": null,
             "group": "performance",
             "id": "trainingPaces",
