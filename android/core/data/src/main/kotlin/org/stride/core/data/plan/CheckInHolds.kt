@@ -118,8 +118,10 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
         last.value = null
         asked = null
         val before = kept(demo)
-        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString()) ?: return null
-        write(stop, demo)
+        val stop = before.answered(IllnessKind.CARDIAC, clock.today().toString())
+        // Also a stop that is there already: the file may not have taken it the last time.
+        write(stop ?: before, demo)
+        if (stop == null) return null
         asked = AskedSign.of(before, stop)?.let { Asked(demo, it) }
         return asked
     }

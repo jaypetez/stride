@@ -30,6 +30,9 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.science.run.DurabilityWord
 import org.stride.core.shared.runs.RunFadeView
 import org.stride.core.shared.runs.RunFeelView
+import org.stride.core.shared.today.RunNoteNotice
+import org.stride.core.shared.today.SignSource
+import org.stride.core.shared.today.signQuestion
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -242,6 +245,21 @@ class ActivitiesScreenshotTest {
     @Test
     fun feelFont200() = snap("feel", ScreenshotVariant.FONT_200) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) { FeelForm(null, { _, _ -> }) }
+    }
+
+    /** #1313: the question about a warning sign in the note, and what it says without one. */
+    @Test
+    fun noteQuestion() = snap("note_question") { NoteSheet(FeelState(asking = signQuestion("I fainted", SignSource.NOTE))) }
+
+    @Test
+    fun noteStopped() = snap("note_stopped") { NoteSheet(FeelState(notice = RunNoteNotice.STOPPED)) }
+
+    @Test
+    fun noteOlderFont200() = snap("note_older", ScreenshotVariant.FONT_200) { NoteSheet(FeelState(notice = RunNoteNotice.OLDER)) }
+
+    @Composable
+    private fun NoteSheet(state: FeelState) = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        RunNoteContent(state, RunDetailActions())
     }
 
     /** RVP-082: the row on the page over what its sheet holds. */

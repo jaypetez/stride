@@ -1,0 +1,192 @@
+package org.stride.core.data
+
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import org.stride.core.data.repository.RunFeelCheckIn
+import org.stride.core.data.repository.RunFeelRepository
+import org.stride.core.database.toEntity
+import org.stride.core.model.Activity
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.DataSource
+import org.stride.core.model.RunFeel
+import org.stride.core.model.SportType
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.today.RunNoteScreen
+
+/** #1313: the note on how a run felt is screened as the check-in's note is, over Room and the saved check-in file. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RunFeelCheckInTest : PainAppCase() {
+    private val sign = "Chest pain in the last 2 km, nearly passed out"
+
+    private fun PainApp.feels() = Dispatchers.Unconfined.let { d ->
+        RunFeelCheckIn(RunFeelRepository(env.holder, env.clock, d), adaptation, env.holder, env.clock, d)
+    }
+
+    private suspend fun PainApp.note(run: Long = RUN) = env.db.runFeelDao().get(run)?.note
+
+    /** A run [daysAgo] days before [DAY]. */
+    private suspend fun PainApp.run(id: Long = RUN, daysAgo: Long = 1) {
+        val base = env.db.activityDao().allChronological().first { it.sport == SportType.RUN.name }
+        val day: LocalDate = DAY.minusDays(daysAgo)
+        env.db.activityDao().upsert(
+            listOf(base.copy(id = id, localDate = day.toString(), startEpochSec = day.toEpochDay() * 86_400 + 30_000))
+        )
+    }
+
+    @Test
+    fun aWarningSignStopsTrainingAndIsAskedAbout() = test { app ->
+        app.plan()
+        app.run()
+        val heard = mutableListOf<CheckInSymptom>()
+        val listening = launch(UnconfinedTestDispatcher(testScheduler)) { app.adaptation.answered.collect { heard += it } }
+        val result = app.feels().save(RUN, 7, sign)
+        listening.cancel()
+        assertEquals(RunNoteScreen.STOPS, result.screen)
+        assertTrue(result.saved)
+        assertEquals(listOf(CheckInSymptom.CARDIAC), heard, "the widget and the report follow")
+        assertTrue(app.hold().stopped)
+        assertFalse(app.hold().canTakeBack)
+        assertEquals(true, app.adaptation.todayView()?.halted)
+        assertEquals(sign, app.note())
+
+        // A new effort, another note and none at all: nothing of that ends the stop.
+        assertNull(app.feels().save(RUN, 5, sign).question)
+        for (note in listOf("Fine after all", null)) {
+            assertEquals(RunNoteScreen.CLEAR, app.feels().save(RUN, null, note).screen)
+            assertTrue(app.hold().stopped, "note: $note")
+        }
+        assertNull(app.note())
+        app.restart()
+        assertTrue(app.hold().stopped, "after a restart")
+    }
+
+    @Test
+    fun onlyAClearNoEndsItAndOnlyInTheSameProcess() = test { app ->
+        app.run()
+        app.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        val feels = app.feels()
+        val question = assertNotNull(feels.save(RUN, null, sign).question)
+        assertTrue(feels.stopped())
+        assertTrue(feels.denySign(question))
+        assertFalse(feels.stopped())
+        assertEquals(IllnessKind.SYSTEMIC, app.adaptation.illnessToday(), "the fever is back")
+        // The same note with another effort was answered already.
+        assertEquals(RunNoteScreen.CLEAR, feels.save(RUN, 8, sign).screen)
+        assertFalse(feels.stopped())
+
+        val again = assertNotNull(feels.save(RUN, 8, "$sign. Windy").question)
+        app.restart()
+        assertFalse(app.feels().denySign(again), "closed before the answer")
+        assertTrue(app.hold().stopped)
+        assertTrue(app.adaptation.confirmClearedByClinician())
+    }
+
+    @Test
+    fun severePainStopsUntilTheNextCheckIn() = test { app ->
+        app.run()
+        val feels = app.feels()
+        assertNull(feels.save(RUN, null, "severe pain in my shin").question)
+        assertEquals(IllnessKind.NONE, app.adaptation.illnessToday())
+        assertTrue(app.hold().stopped)
+        assertTrue(app.adaptation.deletePain())
+
+        val question = assertNotNull(feels.save(RUN, null, "severe pain and dizzy").question)
+        assertTrue(feels.denySign(question))
+        assertTrue(feels.stopped(), "the pain was not asked about")
+        app.adaptation.checkInPain(pain(PainSeverity.NONE))
+        assertFalse(feels.stopped())
+    }
+
+    @Test
+    fun anOlderRunStopsNothing() = test { app ->
+        app.run(daysAgo = 29)
+        val old = app.feels().save(RUN, null, sign)
+        assertEquals(RunNoteScreen.OLDER, old.screen)
+        assertNull(old.question)
+        assertEquals(sign, app.note())
+        assertFalse(app.hold().stopped)
+        app.run(id = 2, daysAgo = 28)
+        assertEquals(RunNoteScreen.STOPS, app.feels().save(2, null, sign).screen)
+        assertTrue(app.hold().stopped)
+    }
+
+    /** The stop holds, the note waits to be saved again, and then the stop is in the file too. */
+    @Test
+    fun aStopThatCannotBeSavedStillHolds() = test { app ->
+        app.run()
+        app.disk.full = true
+        val failed = app.feels().save(RUN, null, sign)
+        assertFalse(failed.saved)
+        assertEquals(RunNoteScreen.STOPS, failed.screen)
+        assertTrue(app.hold().stopped)
+        assertNull(app.note(), "a note without its stop would not be screened again")
+        app.disk.full = false
+        assertTrue(app.feels().save(RUN, null, sign).saved)
+        app.restart()
+        assertTrue(app.hold().stopped, "saved the second time")
+        assertEquals(sign, app.note())
+    }
+
+    @Test
+    fun aDemoAndTheRunnersOwnAnswersStayApart() = test { app ->
+        app.run()
+        app.env.holder.switchTo(true)
+        val other = app.feels().save(RUN, null, sign)
+        assertFalse(other.saved, "a run of the other side")
+        assertFalse(app.hold().stopped)
+        app.env.holder.db.activityDao().upsert(listOf(demoRun(app)))
+        val question = assertNotNull(app.feels().save(DEMO_RUN, null, sign).question)
+        assertTrue(app.hold().stopped, "the demo")
+        app.env.holder.switchTo(false)
+        assertFalse(app.hold().stopped, "the runner's own training")
+        assertFalse(app.feels().denySign(question))
+    }
+
+    /** Only the type of a failure is logged, and the words of the note are in no log. */
+    @Test
+    fun theNoteIsInNoLog() = test { app ->
+        app.run()
+        val out = ByteArrayOutputStream()
+        ShadowLog.stream = PrintStream(out)
+        try {
+            app.feels().save(RUN, null, sign)
+            app.disk.full = true
+            app.feels().save(RUN, null, "$sign again")
+            app.feels().save(404, null, sign)
+        } finally {
+            ShadowLog.stream = null
+        }
+        val logged = out.toString().lowercase()
+        for (word in listOf("chest", "passed out", "pain")) assertFalse(word in logged, word)
+        assertEquals(RunFeel.of(RUN, null, sign, "")?.note, app.note())
+    }
+
+    private fun demoRun(app: PainApp) = Activity(
+        id = DEMO_RUN, name = "Demo run", sport = SportType.RUN, startEpochSec = DAY.toEpochDay() * 86_400, timeZone = "UTC",
+        durationSec = 3_000.0, movingTimeSec = 3_000.0, distanceM = 10_000.0, elevationGainM = null, avgHr = null, maxHr = null,
+        avgSpeedMps = null, maxSpeedMps = null, avgCadenceSpm = null, calories = null, source = DataSource.DEMO
+    ).toEntity(app.env.clock.zone())
+
+    private companion object {
+        const val RUN = 4_242L
+        const val DEMO_RUN = 77L
+    }
+}

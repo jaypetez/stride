@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.repository.OwnedShoe
+import org.stride.core.data.repository.RunFeelCheckIn
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.RunShoe
@@ -37,6 +38,8 @@ internal const val DEMO_ROUTE_POLYLINE =
 /** The run page's repositories over a [DemoDataFixture]. */
 internal fun DemoDataFixture.feels() = RunFeelRepository(holder, clock, dispatcher)
 
+internal fun DemoDataFixture.feelCheckIn() = RunFeelCheckIn(feels(), adaptation, holder, clock, dispatcher)
+
 internal fun DemoDataFixture.reviews() =
     RunReviewRepository(activities, races, feels(), plans, planProgress, adaptation, holder, prefs, clock, dispatcher)
 
@@ -45,7 +48,7 @@ internal fun DemoDataFixture.detailViewModel(
     prefs: UserPreferences = this.prefs,
     dispatcher: CoroutineDispatcher = this.dispatcher,
     details: RunDetailsLoader = RunDetailsLoader { DetailsRetry.UNAVAILABLE }
-) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feels(), fuelHub, fuel, shoes, prefs, clock, details, dispatcher)
+) = ActivityDetailViewModel(id, activities, reviews(), races, insights, feelCheckIn(), fuelHub, fuel, shoes, prefs, clock, details, dispatcher)
 
 internal fun DemoDataFixture.listViewModel(prefs: UserPreferences = this.prefs) =
     ActivitiesViewModel(activities, races, plans, planProgress, prefs, dispatcher)

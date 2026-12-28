@@ -79,6 +79,8 @@ import org.stride.core.shared.today.heldDays
 import org.stride.core.shared.today.heldTo
 import org.stride.core.shared.today.lastHeldDay
 import org.stride.core.shared.today.redFlag
+import org.stride.core.shared.today.redFlagIn
+import org.stride.core.shared.today.severePainOnRun
 import org.stride.core.shared.today.signals
 import org.stride.core.shared.today.spell
 
@@ -403,6 +405,17 @@ class PlanAdaptation @Inject constructor(
         var question: SignQuestion? = null
         val outcome = checkIn(CheckInSymptom.CARDIAC) { question = holds.stopForWords() }
         return WordsStop(outcome?.reasons.orEmpty(), question)
+    }
+
+    /**
+     * The stop for a warning sign in the [note] on how a run felt, screened as a pain note is ([checkInPain]): a sign of the
+     * heart, breathing or fainting is asked about with the question returned here, and "severe pain" is a pain answer, which
+     * holds until the next check-in. Core:shared's CheckInAnswers.stoppedByRun has the same rule for iOS.
+     */
+    suspend fun stopForRunNote(note: String): SignQuestion? = try {
+        if (redFlagIn(note) == PainRedFlag.CARDIAC) stopForWords().question else null
+    } finally {
+        severePainOnRun(note)?.let { checkInPain(it) }
     }
 
     /**
