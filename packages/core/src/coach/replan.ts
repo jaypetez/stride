@@ -845,7 +845,7 @@ function stateOf(
     ran,
     realRuns,
     inputs,
-    load: joinLoad(plan, asOf, ran, realRuns, opts.gap !== undefined),
+    load: joinLoad(plan, asOf, progress, realRuns, opts.gap !== undefined),
   };
 }
 
@@ -1324,6 +1324,57 @@ const JOIN_TAPER = 'Reduced: the taper follows a lighter week.';
 const JOIN_LONG = 'Eased: you ran long only days before.';
 const JOIN_LOAD = 'Reduced: these 7 days stay close to what you have been running.';
 
+/** Rounding between the distance of a run and the one saved with the session it did. */
+const SAME_RUN_M = 1;
+
+/**
+ * What was run on each day (m), for {@link joinLoad}. Every run counts once, on the
+ * day it was run. The progress of a session is saved under its planned day, so one
+ * done a day early or late is not counted there as well (`doneElsewhere`, its key).
+ * A session without its run in `runs` counts as its progress says; one marked done
+ * by hand, as planned.
+ */
+export function metresRunByDay(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  runs: readonly RecentRun[],
+): { byDay: Map<string, number>; doneElsewhere: Set<string> } {
+  const ran = ranKeys(plan, progress);
+  const sessions = [...sessionsByDate(plan)].flatMap(([date, ss]) =>
+    ss.flatMap((s, i) => {
+      const key = sessionKey(date, i);
+      const e = ran.get(key);
+      return e && kit.isRun(s) ? [{ key, date, doneM: e.actualDistanceM, session: s }] : [];
+    }),
+  );
+  const byDay = new Map<string, number>();
+  for (const r of runs) byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.distanceM);
+  const daysWithRun = new Set(byDay.keys());
+  const free = [...runs];
+  /** Takes the run that did a session, at most `days` from its day, so no other session has it too. */
+  const take = ({ date, doneM }: (typeof sessions)[number], days: number): boolean => {
+    if (doneM === undefined) return false;
+    const at = free.findIndex(
+      (r) =>
+        Math.abs(daysBetween(date, r.date)) <= days &&
+        Math.abs(r.distanceM - doneM) <= SAME_RUN_M,
+    );
+    if (at >= 0) free.splice(at, 1);
+    return at >= 0;
+  };
+  for (const s of sessions) take(s, 0);
+  const doneElsewhere = new Set<string>();
+  for (const s of sessions) {
+    if (daysWithRun.has(s.date)) continue;
+    if (take(s, MATCH_WINDOW_DAYS)) doneElsewhere.add(s.key);
+    else {
+      const m = s.doneM ?? s.session.targetDistanceM ?? 0;
+      byDay.set(s.date, (byDay.get(s.date) ?? 0) + m);
+    }
+  }
+  return { byDay, doneElsewhere };
+}
+
 /**
  * The running of any 7 days of `plan` (m), past days as run, and the most the 7
  * days across the join may hold: {@link DANIELS_BUILDER_RAMP} times the most run
@@ -1337,24 +1388,18 @@ const JOIN_LOAD = 'Reduced: these 7 days stay close to what you have been runnin
 function joinLoad(
   plan: TrainingPlan,
   asOf: string,
-  ran: ReturnType<typeof ranKeys>,
+  progress: PlanProgress | null,
   runs: readonly RecentRun[],
   gap: boolean,
 ) {
   const metres = (ss: readonly WorkoutSuggestion[]) =>
     ss.reduce((a, s) => a + (kit.isRun(s) ? (s.targetDistanceM ?? 0) : 0), 0);
-  // A session without its run counts as its progress says; one marked done by hand, as planned.
-  const runM = new Map<string, number>();
-  for (const [date, ss] of sessionsByDate(plan)) {
-    const marked = ss.reduce((a, s, i) => {
-      const e = ran.get(sessionKey(date, i));
-      return a + (e && kit.isRun(s) ? (e.actualDistanceM ?? s.targetDistanceM ?? 0) : 0);
-    }, 0);
-    if (marked > 0 && !runs.some((r) => r.date === date)) runM.set(date, marked);
-  }
-  for (const r of runs) runM.set(r.date, (runM.get(r.date) ?? 0) + r.distanceM);
+  const { byDay, doneElsewhere } = metresRunByDay(plan, progress, runs);
+  // A session of today or tomorrow that was run yesterday is not still ahead.
+  const left = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
+    (days.get(date) ?? []).filter((_, i) => !doneElsewhere.has(sessionKey(date, i)));
   const dayM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, date: string) =>
-    date < asOf ? (runM.get(date) ?? 0) : metres(days.get(date) ?? []);
+    date < asOf ? (byDay.get(date) ?? 0) : metres(left(days, date));
   const sevenM = (days: ReadonlyMap<string, WorkoutSuggestion[]>, end: string) =>
     [0, 1, 2, 3, 4, 5, 6].reduce((a, k) => a + dayM(days, addDays(end, -k)), 0);
   const most = (lastEnd: number) => {

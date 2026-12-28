@@ -1,5 +1,6 @@
 package org.stride.core.science.plan
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.SerialName
@@ -1180,19 +1181,53 @@ private fun metres(ss: List<WorkoutSuggestion>) = ss.fold(0.0) { a, s ->
 private fun sessionsByDate(plan: TrainingPlan): Map<String, List<WorkoutSuggestion>> =
     plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it.sessions } }.toMap()
 
-/** The metres run on every day with a run. */
-private fun runMetres(plan: TrainingPlan, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>): Map<String, Double> {
-    val runM = HashMap<String, Double>()
-    // A session without its run counts as its progress says; one marked done by hand, as planned.
-    for ((date, ss) in sessionsByDate(plan)) {
-        val marked = ss.withIndex().fold(0.0) { a, (i, s) ->
-            val e = ran[sessionKey(date, i)]
-            a + if (e != null && isAdaptableRun(s)) e.actualDistanceM ?: s.targetDistanceM ?: 0.0 else 0.0
+/** Rounding between the distance of a run and the one saved with the session it did. */
+private const val SAME_RUN_M = 1.0
+
+/** What was run on each day (m), and the keys of the sessions done on another day than planned. */
+internal class MetresRun(val byDay: Map<String, Double>, val doneElsewhere: Set<String>)
+
+/** A session of a plan that was run: [doneM] is the distance of its run, when known. */
+private class DoneSession(val key: String, val date: String, val doneM: Double?, val plannedM: Double)
+
+/**
+ * What was run on each day (m), for [JoinLoad]. Every run counts once, on the day it was run. The progress of a session is
+ * saved under its planned day, so one done a day early or late is not counted there as well ([MetresRun.doneElsewhere]). A
+ * session without its run in [runs] counts as its progress says; one marked done by hand, as planned.
+ * Mirrors replan.ts#metresRunByDay.
+ */
+internal fun metresRunByDay(plan: TrainingPlan, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>): MetresRun {
+    val sessions = sessionsByDate(plan).flatMap { (date, ss) ->
+        ss.mapIndexedNotNull { i, s ->
+            val key = sessionKey(date, i)
+            ran[key]?.takeIf { isAdaptableRun(s) }?.let { DoneSession(key, date, it.actualDistanceM, s.targetDistanceM ?: 0.0) }
         }
-        if (marked > 0 && runs.none { it.date == date }) runM[date] = marked
     }
-    for (r in runs) runM[r.date] = (runM[r.date] ?: 0.0) + r.distanceM
-    return runM
+    val byDay = HashMap<String, Double>()
+    for (r in runs) byDay[r.date] = (byDay[r.date] ?: 0.0) + r.distanceM
+    val daysWithRun = byDay.keys.toSet()
+    val free = runs.toMutableList()
+
+    /** Takes the run that did [s], at most [days] from its day, so no other session has it too. */
+    fun take(s: DoneSession, days: Int): Boolean {
+        val doneM = s.doneM ?: return false
+        val at = free.indexOfFirst {
+            abs(DateKeys.daysBetween(s.date, it.date)) <= days && abs(it.distanceM - doneM) <= SAME_RUN_M
+        }
+        if (at >= 0) free.removeAt(at)
+        return at >= 0
+    }
+    for (s in sessions) take(s, 0)
+    val doneElsewhere = HashSet<String>()
+    for (s in sessions) {
+        if (s.date in daysWithRun) continue
+        if (take(s, MATCH_WINDOW_DAYS)) {
+            doneElsewhere += s.key
+        } else {
+            byDay[s.date] = (byDay[s.date] ?: 0.0) + (s.doneM ?: s.plannedM)
+        }
+    }
+    return MetresRun(byDay, doneElsewhere)
 }
 
 /**
@@ -1204,15 +1239,15 @@ private fun runMetres(plan: TrainingPlan, ran: Map<String, PlanProgressEntry>, r
  */
 private class JoinLoad private constructor(
     private val asOf: String,
-    private val runM: Map<String, Double>,
+    private val done: MetresRun,
     private val gap: Boolean,
     /** No 7 days pass these either: the plan a re-plan was refused for. */
     private val most: Map<String, List<WorkoutSuggestion>>?
 ) {
     constructor(plan: TrainingPlan, asOf: String, ran: Map<String, PlanProgressEntry>, runs: List<RecentRun>, gap: Boolean) :
-        this(asOf, runMetres(plan, ran, runs), gap, null)
+        this(asOf, metresRunByDay(plan, ran, runs), gap, null)
 
-    fun atMost(most: Map<String, List<WorkoutSuggestion>>) = JoinLoad(asOf, runM, gap, most)
+    fun atMost(most: Map<String, List<WorkoutSuggestion>>) = JoinLoad(asOf, done, gap, most)
 
     private val cap: Double = run {
         fun most(ends: Int) = (1..ends).maxOf { sevenM(emptyMap(), DateKeys.addDays(asOf, -it)) }
@@ -1237,7 +1272,11 @@ private class JoinLoad private constructor(
     }
 
     fun dayM(days: Map<String, List<WorkoutSuggestion>>, date: String) =
-        if (date < asOf) runM[date] ?: 0.0 else metres(days[date].orEmpty())
+        if (date < asOf) done.byDay[date] ?: 0.0 else metres(left(days, date))
+
+    /** A session of today or tomorrow that was run yesterday is not still ahead. */
+    private fun left(days: Map<String, List<WorkoutSuggestion>>, date: String) =
+        days[date].orEmpty().filterIndexed { i, _ -> sessionKey(date, i) !in done.doneElsewhere }
 
     fun sevenM(days: Map<String, List<WorkoutSuggestion>>, end: String) =
         (0 until WEEK_DAYS).fold(0.0) { a, k -> a + dayM(days, DateKeys.addDays(end, -k)) }
