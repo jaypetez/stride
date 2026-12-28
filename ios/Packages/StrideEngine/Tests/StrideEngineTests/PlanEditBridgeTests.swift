@@ -40,8 +40,8 @@ import Testing
                 "edit": { c in
                     let request = try c.decode(PlanEditRequest.self, "request")
                     #expect(Golden.diff(try #require(c.input["request"]), try Golden.tree(request)).isEmpty)
-                    let draft = try #require(
-                        try preview(request, fixture, kept: none, today: try #require(c.string("today"))))
+                    let day = try #require(c.string("today"))
+                    let draft = try #require(try preview(request, fixture, kept: none, today: day))
                     return try Golden.tree(draft.preview)
                 }
             ], only: ["edit"])
@@ -306,7 +306,8 @@ import Testing
     }
 
     private func log(_ stateJson: String?) throws -> [String: Any] {
-        let state = try #require(try Golden.parse(try #require(stateJson)) as? [String: Any])
+        let text = try #require(stateJson)
+        let state = try #require(try Golden.parse(text) as? [String: Any])
         return state["adaptation"] as? [String: Any] ?? [:]
     }
 
@@ -393,7 +394,8 @@ import Testing
     // MARK: - The log
 
     private func tree(_ log: PlanDayLog) throws -> [String: Any] {
-        try #require(try Golden.parse(try #require(log.stored)) as? [String: Any])
+        let text = try #require(log.stored)
+        return try #require(try Golden.parse(text) as? [String: Any])
     }
 
     private func excused(_ log: PlanDayLog) throws -> [String] {
