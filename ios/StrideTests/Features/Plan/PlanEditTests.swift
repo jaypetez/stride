@@ -24,20 +24,9 @@ struct PlanEditTests {
 
         /// How long the saved plan's sessions on `date` take.
         func seconds(on date: String) throws -> Double {
-            let saved = try JSONDecoder().decode(Planned.self, from: Data(try plan().json.utf8))
+            let saved = try JSONDecoder().decode(SavedDays.self, from: Data(try plan().json.utf8))
             let day = saved.weeks.flatMap(\.days).first { $0.date == date }
             return (day?.sessions ?? []).compactMap(\.targetDurationSec).reduce(0, +)
-        }
-
-        private struct Planned: Decodable {
-            let weeks: [Week]
-
-            struct Week: Decodable { let days: [Day] }
-            struct Day: Decodable {
-                let date: String?
-                let sessions: [Session]
-            }
-            struct Session: Decodable { let targetDurationSec: Double? }
         }
     }
 
@@ -379,3 +368,15 @@ extension PlanEditTests {
         }
     }
 }
+
+/// The dated sessions of a saved plan, for how long they take.
+private struct SavedDays: Decodable { let weeks: [SavedWeek] }
+
+private struct SavedWeek: Decodable { let days: [SavedDay] }
+
+private struct SavedDay: Decodable {
+    let date: String?
+    let sessions: [SavedSession]
+}
+
+private struct SavedSession: Decodable { let targetDurationSec: Double? }
