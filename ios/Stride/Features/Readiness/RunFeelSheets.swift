@@ -128,12 +128,14 @@ private struct RunFeelSheetHost: ViewModifier {
     @State private var plan = PlanModel(context: .live)
     @State private var opensCheckIn = false
 
+    private var isOpen: Binding<Bool> {
+        Binding(get: { sheets.isOpen }, set: { shown in if !shown { sheets.close() } })
+    }
+
     func body(content: Content) -> some View {
         content
             .strideHaptic(.confirm, trigger: sheets.saves)
-            .sheet(
-                isPresented: Binding(get: { sheets.isOpen }, set: { if !$0 { sheets.close() } }), onDismiss: afterSheet
-            ) {
+            .sheet(isPresented: isOpen, onDismiss: afterSheet) {
                 if let model = sheets.current {
                     RunFeelSheet(
                         model: model,

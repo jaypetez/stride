@@ -26,7 +26,7 @@ struct ReadinessSnapshotTests {
             case .runFeelEmpty: RunFeelSummary(feel: nil)
             case .runFeelAnswered: RunFeelSummary(feel: try Self.runFeel())
             case .runFeelForm: RunFeelForm(feel: nil, draft: .constant(RunFeelDraft())) { _, _ in }
-            case .runFeelFormAnswered: 
+            case .runFeelFormAnswered:
                 RunFeelForm(
                     feel: try Self.runFeel(),
                     draft: .constant(RunFeelDraft(effort: 7, note: "Windy on the way back.")), failed: true
