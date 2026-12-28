@@ -1,5 +1,6 @@
 import StrideEngine
 import SwiftUI
+import UIKit
 
 extension View {
     /// The check-in sheet of `model`, for Today and the plan.
@@ -54,6 +55,11 @@ struct CheckInSheet: View {
     let actions: CheckInSheetActions
     @AccessibilityFocusState private var focus: CheckInCard?
 
+    /// The iPad has the room for the whole form at once; at half height most of it had to be scrolled to.
+    private static var detents: Set<PresentationDetent> {
+        UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large]
+    }
+
     init(state: PlanCheckInState, actions: CheckInSheetActions = CheckInSheetActions()) {
         self.state = state
         self.actions = actions
@@ -85,7 +91,8 @@ struct CheckInSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(Self.detents)
+        .presentationSizing(.page)
         .presentationDragIndicator(.visible)
         .onChange(of: state) { old, new in follow(old, new) }
     }
@@ -158,7 +165,8 @@ struct CheckInSheet: View {
         case .energy:
             FloodlitCard {
                 CheckInLine(CheckInText.feelIntro)
-                FeelForm(feel: state.feel, onSave: actions.onFeel)
+                FeelForm(
+                    feel: state.feel, keepsSheet: state.hasUnsent() || state.feelFailed, onSave: actions.onFeel)
                 if state.feelFailed {
                     CheckInProblem(CheckInText.feelFailed)
                 } else if state.feel != nil {
@@ -283,6 +291,8 @@ private struct IllnessForm: View {
             }
             CheckInLine(PlanAdaptText.checkInSaved, isQuiet: true)
         }
+        // A swipe or a tap beside the sheet must not throw away an answer that was not sent; Close still does.
+        .interactiveDismissDisabled(state.hasUnsent(illness: choice))
         if let result = state.result, !state.failed {
             IllnessOutcome(result: result, focus: focus)
         }

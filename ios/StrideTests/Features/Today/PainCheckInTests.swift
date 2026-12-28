@@ -72,6 +72,20 @@ struct PainCheckInTests {
         }
     }
 
+    @Test("The first \"Change my plan\" of a day saves, though the day's loop has not run on the plan yet")
+    func firstTapOfTheDay() async throws {
+        try await Self.withFixture { fixture, _, model in
+            let saved = try #require(try fixture.store.savedPlan())
+            // As it is after midnight, before a sync or the Plan tab.
+            try fixture.store.savePlan(id: saved.planId, json: saved.planJson, state: nil, keepingPrevious: false)
+            model.checkIn.form = PainForm(severity: .severe, area: .knee)
+            await model.runPain()
+            await model.applyPain()
+            #expect(model.checkIn.pain.applied && !model.checkIn.pain.planChanged)
+            #expect(try fixture.store.savedPlan()?.planJson != saved.planJson)
+        }
+    }
+
     @Test("A plan that changed after the advice is not overwritten: new advice waits to be confirmed")
     func planChangedMeanwhile() async throws {
         try await Self.withFixture { fixture, _, model in
@@ -80,9 +94,9 @@ struct PainCheckInTests {
             let saved = try #require(try fixture.store.savedPlan())
             try fixture.store.savePlan(
                 id: saved.planId, json: saved.planJson, state: nil, keepingPrevious: true)
-            let now = try fixture.store.savedPlan()
             await model.applyPain()
-            #expect(try fixture.store.savedPlan() == now)
+            // The day's loop may note its check in the state; the plan itself is as it was.
+            #expect(try fixture.store.savedPlan()?.planJson == saved.planJson)
             #expect(model.checkIn.pain.planChanged && !model.checkIn.pain.applied)
             await model.applyPain()
             #expect(model.checkIn.pain.applied)
