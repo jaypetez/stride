@@ -80,7 +80,7 @@ struct OnboardingHealthCheck: View {
     }
 
     private func answer(_ yes: Bool, _ index: Int, _ question: String) -> SwitchSegment<Bool> {
-        let label = yes ? OnboardingText.yes : OnboardingText.no
+        let label = yes ? OnboardingText.answerYes : OnboardingText.answerNo
         return SwitchSegment(
             value: yes, label: label, spoken: OnboardingText.parqAnswer(label, question: question),
             id: OnboardingID.parq(index, yes: yes))

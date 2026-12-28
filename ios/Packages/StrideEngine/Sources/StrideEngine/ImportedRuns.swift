@@ -14,7 +14,8 @@ public struct ImportedRuns: Sendable, Equatable {
     /// Runs that look like races, for the runner to confirm in Progress.
     public let races: Int
 
-    public init(runs: Int = 0, since: String? = nil, longest: String? = nil, distanceUnit: String = "", races: Int = 0) {
+    public init(runs: Int = 0, since: String? = nil, longest: String? = nil, distanceUnit: String = "", races: Int = 0)
+    {
         self.runs = runs
         self.since = since
         self.longest = longest

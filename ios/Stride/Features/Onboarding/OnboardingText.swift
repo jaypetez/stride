@@ -41,8 +41,8 @@ enum OnboardingText {
     static var parqSubtitle: String {
         text("Answer each question honestly (PAR-Q). Your answers stay on this device.")
     }
-    static var yes: String { text("Yes") }
-    static var no: String { text("No") }
+    static var answerYes: String { text("Yes") }
+    static var answerNo: String { text("No") }
     /// VoiceOver's label of an answer: the answer, then its question.
     static func parqAnswer(_ answer: String, question: String) -> String { text("\(answer): \(question)") }
     static func questionsLeft(_ count: Int) -> String { text("\(count) questions left to answer") }

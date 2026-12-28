@@ -18,7 +18,9 @@ struct OnboardingImportTests {
 
     // MARK: - What is asked for
 
-    @Test("Walking to the end asks for no permission, saves no profile and connects nothing", arguments: OnboardingSource.allCases)
+    @Test(
+        "Walking to the end asks for no permission, saves no profile and connects nothing",
+        arguments: OnboardingSource.allCases)
     func nothingIsAskedForByItself(source: OnboardingSource) throws {
         let harness = try OnboardingHarness()
         defer { harness.remove() }

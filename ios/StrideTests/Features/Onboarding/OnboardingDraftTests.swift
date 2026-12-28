@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite("Onboarding: cut off and opened again")
 struct OnboardingDraftTests {
-    @Test("Closing Stride at any step comes back to that step with everything entered", arguments: OnboardingStep.allCases)
+    @Test("Closing Stride at any step comes back to it with everything entered", arguments: OnboardingStep.allCases)
     func comesBack(to step: OnboardingStep) throws {
         let harness = try OnboardingHarness()
         defer { harness.remove() }
@@ -42,7 +42,8 @@ struct OnboardingDraftTests {
 
     @Test("A draft never leads past an open health question, disclaimer or source")
     func neverPastAnOpenStep() {
-        var draft = OnboardingDraft(step: .finish, source: .garmin, parqAnswers: [false, nil], disclaimerAccepted: true)
+        var draft = OnboardingDraft(
+            step: .finish, source: .garmin, parqAnswers: [false, nil], disclaimerAccepted: true)
         #expect(draft.resumed(questions: 2).step == .parq)
         draft.parqAnswers = [false, false]
         #expect(draft.resumed(questions: 2).step == .finish)
