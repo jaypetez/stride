@@ -7,7 +7,9 @@ import Testing
 /// An answer that adds a hold counts at once, saved or not; one that would end or ease a hold only once it is saved.
 @Suite("A check-in that cannot be saved")
 struct CheckInNotSavedTests {
-    private static func clock() -> StrideClock { .pinned(at: PlanFixture.now, zone: .gmt) }
+    private static func clock(day: Int = 0) -> StrideClock {
+        .pinned(at: PlanFixture.now.addingTimeInterval(Double(day) * 86_400), zone: .gmt)
+    }
 
     private static func knee(_ severity: PainReport.Severity, note: String? = nil) -> PainReport {
         PainReport(area: .knee, severity: severity, changesStride: false, since: clock().today, note: note)
@@ -87,6 +89,40 @@ struct CheckInNotSavedTests {
         #expect(store.unsavedAnswers(.real, clock: Self.clock()) == UnsavedAnswers())
         #expect(store.isStopSaved(.real, clock: Self.clock()))
         #expect(CheckInStore(directory: folder.url).summary(.real, clock: Self.clock()).needsClearance)
+    }
+
+    @Test("The same illness or pain answered again, with a later end, is not saved until its end is")
+    func laterEnd() throws {
+        for isPain in [false, true] {
+            let folder = Folder()
+            defer { folder.remove() }
+            let plans = try StrideStore.inMemory(.real)
+            func answer(_ store: CheckInStore, on day: Int) throws {
+                if isPain {
+                    try store.answer(Self.knee(.severe), in: plans, clock: Self.clock(day: day))
+                } else {
+                    try store.answer(.systemic, .real, clock: Self.clock(day: day))
+                }
+            }
+            func restUntil(_ store: CheckInStore) -> String? {
+                let summary = store.summary(.real, clock: Self.clock(day: 1))
+                return isPain ? summary.pain?.restUntil : summary.restUntil
+            }
+            let store = CheckInStore(directory: folder.url)
+            try answer(store, on: 0)
+            let first = try #require(restUntil(store))
+            try folder.setWritable(false)
+            #expect(throws: CheckInNotSaved(counts: true)) { try answer(store, on: 1) }
+            let second = try #require(restUntil(store))
+            #expect(second > first && restUntil(CheckInStore(directory: folder.url)) == first)
+            let expected = UnsavedAnswers(illness: !isPain, pain: isPain)
+            #expect(store.unsavedAnswers(.real, clock: Self.clock(day: 1)) == expected)
+
+            try folder.setWritable(true)
+            try store.saveAnswers(.real)
+            #expect(store.unsavedAnswers(.real, clock: Self.clock(day: 1)) == UnsavedAnswers())
+            #expect(restUntil(CheckInStore(directory: folder.url)) == second)
+        }
     }
 
     @Test("A stop for pain on file does not hide that the one for a warning sign is not saved")
@@ -185,7 +221,11 @@ struct CheckInNotSavedTests {
         try store.takeBack(.real, clock: Self.clock())
         #expect(store.summary(.real, clock: Self.clock()).needsClearance)
     }
+}
 
+// MARK: - What the sheets say
+
+extension CheckInNotSavedTests {
     @Test("When a stop holds after an answer that was not saved, the sheet does not say that nothing changed")
     @MainActor func stoppedAndNotSaved() async throws {
         let folder = Folder()
