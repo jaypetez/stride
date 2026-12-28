@@ -208,6 +208,33 @@ class PlanViewModelTest {
         }
     }
 
+    /** #1330: once the shorter run is done, its undo is not offered, and an old one says why nothing happens. */
+    @Test
+    fun aChangeOfARunThatIsDoneIsNotUndone() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val editing = fx.planEditing()
+        val (day, shorter) = plan.weeks.flatMap { it.days }.mapNotNull { it.date }.filter { it > "2026-11-18" }
+            .firstNotNullOf { day ->
+                editing.preview(PlanEditRequest.Shorten(day, 20.0))?.takeIf { it.preview.canApply }?.let { day to it }
+            }
+        val saved = assertIs<PlanSaveResult.Saved>(editing.apply(shorter)).plan
+        fx.clock.instant = java.time.Instant.parse("${day}T12:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.adaptation?.canUndo == true }
+            vm.mark("$day.0", PlanProgressAction.DONE)
+            awaitWhere { it.adaptation?.canUndo == false }
+            vm.undo()
+            val why = assertIs<PlanEffect.UndoStays>(vm.effects.first()).why
+            assertTrue(why.startsWith("You already ran on "), why)
+            assertEquals(saved, fx.plans.current()?.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** #1277: the plan comes back, but not the hard run of a day the check-in holds, and the message says so. */
     @Test
     fun undoWhileACheckInHoldsDaysDoesNotSayAsItWas() = runTest {

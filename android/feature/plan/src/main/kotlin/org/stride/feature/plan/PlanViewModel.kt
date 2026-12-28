@@ -174,7 +174,9 @@ class PlanViewModel @Inject constructor(
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         // The plan never waits for its progress: the weeks fill in when the stored progress arrives (PLAN-062).
         val done = progress.done.onStart { emit(PlanDone(null, null)) }
-        val now = adaptation.state.onStart { emit(null) }
+        val now = combine(adaptation.state, adaptation.changeWasRun) { state, wasRun ->
+            if (wasRun) state?.copy(canUndo = false) else state
+        }.onStart { emit(null) }
         // The check-in is always known before the plan is drawn: a hard session never shows on a held day, even briefly.
         val content = combine(plans.saved, done, prefs.settings, clock.dates(), adaptation.held) { saved, p, settings, day, (kept, view) ->
             planState(saved, p, settings.unitSystem, day, kept, view)

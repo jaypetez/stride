@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -140,7 +141,7 @@ data class PlanAdaptationState(
     /** The automatic change behind the current revision; null when there is none (or it was undone). */
     val lastChange: AppliedAdaptation?,
     val pending: List<String>,
-    /** True when [PlanAdaptation.undo] can restore a previous revision; false once a day of the change was run (#1330). */
+    /** True when [PlanAdaptation.undo] can restore a previous revision, unless [PlanAdaptation.changeWasRun]. */
     val canUndo: Boolean,
     /** Today's adapted session from the last run of the loop, when it was for this plan revision and today. */
     val today: TodayAdaptation?,
@@ -213,12 +214,7 @@ class PlanAdaptation @Inject constructor(
      * The saved plan's adaptation state; null without a plan. The date ticker re-checks [PlanAdaptationState.today] at
      * midnight, so a screen left open never shows yesterday's session as today's.
      */
-    val state: Flow<PlanAdaptationState?> = combine(
-        plans.stored,
-        lastToday.asStateFlow(),
-        progress.progress,
-        clock.dates()
-    ) { stored, view, done, _ ->
+    val state: Flow<PlanAdaptationState?> = combine(plans.stored, lastToday.asStateFlow(), clock.dates()) { stored, view, _ ->
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
             val last = s.adaptation?.lastChange
@@ -228,7 +224,7 @@ class PlanAdaptation @Inject constructor(
                 revision = revision,
                 lastChange = last,
                 pending = changes.pending,
-                canUndo = changes.mayUndo && s.previous != null && PlanAdapt.ranSince(s.toAdapt(), s.previous.plan, done) == null,
+                canUndo = s.previous != null && changes.mayUndo,
                 // The plan itself, not its id and revision: an undo gives a number free again, and demo plans share both.
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
                 movedDays = changes.movedDays,
@@ -238,6 +234,14 @@ class PlanAdaptation @Inject constructor(
             )
         }
     }
+
+    /**
+     * A day the last change is about was run ([PlanAdapt.ranSince]): [undo] then refuses it, so the Plan page does not offer
+     * it (#1330). Apart from [state], which says what a check-in holds and must not wait for the progress, or fail with it.
+     */
+    val changeWasRun: Flow<Boolean> = combine(plans.stored, progress.progress) { stored, done ->
+        stored?.previous?.let { PlanAdapt.ranSince(stored.toAdapt(), it.plan, done) } != null
+    }.catch { emit(false) }.distinctUntilChanged()
 
     /**
      * What [CheckInHoldState.over] takes, for every screen that draws the plan ahead: [hold] with today's adapted plan, null

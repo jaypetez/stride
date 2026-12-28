@@ -238,10 +238,10 @@ class PlanEditingTest {
                 editing.preview(PlanEditRequest.Move(long, day))?.takeIf { it.preview.canApply }?.let { day to it }
             }
         val moved = assertIs<PlanSaveResult.Saved>(editing.apply(draft)).plan
-        assertTrue(env.adaptation.state.first { it?.plan == moved }?.canUndo == true)
+        assertFalse(env.adaptation.changeWasRun.first())
 
         env.ranUntil(moved, to)
-        assertFalse(assertNotNull(env.adaptation.state.first { it?.canUndo == false }).canUndo, "not offered")
+        assertTrue(env.adaptation.changeWasRun.first(), "not offered")
         val stays = assertIs<UndoResult.Stays>(editing.undo(moved))
         assertEquals("You already ran on ${plainDate(to)}, one of the days this change is about.", stays.why)
         assertEquals(moved, env.plans.current()?.plan)
@@ -249,7 +249,7 @@ class PlanEditingTest {
         val rebuilt = assertIs<ManualReplanResult.Replanned>(env.adaptation.replanNow()).plan
         val next = planSessions(rebuilt).first { it.date > to && it.session.type != WorkoutType.REST }.date
         env.ranUntil(rebuilt, next)
-        assertTrue(env.adaptation.state.first { it?.plan == rebuilt }?.canUndo == true)
+        assertFalse(env.adaptation.changeWasRun.first())
         assertIs<UndoResult.Restored>(editing.undo(rebuilt))
     }
 

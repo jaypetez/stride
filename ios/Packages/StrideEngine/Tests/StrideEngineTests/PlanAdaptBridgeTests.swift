@@ -58,7 +58,8 @@ import Testing
                     let previous = try TrainingPlan(json: try c.json("previous"))
                     let (plan, request) = (try plan(c), try request(c))
                     let progress = try engine.planProgress(
-                        planId: plan.id, rows: ProgressRows(entries: request.rows.entries, overrides: request.rows.overrides))
+                        planId: plan.id,
+                        rows: ProgressRows(entries: request.rows.entries, overrides: request.rows.overrides))
                     let offered = engine.mayUndo(
                         plan, state: request.stateJson, previous: previous, progress: progress)
                     let undo = try engine.undo(
