@@ -182,9 +182,8 @@ struct WeekShareCard: View {
         .accessibilityLabel(WeekText.spoken(share))
     }
 
-    /// The other figures, and what was kept of the plan.
+    /// The other figures.
     private var rest: [StatItem] {
-        let kept = share.keptText.map { [StatItem(label: WeekText.kept, value: $0)] } ?? []
-        return share.figures.dropFirst().map { StatItem(label: $0.label, value: $0.valueText) } + kept
+        share.figures.dropFirst().map { StatItem(label: $0.label, value: $0.valueText) }
     }
 }

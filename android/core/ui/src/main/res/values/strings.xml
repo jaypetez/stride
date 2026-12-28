@@ -184,11 +184,12 @@
     <string name="checkin_delete_all">Delete my saved answers</string>
     <string name="checkin_delete_all_title">Delete your saved answers?</string>
     <string name="checkin_delete_all_same">Stride forgets what you said about illness and pain. Your runs today do not change.</string>
-    <string name="checkin_delete_all_recovery">Stride forgets your saved answers and their dates. Easier days after a race are then counted again without them, so what Stride shows for today can change.</string>
+    <string name="checkin_delete_all_recovery">Stride forgets your saved answers. Easier days after a race are then counted again without them, so what Stride shows for today can change.</string>
     <string name="checkin_delete_all_plan">Stride forgets what you said about illness and pain, and goes back to your saved plan today, without the rest or easier days. Days that are already changed in your saved plan stay as they are.</string>
     <string name="checkin_delete_all_stopped">Stride forgets what you said about pain. Training stays paused until you confirm that a clinician has cleared you.</string>
     <string name="checkin_delete_all_unreadable">Stride forgets the answers it can read. Training stays paused until you check in again.</string>
     <string name="checkin_delete_all_strength">Strength sessions that wait because of your answer about pain can come back.</string>
+    <string name="checkin_delete_all_dates">The dates of this week\'s rest and easier days, and of weeks that wait for a sync, stay on this phone for up to eight weeks, without the reason, so that nothing counts as missed.</string>
     <string name="checkin_energy_saved">Saved for today</string>
     <string name="checkin_energy_failed">Your answers could not be saved. Try again.</string>
     <!-- The Progress tab and its view switch (NAV-021, docs/design/progress.md §4). -->

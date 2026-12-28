@@ -228,9 +228,8 @@ class ReviewPagesGoldenTest {
         for ((name, c) in hold) {
             val page = ReviewPages.week(c)
             assertNull(page.review.keptText, name)
-            assertNull(page.share.keptText, name)
             assertTrue(page.review.keySessions.size < plain.review.keySessions.size || page.review.lines != plain.review.lines, name)
-            assertEquals(plain.share.figures, page.share.figures, "what was run stays: $name")
+            assertEquals(plain.share, page.share, "the picture is the same in every week: $name")
         }
         val words = Regex("(?i)\\b(pain|knee|hurts?|injur\\w*|ill|illness|sick|fever|chest|cardiac|symptoms?)\\b")
         for ((name, c) in weeks) assertNull(words.find(ReviewPages.week(c).toString())?.value, name)

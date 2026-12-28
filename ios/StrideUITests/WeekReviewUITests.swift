@@ -58,7 +58,7 @@ final class WeekReviewUITests: XCTestCase {
         // The two checks that grow the text move the page: the clipped-text one goes last (see `FitnessUITests`).
         try AuditRules.audit(
             app, for: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped]),
-            skipUnattributedText: isPad)
+            skipUnattributedText: isPad, measuresContrast: true)
         try AuditRules.audit(app, for: .textClipped)
     }
 

@@ -77,7 +77,12 @@ internal class DayLogTest : DayGoldenCases() {
     fun aForgottenWeekCountsAgainstNobody() {
         val monday = weekStartOf(short.date)
         val settled = PlanDayLog(weeks = listOf(PlanWeekOutcome(monday, PlanWeekState.NOT_KEPT)))
-        assertEquals(SessionState.DONE, read(settled).state(short))
+        // Neither "Partly done" nor "Done" (#1316), and what was run still counts.
+        assertEquals(SessionState.PLANNED, read(settled).state(short))
+        assertEquals(short.activityId, assertNotNull(read(settled).planSession(short.sessionKey)).matchedRunId)
+        for (week in 1..assertNotNull(read(settled).planWeek(null)).weekNumber) {
+            assertEquals(read(null).planWeek(week)?.totals, read(settled).planWeek(week)?.totals, "week $week")
+        }
     }
 
     @Test
@@ -89,6 +94,8 @@ internal class DayLogTest : DayGoldenCases() {
         }
         assertEquals("Partly done", mark(CheckInAnswers(), PlanDayLog()))
         assertNull(mark(CheckInAnswers(), PlanDayLog(excused = setOf(short.date))))
+        val settled = PlanWeekOutcome(weekStartOf(short.date), PlanWeekState.NOT_KEPT)
+        assertNull(mark(CheckInAnswers(), PlanDayLog(weeks = listOf(settled))), "a week the log no longer tells of")
     }
 
     @Test

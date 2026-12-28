@@ -257,7 +257,6 @@
     <string name="week_changes">What changed in your plan</string>
     <string name="week_next_title">What matters next week</string>
     <string name="week_next_distance">%1$s planned in all</string>
-    <string name="week_kept_label">Plan kept</string>
     <string name="week_share">Share this week</string>
     <string name="week_share_title">Share this week</string>
     <string name="week_share_privacy">The picture is made on your phone and holds only what you see here: no name, no route, no heart rate and no sleep.</string>

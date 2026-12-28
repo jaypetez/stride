@@ -61,5 +61,19 @@ fun PlanProgress.withoutVerdict(not: NotJudged): PlanProgress = copy(
     }
 )
 
+/**
+ * This for showing the weeks of [not], which nothing is known of any more ([forgottenDays]): a run cut short has no mark, neither
+ * "Partly done" nor "Done", and a session not run says nothing. What was run still counts.
+ */
+fun PlanProgress.unmarked(not: NotJudged): PlanProgress = copy(
+    entries = entries.mapNotNull { e ->
+        when {
+            e !in not -> e
+            e.status == PlanSessionStatus.PARTIAL -> e.copy(unmarked = true)
+            else -> e.takeIf { it.status != PlanSessionStatus.MISSED }
+        }
+    }
+)
+
 /** This without what is [not] judged: a run is held against its session only by the rest. */
 fun PlanProgress.without(not: NotJudged): PlanProgress = copy(entries = entries.filterNot { it in not })

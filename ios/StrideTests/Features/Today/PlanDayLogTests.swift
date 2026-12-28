@@ -18,7 +18,7 @@ struct PlanDayLogTests {
     }
 
     /// The days in the log; only a test reads its text.
-    private static func excused(_ log: PlanDayLog) throws -> [String] {
+    static func excused(_ log: PlanDayLog) throws -> [String] {
         guard let text = log.stored else { return [] }
         let root = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
         return (root["excused"] as? [String] ?? []).sorted()
@@ -132,7 +132,8 @@ struct PlanDayLogTests {
     }
 
     private static func expectNothingMissed(_ page: WeekReviewPage) {
-        #expect(page.review.keptText == nil && page.share.keptText == nil)
+        #expect(page.review.keptText == nil)
+        #expect(page.share.headline.contains(#/^(No runs|\d+ runs?) this week\.$/#))
         #expect(!String(describing: page).contains(#/Not done|did not happen|You did \d+ of/#))
     }
 

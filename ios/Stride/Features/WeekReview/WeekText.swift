@@ -22,7 +22,6 @@ enum WeekText {
     static var changes: String { weekString("What changed in your plan") }
     static var nextWeek: String { weekString("What matters next week") }
     static func nextDistance(_ distance: String) -> String { weekString("\(distance) planned in all") }
-    static var kept: String { weekString("Plan kept") }
     static var share: String { weekString("Share this week") }
     static var sharePrivacy: String {
         weekString(
@@ -53,10 +52,9 @@ enum WeekText {
 
     /// What VoiceOver reads of the picture: all that is on it.
     static func spoken(_ share: WeekShare) -> String {
-        let kept = share.keptText.map { ["\(Self.kept) \($0)"] } ?? []
         let words =
             [picture, dates(share.weekStart, share.weekEnd), share.headline]
-            + share.figures.map { "\($0.label) \($0.valueText)" } + kept
+            + share.figures.map { "\($0.label) \($0.valueText)" }
             + share.records.map { "\(newRecord) \($0.label) \($0.valueText)" }
         return words.joined(separator: ". ")
     }

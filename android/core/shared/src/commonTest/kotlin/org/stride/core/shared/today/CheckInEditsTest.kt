@@ -202,7 +202,9 @@ class CheckInEditsTest {
         fun PlanDayLog.on(day: String, all: Boolean) =
             forgetting(this@CheckInEditsTest.savedPlan, inputs(day, this@CheckInEditsTest.savedPlan).progress, day, emptySet(), all)
         assertEquals(next.excused, next.on("2027-01-18", all = false).excused)
+        // Without any sync so far there is none to wait for; a week that waits for the next one keeps its days.
         assertEquals(emptySet(), next.on("2027-01-18", all = true).excused)
+        assertEquals(next.excused, next.copy(syncedOn = "2027-01-15").on("2027-01-18", all = true).excused)
         assertEquals(emptySet(), next.on(DateKeys.addDays("2027-01-16", CHECK_IN_DAYS), all = false).excused)
         assertEquals(next, next.on("2027-01-01", all = false), "a clock that is behind")
         val text = json.encodeToString(PlanDayLog.serializer(), next)

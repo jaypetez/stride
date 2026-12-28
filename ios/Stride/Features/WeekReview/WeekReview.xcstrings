@@ -155,17 +155,6 @@
         }
       }
     },
-    "Plan kept": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan kept"
-          }
-        }
-      }
-    },
     "Planned and done": {
       "extractionState": "manual",
       "localizations": {
