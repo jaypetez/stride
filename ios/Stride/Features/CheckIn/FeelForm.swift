@@ -48,7 +48,7 @@ struct FeelForm: View {
     }
 
     /// Something was picked, and it saves only once the other questions are answered too.
-    static func isUnfinished(_ picked: [FeelQuestion: Int], feel: SelfReport?) -> Bool {
+    nonisolated static func isUnfinished(_ picked: [FeelQuestion: Int], feel: SelfReport?) -> Bool {
         !picked.isEmpty && feel == nil && picked.count < FeelQuestion.allCases.count
     }
 
