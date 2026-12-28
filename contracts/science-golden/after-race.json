@@ -459,6 +459,78 @@
       }
     },
     {
+      "name": "a race that is still on after midnight, with a cardiac sign",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [
+          {
+            "today": "2027-02-01",
+            "do": "illness",
+            "symptom": "cardiac"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "targetSec": 5400.0,
+          "negativeSplit": false,
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T00:30:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": true,
+        "recoveryCard": "paused"
+      }
+    },
+    {
+      "name": "a race that is still on after midnight, with a fever",
+      "fn": "afterRace",
+      "input": {
+        "today": "2027-02-01",
+        "steps": [
+          {
+            "today": "2027-02-01",
+            "do": "illness",
+            "symptom": "systemic"
+          }
+        ],
+        "racePlan": {
+          "raceDate": "2027-01-31",
+          "targetSec": 5400.0,
+          "negativeSplit": false,
+          "splitsReady": false,
+          "startedAt": "2027-01-31T22:30:00Z"
+        },
+        "entries": {
+          "hasHealthFlags": false,
+          "checklist": [],
+          "products": [],
+          "fuelLog": []
+        },
+        "imperial": false,
+        "plan": true,
+        "zone": "UTC",
+        "now": "2027-02-01T00:30:00Z"
+      },
+      "output": {
+        "raceDate": "2027-01-31",
+        "stopped": false,
+        "recoveryCard": "none"
+      }
+    },
+    {
       "name": "the first day for running",
       "fn": "afterRace",
       "input": {
