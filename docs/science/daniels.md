@@ -855,7 +855,8 @@ sessions and the four days are [engineering defaults](#engineering-defaults).
   follows Table 6.1 for acclimatised runners: a 20 min sea-level race takes
   51 s longer at 2000 m. Races of 800 m or less are not slowed.
 - **What you ran.** [`matchPlan`](../../packages/core/src/coach/matching.ts)
-  matches runs to planned sessions on the same day or one day either side. A
+  matches runs to planned sessions on the same day or one day either side,
+  but a race only to a run of its own day. A
   session is `completed` at 80% of its planned distance or time at its
   planned intensity or harder (a race at 80% of its distance on the day,
   whatever the intensity), `partial` from 40%, and `missed` when its day
@@ -1124,7 +1125,7 @@ that its value matches the code.
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |
 | `MARATHON_LONG_30K_COUNT` | 3 runs | marathon-plan.ts | Runs of 30 km or more in the last 12 weeks (weak evidence) |
 | `MARATHON_PERFORMANCE_TIER_KM` | 65 km/week | marathon-plan.ts | Peak week that makes the performance tier |
-| `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side |
+| `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side (a race: only on its day) |
 | `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
 | `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |
 | `QUALITY_SHARE_MIN` | 10% | matching.ts | Time above easy that makes a run moderate or hard |

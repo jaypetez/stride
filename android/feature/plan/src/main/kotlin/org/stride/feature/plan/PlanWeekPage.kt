@@ -509,6 +509,8 @@ private fun SessionRow(
             expanded = menu,
             onExpanded = { menu = it },
             onMark = { action: PlanProgressAction -> actions.onMark(s.key, action) },
+            // The matcher takes no race as done before its day (#1280).
+            canBeDone = s.type != RACE || day.isPast || day.isToday,
             onMove = actions.onEdit.takeIf { day.canEdit },
             onSendToWatch = if (watch != null) ({ sendToWatch = true }) else null
         )
@@ -517,6 +519,9 @@ private fun SessionRow(
 }
 
 private const val MIN_LENGTH = 0.12f
+
+/** The race's [PlanWeekSession.type]. */
+private const val RACE = "race"
 
 /** The engine's bars in the pace bands' colours; easy running and recoveries stay quiet, so the work stands out. */
 @Composable
