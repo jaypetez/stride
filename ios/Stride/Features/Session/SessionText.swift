@@ -30,6 +30,8 @@ enum SessionText {
     static var tagChanged: String { text("Changed") }
     static var tagRace: String { text("Race day") }
     static var tagSuggested: String { text("Suggested") }
+    /// A run without a verdict.
+    static var tagRun: String { text("Run") }
     static var tagDone: String { text("Done") }
     static var tagPartial: String { text("Partly done") }
     static var tagMissed: String { text("Missed") }

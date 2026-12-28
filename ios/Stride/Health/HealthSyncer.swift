@@ -160,10 +160,19 @@ struct HealthSyncer: Sendable {
                 try MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
                     .recompute(changed: changed, from: from)
             }
-            try PlanProgressRefresher(store: store, preferences: preferences, clock: clock, engine: engine).refresh()
-            try adapter.afterSync(store: store)
         } catch {
             Self.log.warning("recompute after an apple health read failed")
+        }
+        do {
+            try PlanProgressRefresher(store: store, preferences: preferences, clock: clock, engine: engine).refresh()
+        } catch {
+            Self.log.warning("plan progress refresh after an apple health read failed")
+        }
+        // Also with a plan that cannot be read: it notes that the runs are in.
+        do {
+            try adapter.afterSync(store: store)
+        } catch {
+            Self.log.warning("plan adaptation after an apple health read failed; the plan is unchanged")
         }
     }
 }

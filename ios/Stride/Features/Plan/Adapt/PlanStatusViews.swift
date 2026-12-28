@@ -71,9 +71,38 @@ struct PlanStatusGlyph: View {
     }
 }
 
+/// What the Plan page says of a session. One that was run in a week too long ago to know more has no status at all, and
+/// its run can still be unlinked.
+struct PlanSessionStanding: Equatable {
+    let status: PlanSessionStatus
+    var hasMark = true
+    var canUnlink: Bool
+
+    /// Only the plan view knows of it: the page is not there.
+    init(wire: String) {
+        status = PlanSessionStatus(wire: wire)
+        canUnlink = status != .pending
+    }
+
+    /// As the week's page shows it, without a verdict on a day a check-in held.
+    init(_ session: PlanWeekSession, isPast: Bool) {
+        status =
+            switch session.state {
+            case .done: .completed
+            case .partlyDone: .partial
+            case .missed: .missed
+            case .skipped: .skipped
+            case .today, .planned, .rest: .pending
+            }
+        let wasRun = session.matchedRunId != nil
+        hasMark = PlanPageText.state(session.state, isPast: isPast, wasRun: wasRun) != nil
+        canUnlink = wasRun || status != .pending
+    }
+}
+
 /// A session's marks (Android `SessionActions`): mark it done or skipped, or unlink the run matched to it.
 struct PlanSessionMarks: View {
-    let status: PlanSessionStatus
+    let canUnlink: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
@@ -81,7 +110,7 @@ struct PlanSessionMarks: View {
             .accessibilityIdentifier(PlanID.mark(.done))
         Button(PlanAdaptText.markSkipped) { onMark(.skipped) }
             .accessibilityIdentifier(PlanID.mark(.skipped))
-        if status != .pending {
+        if canUnlink {
             Button(PlanAdaptText.markUnlink) { onMark(.unlink) }
                 .accessibilityIdentifier(PlanID.mark(.unlink))
         }
@@ -94,12 +123,12 @@ struct PlanSessionMenu: View {
     let title: String
     let date: String
     let key: String
-    let status: PlanSessionStatus
+    let canUnlink: Bool
     let onMark: (PlanMarkAction) -> Void
 
     var body: some View {
         Menu {
-            PlanSessionMarks(status: status, onMark: onMark)
+            PlanSessionMarks(canUnlink: canUnlink, onMark: onMark)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
