@@ -123,7 +123,7 @@ internal class DayLogTest : DayGoldenCases() {
                 session.index,
                 PlanSessionStatus.PARTIAL,
                 activityId = "77",
-                source = PlanProgressSource.AUTO
+                source = PlanProgressSource.MATCHER
             )
         )
     )
