@@ -184,7 +184,9 @@ data class PlanEditOptions(
     /** As [ReplanOptions.held], for the changes that rebuild the plan. */
     val held: List<HeldDays> = emptyList(),
     /** As [ReplanOptions.easedUntil] (#1219). */
-    val easedUntil: String? = null
+    val easedUntil: String? = null,
+    /** As [ReplanOptions.uncut] (#1323). */
+    internal val uncut: Boolean = false
 ) {
     internal val disruption get() = DisruptionOptions(asOf, runs, athleteContext?.experienceLevel)
 }
@@ -229,7 +231,9 @@ data class PlanEditResult(
     /** The closest edit that would be allowed. */
     val nearest: PlanEditRequest? = null,
     /** The plan to save on confirmation, one revision on; null when refused. */
-    val plan: TrainingPlan? = null
+    val plan: TrainingPlan? = null,
+    /** See [ReplanResult.untrimmed]. */
+    val untrimmed: TrainingPlan? = null
 )
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -564,7 +568,8 @@ private class PlanEditor(
                     athleteContext = opts.athleteContext,
                     held = opts.held,
                     before = before,
-                    easedUntil = opts.easedUntil
+                    easedUntil = opts.easedUntil,
+                    uncut = opts.uncut
                 )
             )
         } catch (e: ReplanException) {
@@ -582,12 +587,13 @@ private class PlanEditor(
         return PlanEditResult(
             status = PlanEditStatus.READY,
             summary = summary,
-            changes = diffChanges(plan, rebuilt, asOf, emptyMap(), REBUILT),
+            changes = diffChanges(plan, rebuilt, asOf, trimmedDays(rebuilt, result.untrimmed).associateWith { TRIMMED_DAY }, REBUILT),
             weeks = editedWeeks(plan, rebuilt, asOf),
-            notes = notes + listOfNotNull(longer) + lost.map {
+            notes = notes + listOfNotNull(TRIMMED_NOTE.takeIf { result.untrimmed != null }, longer) + lost.map {
                 "The ${formatDistanceWords(it.distanceM)} race on ${plainDate(it.date)} no longer fits and comes out."
             },
-            plan = rebuilt
+            plan = rebuilt,
+            untrimmed = result.untrimmed
         )
     }
 
@@ -925,6 +931,10 @@ private class PlanEditor(
             return movedFrom(put, off, without, race.copy(date = date)) to problem?.date
         }
         val (result, fix) = attempt(to)
+        // With the race on its new day the cut first days can leave a taper that does not step down (#1323).
+        if (result.plan != null && result.untrimmed?.let { weakensTaper(it, result.plan) } == true) {
+            return PlanEditor(plan, progress, opts.copy(uncut = true), ran).moveTuneUp(from, to)
+        }
         if (result.status != PlanEditStatus.REFUSED || fix == null || fix == from) return result
         if (attempt(fix).first.status == PlanEditStatus.REFUSED) return result
         return result.copy(nearest = PlanEditRequest.MoveTuneUp(from, fix))
@@ -933,17 +943,24 @@ private class PlanEditor(
     /** [put] (the race on its new day, in the plan [off] left) as one revision on from this plan, described against it. */
     private fun movedFrom(put: PlanEditResult, off: PlanEditResult, without: PlanEditor, race: TuneUpRace): PlanEditResult {
         val next = put.plan?.copy(revision = (plan.revision ?: 1) + 1, replannedFrom = off.plan?.replannedFrom) ?: return put
-        val reasons = tuneUpEdits(without.plan, race, asOf, ran).orEmpty().mapValues { it.value.reason }
+        // The race and the days around it are no cut of the first days (#1323).
+        val untrimmed = untrimmedFor(next, without.plan, off.untrimmed)
+        val reasons = trimmedDays(next, untrimmed).associateWith { TRIMMED_DAY } +
+            tuneUpEdits(without.plan, race, asOf, ran).orEmpty().mapValues { it.value.reason }
         return put.copy(
             changes = diffChanges(plan, next, asOf, reasons, REBUILT),
             weeks = editedWeeks(plan, next, asOf),
-            notes = off.notes + put.notes,
-            plan = next
+            notes = off.notes.filter { it != TRIMMED_NOTE || untrimmed != null } + put.notes,
+            plan = next,
+            untrimmed = untrimmed
         )
     }
 }
 
 private const val REBUILT = "Rebuilt for your change."
+
+/** Why a day has less running than the rebuild gave it, which may still be more than was planned (#1323). */
+private const val TRIMMED_DAY = "Held close to what you have been running."
 private const val NO_SAFE_PLAN = "There is no safe plan for that with the time left."
 private const val EASED = "Eased, so the week keeps its training limits."
 private const val MIN_RUN_DAYS = 3

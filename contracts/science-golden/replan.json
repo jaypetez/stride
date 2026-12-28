@@ -5740,6 +5740,1128 @@
       "fn": "replan",
       "input": {
         "scenario": {
+          "asOfDay": 41,
+          "goal": {
+            "distance": "half",
+            "name": "half",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 3, "units": "km"}
+          },
+          "km": 40,
+          "past": "partial",
+          "raceLater": 1,
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 45,
+          "weeks": 10
+        }
+      },
+      "name": "half, everything partial, far more than was run: the first days are cut",
+      "output": {
+        "fromWeek": 6,
+        "inputs": {
+          "measuredWeeklyKm": 27.2,
+          "recentRuns": 22,
+          "recentWeeklyKm": 27.2,
+          "vdot": 45,
+          "vdotSource": "race"
+        },
+        "keptDays": ["2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11"],
+        "plan": {
+          "endDate": "2026-05-11",
+          "methodology": "daniels",
+          "replannedFrom": "2026-04-12",
+          "revision": 2,
+          "startDate": "2026-03-03",
+          "summary": "A 5-week Daniels half plan: phases II → IV, then a progressive taper to race day.",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 2543, 33],
+                [3, "easy", null, 7002, 2543, 33],
+                [4, "easy", null, 7002, 2543, 33],
+                [5, "easy", null, 7002, 2543, 33],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11994, 4356, 59]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 191,
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 2543, 33],
+                [3, "easy", null, 7002, 2543, 33],
+                [4, "easy", null, 7002, 2543, 33],
+                [5, "easy", null, 7002, 2543, 33],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11994, 4356, 59]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 191,
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 2543, 33],
+                [3, "easy", null, 7002, 2543, 33],
+                [4, "easy", null, 7002, 2543, 33],
+                [5, "easy", null, 7002, 2543, 33],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11994, 4356, 59]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 191,
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 8623, 2640, 45],
+                [3, "easy", null, 9337, 3391, 44],
+                [4, "repetition", "R-A1", 7506, 2368, 34],
+                [5, "easy", null, 9337, 3391, 44],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 13195, 4792, 65]
+              ],
+              "targetDistanceKm": 48,
+              "targetTss": 232,
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 8623, 2640, 45],
+                [3, "easy", null, 8731, 3171, 41],
+                [4, "interval", "I-B1", 7526, 2340, 36],
+                [5, "easy", null, 8731, 3171, 41],
+                [6, "rest", null, null, 0, 0],
+                [7, "tempo", "M-A1", 14386, 4470, 79]
+              ],
+              "targetDistanceKm": 48,
+              "targetTss": 242,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 8623, 2640, 45],
+                [3, "easy", null, 8938, 3246, 42],
+                [4, "repetition", "R-A4", 7106, 2230, 33],
+                [5, "easy", null, 8938, 3246, 42],
+                [6, "long", null, 5862, 2129, 29],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 39.5,
+              "targetTss": 191,
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "threshold", "T-A1", 8623, 2640, 45],
+                [2, "easy", null, 5210, 1892, 24],
+                [3, "rest", null, null, 0, 0],
+                [4, "easy", null, 5210, 1892, 24],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 8156, 2962, 40],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 27.2,
+              "targetTss": 133,
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "threshold", "T-A1", 8623, 2640, 45],
+                [2, "easy", null, 5210, 1892, 24],
+                [3, "rest", null, null, 0, 0],
+                [4, "easy", null, 5210, 1892, 24],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 8156, 2962, 40],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 27.2,
+              "targetTss": 133,
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "threshold", "T-A1", 6896, 2160, 37],
+                [2, "easy", null, 1743, 633, 8],
+                [3, "repetition", "R-A5", 5906, 1902, 27],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 1776, 645, 9],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 16.3,
+              "targetTss": 81,
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "long", null, 5435, 1974, 27],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", null, 5440, 1761, 38],
+                [4, "easy", null, 1653, 600, 8],
+                [5, "easy", null, 1653, 600, 8],
+                [6, "rest", null, null, 0, 0],
+                [7, "race", null, 21097, 6014, 167]
+              ],
+              "targetDistanceKm": 35.3,
+              "targetTss": 248,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "progress": ["2026-03-04.0 partial", "2026-03-05.0 partial", "2026-03-06.0 partial", "2026-03-07.0 partial", "2026-03-09.0 partial", "2026-03-11.0 partial", "2026-03-12.0 partial", "2026-03-13.0 partial", "2026-03-14.0 partial", "2026-03-16.0 partial", "2026-03-18.0 partial", "2026-03-19.0 partial", "2026-03-20.0 partial", "2026-03-21.0 partial", "2026-03-23.0 partial", "2026-03-25.0 partial", "2026-03-26.0 partial", "2026-03-27.0 partial", "2026-03-28.0 partial", "2026-03-30.0 partial", "2026-04-01.0 partial", "2026-04-02.0 partial", "2026-04-03.0 partial", "2026-04-04.0 partial", "2026-04-06.0 partial", "2026-04-08.0 partial", "2026-04-09.0 partial", "2026-04-10.0 partial", "2026-04-11.0 partial"],
+        "regeneratedDays": ["2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11"],
+        "repairs": [],
+        "replannedFrom": "2026-04-12",
+        "savedPlanEased": false,
+        "validation": {
+          "repaired": false,
+          "valid": true,
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@5: Week 5 has 69% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@10: Week 10 has 41% of running time in Z1 (easy); aim for at least 70%."]
+        }
+      }
+    },
+    {
+      "fn": "replan",
+      "input": {
+        "scenario": {
+          "asOfDay": 45,
+          "goal": {
+            "distance": "half",
+            "name": "half",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 3, "units": "km"}
+          },
+          "km": 20,
+          "past": "partial",
+          "raceLater": 1,
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 10
+        }
+      },
+      "name": "half, everything partial, and cutting the first days breaks a limit: the lighter rebuild",
+      "output": {
+        "fromWeek": 7,
+        "inputs": {
+          "measuredWeeklyKm": 11.6,
+          "recentRuns": 13,
+          "recentWeeklyKm": 20,
+          "vdot": 50,
+          "vdotSource": "race"
+        },
+        "keptDays": ["2026-04-14", "2026-04-15"],
+        "plan": {
+          "endDate": "2026-05-11",
+          "methodology": "daniels",
+          "replannedFrom": "2026-04-16",
+          "revision": 2,
+          "startDate": "2026-03-03",
+          "summary": "A 4-week Daniels half plan: phases II → IV, then a progressive taper to race day.",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 5994, 2002, 26],
+                [3, "easy", null, 5994, 2002, 26],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5132, 1714, 23]
+              ],
+              "targetDistanceKm": 17.1,
+              "targetTss": 75,
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 5994, 2002, 26],
+                [3, "easy", null, 5994, 2002, 26],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5132, 1714, 23]
+              ],
+              "targetDistanceKm": 17.1,
+              "targetTss": 75,
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 5994, 2002, 26],
+                [3, "easy", null, 5994, 2002, 26],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5132, 1714, 23]
+              ],
+              "targetDistanceKm": 17.1,
+              "targetTss": 75,
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "easy", null, 6596, 2203, 28],
+                [4, "repetition", "R-A1", 6596, 1967, 27],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5647, 1886, 26]
+              ],
+              "targetDistanceKm": 18.8,
+              "targetTss": 81,
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 7578, 2070, 37],
+                [3, "easy", null, 6806, 2273, 29],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 6156, 2056, 28]
+              ],
+              "targetDistanceKm": 20.5,
+              "targetTss": 94,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 8562, 2380, 41],
+                [3, "easy", null, 7794, 2603, 33],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7004, 2339, 32]
+              ],
+              "targetDistanceKm": 23.4,
+              "targetTss": 106,
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "recovery",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 9388, 2640, 45],
+                [3, "easy", null, 5444, 1818, 23],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 2719, 908, 12],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 17.6,
+              "targetTss": 80,
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "threshold", null, 6633, 1745, 38],
+                [2, "easy", null, 5704, 1905, 24],
+                [3, "rest", null, null, 0, 0],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "tempo", "M-A1", 5985, 1717, 29],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 18.3,
+              "targetTss": 91,
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "threshold", "T-A1", 6210, 1752, 31],
+                [2, "easy", null, 3339, 1115, 14],
+                [3, "rest", null, null, 0, 0],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 3339, 1115, 15],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 12.9,
+              "targetTss": 60,
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "long", null, 3291, 1099, 15],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", null, 3639, 1049, 23],
+                [4, "easy", null, 1796, 600, 8],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "race", null, 21097, 5491, 153]
+              ],
+              "targetDistanceKm": 29.8,
+              "targetTss": 199,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "progress": ["2026-03-04.0 partial", "2026-03-05.0 partial", "2026-03-09.0 partial", "2026-03-11.0 partial", "2026-03-12.0 partial", "2026-03-16.0 partial", "2026-03-18.0 partial", "2026-03-19.0 partial", "2026-03-23.0 partial", "2026-03-26.0 partial", "2026-03-27.0 partial", "2026-03-30.0 partial", "2026-04-01.0 partial", "2026-04-02.0 partial", "2026-04-06.0 partial", "2026-04-08.0 partial", "2026-04-09.0 partial", "2026-04-13.0 partial", "2026-04-15.0 partial"],
+        "regeneratedDays": ["2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11"],
+        "repairs": ["load.z3_spacing@7", "load.single_run_spike@2", "load.single_run_spike@2"],
+        "replannedFrom": "2026-04-16",
+        "savedPlanEased": false,
+        "validation": {
+          "repaired": true,
+          "valid": true,
+          "violations": ["warning long_run_cap@7: Week 7's longest run is 49% of weekly volume (cap 45%). (kept history, not re-planned)", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@8: Week 8 has 48% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@10: Week 10 has 28% of running time in Z1 (easy); aim for at least 70%."]
+        }
+      }
+    },
+    {
+      "fn": "replan",
+      "input": {
+        "scenario": {
+          "asOfDay": 41,
+          "goal": {
+            "distance": "10k",
+            "name": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 3, "units": "km"}
+          },
+          "km": 40,
+          "past": "third-run",
+          "raceLater": 1,
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 28,
+          "weeks": 10
+        }
+      },
+      "name": "10k, one session in three run, and cutting the first days weakens the taper: the lighter rebuild",
+      "output": {
+        "fromWeek": 6,
+        "inputs": {
+          "measuredWeeklyKm": 17.8,
+          "recentRuns": 7,
+          "recentWeeklyKm": 20,
+          "vdot": 28,
+          "vdotSource": "race"
+        },
+        "keptDays": ["2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-11"],
+        "plan": {
+          "endDate": "2026-05-11",
+          "methodology": "daniels",
+          "replannedFrom": "2026-04-12",
+          "revision": 2,
+          "startDate": "2026-03-03",
+          "summary": "A 5-week Daniels 10k plan: phases II → IV, then a progressive taper to race day.",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 3642, 47],
+                [3, "easy", null, 7002, 3642, 47],
+                [4, "easy", null, 7002, 3642, 47],
+                [5, "easy", null, 7002, 3642, 47],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11995, 6239, 85]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 273,
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 3642, 47],
+                [3, "easy", null, 7002, 3642, 47],
+                [4, "easy", null, 7002, 3642, 47],
+                [5, "easy", null, 7002, 3642, 47],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11995, 6239, 85]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 273,
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 7002, 3642, 47],
+                [3, "easy", null, 7002, 3642, 47],
+                [4, "easy", null, 7002, 3642, 47],
+                [5, "easy", null, 7002, 3642, 47],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 11995, 6239, 85]
+              ],
+              "targetDistanceKm": 40,
+              "targetTss": 273,
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "repetition", "R-A1", 6174, 2800, 41],
+                [3, "easy", null, 11351, 5904, 76],
+                [4, "threshold", "T-A1", 5930, 2640, 45],
+                [5, "easy", null, 11351, 5904, 76],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 13195, 6863, 93]
+              ],
+              "targetDistanceKm": 48,
+              "targetTss": 331,
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "repetition", "R-A1", 6174, 2800, 41],
+                [3, "easy", null, 10751, 5592, 72],
+                [4, "threshold", "T-A1", 5930, 2640, 45],
+                [5, "easy", null, 10751, 5592, 72],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 14396, 7488, 102]
+              ],
+              "targetDistanceKm": 48,
+              "targetTss": 332,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-B1", 5184, 2340, 36],
+                [3, "easy", null, 9363, 4870, 63],
+                [4, "tempo", "M-A1", 9694, 4500, 79],
+                [5, "easy", null, 9363, 4870, 63],
+                [6, "long", null, 5995, 3118, 42],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 39.6,
+              "targetTss": 283,
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "repetition", "R-A1", 4574, 2120, 30],
+                [2, "easy", null, 4716, 2453, 32],
+                [3, "rest", null, null, 0, 0],
+                [4, "easy", null, 4716, 2453, 32],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 5995, 3118, 42],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 136,
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "threshold", "T-A1", 5930, 2640, 45],
+                [2, "easy", null, 4037, 2100, 27],
+                [3, "rest", null, null, 0, 0],
+                [4, "easy", null, 4037, 2100, 27],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 5995, 3118, 42],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 141,
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "threshold", "T-A1", 5422, 2434, 41],
+                [2, "easy", null, 1775, 923, 12],
+                [3, "interval", "I-A1", 3746, 1758, 28],
+                [4, "easy", null, 1775, 923, 12],
+                [5, "rest", null, null, 0, 0],
+                [6, "long", null, 3468, 1804, 25],
+                [7, "rest", null, null, 0, 0]
+              ],
+              "targetDistanceKm": 16.2,
+              "targetTss": 118,
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "easy", null, 1581, 822, 11],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", null, 4000, 1838, 40],
+                [4, "easy", null, 1458, 758, 10],
+                [5, "easy", null, 1458, 758, 10],
+                [6, "rest", null, null, 0, 0],
+                [7, "race", null, 10000, 4056, 113]
+              ],
+              "targetDistanceKm": 18.5,
+              "targetTss": 184,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "progress": ["2026-03-04.0 completed", "2026-03-05.0 missed", "2026-03-06.0 missed", "2026-03-07.0 completed", "2026-03-09.0 missed", "2026-03-11.0 missed", "2026-03-12.0 completed", "2026-03-13.0 missed", "2026-03-14.0 missed", "2026-03-16.0 completed", "2026-03-18.0 missed", "2026-03-19.0 missed", "2026-03-20.0 completed", "2026-03-21.0 missed", "2026-03-23.0 missed", "2026-03-25.0 completed", "2026-03-26.0 missed", "2026-03-27.0 missed", "2026-03-28.0 completed", "2026-03-30.0 missed", "2026-04-01.0 missed", "2026-04-02.0 completed", "2026-04-03.0 missed", "2026-04-04.0 missed", "2026-04-06.0 completed", "2026-04-08.0 missed", "2026-04-09.0 missed", "2026-04-10.0 completed", "2026-04-11.0 missed"],
+        "regeneratedDays": ["2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10", "2026-05-11"],
+        "repairs": [],
+        "replannedFrom": "2026-04-12",
+        "savedPlanEased": false,
+        "validation": {
+          "repaired": false,
+          "valid": true,
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 43% of running time in Z1 (easy); aim for at least 70%.", "warning daniels.i_cap@6: Week 6 day 2: 3.2 km of I is over the 3.2 km cap for a 39.6 km week (min(10 km, 8% of the week)). (kept history, not re-planned)"]
+        }
+      }
+    },
+    {
+      "fn": "replan",
+      "input": {
+        "scenario": {
+          "asOfDay": 68,
+          "goal": {
+            "distance": "10k",
+            "name": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 5, "units": "km"}
+          },
+          "km": 15,
+          "past": "partial",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 41,
+          "weeks": 14
+        }
+      },
+      "name": "10k on 15 km a week, everything partial: the first days are cut to 20 km, not under it",
+      "output": {
+        "fromWeek": 10,
+        "inputs": {
+          "measuredWeeklyKm": 15.6,
+          "recentRuns": 17,
+          "recentWeeklyKm": 20,
+          "vdot": 41,
+          "vdotSource": "race"
+        },
+        "keptDays": ["2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08"],
+        "plan": {
+          "endDate": "2026-06-07",
+          "methodology": "daniels",
+          "replannedFrom": "2026-05-09",
+          "revision": 2,
+          "startDate": "2026-03-02",
+          "summary": "A 5-week Daniels 10k plan: phases III → IV, then a progressive taper to race day.",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 4836, 1890, 24],
+                [3, "easy", null, 4836, 1890, 24],
+                [4, "easy", null, 4836, 1890, 24],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5496, 2148, 29]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 101,
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 4669, 1825, 23],
+                [3, "easy", null, 4669, 1825, 23],
+                [4, "easy", null, 4669, 1825, 23],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5995, 2343, 32]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 101,
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 4669, 1825, 23],
+                [3, "easy", null, 4669, 1825, 23],
+                [4, "easy", null, 4669, 1825, 23],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5995, 2343, 32]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 101,
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "easy", null, 6069, 2372, 30],
+                [3, "easy", null, 6069, 2372, 30],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6069, 2372, 30],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 6990, 2732, 37]
+              ],
+              "targetDistanceKm": 25.2,
+              "targetTss": 127,
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "repetition", "R-A1", 6392, 2190, 31],
+                [3, "easy", null, 5626, 2199, 28],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 5626, 2199, 28],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7555, 2953, 40]
+              ],
+              "targetDistanceKm": 25.2,
+              "targetTss": 127,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "repetition", "R-A4", 5592, 1918, 28],
+                [3, "easy", null, 6025, 2355, 30],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6025, 2355, 30],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7555, 2953, 40]
+              ],
+              "targetDistanceKm": 25.2,
+              "targetTss": 128,
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-A1", 5783, 1980, 29],
+                [3, "easy", null, 6210, 2427, 31],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6210, 2427, 31],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7796, 3047, 41]
+              ],
+              "targetDistanceKm": 26,
+              "targetTss": 132,
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "III",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-A1", 5783, 1980, 29],
+                [3, "easy", null, 6210, 2427, 31],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6210, 2427, 31],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7796, 3047, 41]
+              ],
+              "targetDistanceKm": 26,
+              "targetTss": 132,
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "III",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-A2", 4969, 1740, 24],
+                [3, "easy", null, 6619, 2587, 33],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6619, 2587, 33],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 7796, 3047, 41]
+              ],
+              "targetDistanceKm": 26,
+              "targetTss": 131,
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "III",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-A3", 5349, 1860, 26],
+                [3, "easy", null, 6427, 2512, 32],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6427, 2512, 32],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5130, 2005, 27]
+              ],
+              "targetDistanceKm": 23.3,
+              "targetTss": 117,
+              "weekNumber": 10
+            },
+            {
+              "danielsPhase": "III",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "interval", "I-A2", 5995, 2119, 29],
+                [3, "easy", null, 4969, 1942, 25],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 4690, 1833, 25]
+              ],
+              "targetDistanceKm": 15.7,
+              "targetTss": 79,
+              "weekNumber": 11
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 6980, 2266, 40],
+                [3, "easy", null, 5995, 2343, 30],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5555, 2171, 30]
+              ],
+              "targetDistanceKm": 18.5,
+              "targetTss": 100,
+              "weekNumber": 12
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "threshold", "T-A1", 7277, 2424, 41],
+                [3, "easy", null, 3948, 1543, 20],
+                [4, "rest", null, null, 0, 0],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 3945, 1542, 21]
+              ],
+              "targetDistanceKm": 15.2,
+              "targetTss": 82,
+              "weekNumber": 13
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "easy", null, 1980, 774, 10],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", null, 3565, 1206, 26],
+                [4, "easy", null, 1946, 761, 10],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "race", null, 10000, 2938, 82]
+              ],
+              "targetDistanceKm": 17.5,
+              "targetTss": 128,
+              "weekNumber": 14
+            }
+          ]
+        },
+        "progress": ["2026-03-03.0 partial", "2026-03-04.0 partial", "2026-03-05.0 partial", "2026-03-08.0 partial", "2026-03-10.0 partial", "2026-03-11.0 partial", "2026-03-12.0 partial", "2026-03-15.0 partial", "2026-03-17.0 partial", "2026-03-18.0 partial", "2026-03-19.0 partial", "2026-03-22.0 partial", "2026-03-24.0 partial", "2026-03-25.0 partial", "2026-03-27.0 partial", "2026-03-29.0 partial", "2026-03-31.0 partial", "2026-04-01.0 partial", "2026-04-03.0 partial", "2026-04-05.0 partial", "2026-04-07.0 partial", "2026-04-08.0 partial", "2026-04-10.0 partial", "2026-04-12.0 partial", "2026-04-14.0 partial", "2026-04-15.0 partial", "2026-04-17.0 partial", "2026-04-19.0 partial", "2026-04-21.0 partial", "2026-04-22.0 partial", "2026-04-24.0 partial", "2026-04-26.0 partial", "2026-04-28.0 partial", "2026-04-29.0 partial", "2026-05-01.0 partial", "2026-05-03.0 partial", "2026-05-05.0 partial", "2026-05-06.0 partial", "2026-05-08.0 partial"],
+        "regeneratedDays": ["2026-05-09", "2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-16", "2026-05-17", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-30", "2026-05-31", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04", "2026-06-05", "2026-06-06", "2026-06-07"],
+        "repairs": ["daniels.long_cap@11", "daniels.long_cap@11"],
+        "replannedFrom": "2026-05-09",
+        "savedPlanEased": false,
+        "validation": {
+          "repaired": true,
+          "valid": true,
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@14: Week 14 has 40% of running time in Z1 (easy); aim for at least 70%."]
+        }
+      }
+    },
+    {
+      "fn": "replan",
+      "input": {
+        "scenario": {
+          "asOfDay": 44,
+          "goal": {
+            "distance": "10k",
+            "name": "10k",
+            "preferences": {"longRunDay": 7, "runDaysPerWeek": 3, "units": "km"}
+          },
+          "km": 15,
+          "past": "third-missed",
+          "seeded": false,
+          "todayDone": false,
+          "vdot": 50,
+          "weeks": 10
+        }
+      },
+      "name": "10k on 15 km a week, a third missed: 20 km is not too much",
+      "output": {
+        "fromWeek": 7,
+        "inputs": {
+          "measuredWeeklyKm": 12.9,
+          "recentRuns": 8,
+          "recentWeeklyKm": 20,
+          "vdot": 50,
+          "vdotSource": "race"
+        },
+        "keptDays": ["2026-04-13", "2026-04-14"],
+        "plan": {
+          "endDate": "2026-05-10",
+          "methodology": "daniels",
+          "replannedFrom": "2026-04-15",
+          "revision": 2,
+          "startDate": "2026-03-02",
+          "summary": "A 4-week Daniels 10k plan: phases II → IV, then a progressive taper to race day.",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "easy", null, 5494, 1835, 24],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 5494, 1835, 24],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 4704, 1571, 21]
+              ],
+              "targetDistanceKm": 15.7,
+              "targetTss": 69,
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "easy", null, 5994, 2002, 26],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 5994, 2002, 26],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5132, 1714, 23]
+              ],
+              "targetDistanceKm": 17.1,
+              "targetTss": 75,
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "phase": "base",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "easy", null, 5994, 2002, 26],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 5994, 2002, 26],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5132, 1714, 23]
+              ],
+              "targetDistanceKm": 17.1,
+              "targetTss": 75,
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "repetition", "R-A1", 6989, 2091, 29],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6989, 2334, 30],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5982, 1998, 27]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 86,
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "repetition", "R-A4", 7434, 2241, 31],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 7435, 2483, 32],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 6366, 2126, 29]
+              ],
+              "targetDistanceKm": 21.2,
+              "targetTss": 92,
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "interval", "I-A1", 7436, 2226, 31],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 7435, 2483, 32],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 6366, 2126, 29]
+              ],
+              "targetDistanceKm": 21.2,
+              "targetTss": 92,
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "phase": "build",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "easy", null, 5635, 1882, 24],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 6111, 2041, 26],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5024, 1678, 23]
+              ],
+              "targetDistanceKm": 16.8,
+              "targetTss": 73,
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", "T-A1", 8422, 2336, 41],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 5584, 1865, 24],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 5994, 2002, 27]
+              ],
+              "targetDistanceKm": 20,
+              "targetTss": 92,
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "rest", null, null, 0, 0],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", "T-A1", 8580, 2434, 41],
+                [4, "rest", null, null, 0, 0],
+                [5, "easy", null, 4638, 1549, 20],
+                [6, "rest", null, null, 0, 0],
+                [7, "long", null, 4638, 1549, 21]
+              ],
+              "targetDistanceKm": 17.9,
+              "targetTss": 82,
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "easy", null, 2066, 690, 9],
+                [2, "rest", null, null, 0, 0],
+                [3, "threshold", null, 3753, 1085, 23],
+                [4, "easy", null, 2066, 690, 9],
+                [5, "rest", null, null, 0, 0],
+                [6, "rest", null, null, 0, 0],
+                [7, "race", null, 10000, 2480, 69]
+              ],
+              "targetDistanceKm": 17.9,
+              "targetTss": 110,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "progress": ["2026-03-04.0 missed", "2026-03-06.0 completed", "2026-03-08.0 completed", "2026-03-11.0 missed", "2026-03-13.0 completed", "2026-03-15.0 completed", "2026-03-18.0 missed", "2026-03-20.0 completed", "2026-03-22.0 completed", "2026-03-25.0 missed", "2026-03-27.0 completed", "2026-03-29.0 completed", "2026-04-01.0 missed", "2026-04-03.0 completed", "2026-04-05.0 completed", "2026-04-08.0 missed", "2026-04-10.0 completed", "2026-04-12.0 completed"],
+        "regeneratedDays": ["2026-04-15", "2026-04-16", "2026-04-17", "2026-04-18", "2026-04-19", "2026-04-20", "2026-04-21", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-25", "2026-04-26", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-09", "2026-05-10"],
+        "repairs": ["daniels.long_cap@7"],
+        "replannedFrom": "2026-04-15",
+        "savedPlanEased": false,
+        "validation": {
+          "repaired": true,
+          "valid": true,
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@10: Week 10 has 42% of running time in Z1 (easy); aim for at least 70%."]
+        }
+      }
+    },
+    {
+      "fn": "replan",
+      "input": {
+        "scenario": {
           "asOfDay": 52,
           "goal": {
             "distance": "marathon",
@@ -10057,7 +11179,7 @@
     }
   ],
   "meta": {
-    "caseCount": 60,
+    "caseCount": 65,
     "description": "Re-plan the rest of a season without rewriting the past (PLAN-031); ported to Kotlin in PLAN-060.",
     "formatVersion": 1,
     "functions": {

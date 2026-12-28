@@ -97,11 +97,14 @@ data class StoredPlan(
     /** What the marathon builder found, re-measured on each revision (absent for other plans and in older stores). */
     val marathon: MarathonPlanInfo? = null,
     /**
-     * What was changed to keep the plan safe when it was built; kept for the life of the plan (absent when nothing was, and
-     * in older stores). [PlanSafety.lines] shows what the plan still holds of it.
+     * What was changed to keep the plan safe when it was built or rebuilt (#1323); kept for the life of the plan (absent
+     * when nothing was, and in older stores). [PlanSafety.lines] shows what the plan still holds of it.
      */
     val safety: List<SafetyChange>? = null
 ) {
+    /** [safety] with what a rebuild [added] to it. What the plan no longer holds stays: an undo brings it back. */
+    internal fun safetyWith(added: List<SafetyChange>): List<SafetyChange>? = (safety.orEmpty() + added).distinct().ifEmpty { null }
+
     /** The same plan, kept revision and log once the pain answer is deleted. */
     internal fun withPainForgotten(): StoredPlan = copy(
         plan = plan.withPainForgotten(),

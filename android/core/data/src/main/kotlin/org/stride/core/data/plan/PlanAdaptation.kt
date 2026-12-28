@@ -597,7 +597,7 @@ class PlanAdaptation @Inject constructor(
             is ManualReplan.Refused -> ManualReplanResult.Refused(r.code)
 
             is ManualReplan.Replanned -> {
-                val next = StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log)
+                val next = StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log, safety = stored.safetyWith(r.next.safety))
                 if (!plans.update(from = stored, next = next, revision = true)) return ManualReplanResult.NoPlan
                 progress.refresh()
                 ManualReplanResult.Replanned(r.next.plan, r.change)
@@ -642,7 +642,7 @@ class PlanAdaptation @Inject constructor(
         if (next == null) {
             return if (logChanged) stored.copy(adaptation = log).takeIf { plans.update(from = stored, next = it) } else stored
         }
-        val current = StoredPlan(next.plan, next.context, adaptation = log)
+        val current = StoredPlan(next.plan, next.context, adaptation = log, safety = stored.safetyWith(next.safety))
         if (!plans.update(from = stored, next = current, revision = true)) return null
         progress.refresh()
         return current

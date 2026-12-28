@@ -9508,6 +9508,30 @@ function replanFile(): GoldenFile {
       sc(marathon, 16, 50, 45, 49, 'last14-missed', { gap: { days: 14, vdotFactor: 0.97 } }),
     ],
   ];
+  // #1323: a rebuild far over what was run lately.
+  const threeDays = (goal: RaceGoal): RaceGoal => ({ ...goal, preferences: threeRuns });
+  scenarios.push(
+    [
+      'half, everything partial, far more than was run: the first days are cut',
+      sc(threeDays(half), 10, 40, 45, 41, 'partial', { raceLater: 1 }),
+    ],
+    [
+      'half, everything partial, and cutting the first days breaks a limit: the lighter rebuild',
+      sc(threeDays(half), 10, 20, 50, 45, 'partial', { raceLater: 1 }),
+    ],
+    [
+      '10k, one session in three run, and cutting the first days weakens the taper: the lighter rebuild',
+      sc(threeDays(tenK), 10, 40, 28, 41, 'third-run', { raceLater: 1 }),
+    ],
+    [
+      '10k on 15 km a week, everything partial: the first days are cut to 20 km, not under it',
+      sc({ ...tenK, preferences: { ...threeRuns, runDaysPerWeek: 5 } }, 14, 15, 41, 68, 'partial'),
+    ],
+    [
+      '10k on 15 km a week, a third missed: 20 km is not too much',
+      sc(threeDays(tenK), 10, 15, 50, 44, 'third-missed'),
+    ],
+  );
   // #1219: longer marathon long runs in a plan under way.
   scenarios.push(
     ['longer long runs, week 8, all done: they stay', sc(LONGER_GOAL, 18, 75, 50, 52, 'done')],
@@ -10682,7 +10706,11 @@ function planEditCases(cases: GoldenCase[]) {
   ) =>
     run(cases, name, 'editPlan', { kind, asOf, first, request, ...(held ? { held } : {}) }, (i) => {
       const s = scene(i);
-      const { plan, ...rest } = editPlan(s.plan, s.progress, i.request, s.opts);
+      const {
+        plan,
+        untrimmed: _untrimmed,
+        ...rest
+      } = editPlan(s.plan, s.progress, i.request, s.opts);
       const ctx = {
         recentRuns: s.opts.runs
           .filter((r) => r.date < s.opts.asOf)

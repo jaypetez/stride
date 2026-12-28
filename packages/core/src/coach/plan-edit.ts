@@ -56,7 +56,17 @@ import { holdEdits, holdOn, TUNE_UP_LONG_SHARE, tuneUpEdits } from './plan-keep'
 import { planAsShown } from './plan-shown';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
-import { newRaceMinDays, planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
+import {
+  newRaceMinDays,
+  planDayDate,
+  ReplanError,
+  type ReplanOptions,
+  replan,
+  TRIMMED_NOTE,
+  trimmedDays,
+  untrimmedFor,
+  weakensTaper,
+} from './replan';
 import { describeSteps, planDisplayUnits, sessionTotals, stepAmount, withSteps } from './steps';
 import { goalRaceSession } from './taper';
 
@@ -152,6 +162,8 @@ export interface PlanEditResult {
   nearest: PlanEditRequest | null;
   /** The plan to save on confirmation, one revision on; null when refused. */
   plan: TrainingPlan | null;
+  /** See `ReplanResult.untrimmed`. */
+  untrimmed?: TrainingPlan;
 }
 
 // ---------------------------------------------------------------------------
@@ -742,10 +754,14 @@ function rebuild(
 ): PlanEditResult {
   let plan: TrainingPlan;
   let longer: ExtraLongRuns | undefined;
+  let trimmed: string[];
+  let untrimmed: TrainingPlan | undefined;
   try {
     const r = replan(next, c.progress, { ...c.opts, reason: summary, before });
     plan = r.plan;
     longer = r.extraLongRuns;
+    trimmed = trimmedDays(r);
+    untrimmed = r.untrimmed;
   } catch (e) {
     if (!(e instanceof ReplanError)) throw e;
     const broken = uniqueRules(
@@ -762,7 +778,8 @@ function rebuild(
       broken,
     );
   }
-  const changes = kit.diffChanges(c.plan, plan, c.asOf, new Map(), 'Rebuilt for your change.');
+  const why = new Map(trimmed.map((date) => [date, TRIMMED_DAY] as const));
+  const changes = kit.diffChanges(c.plan, plan, c.asOf, why, 'Rebuilt for your change.');
   const lost = (next.tuneUps ?? []).filter(
     (t) => !(plan.tuneUps ?? []).some((x) => x.date === t.date),
   );
@@ -775,6 +792,7 @@ function rebuild(
     weeks: editedWeeks(c.plan, plan),
     notes: [
       ...notes,
+      ...(untrimmed ? [TRIMMED_NOTE] : []),
       ...(longer?.reason ? [`No longer long runs: ${longer.reason}`] : []),
       ...lost.map(
         (t) =>
@@ -783,8 +801,12 @@ function rebuild(
     ],
     nearest: null,
     plan,
+    ...(untrimmed ? { untrimmed } : {}),
   };
 }
+
+/** Why a day has less running than the rebuild gave it, which may still be more than was planned (#1323). */
+const TRIMMED_DAY = 'Held close to what you have been running.';
 
 type DaysRequest = Extract<PlanEditRequest, { kind: 'days' }>;
 type GoalRequest = Extract<PlanEditRequest, { kind: 'goal' }>;
@@ -1375,18 +1397,36 @@ function moveTuneUp(c: Ctx, from: string, to: string): PlanEditResult {
       revision: (c.plan.revision ?? 1) + 1,
       replannedFrom: (off.plan as TrainingPlan).replannedFrom,
     };
-    const reasons = new Map([...edits].map(([d, e]) => [d, e.reason]));
+    // The race and the days around it are no cut of the first days (#1323).
+    const untrimmed = untrimmedFor(plan, {
+      plan: off.plan as TrainingPlan,
+      untrimmed: off.untrimmed,
+    });
+    const cut = trimmedDays({ plan, ...(untrimmed ? { untrimmed } : {}) });
+    const reasons = new Map([
+      ...cut.map((d) => [d, TRIMMED_DAY] as const),
+      ...[...edits].map(([d, e]) => [d, e.reason] as const),
+    ]);
     return {
       result: {
         ...put,
         changes: kit.diffChanges(c.plan, plan, c.asOf, reasons, 'Rebuilt for your change.'),
         weeks: editedWeeks(c.plan, plan),
-        notes: [...off.notes, 'Your training paces follow the result.'],
+        notes: [
+          ...off.notes.filter((n) => n !== TRIMMED_NOTE || untrimmed),
+          'Your training paces follow the result.',
+        ],
         plan,
+        ...(untrimmed ? { untrimmed } : {}),
       },
     };
   };
   const first = attempt(to);
+  const { plan: moved, untrimmed } = first.result;
+  // With the race on its new day the cut first days can leave a taper that does not step down (#1323).
+  if (moved && untrimmed && weakensTaper(untrimmed, moved)) {
+    return moveTuneUp({ ...c, opts: { ...c.opts, uncut: true } }, from, to);
+  }
   if (first.result.status !== 'refused' || !first.fix || first.fix === from) return first.result;
   return attempt(first.fix).result.status === 'refused'
     ? first.result
