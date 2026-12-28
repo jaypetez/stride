@@ -27,6 +27,8 @@ struct SessionActions {
     var onRetry: () -> Void = {}
     var onOpenPlan: () -> Void = {}
     var onMark: (PlanMarkAction) -> Void = { _ in }
+    /// Opens the check-in at a topic.
+    var onCheckIn: (CheckInTopic) -> Void = { _ in }
 }
 
 /// One session of the plan in the app (IOS-122): the model over the open database, and a reload whenever a sync
@@ -38,6 +40,8 @@ struct SessionRoute: View {
     @Environment(\.planContext) private var context
     @Environment(AppNavigation.self) private var navigation: AppNavigation?
     @State private var model: SessionPageModel?
+    /// The check-in is the plan's, as on Today.
+    @State private var plan = PlanModel(context: .live)
 
     var body: some View {
         SessionScreen(
@@ -47,9 +51,11 @@ struct SessionRoute: View {
                 onOpenPlan: { [navigation] in
                     navigation?.open(NavigationTarget(destination: .plan))
                 },
-                onMark: { [model] action in Task { await model?.mark(action) } }),
+                onMark: { [model] action in Task { await model?.mark(action) } },
+                onCheckIn: plan.holdActions.onCheckIn),
             context: context
         )
+        .checkInSheet(plan)
         .strideHaptic(.confirm, trigger: model?.marks ?? 0)
         .strideHaptic(.reject, trigger: model?.failures ?? 0)
         .onChange(of: (model?.marks ?? 0) + (model?.failures ?? 0)) {
@@ -121,7 +127,7 @@ struct SessionPageContent: View {
     @ViewBuilder private func loaded(_ content: SessionContent) -> some View {
         switch content.page.kind {
         case .halted:
-            SessionStop(page: content.page, today: content.stop)
+            SessionStop(page: content.page, today: content.stop, onCheckIn: actions.onCheckIn)
         case .waiting:
             StrideHero(tone: .calm, title: SessionText.waitingTitle, supporting: SessionText.waitingMessage)
         case .none:
@@ -156,7 +162,7 @@ struct SessionPageContent: View {
         }
         // What a race is for would say how to start one the check-in rules out.
         if !model.isHeldRace {
-            SessionWhyCard(purpose: model.detail.purpose, reason: model.reason)
+            SessionWhyCard(purpose: model.detail.purpose, reason: model.reason.map(PlanPageText.reason))
         }
         RowGroup {
             NavigationLink(value: Self.coach(date)) {
@@ -176,24 +182,45 @@ struct SessionPageContent: View {
     }
 }
 
-/// Why training is stopped, in Today's own words, whatever day was asked for.
+/// Why training is stopped, in Today's own words and with its way to answer again, whatever day was asked for.
 struct SessionStop: View {
     let page: SessionPage
     let today: TodayPage?
+    var onCheckIn: (CheckInTopic) -> Void = { _ in }
 
     var body: some View {
         let hero = today.map { TodayHeroContent($0) }
-        StrideHero(tone: .stop, tag: TodayText.tagStop, title: hero?.title ?? PlanAdaptText.checkInStopTitle) {
-            if let emergency = hero == nil ? PlanAdaptText.emergency : hero?.emergency {
-                Text(emergency)
-                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-            }
-            ForEach(hero?.lines ?? page.messages, id: \.self) { line in
-                Text(line)
-                    .font(StrideFont.body(TypeScale.medium))
+        let title = hero?.title ?? PlanAdaptText.checkInStopTitle
+        Group {
+            if let topic = Self.again(hero) {
+                StrideHero(tone: .stop, tag: TodayText.tagStop, title: title) {
+                    lines(hero)
+                } actions: {
+                    HeroButton(PlanAdaptText.checkInSubmit, isQuiet: true) { onCheckIn(topic) }
+                        .accessibilityIdentifier(CheckInID.again)
+                }
+            } else {
+                StrideHero(tone: .stop, tag: TodayText.tagStop, title: title) { lines(hero) }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(SessionID.stop)
+    }
+
+    /// What Today's hero asks about again; nil when a new answer would change nothing.
+    static func again(_ hero: TodayHeroContent?) -> CheckInTopic? {
+        for case .checkInAgain(let topic) in hero?.actions ?? [] { return topic }
+        return nil
+    }
+
+    @ViewBuilder private func lines(_ hero: TodayHeroContent?) -> some View {
+        if let emergency = hero == nil ? PlanAdaptText.emergency : hero?.emergency {
+            Text(emergency)
+                .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+        }
+        ForEach(hero?.lines ?? page.messages, id: \.self) { line in
+            Text(line)
+                .font(StrideFont.body(TypeScale.medium))
+        }
     }
 }
