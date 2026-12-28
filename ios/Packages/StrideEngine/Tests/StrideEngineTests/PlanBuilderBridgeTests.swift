@@ -164,8 +164,8 @@ import Testing
             try engine.broughtBack(
                 plan,
                 request: PlanAdaptRequest(
-                    stateJson: state, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z", zone: "UTC",
-                    kept: none))
+                    stateJson: state, rows: PlanAdaptRows(), today: "2026-12-13", now: "2026-12-13T12:00:00Z",
+                    zone: "UTC", kept: none))
         }
         let first = try #require(plan.weeks.first { $0.extraLongRun == true }?.weekNumber)
         let sick = #"{"adaptation":{"easedUntil":"2027-01-31"}}"#
