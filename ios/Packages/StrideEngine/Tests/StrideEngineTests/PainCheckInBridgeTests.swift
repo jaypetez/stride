@@ -33,8 +33,10 @@ import Testing
             #expect(
                 engine.signQuestion(kept, note: note)
                     == SignQuestion(
-                        question: try #require(golden["question"] as? String), yes: try #require(root["yes"] as? String),
-                        no: try #require(golden["no"] as? String), unanswered: try #require(root["unanswered"] as? String)
+                        question: try #require(golden["question"] as? String),
+                        yes: try #require(root["yes"] as? String),
+                        no: try #require(golden["no"] as? String),
+                        unanswered: try #require(root["unanswered"] as? String)
                     ))
             let ended = try engine.signDenied(kept, report: knee(note), today: day, plans: []).kept
             #expect(!engine.checkInSummary(ended, today: day).stopped)

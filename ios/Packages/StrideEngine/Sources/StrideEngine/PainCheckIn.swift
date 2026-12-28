@@ -51,6 +51,7 @@ extension StrideEngine {
     public func painAdvice(_ report: PainReport, today: String) throws -> PainAdvice {
         let json = try Bridge.json(report)
         return try decodeCheckIn(
-            PainAdvice.self, try Bridge.call { try PainCheckInBridge.shared.adviceJson(reportJson: json, today: today) })
+            PainAdvice.self, try Bridge.call { try PainCheckInBridge.shared.adviceJson(reportJson: json, today: today) }
+        )
     }
 }

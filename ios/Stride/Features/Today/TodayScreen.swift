@@ -147,7 +147,8 @@ struct TodayScreen: View {
             ) {
                 TodayContent(
                     state: state, sync: sync, problem: problem, feelFailed: feelFailed, actions: actions,
-                    isWide: isWide, onAdjust: { isAdjusting = true }
+                    isWide: isWide,
+                    onAdjust: { isAdjusting = true }
                 )
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(TodayID.screen)
