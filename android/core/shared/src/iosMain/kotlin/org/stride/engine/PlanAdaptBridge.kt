@@ -196,7 +196,7 @@ object PlanAdaptBridge {
         val back = PlanAdapt.undo(known, before, inputs, r.today, r.answers.heldDays(r.today, stored.plan))
         // A revision saved without a context gets none, unless the undo had to change it. The safety list is the plan's own.
         val state = back.next?.let { next ->
-            AdaptState(next.context.takeIf { context != null || back.reasons.isNotEmpty() }, next.log, stored.safety)
+            AdaptState(next.context.takeIf { context != null || back.reasons.isNotEmpty() }, next.log, stored.safety, stored.marathon)
         }
         return EngineUndo(back.next?.plan, state?.let { wireJson.encodeToString(AdaptState.serializer(), it) }, back.reasons)
     }
@@ -246,7 +246,8 @@ object PlanAdaptBridge {
             plan.datedIn(zoneOrNull(zone) ?: TimeZone.UTC),
             state.context ?: PlanGuardrailContext(),
             state.adaptation,
-            state.safety
+            state.safety,
+            state.marathon
         )
     }
 

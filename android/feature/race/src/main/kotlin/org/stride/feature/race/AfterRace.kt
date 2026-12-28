@@ -19,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.StrideButton
@@ -32,7 +31,9 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.RecoveryDay
 import org.stride.core.science.plan.RecoveryStatus
 import org.stride.core.shared.fuel.RecoveryModel
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.race.RecoveryCard
 import org.stride.core.shared.today.PAUSED_FOR_NOW
 import org.stride.core.ui.Format
 
@@ -61,13 +62,10 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
                 modifier = Modifier.testTag(RaceTags.HERO)
             )
         }
-        val recovery = hub.recovery
-        val wanted = hub.inputs.recoveryWanted ?: (hub.outcome == RaceOutcome.FINISHED)
-        when {
-            hub.outcome == null || hub.outcome == RaceOutcome.NOT_STARTED -> Unit
+        when (hub.recoveryCard) {
+            RecoveryCard.NONE -> Unit
 
-            // No day is one to run on, so no days are drawn, offered or announced.
-            hub.halted -> StrideCard(
+            RecoveryCard.PAUSED -> StrideCard(
                 modifier = Modifier.testTag(RaceTags.RECOVERY),
                 title = stringResource(R.string.race_recovery_title)
             ) {
@@ -75,20 +73,19 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
                 BodyText(stringResource(R.string.race_recovery_professional), muted = false)
             }
 
-            recovery != null -> RecoveryCard(recovery, onStop = { actions.onRecovery(false) })
+            RecoveryCard.BLOCK -> hub.recovery?.let { BlockCard(it, onStop = { actions.onRecovery(false) }) }
 
-            // A check-in rests today, and may rest tomorrow too: no easy day is offered or promised yet.
-            hub.rests -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
+            RecoveryCard.REST -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
                 BodyText(stringResource(R.string.race_recovery_rest))
             }
 
-            !wanted -> OfferRecovery(hub.outcome, onStart = { actions.onRecovery(true) })
+            RecoveryCard.OFFER -> OfferRecovery(hub.outcome, onStart = { actions.onRecovery(true) })
 
-            else -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
+            RecoveryCard.TOMORROW -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
                 BodyText(stringResource(R.string.race_recovery_tomorrow))
             }
         }
-        if (hub.outcome != null && !hub.halted) NextGoal(recovery, actions.onPlan)
+        if (hub.nextGoal) NextGoal(hub.recovery, actions.onPlan)
         // A wrong tap, or a run that was not the race, can always be put right.
         if (hub.inputs.outcome != null) {
             LinkButton(text = stringResource(R.string.race_outcome_change), onClick = { actions.onOutcome(null) })
@@ -157,7 +154,7 @@ private fun FinishedHero(hub: RaceHub.Passed) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecoveryCard(recovery: RecoveryModel, onStop: () -> Unit) {
+private fun BlockCard(recovery: RecoveryModel, onStop: () -> Unit) {
     val block = recovery.block
     val over = block.status == RecoveryStatus.DONE
     StrideCard(

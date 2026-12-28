@@ -9,8 +9,11 @@ import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.shared.demo.DemoDataGenerator
 
-/** The plan builder's shared fixtures: the demo season on a pinned day, and one request per kind of plan. */
-object PlanFixtures {
+/**
+ * The plan builder's shared fixtures: the demo season on a pinned day, and one request per kind of plan. Never for the app, as
+ * [org.stride.core.shared.race.RaceFixtures].
+ */
+internal object PlanFixtures {
     /** A Thursday: plans start on Monday 2026-12-14. */
     const val TODAY = "2026-12-10"
     const val CREATED_AT = "2026-12-10T12:00:00Z"

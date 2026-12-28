@@ -1,6 +1,5 @@
 package org.stride.core.shared.race
 
-import kotlin.test.assertIs
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
@@ -19,12 +18,15 @@ import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.shared.plan.PlanFixtures
 
-/** The race fixtures: the plan builder's plans, run as written up to a day, and a half marathon to predict from. */
-object RaceFixtures {
+/**
+ * The race fixtures: the plan builder's plans, run as written up to a day, and a half marathon to predict from. Here and not with
+ * the tests because the iOS bridge tests build them too, through the framework; never for the app.
+ */
+internal object RaceFixtures {
     const val MARATHON = "marathon over 24 weeks with a goal time"
 
     fun built(name: String): PlanBuildOutcome.Built =
-        assertIs<PlanBuildOutcome.Built>(PlanBuilder.build(PlanFixtures.requests.toMap().getValue(name), PlanFixtures.context()))
+        PlanBuilder.build(PlanFixtures.requests.toMap().getValue(name), PlanFixtures.context()) as PlanBuildOutcome.Built
 
     /** Every planned run before [today], run as planned. */
     fun runs(b: PlanBuildOutcome.Built, today: String): List<PlanHistoryRun> =

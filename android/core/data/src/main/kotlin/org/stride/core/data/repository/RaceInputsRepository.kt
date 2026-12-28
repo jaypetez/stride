@@ -21,23 +21,15 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.TimeTrialEntity
-import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.pacing.GPX_MAX_CHARS
-import org.stride.core.science.pacing.parseGpxProfile
-import org.stride.core.science.pacing.resampleProfile
 import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.race.CourseResult
 import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.race.RaceCourses
 import org.stride.core.shared.race.TimeTrialEntry
 import org.stride.core.shared.race.TimeTrialOutcome
 import org.stride.core.shared.race.TimeTrials
 import org.stride.core.shared.race.VdotUserInputs
-
-/** A course read from a GPX file, or why it cannot be used (shown as is). */
-sealed interface CourseResult {
-    data class Course(val profile: List<ElevationPoint>) : CourseResult
-
-    data class Unreadable(val message: String) : CourseResult
-}
 
 /**
  * The athlete's own race inputs: time trials and race conditions. Both feed the VDOT resolver (Fitness, the Progress
@@ -118,21 +110,20 @@ class RaceInputsRepository @Inject constructor(
      */
     suspend fun readCourse(input: InputStream): CourseResult = withContext(dispatcher) {
         try {
-            CourseResult.Course(resampleProfile(parseGpxProfile(input.readBounded())))
-        } catch (e: IllegalArgumentException) {
-            CourseResult.Unreadable(e.message ?: UNREADABLE)
+            input.readBounded()?.let(RaceCourses::read) ?: CourseResult.Unreadable(RaceCourses.TOO_LARGE)
         } catch (_: IOException) {
-            CourseResult.Unreadable(UNREADABLE)
+            CourseResult.Unreadable(RaceCourses.UNREADABLE)
         }
     }
 
-    private fun InputStream.readBounded(): String {
+    /** Null when it is too large. */
+    private fun InputStream.readBounded(): String? {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(BUFFER_BYTES)
         while (true) {
             val n = read(buffer)
             if (n < 0) break
-            require(out.size() + n <= GPX_MAX_CHARS) { "The GPX file is too large." }
+            if (out.size() + n > GPX_MAX_CHARS) return null
             out.write(buffer, 0, n)
         }
         return out.toString(Charsets.UTF_8.name())
@@ -140,7 +131,6 @@ class RaceInputsRepository @Inject constructor(
 
     private companion object {
         const val BUFFER_BYTES = 16 * 1024
-        const val UNREADABLE = "The file could not be read."
     }
 }
 

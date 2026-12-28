@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.SegmentedSwitch
@@ -68,9 +67,12 @@ import org.stride.core.shared.race.HeatView
 import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
 import org.stride.core.shared.race.RaceDaySplit
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceSplits
 import org.stride.core.shared.race.RaceTarget
 import org.stride.core.shared.race.RaceTargetSource
+import org.stride.core.shared.race.toGoal
+import org.stride.core.shared.race.toPrediction
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
@@ -149,7 +151,7 @@ fun PacingScreen(state: PacingUiState, actions: PacingActions, onBack: () -> Uni
         if (race.hub != null && race.ahead == null) CourseProblem(state.courseError)
         when (val hub = race.hub) {
             null -> Unit
-            is RaceHub.NoRace -> NoRace(hub.hasPlan, actions.onPlan)
+            is RaceHub.NoRace -> NoRace(hub, actions.onPlan)
             is RaceHub.Passed -> BodyText(stringResource(R.string.pacing_passed))
             is RaceHub.Ahead -> Pacing(hub, state, actions)
         }
@@ -276,18 +278,14 @@ private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: Pacing
                     haptics.tick()
                     actions.onStep(1)
                 }
-                val goal = hub.cockpit.goal.timeSec
-                val likely = hub.cockpit.prediction?.medianSec
-                val tooFast = hub.target?.goalTooFast == true
-                // Null is the default: the goal, or the likely time while the goal is too fast.
-                if (goal != null && hub.target?.source != RaceTargetSource.GOAL) {
+                hub.toGoal?.let { goal ->
                     HeroStep(stringResource(R.string.pacing_use_goal), null, RaceTags.PACING_USE_GOAL) {
-                        if (tooFast) confirming = true else actions.onTarget(null)
+                        if (goal.ask) confirming = true else actions.onTarget(goal.targetSec)
                     }
                 }
-                if (likely != null && goal != null && hub.target?.source != RaceTargetSource.PREDICTION) {
+                hub.toPrediction?.let { likely ->
                     HeroStep(stringResource(R.string.pacing_use_prediction), null, "pacing.target.prediction") {
-                        actions.onTarget(likely.takeUnless { tooFast })
+                        actions.onTarget(likely.targetSec)
                     }
                 }
             }
@@ -437,17 +435,12 @@ private fun WeatherCard(conditions: ExpectedConditions?, heat: HeatView?, onChan
     }
 }
 
-private const val BRIEF_EVERY = 5
-
-/** Up to this many splits are all shown at once. */
-private const val BRIEF_FROM = 12
-
 @Composable
 private fun SplitsCard(hub: RaceHub.Ahead, model: RaceDayModel, actions: PacingActions) {
     var all by rememberSaveable { mutableStateOf(false) }
     val miles = hub.inputs.mileSplits ?: (LocalUnitSystem.current == UnitSystem.IMPERIAL)
-    val many = model.splits.size > BRIEF_FROM
-    val shown = if (all || !many) model.splits else RaceSplits.stretches(model.splits, BRIEF_EVERY, imperial = miles)
+    val brief = RaceSplits.brief(model.splits, imperial = miles)
+    val shown = brief?.takeUnless { all } ?: model.splits
     StrideCard(title = stringResource(R.string.pacing_splits)) {
         SegmentedSwitch(
             options = listOf(false, true),
@@ -467,7 +460,7 @@ private fun SplitsCard(hub: RaceHub.Ahead, model: RaceDayModel, actions: PacingA
                 SplitCells(listOf(split.label, split.paceCell(large), split.cumulativeText))
             }
         }
-        if (many) {
+        if (brief != null) {
             LinkButton(
                 text = if (all) stringResource(R.string.pacing_show_few) else stringResource(R.string.pacing_show_all, model.splits.size),
                 onClick = { all = !all },

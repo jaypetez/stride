@@ -16,8 +16,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.race.RaceHub
 import org.stride.core.shared.race.RaceHold
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.today.CheckInPhase
 
 /** The race page's notice of a fever, whose sentences have the longest easy run in them. */

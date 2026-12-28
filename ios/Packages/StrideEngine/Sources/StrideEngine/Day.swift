@@ -19,17 +19,22 @@ public struct DayRequest: Codable, Sendable, Equatable {
     public var now: String
     /// The phone's zone (IANA or offset); an unknown one is a stop.
     public var zone: String
+    /// What the runner entered about the plan's race: the gentle days after it, and so today's suggestion, depend on it.
+    /// Nil when nothing is stored.
+    public var racePlan: RacePlanInputs?
     /// The run the runner said did not replace today's session.
     public var stillToDoFor: Int64?
 
     public init(
-        stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String, stillToDoFor: Int64? = nil
+        stateJson: String?, rows: PlanAdaptRows, today: String, now: String, zone: String,
+        racePlan: RacePlanInputs? = nil, stillToDoFor: Int64? = nil
     ) {
         self.stateJson = stateJson
         self.rows = rows
         self.today = today
         self.now = now
         self.zone = zone
+        self.racePlan = racePlan
         self.stillToDoFor = stillToDoFor
     }
 }
@@ -464,7 +469,7 @@ public struct SessionPage: Codable, Sendable, Equatable {
 /// Today put together. ``report``, ``session(date:index:)``, ``plan``, ``planWeek(_:)`` and ``planSession(_:)`` are for the
 /// app's own screens. The others may leave it: they say "rest" or "easy" and never why.
 public struct EngineDay: Sendable {
-    /// Also read by the calls in `PlanPaces.swift`.
+    /// Also read by the calls in `PlanPaces.swift` and `RaceHub.swift`.
     let ref: KotlinRef<DayReader>
     private let today: String
 
@@ -565,7 +570,7 @@ public struct EngineDay: Sendable {
 }
 
 extension DayReport {
-    fileprivate static let unreadable = "Stride could not work out your training for today, so it shows none."
+    static let unreadable = "Stride could not work out your training for today, so it shows none."
 
     /// What to show when even the engine's answer cannot be read.
     fileprivate static func stopped(_ today: String) -> DayReport {

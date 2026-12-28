@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
-import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
@@ -58,7 +57,9 @@ import org.stride.core.shared.race.CockpitStatus
 import org.stride.core.shared.race.CockpitTaper
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCockpit
+import org.stride.core.shared.race.RaceHub
 import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.shared.race.RaceTodos
 import org.stride.core.ui.Format
 
 /** Where the race page can send the runner, and what it can change. */
@@ -108,7 +109,7 @@ fun RaceScreen(state: RaceUiState, actions: RaceActions, onBack: () -> Unit, mod
     ) {
         when (val hub = state.hub) {
             null -> Unit
-            is RaceHub.NoRace -> NoRace(hub.hasPlan, actions.onPlan)
+            is RaceHub.NoRace -> NoRace(hub, actions.onPlan)
             is RaceHub.Ahead -> Ahead(hub, actions)
             is RaceHub.Passed -> PassedRace(hub, actions)
         }
@@ -116,7 +117,9 @@ fun RaceScreen(state: RaceUiState, actions: RaceActions, onBack: () -> Unit, mod
 }
 
 @Composable
-internal fun NoRace(hasPlan: Boolean, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NoRace(hub: RaceHub.NoRace, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+    if (hub.halted) return HealthStop(modifier, hasRace = false)
+    val hasPlan = hub.hasPlan
     EmptyState(
         title = stringResource(R.string.race_none_title),
         message = stringResource(if (hasPlan) R.string.race_none_build else R.string.race_none_message),
@@ -146,8 +149,7 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         BuildCard(hub, actions)
         ChecklistCard(hub, actions)
         cockpit.taper?.let { TaperCard(it) }
-        // Without a rating there is nothing to call the goal too fast by.
-        val advisories = cockpit.advisories.filter { cockpit.goal.rating != null || it.id != GOAL_AHEAD }
+        val advisories = hub.advisories
         if (advisories.isNotEmpty()) {
             StrideCard(title = stringResource(R.string.race_worth_knowing)) {
                 advisories.forEach { note ->
@@ -166,8 +168,6 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         Footnote(stringResource(R.string.race_estimate_note))
     }
 }
-
-private const val GOAL_AHEAD = "goal_ahead"
 
 @Composable
 private fun CountdownHero(cockpit: RaceCockpit, isRaceWeek: Boolean, actions: RaceActions) {
@@ -277,20 +277,9 @@ private fun TaperCard(taper: CockpitTaper) {
     }
 }
 
-private class Todo(
-    val id: String,
-    val title: String,
-    val status: CockpitStatus,
-    val statusText: String,
-    val text: String,
-    val onClick: () -> Unit
-)
-
 @Composable
 private fun ChecklistCard(hub: RaceHub.Ahead, actions: RaceActions) {
-    val todos = hub.cockpit.checklist.map { item -> item.toTodo(actions) } + listOfNotNull(fuelTodo(hub, actions), weekTodo(hub, actions))
-    // What needs doing first; things that are done stay visible at the end.
-    val sorted = todos.sortedBy { it.status.order() }
+    val todos = RaceTodos.of(hub)
     val done = todos.count { it.status == CockpitStatus.DONE }
     StrideCard(
         modifier = Modifier.testTag(RaceTags.CHECKLIST),
@@ -298,66 +287,25 @@ private fun ChecklistCard(hub: RaceHub.Ahead, actions: RaceActions) {
         subtitle = pluralStringResource(R.plurals.race_todo_count, todos.size, done, todos.size)
     ) {
         Column {
-            sorted.forEachIndexed { i, todo ->
+            todos.forEachIndexed { i, todo ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHighest)
-                TodoRow(todo)
+                TodoRow(todo, onClick = { todo.open(actions) })
             }
         }
     }
 }
 
-private fun CockpitStatus.order(): Int = when (this) {
-    CockpitStatus.ATTENTION -> 0
-    CockpitStatus.TO_DO -> 1
-    CockpitStatus.ON_TRACK -> 2
-    CockpitStatus.LATER -> 3
-    CockpitStatus.DONE -> 4
-}
-
-private fun CockpitItem.toTodo(actions: RaceActions) = Todo(
-    id = id,
-    title = title,
-    status = status,
-    statusText = statusText,
-    text = text,
-    onClick = when (id) {
-        "goal_time" -> actions.onEditGoal
-        "fitness_check" -> actions.onRaces
-        "pacing_plan", "forecast" -> actions.onPacing
-        else -> actions.onPlan
-    }
-)
-
-@Composable
-private fun fuelTodo(hub: RaceHub.Ahead, actions: RaceActions): Todo? {
-    val practice = hub.fuel.practice ?: return null
-    val status = when {
-        practice.done >= practice.total -> CockpitStatus.DONE
-        hub.fuel.draft != null -> CockpitStatus.TO_DO
-        else -> CockpitStatus.ON_TRACK
-    }
-    val text = if (hub.fuel.draft != null) {
-        stringResource(R.string.race_todo_fuel_log)
-    } else {
-        pluralStringResource(R.plurals.race_todo_fuel, practice.total, practice.done, practice.total)
-    }
-    return Todo("fuel", stringResource(R.string.race_fuel_practice), status, status.label, text, actions.onFuel)
+private fun CockpitItem.open(actions: RaceActions) = when (id) {
+    "goal_time" -> actions.onEditGoal()
+    "fitness_check" -> actions.onRaces()
+    "pacing_plan", "forecast" -> actions.onPacing()
+    RaceTodos.FUEL -> actions.onFuel()
+    RaceTodos.RACE_WEEK -> actions.onRaceDay()
+    else -> actions.onPlan()
 }
 
 @Composable
-private fun weekTodo(hub: RaceHub.Ahead, actions: RaceActions): Todo {
-    val week = hub.week.week
-    val status = when {
-        week.doneCount == week.itemCount -> CockpitStatus.DONE
-        hub.week.isRaceWeek -> CockpitStatus.TO_DO
-        else -> CockpitStatus.LATER
-    }
-    val text = pluralStringResource(R.plurals.race_todo_week, week.itemCount, week.doneCount, week.itemCount)
-    return Todo("race_week", stringResource(R.string.raceday_week_title), status, status.label, text, actions.onRaceDay)
-}
-
-@Composable
-private fun TodoRow(todo: Todo) {
+private fun TodoRow(todo: CockpitItem, onClick: () -> Unit) {
     val tone = when (todo.status) {
         CockpitStatus.DONE, CockpitStatus.ON_TRACK -> StrideTone.Positive
         CockpitStatus.TO_DO -> StrideTone.Accent
@@ -367,7 +315,7 @@ private fun TodoRow(todo: Todo) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = todo.onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .testTag(RaceTags.todo(todo.id))
             .heightIn(min = 48.dp)

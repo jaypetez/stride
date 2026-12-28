@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
-import org.stride.core.data.race.FuelHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.PickerButtons
@@ -65,8 +64,10 @@ import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.fuel.GutChange
 import org.stride.core.science.fuel.RaceFuel
 import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.shared.fuel.FuelHub
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.fuel.FuelRates
 import org.stride.core.shared.fuel.FuelSessionModel
 import org.stride.core.shared.race.RaceClocks
 import org.stride.core.ui.Format
@@ -174,7 +175,7 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
         val held = hub.hold?.takeIf { it.coversRace && model.visibility != FuelVisibility.STOP }
         if (held == null && model.visibility != FuelVisibility.STOP) hub.hold?.let { HoldNotice(it) }
         when {
-            model.visibility == FuelVisibility.STOP -> HealthStop()
+            model.visibility == FuelVisibility.STOP -> HealthStop(hasRace = hub.hasRace)
 
             held != null -> HoldStop(held)
 
@@ -401,12 +402,11 @@ private fun Progression(hub: FuelHub) {
     }
 }
 
-/** Engineering default: the race rate moves in steps the gut plan also uses. */
-private const val RATE_STEP = 5
-
 @Composable
 private fun RaceCard(race: RaceFuel, schedule: FuelSchedule?, afterUpset: Boolean, onRate: (Double) -> Unit) {
     val range = race.range
+    val less = FuelRates.less(race)
+    val more = FuelRates.more(race)
     StrideCard(
         title = stringResource(R.string.fuel_race_title),
         subtitle = stringResource(R.string.fuel_race_target, Format.number(race.raceGPerHour, 0))
@@ -420,10 +420,10 @@ private fun RaceCard(race: RaceFuel, schedule: FuelSchedule?, afterUpset: Boolea
             value = stringResource(R.string.fuel_rate, Format.number(race.goalGPerHour, 0)),
             lessLabel = stringResource(R.string.fuel_rate_less),
             moreLabel = stringResource(R.string.fuel_rate_more),
-            onLess = { onRate((race.goalGPerHour - RATE_STEP).coerceAtLeast(range.lowGPerHour.toDouble())) },
-            onMore = { onRate((race.goalGPerHour + RATE_STEP).coerceAtMost(range.highGPerHour.toDouble())) },
-            lessEnabled = race.goalGPerHour > range.lowGPerHour,
-            moreEnabled = race.goalGPerHour < range.highGPerHour,
+            onLess = { less?.let(onRate) },
+            onMore = { more?.let(onRate) },
+            lessEnabled = less != null,
+            moreEnabled = more != null,
             tag = "fuel.rate"
         )
         BodyText(stringResource(R.string.fuel_race_range, range.lowGPerHour, range.highGPerHour))

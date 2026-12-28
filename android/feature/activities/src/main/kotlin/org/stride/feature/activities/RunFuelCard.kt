@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import org.stride.core.data.race.RunFuel
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
@@ -29,6 +28,7 @@ import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.shared.fuel.FuelLogDraft
 import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.fuel.RunFuel
 import org.stride.core.ui.Format
 
 const val RUN_FUEL_TAG = "run.fuel"
@@ -79,7 +79,7 @@ private fun LoggedFuel(entry: FuelLogEntry, onOpenFuel: () -> Unit, modifier: Mo
 
 @Composable
 private fun FuelToLog(draft: FuelLogDraft, onLog: (StomachComfort, Double) -> Unit, asked: Boolean, modifier: Modifier) {
-    val planned = draft.plannedG > 0
+    val planned = draft.plannedG > 0 && !draft.plannedHidden
     val plannedText = Format.number(draft.plannedG, 0)
     var asking by rememberSaveable(draft.run.activityId) { mutableStateOf(asked) }
     // Null until the runner types: then the planned amount counts, to the gram.

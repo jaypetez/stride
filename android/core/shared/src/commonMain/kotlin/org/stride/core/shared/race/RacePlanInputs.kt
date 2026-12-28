@@ -5,6 +5,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.pacing.PacingStrategy
+import org.stride.core.science.pacing.parseGpxProfile
+import org.stride.core.science.pacing.resampleProfile
 
 /** How the race went, when the runner said so. */
 @Serializable
@@ -46,8 +48,35 @@ data class RacePlanInputs(
     val strategy: PacingStrategy get() = if (negativeSplit) PacingStrategy.NEGATIVE else PacingStrategy.EVEN
 }
 
-/** Checks that a course file belongs to the race. */
+/** A course read from a GPX file, or why it cannot be used (shown as is). */
+sealed interface CourseResult {
+    data class Course(val profile: List<ElevationPoint>) : CourseResult
+
+    data class Unreadable(val message: String) : CourseResult
+}
+
+/** Reads a course file and checks that it belongs to the race. */
 object RaceCourses {
+    const val TOO_LARGE = "The GPX file is too large."
+    const val UNREADABLE = "The file could not be read."
+
+    /** The course in the text of a GPX file, resampled to 100 m. */
+    fun read(gpx: String): CourseResult = try {
+        CourseResult.Course(resampleProfile(parseGpxProfile(gpx)))
+    } catch (e: IllegalArgumentException) {
+        CourseResult.Unreadable(e.message ?: UNREADABLE)
+    }
+
+    /** [read], for the race of [raceDistanceM]: another race's course is refused. */
+    fun read(gpx: String, raceDistanceM: Double, imperial: Boolean): CourseFile = when (val read = read(gpx)) {
+        is CourseResult.Unreadable -> CourseFile(problem = read.message)
+
+        is CourseResult.Course -> {
+            val problem = problem(read.profile, raceDistanceM, imperial)
+            CourseFile(read.profile.takeIf { problem == null }, problem)
+        }
+    }
+
     /** Engineering default: a GPS track of the right course is within this share of the race distance. */
     const val MAX_DISTANCE_ERROR = 0.1
 

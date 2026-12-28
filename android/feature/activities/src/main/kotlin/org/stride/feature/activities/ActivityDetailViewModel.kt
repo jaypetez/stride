@@ -33,7 +33,6 @@ import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.plan.SignQuestion
 import org.stride.core.data.race.FuelHubRepository
-import org.stride.core.data.race.RunFuel
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelCheckIn
@@ -49,6 +48,8 @@ import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Route
 import org.stride.core.shared.fuel.FuelLogDraft
+import org.stride.core.shared.fuel.RunFuel
+import org.stride.core.shared.race.RaceEdits
 import org.stride.core.shared.runs.RunDetailModel
 import org.stride.core.shared.runs.RunDetailRows
 import org.stride.core.shared.runs.StreamCharts
@@ -308,7 +309,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
         offered = draft
         // One at a time, in the order of the taps.
         viewModelScope.launch {
-            logging.withLock { fuelLog.saveLog(draft.toEntry(comfort, takenG).copy(id = "run-$activityId")) }
+            logging.withLock { fuelLog.saveLog(RaceEdits.logged(draft, comfort, takenG)) }
         }
     }
 
